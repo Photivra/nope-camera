@@ -2,12 +2,28 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld of %lld photos saved. nope. shows why the others weren't." : {
-      "comment" : "Siri's answer when a bracket, burst or focus bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Siri's answer when a bracket, burst or focus bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld photos saved. Photivra Nope Camera shows why the others weren't."
+          }
+        }
+      }
     },
     "As Set in nope." : {
-      "comment" : "A choice of the Range setting of nope.'s Take Bracket action: the focus range set in the app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "A choice of the Range setting of nope.'s Take Bracket action: the focus range set in the app. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As Set in the App"
+          }
+        }
+      }
     },
     "Astro is on. Turn it off in Interval Shooting to start a series." : {
       "comment" : "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera; it is a switch in Interval Shooting, the settings of the camera's Interval mode.",
@@ -90,7 +106,15 @@
       "extractionState" : "manual"
     },
     "“%@” applied, but some settings couldn't be applied as saved. Presets in nope. shows which, and can undo it." : {
-      "comment" : "Siri's answer after nope. applied a saved settings preset but, for example, location access is off or the lens doesn't exist on this device. The placeholder is the preset's name, in the language's quotation marks. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer after nope. applied a saved settings preset but, for example, location access is off or the lens doesn't exist on this device. The placeholder is the preset's name, in the language's quotation marks. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” applied, but some settings couldn't be applied as saved. Presets in Photivra Nope Camera shows which, and can undo it."
+          }
+        }
+      }
     },
     "“%@” applied. You can undo it in Presets." : {
       "comment" : "Siri's answer after nope. applied a saved settings preset. The placeholder is the preset's name, in the language's quotation marks. Presets is the name of the list in nope.'s Settings."
@@ -129,7 +153,15 @@
       "comment" : "Explains the Custom Delay setting of nope.'s Take Photo action. \"Delay\" is the name of the other setting; \"Photos Saved\" is the name of the action's result in the Shortcuts app."
     },
     "A photo wasn't saved. Open nope. for details." : {
-      "comment" : "Live Activity: a photo couldn't be taken or saved; nope. says why. Keep \"nope.\" unchanged."
+      "comment" : "Live Activity: a photo couldn't be taken or saved; nope. says why. \"the app\" is Photivra Nope Camera.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A photo wasn't saved. Open the app for details."
+          }
+        }
+      }
     },
     "Apply ${preset}" : {
       "comment" : "How nope.'s Apply Preset action reads in the Shortcuts editor. ${preset} is a preset's name, such as \"Factory Defaults\". Keep ${preset} unchanged."
@@ -150,7 +182,15 @@
       "comment" : "Live Activity: the countdown before a burst started from the Apple Watch with a delay. The burst starts when it ends and takes photos until it is stopped. The placeholder is the time left, such as 0:07, counted down by the system."
     },
     "Camera access is off for nope. You can turn it on in the Settings app." : {
-      "comment" : "Siri's answer when camera access was declined. Keep \"nope.\" unchanged; Settings is the iOS app."
+      "comment" : "Siri's answer when camera access was declined. Settings is the iOS app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera access is off for Photivra Nope Camera. You can turn it on in the Settings app."
+          }
+        }
+      }
     },
     "Close-Up" : {
       "comment" : "Quick control and pill on the camera: limits autofocus to near subjects, for small things close to the lens."
@@ -174,7 +214,15 @@
       "comment" : "Built-in settings preset that returns every setting to what a fresh install has."
     },
     "Factory Defaults applied, but some settings couldn't be applied as saved. Presets in nope. shows which, and can undo it." : {
-      "comment" : "Siri's answer after nope. applied Factory Defaults but, for example, the camera wasn't on. Presets is the name of the list in nope.'s Settings. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer after nope. applied Factory Defaults but, for example, the camera wasn't on. Presets is the name of the list in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Factory Defaults applied, but some settings couldn't be applied as saved. Presets in Photivra Nope Camera shows which, and can undo it."
+          }
+        }
+      }
     },
     "Factory Defaults applied. You can undo it in Presets." : {
       "comment" : "Siri's answer after nope. returned every setting to a fresh install's. Presets is the name of the list in nope.'s Settings."
@@ -275,13 +323,37 @@
       "comment" : "A choice of nope.'s Set Focus Range action: autofocus searches near and far."
     },
     "nope. is already taking a photo." : {
-      "comment" : "Siri's answer when a photo, countdown or burst is already running. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer when a photo, countdown or burst is already running. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera is already taking a photo."
+          }
+        }
+      }
     },
     "nope. is busy. The lens didn't change." : {
-      "comment" : "Siri's answer when Switch Lens is asked for while nope. is taking a photo, a countdown, burst, interval series or astro run is running, or the compare view is open; the lens stays as it was. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer when Switch Lens is asked for while nope. is taking a photo, a countdown, burst, interval series or astro run is running, or the compare view is open; the lens stays as it was. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera is busy. The lens didn't change."
+          }
+        }
+      }
     },
     "nope. is still doing an earlier request. Nothing changed." : {
-      "comment" : "Siri's answer when the request waited too long behind an earlier Siri, Shortcuts or Apple Watch request that nope. was still doing. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer when the request waited too long behind an earlier Siri, Shortcuts or Apple Watch request that nope. was still doing. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera is still doing an earlier request. Nothing changed."
+          }
+        }
+      }
     },
     "Now using the front camera." : {
       "comment" : "Siri's answer after nope. switched to the front (selfie) camera."
@@ -308,19 +380,51 @@
       "comment" : "The name of the control that opens nope.'s camera, in Control Center and on the Lock Screen. Keep \"nope.\" unchanged."
     },
     "Open nope. to allow camera access." : {
-      "comment" : "Siri's answer when nope. hasn't asked for camera access yet. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer when nope. hasn't asked for camera access yet. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Photivra Nope Camera to allow camera access."
+          }
+        }
+      }
     },
     "Open the Camera" : {
       "comment" : "The name of the action that opens nope.'s camera, in the Shortcuts app."
     },
     "Opens the nope. camera." : {
-      "comment" : "Describes what nope.'s Open the Camera action and control do, in the Shortcuts app and the controls gallery. Keep \"nope.\" unchanged."
+      "comment" : "Describes what nope.'s Open the Camera action and control do, in the Shortcuts app and the controls gallery. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera."
+          }
+        }
+      }
     },
     "Paused: %lld of %lld frames. Open nope. to continue." : {
-      "comment" : "Live Activity after the person left nope. during the night sky helper's frames, or the camera paused them: the run continues when nope. is open again, after its start delay. Both numbers are counts of frames. Keep \"nope.\" unchanged."
+      "comment" : "Live Activity after the person left nope. during the night sky helper's frames, or the camera paused them: the run continues when nope. is open again, after its start delay. Both numbers are counts of frames. \"the app\" is Photivra Nope Camera.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: %lld of %lld frames. Open the app to continue."
+          }
+        }
+      }
     },
     "Paused: %lld of %lld photos taken. Open nope. to continue." : {
-      "comment" : "Live Activity after the person left nope. during interval shooting: the series continues when nope. is opened again. Both numbers are counts of photos. Keep \"nope.\" unchanged."
+      "comment" : "Live Activity after the person left nope. during interval shooting: the series continues when nope. is opened again. Both numbers are counts of photos. \"the app\" is Photivra Nope Camera.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: %lld of %lld photos taken. Open the app to continue."
+          }
+        }
+      }
     },
     "Photo in %@" : {
       "comment" : "Live Activity: the self-timer's countdown. The placeholder is the time left, such as 0:07, counted down by the system."
@@ -350,7 +454,15 @@
       "comment" : "A setting of nope.'s Apply Preset action: which settings preset to apply."
     },
     "Saving paused. Open nope. to finish." : {
-      "comment" : "Live Activity: iOS gave nope. no more time in the background before every photo was saved; opening nope. lets it finish. Keep \"nope.\" unchanged."
+      "comment" : "Live Activity: iOS gave nope. no more time in the background before every photo was saved; opening nope. lets it finish. \"the app\" is Photivra Nope Camera.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving paused. Open the app to finish."
+          }
+        }
+      }
     },
     "Saving the photo…" : {
       "comment" : "Live Activity: the self-timer's photo is being saved."
@@ -414,7 +526,7 @@
       "comment" : "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."
     },
     "Stop Series" : {
-      "comment" : "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket. Keep \"nope.\" unchanged if it appears."
+      "comment" : "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket."
     },
     "Stopped: %lld of %lld photos taken" : {
       "comment" : "Live Activity: interval shooting was stopped early. Both numbers are counts of photos."
@@ -469,7 +581,15 @@
       "comment" : "Siri's answer after nope. changed a lens's photo size; it applies from the next photo."
     },
     "The photo wasn't saved. nope. shows why." : {
-      "comment" : "Siri's answer when the photo couldn't be taken or saved. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer when the photo couldn't be taken or saved. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo wasn't saved. Photivra Nope Camera shows why."
+          }
+        }
+      }
     },
     "The timer was canceled. No photo was taken." : {
       "comment" : "Siri's answer when the self-timer was cancelled on the phone before the photo."
@@ -478,7 +598,15 @@
       "comment" : "Siri's answer when the lens asked for doesn't exist on this iPhone or iPad."
     },
     "This device has no camera nope. can use." : {
-      "comment" : "Siri's answer on a device without a usable camera. Keep \"nope.\" unchanged."
+      "comment" : "Siri's answer on a device without a usable camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device has no camera Photivra Nope Camera can use."
+          }
+        }
+      }
     },
     "This lens can't limit its focus range." : {
       "comment" : "Siri's answer when the lens in use can't limit autofocus to near or far subjects."
@@ -499,7 +627,15 @@
       "comment" : "The name of nope.'s action that turns the camera's steady light (the torch) on, in the Shortcuts app."
     },
     "Turns nope.'s night mode on or off: every nope. screen in red on black." : {
-      "comment" : "Describes nope.'s Set Night Mode action in the Shortcuts app. Keep \"nope.\" unchanged."
+      "comment" : "Describes nope.'s Set Night Mode action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns night mode on or off in Photivra Nope Camera: every screen of the app in red on black."
+          }
+        }
+      }
     },
     "Ultra Wide" : {
       "comment" : "The ultra wide rear camera, as a lens choice."
@@ -542,13 +678,13 @@
       }
     },
     "Paused: %lld photos taken · %@ left. Open nope. to continue." : {
-      "comment" : "Live Activity after the person left nope. during interval shooting that stops after a time: the series continues when nope. is opened again, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system. Keep \"nope.\" unchanged.",
+      "comment" : "Live Activity after the person left nope. during interval shooting that stops after a time: the series continues when nope. is opened again, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system. \"the app\" is Photivra Nope Camera.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paused: %#@photos@ · %2$@ left. Open nope. to continue."
+            "value" : "Paused: %#@photos@ · %2$@ left. Open the app to continue."
           },
           "substitutions" : {
             "photos" : {
@@ -660,48 +796,128 @@
       "extractionState" : "manual"
     },
     "Chooses how fast a shutter nope. prefers while Manual Controls are off, to avoid blur. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Set Fast Shutter action in the Shortcuts app. Keep \"nope.\" unchanged. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Set Fast Shutter action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chooses how fast a shutter Photivra Nope Camera prefers while Manual Controls are off, to avoid blur. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Open Assistant Access" : {
       "comment" : "The name of nope.'s action that opens nope.'s Settings at the Assistant Access page, in the Shortcuts app. Assistant Access is the name of the page.",
       "extractionState" : "manual"
     },
     "Opens nope. and applies a settings preset: Factory Defaults or one you saved. You can undo it in Presets. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Apply Preset action in the Shortcuts app. Presets is the name of the list in nope.'s Settings. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Apply Preset action in the Shortcuts app. Presets is the name of the list in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and applies a settings preset: Factory Defaults or one you saved. You can undo it in Presets. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and chooses the standard or the largest photo size of a lens that offers more than one. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Set Photo Size action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Set Photo Size action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and chooses the standard or the largest photo size of a lens that offers more than one. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and limits autofocus to near subjects (Close-Up) or far subjects (Far Focus), or lifts the limit. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Set Focus Range action in the Shortcuts app. Close-Up and Far Focus are the names of the camera's controls. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Set Focus Range action in the Shortcuts app. Close-Up and Far Focus are the names of the camera's controls. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and limits autofocus to near subjects (Close-Up) or far subjects (Far Focus), or lifts the limit. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and starts a series of photos at a fixed interval. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Start Interval Shooting action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Start Interval Shooting action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and starts a series of photos at a fixed interval. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and switches the camera to a lens. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Switch Lens action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Switch Lens action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and switches the camera to a lens. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and takes a photo with the current settings, after an optional delay. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Take Photo action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Take Photo action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and takes a photo with the current settings, after an optional delay. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and takes separate photos at different exposures or focus positions, once. Your bracket setting doesn't change. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Take Bracket action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Take Bracket action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and takes separate photos at different exposures or focus positions, once. Your bracket setting doesn't change. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope. and turns on the steady light. It turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Turn On the Light action in the Shortcuts app. The light is the torch beside the camera. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Turn On the Light action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera and turns on the steady light. It turns off when the app closes. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Opens nope.'s Settings at Assistant Access, where you choose which assistants and Shortcuts can use nope. It changes nothing." : {
-      "comment" : "Describes nope.'s Open Assistant Access action in the Shortcuts app. Assistant Access is the name of the page in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Open Assistant Access action in the Shortcuts app. Assistant Access is the name of the page in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Settings at Assistant Access, where you choose which assistants and Shortcuts can use the app. It changes nothing."
+          }
+        }
+      }
     },
     "Set" : {
       "comment" : "Button of the question Siri asks before nope. changes a setting: the focus range, the photo size or Fast Shutter.",
@@ -744,8 +960,16 @@
       "extractionState" : "manual"
     },
     "Stops nope.'s interval series. Photos already taken are kept. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Stop Interval Shooting action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Stop Interval Shooting action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops the interval series in Photivra Nope Camera. Photos already taken are kept. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Switch to %@?" : {
       "comment" : "Question Siri asks before nope. switches lenses. The placeholder is a camera, such as \"the telephoto camera\".",
@@ -836,16 +1060,40 @@
       "extractionState" : "manual"
     },
     "Turns nope.'s night mode on or off: every nope. screen in red on black. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Set Night Mode action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Set Night Mode action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns night mode on or off in Photivra Nope Camera: every screen of the app in red on black. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Turns off nope.'s steady light. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Turn Off the Light action in the Shortcuts app. The light is the torch beside the camera. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Turn Off the Light action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns off the steady light in Photivra Nope Camera. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "Turns on or off whether faces the camera detects steer nope.'s autofocus and auto exposure. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Set Focus on Faces action in the Shortcuts app. Keep \"nope.\" unchanged.",
-      "extractionState" : "manual"
+      "comment" : "Describes nope.'s Set Focus on Faces action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns on or off whether faces the camera detects steer the autofocus and auto exposure of Photivra Nope Camera. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
     },
     "the front camera" : {
       "comment" : "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front camera?\".",
@@ -864,8 +1112,16 @@
       "extractionState" : "manual"
     },
     "Stops nope.'s interval shooting, astro frames or focus bracket. Every photo already taken is saved." : {
-      "comment" : "Describes the action behind the Stop button on nope.'s Live Activity. Keep \"nope.\" unchanged. Draft for the Honesty review.",
-      "extractionState" : "manual"
+      "comment" : "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops interval shooting, astro frames or a focus bracket in Photivra Nope Camera. Every photo already taken is saved."
+          }
+        }
+      }
     },
     "Stop Bracket" : {
       "comment" : "VoiceOver name of the Stop button on nope.'s Live Activity while a focus bracket runs: stops after the current frame; every photo taken is kept. The same name as the button on the camera's focus bracket card.",

@@ -18,18 +18,27 @@ extension NopeAppUITests {
     @MainActor
     private func auditLiveActivityGallery(_ app: XCUIApplication, checksDynamicType: Bool = true) throws {
         XCTAssertTrue(
-            element(app, containing: "Paused: 42 of 120 photos taken. Open nope. to continue.").appears(timeout: 15))
+            element(app, containing: "Paused: 42 of 120 photos taken. Open the app to continue.").appears(timeout: 15))
         XCTAssertTrue(app.buttons["Stop"].firstMatch.exists, "Stop is offered while an interval series runs or is paused")
         try audit(app, checksDynamicType: checksDynamicType)
-        let last = element(app, containing: "A photo wasn't saved. Open nope. for details.")
+        let last = element(app, containing: "A photo wasn't saved. Open the app for details.")
         var swipes = 0
         while !(last.exists && last.isHittable) && swipes < 40 {
             app.swipeUp()
             swipes += 1
         }
         XCTAssertTrue(last.exists)
-        XCTAssertTrue(element(app, containing: "Not signed. Open nope. for details.").exists)
+        XCTAssertTrue(element(app, containing: "Not signed. Open the app for details.").exists)
         XCTAssertTrue(element(app, containing: "Not signed: signing is off in Settings.").exists)
+        // Issue #227: the lines call the app "the app", since iOS shows its icon beside them
+        // (decision 109); no line says "nope.".
+        for line in [
+            "Paused: 6 of 20 frames. Open the app to continue.", "Saving paused. Open the app to finish.",
+            "Not every photo is signed. Open the app for details.",
+        ] {
+            XCTAssertTrue(element(app, containing: line).exists, line)
+        }
+        XCTAssertFalse(element(app, containing: "nope.").exists, "no Live Activity line says \"nope.\"")
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
     }
 
@@ -62,7 +71,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Photo in").waitForExistence(timeout: 15))
         let lines = [
             "30 of 120 photos taken, 2 missed",
-            "Paused: 31 of 120 photos taken, 1 missed. Open nope. to continue.",
+            "Paused: 31 of 120 photos taken, 1 missed. Open the app to continue.",
             "1 photo taken, 1 missed · ",
             "Paused: 10 photos taken, 1 missed · ",
             "Interval series finished. Photos saved: 118. Missed: 2.",
@@ -82,7 +91,7 @@ extension NopeAppUITests {
             }
         }
         // The timed lines end with the time left, and the paused one with how to continue.
-        XCTAssertTrue(element(app, containing: " left. Open nope. to continue.").exists)
+        XCTAssertTrue(element(app, containing: " left. Open the app to continue.").exists)
     }
 
     @MainActor
@@ -118,7 +127,7 @@ extension NopeAppUITests {
         // the last sentence; no countdown.
         XCTAssertEqual(
             first.label,
-            "Self-Timer, Warning, May be out of date, No photo saved when last updated, Open nope. to check. Photos already saved are in Photos.")
+            "Self-Timer, Warning, May be out of date, No photo saved when last updated, Open the app to check. Photos already saved are in Photos.")
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType)
         // Every card that can go out of date, each once more, and none with Stop.
         let lines = [
