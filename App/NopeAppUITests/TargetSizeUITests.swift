@@ -11,6 +11,10 @@ import XCTest
 /// 36 inside the bar, 20 points below its center (as `BarButtonUITests` does). Before the change
 /// the frames measured 20, 34, 34 and 31 high on the iPhone 18 Pro Simulator, and the row, the
 /// picker and Use already answered such a touch, so the frame is what tells the change apart.
+/// The divider slider answers only on its thumb, so its 44 points are completed by two clear
+/// bands above and below the thumb (design 27): a drag from 3 points inside either edge at the
+/// thumb moves the divider, at Split, Phone Only and This App Only, and a tap there or 3 points
+/// inside the lower edge away from the thumb changes nothing.
 ///
 /// Two launches a device (plan 3.29): Appearance, Presets and the comparison in one, and Manual
 /// Tools with the Light Meter page pushed in it in the other.
@@ -100,23 +104,90 @@ extension NopeAppUITests {
         let divider = app.sliders["Divider"]
         XCTAssertTrue(divider.appears(timeout: 5))
         scrollUntilHittable(app, divider)
-        // Last in the test: a failure, even an expected one, ends it (continueAfterFailure is
-        // false). The system slider answers only on its thumb, and a frame or content shape
-        // around it doesn't widen that (measured 2026-12-09, iPhone 18 Pro Simulator, iOS 27.2).
-        // How its target reaches 44 points is a design question of issue #234.
-        XCTExpectFailure("The divider slider's target is under 44 points: a design question of issue #234", strict: true) {
-            assertTargetSize(divider, "the comparison's divider")
-            // The thumb is in the middle (Split, 50%): dragged from below it, inside 44 points but
-            // outside the drawn thumb, it moves.
-            let frame = divider.frame
-            nearTargetLowerEdge(app, of: frame, across: 0.5)
-                .press(forDuration: 0.1, thenDragTo: nearTargetLowerEdge(app, of: frame, across: 0.9))
+        // The divider slider keeps the system's look; its row is 44 high, and two clear bands
+        // above and below the thumb complete the thumb's 44-point target (design 27).
+        assertTargetSize(divider, "the comparison's divider")
+        let phoneOnly = deviceText("Phone Only", iPad: "iPad Only")
+        for (choice, place) in [("Split", 0.5), (phoneOnly, 0.0), ("This App Only", 1.0)] {
+            app.buttons[choice].tap()
+            assertDividerBands(app, divider: divider, picture: picture, choice: choice, place: place)
+        }
+    }
+
+    /// The width of the system slider's thumb, in points (`DividerThumbGeometry.thumbWidth`,
+    /// measured 2026-12-09 on the iPhone 18 Pro Simulator, iOS 27.2).
+    static let dividerThumbWidth: CGFloat = 37
+
+    /// How far a band's drag moves, in points.
+    static let dividerDragDistance: CGFloat = 80
+
+    /// How far from the thumb's center the tap away from it lands, in points: 60 or more
+    /// (design 27).
+    static let dividerAwayDistance: CGFloat = 100
+
+    /// Checks the bands above and below the divider slider's thumb at one view choice: a tap at
+    /// the thumb's center 3 points inside the row's lower or upper edge changes nothing, a tap 3
+    /// points inside the lower edge away from the thumb changes nothing, and a drag starting at
+    /// either place moves the divider.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - divider: The divider slider.
+    ///   - picture: The comparison picture, whose value says where the divider is.
+    ///   - choice: The view choice just chosen, for failure messages.
+    ///   - place: Where the divider is at that choice, from 0 to 1.
+    @MainActor
+    func assertDividerBands(
+        _ app: XCUIApplication, divider: XCUIElement, picture: XCUIElement, choice: String, place: CGFloat,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let frame = divider.frame
+        let travel = frame.width - Self.dividerThumbWidth
+        // Left to right in this test: the thumb's center from the frame's left edge.
+        let thumb = (Self.dividerThumbWidth / 2 + place * travel) / frame.width
+        let towardTheMiddle: CGFloat = place < 0.5 ? 1 : -1
+        let drag = towardTheMiddle * Self.dividerDragDistance / frame.width
+        let away = thumb + towardTheMiddle * Self.dividerAwayDistance / frame.width
+        let lower = Self.targetMinimumSide - Self.targetEdgeInset
+        let upper = Self.targetEdgeInset
+        let top = frame.height / 2 - Self.targetMinimumSide / 2
+        let start = picture.value as? String
+
+        for (down, edge) in [(lower, "lower"), (upper, "upper")] {
+            targetPoint(app, in: frame, across: thumb, down: top + down).tap()
+            assertPictureValue(picture, staysAt: start, "a tap 3 points inside the \(edge) edge at the thumb, \(choice)", file: file, line: line)
+        }
+        targetPoint(app, in: frame, across: away, down: top + lower).tap()
+        assertPictureValue(picture, staysAt: start, "a tap 3 points inside the lower edge away from the thumb, \(choice)", file: file, line: line)
+
+        for (down, edge) in [(lower, "lower"), (upper, "upper")] {
+            app.buttons[choice].tap()
+            XCTAssertEqual(picture.value as? String, start, file: file, line: line)
+            targetPoint(app, in: frame, across: thumb, down: top + down)
+                .press(forDuration: 0.1, thenDragTo: targetPoint(app, in: frame, across: thumb + drag, down: top + down))
             XCTAssertTrue(
                 XCTWaiter().wait(
-                    for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (value BEGINSWITH %@)", "Split: 50%"), object: picture)],
+                    for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", start ?? ""), object: picture)],
                     timeout: 5) == .completed,
-                "the divider didn't answer a drag 3 points inside its target's lower edge: \(picture.value ?? "nil")")
+                "the divider didn't answer a drag 3 points inside its target's \(edge) edge, \(choice): \(picture.value ?? "nil")",
+                file: file, line: line)
         }
+    }
+
+    /// Asserts that the comparison picture's value doesn't change within a second.
+    ///
+    /// - Parameters:
+    ///   - picture: The comparison picture.
+    ///   - value: Its value before the touch.
+    ///   - touch: The touch, for the failure message.
+    @MainActor
+    func assertPictureValue(
+        _ picture: XCUIElement, staysAt value: String?, _ touch: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let changed = XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", value ?? ""), object: picture)],
+            timeout: 1)
+        XCTAssertNotEqual(changed, .completed, "\(touch) moved the divider: \(picture.value ?? "nil")", file: file, line: line)
     }
 
     /// The Exposure Mode row of Manual Tools and Use in the Light Meter.
