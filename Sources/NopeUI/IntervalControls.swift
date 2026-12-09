@@ -388,13 +388,11 @@ struct IntervalEstimateLine: View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             Text(verbatim: IntervalOptionsText.estimate(estimate))
                 .fixedSize(horizontal: false, vertical: true)
+            // The storage limit is a note line with the warning mark (issue #221, form 6).
             if !estimate.fits {
-                Label {
-                    Text(verbatim: IntervalOptionsText.photosThatFit(estimate.photosThatFit, checksStorage: checksStorage))
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                }
+                NoticeLine(
+                    severity: .warning,
+                    sentence: IntervalOptionsText.photosThatFit(estimate.photosThatFit, checksStorage: checksStorage))
             }
         }
         .font(.footnote)
@@ -639,19 +637,16 @@ struct IntervalSheet: View {
                     IntervalSection(model: model) { dismiss() }
                     IntervalOptionsSections(model: model)
                 }
-                // Done is a row of the form, not a bar button, as in Pro Tools: the audit can't
-                // measure the contrast of the glass bar button.
-                Section {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Manual Tools.")
-                    }
-                }
             }
             .animation(reduceMotion ? .easeInOut : .default, value: model.astro.isOn)
             .navigationTitle(Text("Interval Shooting", bundle: .module, comment: "Section title: a series of photos taken at a fixed interval."))
             .navigationBarTitleDisplayMode(.inline)
+            // Done is in the top bar after the "?", as on every sheet (decision 128 (a)).
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    DoneButton { dismiss() }
+                }
+            }
             // Astro's topic while Astro is on, as the sheet then shows Astro's settings.
             .sheetHelpButton(model.astro.isOn ? "sheet.astro" : "sheet.interval")
         }

@@ -67,9 +67,8 @@ extension NopeAppUITests {
     /// Presses Bracket Settings' Done row, scrolling down to it.
     @MainActor
     func closeBracketSettings(_ app: XCUIApplication) {
-        let done = app.buttons["Done"]
-        scrollUntilHittable(app, done)
-        done.tap()
+        // Done is in the top bar (decision 128 (a)); nothing to scroll to.
+        app.navigationBars.buttons["Done"].tap()
         XCTAssertTrue(bracketCard(app).appears(timeout: 5))
     }
 

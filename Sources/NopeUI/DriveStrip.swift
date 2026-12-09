@@ -120,10 +120,10 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// The VoiceOver hint of the selected Interval or Astro word: choosing it again opens its
-    /// settings.
+    /// The VoiceOver hint of the selected Timer, Burst, Interval or Astro word, and of the cards
+    /// that open the same settings: choosing it again opens its settings.
     @MainActor static var opensSettingsHint: Text {
-        Text("Opens its settings.", bundle: .module, comment: "VoiceOver hint on the selected Interval or Astro word of the drive strip above the shutter: activating the word again opens that mode's settings.")
+        Text("Opens its settings.", bundle: .module, comment: "VoiceOver hint on the selected Timer, Burst, Interval or Astro word of the drive strip above the shutter, and on the Burst card: activating it opens that mode's settings.")
     }
 
     /// The word as a string, for the VoiceOver announcement of a new mode.
@@ -152,10 +152,11 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
 ///   first, and while Bracket is on turns the bracket off first. Choosing Interval only selects
 ///   it: the shutter starts the series. Choosing Bracket turns on the session's last bracket
 ///   with its start delay; it doesn't open Bracket Settings by itself.
-/// - Tapping the selected word again: Timer opens a menu of 3 and 10 seconds; Burst a menu of
-///   its speeds, Fast and Slow (docs/design/BURST.md, 3.2), where the lens offers both;
-///   Bracket and Interval open their settings (Interval Shooting shows Astro's while it is on);
-///   Single does nothing.
+/// - Tapping the selected word again opens the mode's options, as a tap on its card does (issue
+///   #225; docs/design/release-1.1-final.md, section 8): Timer the Self-Timer sheet; Burst the
+///   Burst sheet, where the lens offers more than one speed; Bracket and Interval their settings
+///   (Interval Shooting shows Astro's while it is on). Single does nothing. No word opens a
+///   pop-up menu (decision 95 (a)).
 /// - While a countdown, burst, interval series or astro run is going, the other words are
 ///   disabled.
 /// - It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
@@ -175,7 +176,8 @@ struct DriveStrip: View {
         /// Words on the black row above the shutter (stacked layout).
         case words
 
-        /// Words in a capsule with the backing, on the lower edge of the picture (column layout).
+        /// Words in a capsule with the backing, as wide as the mode card above it, on the lower
+        /// edge of the picture (column layout).
         case backedWords
 
         /// Symbols only, each turned upright: the stacked layout with the iPhone held sideways,
@@ -197,14 +199,20 @@ struct DriveStrip: View {
     let presentation: Presentation
 
     /// The self-timer delay Timer chooses: the last one chosen in this session, 3 seconds at
-    /// first. It isn't stored (BUILD-SPEC.md, section 6, item 8).
-    @Binding var timerDelay: SelfTimerDelay
+    /// first. It isn't stored (BUILD-SPEC.md, section 6, item 8); the Self-Timer sheet sets it.
+    let timerDelay: SelfTimerDelay
 
     /// Opens the interval settings, which hold the Astro switch.
     let openIntervalSettings: () -> Void
 
     /// Opens Bracket Settings.
     let openBracketSettings: () -> Void
+
+    /// Opens the Self-Timer sheet.
+    let openTimerOptions: () -> Void
+
+    /// Opens the Burst sheet.
+    let openBurstOptions: () -> Void
 
     /// Creates the strip.
     ///
@@ -215,16 +223,27 @@ struct DriveStrip: View {
     ///   - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
     ///   - openIntervalSettings: Opens the interval settings.
     ///   - openBracketSettings: Opens Bracket Settings.
+    ///   - openTimerOptions: Opens the Self-Timer sheet.
+    ///   - openBurstOptions: Opens the Burst sheet.
     init(
-        model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>,
-        openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}
+        model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: SelfTimerDelay,
+        openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {},
+        openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.settings = settings
         self.presentation = presentation
-        self._timerDelay = timerDelay
+        self.timerDelay = timerDelay
         self.openIntervalSettings = openIntervalSettings
         self.openBracketSettings = openBracketSettings
+        self.openTimerOptions = openTimerOptions
+        self.openBurstOptions = openBurstOptions
+    }
+
+    /// Whether the lens offers more than one burst speed, so the selected Burst word and the
+    /// Burst card open the Burst sheet.
+    private var offersBurstSpeeds: Bool {
+        model.burstSpeeds.count > 1
     }
 
     /// The selected word.
@@ -252,6 +271,8 @@ struct DriveStrip: View {
     var body: some View {
         content
             .accessibilityElement(children: .contain)
+            // For the UI tests that measure the strip against the mode card above it.
+            .accessibilityIdentifier("driveStrip")
             .accessibilityLabel(Text("Drive", bundle: .module, comment: "Quick control on the camera: a menu that chooses what the shutter does: one photo, a self-timer, or a burst."))
             .sensoryFeedback(NopeHaptic.driveModeChanged, trigger: selected)
             .onChange(of: selected) { _, word in
@@ -265,8 +286,11 @@ struct DriveStrip: View {
         case .words:
             fittedWords
         case .backedWords:
+            // The full width it is given, the words centered: a mode card above it has the same
+            // leading and trailing edges (docs/design/release-1.1-final.md, section 7).
             fittedWords
                 .padding(.horizontal, NopeSpace.xxs)
+                .frame(maxWidth: .infinity)
                 .nopeBackground(.backing, in: Capsule())
         case .symbols:
             // 8 points between the symbols' shapes, as between the words (design, 25.2); a
@@ -314,57 +338,20 @@ struct DriveStrip: View {
         }
     }
 
-    /// One word's control: a button, or for the selected Timer, the menu of delays, and for the
-    /// selected Burst, the menu of speeds.
+    /// One word's control: a button. VoiceOver hears the selected Timer's delay and the selected
+    /// Burst's speed as the word's value ("Timer, 3 seconds"; design 8).
     ///
     /// - Parameters:
     ///   - word: The word.
     ///   - padding: The space on each side of the word, inside its capsule.
     @ViewBuilder private func control(for word: DriveWord, padding: CGFloat) -> some View {
         let isSelected = word == selected
-        Group {
-            if word == .timer, isSelected {
-                Menu {
-                    Picker(selection: Binding(get: { timerDelay }, set: { chooseTimerDelay($0) })) {
-                        ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                            Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(delay)
-                        }
-                    } label: {
-                        word.title
-                    }
-                } label: {
-                    label(for: word)
-                }
-                .accessibilityValue(Text(verbatim: DriveText.spokenSeconds(timerDelay.seconds)))
-            } else if word == .burst, isSelected, model.burstSpeeds.count > 1 {
-                Menu {
-                    Section {
-                        ForEach(model.burstSpeeds, id: \.self) { speed in
-                            // A toggle shows the check on the speed in use; a menu row's second
-                            // text is its subtitle.
-                            Toggle(isOn: Binding(get: { model.burstSpeed == speed }, set: { if $0 { chooseBurstSpeed(speed) } })) {
-                                BurstSpeedText.name(speed)
-                                BurstSpeedText.detail(speed)
-                            }
-                            // iOS 26 may draw the menu without the subtitle (issue #151); the
-                            // hint gives VoiceOver the explanation on every version.
-                            .accessibilityHint(BurstSpeedText.detail(speed))
-                        }
-                    } header: {
-                        BurstSpeedText.menuTitle
-                    }
-                } label: {
-                    label(for: word)
-                }
-                .accessibilityValue(BurstSpeedText.name(model.burstSpeed))
-            } else {
-                Button {
-                    choose(word)
-                } label: {
-                    label(for: word)
-                }
-            }
+        Button {
+            choose(word)
+        } label: {
+            label(for: word)
         }
+        .accessibilityValue(spokenValue(for: word, isSelected: isSelected))
         .modifier(DriveWordStyling(isSelected: isSelected, padding: padding, isRow: presentation == .rows))
         .disabled(isBusy && !isSelected)
         .accessibilityLabel(word.title)
@@ -377,7 +364,8 @@ struct DriveStrip: View {
         }
     }
 
-    /// The VoiceOver hint of a word: the selected Bracket or Interval opens its settings.
+    /// The VoiceOver hint of a word: the selected Timer, Bracket and Interval open their
+    /// settings, and the selected Burst where the lens offers more than one speed.
     ///
     /// - Parameters:
     ///   - word: The word.
@@ -386,8 +374,24 @@ struct DriveStrip: View {
         guard isSelected else { return Text(verbatim: "") }
         switch word {
         case .bracket: return BracketText.opensSettingsHint
-        case .interval: return DriveWord.opensSettingsHint
-        case .single, .timer, .burst: return Text(verbatim: "")
+        case .interval, .timer: return DriveWord.opensSettingsHint
+        case .burst: return offersBurstSpeeds ? DriveWord.opensSettingsHint : Text(verbatim: "")
+        case .single: return Text(verbatim: "")
+        }
+    }
+
+    /// The VoiceOver value of a word: the selected Timer's delay in words, the selected Burst's
+    /// speed, nothing otherwise.
+    ///
+    /// - Parameters:
+    ///   - word: The word.
+    ///   - isSelected: Whether it is selected.
+    private func spokenValue(for word: DriveWord, isSelected: Bool) -> Text {
+        guard isSelected else { return Text(verbatim: "") }
+        switch word {
+        case .timer: return Text(verbatim: DriveText.spokenSeconds(timerDelay.seconds))
+        case .burst: return BurstSpeedText.name(model.burstSpeed)
+        case .single, .bracket, .interval: return Text(verbatim: "")
         }
     }
 
@@ -428,7 +432,9 @@ struct DriveStrip: View {
             switch word {
             case .interval: openIntervalSettings()
             case .bracket: openBracketSettings()
-            case .single, .timer, .burst: break
+            case .timer: openTimerOptions()
+            case .burst: if offersBurstSpeeds { openBurstOptions() }
+            case .single: break
             }
             return
         }
@@ -448,27 +454,6 @@ struct DriveStrip: View {
             if model.isBracketOn { await model.send(.bracket(.setOn(false))) }
             if let mode = word.mode(timerDelay: delay) { await model.send(.drive(.setMode(mode))) }
         }
-    }
-
-    /// Chooses the burst speed from the Burst menu, for this session.
-    ///
-    /// - Parameter speed: The speed.
-    private func chooseBurstSpeed(_ speed: BurstSpeed) {
-        guard !isBusy else { return }
-        let model = model
-        Task { await model.send(.drive(.setBurstSpeed(speed))) }
-    }
-
-    /// Chooses the self-timer's delay from the Timer menu.
-    ///
-    /// - Parameter delay: The delay.
-    private func chooseTimerDelay(_ delay: SelfTimerDelay) {
-        // The camera keeps its mode while a countdown or a photo is going, so the delay shown
-        // must not change then either.
-        guard !isBusy else { return }
-        timerDelay = delay
-        let model = model
-        Task { await model.send(.drive(.setMode(.timer(delay)))) }
     }
 }
 
@@ -597,36 +582,32 @@ struct DriveModePill: View {
     }
 }
 
-/// The words for the burst speeds in the Burst menu (docs/design/BURST.md, 6). No rate is
-/// promised: Fast is "as fast as the camera is ready", and Slow is "up to" its figure.
+/// The words for the burst speeds in the Burst sheet (docs/design/BURST.md, 6;
+/// docs/design/release-1.1-final.md, section 8). No rate is promised: Fast is "as fast as the
+/// camera is ready", and Slow is "up to" its figure.
 @MainActor
 enum BurstSpeedText {
-    /// The menu's title, "Burst Speed".
-    static var menuTitle: Text {
-        Text("Burst Speed", bundle: .module, comment: "Title of the menu of the selected Burst word on the camera: how fast a burst takes its photos.")
-    }
-
     /// The speed's name: "Fast" or "Slow".
     ///
     /// - Parameter speed: The speed.
     static func name(_ speed: BurstSpeed) -> Text {
         switch speed {
         case .fast:
-            Text(String(localized: "Burst speed: Fast", defaultValue: "Fast", bundle: .module, comment: "Burst speed in the menu of the selected Burst word: photos are taken as fast as the camera is ready."))
+            Text(String(localized: "Burst speed: Fast", defaultValue: "Fast", bundle: .module, comment: "Burst speed in the Burst sheet, opened from the Burst card or the selected Burst word: photos are taken as fast as the camera is ready."))
         case .slow:
-            Text(String(localized: "Burst speed: Slow", defaultValue: "Slow", bundle: .module, comment: "Burst speed in the menu of the selected Burst word: up to 2 photos a second."))
+            Text(String(localized: "Burst speed: Slow", defaultValue: "Slow", bundle: .module, comment: "Burst speed in the Burst sheet, opened from the Burst card or the selected Burst word: up to 2 photos a second."))
         }
     }
 
-    /// The line under the speed's name in the menu.
+    /// The line under the speed's name in the Burst sheet.
     ///
     /// - Parameter speed: The speed.
     static func detail(_ speed: BurstSpeed) -> Text {
         switch speed {
         case .fast:
-            Text("As fast as the camera is ready", bundle: .module, comment: "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.")
+            Text("As fast as the camera is ready", bundle: .module, comment: "Detail of the Fast burst speed in the Burst sheet. It makes no claim about a rate.")
         case .slow:
-            Text("Up to \(speed.maximumPhotosPerSecond ?? 2) photos a second", bundle: .module, comment: "Detail of the Slow burst speed in the Burst menu. The number is the most photos a second, 2; \"up to\": it can be fewer.")
+            Text("Up to \(speed.maximumPhotosPerSecond ?? 2) photos a second", bundle: .module, comment: "Detail of the Slow burst speed in the Burst sheet. The number is the most photos a second, 2; \"up to\": it can be fewer.")
         }
     }
 }

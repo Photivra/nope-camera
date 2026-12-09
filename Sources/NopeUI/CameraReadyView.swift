@@ -82,7 +82,7 @@ struct CameraReadyView: View {
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
         showsManualTools || showsFormats || showsPhotoDetails || showsIntervalSettings
-            || showsBracketSettings || showsPresets || showsAppearance || showsGuide || model.comparison.isPresented
+            || showsBracketSettings || showsTimerOptions || showsBurstOptions || showsPresets || showsAppearance || showsGuide || model.comparison.isPresented
             || model.isViewerOpen
     }
 
@@ -191,6 +191,14 @@ struct CameraReadyView: View {
 
     /// Whether Bracket Settings is shown (the selected Bracket word, or the bracket's card).
     @State private var showsBracketSettings = false
+
+    /// Whether the Self-Timer sheet is shown (the Timer card, or the selected Timer word; issue
+    /// #225).
+    @State private var showsTimerOptions = false
+
+    /// Whether the Burst sheet is shown (the Burst card, or the selected Burst word, where the
+    /// lens offers more than one speed; issue #225).
+    @State private var showsBurstOptions = false
 
     /// The self-timer delay the Timer word chooses: the last one chosen in this session, 3
     /// seconds at first (BUILD-SPEC.md, 3.5; not stored, section 6, item 8).
@@ -414,6 +422,20 @@ struct CameraReadyView: View {
                 .presentationSizing(.page)
         }
         .onChange(of: model.isBracketOn) { _, isOn in if !isOn { showsBracketSettings = false } }
+        // The Self-Timer and Burst sheets (issue #225; docs/design/release-1.1-final.md, section
+        // 8): half height on iPhone, a form sheet on iPad, full height at accessibility sizes.
+        .sheet(isPresented: $showsTimerOptions) {
+            SelfTimerSheet(model: model, delay: $timerDelay)
+                .modeOptionsPresentation(
+                    isNightMode: isNightMode,
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+        }
+        .sheet(isPresented: $showsBurstOptions) {
+            BurstSheet(model: model)
+                .modeOptionsPresentation(
+                    isNightMode: isNightMode,
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+        }
         // The same presets list as in Settings (issue #72), a sheet for the reasons above.
         .sheet(isPresented: $showsPresets) {
             if let presets {
@@ -502,7 +524,7 @@ struct CameraReadyView: View {
                 dial: {
                     // Sideways, the bottom stack sits on the picture's lower edge as seen
                     // sideways instead (pictureArea).
-                    if !rotation.isSideways, !isQuickMenuOpen { pictureBottomStack }
+                    if !rotation.isSideways, !isQuickMenuOpen { pictureBottomStack() }
                 },
                 bands: {
                     if isQuickMenuOpen {
@@ -666,15 +688,22 @@ struct CameraReadyView: View {
                 pictureArea(isColumn: true)
                     .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
                     .overlay(alignment: .bottom) {
-                        VStack(spacing: NopeSpace.xs) {
+                        // The mode card and the switch share their edges, 12 points apart
+                        // (docs/design/release-1.1-final.md, section 7).
+                        VStack(spacing: NopeSpace.s) {
                             // Q's panel may cover them; they return when it closes.
                             if !isQuickMenuOpen {
-                                pictureBottomStack
-                                if showsControls {
+                                pictureBottomStack(isColumn: true)
+                                // While a series runs the switch can't change the mode, so it is
+                                // set aside and the running card takes its place, 8 points above
+                                // the picture's lower edge (decision 107 (a)).
+                                if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
+                                        .transition(.opacity)
                                 }
                             }
                         }
+                        .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
                         .frame(maxWidth: NopeSize.pictureStackMaxWidth)
                         .padding(NopeSpace.xs)
                     }
@@ -855,9 +884,10 @@ struct CameraReadyView: View {
     /// - Parameter presentation: How it is drawn for its place.
     private func driveStrip(_ presentation: DriveStrip.Presentation) -> some View {
         DriveStrip(
-            model: model, settings: settings, presentation: presentation, timerDelay: $timerDelay,
+            model: model, settings: settings, presentation: presentation, timerDelay: timerDelay,
             openIntervalSettings: { showsIntervalSettings = true },
-            openBracketSettings: { showsBracketSettings = true })
+            openBracketSettings: { showsBracketSettings = true }, openTimerOptions: { showsTimerOptions = true },
+            openBurstOptions: { showsBurstOptions = true })
             .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
@@ -1081,7 +1111,7 @@ struct CameraReadyView: View {
             }
             .overlay(alignment: overlayBottomAlignment) {
                 if !isColumn, rotation.isSideways {
-                    pictureBottomStack
+                    pictureBottomStack()
                         .uprightUnit(sidewaysWidth: sidewaysBannerWidth)
                         .padding(NopeSpace.xs)
                         .padding(.bottom, sidewaysRowsInset)
@@ -1107,7 +1137,12 @@ struct CameraReadyView: View {
     /// The bottom stack on the picture's lower edge, from the top: hints, the open dial, the
     /// running mode's card, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). While
     /// a series runs, the readouts and dials are hidden.
-    private var pictureBottomStack: some View {
+    ///
+    /// - Parameter isColumn: Whether it is the column layout's, where the stack already sits in a
+    ///   column 8 points inside the picture with the drive strip, so it adds no padding of its
+    ///   own and the mode card has the strip's edges (docs/design/release-1.1-final.md, section
+    ///   7). On an iPhone it is the picture's width less 8 points each side.
+    private func pictureBottomStack(isColumn: Bool = false) -> some View {
         VStack(spacing: NopeSpace.xs) {
             CameraHints(model: model)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
@@ -1124,7 +1159,7 @@ struct CameraReadyView: View {
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
-        .padding(rotation.isSideways ? 0 : NopeSpace.xs)
+        .padding(rotation.isSideways || isColumn ? 0 : NopeSpace.xs)
     }
 
     /// The invitation to the how-to-use guide (issue #117), while `GuideInvitation.showsCard(_:)`
@@ -1154,7 +1189,8 @@ struct CameraReadyView: View {
     private var modeCards: some View {
         ModeCards(
             model: model, showsControls: showsControls, openIntervalSettings: { showsIntervalSettings = true },
-            openBracketSettings: { showsBracketSettings = true })
+            openBracketSettings: { showsBracketSettings = true }, openTimerOptions: { showsTimerOptions = true },
+            openBurstOptions: { showsBurstOptions = true })
     }
 
     /// Whether the readouts and dials step back for a running mode's card: a series, or a

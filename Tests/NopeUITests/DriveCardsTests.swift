@@ -21,9 +21,59 @@ struct DriveCardsTests {
             astroStartDelay: .tenSeconds, astroEstimate: estimate, endedAstro: endedAstro, showsControls: showsControls)
     }
 
-    @Test func singleAndTimerHaveNoIdleCard() {
+    /// Single has nothing to say or set; Timer's idle card names the delay and opens the
+    /// Self-Timer sheet (issue #225).
+    @Test func singleHasNoCardAndTimerHasAnIdleCard() {
         #expect(card(mode: .single) == nil)
-        #expect(card(mode: .timer(.threeSeconds)) == nil)
+        #expect(card(mode: .timer(.threeSeconds)) == .timerIdle(.threeSeconds))
+        #expect(card(mode: .timer(.tenSeconds)) == .timerIdle(.tenSeconds))
+        #expect(card(mode: .timer(.threeSeconds), showsControls: false) == nil, "the idle card hides in clean view")
+        #expect(!ModeCardState.timerIdle(.threeSeconds).isRunning)
+        // A countdown takes the idle card's place.
+        #expect(card(mode: .timer(.threeSeconds), countdown: 2) == .timerCountdown(remaining: 2))
+    }
+
+    /// The Timer card's words (strings 441 to 443), and Stop's and Cancel's words and names
+    /// (strings 440 and 449; decision 96 (a)).
+    @MainActor
+    @Test func timerCardAndStopWords() throws {
+        #expect(ModeCardText.photoAfter(.threeSeconds) == "Photo after 3 seconds")
+        #expect(ModeCardText.photoAfter(.tenSeconds) == "Photo after 10 seconds")
+        #expect(ModeCardText.timerIdleDetail == "Press the shutter to start.")
+        #expect(try FactWords.english(ModeCardText.timerSettings) == "Timer Settings")
+        #expect(try FactWords.english(ModeCardText.stop) == "Stop")
+        #expect(try FactWords.english(ModeCardText.cancel) == "Cancel")
+        #expect(try FactWords.english(ModeCardText.stopInterval) == "Stop Interval")
+        #expect(try FactWords.english(ModeCardText.stopBurst) == "Stop Burst")
+        #expect(try FactWords.english(ModeCardText.stopFrames) == "Stop Frames")
+        #expect(try FactWords.english(ModeCardText.cancelTimer) == "Cancel Timer")
+    }
+
+    /// The words of the Self-Timer and Burst sheets (strings 444 to 448).
+    @MainActor
+    @Test func modeOptionsWords() throws {
+        #expect(try FactWords.english(ModeOptionsText.selfTimerTitle) == "Self-Timer")
+        #expect(try FactWords.english(ModeOptionsText.delay) == "Delay")
+        #expect(
+            try FactWords.english(ModeOptionsText.delayFooter) == "The delay goes back to 3 seconds when the app is opened again.")
+        #expect(try FactWords.english(ModeOptionsText.burstTitle) == "Burst")
+        #expect(try FactWords.english(ModeOptionsText.speed) == "Speed")
+    }
+
+    /// Stop is the filled stop mark in every theme and the filled night red in night mode;
+    /// Cancel is the neutral capsule (docs/design/release-1.1-final.md, section 7).
+    @Test func stopIsFilledAndCancelIsNeutral() {
+        #expect(ModeCardActionStyle.appearance(of: .stop, isNightMode: false, increaseContrast: false) == .stopFilled)
+        #expect(ModeCardActionStyle.appearance(of: .stop, isNightMode: false, increaseContrast: true) == .stopFilled)
+        #expect(ModeCardActionStyle.appearance(of: .stop, isNightMode: true, increaseContrast: false) == .filled(isNightMode: true))
+        #expect(
+            ModeCardActionStyle.appearance(of: .cancel, isNightMode: false, increaseContrast: true)
+                == NopeControlAppearance.resolve(isSelected: false, idleFill: .tile, isNightMode: false, increaseContrast: true))
+        #expect(
+            ModeCardActionStyle.appearance(of: .cancel, isNightMode: true, increaseContrast: false)
+                == NopeControlAppearance.resolve(isSelected: false, idleFill: .tile, isNightMode: true, increaseContrast: false))
+        #expect(ModeCardMetrics.actionMinWidth == 88)
+        #expect(ModeCardMetrics.barHeight == 4)
     }
 
     @Test func burstIdleCardShowsTheSpeedAndHidesInCleanView() {

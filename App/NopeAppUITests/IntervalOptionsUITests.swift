@@ -20,6 +20,9 @@ extension NopeAppUITests {
     /// The header of the last options section.
     static let inThisSheet = "In This Sheet"
 
+    /// The name of the Retake Interrupted Photos switch.
+    static let retakeName = "Retake Interrupted Photos"
+
     /// The Astro switch's name and explanation, the first row of the sheet (strings 322 and 323).
     static let astroSwitchTexts = ["Astro", "Long exposures for the night sky, taken back to back."]
 
@@ -72,14 +75,10 @@ extension NopeAppUITests {
         XCTAssertLessThanOrEqual(header.frame.maxY, shows.frame.minY + 1, "the header is above Show Estimate")
     }
 
-    /// Closes Interval Shooting with its Done row, scrolling to it.
+    /// Closes Interval Shooting with Done in its top bar (decision 128 (a)).
     @MainActor
     func closeIntervalOptions(_ app: XCUIApplication) {
-        let done = app.buttons["Done"]
-        for _ in 0..<8 where !done.exists || !done.isHittable {
-            app.collectionViews.firstMatch.swipeUp()
-        }
-        done.tap()
+        app.navigationBars.buttons["Done"].tap()
     }
 
     /// The rows of the options, in their sections, and the estimate, which Show Estimate hides.
@@ -108,12 +107,18 @@ extension NopeAppUITests {
         XCTAssertTrue(shows.exists)
         XCTAssertTrue(element(app, containing: "During the Series").exists)
         XCTAssertTrue(element(app, containing: "In This Sheet").exists)
-        let done = app.buttons["Done"]
-        for _ in 0..<4 where !done.isHittable {
+        // To the foot of the sheet, where Done's row was before it moved to the top bar.
+        for _ in 0..<4 where !shows.isHittable {
             app.collectionViews.firstMatch.swipeUp()
         }
+        app.collectionViews.firstMatch.swipeUp()
         try checkInThisSheetHeader(app)
-        try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: [Self.inThisSheet])
+        // Without the Done row the foot of the list is higher, and the audit reported Retake
+        // Interrupted Photos' name as "Text clipped" there, on one line it holds whole; it is
+        // measured instead, as the header.
+        let retake = app.staticTexts[Self.retakeName].firstMatch
+        assertHoldsItsWholeText(retake, Self.retakeName, style: .body, category: .large, in: app)
+        try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: [Self.inThisSheet, Self.retakeName])
 
         flipSwitch(shows)
         XCTAssertTrue(app.descendants(matching: .any)["IntervalEstimate"].waitForNonExistence(timeout: 5))
@@ -195,7 +200,15 @@ extension NopeAppUITests {
                 try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: astroTexts)
             } else {
                 try checkInThisSheetHeader(app)
-                try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: [Self.inThisSheet])
+                // Retake Interrupted Photos' name, as in testIntervalOptionsRowsAndEstimate, where
+                // it is its own text on screen (in night mode the list stopped elsewhere, with it off screen).
+                let retake = app.staticTexts[Self.retakeName].firstMatch
+                var measured = [Self.inThisSheet]
+                if retake.exists, !retake.frame.isInfinite, !retake.frame.isEmpty {
+                    assertHoldsItsWholeText(retake, Self.retakeName, style: .body, category: .large, in: app)
+                    measured.append(Self.retakeName)
+                }
+                try audit(app, afterScrolling: true, checksDynamicType: false, measuredTexts: measured)
             }
             app.terminate()
         }
