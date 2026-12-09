@@ -231,19 +231,33 @@ extension NopeAppUITests {
     /// and Open in Photos above Close as one group in the trailing column, 20 points apart,
     /// nothing above it; on iPad Close has Last Photo's frame; the reading order; the audit.
     /// Again in the double-length pseudo-language, where "Details" and the action names wrap
-    /// inside the column.
+    /// inside the column, and on iPhone sideways at extra large and extra extra extra large, where
+    /// even the compact group is taller than the space above Close and scrolls there (design 6.2:
+    /// "the facts and actions scroll and Close stays").
     @MainActor
     func testViewerColumnLayout() throws {
-        for (language, arguments) in [("", [String]()), ("double length, ", Self.doubleLength)] {
+        var cases: [(String, [String])] = [("", []), ("double length, ", Self.doubleLength)]
+        if !isPad {
+            cases += [("extra large, ", Self.extraLargeTextSize), ("extra extra extra large, ", Self.largestRowTextSize)]
+        }
+        for (language, arguments) in cases {
             try viewerColumnLayout(language, arguments)
         }
     }
 
-    /// ``testViewerColumnLayout()`` in one language.
+    /// Extra large, a step above the default text size, where the iPhone's sideways column
+    /// already scrolls (its compact group fits at the default size with 2 points to spare).
+    private static let extraLargeTextSize = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"]
+
+    /// The space between the column's scroll view and Close, in points (``compactColumnSpacing``
+    /// in the viewer).
+    private static let compactColumnSpacing: CGFloat = 12
+
+    /// ``testViewerColumnLayout()`` in one language or at one text size.
     ///
     /// - Parameters:
-    ///   - language: The language's words for the failure messages, or empty.
-    ///   - arguments: The launch arguments that set the language.
+    ///   - language: The language's or the size's words for the failure messages, or empty.
+    ///   - arguments: The launch arguments that set the language or the size.
     @MainActor
     private func viewerColumnLayout(_ language: String, _ arguments: [String]) throws {
         let app = launch("noRAW", extraArguments: Self.signingOn + arguments)
@@ -257,6 +271,7 @@ extension NopeAppUITests {
                 rotate(app, to: orientation)
                 let window = app.windows.firstMatch
                 XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "the viewer didn't turn")
+                settle()
             }
             let parts = ViewerParts(app)
             let photo = parts.photo.frame
@@ -266,28 +281,87 @@ extension NopeAppUITests {
                 XCTAssertGreaterThanOrEqual(part.frame.minX, photo.maxX - 0.5, "\(context): \(part) isn't in the trailing column")
                 XCTAssertLessThanOrEqual(part.frame.maxX, windowFrame.maxX + 0.5, "\(context): \(part) runs past the column")
             }
-            // Top to bottom, 20 points apart (a point of slack for the frames' rounding). On an
-            // iPhone sideways the column is short, and the group is compact: the facts and the
-            // actions 8 points apart, Close 12 below them.
-            let frames = group.map(\.frame)
-            let gaps = zip(frames, frames.dropFirst()).map { $1.minY - $0.maxY }
-            let isFull = gaps.allSatisfy { abs($0 - Self.columnSpacing) <= 1 }
-            let isCompact = !isPad && abs(gaps[0] - 8) <= 1 && abs(gaps[1] - 8) <= 1 && abs(gaps[2] - 12) <= 1
-            // A long translation on an iPhone sideways: even the compact group is taller than the
-            // space above Close, so it scrolls, starting at its end. The actions show beside
-            // Close, at least 8 points above it; the facts' top is scrolled above the column.
-            let isScrolled = !isPad && !arguments.isEmpty && abs(gaps[0] - 8) <= 1 && abs(gaps[1] - 8) <= 1 && gaps[2] >= 7
-                && parts.facts.frame.minY < app.windows.firstMatch.frame.minY + 1
-            XCTAssertTrue(isFull || isCompact || isScrolled, "\(context): gaps \(gaps), facts \(parts.facts.frame)")
-            if isPad { XCTAssertTrue(isFull, "\(context): the iPad column isn't 20 points apart: \(gaps)") }
+            // The column scrolls when even the compact group is taller than the space above
+            // Close: at a large text size or in a long translation on an iPhone sideways.
+            let scroll = app.scrollViews["viewer.column.scroll"]
+            if scroll.exists {
+                XCTAssertFalse(isPad, "\(context): the iPad column scrolls")
+                try assertScrollingColumn(app, scroll, context)
+            } else {
+                XCTAssertFalse(
+                    language.hasPrefix("extra extra extra large"), "\(context): the iPhone's sideways column doesn't scroll")
+                // Top to bottom, 20 points apart (a point of slack for the frames' rounding). On
+                // an iPhone sideways the column is short, and the group is compact: the facts and
+                // the actions 8 points apart, Close 12 below them.
+                let frames = group.map(\.frame)
+                let gaps = zip(frames, frames.dropFirst()).map { $1.minY - $0.maxY }
+                let isFull = gaps.allSatisfy { abs($0 - Self.columnSpacing) <= 1 }
+                let isCompact = !isPad && abs(gaps[0] - 8) <= 1 && abs(gaps[1] - 8) <= 1
+                    && abs(gaps[2] - Self.compactColumnSpacing) <= 1
+                XCTAssertTrue(isFull || isCompact, "\(context): gaps \(gaps), facts \(parts.facts.frame)")
+                if isPad { XCTAssertTrue(isFull, "\(context): the iPad column isn't 20 points apart: \(gaps)") }
+                assertApart(app, group, context)
+            }
             if isPad { assertSameFrame(parts.close.frame, lastPhoto, context) }
-            assertApart(app, isScrolled ? [parts.share, parts.openInPhotos, parts.close] : group, context)
             try assertReadingOrder(app, context)
             try audit(app)
             if !isPad { rotate(app, to: .portrait) }
             layoutCloseViewer(app)
         }
         app.terminate()
+    }
+
+    /// Asserts the scrolling column (design 6.2, decision 93 (a)): it opens at its top with the
+    /// facts' first line (the Processed mark, the formats, the signing status) in view; Close is
+    /// below the scroll view, 12 points apart, never under it, and hittable; dragging the group up
+    /// and down leaves Close's frame as it was and Close hittable; the facts, Share… and Open in
+    /// Photos can each be scrolled fully into view, 8 points apart. It ends back at the top.
+    @MainActor
+    private func assertScrollingColumn(
+        _ app: XCUIApplication, _ scroll: XCUIElement, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let parts = ViewerParts(app)
+        let window = app.windows.firstMatch.frame
+        let area = scroll.frame
+        let close = parts.close.frame
+        // Opened at the top: the facts' top in the scroll view and in the window.
+        XCTAssertGreaterThanOrEqual(parts.facts.frame.minY, area.minY - 0.5, "\(context): the facts open scrolled off: \(parts.facts.frame), \(area)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(parts.facts.frame.minY, window.minY - 0.5, "\(context): the facts' top is above the window", file: file, line: line)
+        // Close below the scroll view, never under it, and hittable.
+        XCTAssertEqual(close.minY - area.maxY, Self.compactColumnSpacing, accuracy: 1, "\(context): Close \(close), scroll view \(area)", file: file, line: line)
+        XCTAssertTrue(parts.close.isHittable, "\(context): Close isn't hittable", file: file, line: line)
+        assertApart(app, [scroll, parts.close], context, file: file, line: line)
+        // The compact group's lines, 8 points apart wherever they are scrolled.
+        let frames = [parts.facts, parts.share, parts.openInPhotos].map(\.frame)
+        for (upper, lower) in zip(frames, frames.dropFirst()) {
+            XCTAssertEqual(lower.minY - upper.maxY, 8, accuracy: 1, "\(context): the compact group's gaps: \(frames)", file: file, line: line)
+        }
+        // Drag the group up to its end and back down to its top, noting each part seen whole.
+        let names = ["facts", "Share…", "Open in Photos"]
+        var whole = Set<String>()
+        func note() {
+            for (name, part) in zip(names, [parts.facts, parts.share, parts.openInPhotos])
+            where area.insetBy(dx: -0.5, dy: -0.5).contains(part.frame) {
+                whole.insert(name)
+            }
+            XCTAssertEqual(parts.close.frame, close, "\(context): Close moved as the column scrolled", file: file, line: line)
+            XCTAssertTrue(parts.close.isHittable, "\(context): Close isn't hittable after a scroll", file: file, line: line)
+        }
+        // Short, slow drags inside the scroll view, well away from the window's edges: a swipe
+        // that starts near the top edge pulls down the system's Notification Center instead.
+        func drag(from start: CGFloat, to end: CGFloat) {
+            let origin = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
+            origin.press(
+                forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+                withVelocity: .slow, thenHoldForDuration: 0.2)
+            settle()
+            note()
+        }
+        note()
+        for _ in 0..<4 { drag(from: 0.75, to: 0.35) }
+        for _ in 0..<4 { drag(from: 0.35, to: 0.75) }
+        XCTAssertEqual(whole, Set(names), "\(context): not every part of the column could be scrolled into view", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(parts.facts.frame.minY, area.minY - 0.5, "\(context): the column didn't scroll back to the facts", file: file, line: line)
     }
 
     // MARK: - The released preview (issue #217)

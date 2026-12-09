@@ -2602,11 +2602,12 @@ struct ViewerActions: View {
     @ViewBuilder private var column: some View {
         if case .column(let width, let closeTop) = closePlacement {
             // The group above Close, ending a gap above it; compact in a short column (iPhone
-            // sideways), and scrolling if even that doesn't fit (a long translation). The block
-            // ends at Close's lower edge, so Close keeps Last Photo's frame. Close is the last
-            // part of each arrangement, inside the scroll view too, so it is read last; the scroll
-            // view starts at its end, with Share…, Open in Photos and Close in view, and the facts
-            // scroll down into view.
+            // sideways), and if even that doesn't fit (a large text size, a long translation) the
+            // compact group scrolls in the space above Close (design 6.2: "the facts and actions
+            // scroll and Close stays"). The block ends at Close's lower edge, so Close keeps Last
+            // Photo's frame in every arrangement and never scrolls. The scroll view opens at its
+            // top, so the facts (the Processed mark, the formats, the signing status) are in view
+            // first; Close is last in each arrangement, so it is read last.
             ViewThatFits(in: .vertical) {
                 VStack(spacing: Self.columnSpacing) {
                     columnGroup(isCompact: false)
@@ -2616,15 +2617,25 @@ struct ViewerActions: View {
                     columnGroup(isCompact: true)
                     closeButton
                 }
-                ScrollView {
-                    VStack(spacing: Self.compactColumnSpacing) {
-                        columnGroup(isCompact: true)
-                        closeButton
+                VStack(spacing: Self.compactColumnSpacing) {
+                    // The tree lists the scroll view after Close unless the scroll view is in a
+                    // container of its own and Close's priority is below it (measured with
+                    // testViewerColumnLayout: a priority on the scroll view alone left Close first).
+                    VStack(spacing: 0) {
+                        ScrollView {
+                            columnGroup(isCompact: true)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(.hidden)
+                        .accessibilityIdentifier("viewer.column.scroll")
                     }
+                    .accessibilityElement(children: .contain)
+                    // Read before Close, which is outside the scroll view.
+                    .accessibilitySortPriority(2)
+                    closeButton
+                        .accessibilitySortPriority(-1)
                 }
-                .defaultScrollAnchor(.bottom)
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
+                .accessibilityElement(children: .contain)
             }
             .frame(height: closeTop + NopeSize.thumbnail, alignment: .bottom)
             .frame(width: width)
