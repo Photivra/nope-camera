@@ -24,6 +24,13 @@ struct RemoteShutterView: View {
     /// running burst shows no count, because the count isn't updated then.
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
+    /// Whether Reduce Motion is on: the column then jumps to Try Again instead of scrolling.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Where the column is scrolled, so Try Again can be brought clear of the bottom bar when it
+    /// appears.
+    @State private var scrollPosition = ScrollPosition()
+
     /// Whether the Last Photo sheet is open.
     @State private var isShowingLastResult = false
 
@@ -98,6 +105,11 @@ struct RemoteShutterView: View {
                 // otherwise the column ends at the instruction and nothing scrolls at the default
                 // sizes (26.7).
                 .padding(.bottom, rowsBottomInset)
+            }
+            .scrollPosition($scrollPosition)
+            .onChange(of: remote.hasStoppedAsking) { _, hasStopped in
+                guard hasStopped else { return }
+                showTryAgain()
             }
             .onScrollGeometryChange(for: ColumnFit.self) { geometry in
                 ColumnFit(geometry)
@@ -176,6 +188,24 @@ struct RemoteShutterView: View {
     private var rowsBottomInset: CGFloat {
         guard showsRows else { return 0 }
         return Self.rowsBottomPadding + (isAccessibilitySize ? 0 : Self.bottomBarClearance)
+    }
+
+    /// Brings Try Again into view as it appears, with nothing to do for the person.
+    ///
+    /// At the default sizes the column moves to its end, the rest position where the row lies
+    /// above the bar's Delay item and result chip (``bottomBarClearance``); where it first
+    /// appears, unscrolled, the bar's items drew over its icon and words (measured on 40 mm and
+    /// 46 mm, watchOS 27.2). The move is animated unless Reduce Motion is on. At an accessibility
+    /// size there is no bar, so the column stays where it is. VoiceOver says once why the row
+    /// is there (string 513), for someone not looking at the screen.
+    private func showTryAgain() {
+        announce(TryAgainRow.reason)
+        guard !isAccessibilitySize else { return }
+        if reduceMotion {
+            scrollPosition.scrollTo(edge: .bottom)
+        } else {
+            withAnimation { scrollPosition.scrollTo(edge: .bottom) }
+        }
     }
 
     /// Whether the text size is an accessibility size, where the bottom bar's items become rows.

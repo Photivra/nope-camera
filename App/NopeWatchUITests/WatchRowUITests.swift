@@ -32,8 +32,14 @@ extension NopeWatchUITests {
     static let tryAgainWait: TimeInterval = 40
 
     /// How long, in seconds, Try Again must stay away after the phone first fails to answer:
-    /// the asking's last request is at 27 seconds, so the row can't be shown before.
-    static let tryAgainEarliest: TimeInterval = 20
+    /// the asking's last request is at 27 seconds from the watch's start, so the row can't be
+    /// shown before. The measure starts after the launch and the status wait, so 12 seconds are
+    /// left for that lag on a slow CI watch (about 1 second on the Mac).
+    static let tryAgainEarliest: TimeInterval = 15
+
+    /// How long, in seconds, the tests wait for a row's frame to stop moving, as the column
+    /// scrolls to it.
+    static let settleWait: TimeInterval = 5
 
     // MARK: The tests
 
@@ -89,8 +95,9 @@ extension NopeWatchUITests {
 
     /// The Try Again row (strings 514 and 513), reached the real way: the simulated phone never
     /// answers, and the row appears only once the watch has stopped asking (decision 144 (a)).
-    /// At the default text size it is the column's last row and comes to rest clear of the
-    /// bottom bar; it has no forward mark, the reason sits under the title's text, it shares
+    /// At the default text size it is the column's last row, and as it appears the column moves
+    /// to its end, so the row is clear of the bottom bar before anyone scrolls, and still is
+    /// after a turn of the crown to the end; it has no forward mark, the reason sits under the title's text, it shares
     /// the main button's edges, and VoiceOver reads its name and value. A tap starts the asking
     /// again, so the row goes away. Then the same row at the largest text size.
     @MainActor
@@ -99,15 +106,22 @@ extension NopeWatchUITests {
         XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone"), status(in: app).label)
         let row = app.buttons["WatchTryAgain"]
         expectTryAgainAfterTheAsking(row)
-        scrollToTheEnd(of: app, reaching: row)
+        // As a person first sees it: no scroll by the test.
+        waitUntilSettled(row)
         XCTAssertEqual(row.label, "Try Again")
         XCTAssertEqual(row.value as? String, "Can't reach your iPhone.")
         XCTAssertTrue(row.isEnabled)
-        XCTAssertTrue(row.isHittable, "Try Again can be tapped")
+        XCTAssertTrue(row.isHittable, "Try Again can be tapped as it appears")
         expectRow("WatchTryAgain", lines: 1, opensSomething: false, in: app)
         expectClearOfTheBottomBar(row, in: app)
         attachScreenshot(of: app, named: "watch-rows-try-again")
         try audit(app)
+
+        // Where a person turning the crown to the column's end leaves it.
+        scrollToTheEnd(of: app, reaching: row)
+        waitUntilSettled(row)
+        XCTAssertTrue(row.isHittable, "Try Again can be tapped at the column's end")
+        expectClearOfTheBottomBar(row, in: app)
 
         row.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "Try Again goes away once the watch asks again")
@@ -143,6 +157,29 @@ extension NopeWatchUITests {
             waited, Self.tryAgainEarliest, "Try Again appeared after \(waited) seconds, before the asking ended")
     }
 
+    /// Waits until an element's frame stops moving: the same in two queries a quarter of a
+    /// second apart, then once more after the frame is drawn, so a screenshot taken next shows
+    /// the measured state (`app.screenshot()` had returned the frame from before a scroll).
+    ///
+    /// - Parameter element: The element.
+    @MainActor
+    func waitUntilSettled(_ element: XCUIElement) {
+        let deadline = Date().addingTimeInterval(Self.settleWait)
+        var last = element.frame
+        var isSettled = false
+        while Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            let frame = element.frame
+            if frame == last {
+                isSettled = true
+                break
+            }
+            last = frame
+        }
+        XCTAssertTrue(isSettled, "\(element) stops moving within \(Self.settleWait) seconds")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+    }
+
     /// Scrolls to an element, then on to the column's end with the Digital Crown, so the column
     /// comes to rest where a person scrolling to the last row would leave it.
     ///
@@ -159,7 +196,7 @@ extension NopeWatchUITests {
         }
     }
 
-    /// Checks that a row lies clear of the bottom bar: above the bar's Delay item and the result
+    /// Checks that a row lies inside the window and clear of the bottom bar: above the bar's Delay item and the result
     /// chip (when shown), and overlapping neither, so neither covers the row's icon or words.
     ///
     /// - Parameters:
@@ -169,6 +206,7 @@ extension NopeWatchUITests {
     func expectClearOfTheBottomBar(_ row: XCUIElement, in app: XCUIApplication) {
         let frame = row.frame
         let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(frame.minY, window.minY - Self.rowTolerance, "the row \(frame) is inside the window \(window)")
         XCTAssertLessThanOrEqual(frame.maxY, window.maxY + Self.rowTolerance, "the row \(frame) is inside the window \(window)")
         for name in ["WatchDelay", "WatchResult"] {
             let item = app.buttons[name]
