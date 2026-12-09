@@ -170,6 +170,14 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
 ///   hides words (`View.edgeFade(axis:)`).
 ///
 /// A selection haptic confirms each change, and VoiceOver announces the new mode.
+///
+/// A slide along the words selects a mode (issue #239; docs/design/release-1.1-final.md,
+/// section 17; ``SelectionSlide``): an outline follows the finger from word to word, and the mode
+/// changes once, on lift, as a tap on that word would. Lifting on the selected word changes
+/// nothing and opens nothing. Where the words don't all fit, a slide selects too, and the row
+/// moves under a finger held near one of its ends while words lie beyond it (decision 126); a
+/// slide no longer scrolls the row freely. While the drive is busy no slide runs, and the
+/// scrolling layout's rows have none.
 struct DriveStrip: View {
     /// How the strip is drawn for its place on the camera.
     enum Presentation: Equatable {
@@ -213,6 +221,16 @@ struct DriveStrip: View {
 
     /// Opens the Burst sheet.
     let openBurstOptions: () -> Void
+
+    /// The scrolling row's position, moved by a slide near one of its ends (decision 126).
+    @State private var scrollPosition = ScrollPosition()
+
+    /// The scrolling row's offset from its leading end, its content's length and its visible
+    /// length, along the row, in points.
+    @State private var scrollGeometry = ScrollLengths(offset: 0, content: 0, visible: 0)
+
+    /// The strip's layout direction: the scrolling row's offset is measured from its leading end.
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// Creates the strip.
     ///
@@ -296,8 +314,9 @@ struct DriveStrip: View {
             // 8 points between the symbols' shapes, as between the words (design, 25.2); a
             // symbol's capsule can be narrower than its 44-point target, so this is the least gap.
             HStack(spacing: NopeSpace.xs) {
-                ForEach(words) { word in control(for: word, padding: NopeSpace.xs) }
+                ForEach(words) { word in control(for: word, padding: NopeSpace.xs).selectionSlideItem(word) }
             }
+            .modifier(slide)
         case .rows:
             // 12 points apart, as every row of the scrolling layout (docs/design/screens/ax-camera).
             VStack(spacing: NopeSpace.s) {
@@ -312,18 +331,77 @@ struct DriveStrip: View {
     private var fittedWords: some View {
         ViewThatFits(in: .horizontal) {
             wordRow(padding: NopeSpace.s)
+                .modifier(slide)
             wordRow(padding: NopeSpace.xs)
+                .modifier(slide)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     wordRow(padding: NopeSpace.xs)
                 }
                 .scrollIndicators(.hidden)
+                .scrollPosition($scrollPosition)
+                .onScrollGeometryChange(for: ScrollLengths.self) { geometry in
+                    ScrollLengths(
+                        offset: geometry.contentOffset.x + geometry.contentInsets.leading,
+                        content: geometry.contentSize.width,
+                        visible: geometry.containerSize.width - geometry.contentInsets.leading - geometry.contentInsets.trailing)
+                } action: { _, lengths in
+                    scrollGeometry = lengths
+                }
                 .edgeFade(axis: .horizontal)
                 .accessibilityIdentifier("driveStripScroll")
                 .onAppear { proxy.scrollTo(selected, anchor: .center) }
                 .onChange(of: selected) { _, word in proxy.scrollTo(word, anchor: .center) }
+                // The slide is on the visible row, so the frames it reads are where the words are
+                // drawn now, and the row moves under the finger near its ends. It comes after the
+                // identifier, which must stay on the scroll view's own element.
+                .modifier(scrollingSlide)
             }
         }
+    }
+
+    /// Whether a slide may run: more than one word shown, and the drive not busy.
+    private var slides: Bool {
+        words.count > 1 && !isBusy
+    }
+
+    /// The slide for a row that fits.
+    private var slide: SelectionSlideRow<DriveWord> {
+        SelectionSlideRow(axis: .horizontal, isEnabled: slides, selectedID: selected, space: "driveStripSlide") { word in
+            chooseBySlide(word)
+        }
+    }
+
+    /// The slide for the scrolling row, which moves the row near its ends.
+    private var scrollingSlide: SelectionSlideRow<DriveWord> {
+        SelectionSlideRow(
+            axis: .horizontal, isEnabled: slides, selectedID: selected, space: "driveStripSlide",
+            scroll: { edge, distance in scroll(toward: edge, by: distance) }
+        ) { word in
+            chooseBySlide(word)
+        }
+    }
+
+    /// Moves the scrolling row by a distance so the words beyond an end come in, never past the
+    /// row's ends. The offset is measured from the leading end, so in right-to-left layout the
+    /// left end is the trailing one.
+    ///
+    /// - Parameters:
+    ///   - edge: The end, on screen, whose words should come in.
+    ///   - distance: How far to move, in points.
+    private func scroll(toward edge: SelectionSlide.Edge, by distance: CGFloat) {
+        let towardLeadingEnd = (edge == .minimum) == (layoutDirection == .leftToRight)
+        let offset = scrollGeometry.offset + (towardLeadingEnd ? -distance : distance)
+        scrollPosition.scrollTo(x: scrollGeometry.clamped(offset))
+    }
+
+    /// Chooses a word at the end of a slide: the mode changes as a tap on that word would, but the
+    /// selected word opens nothing, and nothing changes while the drive is busy (design 17).
+    ///
+    /// - Parameter word: The word under the finger on lift.
+    private func chooseBySlide(_ word: DriveWord) {
+        guard word != selected, !isBusy else { return }
+        choose(word)
     }
 
     /// The words in one row, ``NopeSpace/xs`` apart.
@@ -334,6 +412,7 @@ struct DriveStrip: View {
             ForEach(words) { word in
                 control(for: word, padding: padding)
                     .id(word)
+                    .selectionSlideItem(word)
             }
         }
     }
@@ -457,6 +536,26 @@ struct DriveStrip: View {
     }
 }
 
+/// The scrolling drive row's lengths along the row, in points, for moving it under a slide.
+struct ScrollLengths: Equatable {
+    /// How far the row is scrolled from its leading end.
+    var offset: CGFloat
+
+    /// The length of the words' row.
+    var content: CGFloat
+
+    /// The length of the visible part.
+    var visible: CGFloat
+
+    /// An offset kept between the row's two ends.
+    ///
+    /// - Parameter offset: The offset asked for, in points from the leading end.
+    /// - Returns: The offset, at least 0 and at most the hidden length.
+    func clamped(_ offset: CGFloat) -> CGFloat {
+        min(max(0, offset), max(0, content - visible))
+    }
+}
+
 /// Applies a drive word's style: ``DriveWordStyle`` in the strip, a tile row in the scrolling
 /// layout.
 struct DriveWordStyling: ViewModifier {
@@ -532,11 +631,14 @@ struct DriveWordStyle: ButtonStyle {
             isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
         configuration.label
+            // While the slide's outline is on the word, the label color (issue #239).
+            .selectionSlideLabel(isSelected: isSelected)
             .font(NopeFont.status)
             .foregroundStyle(appearance.label)
             .padding(.horizontal, padding)
             .frame(minHeight: NopeSize.driveWord)
             .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+            .selectionSlideOutline(in: Capsule())
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)

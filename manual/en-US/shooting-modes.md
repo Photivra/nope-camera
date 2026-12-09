@@ -9,11 +9,14 @@ settings: settings.shootingModes
 screens: settings.shootingModes
 since: 1.1.0
 related: camera-screen, self-timer, burst, bracketing, interval, astro, presets
-tests: ShootingModesTests, ShootingModesUITests
+tests: ShootingModesTests, ShootingModesUITests, SelectionSlideTests, RowSlideUITests
 ---
 
 The row above the shutter shows a mode for each way the shutter can work. You can hide the
 modes you don't use. All of them show until you hide one.
+
+To choose a mode, tap it, or touch a mode and slide along the row: the mode under your finger is
+chosen when you lift it.
 
 ## Hide a mode {#hide}
 

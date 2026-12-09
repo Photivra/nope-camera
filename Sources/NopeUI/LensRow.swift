@@ -11,6 +11,12 @@ import SwiftUI
 /// the column layout. Each lens's 36-point capsule (or two-line item, for a lens without RAW)
 /// sits in its 44-point target, so neighbors' items are at least ``NopeSpace/xxs`` apart inside
 /// the group.
+///
+/// With more than one lens, a slide along the row selects a lens (issue #239;
+/// docs/design/release-1.1-final.md, section 17; ``SelectionSlide``): an outline follows the
+/// finger from lens to lens, and the lens changes once, on lift, with the haptic and the
+/// announcement a tap gives. Only the lens items take part; while the lens can't be changed
+/// (``LensBusyState``) no slide runs. A tap works as before.
 struct LensButtons: View {
     /// The lenses, in display order.
     let lenses: [Lens]
@@ -58,6 +64,22 @@ struct LensButtons: View {
             }
         }
         .sensoryFeedback(NopeHaptic.lensChanged, trigger: selectedID)
+        .selectionSlideRow(
+            axis: isVertical ? .vertical : .horizontal, isEnabled: slides, selectedID: selectedID, space: "lensButtonsSlide"
+        ) { id in
+            // The busy state is checked again on lift: a slide under way when the lens became
+            // busy has been dropped already, so this only guards the moment between.
+            guard !busy.isDisabled else { return }
+            select(id)
+        }
+    }
+
+    /// The lens controls' busy state: no slide while the lens can't be changed.
+    @Environment(\.lensBusy) private var busy
+
+    /// Whether a slide may run: more than one lens, and the lens can be changed.
+    private var slides: Bool {
+        lenses.count > 1 && !busy.isDisabled
     }
 
     /// Whether night mode is on: the group is outlined instead of filled.
@@ -76,6 +98,7 @@ struct LensButtons: View {
         ForEach(lenses) { lens in
             LensButton(lens: lens, isSelected: lens.id == selectedID) { select(lens.id) }
                 .uprightUnit()
+                .selectionSlideItem(lens.id)
         }
     }
 
@@ -138,6 +161,7 @@ struct LensButton: View {
             Button(action: action) {
                 title
                     .font(NopeFont.lens)
+                    .selectionSlideLabel(isSelected: isSelected)
                     // At least 40 points wide with 4 points each side (docs/design/tokens.md,
                     // "lensItem"; the design's lenses). With the compact capsule's 12 points each
                     // side "0.5×" was 53 points wide; turned upright while the iPhone is sideways,
@@ -151,13 +175,19 @@ struct LensButton: View {
                     // points wide with the side padding. The Large Content Viewer shows it at
                     // full size.
                     .dynamicTypeSize(rotation.isSideways ? ...DynamicTypeSize.xLarge : ...DynamicTypeSize.accessibility5)
+                    // The capsule's padding and height are set here rather than by the style, so
+                    // the slide's outline (issue #239) is drawn on the visible capsule and not on
+                    // the 44-point target. The capsule is the same size as with the style's padding.
+                    .padding(.horizontal, NopeSpace.xxs)
+                    .frame(minHeight: NopeSize.lensItem)
+                    .selectionSlideOutline(in: Capsule())
             }
             .buttonStyle(
-                NopeCapsuleStyle(
-                    isSelected: isSelected, size: NopeSize.lensItem, isCompact: true, idleFill: .group, labelPadding: NopeSpace.xxs))
+                NopeCapsuleStyle(isSelected: isSelected, size: NopeSize.lensItem, isCompact: true, idleFill: .group, labelPadding: 0))
         } else {
             Button(action: action) {
                 LensTwoLineLabel(title: title, isSideways: rotation.isSideways)
+                    .selectionSlideLabel(isSelected: isSelected)
             }
             .buttonStyle(LensTwoLineStyle(isSelected: isSelected, isSideways: rotation.isSideways))
         }
@@ -292,6 +322,7 @@ struct LensTwoLineStyle: ButtonStyle {
             .padding(.horizontal, horizontalPadding)
             .frame(minHeight: NopeSize.lensItem)
             .modifier(NopeControlBackground(appearance: appearance, shape: Self.shape))
+            .selectionSlideOutline(in: Self.shape)
             .nopeHitTarget()
             .contentShape(.hoverEffect, Self.shape)
             .hoverEffect(.highlight)
