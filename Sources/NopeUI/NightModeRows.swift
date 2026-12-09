@@ -66,7 +66,26 @@ struct NopeList<Content: View>: View {
 /// row color drawn opaque (``NopeColor/systemGroupedRow``), as in the iPhone's sheet: the iPad popover
 /// otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
 /// under 3:1 (issue #142).
+///
+/// When the colors change while the rows are on screen, such as a theme chosen in the open
+/// Appearance sheet, the rows are drawn for one update with the system's colors, then with the
+/// new ones. Measured on the iOS 27.2 Simulator: the list takes a row's new background only when
+/// the row changes between the system's background and one of its own. From one color to
+/// another, the rows kept the first theme's color (White chosen over Green: Green's olive rows
+/// under White's dark gray names, about 1.3:1), although this modifier's body ran again with the
+/// new colors; a background view that reads the theme itself, or one with a new identity, kept
+/// the first color too. The separator's tint is set alongside, the same way. The rows aren't
+/// rebuilt, so a sheet keeps its scrolling and VoiceOver's focus.
 struct NightModeRowBackground: ViewModifier {
+    /// A row's background and separator colors; `nil` leaves the system's.
+    struct RowColors: Equatable {
+        /// The color behind the row.
+        var background: Color?
+
+        /// The separator's tint.
+        var separator: Color?
+    }
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
@@ -76,7 +95,11 @@ struct NightModeRowBackground: ViewModifier {
     /// The light or dark appearance.
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Creates the modifier. It holds no state.
+    /// Whether the rows are drawn for one update with the system's colors, after their colors
+    /// changed, so the list takes the new ones.
+    @State private var redrawing = false
+
+    /// Creates the modifier.
     init() {}
 
     /// The color behind a row, or `nil` for the system's own row background.
@@ -94,17 +117,42 @@ struct NightModeRowBackground: ViewModifier {
         return drawsOpaqueSystemRows && isDark ? NopeColor.systemGroupedRow : nil
     }
 
+    /// The colors of a row.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
+    ///   - themeSeparator: The theme's separator, `nil` with Standard (``NopeColor/separator``).
+    ///   - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
+    ///   - isDark: Whether the dark appearance is drawn.
+    /// - Returns: The background of ``rowBackground(isNightMode:themeRow:drawsOpaqueSystemRows:isDark:)``
+    ///   and the theme's separator outside night mode.
+    static func rowColors(
+        isNightMode: Bool, themeRow: Color?, themeSeparator: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool
+    ) -> RowColors {
+        RowColors(
+            background: rowBackground(
+                isNightMode: isNightMode, themeRow: themeRow, drawsOpaqueSystemRows: drawsOpaqueSystemRows, isDark: isDark),
+            separator: isNightMode ? nil : themeSeparator)
+    }
+
     /// The rows, with the night row background in night mode and the theme's otherwise.
     ///
     /// - Parameter content: The sections and rows.
     func body(content: Content) -> some View {
+        let colors = Self.rowColors(
+            isNightMode: isNightMode, themeRow: NopeColor.row, themeSeparator: NopeColor.separator,
+            drawsOpaqueSystemRows: drawsOpaqueSystemRows, isDark: colorScheme == .dark)
+        let shown = redrawing ? RowColors() : colors
         content
-            .listRowBackground(
-                Self.rowBackground(
-                    isNightMode: isNightMode, themeRow: NopeColor.row, drawsOpaqueSystemRows: drawsOpaqueSystemRows,
-                    isDark: colorScheme == .dark)
-            )
-            .listRowSeparatorTint(isNightMode ? nil : NopeColor.separator)
+            .listRowBackground(shown.background)
+            .listRowSeparatorTint(shown.separator)
+            .onChange(of: colors) {
+                // One update with the system's colors, then the new ones on the next turn of
+                // the main actor, in a separate update the list applies.
+                redrawing = true
+                Task { @MainActor in redrawing = false }
+            }
     }
 }
 

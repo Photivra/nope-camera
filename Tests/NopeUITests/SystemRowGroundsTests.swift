@@ -66,6 +66,35 @@ struct SystemRowGroundsTests {
         #expect(!EnvironmentValues().drawsOpaqueSystemRows)
     }
 
+    /// A row's colors, which the rows are drawn again on (``NightModeRowBackground``): each
+    /// theme's own row and separator, so a theme chosen with the rows on screen is a change, and
+    /// Standard's and night mode's.
+    @Test func theRowColorsChangeWithTheTheme() {
+        func colors(_ theme: NopeTheme?, isNightMode: Bool = false) -> NightModeRowBackground.RowColors {
+            NightModeRowBackground.rowColors(
+                isNightMode: isNightMode, themeRow: theme.map { NopeColor.swatch($0.palette.row) },
+                themeSeparator: theme.map { NopeColor.swatch($0.palette.separator) }, drawsOpaqueSystemRows: false,
+                isDark: true)
+        }
+        let green = colors(.green), white = colors(.white)
+        #expect(green.background == NopeColor.swatch(NopeTheme.green.palette.row))
+        #expect(green.separator == NopeColor.swatch(NopeTheme.green.palette.separator))
+        #expect(white.background == NopeColor.swatch(NopeTheme.white.palette.row))
+        #expect(white.separator == NopeColor.swatch(NopeTheme.white.palette.separator))
+        #expect(green != white)
+        // Standard keeps the system's row and separator; night mode its night row and the
+        // system's separator.
+        #expect(colors(nil) == NightModeRowBackground.RowColors())
+        #expect(colors(.green, isNightMode: true) == NightModeRowBackground.RowColors(background: NopeColor.nightRowUnderMultiply))
+        // Every provided theme's rows differ from every other's.
+        let provided = NopeTheme.Identifier.allCases.compactMap(NopeTheme.provided).filter { !$0.isStandard }
+        for (index, theme) in provided.enumerated() {
+            for other in provided.dropFirst(index + 1) {
+                #expect(colors(theme) != colors(other), "\(theme.identifier) and \(other.identifier)")
+            }
+        }
+    }
+
     /// The opaque row and the page under Settings are the system's grouped colors: in a sheet or
     /// popover in the dark appearance `#2C2C2E` on `#1C1C1E`, both among the grounds.
     @Test func theOpaqueRowAndPageAreTheSystems() {
