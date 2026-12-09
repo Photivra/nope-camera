@@ -60,7 +60,7 @@ Radii named for one use, outside the table (`NopeRadius.additional`): `lensItemT
 | `panelMaxWidth` | 372 | Q panel width in the column layout and sideways |
 | `focusSquare` | 60 | Focus square (unchanged) |
 | `startMark` | 96 | The launch screen's mark and the same mark in the app's first frames ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)) |
-| `guideOutline` | 1.5 | The outline of a guide a sheet draws on the picture: the Light Meter's metered area (named `quietOutline` until 1.1.0's final build; [release-1.1-final.md](release-1.1-final.md), corrections to 2C) |
+| `guideOutline` | 1.5 | The outline of the Light Meter's metered area, drawn on the picture (was `quietOutline`, the ring of 1.1.0's quiet Show Controls; renamed when that look was removed, [release-1.1-final.md](release-1.1-final.md), 2C) |
 | `edgeFade` | 16 | How far a scrolling row's edge fade reaches into the row ([release-1.1.md](release-1.1.md), 25.2) |
 
 **Space between the camera's rows (issue 116, [finish-1.0.md](finish-1.0.md) section 1).** In the stacked layout the picture keeps its size and place. The spare height (the window inside the safe area less the status line, the whole 4:3 picture, the lens row, the drive strip and `shutterRowMin`) is shared: the gap between the lens row and the drive strip takes the first 2 pt, then a third of the rest, rounded down, at most 24 (`NopeSpace.l`); the shutter row takes the rest, with the shutter centered. Two rows' targets are always at least `targetGap` apart: where there is less than 2 pt of spare height (where the rows overlay the picture), the lens controls move up by what is missing inside the rows, 4 pt below their top edge, and the rows keep their height; a shutter row too short to center the shutter with 8 pt above it moves its contents down (4 pt at 88). In the column layout Q and Last Photo are `NopeSpace.m` (16) from the shutter when the window is at least 600 pt tall, `NopeSpace.xs` (8) otherwise. `CameraLayout.rowGap(spareHeight:)`, `lensRowLift(rowGap:)`, `shutterRowTopPadding(shutterRowHeight:)` and `columnShutterGap(columnHeight:)` hold the rule.
@@ -222,7 +222,7 @@ A banner's outline is `warningOutline` (1.5 pt) in the severity's color with Sta
 | Type | Swift | Notes |
 | --- | --- | --- |
 | Primary | `ShutterButton` (kept) | Ring and disc; stop square while a series runs; the timer delay as a number on the disc |
-| Icon | `NopeIconButtonStyle(size:)` | 44 pt circle; 52 pt for Q; Open Photos in the Last Photo spot is the thumbnail's rounded square (`cornerRadius: NopeRadius.small`), and About Close-Up Focus on the close-up hint takes the tile fill (`idleFill: .tile`); Show Controls in clean view is quiet (`prominence: .quiet`, below) |
+| Icon | `NopeIconButtonStyle(size:)` | 44 pt circle; 52 pt for Q; Open Photos in the Last Photo spot is the thumbnail's rounded square (`cornerRadius: NopeRadius.small`), and About Close-Up Focus on the close-up hint takes the tile fill (`idleFill: .tile`); Show Controls in clean view is filled (`prominence: .filled`, below) |
 | Capsule | `NopeCapsuleStyle(isSelected:role:size:)` | Replaces `SelectableCapsuleStyle`; `role: .destructive` gives the red label |
 | Tile | `NopeTileStyle(isOn:)` | Q tiles and manual readouts |
 | Pill | `NopePillStyle(isSelected:)` | Replaces `pillShape()` |
@@ -233,16 +233,15 @@ A control that has nothing to do because its result is already in place is shown
 
 States for every custom type: normal, pressed, selected, disabled (the disabled color on `disabledFill`, below; never an opacity), night mode (on filled red with black label; off outlined in `nightOutline`), Increase Contrast (outline added to every unselected control), Button Shapes (already shapes; no change), and the largest text sizes (the label wraps or the Large Content Viewer shows it).
 
-**Quiet icon button (issue 120, [release-1.1.md](release-1.1.md) section 1).** `NopeIconButtonStyle(prominence: .quiet)`, used only by Show Controls in clean view, where its spot is always on the solid row or column. `NopeControlAppearance.resolve(prominence: .quiet)` gives its four states; pressed is the shared press effect on each.
+**Filled icon button (issue 231, [release-1.1-final.md](release-1.1-final.md) section 2C).** `NopeIconButtonStyle(prominence: .filled)`, used by Show Controls in clean view. It takes the selected button's fill and symbol colors without the selected trait (the button is not a switch that is on), so no color is added: `NopeControlAppearance.filled(isNightMode:)` gives the look, and `resolve(prominence: .filled)` returns it in every enabled state; pressed is the shared press effect. It replaces 1.1.0's quiet prominence (issue 120: no fill, a 1.5 pt ring and the eye in a 46% gray), whose `quietControl` color is removed.
 
-| State | Fill | Ring (`quietOutline`, 1.5 pt) and symbol | On black |
-| --- | --- | --- | --- |
-| Normal | none | `quietControl` (`#767676`; the secondary text in a theme) | 4.62:1 |
-| Increase Contrast | `controlFill` | symbol `label`, the standard 1 pt outline in `labelSecondary` (the standard look) | 12.63:1 on its fill; outline 9.68:1 on black |
-| Night mode | none | `nightOutlineUnderMultiply` (`#CC0000` under the multiply) | 3.57:1 |
-| Night mode with Increase Contrast | none | `label` (`#FF0000` under the multiply) | 5.25:1 |
+| State | Fill | Symbol | Outline | Disc on the row; symbol on the disc |
+| --- | --- | --- | --- | --- |
+| Normal | `selectedFill` (white; F in a theme) | `selectedLabel` (black; B in a theme) | none | 21:1; 21:1 |
+| Increase Contrast | as normal | as normal | none: the fill is the strongest contrast available | 21:1; 21:1 |
+| Night mode | white under the multiply (`#FF0000`) | black | none | 5.25:1; 5.25:1 |
 
-A symbol and its ring are held to 3:1 (WCAG 2.2, 1.4.11). The normal gray keeps 4.5:1, so the measured value in a screenshot stays above 3:1 after anti-aliasing. In a theme other than Standard the ring and symbol are the palette's secondary text, at least 4.5:1 on the theme's background (4.54:1 at the least, in Red); night mode draws with Standard in every theme.
+Disc against the row and symbol against the disc are held to 3:1 (WCAG 2.2, 1.4.11) in every provided theme, by calculation in `NopeControlAppearanceTests` and measured on screen in `CleanViewContrastUITests`; night mode draws with Standard in every theme. A custom theme takes the person's two colors, as every filled button does. Disabled does not occur (the button is shown only when it can act); if it did, it would be drawn as any button that isn't selected.
 
 ## Disabled controls
 

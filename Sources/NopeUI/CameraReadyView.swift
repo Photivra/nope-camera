@@ -1747,12 +1747,12 @@ struct SettingsButton: View {
 /// Brings back the controls hidden by clean view. It sits in the thumbnail's place, so Show
 /// Controls is always a visible button, not only a gesture.
 ///
-/// It is drawn quiet (``NopeControlProminence/quiet``, issue #120): a ring and the eye in a dim
-/// color with no fill, full strength with Increase Contrast. The quiet look needs the solid row
-/// behind it, and the spot always has it: below the picture in the stacked layout and the
+/// It is drawn filled (``NopeControlProminence/filled``, issue #231; release-1.1-final.md, 2C):
+/// the disc in the selected button's fill with the eye in its symbol color (white with a black
+/// eye with Standard, red with a black eye in night mode), with no ring, and not selected for
+/// VoiceOver. Its spot is on the solid row: below the picture in the stacked layout and the
 /// scrolling layout's pinned row, in the trailing column of the column layout, and so in the
-/// Lock Screen camera and on the iPhone Duo's displays, which use the same layouts. The shutter
-/// row never overlays the picture (only the lens row and drive strip do, on a 4.7-inch iPhone).
+/// Lock Screen camera and on the iPhone Duo's displays, which use the same layouts.
 struct ShowControlsButton: View {
     /// Turns clean view off.
     let action: () -> Void
@@ -1775,7 +1775,7 @@ struct ShowControlsButton: View {
             .labelStyle(.iconOnly)
             .font(.title3)
         }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .quiet))
+        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
     }
 }
 
