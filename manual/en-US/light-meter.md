@@ -3,42 +3,48 @@ id: light-meter
 title: Light Meter
 summary: Read the light with the camera's own exposure meter, see how far a manual exposure is from it, and work out settings for another camera.
 kind: task
-keywords: light meter, exposure meter, ev, exposure value, meter, film camera, reflected light, incident meter
-index: Light Meter > #open; Meter scale > #scale; For This Photo > #this; For Another Camera > #another; Hold, on the Light Meter > #open; Exposure value (see); Incident meter (see)
+keywords: light meter, exposure meter, ev, exposure value, meter, film camera, reflected light, incident meter, spot, spot meter
+index: Light Meter > #open; Meter scale > #scale; For This Photo > #this; Another camera, settings for > #another; Hold, on the Light Meter > #open; Spot, moving it > #spot; Exposure value (see); Incident meter (see)
 screens: sheet.lightMeter
 since: 1.1.0
 related: pro-tools, manual-exposure, manual-controls
 tests: LightMeterTests, LightMeterUITests
 ---
 
-The Light Meter shows the exposure value the camera's own meter reads through the selected
-lens, {ui:at ISO 100 · reflected light}.
+The Light Meter shows the exposure value the camera's meter reads,
+{ui:at ISO 100 · reflected light}.
 
 ## Open it {#open}
 
 1. Open [Pro Tools](topic:pro-tools) and tap **{ui:Light Meter}**.
-2. Read the value under the live picture, which outlines where the camera meters.
+2. Read the value under the picture, which outlines the metered area.
 3. Tap **{ui:Hold}** to keep the reading, and **{ui:Resume}** to read live again.
 
-At the end of the camera's range it shows **{ui:Too dark to meter}** or
-**{ui:Too bright to meter}**, with no number.
+Past the camera's range it shows **{ui:Too dark to meter}** or
+**{ui:Too bright to meter}**.
+
+## Meter a spot {#spot}
+
+1. Set **{ui:Metering}** to **{ui:Spot}**.
+2. Tap the picture where you want to meter. Focus stays.
+
+The spot stays until you change **{ui:Metering}** or the lens, or close the page. A held reading
+takes no taps. A tap on the camera's picture moves it too.
 
 ## For This Photo {#this}
 
-With the shutter or ISO set by hand:
-{ui:Each line changes one manual value so the meter reads 0. A value this lens can't reach is shown without Use.}
-Tap **{ui:Use}** to set that value.
+With a manual shutter or ISO, each line changes one value so the meter reads 0;
+**{ui:Use}** sets it.
 
-## For Another Camera {#another}
+## Settings for another camera {#another}
 
-Choose the **{ui:Film or Sensor ISO}** and whether to **{ui:Calculate}** the shutter or the
-aperture. The result is rounded to the nearest third of a stop, with the exact value under
-it. The choices last until the app closes.
+Choose the **{ui:Film or Sensor ISO}** and whether to **{ui:Calculate}** the shutter or
+aperture. The result, rounded to a third of a stop, sits above the exact value. Choices last
+until the app closes.
 
 ## The meter scale {#scale}
 
-With the shutter or ISO set by hand, a scale under the readouts shows how many stops the
-exposure is from the meter. When they match, it shows 0, teal in the Standard theme.
+A scale under the readouts shows how many stops a manual exposure is from the meter.
 
 ## Good to know {#notes}
 

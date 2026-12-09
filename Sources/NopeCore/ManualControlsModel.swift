@@ -118,8 +118,15 @@ public final class ManualControlsModel {
 
     /// Where autofocus and auto exposure are aimed after a tap, and whether they are locked
     /// there, or `nil` for continuous auto at the center. Cleared when the scene changes (unless
-    /// locked), on a lens change and by All Auto.
+    /// locked, or while the Light Meter is open), on a lens change and by All Auto. A spot placed
+    /// on the Light Meter's picture is one too (``FocusTarget/movesFocus`` off), also cleared when
+    /// Metering changes and when the Light Meter closes (issue #243).
     public internal(set) var focusTarget: FocusTarget?
+
+    /// Whether the Light Meter page is open (``CameraIntent/setLightMeterOpen(_:)``): a change of
+    /// scene then leaves the tapped point where it is, so a person can place the spot and then
+    /// point the phone (issue #243; design 20, decision 131).
+    var isLightMeterOpen = false
 
     /// Whether autofocus is limited to near subjects (Close-Up). Off by default; reset by All
     /// Auto.
@@ -447,6 +454,8 @@ public final class ManualControlsModel {
             }
         }
         guard isEnabled, next != settings else { return }
+        // The spot goes back to the middle when Metering changes (design 20, decision 131).
+        if next.metering != settings.metering { _ = dropMeteringSpot() }
         let previous = settings
         settings = next
         await apply(restoringOnFailure: previous)
@@ -455,10 +464,14 @@ public final class ManualControlsModel {
 
     // MARK: - Rules
 
-    /// Turns manual controls on or off. Off returns everything to automatic; a running interval
-    /// series continues, with full-auto photos from then on, and a bracket stays on, planned
-    /// around the camera's reading from then on. Either way the fast shutter rule and the
-    /// steady hint start again from new readings (``resetReadingAids()``).
+    /// Turns manual controls on or off. Either way every manual setting starts again from
+    /// ``ManualSettings/automatic``: off returns everything to automatic, and on starts with every
+    /// control on Auto and Exposure Mode P, also when exposure compensation was set in full auto
+    /// with the Exposure control (issue #247; design 24, decision 137): it goes back to 0. A
+    /// running interval series continues, with full-auto photos from then on, and a bracket
+    /// stays on, planned around the camera's reading from then on. Either way the fast shutter
+    /// rule and the steady hint start again from new readings (``resetReadingAids()``), and a
+    /// spot placed on the Light Meter goes back to the middle.
     ///
     /// - Parameter enabled: Whether manual controls are on.
     private func setEnabled(_ enabled: Bool) async {
@@ -467,15 +480,14 @@ public final class ManualControlsModel {
         let wasLimited = longestAutoShutter != nil
         resetReadingAids()
         defer { updateSteadyHint() }
-        guard !enabled else {
-            // Full auto's limit doesn't apply to manual controls; P is the camera's own exposure.
-            if wasLimited { await applyCurrentControls() }
-            return
-        }
-        reading = nil
+        if !enabled { reading = nil }
         let previous = settings
         settings = .automatic
-        if previous != settings || longestAutoShutter != nil { await apply(restoringOnFailure: previous) }
+        let droppedSpot = dropMeteringSpot()
+        // Full auto's limit doesn't apply to manual controls (P is the camera's own exposure), and
+        // comes back without them.
+        let limitChanged = enabled ? wasLimited : longestAutoShutter != nil
+        if previous != settings || droppedSpot || limitChanged { await apply(restoringOnFailure: previous) }
     }
 
     /// Turns bracketing on with settings the lens supports, or off. A bracket turned on becomes

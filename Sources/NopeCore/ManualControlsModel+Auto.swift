@@ -51,6 +51,42 @@ extension ManualControlsModel {
         await applyCurrentControls()
     }
 
+    /// Moves the metering spot to a point of the Light Meter's picture (issue #243; design 20,
+    /// decision 130): the tapped point becomes the one point auto exposure and Spot meter at,
+    /// without moving focus (``FocusTarget/movesFocus`` off). Does nothing unless
+    /// ``canMoveMeteringSpot``.
+    ///
+    /// - Parameters:
+    ///   - viewfinderPoint: The point in the picture, as drawn.
+    ///   - devicePoint: The same point in the camera's coordinates.
+    func moveMeteringSpot(to viewfinderPoint: FramePoint, devicePoint: FramePoint) async {
+        guard canMoveMeteringSpot else { return }
+        focusTarget = FocusTarget(
+            viewfinderPoint: viewfinderPoint, devicePoint: devicePoint, isLocked: false, movesFocus: false)
+        await applyCurrentControls()
+    }
+
+    /// Records whether the Light Meter page is open. When it closes, a spot placed on its picture
+    /// goes back to the middle (design 20, decision 131): nothing on the camera screen would
+    /// show the camera metering off-center.
+    ///
+    /// - Parameter isOpen: Whether the page is open now.
+    func setLightMeterOpen(_ isOpen: Bool) async {
+        isLightMeterOpen = isOpen
+        guard !isOpen, dropMeteringSpot() else { return }
+        await applyCurrentControls()
+    }
+
+    /// Clears a spot placed on the Light Meter's picture, and leaves a point tapped on the
+    /// camera's picture as it is. The caller applies the controls.
+    ///
+    /// - Returns: Whether there was one.
+    func dropMeteringSpot() -> Bool {
+        guard focusTarget?.movesFocus == false else { return false }
+        focusTarget = nil
+        return true
+    }
+
     /// Returns focus and exposure to continuous auto at the center.
     func unlockFocus() async {
         guard focusTarget != nil else { return }
@@ -133,9 +169,11 @@ extension ManualControlsModel {
     // MARK: - Camera events
 
     /// Returns autofocus and exposure to the center when the scene changed, unless they are
-    /// locked (`AVCaptureDevice.subjectAreaDidChangeNotification`, issue #35).
+    /// locked (`AVCaptureDevice.subjectAreaDidChangeNotification`, issue #35), or the Light Meter
+    /// is open: the spot stays where it was placed while the person points the phone (issue
+    /// #243; design 20, decision 131).
     func subjectAreaDidChange() async {
-        guard let focusTarget, !focusTarget.isLocked else { return }
+        guard let focusTarget, !focusTarget.isLocked, !isLightMeterOpen else { return }
         await unlockFocus()
     }
 

@@ -279,7 +279,8 @@ public enum MeteredArea: Equatable, Sendable {
     /// The whole frame (Metering: Whole Frame).
     case wholeFrame
     /// A region at a point of the picture, 0 to 1 across and down as drawn: the center for
-    /// Center and Spot, or the tapped point while auto exposure follows a tap.
+    /// Center, the tapped point while auto exposure follows a tap, and for Spot the tapped point
+    /// or the center (issue #243). `isSmallest` is `true` for Spot.
     case region(at: FramePoint, isSmallest: Bool)
 }
 
@@ -493,19 +494,94 @@ extension ManualControlsModel {
     }
 
     /// Where the camera meters now (``MeteredArea``), by the same rule the hardware follows
-    /// (``DeviceControls/init(settings:lens:assist:)``): a tapped point that auto exposure
-    /// follows replaces the metering region; otherwise the Metering setting. `nil` before the
-    /// lens is known.
+    /// (``DeviceControls/init(settings:lens:assist:)``): in Spot, the smallest region at the
+    /// tapped point (``DeviceControls/meteringSpot``), or in the middle; otherwise a tapped point
+    /// that auto exposure follows replaces the metering region, and without one the Metering
+    /// setting decides. `nil` before the lens is known.
     public var meteredArea: MeteredArea? {
         guard let lens else { return nil }
         let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
+        if controls.metering == .spot {
+            return .region(at: meteringSpotPoint ?? .center, isSmallest: true)
+        }
         if let focusTarget, controls.pointOfInterest?.exposes == true {
             return .region(at: focusTarget.viewfinderPoint, isSmallest: false)
         }
-        switch controls.metering {
-        case .wholeFrame: return .wholeFrame
-        case .center: return .region(at: .center, isSmallest: false)
-        case .spot: return .region(at: .center, isSmallest: true)
-        }
+        return controls.metering == .wholeFrame ? .wholeFrame : .region(at: .center, isSmallest: false)
+    }
+
+    /// Where Spot meters, as drawn in the picture: the tapped point while Metering is Spot on a
+    /// lens with an exposure point (``DeviceControls/meteringSpot``), or `nil` for the middle
+    /// and outside Spot (issue #243).
+    public var meteringSpotPoint: FramePoint? {
+        guard let lens, let focusTarget,
+            DeviceControls(settings: settings, lens: lens, assist: assist).meteringSpot != nil
+        else { return nil }
+        return focusTarget.viewfinderPoint
+    }
+
+    /// Whether a tap on the Light Meter's picture moves the metering spot now (issue #243;
+    /// design 20): manual controls are on, Metering is Spot and the lens offers it with an
+    /// exposure point, and exposure isn't locked, by AE-L or by AE/AF lock at a point. An
+    /// interface takes taps on the picture, and offers the spot as an adjustable element, only
+    /// while this is `true` and no reading is held.
+    public var canMoveMeteringSpot: Bool {
+        isEnabled && settings.metering == .spot && capabilities.meteringModes.contains(.spot)
+            && capabilities.supportsExposurePoint && !settings.exposureLocked && focusTarget?.isLocked != true
+    }
+}
+
+/// The nine places of the metering spot that VoiceOver, Voice Control's increment and decrement,
+/// Switch Control and a keyboard move it through on the Light Meter's picture (issue #243;
+/// design 20, "Accessibility"): the middles of the picture's thirds, in reading order. They are
+/// positions in the picture, left to right in every language, not reading directions.
+public enum MeteringSpotPlace: Int, CaseIterable, Equatable, Sendable {
+    /// The top-left third.
+    case topLeft
+    /// The top middle third.
+    case top
+    /// The top-right third.
+    case topRight
+    /// The left middle third.
+    case left
+    /// The middle.
+    case center
+    /// The right middle third.
+    case right
+    /// The bottom-left third.
+    case bottomLeft
+    /// The bottom middle third.
+    case bottom
+    /// The bottom-right third.
+    case bottomRight
+
+    /// The place's point: the middle of its third of the picture, 1/6, 1/2 or 5/6 across and
+    /// down.
+    public var point: FramePoint {
+        FramePoint(x: Self.middles[rawValue % 3], y: Self.middles[rawValue / 3])
+    }
+
+    /// The middles of the three thirds along a side.
+    private static let middles = [1.0 / 6, 0.5, 5.0 / 6]
+
+    /// The place nearest to a point, by the third it falls in: a point placed by touch is spoken
+    /// as this place. A point on the line between two thirds counts in the later one.
+    ///
+    /// - Parameter point: A point in the picture.
+    /// - Returns: The place.
+    public static func nearest(to point: FramePoint) -> MeteringSpotPlace {
+        let column = min(Int(point.x * 3), 2)
+        let row = min(Int(point.y * 3), 2)
+        return allCases[row * 3 + column]
+    }
+
+    /// The place a number of steps on in reading order, stopping at the first and the last:
+    /// increment is one step on, decrement one step back.
+    ///
+    /// - Parameter steps: How many places on, negative for back.
+    /// - Returns: The place.
+    public func stepped(by steps: Int) -> MeteringSpotPlace {
+        let index = min(max(rawValue + steps, 0), Self.allCases.count - 1)
+        return Self.allCases[index]
     }
 }

@@ -5,11 +5,16 @@ import notify
 /// scale under the readouts with a manual shutter or ISO, the Light Meter page opened from Pro
 /// Tools, following the simulated reading, Hold, Use, Calculate, out of range, the camera not
 /// running, the scale as a row of the Manual list at the largest text size, Night Mode, right to
-/// left (the scale is not mirrored), the privacy cover, and audits.
+/// left (the scale is not mirrored), the privacy cover, and audits. Added for 1.1.0's final
+/// build (`docs/design/release-1.1-final.md`): a tap places the spot in Spot (issue #243,
+/// section 20), the group for another camera without a heading (issue #244, section 21), and
+/// Manual Controls starting on Auto (issue #247, section 24).
 ///
 /// The `lightMeter` scenario's reading is ISO 400 at 1/250 s and f/1.48 on the wide lens, 1.3
 /// stops over the meter (EV 8.4 at ISO 100) for two seconds, then 0.7 under (EV 6.4) for two, in
-/// turn (`SimulatedMeterReading`). A test that needs one of the two waits for it.
+/// turn (`SimulatedMeterReading`). A test that needs one of the two waits for it. In Spot the
+/// reading moves with the spot: a stop per column and three tenths per row away from the middle
+/// (`SimulatedMeterReading.shift(at:)`), so at the top left it is EV 7.1, then EV 5.1.
 extension NopeAppUITests {
     /// Manual controls on at launch.
     private static let meterManualOn = ["-NopeSettings.showsManualControls", "YES"]
@@ -236,8 +241,14 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(reading, containing: [Self.readingUnder]))
         XCTAssertTrue(reading.label.contains("at ISO 100 · reflected light"))
         XCTAssertFalse(app.staticTexts["Held"].exists)
-        XCTAssertTrue(app.staticTexts["FOR ANOTHER CAMERA"].exists || element(app, containing: "For Another Camera").exists)
+        // The group for another camera is found by its rows; it has no heading (issue #244).
+        XCTAssertTrue(app.descendants(matching: .any)["lightMeterISO"].exists, "no group for another camera")
+        XCTAssertTrue(app.segmentedControls["lightMeterCalculate"].exists)
+        XCTAssertFalse(element(app, containing: "For Another Camera").exists, "the heading is still shown")
         XCTAssertFalse(element(app, containing: "For This Photo").exists, "For This Photo shows in full auto")
+        // Center: no line under the picture, and the picture is hidden from VoiceOver.
+        XCTAssertFalse(app.staticTexts["lightMeterSpotHint"].exists)
+        XCTAssertFalse(spot(app).exists, "the picture is an element outside Spot")
         try pageAudit(app)
         let accuracy = element(app, containing: "Readings are approximate.")
         scrollUntilHittable(app, accuracy)
@@ -324,12 +335,15 @@ extension NopeAppUITests {
         XCTAssertTrue(result.label.contains("Nearest third of a stop. Exact:"), result.label)
         XCTAssertTrue(result.label.contains("0.8"), result.label)
         XCTAssertTrue(result.label.contains("Exact: 0.76"), result.label)
+        // Read as a full phrase, the control's name first, without the removed heading (issue #244).
+        XCTAssertTrue(result.label.hasPrefix("Shutter"), result.label)
         let calculate = app.segmentedControls["lightMeterCalculate"]
         XCTAssertTrue(calculate.exists)
         calculate.buttons["Aperture"].tap()
         // At 1/125 s: f/0.82, wider than f/1, so no nearest third.
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { result.label.contains("f/0.82") }, result.label)
         XCTAssertFalse(result.label.contains("Nearest third"), result.label)
+        XCTAssertTrue(result.label.hasPrefix("Aperture"), result.label)
         try pageAudit(app, afterScrolling: true)
         calculate.buttons["Shutter"].tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { result.label.contains("Nearest third") }, result.label)
@@ -345,8 +359,7 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(reading, containing: ["Too dark to meter"]))
         XCTAssertTrue(reading.label.contains("The meter is at the end of its range, so no value is shown."))
         XCTAssertFalse(reading.label.contains("EV"))
-        XCTAssertFalse(element(app, containing: "For Another Camera").exists)
-        XCTAssertFalse(app.staticTexts["FOR ANOTHER CAMERA"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["lightMeterISO"].exists)
         try pageAudit(app)
     }
 
@@ -358,7 +371,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "The camera is in use by another app or a call.").appears(timeout: 10))
         XCTAssertFalse(meterReading(app).exists)
         XCTAssertFalse(app.buttons["lightMeterHold"].exists)
-        XCTAssertFalse(element(app, containing: "For Another Camera").exists)
+        XCTAssertFalse(app.descendants(matching: .any)["lightMeterISO"].exists)
         XCTAssertTrue(element(app, containing: "Readings are approximate.").exists)
         try pageAudit(app)
     }
@@ -482,4 +495,204 @@ extension NopeAppUITests {
         guard let image = whole.cropping(to: cut), let bytes = rgba(image) else { return 0 }
         return stride(from: 0, to: bytes.count, by: 4).filter { max(bytes[$0], bytes[$0 + 1], bytes[$0 + 2]) >= 200 }.count
     }
+
+    // MARK: - The spot (issue #243)
+
+    /// The picture as the adjustable element "Metering Spot", in Spot.
+    @MainActor
+    private func spot(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["lightMeterSpot"]
+    }
+
+    /// Chooses a Metering mode on the Light Meter page.
+    @MainActor
+    private func chooseMetering(_ app: XCUIApplication, _ mode: String) {
+        let picker = app.buttons["lightMeterMetering"].firstMatch
+        scrollUntilHittable(app, picker)
+        XCTAssertTrue(picker.appears(timeout: 10), "no Metering row")
+        picker.tap()
+        let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
+        XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
+        // The menu's item, not a control of the same name on a page under it.
+        let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
+        // On iPad the menu opens as a popover that grows into place; a tap before it is still
+        // lands on no item and leaves the menu open.
+        var lastFrame = CGRect.null
+        _ = waitUntil(timeout: .seconds(3)) {
+            let frame = choice.frame
+            defer { lastFrame = frame }
+            return choice.isHittable && frame == lastFrame
+        }
+        choice.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !choice.exists || !choice.isHittable }, "\(mode): the menu stayed open")
+    }
+
+    /// Taps the picture at a point, 0 to 1 across and down. The element is the list row, as wide
+    /// as the page; the picture is centered in it at its full height, in the camera screen's
+    /// shape (3:4 on a page taller than wide, otherwise 4:3; `CameraLayout.pictureAspectRatio`).
+    @MainActor
+    private func tapPicture(_ app: XCUIApplication, _ picture: XCUIElement, x: CGFloat, y: CGFloat) {
+        tapPicture(app, row: picture.frame, x: x, y: y)
+    }
+
+    /// Taps the picture whose list row has a frame, at a point, 0 to 1 across and down (see
+    /// ``tapPicture(_:_:x:y:)``): for Center and Whole Frame, where the picture is no element.
+    @MainActor
+    private func tapPicture(_ app: XCUIApplication, row: CGRect, x: CGFloat, y: CGFloat) {
+        let aspect: CGFloat = app.frame.height > app.frame.width ? 3.0 / 4 : 4.0 / 3
+        let width = min(row.width, row.height * aspect)
+        let height = width / aspect
+        let left = row.midX - width / 2
+        let top = row.midY - height / 2
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: left + x * width, dy: top + y * height)).tap()
+    }
+
+    /// In Spot the line shows under the picture and the picture is "Metering Spot" at Center; a
+    /// tap at the top left moves the spot there and the reading follows (EV 7.1 or 5.1); a tap at
+    /// the bottom right moves it again. In Center and Whole Frame the line goes, the picture is
+    /// hidden from VoiceOver again, and a tap at the picture's top left leaves the reading the
+    /// middle's (the simulated reading would follow a tapped point that auto exposure meters at).
+    @MainActor
+    func testATapInSpotMovesTheSpotAndTheReading() throws {
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        XCTAssertTrue(meterReading(app).appears(timeout: 10))
+        chooseMetering(app, "Spot")
+        let hint = app.staticTexts["lightMeterSpotHint"]
+        XCTAssertTrue(hint.appears(timeout: 5), "no line under the picture in Spot")
+        XCTAssertEqual(hint.label, "Tap the picture to move the spot.")
+        let picture = spot(app)
+        XCTAssertTrue(picture.appears(timeout: 5))
+        XCTAssertEqual(picture.label, "Metering Spot")
+        XCTAssertEqual(picture.value as? String, "Center")
+        XCTAssertGreaterThan(hint.frame.minY, picture.frame.maxY - 1, "the line isn't under the picture")
+        XCTAssertLessThan(hint.frame.maxY, meterReading(app).frame.minY + 1, "the line isn't above the reading")
+        tapPicture(app, picture, x: 0.05, y: 0.05)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { picture.value as? String == "Top left" }, "\(picture.value ?? "nil")")
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: ["EV 7.1", "EV 5.1"]), "the reading didn't follow the spot")
+        try pageAudit(app)
+        tapPicture(app, picture, x: 0.95, y: 0.95)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { picture.value as? String == "Bottom right" }, "\(picture.value ?? "nil")")
+        let pictureRow = picture.frame
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: ["EV 9.7", "EV 7.7"]), "the reading didn't follow the spot")
+        for mode in ["Center", "Whole Frame"] {
+            chooseMetering(app, mode)
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !hint.exists }, "\(mode): the line stays")
+            XCTAssertFalse(spot(app).exists, "\(mode): the picture is an element")
+            // A tap on the picture, where it was in Spot, does nothing: the reading is the
+            // middle's, in turn.
+            tapPicture(app, row: pictureRow, x: 0.05, y: 0.05)
+            XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]), "\(mode): after a tap the reading isn't the middle's")
+            XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]), "\(mode): after a tap the reading isn't the middle's")
+            XCTAssertNil(
+                waitForLabel(meterReading(app), containing: ["EV 7.1", "EV 5.1", "EV 9.7", "EV 7.7"], timeout: .seconds(3)),
+                "\(mode): a tap moved the metering")
+        }
+    }
+
+    /// While a reading is held the line is hidden and a tap doesn't move the spot; Resume, then a
+    /// tap moves it.
+    @MainActor
+    func testAHeldReadingTakesNoTaps() throws {
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        XCTAssertTrue(meterReading(app).appears(timeout: 10))
+        chooseMetering(app, "Spot")
+        let picture = spot(app)
+        XCTAssertTrue(picture.appears(timeout: 5))
+        tapPicture(app, picture, x: 0.95, y: 0.05)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { picture.value as? String == "Top right" })
+        let hold = app.buttons["lightMeterHold"]
+        hold.tap()
+        XCTAssertEqual(hold.label, "Resume")
+        let hint = app.staticTexts["lightMeterSpotHint"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !hint.exists }, "the line shows while held")
+        tapPicture(app, picture, x: 0.05, y: 0.95)
+        _ = waitUntil(timeout: .seconds(2)) { false }
+        XCTAssertEqual(picture.value as? String, "Top right", "a held reading's spot moved")
+        try pageAudit(app)
+        hold.tap()
+        XCTAssertTrue(hint.appears(timeout: 5))
+        tapPicture(app, picture, x: 0.05, y: 0.95)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { picture.value as? String == "Bottom left" })
+    }
+
+    /// In Night Mode, in Spot, the page with the line and the moved spot passes the audit; at the
+    /// largest text size the line is whole.
+    @MainActor
+    func testSpotInNightModeAndAtTheLargestTextSize() throws {
+        for (arguments, context) in [(Self.meterNightMode, "Night Mode"), (Self.largestTextSize, "largest text")] {
+            let app = launch("lightMeter", extraArguments: Self.meterManualOn + arguments)
+            if context == "largest text" {
+                let more = app.buttons["More Manual Controls"]
+                scrollUntilHittable(app, more)
+                more.tap()
+                let proTools = app.buttons["Pro Tools"]
+                XCTAssertTrue(proTools.appears(timeout: 10))
+                proTools.tap()
+                let row = app.buttons["lightMeterRow"]
+                scrollUntilHittable(app, row)
+                row.tap()
+            } else {
+                openLightMeter(app)
+            }
+            XCTAssertTrue(meterReading(app).appears(timeout: 10), context)
+            chooseMetering(app, "Spot")
+            let picture = spot(app)
+            // At the largest size the Metering row is further down: back up to the picture.
+            var swipes = 0
+            while !(picture.exists && picture.isHittable) && swipes < 6 {
+                app.swipeDown()
+                swipes += 1
+            }
+            XCTAssertTrue(picture.appears(timeout: 5), context)
+            tapPicture(app, picture, x: 0.5, y: 0.05)
+            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { picture.value as? String == "Top" }, context)
+            let hint = app.staticTexts["lightMeterSpotHint"]
+            XCTAssertTrue(hint.exists, context)
+            if context == "largest text" {
+                scrollUntilHittable(app, hint)
+                try audit(app, afterScrolling: true)
+            } else {
+                try pageAudit(app)
+            }
+        }
+    }
+
+    // MARK: - Manual Controls start on Auto (issue #247)
+
+    /// Exposure set in full auto with Q's Exposure tile goes back to 0 when Manual Controls turn
+    /// on: every readout shows Auto, and Pro Tools' Exposure Mode is P.
+    @MainActor
+    func testManualControlsStartOnAuto() throws {
+        let app = launch("lightMeter")
+        quickControl(app, "Exposure")
+        let slider = app.sliders["Exposure"]
+        XCTAssertTrue(slider.appears(timeout: 10))
+        app.buttons["Brighter"].tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { slider.value as? String == "+0.3" }, "\(slider.value ?? "nil")")
+        app.buttons["Close Exposure"].tap()
+        XCTAssertFalse(slider.appears(timeout: 2))
+        let manualButton = app.buttons["ManualControlsButton"]
+        XCTAssertTrue(manualButton.appears(timeout: 10))
+        manualButton.tap()
+        let compensation = app.buttons["Exposure Compensation"].firstMatch
+        XCTAssertTrue(compensation.appears(timeout: 10))
+        for name in ["Exposure Compensation", "ISO", "Shutter", "Aperture", "Focus", "White Balance"] {
+            let readout = app.buttons[name].firstMatch
+            XCTAssertTrue(readout.exists, name)
+            XCTAssertTrue((readout.value as? String)?.hasPrefix("Auto") ?? false, "\(name): \(readout.value ?? "nil")")
+        }
+        XCTAssertFalse((compensation.value as? String)?.contains("0.3") ?? true, "\(compensation.value ?? "nil")")
+        try audit(app)
+        manualMenu(app, "Pro Tools")
+        let mode = app.descendants(matching: .any)["exposure-mode"]
+        XCTAssertTrue(mode.appears(timeout: 10))
+        // The picker's choice is Program (P), as its value or at the end of its label.
+        let shown = [mode.label, mode.value as? String ?? ""]
+        XCTAssertTrue(
+            shown.contains { $0 == "Program" || $0 == "P" || $0.hasSuffix(", Program") }, "\(mode.label) \(mode.value ?? "nil")")
+    }
 }
+

@@ -544,10 +544,13 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
         defer { device.unlockForConfiguration() }
         let point = controls.pointOfInterest
-        applyMetering(controls.metering, to: device)
-        // A tapped point replaces the metering region; setting the point resets the region to
-        // its default size (AVCaptureDevice.h, exposurePointOfInterest).
-        if let point, point.exposes, device.isExposurePointOfInterestSupported {
+        applyMetering(controls.metering, spot: controls.meteringSpot, to: device)
+        // In Center, a tapped point replaces the metering region; setting the point resets the
+        // region to its default size (AVCaptureDevice.h, exposurePointOfInterest). In Spot the
+        // region is already centered on the point (`meteringSpot`, issue #243): setting the
+        // region moves the point to its center, and setting the point again would undo the
+        // region (AVCaptureDevice.h, exposureRectOfInterest).
+        if let point, point.exposes, controls.meteringSpot == nil, device.isExposurePointOfInterestSupported {
             device.exposurePointOfInterest = CGPoint(x: point.point.x, y: point.point.y)
         }
         // Face detection is set before the exposure and focus modes, which apply it
@@ -568,12 +571,14 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - metering: The metering mode.
+    ///   - spot: Where Spot meters, in the camera's coordinates, or `nil` for the middle.
     ///   - device: The camera.
-    private func applyMetering(_ metering: MeteringMode, to device: AVCaptureDevice) {
+    private func applyMetering(_ metering: MeteringMode, spot: FramePoint?, to device: AVCaptureDevice) {
         if device.isExposureRectOfInterestSupported {
             let minimum = device.minExposureRectOfInterestSize
             if let region = MeteringRegion.region(
-                for: metering, minimumWidth: Double(minimum.width), minimumHeight: Double(minimum.height))
+                for: metering, minimumWidth: Double(minimum.width), minimumHeight: Double(minimum.height),
+                spot: spot ?? .center)
             {
                 device.exposureRectOfInterest = CGRect(
                     x: region.x, y: region.y, width: region.width, height: region.height)

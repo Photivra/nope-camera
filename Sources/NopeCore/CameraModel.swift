@@ -549,6 +549,7 @@ public final class CameraModel {
             isAssistiveTechnologyRunning = isRunning
         case .setLightMeterOpen(let isOpen):
             isLightMeterOpen = isOpen
+            await manual.setLightMeterOpen(isOpen)
         }
         await endStaleRangeEditing()
     }
@@ -651,6 +652,13 @@ public final class CameraModel {
             await focus(at: point ?? manual.focusTarget?.viewfinderPoint ?? .center, locks: true)
         case .unlockFocusAndExposure:
             await manual.unlockFocus()
+        case .moveMeteringSpot(let point):
+            // The Light Meter's picture shows the viewfinder's frame, so its point converts as a
+            // tap on the viewfinder does.
+            guard let devicePoint = previewSource.map({ $0.devicePoint(forViewfinderPoint: point) }) ?? point else {
+                return
+            }
+            await manual.moveMeteringSpot(to: point, devicePoint: devicePoint)
         case .setExposureCompensation(let value):
             await manual.setExposureCompensation(value)
         case .stepExposureCompensation(let steps):

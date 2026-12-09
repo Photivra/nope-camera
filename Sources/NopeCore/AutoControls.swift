@@ -27,6 +27,17 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// Return focus and exposure to continuous auto at the center, unlocking them.
     case unlockFocusAndExposure
 
+    /// Move the metering spot to a point of the Light Meter's picture (issue #243; design 20): in
+    /// Spot, the camera meters the smallest region the lens allows at that point. Exposure
+    /// metering only: focus doesn't move. The spot stays through a change of scene while the
+    /// Light Meter is open, and goes back to the middle when Metering or the lens changes and when
+    /// the Light Meter closes. Does nothing outside Spot, while exposure is locked, or on a lens
+    /// without an exposure point (``ManualControlsModel/canMoveMeteringSpot``).
+    ///
+    /// - Parameter point: The point in the picture, 0 to 1 across and down as drawn; the same
+    ///   coordinates as the viewfinder's.
+    case moveMeteringSpot(to: FramePoint)
+
     /// Set exposure compensation, in EV, moved inside the lens's range (the Exposure control
     /// in full auto). 0 is none.
     case setExposureCompensation(Double)
@@ -95,16 +106,23 @@ public struct FocusTarget: Equatable, Sendable {
     /// Whether focus and exposure are locked at the point (AE/AF lock).
     public let isLocked: Bool
 
+    /// Whether autofocus aims at the point too. `false` for a spot placed on the Light Meter's
+    /// picture, which moves exposure metering only (issue #243; design 20, decision 130).
+    public let movesFocus: Bool
+
     /// Creates a target.
     ///
     /// - Parameters:
     ///   - viewfinderPoint: The tapped point in the viewfinder.
     ///   - devicePoint: The point in the camera's coordinates.
     ///   - isLocked: Whether focus and exposure are locked there.
-    public init(viewfinderPoint: FramePoint, devicePoint: FramePoint, isLocked: Bool) {
+    ///   - movesFocus: Whether autofocus aims there too. Defaults to `true`, a tap on the camera's
+    ///     picture.
+    public init(viewfinderPoint: FramePoint, devicePoint: FramePoint, isLocked: Bool, movesFocus: Bool = true) {
         self.viewfinderPoint = viewfinderPoint
         self.devicePoint = devicePoint
         self.isLocked = isLocked
+        self.movesFocus = movesFocus
     }
 }
 
