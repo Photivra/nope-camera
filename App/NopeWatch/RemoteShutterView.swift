@@ -61,8 +61,15 @@ struct RemoteShutterView: View {
     /// The padding under the column's last row: 8 points (docs/design/release-1.1-final.md, 9).
     static let rowsBottomPadding = NopeSpace.xs
 
+    /// The room added under the last row at the default sizes, where the bottom bar is shown:
+    /// 12 points. The bar's Delay item and result chip reach about 10 points above the bottom of
+    /// the area the column scrolls in (measured on 40 mm and 46 mm, watchOS 27.2), so without it
+    /// a row at the column's end comes to rest under the Delay item.
+    static let bottomBarClearance = NopeSpace.s
+
     /// The screen: a scrolling column, so every control stays reachable at the largest text
-    /// sizes; at the default sizes nothing scrolls on 40 mm to 49 mm (26.7).
+    /// sizes; at the default sizes nothing scrolls on 40 mm to 49 mm (26.7), except while Try
+    /// Again is shown (decision 144 (a)).
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -78,18 +85,19 @@ struct RemoteShutterView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityHidden(true)
                     }
-                    if showsTryAgain {
-                        TryAgainRow { await remote.refresh() }
+                    if remote.hasStoppedAsking {
+                        TryAgainRow { await remote.tryAgain() }
                     }
                     if isAccessibilitySize {
                         lastResultRow
                         delayRow
                     }
                 }
-                // 8 points under the last row, so the screen's edge cuts nothing (design 9). Only
-                // where the rows are: at the default sizes the column ends at the instruction and
-                // nothing scrolls (26.7).
-                .padding(.bottom, isAccessibilitySize ? Self.rowsBottomPadding : 0)
+                // 8 points under the last row, so the screen's edge cuts nothing (design 9), and at
+                // the default sizes room to clear the bottom bar. Only where there are rows:
+                // otherwise the column ends at the instruction and nothing scrolls at the default
+                // sizes (26.7).
+                .padding(.bottom, rowsBottomInset)
             }
             .onScrollGeometryChange(for: ColumnFit.self) { geometry in
                 ColumnFit(geometry)
@@ -157,15 +165,17 @@ struct RemoteShutterView: View {
             && !remote.isMainActionEnabled
     }
 
-    /// Whether the column shows Try Again (decision 144 (a)). Until the remote reports that it
-    /// stopped asking (group RV's `hasStoppedAsking`, joined to this at integration), only Debug
-    /// builds launched with `-NopeWatchTryAgainRow` show it, for the row's UI tests.
-    private var showsTryAgain: Bool {
-        #if DEBUG
-        ProcessInfo.processInfo.arguments.contains("-NopeWatchTryAgainRow")
-        #else
-        false
-        #endif
+    /// Whether the column ends in rows: Try Again, once the watch stopped asking the phone
+    /// (decision 144 (a)), or the bottom bar's items at an accessibility text size.
+    private var showsRows: Bool {
+        remote.hasStoppedAsking || isAccessibilitySize
+    }
+
+    /// The space under the column: none without rows; 8 points under the last row (design 9),
+    /// and at the default sizes ``bottomBarClearance`` more, so the row rests above the bar.
+    private var rowsBottomInset: CGFloat {
+        guard showsRows else { return 0 }
+        return Self.rowsBottomPadding + (isAccessibilitySize ? 0 : Self.bottomBarClearance)
     }
 
     /// Whether the text size is an accessibility size, where the bottom bar's items become rows.
@@ -368,7 +378,8 @@ struct RemoteShutterView: View {
 /// the visible "Try Again".
 ///
 /// The column shows it while ``WatchRemote`` reports that the asking stopped
-/// (`hasStoppedAsking`, added by group RV), and a tap calls `tryAgain()`.
+/// (``WatchRemote/hasStoppedAsking``), and a tap calls ``WatchRemote/tryAgain()``, which starts
+/// the asking again and so takes the row away.
 struct TryAgainRow: View {
     /// What a tap does: ask the phone again.
     let action: () async -> Void

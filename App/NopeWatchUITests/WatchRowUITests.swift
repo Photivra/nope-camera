@@ -4,8 +4,9 @@ import XCTest
 /// row is a rounded rectangle the main button's width, with the main button's leading and
 /// trailing edges; its icon in a fixed column; its title, forward mark and secondary lines inside
 /// the row's inset; and each secondary line, wrapped or not, starting at the title's text edge.
-/// The rows are drawn at the accessibility text sizes; at the default sizes the bottom bar's
-/// Delay item and result chip stand in for them and don't change.
+/// Delay and the last result are rows at the accessibility text sizes; at the default sizes the
+/// bottom bar's Delay item and result chip stand in for them and don't change. Try Again is a row
+/// at every size, shown once the watch has stopped asking the phone.
 ///
 /// The parts' frames come from the Debug build's report in the `WatchScreen` element's value
 /// (`WatchRowLayout`), in each row's own coordinates; the row's own frame and the main button's
@@ -25,9 +26,14 @@ extension NopeWatchUITests {
     /// accessibility frames are rounded to half a point.
     static let rowTolerance: CGFloat = 1
 
-    /// The launch argument that shows the Try Again row (Debug builds only), until the remote
-    /// reports that it stopped asking (decision 144 (a)).
-    static let tryAgainRow = ["-NopeWatchTryAgainRow"]
+    /// How long, in seconds, the tests wait for Try Again: the watch stops asking the phone
+    /// about 27 to 30 seconds after it starts (``WatchRetrySchedule``), and the launch and the
+    /// simulator add some.
+    static let tryAgainWait: TimeInterval = 40
+
+    /// How long, in seconds, Try Again must stay away after the phone first fails to answer:
+    /// the asking's last request is at 27 seconds, so the row can't be shown before.
+    static let tryAgainEarliest: TimeInterval = 20
 
     // MARK: The tests
 
@@ -81,28 +87,100 @@ extension NopeWatchUITests {
         attachScreenshot(of: app, named: "watch-rows-default")
     }
 
-    /// The Try Again row (strings 514 and 513), at the default and the largest text sizes: no
-    /// forward mark, the reason under the title's text, the main button's edges, and VoiceOver's
-    /// name and value.
+    /// The Try Again row (strings 514 and 513), reached the real way: the simulated phone never
+    /// answers, and the row appears only once the watch has stopped asking (decision 144 (a)).
+    /// At the default text size it is the column's last row and comes to rest clear of the
+    /// bottom bar; it has no forward mark, the reason sits under the title's text, it shares
+    /// the main button's edges, and VoiceOver reads its name and value. A tap starts the asking
+    /// again, so the row goes away. Then the same row at the largest text size.
     @MainActor
     func testTheTryAgainRow() throws {
-        let app = launch("unreachable", extraArguments: Self.tryAgainRow)
+        let app = launch("unreachable")
         XCTAssertTrue(waitForLabel(status(in: app), "Can't reach your phone"), status(in: app).label)
         let row = app.buttons["WatchTryAgain"]
-        scroll(to: row, in: app)
+        expectTryAgainAfterTheAsking(row)
+        scrollToTheEnd(of: app, reaching: row)
         XCTAssertEqual(row.label, "Try Again")
         XCTAssertEqual(row.value as? String, "Can't reach your iPhone.")
         XCTAssertTrue(row.isEnabled)
+        XCTAssertTrue(row.isHittable, "Try Again can be tapped")
         expectRow("WatchTryAgain", lines: 1, opensSomething: false, in: app)
+        expectClearOfTheBottomBar(row, in: app)
         attachScreenshot(of: app, named: "watch-rows-try-again")
         try audit(app)
+
+        row.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "Try Again goes away once the watch asks again")
+        XCTAssertEqual(status(in: app).label, "Can't reach your phone")
         app.terminate()
 
-        let largest = launchAtTheLargestTextSize("unreachable", status: "Can't reach your phone", extraArguments: Self.tryAgainRow)
-        scroll(to: largest.buttons["WatchTryAgain"], in: largest)
+        let largest = launchAtTheLargestTextSize("unreachable", status: "Can't reach your phone")
+        let largestRow = largest.buttons["WatchTryAgain"]
+        XCTAssertTrue(largestRow.waitForExistence(timeout: Self.tryAgainWait), "Try Again at the largest text size")
+        scroll(to: largestRow, in: largest)
         expectRow("WatchTryAgain", lines: 1, opensSomething: false, in: largest)
         attachScreenshot(of: largest, named: "watch-rows-try-again-largest")
         try audit(largest)
+    }
+
+    // MARK: Try Again
+
+    /// Waits for Try Again, and checks that it was absent while the watch was still asking:
+    /// for at least ``tryAgainEarliest`` seconds from now, the phone having just failed to
+    /// answer, and then that it appears within ``tryAgainWait`` seconds.
+    ///
+    /// - Parameter row: The Try Again row.
+    @MainActor
+    func expectTryAgainAfterTheAsking(_ row: XCUIElement) {
+        let start = Date()
+        XCTAssertFalse(row.exists, "Try Again is absent while the watch is still asking")
+        XCTAssertTrue(
+            row.waitForExistence(timeout: Self.tryAgainWait),
+            "Try Again appears once the watch stops asking, within \(Self.tryAgainWait) seconds")
+        let waited = Date().timeIntervalSince(start)
+        XCTContext.runActivity(named: "Try Again appeared after \(waited) seconds") { _ in }
+        XCTAssertGreaterThanOrEqual(
+            waited, Self.tryAgainEarliest, "Try Again appeared after \(waited) seconds, before the asking ended")
+    }
+
+    /// Scrolls to an element, then on to the column's end with the Digital Crown, so the column
+    /// comes to rest where a person scrolling to the last row would leave it.
+    ///
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - element: The element to reach first.
+    @MainActor
+    func scrollToTheEnd(of app: XCUIApplication, reaching element: XCUIElement) {
+        scroll(to: element, in: app)
+        for _ in 0 ..< 3 {
+            let before = element.frame
+            XCUIDevice.shared.rotateDigitalCrown(delta: Self.crownTurnsPerScreen)
+            if element.frame == before { break }
+        }
+    }
+
+    /// Checks that a row lies clear of the bottom bar: above the bar's Delay item and the result
+    /// chip (when shown), and overlapping neither, so neither covers the row's icon or words.
+    ///
+    /// - Parameters:
+    ///   - row: The row.
+    ///   - app: The running app.
+    @MainActor
+    func expectClearOfTheBottomBar(_ row: XCUIElement, in app: XCUIApplication) {
+        let frame = row.frame
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(frame.maxY, window.maxY + Self.rowTolerance, "the row \(frame) is inside the window \(window)")
+        for name in ["WatchDelay", "WatchResult"] {
+            let item = app.buttons[name]
+            guard item.exists else { continue }
+            let itemFrame = item.frame
+            XCTContext.runActivity(named: "the row \(frame), \(name) \(itemFrame)") { _ in }
+            XCTAssertFalse(
+                frame.insetBy(dx: Self.rowTolerance, dy: Self.rowTolerance).intersects(itemFrame),
+                "the row \(frame) overlaps the bar's \(name) \(itemFrame)")
+            XCTAssertLessThanOrEqual(
+                frame.maxY, itemFrame.minY + Self.rowTolerance, "the row \(frame) is above the bar's \(name) \(itemFrame)")
+        }
     }
 
     // MARK: Checks

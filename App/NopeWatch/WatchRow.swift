@@ -22,7 +22,8 @@ struct WatchRow: View {
     /// The SF Symbol in the icon column.
     let symbol: String
 
-    /// The color of the icon: the result's tone, or `nil` for the label color.
+    /// The color of the icon: the result's tone, or `nil` for the row's foreground, which the
+    /// style dims when the row is disabled.
     var symbolColor: Color?
 
     /// The title, localized.
@@ -61,7 +62,7 @@ struct WatchRow: View {
         HStack(alignment: .firstTextBaseline, spacing: Self.columnGap) {
             Image(systemName: symbol)
                 .font(.headline)
-                .foregroundStyle(symbolColor ?? Color.primary)
+                .foregroundStyle(symbolColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.foreground))
                 .frame(width: iconColumnWidth)
                 .proofPart("icon")
             VStack(alignment: .leading, spacing: 0) {
