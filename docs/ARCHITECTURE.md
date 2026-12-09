@@ -782,7 +782,7 @@ angle as the Exif orientation and doesn't rotate pixels (`AVCaptureSession.h`,
 
 ### Viewfinder overlays
 
-Guides and live aids drawn over the picture (issues #40, #47, #51 and #52), each off by default
+Guides and live aids drawn over the picture (issues #40, #47, #51, #52 and #207), each off by default
 and each its own switch in `NopeSettings.overlays` (`OverlayOptions`; Settings, "Viewfinder
 Overlays"; Grid, Level, Focus Peaking and the readout are also tiles in Q, and the live aids in
 Manual Tools).
@@ -802,8 +802,8 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   is taken, during a burst, countdown, interval series or Astro, or with the camera not
   running); `LevelOverlay` adds a sheet over the camera and an inactive app, and only plays it
   (`docs/design/level-haptic.md`).
-- **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking and
-  the histogram with clipping indicators. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
+- **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
+  the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
   with the manual controls and outside clean view). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
@@ -814,6 +814,26 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   when they appear and disappear (`LiveViewModel.interfaceDidAppear()`/`interfaceDidDisappear()`);
   the analysis and readout stop only when no copy of them is left, because a layout change can
   replace the overlays with a new copy that has already asked for the same aids.
+- **Zebras and false color** (issue #207; `docs/design/release-1.1-final.md`, section 12): two
+  more needs of the same analysis, `LiveAnalysisNeeds.zebras` and `.falseColor`, measured from
+  the same sampled grid at the same rate, so they add no frames and no second output. Like focus
+  peaking they are measured whenever their switch is on (`OverlayOptions.showsZebras`,
+  `zebraLevel`, `showsFalseColor`), also in full auto and clean view; with both on, only false
+  color is measured and drawn. `ExposureBands.swift` holds the one rule: each cell is classified
+  by comparing its own brightness with fixed bounds (`ExposureBand.band(forLuma:)`,
+  `ZebraLevel.includes(_:)`), never through a table indexed by brightness, and the Clipping zebra
+  level and the two clipped bands use the histogram's own thresholds, so all three agree cell for
+  cell (`ExposureBandsTests`). `ZebraMap` keeps the cells' brightness, so the stripes follow a
+  new Zebra Level at once (`LiveViewModel.zebraLevel`, set by `ViewfinderOverlays`);
+  `FalseColorMap` holds each cell's band and the share of each band, which the legend reads to
+  VoiceOver. In `NopeUI`, `ExposureAidsLayer` draws them on the picture under focus peaking (inside
+  `FocusPeakingLayer`, so the magnifier enlarges them too): zebras as still diagonal stripes in the
+  cells at or above the level, false color as a 160 × 120 image (gray by brightness outside the
+  bands) scaled with smoothing; in Night Mode and with Differentiate Without Color each band also
+  gets a pattern (`ExposurePattern`). The legend (`FalseColorLegend`) is on the picture's edge
+  opposite the histogram, or under the picture at accessibility sizes (`LiveAidsPanel`); the
+  panel's zebra line (`ZebraLine`) says the level. Nothing about either aid reaches a capture
+  request, metadata or a file; their measured cost is in `docs/POWER.md`.
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden

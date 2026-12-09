@@ -13,7 +13,8 @@ extension EnvironmentValues {
 }
 
 /// The guides and live aids drawn over the viewfinder: the grid and the level, and, at standard
-/// text sizes, the histogram and the live camera readout (``LiveAidsPanel``).
+/// text sizes, the histogram, the live camera readout and the zebra line (``LiveAidsPanel``) and
+/// the false-color legend (``FalseColorLegend``), on the picture's edge opposite the panel.
 ///
 /// Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 /// #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
@@ -106,9 +107,17 @@ struct ViewfinderOverlays: View {
                     .uprightUnit()
                     .padding(NopeSpace.xs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: panelAlignment)
+                if LiveAidsPanel.showsLegend(model) {
+                    FalseColorLegend(map: model.live.analysis?.falseColor)
+                        .allowsHitTesting(false)
+                        .uprightUnit()
+                        .padding(NopeSpace.xs)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: legendAlignment)
+                }
             }
         }
         .onAppear { model.live.interfaceDidAppear() }
+        .onChange(of: options.zebraLevel, initial: true) { _, level in model.live.setZebraLevel(level) }
         .task(id: needs) { await model.live.setNeeds(needs) }
         .task(id: showsStats) { await model.live.setShowsStats(showsStats) }
         // Stops the aids only when no copy of the overlays is left: a layout change replaces
@@ -126,11 +135,25 @@ struct ViewfinderOverlays: View {
         case .landscapeRight: return isRightToLeft ? .topTrailing : .topLeading
         }
     }
+
+    /// The corner across the person's top edge from the panel's (design 12.3: the legend sits
+    /// on the edge opposite the histogram): the screen's top leading corner in portrait, so the
+    /// two swap sides right to left, and while the iPhone is on its side the corner that is up
+    /// and to the person's left, as the panel keeps to the physical corner there.
+    private var legendAlignment: Alignment {
+        let isRightToLeft = layoutDirection == .rightToLeft
+        switch rotation {
+        case .portrait: return .topLeading
+        case .landscapeLeft: return isRightToLeft ? .topLeading : .topTrailing
+        case .landscapeRight: return isRightToLeft ? .bottomTrailing : .bottomLeading
+        }
+    }
 }
 
-/// Focus peaking over the live picture, while the live analysis measures it. The camera puts it
-/// on the picture itself, under the focus magnifier's enlargement, so the highlight stays on the
-/// edges it marks.
+/// Focus peaking over the live picture, while the live analysis measures it, above zebras or
+/// false color (``ExposureAidsLayer``; docs/design/release-1.1-final.md, 12.2). The camera puts
+/// it on the picture itself, under the focus magnifier's enlargement, so the highlight stays on
+/// the edges it marks.
 struct FocusPeakingLayer: View {
     /// The camera model.
     let model: CameraModel
@@ -142,11 +165,14 @@ struct FocusPeakingLayer: View {
         self.model = model
     }
 
-    /// The highlight, or nothing.
+    /// Zebras or false color, and the highlight over them, or nothing.
     var body: some View {
-        if model.live.needs.contains(.focusPeaking), let map = model.live.analysis?.focusPeaking {
-            FocusPeakingOverlay(map: map)
-                .allowsHitTesting(false)
+        ZStack {
+            ExposureAidsLayer(model: model)
+            if model.live.needs.contains(.focusPeaking), let map = model.live.analysis?.focusPeaking {
+                FocusPeakingOverlay(map: map)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }

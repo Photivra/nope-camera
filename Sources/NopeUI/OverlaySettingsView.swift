@@ -1,8 +1,9 @@
 import NopeCore
 import SwiftUI
 
-/// The viewfinder overlays: grid and its style, level, focus peaking, histogram and live camera
-/// readout, each its own switch, all off by default (issues #40, #47, #51 and #52). Settings
+/// The viewfinder overlays: grid and its style, level, focus peaking, histogram, live camera
+/// readout, zebras and their level, and false color, each its own switch, all off by default
+/// (issues #40, #47, #51, #52 and #207). Settings
 /// links to it from its Screen section, with a value that names what is on. Grid, Level, Focus
 /// Peaking and the readout are also Q tiles; each changes the same value.
 ///
@@ -20,6 +21,9 @@ struct OverlaySettingsView: View {
 
     /// The options.
     private var options: OverlayOptions { settings.overlays }
+
+    /// Whether the Zebra Level page is shown.
+    @State private var showsZebraLevel = false
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
@@ -47,7 +51,7 @@ struct OverlaySettingsView: View {
                 gridStyleSection
             }
             Section {
-                LiveAidToggles(settings: settings)
+                LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
             } header: {
                 Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram and the live camera readout.")
             }
@@ -56,9 +60,13 @@ struct OverlaySettingsView: View {
             Section {
                 Text("Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.", tableName: "Honesty", bundle: .module, comment: "Note under the focus peaking, histogram and live readout switches. Must not claim more than the English.")
                     .font(.footnote)
+                // Zebras and false color (issue #207; design 12.4, string 471).
+                Text("Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo.", tableName: "Honesty", bundle: .module, comment: "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.")
+                    .font(.footnote)
             }
         }
         .navigationTitle(Self.rowTitle)
+        .zebraLevelPage(isPresented: $showsZebraLevel, settings: settings)
         .modifier(SettingsScrollTarget(navigation: navigation, page: .overlays))
     }
 
@@ -146,20 +154,35 @@ struct OverlaySettingsView: View {
             (options.showsFocusPeaking, SettingsText.focusPeaking),
             (options.showsHistogram, SettingsText.histogram),
             (options.showsLiveReadout, SettingsText.liveReadout),
+            (options.showsZebras, FalseColorText.zebrasTitle),
+            (options.showsFalseColor, FalseColorText.falseColorTitle),
         ].filter(\.0).map(\.1)
     }
 }
 
-/// The focus peaking, histogram and live camera readout switches, in Settings and in Manual Tools.
+/// The focus peaking, histogram and live camera readout switches, and the zebras, their level
+/// and false color (issue #207; design 12.4), in Settings and in Manual Tools.
+///
+/// The Zebra Level row pushes a page rather than opening a menu: Manual Tools is over the camera,
+/// where an open system menu would be drawn bright in Night Mode (``SettingsChoiceRow``).
 struct LiveAidToggles: View {
     /// The settings to show and change.
     let settings: NopeSettings
 
+    /// Whether the Zebra Level page is shown. The form that holds the switches pushes it
+    /// (``SwiftUICore/View/zebraLevelPage(isPresented:settings:)``), as ``SettingsChoiceRow``
+    /// advises: a navigation destination on a row of a lazy form may be dropped when the row
+    /// scrolls away.
+    let showsZebraLevel: Binding<Bool>
+
     /// Creates the switches.
     ///
-    /// - Parameter settings: The settings to show and change.
-    init(settings: NopeSettings) {
+    /// - Parameters:
+    ///   - settings: The settings to show and change.
+    ///   - showsZebraLevel: Whether the Zebra Level page is shown; the form pushes it.
+    init(settings: NopeSettings, showsZebraLevel: Binding<Bool>) {
         self.settings = settings
+        self.showsZebraLevel = showsZebraLevel
     }
 
     /// The switches.
@@ -191,6 +214,57 @@ struct LiveAidToggles: View {
             }
             .settingsRow(.overlaysKeepReadout)
         }
+        exposureAidRows(options)
+    }
+
+    /// Zebras, Zebra Level while zebras are on, and False Color. Their search entries and Help
+    /// links come with their manual topic, after the device check (plan 1.1.0-final, 3.10).
+    ///
+    /// - Parameter options: The overlay options.
+    @ViewBuilder
+    private func exposureAidRows(_ options: OverlayOptions) -> some View {
+        Toggle(isOn: Binding(get: { options.showsZebras }, set: { settings.setShowsZebras($0) })) {
+            SettingLabel(
+                title: Text(FalseColorText.zebrasTitle),
+                explanation: Text("Stripes over the parts of the preview at or above the Zebra Level.", bundle: .module, comment: "Explains the Zebras switch. Zebra Level is the name of the row under it."))
+        }
+        .accessibilityIdentifier("settings.overlays.zebras")
+        if options.showsZebras {
+            SettingsChoiceRow(
+                title: FalseColorText.zebraLevelTitle,
+                selection: Binding(get: { options.zebraLevel }, set: { settings.setZebraLevel($0) }),
+                choices: [ZebraLevel.allCases], page: .pushedByForm(isPresented: showsZebraLevel),
+                name: Self.name(of:))
+            .accessibilityIdentifier("settings.overlays.zebraLevel")
+        }
+        Toggle(isOn: Binding(get: { options.showsFalseColor }, set: { settings.setShowsFalseColor($0) })) {
+            SettingLabel(
+                title: Text(FalseColorText.falseColorTitle),
+                explanation: Text("Shows the preview's brightness as colors, with a legend.", bundle: .module, comment: "Explains the False Color switch. While it is on, zebras are not drawn."))
+        }
+        .accessibilityIdentifier("settings.overlays.falseColor")
+    }
+
+    /// A zebra level's name, as the row's value and its page show it.
+    ///
+    /// - Parameter level: The level.
+    static func name(of level: ZebraLevel) -> Text {
+        Text(verbatim: FalseColorText.name(of: level))
+    }
+}
+
+extension View {
+    /// Pushes the Zebra Level page of ``LiveAidToggles`` while `isPresented` is `true`. Put it on
+    /// the form that holds the switches.
+    ///
+    /// - Parameters:
+    ///   - isPresented: Whether the page is shown; the row sets it.
+    ///   - settings: The settings to show and change.
+    func zebraLevelPage(isPresented: Binding<Bool>, settings: NopeSettings) -> some View {
+        settingsChoicePage(
+            isPresented: isPresented, title: FalseColorText.zebraLevelTitle,
+            selection: Binding(get: { settings.overlays.zebraLevel }, set: { settings.setZebraLevel($0) }),
+            choices: [ZebraLevel.allCases], name: LiveAidToggles.name(of:))
     }
 }
 

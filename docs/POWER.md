@@ -36,3 +36,77 @@ each run, nothing else running, and Instruments' Energy Log or Power Profiler at
 | | Untouched, 10 min | | | |
 | | Low Power Mode | | | |
 | | Histogram on | | | |
+
+## Zebras and false color (issue #207)
+
+Zebras and false color (plan 1.1.0-final, 3.10) read the grid the histogram and focus peaking
+already read: the same video output, the same rate and the same cells. They ask the camera for
+nothing more.
+
+### The limits built in
+
+| Limit | Value | Where in the code |
+| --- | --- | --- |
+| Cells | About 160 × 120 per update, the histogram's grid | `LumaSampler.longSideCells` |
+| Rate | At most 4 updates a second; 2 in Low Power Mode or at serious heat; none at critical heat, where the map is removed rather than left on screen | `LiveUpdateRate`, `LiveViewModel.setResting(_:)`, `ViewfinderOverlays` (no needs unless the camera runs) |
+| One aid at a time | With both switches on, only false color is measured and drawn | `LiveAnalysisNeeds.needed(for:manualControlsShown:isCleanView:)` |
+| No timer | The stripes and patterns don't move; nothing is drawn between updates | `ZebraOverlay`, `PatternShape` |
+| Off by default | All three settings | `OverlayOptions` |
+
+The energy limit for the device check: with zebras or false color on, the camera screen uses no
+more than 10% more energy than with the histogram and focus peaking on together.
+
+### CPU time per update, measured on a Mac (estimate, not the device check)
+
+Measured 2026-12-09 on a Mac with an Apple M5 Pro, Swift 6, `-O`, the code of
+`ExposureBands.swift` and `FrameAnalysis.swift` on a 160 × 120 frame (a ramp with noise), the mean
+of 2,000 runs after 50 to warm up, three runs each. The image is built as `FalseColorImage`
+builds it. These are CPU times on a Mac, not on a phone, and say nothing about the GPU's share or
+the energy; they bound the analysis's cost, which the device check measures.
+
+| Work | 160 × 120 cells | 320 × 240 cells |
+| --- | --- | --- |
+| Histogram and focus peaking (today's analysis) | 26 to 27 µs | 110 µs |
+| Zebras: the map, and the cells and share at a level | 48 to 49 µs more | 190 to 193 µs more |
+| False color: the map | 47 µs more | 194 µs more |
+| False color: the 160 × 120 image | 184 to 193 µs | 681 µs |
+| **Added per update** | zebras about 48 µs; false color about 235 µs | zebras about 190 µs; false color about 870 µs |
+| **Added per second at 4 updates** | zebras 0.19 ms; false color 0.94 ms (under 0.1% of one core) | zebras 0.77 ms; false color 3.5 ms |
+
+Two changes came from this measurement: the false-color map counts its bands in an array rather
+than a dictionary (the map was about three times as slow), and the image is written in place with
+one pixel chosen by a switch on the band (appending bytes, or a dictionary lookup per cell, made it
+about twice as slow).
+
+Assumption, to be replaced by the device check: on an iPhone the CPU time is of the same order,
+and the energy difference is dominated by drawing (the scaled image, or the striped and patterned
+shapes) at 4 updates a second, not by the analysis.
+
+### The device check (on the owner's iPhone, before the store text, the site or the manual describe the aids)
+
+Not measured yet. Method, on each test device, at the same battery level and brightness, nothing
+else running, Instruments' Power Profiler (or Energy Log) and Time Profiler attached to a Release
+build, the camera pointed at the same still scene for 5 minutes per run:
+
+1. Histogram and focus peaking on (Manual Controls on): the baseline.
+2. The baseline with Zebras on, at Clipping, then at 70%.
+3. The baseline with False Color on.
+4. Each run again in Low Power Mode.
+5. For each run: the average power, and the CPU time per update of
+   `FrameAnalysisDelegate.captureOutput` and of the main thread's drawing.
+6. Usefulness: whether 4 updates a second on about 160 × 120 cells is enough while framing; if
+   not, the same runs at 8 a second or 320 × 240 cells.
+7. A gray card, a step chart and a bright window: the bands and the Clipping zebra against the
+   histogram; the six patterns told apart in Night Mode.
+
+| Device | Run | Average power | Above the baseline | CPU per update | Note |
+| --- | --- | --- | --- | --- | --- |
+| | Histogram and peaking | | | | |
+| | + Zebras, Clipping | | | | |
+| | + Zebras, 70% | | | | |
+| | + False Color | | | | |
+| | Low Power Mode, + False Color | | | | |
+
+The check passes when each aid is within 10% of the baseline. If it isn't at a usable rate, the
+owner decides: a lower rate, zebras alone, or the next release (plan 1.1.0-final, 3.10).
+
