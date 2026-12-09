@@ -6,7 +6,8 @@ import Testing
 @testable import NopeUI
 
 /// The Last Photo spot and the failure message while several photos save (issue #129, step 3;
-/// docs/design/release-1.1.md, 3.4, panel 3b and strings 10 and 12).
+/// docs/design/release-1.1.md, 3.4, panel 3b and strings 10 and 12; the banner's title,
+/// release-1.1-final.md, 3.4, string 403).
 @MainActor
 struct SaveQueueSpotTests {
     @Test func photosSavingBehindTheNextOneShowAsSaving() {
@@ -26,32 +27,16 @@ struct SaveQueueSpotTests {
         #expect(LastPhotoSpot.savingCount(3) == 3)
     }
 
-    @Test func aFailureOfSeveralPhotosSaysHowManyAndTheFirstReason() {
-        #expect(
-            CaptureMessages.message(for: SaveFailureCount(notSaved: 2, total: 3), firstError: .saveFailed)
-                == "2 of 3 photos were not saved: the photo library couldn't add the photo.")
-        #expect(
-            CaptureMessages.message(for: SaveFailureCount(notSaved: 1, total: 3), firstError: .saveFailed)
-                == "1 of 3 photos was not saved: the photo library couldn't add the photo.")
-        #expect(
-            CaptureMessages.message(for: SaveFailureCount(notSaved: 1, total: 2), firstError: .metadataNotAllowed)
-                == "1 of 2 photos was not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.")
-    }
-
-    @Test func everyReasonContinuesTheSentence() {
-        let errors: [CaptureError] = [
-            .notRunning, .configurationFailed, .captureFailed, .blankPicture, .developmentFailed, .metadataNotAllowed,
-            .photosAccessDenied, .saveFailed, .bracketNotReady, .savingUnavailable,
-        ]
-        for error in errors {
-            let reason = CaptureMessages.reason(for: error)
-            #expect(reason.hasSuffix("."), "\(error)")
-            #expect(!reason.hasPrefix("Reason"), "\(error): the key's English value is used")
-            #expect(!reason.contains("Saved"), "\(error)")
-            // Lowercase, except where it starts with the app's name.
-            #expect(reason.first?.isLowercase == true || reason.hasPrefix("Photivra Nope Camera ") || reason.hasPrefix("nope. "), "\(error)")
-        }
-        #expect(CaptureMessages.reason(for: .captureFailed) == CaptureMessages.reason(for: .configurationFailed))
+    @Test func aFailureOfSeveralPhotosSaysHowManyInItsTitleAndTheFirstReasonUnder() {
+        // Issue #221, design string 403: the count is the banner's title; the reason is the
+        // first failure's own sentence.
+        #expect(CaptureMessages.title(for: SaveFailureCount(notSaved: 2, total: 3)) == "2 of 3 Photos Not Saved")
+        #expect(CaptureMessages.title(for: SaveFailureCount(notSaved: 1, total: 2)) == "1 of 2 Photos Not Saved")
+        let banner = FailureBanner(
+            error: .saveFailed, canCapture: false, tryAgain: {}, dismiss: {},
+            saveFailures: SaveFailureCount(notSaved: 2, total: 3))
+        #expect(banner.title == "2 of 3 Photos Not Saved")
+        #expect(banner.sentence == "The photo library couldn't add it. Try again.")
     }
 
     @Test func theBannerTakesTheCount() {
@@ -61,6 +46,7 @@ struct SaveQueueSpotTests {
         #expect(banner.saveFailures == SaveFailureCount(notSaved: 1, total: 2))
         let single = FailureBanner(error: .saveFailed, canCapture: false, tryAgain: {}, dismiss: {})
         #expect(single.saveFailures == nil)
+        #expect(single.title == "Photo Not Saved")
     }
 
     @Test func theSpotTakesTheNumberSaving() {

@@ -54,15 +54,16 @@ extension NopeAppUITests {
         try audit(app)
     }
 
-    /// Two photos that fail while both wait: one message, "2 of 2 photos were not saved: …" with
-    /// the first failure's reason; the spot is marked not saved and isn't a button; Dismiss
+    /// Two photos that fail while both wait: one banner, "2 of 2 Photos Not Saved", with the first
+    /// failure's reason under it (issue #221, design string 403); the spot is marked not saved and isn't a button; Dismiss
     /// brings back Open Photos, since none was saved.
     @MainActor
     func testSeveralPhotosNotSavedAreReportedOnce() throws {
         let app = launch("photosDenied", extraArguments: Self.shortHeldSave)
         _ = takeTwoPhotos(app)
-        let message = app.staticTexts[
-            "2 of 2 photos were not saved: nope. isn't allowed to add photos. You can allow it in the Settings app."]
+        let message = failureBanner(
+            app, "2 of 2 Photos Not Saved",
+            saying: "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app.")
         XCTAssertTrue(message.appears(timeout: 30))
         let notSaved = spot(app, "Last photo, not saved")
         XCTAssertTrue(notSaved.appears(timeout: 5))

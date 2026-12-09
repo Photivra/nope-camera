@@ -4,76 +4,70 @@ import SwiftUI
 /// The words for each capture result. The signature and privacy wording lives in
 /// `Honesty.xcstrings`; a missing signature is always stated, never hidden (issue #1).
 enum CaptureMessages {
-    /// The message for a failed capture or save.
+    /// The title of the banner for a failed capture or save (design release-1.1-final.md, 3.4,
+    /// strings 400 to 402): what happened, in title case with no period. "No Photo Taken" when
+    /// nothing was taken, "No Photos Taken" for a bracket, and "Photo Not Saved" when a photo was
+    /// taken but couldn't be saved. The sentence under it says why (``sentence(for:)``).
     ///
     /// - Parameter error: What went wrong.
-    /// - Returns: The message, a whole sentence.
-    static func message(for error: CaptureError) -> String {
+    /// - Returns: The title.
+    static func title(for error: CaptureError) -> String {
         switch error {
-        case .notRunning:
-            String(localized: "No photo was taken: the camera is paused.", bundle: .module, comment: "Shown when the shutter is pressed while the camera is paused.")
-        case .configurationFailed, .captureFailed:
-            String(localized: "The photo wasn't taken. Try again.", bundle: .module, comment: "Shown when taking a photo failed.")
-        case .blankPicture:
-            String(localized: "No photo was taken: the camera sent a blank picture.", bundle: .module, comment: "Shown when the camera delivered a completely blank picture, so the app discarded it.")
-        case .developmentFailed:
-            String(localized: "Not saved: the photo couldn't be developed. Try again.", bundle: .module, comment: "Shown when the app couldn't turn the RAW photo into a HEIF or JPEG file, so nothing was saved. HEIF and JPEG are not mentioned to keep it short.")
-        case .metadataNotAllowed:
-            String(localized: "Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Shown when a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing. Honesty and privacy wording. Keep the name the app unchanged, lowercase with its period.")
-        case .photosAccessDenied:
-            String(localized: "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.", bundle: .module, comment: "Shown when the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.")
-        case .saveFailed:
-            String(localized: "Not saved: the photo library couldn't add the photo. Try again.", bundle: .module, comment: "Shown when the system photo library reported an error while adding the photo.")
+        case .notRunning, .configurationFailed, .captureFailed, .blankPicture:
+            String(
+                localized: "No Photo Taken", table: "Honesty", bundle: .module,
+                comment: "Title of the banner shown over the camera when pressing the shutter took no photo (issue #221, design string 400). A sentence under it says why. Honesty wording: says only that no photo was taken.")
         case .bracketNotReady:
-            String(localized: "No photos were taken: the camera wasn't ready for the bracket. Try again.", bundle: .module, comment: "Shown when the shutter was pressed with an exposure bracket on, but the camera had not yet measured the exposure the bracket's photos are planned around (for example just after switching lenses), so nothing was taken.")
-        case .savingUnavailable:
-            String(localized: "Not saved: this version of the app can't save photos.", bundle: .module, comment: "Shown when this build of the app has no way to save photos, for example in a preview.")
+            String(
+                localized: "No Photos Taken", table: "Honesty", bundle: .module,
+                comment: "Title of the banner when an exposure bracket took no photos (issue #221, design string 401). A sentence under it says why. Honesty wording: says only that no photos were taken.")
+        case .developmentFailed, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
+            String(
+                localized: "Photo Not Saved", table: "Honesty", bundle: .module,
+                comment: "Title of the banner when a photo was taken but could not be saved (issue #221, design string 402). A sentence under it says why. Honesty wording: says only that it was not saved.")
         }
     }
 
-    /// The message for a failure reported for several photos that were waiting to be saved
-    /// together (issue #129, step 3; design release-1.1.md, 3.4, string 12): how many of them
-    /// were not saved, then the first failure's reason after the colon, such as "2 of 3 photos
-    /// were not saved: the photo library couldn't add the photo.". One sentence with placeholders,
-    /// with plural forms in the catalog ("1 of 3 photos was not saved: …").
+    /// The title of the banner for a failure reported for several photos that were waiting to be
+    /// saved together (issue #129, step 3; release-1.1-final.md, 3.4, string 403): how many of
+    /// them were not saved, of how many, such as "2 of 3 Photos Not Saved". The sentence under it
+    /// is the first failure's (``sentence(for:)``). One string with placeholders, with plural
+    /// forms in the catalog.
     ///
-    /// - Parameters:
-    ///   - count: How many were not saved, of how many.
-    ///   - error: The first failure's error.
-    /// - Returns: The message.
-    static func message(for count: SaveFailureCount, firstError error: CaptureError) -> String {
+    /// - Parameter count: How many were not saved, of how many.
+    /// - Returns: The title.
+    static func title(for count: SaveFailureCount) -> String {
         String(
-            localized: "\(count.notSaved) of \(count.total) photos were not saved: \(reason(for: error))", table: "Honesty",
-            bundle: .module,
-            comment: "Shown when several photos were waiting to be saved and some of them could not be saved (issue #129, design string 12). The first number is how many were not saved, the second how many were waiting; the placeholder is the reason for the first one, a clause such as \"the photo library couldn't add the photo.\". Honesty wording: never implies the other photos were not saved.")
+            localized: "\(count.notSaved) of \(count.total) Photos Not Saved", table: "Honesty", bundle: .module,
+            comment: "Title of the banner when some of several photos waiting to be saved could not be saved (issue #221, design string 403): how many were not saved, of how many. The sentence under it says why the first one wasn't. Honesty wording: never implies the other photos were lost.")
     }
 
-    /// The reason for a failure, as the clause after the colon of the message for several photos
-    /// (``message(for:firstError:)``): the reason of the error's own message, without "Not
-    /// saved:" and without its advice.
+    /// The sentence under a failure banner's title (release-1.1-final.md, 3.4, strings 404 to
+    /// 410): why it happened, and what to do where something can help. The facts are those of the
+    /// one-sentence messages of 1.1.0; only the words the title now says are taken out.
     ///
     /// - Parameter error: What went wrong.
-    /// - Returns: The clause, ending with a period.
-    static func reason(for error: CaptureError) -> String {
+    /// - Returns: One or two whole sentences.
+    static func sentence(for error: CaptureError) -> String {
         switch error {
         case .notRunning:
-            String(localized: "Reason: the camera is paused.", defaultValue: "the camera is paused.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera was paused when a photo was to be taken. Lowercase, it continues the sentence.")
+            String(localized: "The camera is paused.", table: "Honesty", bundle: .module, comment: "Sentence under \"No Photo Taken\" when the shutter was pressed while the camera was paused (issue #221, design string 404).")
         case .configurationFailed, .captureFailed:
-            String(localized: "Reason: a photo wasn't taken.", defaultValue: "a photo wasn't taken.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": taking one of the photos failed. Lowercase, it continues the sentence.")
+            String(localized: "Try again.", table: "Honesty", bundle: .module, comment: "Sentence under \"No Photo Taken\" when taking the photo failed (issue #221, design string 405).")
         case .blankPicture:
-            String(localized: "Reason: the camera sent a blank picture.", defaultValue: "the camera sent a blank picture.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera delivered a completely blank picture, so the app discarded it. Lowercase, it continues the sentence.")
+            String(localized: "The camera sent a blank picture.", table: "Honesty", bundle: .module, comment: "Sentence under \"No Photo Taken\": the camera delivered a completely blank picture, so the app discarded it (issue #221, design string 406).")
         case .developmentFailed:
-            String(localized: "Reason: the photo couldn't be developed.", defaultValue: "the photo couldn't be developed.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the app couldn't turn a RAW photo into a HEIF or JPEG file. Lowercase, it continues the sentence.")
+            String(localized: "It couldn't be developed. Try again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Photo Not Saved\": the app couldn't turn the RAW photo into a HEIF or JPEG file, so nothing was saved (issue #221, design string 407). HEIF and JPEG are not mentioned to keep it short.")
         case .metadataNotAllowed:
-            String(localized: "Reason: Photivra Nope Camera couldn't confirm the details.", defaultValue: "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing of it. Honesty and privacy wording. Keep the name the app unchanged, lowercase with its period.")
+            String(localized: "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Sentence under \"Photo Not Saved\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #221). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         case .photosAccessDenied:
-            String(localized: "Reason: nope. isn't allowed to add photos.", defaultValue: "nope. isn't allowed to add photos. You can allow it in the Settings app.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.")
+            String(localized: "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "Sentence under \"Photo Not Saved\": the person hasn't allowed the app to add photos to their photo library (issue #221, design string 409). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         case .saveFailed:
-            String(localized: "Reason: the photo library couldn't add the photo.", defaultValue: "the photo library couldn't add the photo.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the system photo library reported an error while adding a photo. Lowercase, it continues the sentence.")
+            String(localized: "The photo library couldn't add it. Try again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Photo Not Saved\": the system photo library reported an error while adding the photo (issue #221, design string 408).")
         case .bracketNotReady:
-            String(localized: "Reason: the camera wasn't ready for the bracket.", defaultValue: "the camera wasn't ready for the bracket.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": the camera had not measured the exposure an exposure bracket is planned around. Lowercase, it continues the sentence.")
+            String(localized: "The camera wasn't ready for the bracket. Try again.", table: "Honesty", bundle: .module, comment: "Sentence under \"No Photos Taken\": the shutter was pressed with an exposure bracket on, but the camera had not yet measured the exposure the bracket's photos are planned around (for example just after switching lenses), so nothing was taken (issue #221, design string 410).")
         case .savingUnavailable:
-            String(localized: "Reason: this version of the app can't save photos.", defaultValue: "this version of the app can't save photos.", bundle: .module, comment: "The reason after the colon in \"2 of 3 photos were not saved: …\": this build of the app has no way to save photos, for example a preview. Lowercase, it continues the sentence.")
+            String(localized: "This version of the app can't save photos.", table: "Honesty", bundle: .module, comment: "Sentence under \"Photo Not Saved\": this build of the app has no way to save photos, for example a preview (issue #221).")
         }
     }
 
@@ -154,12 +148,13 @@ enum FailureAction: Equatable {
     }
 }
 
-/// The banner for a failed capture or save (issue #68, "Feedback tiers"; docs/design/BUILD-SPEC.md,
-/// 3.7): it stays until it is dismissed or the next photo is saved, takes VoiceOver focus when it
-/// appears, and offers one action, Try Again or Open Settings. It sits on the picture's upper
-/// edge on solid black inside an amber outline, the sentence leading and the buttons trailing;
-/// at accessibility text sizes the buttons go below the sentence, which wraps onto as many lines
-/// as it needs.
+/// The banner for a failed capture or save (issue #68, "Feedback tiers"; issue #221, form 2,
+/// the camera banner, release-1.1-final.md, 3.3 and 3.4): the failure mark, a title that says
+/// what happened ("Photo Not Saved") and a sentence that says why, Dismiss at the top trailing
+/// corner, and one action under the words, Try Again or Open Settings, where one can help. It sits
+/// on the picture's upper edge on the solid backing inside an outline (``NoticeBanner``), stays
+/// until it is dismissed or the next photo is saved, and takes VoiceOver focus when it appears.
+/// The haptic is played where the failure is recorded, not here (``NoticeSeverity/haptic``).
 struct FailureBanner: View {
     /// What went wrong.
     let error: CaptureError
@@ -168,30 +163,29 @@ struct FailureBanner: View {
     let canCapture: Bool
 
     /// Takes the photo again.
-    let tryAgain: () -> Void
+    let tryAgain: @MainActor () -> Void
 
     /// Hides the banner.
-    let dismiss: () -> Void
+    let dismiss: @MainActor () -> Void
 
-    /// How far a bracket got when one of its frames couldn't be saved, or `nil`: the banner then
-    /// starts with "Bracket stopped: 2 of 3 photos saved." and offers only Dismiss, since taking
-    /// the bracket again would save the frames already saved a second time
+    /// How far a bracket got when one of its frames couldn't be saved, or `nil`: the sentence then
+    /// starts with "Bracket stopped: 2 of 3 photos saved." and the banner offers only Dismiss,
+    /// since taking the bracket again would save the frames already saved a second time
     /// (docs/design/BRACKETING.md, section 4).
     let failedBracket: BracketProgress?
 
     /// How many of the photos waiting together were not saved, or `nil` for one photo on its own
-    /// (`CameraModel.saveFailures`; issue #129, step 3): the sentence then says "2 of 3 photos
-    /// were not saved: …" with the first failure's reason.
+    /// (`CameraModel.saveFailures`; issue #129, step 3): the title then says "2 of 3 Photos Not
+    /// Saved", with the first failure's reason under it.
     let saveFailures: SaveFailureCount?
+
+    /// The most height the banner may take, in points, or `nil` for no limit: half the picture's
+    /// height at accessibility text sizes, where the banner then scrolls inside it
+    /// (release-1.1-final.md, 3.5). Its place decides it.
+    let maxHeight: CGFloat?
 
     /// Opens Settings, or `nil` when the app can't.
     @Environment(\.openAppSettings) private var openAppSettings
-
-    /// The current text size: at accessibility sizes the buttons go below the sentence.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Whether VoiceOver focus is on the banner.
-    @AccessibilityFocusState private var isFocused: Bool
 
     /// Creates the banner.
     ///
@@ -202,9 +196,11 @@ struct FailureBanner: View {
     ///   - dismiss: Hides the banner.
     ///   - failedBracket: How far a bracket got when a frame couldn't be saved, or `nil`.
     ///   - saveFailures: How many of several photos were not saved, or `nil`.
+    ///   - maxHeight: The most height the banner may take, in points, or `nil` for no limit.
     init(
-        error: CaptureError, canCapture: Bool, tryAgain: @escaping () -> Void, dismiss: @escaping () -> Void,
-        failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil
+        error: CaptureError, canCapture: Bool, tryAgain: @escaping @MainActor () -> Void,
+        dismiss: @escaping @MainActor () -> Void,
+        failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil, maxHeight: CGFloat? = nil
     ) {
         self.saveFailures = saveFailures
         self.error = error
@@ -212,120 +208,50 @@ struct FailureBanner: View {
         self.tryAgain = tryAgain
         self.dismiss = dismiss
         self.failedBracket = failedBracket
+        self.maxHeight = maxHeight
     }
 
-    /// The banner's sentence: what went wrong, after how far a bracket got.
-    private var message: String {
-        if let saveFailures { return CaptureMessages.message(for: saveFailures, firstError: error) }
-        let reason = CaptureMessages.message(for: error)
+    /// What happened: "2 of 3 Photos Not Saved" for several photos, otherwise the error's title.
+    var title: String {
+        saveFailures.map(CaptureMessages.title(for:)) ?? CaptureMessages.title(for: error)
+    }
+
+    /// Why: the error's sentence, after how far a bracket got.
+    var sentence: String {
+        let reason = CaptureMessages.sentence(for: error)
         guard let failedBracket else { return reason }
         return "\(BracketText.stopped(failedBracket)) \(reason)"
     }
 
+    /// What the one action does, or `nil` for none: none after a stopped bracket.
+    var action: FailureAction? {
+        failedBracket == nil ? FailureAction(for: error) : nil
+    }
+
     /// The banner.
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    sentence
-                    HStack(spacing: NopeSpace.xs) {
-                        actionButton
-                        Spacer(minLength: 0)
-                        dismissButton
-                    }
-                }
-            } else {
-                HStack(alignment: .center, spacing: NopeSpace.s) {
-                    sentence
-                    VStack(alignment: .trailing, spacing: NopeSpace.xs) {
-                        actionButton
-                        dismissButton
-                    }
-                    .fixedSize()
-                }
-            }
-        }
-        .padding(.vertical, NopeSpace.s)
-        .padding(.leading, NopeSpace.m)
-        .padding(.trailing, NopeSpace.s)
-        .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.large))
-        .overlay(RoundedRectangle(cornerRadius: NopeRadius.large).strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline))
-        .accessibilityElement(children: .contain)
-        .onAppear { isFocused = true }
-        .onChange(of: error) { isFocused = true }
+        NoticeBanner(
+            severity: .failure, title: title, sentence: sentence, primary: primary, maxHeight: maxHeight,
+            dismiss: dismiss)
+        .accessibilityIdentifier("failureBanner")
     }
 
-    /// The triangle and what went wrong.
-    private var sentence: some View {
-        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .warningMark()
-                .accessibilityHidden(true)
-            Text(verbatim: message)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(NopeColor.label)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityFocused($isFocused)
-        }
-    }
-
-    /// Hides the banner.
-    private var dismissButton: some View {
-        BannerDismissButton(action: dismiss)
-    }
-
-    /// Try Again or Open Settings, or nothing.
-    @ViewBuilder private var actionButton: some View {
-        switch failedBracket == nil ? FailureAction(for: error) : nil {
+    /// Try Again or Open Settings, or `nil`.
+    private var primary: NoticeAction? {
+        switch action {
         case .tryAgain:
-            Button(action: tryAgain) {
-                Text("Try Again", bundle: .module, comment: "Button on the message about a photo that wasn't taken or saved: takes the photo again.")
-            }
-            .buttonStyle(NopeCapsuleStyle(isCompact: true))
-            .disabled(!canCapture)
+            NoticeAction(
+                String(localized: "Try Again", bundle: .module, comment: "Button on the message about a photo that wasn't taken or saved: takes the photo again."),
+                isEnabled: canCapture, identifier: "failureBanner.tryAgain", perform: tryAgain)
         case .openSettings:
-            if let openAppSettings {
-                Button {
-                    openAppSettings()
-                } label: {
-                    Text("Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.")
-                }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true))
+            openAppSettings.map { open in
+                NoticeAction(
+                    String(localized: "Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed."),
+                    identifier: "failureBanner.openSettings"
+                ) { open() }
             }
         case nil:
-            EmptyView()
-        }
-    }
-}
-
-/// The X that closes a banner on the picture's upper edge: the failure banner's, and Photos
-/// couldn't be opened (issue #148).
-struct BannerDismissButton: View {
-    /// Hides the banner.
-    let action: () -> Void
-
-    /// Creates the button.
-    ///
-    /// - Parameter action: Hides the banner.
-    init(action: @escaping () -> Void) {
-        self.action = action
-    }
-
-    /// The button.
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.body.weight(.semibold))
-        }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.capsule))
-        .accessibilityLabel(Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved."))
-        .accessibilityShowsLargeContentViewer {
-            Label {
-                Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved.")
-            } icon: {
-                Image(systemName: "xmark")
-            }
+            nil
         }
     }
 }
@@ -341,14 +267,15 @@ extension EnvironmentValues {
     @Entry var lastPhotoFrame: LastPhotoFrameHolder?
 }
 
-/// "Photos couldn't be opened." with the warning symbol, after iOS answered that Photos did not
-/// open (issue #148; docs/design/release-1.1.md, section 21, string 148).
+/// "Photos couldn't be opened.", after iOS answered that Photos did not open (issue #148;
+/// docs/design/release-1.1.md, section 21, string 148).
 ///
-/// On the camera it is the banner of the "Not saved" messages (``FailureBanner``), in its place
-/// and style, with only Dismiss; in the viewer it is one line above the actions, in the same
-/// warning style. It doesn't leave on a timer (`PhotosOpenStatus`). The symbol and the words
-/// carry it, not the color. Its one announcement is made when iOS answers (``PhotoViewerCover``);
-/// after that it is a static text element read before the actions.
+/// On the camera it is a camera banner with the warning mark, the title "Photos Couldn't Be
+/// Opened" and only Dismiss (issue #221, form 2; release-1.1-final.md, 3.4, string 411), in the
+/// failure banner's place. In the viewer it is one line above the actions, the warning mark and
+/// the sentence (``text``). It doesn't leave on a timer (`PhotosOpenStatus`). The mark's shape and
+/// the words carry it, not the color. Its one announcement is made when iOS answers
+/// (``PhotoViewerCover``); after that it is a static text element.
 struct PhotosNotOpenedMessage: View {
     /// Where it shows.
     enum Placement {
@@ -362,60 +289,65 @@ struct PhotosNotOpenedMessage: View {
     let placement: Placement
 
     /// Hides the camera's banner; unused in the viewer.
-    let dismiss: () -> Void
+    let dismiss: @MainActor () -> Void
 
     /// Creates the message.
     ///
     /// - Parameters:
     ///   - placement: Where it shows.
     ///   - dismiss: Hides the camera's banner. Defaults to nothing, for the viewer.
-    init(placement: Placement, dismiss: @escaping () -> Void = {}) {
+    init(placement: Placement, dismiss: @escaping @MainActor () -> Void = {}) {
         self.placement = placement
         self.dismiss = dismiss
     }
 
-    /// "Photos couldn't be opened." (string 148).
+    /// "Photos couldn't be opened." (string 148): the viewer's line and the announcement.
     static var text: String {
         String(
             localized: "Photos couldn't be opened.", table: "Honesty", bundle: .module,
             comment: "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Draft for the Honesty review.")
     }
 
+    /// "Photos Couldn't Be Opened" (release-1.1-final.md, string 411): the camera banner's title.
+    static var title: String {
+        String(
+            localized: "Photos Couldn't Be Opened", bundle: .module,
+            comment: "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.")
+    }
+
     /// The message.
     var body: some View {
-        HStack(alignment: .center, spacing: NopeSpace.s) {
-            sentence
-            if placement == .cameraBanner {
-                BannerDismissButton(action: dismiss)
-                    .fixedSize()
-            }
+        switch placement {
+        case .cameraBanner:
+            // iOS's answer is announced where it arrives (PhotoViewerCover), so the banner isn't.
+            NoticeBanner(severity: .warning, title: Self.title, announces: false, dismiss: dismiss)
+                .accessibilityIdentifier("photosNotOpened")
+        case .viewerLine:
+            viewerLine
         }
-        .padding(.vertical, placement == .cameraBanner ? NopeSpace.s : NopeSpace.xs)
-        .padding(.leading, placement == .cameraBanner ? NopeSpace.m : NopeSpace.s)
-        .padding(.trailing, NopeSpace.s)
+    }
+
+    /// The viewer's line: the mark and the words, one static element, on the solid backing inside
+    /// the warning outline. The viewer's own group (VW) decides where it goes.
+    private var viewerLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+            NoticeMark(.warning)
+            Text(verbatim: Self.text)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(CameraStyle.warningWords)
+        }
+        .accessibilityElement(children: .combine)
+        .padding(.vertical, NopeSpace.xs)
+        .padding(.horizontal, NopeSpace.s)
         .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.large))
         .overlay(RoundedRectangle(cornerRadius: NopeRadius.large).strokeBorder(CameraStyle.warning, lineWidth: NopeSize.warningOutline))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("photosNotOpened")
     }
-
-    /// The triangle and the words, one static element.
-    private var sentence: some View {
-        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .warningMark()
-                .accessibilityHidden(true)
-            Text(verbatim: Self.text)
-                .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: placement == .cameraBanner ? .infinity : nil, alignment: .leading)
-                .foregroundStyle(CameraStyle.warningWords)
-        }
-        .accessibilityElement(children: .combine)
-    }
 }
 
-/// The camera's "Photos couldn't be opened." banner, while iOS's last answer to Open Photos or
+/// The camera's "Photos Couldn't Be Opened" banner, while iOS's last answer to Open Photos or
 /// Last Photo's Open in Photos was that Photos did not open (issue #148); nothing otherwise. It
 /// sits with the failure banner on the picture's upper edge.
 struct CameraPhotosNotOpenedBanner: View {

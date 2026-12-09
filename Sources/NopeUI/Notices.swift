@@ -299,8 +299,22 @@ struct NoticeActionRowLayout: Layout {
             let width = sizes.map(\.width).max() ?? 0
             return CGSize(width: width, height: sizes.map(\.height).reduce(0, +) + gaps)
         }
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let sizes = subviews.map { $0.sizeThatFits(Self.rowProposal(for: $0, width: proposal.width)) }
         return CGSize(width: sizes.map(\.width).reduce(0, +) + gaps, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    /// What an action is offered side by side: its natural width, or the width offered when it
+    /// is narrower, so that a lone action with a long label (at the largest text sizes) wraps
+    /// within the notice instead of widening it. Two actions side by side always fit at their
+    /// natural widths (``NoticeActionRow/stacks(widths:available:isAccessibilitySize:)``).
+    ///
+    /// - Parameters:
+    ///   - subview: The action.
+    ///   - width: The width offered, or `nil` when there is no limit.
+    /// - Returns: The proposal for the action.
+    private static func rowProposal(for subview: LayoutSubview, width: CGFloat?) -> ProposedViewSize {
+        guard let width, subview.sizeThatFits(.unspecified).width > width else { return .unspecified }
+        return ProposedViewSize(width: width, height: nil)
     }
 
     /// Places the actions from the leading edge.
@@ -322,8 +336,9 @@ struct NoticeActionRowLayout: Layout {
         }
         var x = bounds.minX
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+            let offer = Self.rowProposal(for: subview, width: proposal.width ?? bounds.width)
+            let size = subview.sizeThatFits(offer)
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: offer)
             x += size.width + NoticeActionRow.spacing
         }
     }

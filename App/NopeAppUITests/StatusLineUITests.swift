@@ -167,7 +167,7 @@ extension NopeAppUITests {
             XCTAssertGreaterThan(pill.frame.midX, window.midX, "the pill isn't trailing")
             XCTAssertLessThan(status.frame.midX, window.midX, "the format status isn't leading")
         }
-        let battery = app.buttons["Battery Low"]
+        let battery = app.buttons["Warning. Battery Low"]
         XCTAssertTrue(battery.appears(timeout: 5))
         XCTAssertTrue(picture.contains(CGPoint(x: battery.frame.midX, y: battery.frame.midY)), "the warning isn't on the picture")
         try audit(app)
@@ -386,8 +386,8 @@ extension NopeAppUITests {
         for arguments in [[], Self.statusNightMode, Self.rightToLeft] {
             let app = launch("lightUnavailable", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"] + arguments)
             turnOnInQ(app, ["Light"])
-            let battery = app.buttons["Battery Low"]
-            let light = app.buttons["Light Unavailable"]
+            let battery = app.buttons["Warning. Battery Low"]
+            let light = app.buttons["Warning. Light Unavailable"]
             XCTAssertTrue(light.appears(timeout: 10))
             XCTAssertTrue(battery.exists)
             let isRightToLeft = arguments == Self.rightToLeft
@@ -406,7 +406,7 @@ extension NopeAppUITests {
         let failed = launch("signingFails", extraArguments: Self.signingOn)
         XCTAssertTrue(failed.buttons["Take Photo"].appears(timeout: 15))
         failed.buttons["Take Photo"].tap()
-        XCTAssertTrue(failed.buttons["Not Signed"].appears(timeout: 10))
+        XCTAssertTrue(failed.buttons["Warning. Not Signed"].appears(timeout: 10))
         let thumbnail = failed.descendants(matching: .any)["Last Photo"]
         XCTAssertTrue(waitForStatusValue(thumbnail, "Saved. Not signed: the signature couldn't be created."))
         try audit(failed)
@@ -417,7 +417,7 @@ extension NopeAppUITests {
         off.buttons["Take Photo"].tap()
         let offThumbnail = off.descendants(matching: .any)["Last Photo"]
         XCTAssertTrue(waitForStatusValue(offThumbnail, "Saved. Not signed: signing is off in Settings."))
-        XCTAssertFalse(off.buttons["Not Signed"].exists)
+        XCTAssertFalse(off.buttons["Warning. Not Signed"].exists)
         try audit(off)
     }
 
@@ -430,7 +430,7 @@ extension NopeAppUITests {
             let shutter = app.buttons["Take Photo"]
             XCTAssertTrue(shutter.appears(timeout: 15))
             shutter.tap()
-            let sentence = app.staticTexts["The photo wasn't taken. Try again."]
+            let sentence = failureBanner(app, "No Photo Taken", saying: "Try again.")
             XCTAssertTrue(sentence.appears(timeout: 5))
             XCTAssertTrue(app.buttons["Try Again"].exists)
             XCTAssertTrue(app.buttons["Dismiss"].exists)

@@ -255,7 +255,7 @@ extension NopeAppUITests {
         let card = app.descendants(matching: .any).matching(identifier: "assistant.refusalCard").firstMatch
         XCTAssertTrue(card.appears(timeout: 30))
         XCTAssertTrue(element(app, containing: "refused 1 request since it opened.").exists, "the singular")
-        app.buttons["assistant.refusalCard.close"].tap()
+        card.buttons["Dismiss"].tap()
         waitUntil(timeout: .seconds(5)) { !card.exists }
         XCTAssertFalse(card.exists)
     }
@@ -282,8 +282,8 @@ extension NopeAppUITests {
         XCTAssertEqual(answer.label, "Now using the ultra wide camera.")
         let notice = app.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch
         XCTAssertTrue(notice.appears(timeout: 5))
-        XCTAssertTrue(notice.label.contains("Siri or Shortcuts"), notice.label)
-        XCTAssertTrue(notice.label.contains("Now using the ultra wide camera."), notice.label)
+        // A hint (issue #221, form 3): one line that leads with who ran the action.
+        XCTAssertTrue(element(app, containing: "Siri or Shortcuts. Now using the ultra wide camera.").exists)
         try audit(app, checksDynamicType: false, checksContrast: false)
         openAssistantAccessPage(app)
         let line = settingsElement(app, "settings.assistantAccess.session.line")
@@ -291,7 +291,7 @@ extension NopeAppUITests {
     }
 
     /// The hint never leaves on a timer (ACCESSIBILITY.md; third review of 1.0.0, S7): it is
-    /// still there after longer than the old 12 seconds, Close closes it, and on a second launch
+    /// still there after longer than the old 12 seconds, Dismiss closes it, and on a second launch
     /// the next action on the camera closes it.
     @MainActor
     func testTheHintStaysUntilCloseOrTheNextAction() throws {
@@ -300,11 +300,11 @@ extension NopeAppUITests {
         XCTAssertTrue(notice.appears(timeout: 30))
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Longer than the old timer")], timeout: 14)
         XCTAssertTrue(notice.exists, "the hint left on a timer")
-        let close = app.buttons["assistant.notice.close"]
+        // The hint's Dismiss, the notices' shared close button.
+        let close = notice.buttons["Dismiss"]
         XCTAssertTrue(close.exists)
-        XCTAssertEqual(close.label, "Close")
         close.tap()
-        XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "Close didn't close the hint")
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "Dismiss didn't close the hint")
         app.terminate()
 
         let again = launchAssistantRequests("lens-ultraWide", Self.assistantOnEveryAction)
@@ -333,7 +333,7 @@ extension NopeAppUITests {
         XCTAssertTrue(tip.appears(timeout: 40))
         XCTAssertTrue(element(app, containing: "You’ve confirmed 5 assistant requests.").exists)
         try audit(app, checksDynamicType: false, checksContrast: false)
-        app.buttons["assistant.tip.close"].tap()
+        tip.buttons["Dismiss"].tap()
         waitUntil(timeout: .seconds(5)) { !tip.exists }
         XCTAssertFalse(tip.exists, "closed for good")
     }
@@ -345,8 +345,13 @@ extension NopeAppUITests {
             let card = app.descendants(matching: .any).matching(identifier: "assistant.refusalCard").firstMatch
             XCTAssertTrue(card.appears(timeout: 30))
             XCTAssertTrue(app.buttons["assistant.refusalCard.settings"].exists)
-            XCTAssertTrue(app.buttons["assistant.refusalCard.close"].exists)
+            XCTAssertTrue(card.buttons["Dismiss"].exists)
             if arguments == Self.largestTextSize {
+                // Settings and Dismiss inside the window: a lone action wraps (issue #221).
+                assertInsideWindowWidth(app, [
+                    ("Settings", app.buttons["assistant.refusalCard.settings"]),
+                    ("Dismiss", card.buttons["Dismiss"]),
+                ])
                 try auditScrollingScreen(app)
             } else {
                 try audit(app, checksDynamicType: false, checksContrast: false)

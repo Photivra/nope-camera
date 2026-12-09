@@ -70,6 +70,8 @@ struct ComparisonScreen: View {
             }
         case .failed:
             ComparisonNavigation(close: close) {
+                // The blocking state (issue #221, form 4): nothing can be compared. Its symbol
+                // names the comparison, not a severity, so it isn't one of the notice marks.
                 StatusMessageView(
                     title: Text("Nothing to Compare", bundle: .module, comment: "Title of the compare view when the phone-processed photo couldn't be taken."),
                     systemImage: "rectangle.split.2x1.slash",
@@ -783,7 +785,8 @@ extension StatePills {
     }
 }
 
-/// The hint before a comparison shot: two photos are taken, so hold still.
+/// The hint before a comparison shot: two photos are taken, so hold still (issue #221, form 3, the
+/// hint; release-1.1-final.md, 3.3). Announced when it appears.
 struct ComparisonHint: View {
     /// The camera model.
     let model: CameraModel
@@ -798,9 +801,9 @@ struct ComparisonHint: View {
     /// The hint, while the next photo is a comparison shot.
     var body: some View {
         if model.comparisonAppliesToNextPhoto {
-            HintLabel(
+            NoticeHint(
                 systemImage: "rectangle.split.2x1",
-                text: String(
+                sentence: String(
                     localized: "Hold the camera steady or use a tripod. Two photos are taken, a moment apart.", bundle: .module,
                     comment: "Hint on the camera while the comparison shot is on: the app takes its photo and then one with the phone's processing."))
         }

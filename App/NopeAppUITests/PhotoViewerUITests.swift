@@ -802,7 +802,8 @@ extension NopeAppUITests {
         XCTAssertTrue(openPhotos.appears(timeout: 20))
         openPhotos.tap()
         XCTAssertTrue(message.appears(timeout: 5), "no message on the camera")
-        XCTAssertTrue(element(app, containing: "Photos couldn't be opened.").exists)
+        // On the camera it is a banner with a title (issue #221, design string 411).
+        XCTAssertTrue(element(app, containing: "Photos Couldn't Be Opened").exists)
         XCTAssertTrue(openPhotos.exists, "Open Photos left")
         try audit(app)
         // Dismiss on the banner takes it away; the next failure brings it back.

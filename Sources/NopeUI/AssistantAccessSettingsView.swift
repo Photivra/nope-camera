@@ -167,11 +167,12 @@ struct AssistantAccessSwitch: View {
 /// The Assistant Access hint and cards on the camera (`docs/design/assistant-access.md`,
 /// section 10; figures `assistant-camera-notice`, `assistant-camera-refused`, `assistant-tip`):
 /// after an action an assistant ran, "Siri or Shortcuts" and the sentence the assistant got,
-/// with Close; after a refusal, how many were refused, with Settings and Close; once after five
-/// confirmed requests, the tip. Nothing where the app has no session (the Lock Screen camera).
+/// with Dismiss; after a refusal, how many were refused, with Settings and Dismiss; once after
+/// five confirmed requests, the tip. Each is a hint (issue #221, form 3). Nothing where the app
+/// has no session (the Lock Screen camera).
 ///
 /// No message here leaves on a timer (docs/design/ACCESSIBILITY.md): the hint stays until the
-/// next action on the camera (`CameraModel.actionCount`) or Close, so a person using
+/// next action on the camera (`CameraModel.actionCount`) or Dismiss, so a person using
 /// VoiceOver, Switch Control or the largest text size has as long as they need (third review of
 /// 1.0.0, S7).
 struct AssistantHints: View {
@@ -205,7 +206,7 @@ struct AssistantHints: View {
                 AssistantCard(
                     text: AssistantAccessText.refusals(session.refusedCount), identifier: "assistant.refusalCard",
                     openSettings: openSettingsAt.map { open in
-                        {
+                        { @MainActor in
                             session.dismissRefusalCard()
                             open(.assistantAccess)
                         }
@@ -215,7 +216,7 @@ struct AssistantHints: View {
                 AssistantCard(
                     text: AssistantAccessText.tip, identifier: "assistant.tip",
                     openSettings: openSettingsAt.map { open in
-                        {
+                        { @MainActor in
                             session.dismissTip()
                             open(.assistantAccess)
                         }
@@ -226,67 +227,43 @@ struct AssistantHints: View {
     }
 }
 
-/// "Siri or Shortcuts" over the sentence an assistant got, announced after any capture result,
-/// with a Close button.
+/// "Siri or Shortcuts." and the sentence the assistant got, as a hint (issue #221, form 3;
+/// release-1.1-final.md, 3.3): the assistant's symbol and the words on the backing, with Dismiss.
+/// Announced once at low priority, queued behind a capture result's announcement rather than
+/// interrupting it.
 struct AssistantNoticeHint: View {
     /// The sentence.
     let sentence: String
 
     /// Closes the hint.
-    let close: () -> Void
+    let close: @MainActor () -> Void
+
+    /// The symbol of the assistant's hint and cards: one app's action run from another, as
+    /// Shortcuts runs it.
+    static let systemImage = "app.connected.to.app.below.fill"
 
     /// Creates the hint.
     ///
     /// - Parameters:
     ///   - sentence: The sentence the assistant got.
     ///   - close: Closes the hint.
-    init(sentence: String, close: @escaping () -> Void) {
+    init(sentence: String, close: @escaping @MainActor () -> Void) {
         self.sentence = sentence
         self.close = close
     }
 
     /// The hint.
     var body: some View {
-        HStack(spacing: NopeSpace.xs) {
-            VStack(spacing: NopeSpace.xxs) {
-                Text(AssistantAccessText.hintCaption)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CameraStyle.secondaryText)
-                Text(verbatim: sentence)
-                    .font(NopeFont.status)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
+        // The words are the spoken ones, "Siri or Shortcuts." and the sentence: the hint has no
+        // title (form 3), so who ran the action leads the one sentence.
+        NoticeHint(systemImage: Self.systemImage, sentence: AssistantAccessText.hintText(sentence), dismiss: close)
             .accessibilityIdentifier("assistant.notice")
-            Button(action: close) {
-                Label {
-                    Text("Assistant card: Close", tableName: "Honesty", bundle: .module, comment: "Button that closes the app's Assistant Access card, tip or hint on the camera.")
-                } icon: {
-                    Image(systemName: "xmark")
-                }
-                .labelStyle(.iconOnly)
-            }
-            .buttonStyle(NopeIconButtonStyle())
-            .accessibilityIdentifier("assistant.notice.close")
-        }
-        .foregroundStyle(NopeColor.label)
-        .padding(.leading, NopeSpace.s)
-        .padding(.trailing, NopeSpace.xs)
-        .padding(.vertical, NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
-        .onAppear {
-            // Queued behind a capture result's announcement rather than interrupting it.
-            var announcement = AttributedString(AssistantAccessText.spokenHint(sentence))
-            announcement.accessibilitySpeechAnnouncementPriority = .low
-            AccessibilityNotification.Announcement(announcement).post()
-        }
     }
 }
 
-/// A card on the camera with a sentence, a Settings button and a Close button, which stays
-/// until one is pressed.
+/// A card on the camera with a sentence, a Settings button and Dismiss, which stays until one is
+/// pressed: the refusals and the tip. Drawn as a hint with one action (issue #221, form 3;
+/// release-1.1-final.md, 3.3), not announced: the refusals were answered to the assistant.
 struct AssistantCard: View {
     /// The sentence.
     let text: String
@@ -295,10 +272,10 @@ struct AssistantCard: View {
     let identifier: String
 
     /// Opens Settings at Assistant Access, or `nil` where Settings can't be opened.
-    let openSettings: (() -> Void)?
+    let openSettings: (@MainActor () -> Void)?
 
     /// Closes the card.
-    let close: () -> Void
+    let close: @MainActor () -> Void
 
     /// Creates the card.
     ///
@@ -307,7 +284,7 @@ struct AssistantCard: View {
     ///   - identifier: The card's accessibility identifier.
     ///   - openSettings: Opens Settings at Assistant Access, or `nil`.
     ///   - close: Closes the card.
-    init(text: String, identifier: String, openSettings: (() -> Void)?, close: @escaping () -> Void) {
+    init(text: String, identifier: String, openSettings: (@MainActor () -> Void)?, close: @escaping @MainActor () -> Void) {
         self.text = text
         self.identifier = identifier
         self.openSettings = openSettings
@@ -316,34 +293,21 @@ struct AssistantCard: View {
 
     /// The card.
     var body: some View {
-        HStack(spacing: NopeSpace.xs) {
-            Text(verbatim: text)
-                .font(NopeFont.status)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let openSettings {
-                Button(action: openSettings) {
-                    Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it.")
-                }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
-                .accessibilityIdentifier("\(identifier).settings")
-            }
-            Button(action: close) {
-                Label {
-                    Text("Assistant card: Close", tableName: "Honesty", bundle: .module, comment: "Button that closes the app's Assistant Access card, tip or hint on the camera.")
-                } icon: {
-                    Image(systemName: "xmark")
-                }
-                .labelStyle(.iconOnly)
-            }
-            .buttonStyle(NopeIconButtonStyle())
-            .accessibilityIdentifier("\(identifier).close")
-        }
-        .foregroundStyle(NopeColor.label)
-        .padding(NopeSpace.s)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
+        NoticeHint(
+            systemImage: AssistantNoticeHint.systemImage, sentence: text, primary: settingsAction, announces: false,
+            dismiss: close
+        )
         .accessibilityIdentifier(identifier)
+    }
+
+    /// Settings, which opens Assistant Access, or `nil` where Settings can't be opened.
+    private var settingsAction: NoticeAction? {
+        openSettings.map { open in
+            NoticeAction(
+                String(localized: "Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."),
+                identifier: "\(identifier).settings"
+            ) { open() }
+        }
     }
 }
 
@@ -428,9 +392,6 @@ enum AssistantAccessText {
     /// The This Session footer (text 13).
     static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
 
-    /// The camera hint's caption (text 20).
-    static let hintCaption = LocalizedStringResource("Siri or Shortcuts", table: "Honesty", bundle: bundle, comment: "Caption of the hint on the app's camera after Siri, Shortcuts or another assistant ran an action. the app can't tell which one asked. Siri and Shortcuts are Apple's names.")
-
     /// The tip (text 22).
     static var tip: String {
         String(localized: "You’ve confirmed 5 assistant requests. You can change how Photivra Nope Camera asks.", table: "Honesty", bundle: .module, comment: "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
@@ -444,12 +405,13 @@ enum AssistantAccessText {
         String(localized: "Assistant Access is off. Photivra Nope Camera refused \(count) requests since it opened.", table: "Honesty", bundle: .module, comment: "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
     }
 
-    /// What VoiceOver says for the hint.
+    /// The camera hint's text (text 20), shown and spoken: who ran the action, then what
+    /// happened.
     ///
     /// - Parameter sentence: The sentence the assistant got.
     /// - Returns: "Siri or Shortcuts." and the sentence.
-    static func spokenHint(_ sentence: String) -> String {
-        String(localized: "Siri or Shortcuts. \(sentence)", table: "Honesty", bundle: .module, comment: "What VoiceOver says for the hint on the app's camera after an assistant ran an action. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".")
+    static func hintText(_ sentence: String) -> String {
+        String(localized: "Siri or Shortcuts. \(sentence)", table: "Honesty", bundle: .module, comment: "The hint on the app's camera after Siri, Shortcuts or another assistant ran an action, shown on screen and read by VoiceOver. The app can't tell which one asked. Siri and Shortcuts are Apple's names. The placeholder is the sentence the assistant got, such as \"Now using the telephoto camera.\".")
     }
 
     /// One line of the This Session list: the action's name and what happened.

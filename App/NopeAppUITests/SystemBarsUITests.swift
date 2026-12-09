@@ -83,7 +83,7 @@ extension NopeAppUITests {
     @MainActor
     func testWarningStaysWhenTheStatusBarHides() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"])
-        let warning = app.buttons["Battery Low"]
+        let warning = app.buttons["Warning. Battery Low"]
         XCTAssertTrue(warning.appears(timeout: 20))
         settle()
         let picture = pictureFrame(app)
@@ -145,7 +145,7 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeShowsItsOwnTimeAndBattery() throws {
         let app = launch("manual", extraArguments: Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "lowBattery"])
-        let warning = app.buttons["Battery Low"]
+        let warning = app.buttons["Warning. Battery Low"]
         XCTAssertTrue(warning.appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: true))
         XCTAssertFalse(nightStatus(app).exists, "the indicator shows without Night Mode")

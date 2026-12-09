@@ -79,7 +79,7 @@ extension NopeAppUITests {
         let app = launch("lightUnavailable")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         quickControl(app, "Light")
-        let warning = app.buttons["Light Unavailable"]
+        let warning = app.buttons["Warning. Light Unavailable"]
         XCTAssertTrue(warning.appears(timeout: 5))
         XCTAssertTrue((warning.value as? String)?.contains("didn't allow it") == true)
         try audit(app)
@@ -109,7 +109,7 @@ extension NopeAppUITests {
         let app = launch("signingFails", extraArguments: Self.signingOn + Self.nightModeOn)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.buttons["Not Signed"].appears(timeout: 10))
+        XCTAssertTrue(app.buttons["Warning. Not Signed"].appears(timeout: 10))
         quickControl(app, "Light")
         XCTAssertTrue(app.buttons["Light"].firstMatch.appears(timeout: 5))
         XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: app.otherElements["Viewfinder"].frame), 0)

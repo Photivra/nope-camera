@@ -144,7 +144,7 @@ extension NopeAppUITests {
     @MainActor
     func testKeepScreenOnNotUsedWhileBatteryLowShows() throws {
         let app = launch("noRAW", extraArguments: Self.keepScreenOnTimes + ["-NopeSimulatedDeviceStatus", "lowBattery"])
-        let chip = app.buttons["Battery Low"]
+        let chip = app.buttons["Warning. Battery Low"]
         XCTAssertTrue(chip.appears(timeout: 10))
         XCTAssertTrue(
             (chip.value as? String)?.contains("Charge the device soon to keep taking photos. Keep Screen On is not used now.") == true,
@@ -154,7 +154,7 @@ extension NopeAppUITests {
         app.terminate()
         // Low Power Mode has its own sentence, with the same addition.
         let lowPower = launch("noRAW", extraArguments: Self.keepScreenOnTimes + ["-NopeSimulatedDeviceStatus", "lowBatteryLowPower"])
-        let lowPowerChip = lowPower.buttons["Battery Low"]
+        let lowPowerChip = lowPower.buttons["Warning. Battery Low"]
         XCTAssertTrue(lowPowerChip.appears(timeout: 10))
         XCTAssertTrue(
             (lowPowerChip.value as? String)?.contains("Low Power Mode is on. Keep Screen On is not used now.") == true,
@@ -162,7 +162,7 @@ extension NopeAppUITests {
         lowPower.terminate()
         // With the switch off, the warning says nothing about it.
         let off = launch("noRAW", extraArguments: ["-NopeSimulatedDeviceStatus", "lowBattery"])
-        let offChip = off.buttons["Battery Low"]
+        let offChip = off.buttons["Warning. Battery Low"]
         XCTAssertTrue(offChip.appears(timeout: 10))
         XCTAssertFalse((offChip.value as? String)?.contains("Keep Screen On") == true)
     }

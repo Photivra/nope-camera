@@ -15,13 +15,13 @@ extension CameraWarnings {
         case .low(let photosThatFit):
             return CameraWarning(
                 id: "storage",
-                title: Text("Storage Low", bundle: .module, comment: "Warning chip on the camera: the device is almost out of storage for photos."),
-                explanation: Text("Photos that still fit on this device: about \(photosThatFit).", bundle: .module, comment: "Explanation of the Storage Low warning on the camera. The number is an estimate of how many more photos, with the chosen formats, fit in the device's free storage."))
+                title: String(localized: "Storage Low", bundle: .module, comment: "Warning chip on the camera: the device is almost out of storage for photos."),
+                explanation: String(localized: "Photos that still fit on this device: about \(photosThatFit).", bundle: .module, comment: "Explanation of the Storage Low warning on the camera. The number is an estimate of how many more photos, with the chosen formats, fit in the device's free storage."))
         case .full:
             return CameraWarning(
                 id: "storage",
-                title: Text("Storage Full", bundle: .module, comment: "Warning chip on the camera: the device has no room for another photo."),
-                explanation: Text("The next photo won't fit. Free up storage on this device to keep taking photos.", bundle: .module, comment: "Explanation of the Storage Full warning on the camera: saving another photo would fail until the person frees storage."))
+                title: String(localized: "Storage Full", bundle: .module, comment: "Warning chip on the camera: the device has no room for another photo."),
+                explanation: String(localized: "The next photo won't fit. Free up storage on this device to keep taking photos.", bundle: .module, comment: "Explanation of the Storage Full warning on the camera: saving another photo would fail until the person frees storage."))
         }
     }
 
@@ -36,20 +36,20 @@ extension CameraWarnings {
         let percent = (Double(warning.percent) / 100).formatted(.percent)
         // Keep Screen On isn't used while Battery Low shows (issue #97), and the warning says so.
         let isKeepScreenOnHeldBack = context.offersKeepScreenOn && context.settings.keepsScreenOn
-        let explanation: Text =
+        let explanation: String =
             switch (warning.isLowPowerMode, isKeepScreenOnHeldBack) {
             case (true, false):
-                Text("Battery at \(percent). Low Power Mode is on.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera while Low Power Mode is on. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting.")
+                String(localized: "Battery at \(percent). Low Power Mode is on.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera while Low Power Mode is on. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting.")
             case (false, false):
-                Text("Battery at \(percent). Charge the device soon to keep taking photos.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera. The value is the battery charge as a percentage, such as 3%, formatted by the system.")
+                String(localized: "Battery at \(percent). Charge the device soon to keep taking photos.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera. The value is the battery charge as a percentage, such as 3%, formatted by the system.")
             case (true, true):
-                Text("Battery at \(percent). Low Power Mode is on. Keep Screen On is not used now.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.")
+                String(localized: "Battery at \(percent). Low Power Mode is on. Keep Screen On is not used now.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.")
             case (false, true):
-                Text("Battery at \(percent). Charge the device soon to keep taking photos. Keep Screen On is not used now.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.")
+                String(localized: "Battery at \(percent). Charge the device soon to keep taking photos. Keep Screen On is not used now.", bundle: .module, comment: "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.")
             }
         return CameraWarning(
             id: "battery",
-            title: Text("Battery Low", bundle: .module, comment: "Warning chip on the camera: the battery is low and the device isn't charging."),
+            title: String(localized: "Battery Low", bundle: .module, comment: "Warning chip on the camera: the battery is low and the device isn't charging."),
             explanation: explanation)
     }
 }
