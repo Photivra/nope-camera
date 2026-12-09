@@ -83,8 +83,9 @@ CLAIM_WORD = re.compile(r"\b(?:un)?(process|track|network|connect|sign|metadata|
 # "Photivra Nope Camera" or "the app", never "nope." alone. A {ui:...} token quotes the app's
 # own text, and a phrase in quotation marks (a Siri phrase such as “Take a photo with nope.”)
 # quotes what a person says, so both may hold it; the site's address doesn't count. Two names of
-# the app's own items keep "nope." and may be named in plain words: the guide, How to Use nope.
-# (owner, 2026-12-07), and the control, Open nope.
+# the app's own items keep "nope." and may be named in plain words: the control, Open nope., and
+# the guide's former name, How to Use nope., which check_former_names allows only as a keyword or
+# an A to Z (see) entry pointing to Quick Start (docs/design/release-1.1-final.md, section 15).
 NAME_ALONE = re.compile(r"(?<![\w.])nope\.(?![\w/])")
 QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"|How to Use nope\.|Open nope\.")
 
@@ -1498,10 +1499,11 @@ def check_awaiting(root, report):
                                          f"{', '.join(waiting[:5])}{'…' if len(waiting) > 5 else ''}")
 
 
-# Names the app no longer shows (docs/design/release-1.1-final.md, section 16). Each may stay as a
-# topic's search keyword, as an A to Z entry marked (see), and as a Voice Control input label on
-# the line after a "manual-check: former name" comment; anywhere else a person would read it.
-FORMER_NAMES = {"Pro Tools": "Manual Tools"}
+# Names the app no longer shows (docs/design/release-1.1-final.md, sections 15 and 16). Each may
+# stay as a topic's search keyword, as an A to Z entry marked (see), and as a Voice Control input
+# label on the line after a "manual-check: former name" comment; anywhere else a person would read
+# it.
+FORMER_NAMES = {"Pro Tools": "Manual Tools", "How to Use nope.": "Quick Start"}
 FORMER_NAME_MARK = "manual-check: former name"
 # A string the code shows: the key of Text(...), String(localized:), LocalizedStringKey(...) or
 # LocalizedStringResource(...), Text(verbatim:), or a defaultValue. A translator's comment is not

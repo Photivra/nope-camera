@@ -74,7 +74,8 @@ public enum HelpScreen: String, CaseIterable, Sendable {
     /// The notice in Settings while the Lock Screen camera hasn't received a change (issue #134).
     case lockScreenNotice = "screen.lockScreenNotice"
 
-    /// The last page of How to Use nope., whose link opens Help's home page, not a topic.
+    /// The last page of Quick Start, More in Help, whose Open Help button opens Help's home page,
+    /// not a topic (issue #237).
     case guideLastPage = "screen.guideLastPage"
 
     /// Whether the screen's link opens Help's home page rather than a topic, so no topic claims

@@ -38,10 +38,12 @@ enum ManualText {
         "Every feature and setting", bundle: bundle,
         comment: "Help's home page: second line of the A to Z row, saying what it lists.")
 
-    /// R7, "The quick tour": the second line of the How to Use nope. row.
-    static let quickTour = LocalizedStringResource(
-        "The quick tour", bundle: bundle,
-        comment: "Help's home page: second line of the How to Use the app row, which opens the seven-page guide.")
+    /// "A short tour of the camera" (string 504 of `docs/design/release-1.1-final.md`; decision
+    /// 123): the second line of the Quick Start row. It replaces R7, "The quick tour", which would
+    /// repeat the row's name.
+    static let shortTour = LocalizedStringResource(
+        "A short tour of the camera", bundle: bundle,
+        comment: "Help's home page: second line of the Quick Start row, which opens the short guide to the camera. Replaces \"The quick tour\", which would repeat the row's name.")
 
     /// R8: the foot of the home page, with the app's version. A statement about the network
     /// (claim C4), so it is in the Honesty table.
