@@ -1,15 +1,21 @@
 import NopeCore
 import SwiftUI
 
-/// The histogram (issue #47) and the live camera readout (issue #52), each on a dark backing,
-/// stacked. The camera shows it over the picture's top trailing corner, and below the picture at
-/// accessibility text sizes. It shows nothing while neither is on.
+/// The histogram (issue #47), the live camera readout (issue #52) and the zebra line (issue
+/// #207), each on a dark backing, stacked. The camera shows it over the picture's top trailing
+/// corner, and below the picture at accessibility text sizes, where it also holds the
+/// false-color legend as a full-width block (docs/design/release-1.1-final.md, 12.3). It shows
+/// nothing while none is on.
 struct LiveAidsPanel: View {
     /// The camera model.
     let model: CameraModel
 
     /// The person's settings.
     let settings: NopeSettings
+
+    /// The current text size: at accessibility sizes the panel is under the picture and holds
+    /// the legend, which is over the picture otherwise.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the panel.
     ///
@@ -26,10 +32,26 @@ struct LiveAidsPanel: View {
     ///
     /// - Parameter model: The camera model.
     static func isShown(_ model: CameraModel) -> Bool {
-        model.live.needs.contains(.histogram) || model.live.showsStats
+        model.live.needs.contains(.histogram) || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
     }
 
-    /// The histogram and the readout.
+    /// Whether the zebra line is shown: while zebras are measured, outside clean view, which
+    /// hides it with the other panels (design 12.5).
+    ///
+    /// - Parameter model: The camera model.
+    static func showsZebraLine(_ model: CameraModel) -> Bool {
+        model.live.needs.contains(.zebras) && !model.isCleanView
+    }
+
+    /// Whether the false-color legend is shown: while false color is measured, outside clean
+    /// view.
+    ///
+    /// - Parameter model: The camera model.
+    static func showsLegend(_ model: CameraModel) -> Bool {
+        model.live.needs.contains(.falseColor) && !model.isCleanView
+    }
+
+    /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
     var body: some View {
         VStack(alignment: .trailing, spacing: NopeSpace.xs) {
             if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
@@ -37,6 +59,12 @@ struct LiveAidsPanel: View {
             }
             if model.live.showsStats, let stats = model.live.stats {
                 LiveReadoutView(rows: LiveReadoutText.rows(for: stats, lens: model.selectedLens, format: model.captureFormat))
+            }
+            if Self.showsZebraLine(model) {
+                ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+            }
+            if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
+                FalseColorLegend(map: model.live.analysis?.falseColor, isFullWidth: true)
             }
         }
     }

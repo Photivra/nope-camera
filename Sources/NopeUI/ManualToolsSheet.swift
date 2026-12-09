@@ -30,6 +30,9 @@ struct ManualToolsSheet: View {
     /// Counts presses of Set All Controls to Auto, to trigger the haptic.
     @State private var setAllAutoPresses = 0
 
+    /// Whether the Zebra Level page of the live aids is shown (issue #207).
+    @State private var showsZebraLevel = false
+
     /// Creates the sheet.
     ///
     /// - Parameters:
@@ -67,7 +70,7 @@ struct ManualToolsSheet: View {
                 }
                 if let settings {
                     Section {
-                        LiveAidToggles(settings: settings)
+                        LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
                     } header: {
                         Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram and the live camera readout.")
                     }
@@ -75,6 +78,7 @@ struct ManualToolsSheet: View {
             }
             .navigationTitle(ManualToolsText.title)
             .navigationBarTitleDisplayMode(.inline)
+            .modifier(ZebraLevelPage(isPresented: $showsZebraLevel, settings: settings))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
@@ -234,5 +238,26 @@ enum ManualToolsText {
     /// The footer while Set All Controls to Auto is disabled because there is nothing to set.
     static var everythingOnAuto: Text {
         Text("Every manual control is on Auto.", bundle: .module, comment: "Footer under \"Set All Controls to Auto\" in Manual Tools while it is disabled because every control is already automatic.")
+    }
+}
+
+/// Pushes the Zebra Level page of the live aids, when Manual Tools has the settings that show
+/// them (issue #207).
+private struct ZebraLevelPage: ViewModifier {
+    /// Whether the page is shown.
+    let isPresented: Binding<Bool>
+
+    /// The settings, or `nil` when the sheet shows no live aids.
+    let settings: NopeSettings?
+
+    /// The content, with the page while there are settings.
+    ///
+    /// - Parameter content: The sheet's form.
+    func body(content: Content) -> some View {
+        if let settings {
+            content.zebraLevelPage(isPresented: isPresented, settings: settings)
+        } else {
+            content
+        }
     }
 }

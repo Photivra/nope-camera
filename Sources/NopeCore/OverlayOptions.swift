@@ -14,8 +14,8 @@ public enum GridStyle: String, CaseIterable, Sendable {
 }
 
 /// The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
-/// peaking, histogram, live camera readout). Every overlay is off by default (issues #40, #47,
-/// #51 and #52).
+/// peaking, histogram, live camera readout, zebras and false color). Every overlay is off by
+/// default (issues #40, #47, #51, #52 and #207).
 ///
 /// Privacy rule (AGENTS.md, "No network, no analytics"): overlays are on screen only. Nothing
 /// they show is written to the photo, stored or logged.
@@ -43,6 +43,18 @@ public struct OverlayOptions: Equatable, Sendable {
     /// view hides it with the other controls. Off by default.
     public var pinsLiveReadout = false
 
+    /// Whether zebra stripes are drawn over the parts of the preview at or above
+    /// ``zebraLevel`` (issue #207). Off by default.
+    public var showsZebras = false
+
+    /// The brightness at or above which zebra stripes are drawn: Clipping by default, the same
+    /// cells the histogram counts as clipped (decision 110).
+    public var zebraLevel = ZebraLevel.clipping
+
+    /// Whether the preview's brightness is shown as a false-color map (issue #207). While it is
+    /// on, zebras are not drawn. Off by default.
+    public var showsFalseColor = false
+
     /// Creates the defaults: every overlay off and the rule-of-thirds grid style.
     public init() {}
 
@@ -63,6 +75,10 @@ public struct OverlayOptions: Equatable, Sendable {
         showsHistogram = defaults.bool(forKey: Key.showsHistogram)
         showsLiveReadout = defaults.bool(forKey: Key.showsLiveReadout)
         pinsLiveReadout = defaults.bool(forKey: Key.pinsLiveReadout)
+        showsZebras = defaults.bool(forKey: Key.showsZebras)
+        // A level this version doesn't have reads as Clipping.
+        zebraLevel = defaults.string(forKey: Key.zebraLevel).flatMap(ZebraLevel.init(rawValue:)) ?? .clipping
+        showsFalseColor = defaults.bool(forKey: Key.showsFalseColor)
     }
 
     /// Writes the options to a store.
@@ -79,6 +95,9 @@ public struct OverlayOptions: Equatable, Sendable {
         defaults.set(showsHistogram, forKey: Key.showsHistogram)
         defaults.set(showsLiveReadout, forKey: Key.showsLiveReadout)
         defaults.set(pinsLiveReadout, forKey: Key.pinsLiveReadout)
+        defaults.set(showsZebras, forKey: Key.showsZebras)
+        defaults.set(zebraLevel.rawValue, forKey: Key.zebraLevel)
+        defaults.set(showsFalseColor, forKey: Key.showsFalseColor)
     }
 
     /// Whether the live camera readout is shown on a camera screen: when it is on, and in clean
@@ -92,7 +111,8 @@ public struct OverlayOptions: Equatable, Sendable {
 
     /// Whether any overlay is on, for the settings row's summary.
     public var isAnyOn: Bool {
-        showsGrid || showsLevel || showsFocusPeaking || showsHistogram || showsLiveReadout
+        showsGrid || showsLevel || showsFocusPeaking || showsHistogram || showsLiveReadout || showsZebras
+            || showsFalseColor
     }
 
     /// The `UserDefaults` keys, one per value.
@@ -114,6 +134,12 @@ public struct OverlayOptions: Equatable, Sendable {
         static let showsLiveReadout = "NopeSettings.overlays.showsLiveReadout"
         /// Whether the live camera readout stays in clean view, a Boolean.
         static let pinsLiveReadout = "NopeSettings.overlays.pinsLiveReadout"
+        /// Whether zebras are drawn, a Boolean.
+        static let showsZebras = "NopeSettings.overlays.showsZebras"
+        /// The zebra level, a ``ZebraLevel`` raw value.
+        static let zebraLevel = "NopeSettings.overlays.zebraLevel"
+        /// Whether false color is drawn, a Boolean.
+        static let showsFalseColor = "NopeSettings.overlays.showsFalseColor"
     }
 }
 
@@ -179,6 +205,33 @@ extension NopeSettings {
     public func setPinsLiveReadout(_ isOn: Bool) {
         var options = overlays
         options.pinsLiveReadout = isOn
+        setOverlays(options)
+    }
+
+    /// Turns zebra stripes on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether zebras are drawn.
+    public func setShowsZebras(_ isOn: Bool) {
+        var options = overlays
+        options.showsZebras = isOn
+        setOverlays(options)
+    }
+
+    /// Chooses the zebra level, and saves the change.
+    ///
+    /// - Parameter level: The level.
+    public func setZebraLevel(_ level: ZebraLevel) {
+        var options = overlays
+        options.zebraLevel = level
+        setOverlays(options)
+    }
+
+    /// Turns false color on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether false color is drawn.
+    public func setShowsFalseColor(_ isOn: Bool) {
+        var options = overlays
+        options.showsFalseColor = isOn
         setOverlays(options)
     }
 }

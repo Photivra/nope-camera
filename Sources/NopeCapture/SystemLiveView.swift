@@ -5,7 +5,7 @@ import os
 // Hardware adapter: every call here needs a camera, so this file is listed in
 // scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: LumaSampler (which pixels), FrameAnalysis (histogram,
-// clipping and peaking), LiveUpdateRate and RateLimiter (how often).
+// clipping, peaking, zebras and false color; ExposureBands), LiveUpdateRate and RateLimiter (how often).
 
 extension SystemCaptureHardware: LiveViewHardware {
     /// The analyses of live frames, while analysis is on.
@@ -29,11 +29,13 @@ extension SystemCaptureHardware: LiveViewHardware {
     }
 }
 
-/// The live view of ``SystemCaptureHardware``: a low-rate frame analysis for the histogram and
-/// focus peaking (issues #47 and #51), and the live readout's values (issue #52).
+/// The live view of ``SystemCaptureHardware``: a low-rate frame analysis for the histogram, focus
+/// peaking, zebras and false color (issues #47, #51 and #207), and the live readout's values
+/// (issue #52).
 ///
-/// - **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram
-///   or focus peaking is shown. With the `.photo` preset it delivers preview-sized frames
+/// - **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram,
+///   focus peaking, zebras or false color is shown. All four read the same sampled grid, at the
+///   same rate: zebras and false color add no frames and no second output. With the `.photo` preset it delivers preview-sized frames
 ///   ("it is assumed that video data output buffers are being delivered as a preview proxy",
 ///   `AVCaptureVideoDataOutput.h`, `automaticallyConfiguresOutputBufferDimensions`). Late frames
 ///   are dropped, every frame between two analyses is returned at once, and an analysis reads

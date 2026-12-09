@@ -1140,3 +1140,34 @@ enum NopeHaptic {
     /// the system's shutter sound (docs/design/BURST.md, 4.3).
     static var burstFrame: SensoryFeedback { .impact(weight: .light, intensity: 0.6) }
 }
+
+// MARK: - Exposure aids (issue #207)
+
+extension NopeColor {
+    /// The light stripe of the zebras (`#F2F2F2`), 3 points wide beside ``zebraDark``, so the
+    /// stripes show on bright and on mid-tone areas (docs/design/release-1.1-final.md, 12.2).
+    /// Fixed.
+    static var zebraLight: Color { Color(.sRGB, white: 0xF2 / 255) }
+
+    /// The dark stripe of the zebras (`#1A1A1A`). Fixed.
+    static var zebraDark: Color { Color(.sRGB, white: 0x1A / 255) }
+
+    /// False color's "Highlights clipped" band: red (`#FF3B30`, 5.9:1 on black). Fixed.
+    static var bandHighlightsClipped: Color { Color(.sRGB, red: 1, green: 0x3B / 255, blue: 0x30 / 255) }
+
+    /// False color's "Near clipping" band: orange (`#FF9500`, 9.6:1 on black). Fixed.
+    static var bandNearClipping: Color { Color(.sRGB, red: 1, green: 0x95 / 255, blue: 0) }
+
+    /// False color's "Bright" band: yellow (`#FFD60A`, 14.9:1 on black). The band's content, not a
+    /// status color. Fixed.
+    static var bandBright: Color { Color(.sRGB, red: 1, green: 0xD6 / 255, blue: 0x0A / 255) }
+
+    /// False color's "Middle gray" band: green (`#30D158`, 10.4:1 on black). Fixed.
+    static var bandMiddleGray: Color { Color(.sRGB, red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255) }
+
+    /// False color's "Deep shadows" band: blue (`#0A84FF`, 5.8:1 on black). Fixed.
+    static var bandDeepShadows: Color { Color(.sRGB, red: 0x0A / 255, green: 0x84 / 255, blue: 1) }
+
+    /// False color's "Shadows clipped" band: violet (`#BF5AF2`, 6.0:1 on black). Fixed.
+    static var bandShadowsClipped: Color { Color(.sRGB, red: 0xBF / 255, green: 0x5A / 255, blue: 0xF2 / 255) }
+}

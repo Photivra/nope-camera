@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// A ``CaptureBackend`` that can analyze the live preview at a low rate (histogram and focus
-/// peaking) and report the camera's values for the live readout.
+/// A ``CaptureBackend`` that can analyze the live preview at a low rate (histogram, focus
+/// peaking, zebras and false color) and report the camera's values for the live readout.
 ///
 /// `NopeCapture`'s AVFoundation backend and ``SimulatedCaptureBackend`` implement it. Both are
 /// off until asked, so nothing is measured ahead of need (AGENTS.md, "Battery"), and neither
@@ -31,8 +31,9 @@ public protocol LiveViewBackend: CaptureBackend {
     func setStatsReadingsEnabled(_ enabled: Bool) async
 }
 
-/// The live aids over the viewfinder: the latest frame analysis (histogram, clipping and focus
-/// peaking) and the live camera readout's values.
+/// The live aids over the viewfinder: the latest frame analysis (histogram, clipping, focus
+/// peaking, zebras and false color), the zebra level in use, and the live camera readout's
+/// values.
 ///
 /// An interface tells it what is shown with ``setNeeds(_:)`` and ``setShowsStats(_:)``, and runs
 /// ``observeAnalyses()`` and ``observeStats()`` for as long as the camera screen is visible.
@@ -53,6 +54,11 @@ public final class LiveViewModel {
 
     /// Whether the live readout is on.
     public private(set) var showsStats = false
+
+    /// The brightness at or above which zebra stripes are drawn (issue #207). The interface that
+    /// reads the settings sets it (``setZebraLevel(_:)``), so the layer drawn on the picture,
+    /// which has only the camera model, draws the level the person chose.
+    public private(set) var zebraLevel = ZebraLevel.clipping
 
     /// Whether the analysis rests although something is asked for: while the app is in the
     /// background, Compare covers the aids, or the camera is paused for being idle (plan 1.1.0,
@@ -106,6 +112,14 @@ public final class LiveViewModel {
         if isResting { analysis = nil }
         guard !needs.isEmpty else { return }
         await backend?.setFrameAnalysis(isResting ? [] : needs)
+    }
+
+    /// Sets the zebra level the stripes are drawn at. The analysis keeps each cell's brightness
+    /// (``ZebraMap``), so the stripes follow at once, without a new frame.
+    ///
+    /// - Parameter level: The person's zebra level.
+    public func setZebraLevel(_ level: ZebraLevel) {
+        zebraLevel = level
     }
 
     /// Turns the live readout on or off.
