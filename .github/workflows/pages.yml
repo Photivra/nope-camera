@@ -44,6 +44,7 @@ on:
       - "scripts/check-site.sh"
       - "scripts/test-check-site.sh"
       - "scripts/test_check_site.py"
+      - "scripts/preview-site.sh"
       # The manual's pages, /help/, are built from manual/ with the app's String Catalogs and the
       # identifiers manual_tool reads (docs/design/manual-1.1.md, 10.7).
       - "manual/**"
