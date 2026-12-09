@@ -12897,6 +12897,55 @@ let topic: Manual.Topic
 
 The topic.
 
+## `HiddenFromAssistiveTechnologies`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct HiddenFromAssistiveTechnologies
+```
+
+Takes a control out of the accessibility tree while `isHidden`, so VoiceOver, Voice Control,
+Switch Control and Full Keyboard Access don't offer it, and leaves it on screen for a tap.
+`accessibilityHidden(_:)` alone left the camera's Settings button in the tree XCTest reads
+(iPad Air 11-inch (M4) Simulator, iOS 27.2), as it did the camera's rows under Q's panel, so
+the control's accessibility is replaced by a clear view, which has none.
+
+## `HiddenFromAssistiveTechnologies/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The control, without accessibility while hidden.
+
+- Parameter content: The control.
+
+## `HiddenFromAssistiveTechnologies/init(isHidden:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(isHidden: Bool)
+```
+
+Creates the modifier.
+
+- Parameter isHidden: Whether the control is taken out of the accessibility tree.
+
+## `HiddenFromAssistiveTechnologies/isHidden`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let isHidden: Bool
+```
+
+Whether the control is taken out of the accessibility tree.
+
 ## `HiddenValueRow`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsPrivacy.swift`

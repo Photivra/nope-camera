@@ -1801,7 +1801,37 @@ struct SettingsButton: View {
         }
         .buttonStyle(NopeIconButtonStyle())
         .accessibilityLabel(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
-        .accessibilityHidden(isHiddenForQuickMenu)
+        .modifier(HiddenFromAssistiveTechnologies(isHidden: isHiddenForQuickMenu))
+    }
+}
+
+/// Takes a control out of the accessibility tree while `isHidden`, so VoiceOver, Voice Control,
+/// Switch Control and Full Keyboard Access don't offer it, and leaves it on screen for a tap.
+/// `accessibilityHidden(_:)` alone left the camera's Settings button in the tree XCTest reads
+/// (iPad Air 11-inch (M4) Simulator, iOS 27.2), as it did the camera's rows under Q's panel, so
+/// the control's accessibility is replaced by a clear view, which has none.
+struct HiddenFromAssistiveTechnologies: ViewModifier {
+    /// Whether the control is taken out of the accessibility tree.
+    let isHidden: Bool
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter isHidden: Whether the control is taken out of the accessibility tree.
+    init(isHidden: Bool) {
+        self.isHidden = isHidden
+    }
+
+    /// The control, without accessibility while hidden.
+    ///
+    /// - Parameter content: The control.
+    func body(content: Content) -> some View {
+        if isHidden {
+            content
+                .accessibilityRepresentation { Color.clear }
+                .accessibilityHidden(true)
+        } else {
+            content
+        }
     }
 }
 

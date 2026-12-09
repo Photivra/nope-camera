@@ -79,7 +79,11 @@ two kept on purpose: "Dismiss" (the manual's `{ui:Dismiss}`, as NA asked) and "B
   (`RemoteShutterView.swift`, from `WatchResultPresentation.lines`; the row itself is WR's,
   unchanged), with `testAPartSavedBracketsRowAtTheLargestTextSize` (three lines, the audit) and its
   audit row. To MC: the camera's gear is hidden from assistive technologies while Q is open
-  (`SettingsButton(isHiddenForQuickMenu:)`) instead of being named "App Settings";
+  (`SettingsButton(isHiddenForQuickMenu:)`) instead of being named "App Settings". On the iPad
+  Simulator `accessibilityHidden(_:)` alone, on the button, its label or the column's container,
+  left the button in the tree XCTest reads (two elements named Settings), as the camera's rows
+  under Q's panel were before; `HiddenFromAssistiveTechnologies` replaces its accessibility with a
+  clear view's, which has none, and the button still takes a tap;
   `testQuickMenuOpenNamesOneControlSettings` asserts that no App Settings button exists and that
   one button has "Settings" in its name. `CameraModelFocusBracketTests` still expected the
   part-saved bracket to be "not saved" on the watch (BF's bug); it now expects `savedSome`.
@@ -133,7 +137,32 @@ two kept on purpose: "Dismiss" (the manual's `{ui:Dismiss}`, as NA asked) and "B
 
 ## Tests
 
-See the integration commit for the results of the run on this Mac.
+Run on this Mac on 2026-12-09, every Simulator run through `sim-slot.sh`, one Simulator per lane,
+on clones of iPhone 18 Pro, iPad Air 11-inch (M4) (iOS 27.2) and Apple Watch Series 12 (46 mm,
+watchOS 27.2). Other agents' runs shared the Mac.
+
+- **Unit tests** (`NopeKit-Package`, with coverage): every test passed (514, 59, 74, 1802 and 186
+  in the five bundles; one known issue), after the catalog values above; the first run failed on
+  them. NopeCore, NopeCapture, NopeDevelop and NopeSigning at 100% of lines and regions. The store
+  page tool's 28 tests pass.
+- **UI tests, iPhone 18 Pro**: 238 tests, every test of the files the six groups added or rewrote
+  and every changed test or test that calls a changed helper in the others (9 iPad-only tests
+  skip): all passed but `testAskEachTimeOffersBothWithNeitherChosen`, whose audit reported the
+  share step's random file name ("GAMN72CA.dng, GAMN72CA.heic") as clipped text once; it passed
+  when run again, with another random name. No group changed that row (`DetailRow`); the random
+  name's width is the likely cause, recorded for the full run.
+- **UI tests, iPad Air 11-inch (M4)**: the same 238: all passed but three. Fixed and passed again:
+  `testBracketSavedCardAndViewerChip` (the switch is set aside on iPad) and
+  `testQuickMenuOpenNamesOneControlSettings` (the gear, above), with the whole of
+  `QuickMenuUITests` and `HelpMenuUITests` run again after the change. `testLockScreenNoticeLearnMore`
+  failed once on the audit's contrast finding on the Help topic's summary over the sheet, then
+  passed alone; recorded for the full run.
+- **Watch, 46 mm**: the new largest-size part-saved row, BF's part-saved test and WR's two row
+  tests at the largest size: all passed.
+- **Repository checks**: `check-repo`, `check-architecture`, `check-security`, `check-no-ai`,
+  `check-localization` and its test, `check-manual` and its test, `check-audit-coverage` and its
+  test, `ui-test-shards.sh check` and its test, `test-ci-scope`, `test-check-repo`, and
+  `check-docs.sh` (no warnings, 100% documented, `docs/api/` written).
 
 ## Still owed
 
