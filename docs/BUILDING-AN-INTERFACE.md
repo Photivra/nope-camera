@@ -69,7 +69,7 @@ least", "at most", "up to", "about"), the start delay's countdown from
 how the last series ended from `manual.lastIntervalResult`. Astro is not a drive mode: offer it
 as a switch where you offer interval shooting (`deviceOffersAstro`, `canUseAstro`), turned on
 and off with `setAstro(_:settings:)`. Send `.manual(...)` intents to change them; the
-model keeps the combination valid for the lens. Offer "All Auto" whenever
+model keeps the combination valid for the lens. Offer "Set All Controls to Auto" whenever
 `manual.settings.isAutomatic` is false. The full-auto aids (tap to focus and the lock, exposure
 compensation, Close-Up, Far Focus, Focus on Faces, the fast shutter choice and the magnifier) are `.auto(AutoControlIntent)`
 intents that work with manual controls off; see the DocC article for what to show. Show Close-Up

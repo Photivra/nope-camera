@@ -17,7 +17,7 @@ Read in the code on 2026-11-18. Nothing here was measured on a device for this d
 | With Manual Controls on, the steady hint uses the handheld rule only, never the choice | `updateSteadyHint`, `AutoShutter.risksBlur` |
 | The Q tile and the pill are built only while Manual Controls are off | `QuickControls.fastShutter`, `StatePills.fastShutter` |
 | The Settings row and page, Settings search and the Shortcuts action are there whether Manual Controls are on or off | `SettingsScreen.cameraSection`, `FastShutterSettingsView`, `SettingsSearch.swift`, `SetFastShutterIntent` |
-| All Auto returns every manual control to Auto and leaves Manual Controls on; VoiceOver then says "Full auto" | `ManualControlsModel` (`.allAuto`), `ManualControlsView.swift` |
+| Set All Controls to Auto (All Auto before 1.1.0), in Manual Tools and as a VoiceOver action on each readout, returns every manual control to Auto and leaves Manual Controls on; VoiceOver then says "All controls on Auto" (decision 4) | `ManualControlsModel` (`.allAuto`), `ManualToolsSheet.swift`, `ManualControlsView.swift` |
 
 So the condition is one switch: Manual Controls. Astro turns Manual Controls on, so the choice is not used in Astro either.
 

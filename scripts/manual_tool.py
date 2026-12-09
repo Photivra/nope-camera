@@ -234,7 +234,7 @@ APP_FOLDER = "App"
 DRIVE_SOURCE = "Sources/NopeUI/DriveStrip.swift"
 WARNINGS_SOURCE = "Sources/NopeUI/CameraWarnings.swift"
 SCREENS_SOURCE = "Sources/NopeCore/ManualTopicID.swift"
-PRO_TOOLS_SOURCE = "Sources/NopeUI/ProToolsSheet.swift"
+MANUAL_TOOLS_SOURCE = "Sources/NopeUI/ManualToolsSheet.swift"
 COVERAGE_TESTS = "Tests/NopeUITests/ManualCoverageTests.swift"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
@@ -246,7 +246,7 @@ NAMESPACES = {
     "intent": f"intent.<name>, a Siri and Shortcuts action: a struct <Name>Intent that is an AppIntent in {APP_FOLDER}",
     "warning": f"warning.<builder>, a warning chip's builder in CameraWarnings.builders ({WARNINGS_SOURCE})",
     "screen": f"a HelpScreen raw value, such as screen.comparison ({SCREENS_SOURCE})",
-    "proTools": f"proTools.<row>, a Pro Tools row's accessibility identifier \"proTools.<row>\" ({PRO_TOOLS_SOURCE})",
+    "manualTools": f"manualTools.<row>, a Manual Tools row's accessibility identifier \"manualTools.<row>\" ({MANUAL_TOOLS_SOURCE})",
 }
 
 
@@ -292,7 +292,7 @@ def load_identifiers(root, settings_ids):
     if builders:
         ids.update("warning." + name for name in re.findall(r"\b(\w+),", builders.group(1)))
     ids.update(re.findall(r'^\s*case \w+ = "(screen\.[A-Za-z0-9]+)"', read_text(root, SCREENS_SOURCE), re.M))
-    ids.update(re.findall(r'accessibilityIdentifier\("(proTools\.[A-Za-z0-9]+)"\)', read_text(root, PRO_TOOLS_SOURCE)))
+    ids.update(re.findall(r'accessibilityIdentifier\("(manualTools\.[A-Za-z0-9]+)"\)', read_text(root, MANUAL_TOOLS_SOURCE)))
     return ids
 
 
@@ -1498,8 +1498,73 @@ def check_awaiting(root, report):
                                          f"{', '.join(waiting[:5])}{'…' if len(waiting) > 5 else ''}")
 
 
+# Names the app no longer shows (docs/design/release-1.1-final.md, section 16). Each may stay as a
+# topic's search keyword, as an A to Z entry marked (see), and as a Voice Control input label on
+# the line after a "manual-check: former name" comment; anywhere else a person would read it.
+FORMER_NAMES = {"Pro Tools": "Manual Tools"}
+FORMER_NAME_MARK = "manual-check: former name"
+# A string the code shows: the key of Text(...), String(localized:), LocalizedStringKey(...) or
+# LocalizedStringResource(...), Text(verbatim:), or a defaultValue. A translator's comment is not
+# shown and may name the former name.
+SHOWN_STRING_RE = re.compile(
+    r'(?:\b(?:Text|String|LocalizedStringKey|LocalizedStringResource)\(\s*(?:localized:\s*|verbatim:\s*)?|defaultValue:\s*)"((?:[^"\\]|\\.)*)"')
+# Code that ships: the app's and the modules' sources, not their tests.
+SHOWN_CODE_FOLDERS = ("Sources", "App")
+
+
+def check_former_names(root, report):
+    """Fails on a former name a person would read: in a topic, or in a string the code shows."""
+    for language in LANGUAGES:
+        folder = os.path.join(root, "manual", language)
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            if name.endswith(".md"):
+                check_topic_former_names(os.path.join("manual", language, name), read_text(root, os.path.join("manual", language, name)), report)
+    for top in SHOWN_CODE_FOLDERS:
+        for directory, folders, names in os.walk(os.path.join(root, top)):
+            folders[:] = sorted(f for f in folders if not f.endswith("Tests"))
+            for name in sorted(names):
+                if name.endswith(".swift"):
+                    full = os.path.join(directory, name)
+                    check_code_former_names(os.path.relpath(full, root), read_text("", full), report)
+
+
+def check_topic_former_names(where, text, report):
+    lines = text.split("\n")
+    in_header = bool(lines) and lines[0].strip() == "---"
+    for number, line in enumerate(lines, 1):
+        if in_header and number > 1 and line.strip() == "---":
+            in_header = False
+            continue
+        for old, new in FORMER_NAMES.items():
+            if old.lower() not in line.lower():
+                continue
+            if in_header and line.startswith("keywords:"):
+                continue
+            if in_header and line.startswith("index:"):
+                entries = [e for e in line[len("index:"):].split(";") if old.lower() in e.lower()]
+                if all(re.search(r"\(see\)", e) for e in entries):
+                    continue
+                report.error(f"{where}:{number}", f"the A to Z names '{old}' only as a (see) entry pointing to {new}")
+                continue
+            report.error(f"{where}:{number}", f"'{old}' is now '{new}'; it may stay only as a keyword or a (see) entry")
+
+
+def check_code_former_names(where, text, report):
+    lines = text.split("\n")
+    for number, line in enumerate(lines, 1):
+        if number > 1 and FORMER_NAME_MARK in lines[number - 2]:
+            continue
+        for value in SHOWN_STRING_RE.findall(line):
+            for old, new in FORMER_NAMES.items():
+                if old in value:
+                    report.error(f"{where}:{number}", f"shows '{old}', which is now '{new}' (or mark a Voice Control input label with // {FORMER_NAME_MARK})")
+
+
 def command_check(args):
     documents, report, contexts = load_manual(args.root, release=args.release)
+    check_former_names(args.root, report)
     if args.release:
         check_awaiting(args.root, report)
     app_dir = os.path.join(args.root, APP_DIR)

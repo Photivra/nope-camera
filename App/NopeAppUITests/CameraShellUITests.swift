@@ -152,14 +152,14 @@ extension NopeAppUITests {
         let button = app.buttons["ManualControlsButton"]
         XCTAssertTrue(button.appears(timeout: 20))
         XCTAssertEqual(button.value as? String, "Off")
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists)
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists)
         button.tap()
         XCTAssertTrue(waitForValue(button, "On"))
         XCTAssertTrue(button.isSelected)
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
         button.tap()
         XCTAssertTrue(waitForValue(button, "Off"))
-        XCTAssertTrue(waitForDisappearance(app.buttons["More Manual Controls"]))
+        XCTAssertTrue(waitForDisappearance(app.buttons["manualRowManualTools"]))
     }
 
     /// With manual controls on, one tap turns them off, and the next turns them on again.
@@ -169,10 +169,10 @@ extension NopeAppUITests {
         let button = app.buttons["ManualControlsButton"]
         XCTAssertTrue(button.appears(timeout: 20))
         XCTAssertTrue(waitForValue(button, "On"))
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
         button.tap()
         XCTAssertTrue(waitForValue(button, "Off"))
-        XCTAssertTrue(waitForDisappearance(app.buttons["More Manual Controls"]))
+        XCTAssertTrue(waitForDisappearance(app.buttons["manualRowManualTools"]))
         button.tap()
         XCTAssertTrue(waitForValue(button, "On"))
         try audit(app)
@@ -363,7 +363,7 @@ extension NopeAppUITests {
         }
         try audit(app)
         app.buttons["ManualControlsButton"].tap()
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
     }
 
     /// Night mode: the strip, the lens row, Manual Controls and Q pass the audit in red on black.

@@ -187,7 +187,7 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | `warning` | `warning.` and the builder of a warning chip, such as `warning.storage` | `CameraWarnings.builders` in `Sources/NopeUI/CameraWarnings.swift` |
 | `screen` | A screen that is neither a Settings page nor a sheet, such as `screen.comparison` | the cases of `HelpScreen` in `Sources/NopeCore/ManualTopicID.swift` |
 
-| `proTools` | `proTools.` and a Pro Tools row's accessibility identifier `"proTools.<row>"` | `Sources/NopeUI/ProToolsSheet.swift` (no row has one yet: they come with integration) |
+| `manualTools` | `manualTools.` and a Manual Tools row's accessibility identifier `"manualTools.<row>"`, such as `manualTools.setAllAuto` (Pro Tools before 1.1.0) | `Sources/NopeUI/ManualToolsSheet.swift` |
 
 A new namespace is added to `NAMESPACES` in `scripts/manual_tool.py`, to this table and to
 `ManualCoverageTests`.
@@ -366,7 +366,7 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   topic, the list's "?" opens Help's home page, Learn More rows (at most three in each group of
   the list, and Back keeps the scroll), the Help rows in Settings and About, Settings search's
   Help section, the guide's More in Help, the "?" on the camera's sheets (Done returns to the
-  sheet; Photo Format, Pro Tools, Bracket, Interval and Astro), no Help in the Lock Screen
+  sheet; Photo Format, Manual Tools, Bracket, Interval and Astro), no Help in the Lock Screen
   camera's Settings, and audits of the controls.
 
 Until Help has its entry points in Settings, the guide and About, two Debug launch arguments
@@ -1098,7 +1098,8 @@ each test checks, with `performAccessibilityAudit()` in every state:
 UI test launches store settings in their own `UserDefaults` suite, emptied at each launch
 (`SimulatedCameraLaunch.settingsStore()`), so every test starts from the defaults and the real
 settings are never touched.
-| `manual` (with `-NopeSettings.showsManualControls YES`) | Manual controls: hidden without the option; the Manual Controls button ("On" or "Off"); the readout row; a dial with the lens's range, Auto, − and +; "All Auto" from the row's last button; exposure compensation blocked in M; the ultra wide's fixed aperture; Pro Tools (no Interval or Bracketing section) and a 3-frame bracket from the drive strip; the lock pill after AE-L, which unlocks; the Manual Controls button turns manual controls off; interval progress and Stop from the drive strip; clean view from Q; the list at the largest text size; right-to-left |
+| `manual` (with `-NopeSettings.showsManualControls YES`) | Manual controls: hidden without the option; the Manual Controls button ("On" or "Off"); the readout row; a dial with the lens's range, Auto, − and +; Set All Controls to Auto in Manual Tools, which the row's last button opens in one tap; exposure compensation blocked in M; the ultra wide's fixed aperture; Manual Tools (no Interval or Bracketing section) and a 3-frame bracket from the drive strip; the lock pill after AE-L, which unlocks; the Manual Controls button turns manual controls off; interval progress and Stop from the drive strip; clean view from Q; the list at the largest text size; right-to-left |
+| `manual` with `-NopeSimulatedLightSteps` | Changing light: every half second the camera's automatic ISO, shutter speed, white balance and focus step between the wide lens's shortest and longest values (`SimulatedCameraLaunch.lightStepReadings`), for a minute. It simulates a condition, not a feature. `ReadoutWidthUITests` checks that no readout's frame changes (docs/design/release-1.1-final.md, section 2A) |
 | `manual`, `dimManual`, `astro`, `manualFirstSaveOnly` | Bracket on the drive strip (`BracketUITests.swift`): the word in full auto and its card (no more than an eighth of the picture), Bracket Settings (Frames, Step, Order, Start Delay, The Frames, the Honesty sentence), the order and frame count on the card and in The Frames, the limited frames in dim light (`dimManual`: ISO 3200 at 1/4 s), the start delay counting down and cancelled by Cancel and the shutter, the saving and saved cards (`astro`: half a second per save), the Bracket group of What's in This Photo, no Bracket on the front camera, a bracket that stops part-way as the first capture (`manualFirstSaveOnly`: the first save works, later ones fail) shows the frame saved on Last Photo and opens the viewer on it; audited at the default and largest text sizes, right to left, in night mode (all red; on iPad the window corner control the system draws is skipped, and Bracket Settings' audit skips the element-less "Potentially inaccessible text" finding for camera text cut by the page sheet's edge, as beside a popover), sideways and on iPad |
 | `allow` (clean view) | The no-RAW chip stays visible in clean view |
 | `allow` (light and flash) | The Light switch turns the light on with its pill ("25%"), which stays through a photo and in clean view, changes the brightness and turns the light off; the Flash menu and its pill; the light hides the flash pill; no Light or Flash on the ultra wide |
@@ -1610,11 +1611,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Manual Controls on, manual ISO, meter scale shown | default | left to right | dark | both | all | `NopeAppUITests/testMeterScaleShowsOnlyWithAManualShutterOrISO` |
 | Camera | Manual Controls on, manual ISO, meter scale shown | default | right to left | dark | both | all | `NopeAppUITests/testMeterScaleIsNotMirroredAndNightMode` |
 | Camera | manual controls on, scrolling layout | largest | left to right | dark | both | all but contrast (test choice) | `NopeAppUITests/testCameraSpacingAtTheLargestTextSize` |
-| Camera | manual controls on, signing on, Bracket, bracket saved | default | left to right | dark | both | all | `NopeAppUITests/testProToolsHasNoBracketing` |
+| Camera | manual controls on, signing on, Bracket, bracket saved | default | left to right | dark | both | all | `NopeAppUITests/testManualToolsHasNoBracketing` |
 | Camera | manual controls on, Timer selected | default | left to right | Night Mode | both | all | `NopeAppUITests/testCameraShellNightMode` |
 | Camera | manual controls on, Ultra Wide, aperture dial fixed | default | left to right | dark | both | all | `NopeAppUITests/testExposureModesAndFixedAperture` |
 | Camera | manual controls readout list | largest | left to right | dark | both | all | `NopeAppUITests/testManualReadoutListAtTheLargestTextSize` |
 | Camera | manual controls readout row | default | left to right | dark | both | all | `NopeAppUITests/testManualReadoutRow` |
+| Camera | manual controls readout list, light stepping | largest | left to right | dark | both | all | `NopeAppUITests/testReadoutListAtTheLargestTextSizeInChangingLight` |
+| Camera | manual controls readout row in landscape, light stepping | default | left to right | dark | iPad | all | `NopeAppUITests/testReadoutWidthsHoldSidewaysOrInLandscape` |
+| Camera | manual controls readout row sideways, light stepping | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testReadoutWidthsHoldSidewaysOrInLandscape` |
+| Camera | manual controls readout row, ISO set manually, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldWhenAControlMovesAndTheLensChanges` |
+| Camera | manual controls readout row, light stepping | default | left to right | Night Mode | both | all | `NopeAppUITests/testReadoutWidthsHoldInNightMode` |
+| Camera | manual controls readout row, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldInChangingLight` |
+| Camera | manual controls readout row, ultra wide lens, light stepping | default | left to right | dark | both | all | `NopeAppUITests/testReadoutWidthsHoldWhenAControlMovesAndTheLensChanges` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | left to right | dark | both | all | `OverlayUITests/testHistogramAndReadoutShowWithTheManualControls` |
 | Camera | manual controls with histogram, live readout and focus peaking | default | right to left | dark | both | all | `OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft` |
 | Camera | manual controls with histogram, live readout and focus peaking | largest | left to right | dark | both | all | `OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft` |
@@ -1808,8 +1816,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › Fast Shutter | opened as from a help button, scrolled to All Help Topics | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpTopicOpenedAsFromAHelpButton` |
 | Help › Pictures in Help | picture opened full screen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpPicturesShowOpenAndFallBackToTheirText` |
 | Help › Pictures in Help | pictures fixture, one picture shown, one missing | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpPicturesShowOpenAndFallBackToTheirText` |
-| Help › Pro Tools | opened from the Pro Tools sheet's "?" | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
-| Help › Pro Tools | opened from the Pro Tools sheet's "?" | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
+| Help › Manual Tools | opened from the Manual Tools sheet's "?" | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
+| Help › Manual Tools | opened from the Manual Tools sheet's "?" | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSheetHelpOpensASheetAndDoneReturnsToTheSheet` |
 | Help › Share a copy | opened from the share step's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testShareStepAndSummaryLearnMore` |
 | Help › Share a copy | opened from the share step's Learn more | default | left to right | dark | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testShareStepAndSummaryLearnMore` |
 | Help › Shoot RAW | default | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testHelpAToZAndTopicInNightMode` |
@@ -1986,19 +1994,23 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Presets | opened from Q | largest | left to right | light | iPhone | all | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
 | Presets | opened from Q, preset saved and applied | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
 | Presets | opened from Q, preset saved and applied | largest | left to right | light | iPhone | all | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
-| Pro Tools | default | default | left to right | dark | both | all but Dynamic Type (test choice: rows pushed out of the window); issues outside the window skipped | `NopeAppUITests/testProToolsHasNoBracketing` |
-| Pro Tools | scrolled to Live Aids | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testProToolsHasNoIntervalSection` |
-| Pro Tools › Light Meter | camera in use by another app, no reading | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterWithTheCameraNotRunning` |
-| Pro Tools › Light Meter | live reading, full auto | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterPageFollowsTheReading` |
-| Pro Tools › Light Meter | live reading, manual ISO | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testMeterScaleIsNotMirroredAndNightMode` |
-| Pro Tools › Light Meter | live reading, manual ISO | largest | left to right | dark | both | all | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
-| Pro Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testUseSetsTheManualValue` |
-| Pro Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHoldKeepsTheReading` |
-| Pro Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testCalculateAndAResultOutsideTheRange` |
-| Pro Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLightMeterPageFollowsTheReading` |
-| Pro Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
-| Pro Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
-| Pro Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
+| Manual Tools | Set All Controls to Auto disabled, every control on Auto | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testSetAllControlsToAuto` |
+| Manual Tools | default | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testManualToolsLargestTextSizeAndNightMode` |
+| Manual Tools | default | largest | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testManualToolsLargestTextSizeAndNightMode` |
+| Manual Tools | opened with one tap while the ISO dial was open | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testManualToolsOpensInOneTap` |
+| Manual Tools | default | default | left to right | dark | both | all but Dynamic Type (test choice: rows pushed out of the window); issues outside the window skipped | `NopeAppUITests/testManualToolsHasNoBracketing` |
+| Manual Tools | scrolled to Live Aids | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testManualToolsHasNoIntervalSection` |
+| Manual Tools › Light Meter | camera in use by another app, no reading | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterWithTheCameraNotRunning` |
+| Manual Tools › Light Meter | live reading, full auto | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterPageFollowsTheReading` |
+| Manual Tools › Light Meter | live reading, manual ISO | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testMeterScaleIsNotMirroredAndNightMode` |
+| Manual Tools › Light Meter | live reading, manual ISO | largest | left to right | dark | both | all | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
+| Manual Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testUseSetsTheManualValue` |
+| Manual Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHoldKeepsTheReading` |
+| Manual Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testCalculateAndAResultOutsideTheRange` |
+| Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLightMeterPageFollowsTheReading` |
+| Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
+| Manual Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
+| Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
 | Q | Burst selected, flash stored on | default | left to right | Night Mode | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
 | Q | Burst selected, flash stored on | default | left to right | dark | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
 | Q | Burst selected, flash stored on | default | right to left | dark | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
@@ -2430,10 +2442,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Viewfinder Overlays | grid 4 × 4 and live readout on | largest | left to right | light | iPhone | all | `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` |
 | Settings › Viewfinder Overlays | grid 4 × 4 and live readout on, scrolled down two swipes | largest | left to right | light | iPad | all but contrast (iPad) | `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` |
 | Settings › Viewfinder Overlays | grid 4 × 4 and live readout on, scrolled down two swipes | largest | left to right | light | iPhone | all | `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` |
-| Settings › Viewfinder Overlays | grid on, 4 × 4 style chosen, scrolled to the styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `OverlayUITests/testOverlaySettingsAndProTools` |
-| Settings › Viewfinder Overlays | grid on, 4 × 4 style chosen, scrolled to the styles | default | left to right | light | iPhone | all but Dynamic Type (default size) | `OverlayUITests/testOverlaySettingsAndProTools` |
-| Settings › Viewfinder Overlays | manual controls and live readout on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `OverlayUITests/testOverlaySettingsAndProTools` |
-| Settings › Viewfinder Overlays | manual controls and live readout on | default | left to right | light | iPhone | all but Dynamic Type (default size) | `OverlayUITests/testOverlaySettingsAndProTools` |
+| Settings › Viewfinder Overlays | grid on, 4 × 4 style chosen, scrolled to the styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `OverlayUITests/testOverlaySettingsAndManualTools` |
+| Settings › Viewfinder Overlays | grid on, 4 × 4 style chosen, scrolled to the styles | default | left to right | light | iPhone | all but Dynamic Type (default size) | `OverlayUITests/testOverlaySettingsAndManualTools` |
+| Settings › Viewfinder Overlays | manual controls and live readout on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `OverlayUITests/testOverlaySettingsAndManualTools` |
+| Settings › Viewfinder Overlays | manual controls and live readout on | default | left to right | light | iPhone | all but Dynamic Type (default size) | `OverlayUITests/testOverlaySettingsAndManualTools` |
 | Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testLevelExplanationSaysItTaps` |
 | Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testLevelExplanationSaysItTaps` |
 | Settings › Viewfinder Overlays | scrolled to the Level explanation | default | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testLevelExplanationNamesStraightUp` |
@@ -3402,7 +3414,7 @@ So the rules never read the element itself:
   counts as reported again by a later finding of the same type and description, and so does a later finding whose element is gone.
 
 The lazy Settings list on iPad also removes rows scrolled out of the popover. In
-`testOverlaySettingsAndProTools` full-window swipes looked for the Viewfinder Overlays row: one
+`testOverlaySettingsAndManualTools` full-window swipes looked for the Viewfinder Overlays row: one
 swipe brought it in below the popover's lower edge, where it reads as not hittable, and the next
 flung it past the top, after which it no longer existed and the tap failed ("No matches found",
 about one run in three on the iPad Air 11-inch (M4) with iOS 27.2). The test now opens the page
@@ -3510,7 +3522,7 @@ on that part of the compare details isn't known.
 
 An owner decision of 2026-11-19, from a code review of 1.0.0. The contrast audit of the
 iOS 26.5 Simulator reported text that screenshots show far above the minimum: the "Guides"
-header of Viewfinder Overlays (`testOverlaySettingsAndProTools`), black on `#EFEFF3`, about
+header of Viewfinder Overlays (`testOverlaySettingsAndManualTools`), black on `#EFEFF3`, about
 18:1, reported in every run on iOS 26.5 and in none on iOS 27.2.
 
 The rule: every audit goes through `performCompleteAccessibilityAudit`
@@ -4604,7 +4616,7 @@ Steps, on an iPhone with iOS 26 or later, with the app open on the camera screen
   right after changing the Photo Size; record any try where the switch went back to off with no
   light and no warning;
 - night mode at night: no white or blue element in the app's own screens (camera, tray, pills,
-  manual controls, Pro Tools, the format sheet, Settings and every detail screen, warning
+  manual controls, Manual Tools, the format sheet, Settings and every detail screen, warning
   popovers); list what the system still draws (status bar, menus, alerts); the app never changes
   the screen's brightness; the real viewfinder keeps its colors by default and is red with Red
   Viewfinder; energy with the red viewfinder on (Instruments);
@@ -4635,7 +4647,7 @@ lens without RAW, in the fallback:
   separate DNGs with the planned exposures, and no frame is blank;
 - interval shooting: 3 photos 5 s apart; Stop ends it; leaving the camera screen ends it;
 - switching lenses and an interruption: the manual settings are applied again afterwards;
-- "All Auto" and turning the option off return the camera to continuous auto;
+- Set All Controls to Auto and turning the option off return the camera to continuous auto;
 - readings: the meter and the Auto values update while manual controls are on; with them off
   the readings still arrive (for full auto's aids) but aren't shown, and nothing is observed
   once the camera screen closes (Instruments: no key-value observation callbacks);

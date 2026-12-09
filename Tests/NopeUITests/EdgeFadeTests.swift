@@ -155,14 +155,16 @@ struct ReadoutValueLayoutTests {
         #expect(abs(ReadoutValueLayout.minimumWidth(fullWidth: 40, unitBesideModeWidth: 60) - scaled) < 0.001)
     }
 
+    /// The values draw digits at one width (design 2A), so the plain text is measured with
+    /// monospaced digits too.
     @Test func theIdealTileKeepsEightPointsBesideTheValue() throws {
-        let text = try #require(ImageRenderer(content: Text(verbatim: "ISO 12,096").font(NopeFont.tileName).fixedSize()).uiImage)
+        let text = try #require(ImageRenderer(content: Text(verbatim: "ISO 12,096").font(NopeFont.tileName).monospacedDigit().fixedSize()).uiImage)
         let value = try #require(
             ImageRenderer(content: ReadoutValue(isManual: true, value: "ISO 12,096", unitAndNumber: ("ISO", "12,096")).fixedSize()).uiImage)
         #expect(abs(value.size.width - (text.size.width + 16)) <= 1)
         // The label takes back the tile style's 8 points, so a tile's ideal is the same.
         let label = try #require(ImageRenderer(content: ReadoutLabel(isManual: false, value: "1/60").fixedSize()).uiImage)
-        let plain = try #require(ImageRenderer(content: Text(verbatim: "1/60").font(NopeFont.tileName).fixedSize()).uiImage)
+        let plain = try #require(ImageRenderer(content: Text(verbatim: "1/60").font(NopeFont.tileName).monospacedDigit().fixedSize()).uiImage)
         #expect(abs(label.size.width - plain.size.width) <= 1)
     }
 

@@ -23,7 +23,7 @@ import XCTest
 ///
 /// Not measured on the camera yet (the gallery measures the same styles): a Q tile that can't be
 /// used, Start in the Interval sheet, the bracket kind on a lens with one kind, Try Again and the
-/// shutter while no photo can be taken, and the lock switches in Pro Tools.
+/// shutter while no photo can be taken, and the lock switches in Manual Tools.
 extension NopeAppUITests {
     /// The floor of a disabled control's text and symbols in normal colors and Night Mode.
     static let disabledFloor = 3.0

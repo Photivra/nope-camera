@@ -7,7 +7,7 @@ import SwiftUI
 /// orientation and window size:
 /// - at accessibility text sizes, every window scrolls the bands with a shorter picture
 ///   (``scrolling``), because only that layout has room for the enlarged manual controls list:
-///   the column has no room for it, and offered only All Auto and Pro Tools there;
+///   the column has no room for it, and offered only the Manual Tools button there;
 /// - otherwise, a space taller than wide, on a phone-sized screen, stacks the rows: status line,
 ///   picture, lens row, drive strip and shutter row (``stacked``);
 /// - a space wider than tall, or a full-size iPad window, puts the picture beside a control

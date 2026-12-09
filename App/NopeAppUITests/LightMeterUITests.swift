@@ -84,12 +84,12 @@ extension NopeAppUITests {
         XCTAssertTrue((readout.value as? String)?.hasPrefix("Manual") ?? false, name)
     }
 
-    /// Opens Pro Tools from More, then the Light Meter page from its row.
+    /// Opens Manual Tools with one tap, then the Light Meter page from its row.
     @MainActor
     private func openLightMeter(_ app: XCUIApplication) {
-        manualMenu(app, "Pro Tools")
-        let row = app.buttons["lightMeterRow"]
-        XCTAssertTrue(row.appears(timeout: 10), "no Light Meter row in Pro Tools")
+        openManualTools(app)
+        let row = app.buttons["manualTools.lightMeter"]
+        XCTAssertTrue(row.appears(timeout: 10), "no Light Meter row in Manual Tools")
         XCTAssertEqual(row.label, "Light Meter")
         row.tap()
         XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
@@ -140,8 +140,7 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(scale, containing: [Self.scaleOver]))
         XCTAssertNotNil(waitForLabel(scale, containing: [Self.scaleUnder]))
         try audit(app)
-        app.buttons["More Manual Controls"].tap()
-        app.buttons["All Auto"].tap()
+        setAllControlsToAuto(app)
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !scale.exists }, "the scale stays in full auto")
         // A manual shutter alone shows it too.
         setManual(app, "Shutter")
@@ -229,7 +228,7 @@ extension NopeAppUITests {
 
     // MARK: - The page
 
-    /// Pro Tools has the Light Meter row; its page follows the reading (EV 8.4, then EV 6.4), at
+    /// Manual Tools has the Light Meter row; its page follows the reading (EV 8.4, then EV 6.4), at
     /// ISO 100 and of reflected light, with What This Measures and "Readings are approximate.";
     /// in full auto there is no For This Photo.
     @MainActor
@@ -394,13 +393,8 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(row, containing: [Self.scaleOver, Self.scaleUnder]))
         XCTAssertFalse(meterScale(app).exists, "the scale shows beside the list")
         try auditScrollingScreen(app)
-        let more = app.buttons["More Manual Controls"]
-        scrollUntilHittable(app, more)
-        more.tap()
-        let proTools = app.buttons["Pro Tools"]
-        XCTAssertTrue(proTools.appears(timeout: 10))
-        proTools.tap()
-        let lightMeter = app.buttons["lightMeterRow"]
+        openManualTools(app)
+        let lightMeter = app.buttons["manualTools.lightMeter"]
         scrollUntilHittable(app, lightMeter)
         lightMeter.tap()
         XCTAssertTrue(meterReading(app).appears(timeout: 10))

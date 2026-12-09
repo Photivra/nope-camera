@@ -76,7 +76,7 @@ extension NopeAppUITests {
         driveStripWord(app, "Single").tap()
         XCTAssertFalse(element(app, containing: "Astro frames").appears(timeout: 5))
         XCTAssertFalse(astro.exists)
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists, "manual controls go back off")
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists, "manual controls go back off")
         XCTAssertFalse(hint.appears(timeout: 2))
         try audit(app)
     }

@@ -36,7 +36,7 @@ Also proposed and not yet part of this plan: the launch screen, specified in [LA
 | Processed fallback | "No RAW on This Lens" chip | "Processed" marker, its note, a Settings switch |
 | Settings | Opens from the gear | Opens from Q (gear kept in the column layout and before the camera is ready); search with keywords; five groups; Details in Each Photo and HEIF and JPEG Copies as merged pages; no conditional rows (3.10) |
 | Face Detection | Switch and Shortcuts action of that name | Renamed Focus on Faces, switch and action |
-| Focus Peaking | Pro Tools and Settings | Also a Q tile |
+| Focus Peaking | Pro Tools (now Manual Tools) and Settings | Also a Q tile |
 | Interval in Pro Tools | A section with its own Start | Removed; the drive strip is the one home |
 | Bracketing | A Pro Tools section, only with Manual Controls on | Bracket on the drive strip, in full auto and with Manual Controls on, with a card and Bracket Settings ([BRACKETING.md](BRACKETING.md)) |
 | Presets | Rename or Delete page (three levels) | More menu on each preset (two levels); delete asks first |
@@ -124,6 +124,8 @@ Keep: every other pill and its actions, the +n menu, the warning order, the chip
 AC: no pill duplicates what the strip or the Manual Controls button shows; the Light pill stays in clean view; audits pass with three pills and +n.
 
 ### 3.4 Manual Controls button, readouts and dials
+
+**Changed in 1.1.0** ([release-1.1-final.md](release-1.1-final.md), sections 2A, 2B and 16): each readout is as wide as its control's widest value, so the row doesn't move as values change; the row's last button opens Manual Tools (formerly Pro Tools, `ManualToolsSheet.swift`) in one tap, with the sliders symbol and the identifier `manualRowManualTools`; All Auto is Set All Controls to Auto, the first row of Manual Tools; Done is in the sheet's top bar. The 1.0.0 text below names the parts as they were.
 
 Figures: `camera-manual`, `manual-iso`, `manual-shutter`, `manual-wb`, `manual-focus`, `manual-aperture`, `manual-more`, `manual-night`, `manual-pro-tools`, `camera-exposure`.
 

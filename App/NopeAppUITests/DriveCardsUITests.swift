@@ -230,7 +230,7 @@ extension NopeAppUITests {
         XCTAssertTrue(running.appears(timeout: 25))
         brightenIfDimmed(app)
         assertCovers(app, from: modeCard(app).frame.minY, atMost: 1.0 / 6.0)
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists, "the readouts step back during the run")
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists, "the readouts step back during the run")
         XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
         app.buttons["Stop Frames"].tap()

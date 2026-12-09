@@ -40,7 +40,7 @@ public enum PrivacyCoverRule {
         /// The Light Meter sheet, which shows the live picture (issue #184).
         case lightMeter
 
-        /// Settings and the camera's other sheets that show no photo (Q, Pro Tools, Appearance,
+        /// Settings and the camera's other sheets that show no photo (Q, Manual Tools, Appearance,
         /// Help). Never covered: their notices and values are not photo content, and the camera
         /// behind them is covered by the camera screen's cover.
         case settings

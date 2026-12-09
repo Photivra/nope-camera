@@ -31,7 +31,7 @@ overlays are on, or how many when three or more are on.
 ## Where else they are {#elsewhere}
 
 - In Q: **{ui:Grid}**, **{ui:Level}**, **{ui:Focus Peaking}** and **{ui:Readout}**.
-- In **{ui:Pro Tools}**: the three live aids, under **{ui:Live Aids}**. See
-  [Pro Tools](topic:pro-tools).
+- In **{ui:Manual Tools}**: the three live aids, under **{ui:Live Aids}**. See
+  [Manual Tools](topic:manual-tools).
 
 A change in one place shows in the others.

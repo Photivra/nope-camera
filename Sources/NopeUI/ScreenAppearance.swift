@@ -5,7 +5,7 @@ import SwiftUI
 /// setting.
 ///
 /// The camera screen and its own sheets (the format details, What's in This Photo, Compare, the
-/// astro and interval settings, Pro Tools) are always dark: a camera is used in every light, and
+/// astro and interval settings, Manual Tools) are always dark: a camera is used in every light, and
 /// a dark frame doesn't change how a scene looks. Settings and the other screens that aren't the
 /// camera (first run, camera access declined, no camera, Presets, Honesty, About and Licenses)
 /// follow the system's light or dark setting. Night mode is red on black everywhere: its style

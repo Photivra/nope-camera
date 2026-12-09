@@ -88,11 +88,11 @@ struct ManualCoverageTests {
             "q": Set(try matches(#"QuickControlItem\(\s*id:\s*"([A-Za-z0-9]+)""#, in: nopeUI).map { "q.\($0)" }),
             "intent": Set(try matches(#"\bstruct ([A-Z][A-Za-z0-9]*)Intent\s*:\s*AppIntent\b"#, in: app).map { "intent.\(lowerCamel($0))" }),
             "warning": Set(try matches(#"\b(\w+),"#, in: [builders]).map { "warning.\($0)" }),
-            // Pro Tools rows are named by their accessibility identifiers, "proTools.<row>"; none
-            // has one yet (a hand-off to integration, docs/plans/notes-1.1/MA.md).
-            "proTools": Set(
-                try matches(#"accessibilityIdentifier\("(proTools\.[A-Za-z0-9]+)"\)"#, in: [
-                    String(contentsOf: repositoryRoot.appending(path: "Sources/NopeUI/ProToolsSheet.swift"), encoding: .utf8)
+            // Manual Tools rows are named by their accessibility identifiers, "manualTools.<row>"
+            // (docs/design/release-1.1-final.md, section 16).
+            "manualTools": Set(
+                try matches(#"accessibilityIdentifier\("(manualTools\.[A-Za-z0-9]+)"\)"#, in: [
+                    String(contentsOf: repositoryRoot.appending(path: "Sources/NopeUI/ManualToolsSheet.swift"), encoding: .utf8)
                 ])),
             "watch": Set(
                 try matches(#"(?:accessibilityIdentifier\(|identifier: )"Watch([A-Z][A-Za-z0-9]*)""#, in: watch).map {
@@ -109,7 +109,8 @@ struct ManualCoverageTests {
         #expect(expected["intent"]?.contains("intent.takePhoto") == true)
         #expect(expected["q"]?.contains("q.grid") == true)
         #expect(expected["watch"]?.contains("watch.shutter") == true)
-        #expect(expected.filter { $0.key != "proTools" }.values.allSatisfy { !$0.isEmpty })
+        #expect(expected["manualTools"]?.contains("manualTools.setAllAuto") == true)
+        #expect(expected.values.allSatisfy { !$0.isEmpty })
     }
 
     @Test func everySettingAndControlHasOneTopicAndAnEntry() throws {

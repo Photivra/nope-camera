@@ -17,10 +17,10 @@ Every option, where it lives, the path to it from the camera, and the number of 
 | Self-timer, 10 seconds | Drive strip | Timer › Timer › 10 seconds | 3 | 3 | The delay is remembered while the app is open. |
 | Burst | Drive strip | Burst | 3 | 1 | A tap on the shutter takes one photo; holding takes a burst. |
 | Burst speed | Drive strip | Burst › Burst › speed | – | 3 | New (2026-11-18): Fast or Slow, for the session. Fast at each launch. |
-| Bracketing | Drive strip | Bracket | 3 | 1 | Was More › Pro Tools › Bracketing, with Manual Controls on; now in full auto too ([BRACKETING.md](BRACKETING.md)). |
-| Bracket Frames, Step, Order, Start Delay | Bracket card | Bracket › Bracket Settings › row › value | 3 | 3 | Its one home: the Bracketing section of Pro Tools is removed. |
+| Bracketing | Drive strip | Bracket | 3 | 1 | Was More › Pro Tools (now Manual Tools) › Bracketing, with Manual Controls on; now in full auto too ([BRACKETING.md](BRACKETING.md)). |
+| Bracket Frames, Step, Order, Start Delay | Bracket card | Bracket › Bracket Settings › row › value | 3 | 3 | Its one home: the Bracketing section of Pro Tools (now Manual Tools) is removed. |
 | Interval Shooting | Drive strip | Interval | 3 | 1 | The shutter starts the series. |
-| Interval and number of photos | Interval card | Interval › Interval Settings | 3 | 2 | Its one home: the Interval section of Pro Tools is removed. |
+| Interval and number of photos | Interval card | Interval › Interval Settings | 3 | 2 | Its one home: the Interval section of Pro Tools (now Manual Tools) is removed. |
 | Astro | Drive strip | Astro | 2 | 1 | Was a Quick Controls item, often after scrolling the tray. |
 | Astro frames and start delay | Astro card | Astro › Astro Settings | 3 | 2 |  |
 | Photo format, what the next photo will be | Status line | Format status | 1 | 1 | Opens the Formats sheet. |
@@ -46,7 +46,7 @@ Every option, where it lives, the path to it from the camera, and the number of 
 | Far Focus | Q tile | Q › Far Focus | 2 | 2 | With Manual Controls on, as today. |
 | Fast Shutter | Q tile | Q › Fast Shutter › value | 3 | 3 | Its home. Settings › Fast Shutter is the second way in. |
 | Magnify | Q tile | Q › Magnify | 2 | 2 |  |
-| Focus Peaking | Q tile | Q › Focus Peaking | 3 | 2 | New tile for the existing switch, in full auto and manual. Was Pro Tools or Settings only. |
+| Focus Peaking | Q tile | Q › Focus Peaking | 3 | 2 | New tile for the existing switch, in full auto and manual. Was Pro Tools (now Manual Tools) or Settings only. |
 | Grid and its style | Q tile | Q › Grid › style | 3 | 3 | Thirds, 4 × 4, Square (issue 76). |
 | Level | Q tile | Q › Level | 2 | 2 |  |
 | Live Camera Readout | Q tile | Q › Readout › value | 3 | 3 | Off, On, Keep Readout in Clean View. |
@@ -63,11 +63,11 @@ Every option, where it lives, the path to it from the camera, and the number of 
 | --- | --- | --- | --- | --- | --- |
 | ISO, shutter, aperture, focus, white balance, exposure | Readout row | Its readout | 1 | 1 | Opens the dial. |
 | One control back to automatic | Dial | Readout › Auto | 2 | 2 |  |
-| All Auto | Readout row | More › All Auto | 2 | 2 |  |
-| Pro Tools | Readout row | More › Pro Tools | 2 | 2 |  |
-| Exposure Mode, Metering | Pro Tools | More › Pro Tools › row › value | 4 | 4 |  |
-| Exposure Lock (AE-L), Focus Lock (AF-L) | Pro Tools | More › Pro Tools › switch | 3 | 3 |  |
-| Histogram, Focus Peaking, Live Camera Readout | Pro Tools | More › Pro Tools › switch | 3 | 3 | Also Settings › Viewfinder Overlays; Focus Peaking and the readout are also Q tiles. |
+| Set All Controls to Auto | Manual Tools | Manual Tools › Set All Controls to Auto | 2 | 2 | Was More › All Auto; 1.1.0 moved it into Manual Tools as its first row ([release-1.1-final.md](release-1.1-final.md), 2B). Also a VoiceOver action on each readout. |
+| Manual Tools | Readout row | Manual Tools | 2 | 1 | Was More › Pro Tools; one tap since 1.1.0 (2B, 16). |
+| Exposure Mode, Metering | Manual Tools | Manual Tools › row › value | 4 | 3 |  |
+| Exposure Lock (AE-L), Focus Lock (AF-L) | Manual Tools | Manual Tools › switch | 3 | 2 |  |
+| Histogram, Focus Peaking, Live Camera Readout | Manual Tools | Manual Tools › switch | 3 | 2 | Also Settings › Viewfinder Overlays; Focus Peaking and the readout are also Q tiles. |
 
 ## In Settings (set once)
 
@@ -87,7 +87,7 @@ Every option, where it lives, the path to it from the camera, and the number of 
 | Fast Shutter, in Settings | Settings › Camera | Q › Settings › Fast Shutter › value | 3 | 4 | The second way in; the Q tile is the home. |
 | Focus on Faces | Settings › Camera | Q › Settings › switch | 2 | 3 | Set once. Was Face Detection. Off by default (issue 80). Also the Set Focus on Faces shortcut. |
 | Start in Clean View | Settings › Screen | Q › Settings › switch | 2 | 3 | Set once. Moved from Camera. |
-| Viewfinder Overlays (all in one place) | Settings › Screen | Q › Settings › Viewfinder Overlays › switch | 3 | 4 | Each is also a Q tile or in Pro Tools. The row names the overlays that are on. |
+| Viewfinder Overlays (all in one place) | Settings › Screen | Q › Settings › Viewfinder Overlays › switch | 3 | 4 | Each is also a Q tile or in Manual Tools. The row names the overlays that are on. |
 | Show Processed Marker | Settings › Screen | Q › Settings › switch | – | 3 | New switch (issue 80). Also at the foot of the processing note: 2. |
 | Night Mode, in Settings | Settings › Screen | Q › Settings › switch | 2 | 3 | Home: Q › Night Mode, 2. |
 | Red Viewfinder | Settings › Screen | Q › Settings › switch | 2 | 3 | Always shown, so it can be set before dark. Was shown only while Night Mode was on. |

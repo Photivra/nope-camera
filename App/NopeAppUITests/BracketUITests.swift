@@ -114,7 +114,7 @@ extension NopeAppUITests {
     @MainActor
     func testBracketFromStripInFullAuto() throws {
         let app = launch("manual", extraArguments: Self.signingOn)
-        XCTAssertFalse(app.buttons["More Manual Controls"].appears(timeout: 3), "manual controls are off")
+        XCTAssertFalse(app.buttons["manualRowManualTools"].appears(timeout: 3), "manual controls are off")
         chooseBracket(app)
         let card = bracketCard(app)
         XCTAssertTrue(waitForValue(card, containing: "Exposure bracket: 3 frames, 1 EV apart"))

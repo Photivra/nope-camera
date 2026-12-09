@@ -387,6 +387,39 @@ enum SimulatedCameraLaunch {
     /// The time between two simulated readings: a quarter second, the most a device sends.
     static let readingInterval = 0.25
 
+    /// The launch argument that makes the simulated camera's light change:
+    /// `-NopeSimulatedLightSteps`. With the `manual`, `astro` and `manualFirstSaveOnly`
+    /// scenarios, the camera's automatic ISO, shutter speed, white balance and focus step through
+    /// short and long values (``lightStepReadings``), so the UI tests can check that the readout
+    /// row holds still while the values change (docs/design/release-1.1-final.md, section 2A). It
+    /// simulates a condition, changing light; it is not a feature switch.
+    static let lightStepsArgument = "-NopeSimulatedLightSteps"
+
+    /// Whether the launch arguments ask for changing light (``lightStepsArgument``).
+    static var stepsLight: Bool {
+        ProcessInfo.processInfo.arguments.contains(lightStepsArgument)
+    }
+
+    /// The readings of changing light on the `manual` lenses: from the shortest values the wide
+    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near) to the
+    /// longest (ISO 12,096, 1 s, 10,000 K, Middle) and a middle step, repeated for a minute at
+    /// ``lightStepInterval``.
+    static let lightStepReadings: [ExposureReading] = {
+        let short = ExposureReading(
+            iso: 54, exposureDuration: 0.000_014, exposureOffset: 0, lensPosition: 0.1, aperture: 1.48,
+            whiteBalance: WhiteBalance(temperature: 2500))
+        let middle = ExposureReading(
+            iso: 400, exposureDuration: 1.0 / 125.0, exposureOffset: 0, lensPosition: 0.9, aperture: 2.8,
+            whiteBalance: WhiteBalance(temperature: 5200))
+        let long = ExposureReading(
+            iso: 12_096, exposureDuration: 1, exposureOffset: 0, lensPosition: 0.5, aperture: 4,
+            whiteBalance: WhiteBalance(temperature: 10_000))
+        return Array(repeating: [short, middle, long, middle], count: 30).flatMap { $0 }
+    }()
+
+    /// The time between two light steps: half a second, so a UI test sees each step.
+    static let lightStepInterval = 0.5
+
     /// The simulated backend for the scenario in the launch arguments, or `nil` without one.
     static func backend() -> (any CaptureBackend)? {
         guard let scenario else { return nil }
@@ -424,8 +457,13 @@ enum SimulatedCameraLaunch {
         case .slowCapture:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 25)
         case .manual, .astro, .manualFirstSaveOnly:
+            guard stepsLight else {
+                return SimulatedCaptureBackend(
+                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses))
+            }
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses))
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
+                readingSequence: lightStepReadings, readingInterval: lightStepInterval)
         case .focusShort:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), focusShortfall: 0.05)

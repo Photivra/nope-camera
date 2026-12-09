@@ -39,7 +39,7 @@ extension NopeAppUITests {
     /// The camera's controls, by accessibility identifier or label, that must never overlap.
     private static let controlNames = [
         "Photo Format", "ManualControlsButton", "Ultra Wide", "Wide", "Telephoto", "Switch Camera", "Single", "Timer",
-        "Burst", "Interval", "Take Photo", "Quick Menu", "Settings", "More Manual Controls",
+        "Burst", "Interval", "Take Photo", "Quick Menu", "Settings", "manualRowManualTools",
         "Exposure Compensation", "ISO", "Aperture", "Focus", "White Balance",
     ]
 
@@ -122,7 +122,7 @@ extension NopeAppUITests {
         // The visible picture: above the rows where they overlay it.
         var visible = rows.picture
         if rowsOverlay { visible.size.height = rows.lensRow.minY - Self.overlayLensRowGap - visible.minY }
-        let readouts = ["Exposure Compensation", "ISO", "More Manual Controls"].map { app.buttons[$0].firstMatch }.filter(\.exists)
+        let readouts = ["Exposure Compensation", "ISO", "manualRowManualTools"].map { app.buttons[$0].firstMatch }.filter(\.exists)
         for readout in readouts {
             assertInside(readout.frame, visible, inset: Self.pictureInset, "\(context): \(readout.label) is too close to the picture's edge", file: file, line: line)
         }
@@ -142,7 +142,7 @@ extension NopeAppUITests {
         assertStackedSpacing(app, "full auto")
         try audit(app)
         manual.tap()
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
         settle()
         assertStackedSpacing(app, "manual")
         // Q's panel: 8 points inside the screen's sides and 8 points above the shutter row.
@@ -169,7 +169,7 @@ extension NopeAppUITests {
     func testCameraSpacingSideways() throws {
         guard !isPad else { throw XCTSkip("An iPad window rotates for real; testCameraSpacingOnIPad covers it.") }
         let app = launch("manual", extraArguments: Self.spacingManualOn)
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 20))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 20))
         settle()
         let portraitPicture = app.otherElements["Viewfinder"].frame
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
@@ -201,7 +201,7 @@ extension NopeAppUITests {
     func testCameraSpacingOnIPad() throws {
         guard isPad else { throw XCTSkip("The column layout is checked on iPad.") }
         let app = launch("manual", extraArguments: Self.spacingManualOn)
-        XCTAssertTrue(app.buttons["More Manual Controls"].appears(timeout: 20))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 20))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
             Thread.sleep(forTimeInterval: 1.5)
@@ -213,7 +213,7 @@ extension NopeAppUITests {
                 guard control.exists else { continue }
                 XCTAssertGreaterThanOrEqual(control.frame.minX - picture.maxX, Self.pictureInset - Self.rounding, "\(context): \(name) is too close to the picture")
             }
-            for name in ["Photo Format", "Single", "Interval", "Exposure Compensation", "More Manual Controls"] {
+            for name in ["Photo Format", "Single", "Interval", "Exposure Compensation", "manualRowManualTools"] {
                 let item = app.buttons[name].firstMatch
                 guard item.exists else { continue }
                 assertInside(item.frame, picture, inset: Self.pictureInset, "\(context): \(name) is too close to the picture's edge")

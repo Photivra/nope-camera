@@ -127,8 +127,8 @@ extension NopeAppUITests {
         let app = launch(
             "lightMeter",
             extraArguments: ["-NopeSimulatedIdlePauseSeconds", "15", "-NopeSettings.showsManualControls", "YES"])
-        manualMenu(app, "Pro Tools")
-        let row = app.buttons["lightMeterRow"]
+        openManualTools(app)
+        let row = app.buttons["manualTools.lightMeter"]
         XCTAssertTrue(row.appears(timeout: 10))
         row.tap()
         let bar = app.navigationBars["Light Meter"]
@@ -136,11 +136,9 @@ extension NopeAppUITests {
         // Longer than the period, on the page.
         Thread.sleep(forTimeInterval: 20)
         XCTAssertTrue(bar.exists)
-        // Back to Pro Tools, then Done closes it.
+        // Back to Manual Tools, then Done in its top bar closes it.
         app.navigationBars.buttons.firstMatch.tap()
-        let done = app.buttons["Done"]
-        scrollUntilHittable(app, done)
-        done.tap()
+        closeManualTools(app)
         XCTAssertTrue(bar.waitForNonExistence(timeout: 10))
         // The idle time counts from the page's close.
         XCTAssertFalse(cameraPausedMessage(app).appears(timeout: 5), "the camera paused at once")
