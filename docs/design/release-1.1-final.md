@@ -61,6 +61,9 @@ Rules every section follows:
 | 27 | 234 | Tap targets of 44 points (added 2026-12-08) | [light-meter.html](release-1.1-final/light-meter.html) |
 | 14 | | Every draft string of 2026-12-07 | |
 | 29 | none | Apple Watch: the result when part of a bracket was saved (a bug found in the build; added 2026-12-08) | none (one row, in the row of section 9) |
+| 30 | none | Compare: which side is saved, under the controls (a bug found in the build; added 2026-12-10) | none (built; measured frames in the section) |
+| 31 | none | Compare: the divider's track takes the dials' tint (a bug found in the build; added 2026-12-10) | none (one tint) |
+| 32 | 207 | Zebras and false color: the Help topic, search keywords and store line (added 2026-12-10) | none (words only) |
 | 28 | | The draft strings added on 2026-12-08 (500 to 516) | |
 
 ## 1. App icon: the "n" centered in the frame (issue 218)
@@ -1047,7 +1050,7 @@ Five controls are smaller than 44 by 44 points (`ManualShotsUITests.underMinimum
 
 ## 29. Apple Watch: when part of a bracket was saved (a bug found in the build)
 
-Added 2026-12-08. No decision; the wording goes to the Honesty review. It comes before section 28 so that the strings stay last.
+Added 2026-12-08. No decision; the wording goes to the Honesty review. It comes before section 28 so that the strings stay last, as do sections 30 to 32.
 
 **The bug.** When the phone saves some photos of a bracket and then fails, it reports "saved some" with both numbers (`ShortcutOutcome.savedSome`). The watch's result has no such case and shows "not saved" (`WatchResult.init(_:)`), which is untrue for the photos that are in the library. Siri already says "3 of 5 photos saved." for the same outcome.
 
@@ -1065,6 +1068,59 @@ Added 2026-12-08. No decision; the wording goes to the Honesty review. It comes 
 **Accessibility.** VoiceOver reads the mark's word, then both lines, as one element, as other results are read. The row wraps at the largest text size and is never truncated (section 9's tests cover the row with this text too). The warning mark differs from the success mark by shape, not only by color.
 
 **Honesty.** Both strings are "H". The first states two counted facts. The second points to the phone and does not say why. Neither says "bracket", so the same words serve a burst or a focus bracket should the phone ever report one to the watch.
+
+## 30. Compare: which side is saved, under the controls (a bug found in the build)
+
+Designed 2026-12-09 at the final integration, after group TT's merge; recorded here 2026-12-10 as built (`int-1.1.0`, `a4624d78`). No decision; the two sentences keep their existing strings and go to the Honesty review with them.
+
+**The bug.** On the iPhone 18 Pro (402 × 874 points) the text under the zoom buttons started at the screen's lower edge, cut off, with no sign that the view scrolls, and "Saved to Photos." was below the fold. The screen design (`docs/design/screens/sheet-compare`) shows both sentences without scrolling.
+
+**Layout.**
+
+- **The pictures start right under the bar**: no padding above them.
+- **The controls.** The view buttons in one row (two rows when they don't fit). Then one row with the word "Divider", the divider slider and Zoom Out, the zoom and Zoom In, the slider taking the width that is left. **Fallback:** where that leaves the slider narrower than 120 points (`dividerSliderMinimumWidth`), the slider and the zoom buttons take a row each, as before. Every slider, zoom and view button frame stays 44 points high (section 27).
+- **The row that says which side is saved**, under the controls, 16 points (`NopeSpace.m`) below them: "Saved to Photos." (existing string) on the left at its natural width, and "Not saved: it is discarded when you close this view." (existing string, H) filling the rest, trailing aligned. Footnote, `CameraStyle.secondaryText`. Left to right in every language, as the pictures are: the app's side is on the left. **At accessibility text sizes** the two stack, each under its side's name ("nope." and the phone's or iPad's side name, footnote semibold), and the row is reached by scrolling.
+- **The two sentences leave the paragraphs below**, which keep the rest of the description and continue below the fold.
+- **The fit rule** (`maximumPictureWidth`) applies on iPhone and iPad: the pictures are as wide as leaves their full height, the controls, the row and three 16-point spaces in the scroll view's own height, and never shorter than half that height (so at large text sizes the pictures stay large and the view scrolls). The viewport is the scroll view's own height, which already leaves out the bar and the Home indicator. On 402 × 874 the pictures keep the full width.
+- **The scroll indicators flash** when the view appears.
+
+**Accessibility.** Each side's sentence is one element: the side's name as its label and the sentence as its value, with the static text trait (without it the audit judged the 16-point line a target too small). The app's side is named "nope" for VoiceOver, without the period, as on the first run's heading: the audit reports "nope." as a label that isn't human-readable. Reading order: the pictures, the controls, the app's side, the phone's side, the description.
+
+**Measured as built** (iOS 27.2 Simulators, `testCompareSavedStatusShowsUnderTheControls`, frames in points): iPhone 18 Pro at the default size, pictures 402 × 536 from y 116, slider 182.7 wide, the row 784 to 817.7 in an 874 window (safe bottom 840); iPhone 13 mini (375 × 812) at the default size, pictures 369 × 492.3, slider 155.7 wide, the row 728.3 to about 762 (safe bottom 778); iPad Air 11-inch (M4) at the default size, pictures 682.5 × 910, the row 1128 to 1144 (safe bottom 1160). At the largest text size on the iPhone 18 Pro the row is stacked from 835.7 to 1170.3 and reached by scrolling. Text sizes between the default and the largest were not measured.
+
+**Not tested:** the fixed width of "Saved to Photos." with a longer translation; check it with the first translated language.
+
+## 31. Compare: the divider's track takes the dials' tint (a bug found in the build)
+
+Designed 2026-12-09 with section 30; recorded here 2026-12-10 as built (`a4624d78`). No decision, no string.
+
+**The bug.** The divider slider's filled track was the system blue with the Standard theme, which stood out on the dark screen; the screen design draws it white.
+
+**Design.** The slider keeps the system's look and takes the tint the dials' sliders use (`dialSliderTint()`, `ControlDial.swift`): `NopeColor.label` (white with Standard on the dark screen, the theme's text color in a theme), and night mode's dark red (`NightStyle.trackTint`) in Night Mode. The thumb carries the position.
+
+**Measured as built** (`testCompareDividerTrackFollowsTheAppearance`, iPhone 18 Pro and iPad Air 11-inch (M4) Simulators, iOS 27.2; the filled track read at 30% of the slider's width): Standard fill `#FFFFFF` on `#000000`, 21.00:1; White fill `#1C1C1E` on white, 17.01:1; Purple and Yellow fill `#FFD60A` on black, 14.88:1; Night Mode fill `#4D0000` with the thumb `#FF0000`, thumb to fill 3.99:1, thumb to background 5.25:1, and the filled track itself 1.32:1 on the black background. The Night Mode track is the dials' existing tint; the position is carried by the thumb, which passes 3:1 against both.
+
+## 32. Zebras and false color: the Help topic, search keywords and store line (issue 207)
+
+Designed 2026-12-09 at the final integration, completing section 12 for the parts it left open; recorded here 2026-12-10 as built (`int-1.1.0`, `4eb5e7c0`). Everything here stays behind the gate `exposure-aids` (`manual/gates.json`) until the device check of section 12 passes; if it isn't done, the CHANGELOG line comes out at release.
+
+**The Help topic**, `manual/en-US/zebras-and-false-color.md`, as shipped behind the gate (the design's sentences came to 284 words with the gate shipped, over the manual's 250-word limit, so three were shortened with the same facts and the location lists became one sentence):
+
+- **Introduction.** Zebras and False Color show how bright the parts of the live preview are while you frame. Both measure the same preview as the Histogram. Both are off until you turn them on (`overlays.default`). Neither needs Manual Controls. Both are in Viewfinder Overlays and Manual Tools, under Live Aids.
+- **Zebras.** The switch's own note (stripes over the parts of the preview at or above the Zebra Level), then: the stripes don't move. While Zebras is on, Zebra Level shows below it, with its choices from the new fact `zebraLevel.choices` ("Clipping, 95%, 90%, 80% or 70%", checked against `ZebraLevel.allCases` in `ManualFactsTests`) and its default; the camera shows the level in use, such as "Zebras: Clipping".
+- **False Color.** The legend's bands, brightest first, by their interface names, ending with "Preview · other areas in gray": brightness outside the bands is gray. While False Color is on, zebras aren't drawn. In Night Mode every band is red, so each band also has its own pattern, and the legend ends with "Preview · other areas plain" (string 470b). Differentiate Without Color, in iOS Settings, also shows the patterns. At the largest text sizes the legend is below the picture.
+- **Good to know.** The two existing Live Aids notes (the preview, not the RAW file; measured only while they show, nothing saved), and: in clean view the stripes and colors stay, and the legend hides with the controls.
+- **Front matter keywords:** zebras, zebra stripes, stripes, false color, false colour, clipping, blown highlights, highlights, shadows, overexposed, brightness, middle gray, gray card, legend, exposure. Index entries for Zebras, Zebra Level, False Color, Zebra stripes, Middle gray and Near clipping.
+
+**Settings search keywords** (`SettingsSearch.swift`, three new strings with translator comments, tested in `SettingsSearchTests`):
+
+| Key | English words |
+| --- | --- |
+| Search keywords: Zebras | stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure |
+| Search keywords: Zebra Level | stripes, threshold, clipping, percent, brightness |
+| Search keywords: False Color | false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows |
+
+**The store line, held** as claim C33 in `docs/store/README.md`'s pending table: the last bullet under ONE FRAME. UNPROCESSED RAW. will read "Zebras and false color show the brightness of the live preview while you frame. They measure the preview on the screen, not the RAW file, and change nothing in a saved photo." The site's raw section takes the same sentence from the description; no new `home.json` text. It goes into `description.txt`, and C33 into the claims table, in the commit that sets the gate to shipped, after the Honesty review of the sentence and of the Night Mode legend line.
 
 ## 28. Draft strings added on 2026-12-08
 
