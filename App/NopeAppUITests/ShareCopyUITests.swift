@@ -66,33 +66,6 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// The file name row's names, measured whole, for the audit to set aside a "Text clipped"
-    /// finding on that one text (`audit`'s `measuredTexts`).
-    ///
-    /// The audit reports some names as clipped and not others, in every run with that name: on
-    /// an iPhone 18 Pro Simulator (iOS 27.2) "KHDSGXUT.dng, KHDSGXUT.heic" (258 points wide) and
-    /// "GAMN72CA.dng, GAMN72CA.heic" (261.3) every time, after the screen had settled and in each
-    /// of the audit's three rounds, while "2HDSGXUT…" (256), "KHDSGXU2…" (259.3), "MMMMMMMM…"
-    /// (310) and others were never reported. The screenshots show each name whole on its line,
-    /// and a wider frame or padding around the text didn't change the text's own frame or the
-    /// finding. With random names the test failed in about one run in seven. The text is
-    /// measured instead: it lies inside the row and was laid out at its own width with room to
-    /// spare in the row's text width, which a cut line can't be.
-    ///
-    /// - Parameter row: The file name row (`share.fileName`).
-    /// - Returns: The names, as the row shows them.
-    @MainActor
-    func measuredFileName(_ row: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> String {
-        let names = row.value as? String ?? ""
-        let text = row.staticTexts.matching(NSPredicate(format: "label == %@", names)).firstMatch
-        XCTAssertTrue(text.exists, "the names aren't one text of the row: \(row.debugDescription)", file: file, line: line)
-        let frame = text.frame, rowFrame = row.frame
-        XCTAssertTrue(rowFrame.contains(frame), "the names \(frame) aren't inside the row \(rowFrame)", file: file, line: line)
-        // The row's text width: the row less the grouped list's 20-point inset on each side.
-        XCTAssertLessThan(frame.width, rowFrame.width - 40, "the names have no room to spare: \(frame)", file: file, line: line)
-        return names
-    }
-
     /// An element of the share's screens, scrolled into view. The step and the summary are lists
     /// that draw only the rows on screen, so a row further down exists only once it is scrolled
     /// to. The sheet scrolls down only: a swipe down at the top would close it.
@@ -314,11 +287,10 @@ extension NopeAppUITests {
         let value = name.value as? String ?? ""
         XCTAssertNotNil(
             value.range(of: "^\(Self.randomNamePattern)\\.dng, \(Self.randomNamePattern)\\.heic$", options: .regularExpression), value)
-        let shownNames = measuredFileName(name)
         let stays = revealShareElement(app, "share.summary.whatStays")
         XCTAssertTrue(stays.exists)
         XCTAssertTrue(stays.label.hasSuffix("The picture itself is not changed."), stays.label)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: [shownNames])
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
         // Continue shares the copies under the summary's name.
         let proceed = revealShareElement(app, "share.continue")
@@ -398,8 +370,9 @@ extension NopeAppUITests {
 
     @MainActor
     func testAskEachTimeOffersBothWithNeitherChosen() throws {
-        // The copy's name is one the audit reports as clipped (`measuredFileName`), so the
-        // measurement that sets that finding aside runs in every run, not one in seven;
+        // Before file names were marked as no language, this name was hyphenated at the largest
+        // text size ("KHDSGX-" / "UT.dng") and the audit, which tries every text size, reported
+        // it as "Text clipped" in every run; it stays so that a return of that hyphen fails here.
         // `testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy` keeps a random name.
         let app = launch(
             "manual",
@@ -437,7 +410,7 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { without.isSelected })
         XCTAssertEqual(name.label, "File name, random")
         XCTAssertEqual(name.value as? String, "KHDSGXUT.dng, KHDSGXUT.heic")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: [measuredFileName(name)])
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
         // Cancel closes the step and shares nothing.
         shareElement(app, "share.cancel").tap()
@@ -464,6 +437,38 @@ extension NopeAppUITests {
         let dated = NSRegularExpression.escapedPattern(for: Self.simulatedDatedName)
         checkShareSheet(app, names: ["\(dated)\\.dng", "\(dated)\\.heic"])
         closeShareSheet(app)
+    }
+
+    /// A file name is not hyphenated at the largest text size: it breaks between characters and
+    /// so takes the row's whole text width. Before the names were marked as no language
+    /// (`ShareFileNameRow`), "KHDSGXUT.dng, KHDSGXUT.heic" was drawn 230 points wide as
+    /// "KHDSGX-" / "UT.dng," on an iPhone 18 Pro Simulator, and the "4MBJHXCS" names 263.3;
+    /// after, 314.7 and 313.7 (392 and 391 on an iPad Air 11-inch (M4) Simulator).
+    @MainActor
+    func testShareFileNameIsNotHyphenatedAtTheLargestTextSize() throws {
+        for shareName in ["KHDSGXUT", "4MBJHXCS"] {
+            let app = launch(
+                "manual",
+                extraArguments: Self.largestTextSize + Self.detailsKept + Self.signingOn
+                    + Self.whenSharing("withoutOptionalDetails") + ["-NopeSimulatedShareName", shareName])
+            takeAPhotoAndOpenTheViewer(app)
+            tapShare(app)
+            XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15), "the summary wasn't shown")
+            let row = revealShareElement(app, "share.fileName")
+            let names = "\(shareName).dng, \(shareName).heic"
+            XCTAssertEqual(row.value as? String, names)
+            let text = row.staticTexts.matching(NSPredicate(format: "label == %@", names)).firstMatch
+            XCTAssertTrue(text.exists, "the names aren't one text of the row: \(row.debugDescription)")
+            settle()
+            NSLog("%@ at the largest text size: %.1f points wide", names, text.frame.width)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "\(shareName) at the largest text size"
+            shot.lifetime = .keepAlways
+            add(shot)
+            XCTAssertGreaterThanOrEqual(
+                text.frame.width, 300, "\(names) is \(text.frame.width) points wide: a hyphenated line is shorter")
+            app.terminate()
+        }
     }
 
     // MARK: - The privacy cover

@@ -67,7 +67,7 @@ Not changed: the names of the three choices, the tile's short values (Standard, 
 - **The page.** While Manual Controls are on, the top line is the first element and is read first, as static text. The three choices follow, each with the selected trait where it applies, then the two paragraphs as static text in order. Nothing is announced when the page opens beyond what focus reads.
 - **Text size.** At accessibility sizes the value is under the title and the note under the value; nothing is truncated (figures `scope-camera-largest`, `scope-page-largest`). At every size a value that does not fit beside the title sits under it, with the note last (`scope-camera-long`).
 - **Right to left.** The row mirrors; the note starts under the title at the leading edge; fractions keep their direction (`scope-camera-rtl`, `scope-page-rtl`).
-- **Night mode.** Red on black (`scope-camera-night`, `scope-page-night`). **Contrast.** The note uses the secondary text color of the explanations: #98989F on #1C1C1E (5.9:1) in dark, #6D6D72 on white (5.1:1) in light.
+- **Night mode.** Red on black (`scope-camera-night`, `scope-page-night`). **Contrast.** The note uses the secondary text color of the explanations: #98989F on #1C1C1E (5.9:1) in dark, #66666B on white (5.7:1) in light.
 - **Switch Control and the keyboard.** No new target. The row and the choices are reached as today.
 - **Siri and Shortcuts.** The action's description changes (wording 5). Its name, its choices and its answer do not.
 

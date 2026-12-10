@@ -144,7 +144,7 @@ struct DesignTokensTests {
         #expect(NightStyle.red == NopeColor.night)
         #expect(Self.hex(NopeColor.background) == "#000000FF")
         #expect(Self.hex(NopeColor.panel) == "#000000FF")
-        #expect(Self.hex(NopeColor.labelSecondaryLight) == "#6D6D72FF")
+        #expect(Self.hex(NopeColor.labelSecondaryLight) == "#66666BFF")
         #expect(Self.hex(NopeColor.primaryActionFill) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.primaryActionLabel) == "#000000FF")
         #expect(Self.hex(NopeColor.primaryActionFill, scheme: .light) == "#000000FF")

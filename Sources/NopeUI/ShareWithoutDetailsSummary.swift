@@ -236,10 +236,16 @@ struct ShareFileNameRow: View {
         self.formats = formats
     }
 
-    /// The row.
+    /// The row. A file name is not language ('zxx' is the BCP 47 code for no linguistic
+    /// content), so the system must not hyphenate it: at the largest text sizes it showed
+    /// hyphens that are not in the name ("KHDSGX-" / "UT.dng"). Marked as no language, the name
+    /// breaks between characters instead.
     var body: some View {
         let names = ShareText.fileNames(name, formats: formats)
-        DetailRow(title: ShareText.fileName, value: Text(verbatim: names), note: ShareText.fileNameNote)
+        DetailRow(
+            title: ShareText.fileName,
+            value: Text(verbatim: names).typesettingLanguage(.explicit(Locale.Language(identifier: "zxx"))),
+            note: ShareText.fileNameNote)
             .accessibilityLabel(ShareText.fileNameLabel(name))
             .accessibilityValue(Text(verbatim: names))
             .accessibilityHint(ShareText.fileNameNote)

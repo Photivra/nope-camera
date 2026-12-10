@@ -648,8 +648,9 @@ extension View {
 /// system's secondary gray as low contrast ("Contrast nearly passed") on Settings' white rows, so
 /// light uses ``lightGray``, as the design does (docs/design/settings.html).
 struct SecondaryText: ShapeStyle {
-    /// Secondary text in the light appearance: 5.2:1 on white and 4.8:1 on the grouped
-    /// background (#F2F2F7), above WCAG 2.2's 4.5:1 for body text.
+    /// Secondary text in the light appearance (#66666B): 5.7:1 on white, 5.1:1 on the grouped
+    /// background (#F2F2F7) and 5.0:1 on the iPad Settings popover (#F0F0F0), above WCAG 2.2's
+    /// 4.5:1 for body text. The earlier #6D6D72 measured 4.52:1 on that popover.
     static var lightGray: Color { NopeColor.labelSecondaryLight }
 
     /// The theme's secondary text, or `nil` with Standard. Read when the style is made, inside

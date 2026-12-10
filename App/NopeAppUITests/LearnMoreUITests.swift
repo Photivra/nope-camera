@@ -95,6 +95,14 @@ extension NopeAppUITests {
             assertThemeContrast(app, titleRow, atLeast: 4.5, "the topic's title in Night Mode", file: file, line: line)
             return
         }
+        // iPad: the summary, the one text in the secondary color, is measured every time, with
+        // a margin over WCAG's 4.5:1 so that a lighter gray fails here before the audit's floor
+        // (#66666B on the light Settings popover's #F0F0F0 is 5.01:1; the earlier #6D6D72
+        // measured 4.52:1).
+        if isPad {
+            let summary = app.descendants(matching: .any).matching(identifier: "help.topic.summary").firstMatch
+            assertThemeContrast(app, summary, atLeast: 4.9, "the topic's summary, with a margin", file: file, line: line)
+        }
         var pending = try helpTopicAuditPass(app, title: title, shown: shown, judgesAll: isPad, afterScrolling: false, file: file, line: line)
         // Each scroll moves the rows, so the findings of the audit after it replace the pending
         // ones. A topic is a few screens long: more scrolls than this means the rows don't move.
@@ -158,7 +166,25 @@ extension NopeAppUITests {
         // iPhone: contrast only, as its full audit already ran the other checks.
         let types = isPad ? Self.auditTypes(contrast: checksContrast, dynamicType: false) : .contrast
         var issues: [XCUIAccessibilityAuditIssue] = []
-        try app.performCompleteAccessibilityAudit(for: types) { issue in
+        // Evidence for the iPad finding that reports every text of the topic (its cause is not
+        // known): the audit's message, each element and a screenshot of what the screen showed.
+        // Read before measurement sets any finding aside, as those at 7:1 or more never reach
+        // the handler.
+        try app.performCompleteAccessibilityAudit(for: types, reported: { reported in
+            let contrastFindings = reported.filter { $0.auditType == .contrast }
+            guard contrastFindings.count >= 3 else { return }
+            NSLog("Contrast findings on %d elements in one pass:", contrastFindings.count)
+            for issue in contrastFindings {
+                let element = issue.currentElement
+                NSLog(
+                    "  %@: \"%@\" (%@) at %@", issue.compactDescription, element?.label ?? "no element", element?.identifier ?? "",
+                    element.map { "\($0.frame)" } ?? "no frame")
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Contrast findings on \(contrastFindings.count) elements"
+            shot.lifetime = .keepAlways
+            self.add(shot)
+        }) { issue in
             issues.append(issue)
             return true
         }
@@ -183,13 +209,14 @@ extension NopeAppUITests {
             // as `audit` treats it.
             if issue.element == nil, issue.auditType == .contrast || (isPad && issue.auditType == .textClipped) { continue }
             if isPad, issue.auditType == .textClipped, let element, element.label == title, element.identifier != "help.title" { continue }
-            // iPad: in some runs the contrast check reports every text of the topic, white text
-            // on the sheet's near-black included (the title and body measured 18.43:1 and were
-            // set aside), with no visible cause, the iPad finding docs/TESTING.md describes. The
-            // summary is the one text in the secondary color, which measures 4.52:1, under the 7:1
-            // that sets a finding aside and over WCAG's 4.5:1 for its size. It is measured against
-            // 4.5:1 instead (docs/TESTING.md, "UI tests and accessibility audits"; the iPhone audit
-            // checks it).
+            // iPad: in some runs the contrast check reports every text of the topic, black text on
+            // the light Settings popover's #F0F0F0 included (the title measured 18.43:1 and was
+            // set aside); the cause is not known (docs/TESTING.md describes it). The summary is
+            // the one text in the secondary color, #66666B, 5.01:1 on #F0F0F0, under the 7:1
+            // that sets a finding aside and over WCAG's 4.5:1 for its size. A finding on it is
+            // measured against 4.5:1 instead (docs/TESTING.md, "UI tests and accessibility
+            // audits"; the iPhone audit checks it); `auditHelpTopic` measures it against 4.9:1
+            // in every run.
             if isPad, issue.auditType == .contrast, let element, element.identifier == "help.topic.summary" {
                 let summary = app.descendants(matching: .any).matching(identifier: "help.topic.summary").firstMatch
                 assertThemeContrast(app, summary, atLeast: 4.5, "the topic's summary", file: file, line: line)

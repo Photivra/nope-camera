@@ -54,6 +54,8 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 - An interval series started while earlier photos still wait to be saved waits for them, instead of ending at once with no photo (#236).
 - Apple Watch: a bracket that saved some of its photos and then failed said "Not saved"; it now says "3 of 5 photos saved." with "Your iPhone shows why the others weren't." under it, also in the Last photo row at the largest text sizes.
 - At the largest text size the close-up hint's Switch to Ultra Wide wraps inside the window instead of widening the camera's column (#221).
+- Share a Copy: a file name is no longer shown with hyphens at the largest text sizes.
+- In the light setting, secondary text is slightly darker (#66666B, formerly #6D6D72): on the iPad Settings popover the earlier gray measured 4.52:1, just over the 4.5:1 minimum; it now measures 5.01:1.
 - Photo Details: the summary of a RAW photo with two or more copies now uses its Honesty catalog entry, so the line no longer ends with a stray period; the code's key had that period, so the entry and its translator comment were never used.
 
 ## [1.1.0] - 2026-12-07

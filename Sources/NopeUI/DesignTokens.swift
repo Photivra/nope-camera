@@ -524,10 +524,11 @@ enum NopeColor {
         #endif
     }
 
-    /// Themed. A dark gray (`#6D6D72`, 5.2:1 on white and 4.8:1 on `#F2F2F7`): secondary text in
-    /// the light appearance (``SecondaryText``); in another theme, the theme's secondary text.
+    /// Themed. A dark gray (`#66666B`, 5.7:1 on white, 5.1:1 on `#F2F2F7` and 5.0:1 on the iPad
+    /// Settings popover's `#F0F0F0`): secondary text in the light appearance (``SecondaryText``);
+    /// in another theme, the theme's secondary text.
     static var labelSecondaryLight: Color {
-        themed(Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255), \.labelSecondary)
+        themed(Color(red: 0x66 / 255, green: 0x66 / 255, blue: 0x6B / 255), \.labelSecondary)
     }
 
     /// Themed. The tint of system controls outside night mode: `nil` with Standard, which keeps

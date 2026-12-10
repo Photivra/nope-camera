@@ -100,10 +100,13 @@ extension XCUIApplication {
     ///   - types: The audit types.
     ///   - file: The file a failure is reported in.
     ///   - line: The line a failure is reported at.
+    ///   - reported: Given every issue of the audit that is judged, before any is set aside by
+    ///     measurement, for a test that keeps evidence of what the audit reported.
     ///   - handler: Returns `true` to ignore an issue, as for `performAccessibilityAudit`.
     @MainActor
     func performCompleteAccessibilityAudit(
         for types: XCUIAccessibilityAuditType = .all, file: StaticString = #filePath, line: UInt = #line,
+        reported reportedIssues: (([XCUIAccessibilityAuditIssue]) -> Void)? = nil,
         _ handler: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool
     ) throws {
         // One complete audit: every issue it reports, without judging them.
@@ -149,6 +152,7 @@ extension XCUIApplication {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "The screen settles")], timeout: 3)
             reported = try audited()
         }
+        reportedIssues?(reported)
         for issue in reported {
             if isSetAsideByMeasuredContrast(issue) { continue }
             if try handler(issue) { continue }
