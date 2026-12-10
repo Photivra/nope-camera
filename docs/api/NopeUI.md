@@ -5470,7 +5470,7 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 The narrowest the divider slider may be beside its word and the zoom buttons, in points;
 narrower, the slider and the zoom buttons take a row each (docs/design/release-1.1-final.md,
-open item 19).
+30).
 
 ## `ComparisonPicturesView/init(result:)`
 
@@ -5535,7 +5535,7 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 Which side of the comparison is saved, in a row under the controls: on the left, under the app's
 side, that its photo was saved; on the right, that the phone's version isn't. Left to right in
 every language, as the pictures are; at accessibility text sizes each sentence is under its
-side's name (docs/design/release-1.1-final.md, open item 19).
+side's name (docs/design/release-1.1-final.md, 30).
 
 ## `ComparisonSavedStatus/body`
 

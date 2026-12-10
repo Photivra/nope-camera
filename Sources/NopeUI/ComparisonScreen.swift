@@ -219,7 +219,7 @@ struct ComparisonPicturesView: View {
 
     /// The narrowest the divider slider may be beside its word and the zoom buttons, in points;
     /// narrower, the slider and the zoom buttons take a row each (docs/design/release-1.1-final.md,
-    /// open item 19).
+    /// 30).
     static let dividerSliderMinimumWidth: CGFloat = 120
 
     /// Creates the pictures.
@@ -474,7 +474,7 @@ struct ComparisonPicturesView: View {
         }
         .accessibilityValue(splitValue)
         // White, the theme's text color, or night mode's dark red, as the dials' sliders are
-        // drawn (open item 20); the system's blue stood out on the dark screen.
+        // drawn (docs/design/release-1.1-final.md, 31); the system's blue stood out on the dark screen.
         .dialSliderTint()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { dividerSliderSize = $0 }
         .frame(minHeight: NopeSize.minTarget)
@@ -617,7 +617,7 @@ struct ComparisonSideLabel: View {
 /// Which side of the comparison is saved, in a row under the controls: on the left, under the app's
 /// side, that its photo was saved; on the right, that the phone's version isn't. Left to right in
 /// every language, as the pictures are; at accessibility text sizes each sentence is under its
-/// side's name (docs/design/release-1.1-final.md, open item 19).
+/// side's name (docs/design/release-1.1-final.md, 30).
 struct ComparisonSavedStatus: View {
     /// The text size: the row stacks at accessibility sizes.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

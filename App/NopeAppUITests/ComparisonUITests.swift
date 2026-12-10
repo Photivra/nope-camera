@@ -166,7 +166,7 @@ extension NopeAppUITests {
         app.descendants(matching: .any)[phone ? "comparison.notSaved" : "comparison.saved"]
     }
 
-    /// Open item 19 (docs/design/release-1.1-final.md): which side is saved is said in a row
+    /// Design 30 (docs/design/release-1.1-final.md): which side is saved is said in a row
     /// under the controls, both sentences on screen without scrolling at the default text size,
     /// the app's on the left in every language; the controls and the row are whole above the safe
     /// bottom, and the slider, the zoom buttons and the view buttons are 44 points high or more.
@@ -459,7 +459,7 @@ extension NopeAppUITests {
             MeasuredContrast.relativeLuminance(red: second[0], green: second[1], blue: second[2]))
     }
 
-    /// Open item 20 (docs/design/release-1.1-final.md): the divider slider's filled track was the
+    /// Design 31 (docs/design/release-1.1-final.md): the divider slider's filled track was the
     /// system's blue with the Standard theme. It now takes the dials' tint: white with Standard on
     /// the dark screen, the theme's text color in a theme, night mode's dark red in Night Mode.
     /// With the slider at 80%, the filled track is read at 30% of the slider's width and the

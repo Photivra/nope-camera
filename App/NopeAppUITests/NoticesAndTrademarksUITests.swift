@@ -1,6 +1,6 @@
 import XCTest
 
-/// About › Notices and Trademarks (1.1.0 open item 12): the project's notice and the third-party
+/// About › Notices and Trademarks: the project's notice and the third-party
 /// license texts the app ships, about 594 KB of text in a lazy column (`LegalTextView`). At the
 /// default and the largest text size: the page opens in time, its text is in reading order from
 /// the top, it scrolls in about the time the GNU General Public License page takes, and it passes the audit before and after

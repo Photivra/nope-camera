@@ -122,7 +122,7 @@ extension NopeAppUITests {
     static let dividerDragDistance: CGFloat = 80
 
     /// How far from the thumb's center the tap away from it lands, in points, where the slider is
-    /// wide enough: 60 or more (design 27). Beside its word and the zoom buttons (open item 19)
+    /// wide enough: 60 or more (design 27). Beside its word and the zoom buttons (design 30)
     /// the slider is narrower, and the tap lands as far as fits 8 points inside it.
     static let dividerAwayDistance: CGFloat = 100
 

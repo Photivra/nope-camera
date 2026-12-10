@@ -290,7 +290,7 @@ struct SettingsSearchTests {
         }
     }
 
-    /// The exposure aids' search keywords (docs/design/release-1.1-final.md, open item 24): words
+    /// The exposure aids' search keywords (docs/design/release-1.1-final.md, 32): words
     /// people type that aren't on screen. No "IRE": the levels are shares of preview brightness.
     @Test func theExposureAidsAreFoundByTheirKeywords() {
         func found(_ word: String) -> [SettingsID] {
