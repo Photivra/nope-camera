@@ -26,11 +26,18 @@
 5 3 NopeAppUITests/testAfterAPinchControlsStayAndATapStillFocuses 29e 36e
 6 1 NopeAppUITests/testAnActionThatRanIsShownOnTheCameraAndListed 85e 39e
 6 5 NopeAppUITests/testAppearanceAtTheLargestTextSize 48e 38e
+1 1 NopeAppUITests/testAppearanceColorRowsFollowACustomColorPickedInTheSheet 59e 61e
+1 3 NopeAppUITests/testAppearanceColorRowsFollowAThemeChosenInTheSheet 100e 123e
+5 3 NopeAppUITests/testAppearanceColorRowsFollowWhiteAfterStandardInASheetOpenedUnderGreen 61e 64e
 5 2 NopeAppUITests/testAppearanceCustomColorsAndClosing 41e 55e
 3 1 NopeAppUITests/testAppearanceInNightMode 43e 46e
 5 5 NopeAppUITests/testAppearanceInRightToLeftLayout 25e 22e
 3 5 NopeAppUITests/testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen 80e 63e
 6 1 NopeAppUITests/testASiriRequestResumesThePausedCameraAndTakesThePhoto 45e 44e
+5 1 NopeAppUITests/testASlideAlongTheLensRowSelectsTheLensOnLift 27e 27e
+6 2 NopeAppUITests/testASlideAlongTheModeRowSelectsTheModeOnLift 31e 30e
+4 2 NopeAppUITests/testASlideToTheEndOfTheModeRowBringsInAndSelectsTheLastMode 77e 38e
+4 3 NopeAppUITests/testASlideWhileACountdownRunsChangesNothing 21e 28e
 3 3 NopeAppUITests/testAssistantAccessChoicesStayEnabledWhileOff 31e 34e
 6 3 NopeAppUITests/testAssistantAccessIsReadOnlyInTheLockScreenCamera 38e 40e
 5 5 NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize 108e 136e
@@ -108,6 +115,8 @@
 1 1 NopeAppUITests/testColumnLayoutOrder 1e 54e
 1 2 NopeAppUITests/testCommandQuestionMarkOpensHelp 1e 50e
 6 5 NopeAppUITests/testCompareBarButtonsAreReadable 232e 268e
+5 3 NopeAppUITests/testCompareDividerTrackFollowsTheAppearance 91e 99e
+4 2 NopeAppUITests/testCompareSavedStatusShowsUnderTheControls 81e 70e
 3 3 NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft 74e 67e
 4 2 NopeAppUITests/testComparisonOfARAWOnlyPhotoPassesTheAudit 40e 39e
 2 1 NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails 164e 86e
@@ -161,6 +170,8 @@
 4 5 NopeAppUITests/testIntervalOptionsRowsAndEstimate 85e 92e
 4 5 NopeAppUITests/testIntervalStartDelayCountsDownBeforeTheFirstPhoto 63e 65e
 2 1 NopeAppUITests/testIPadSettingsPanelTakesThePageSizingAtTheLargestSize 2e 14e
+4 3 NopeAppUITests/testLightMeterFromQuickMenuInFullAuto 41e 41e
+1 2 NopeAppUITests/testLightMeterTileOpensTheLightMeter 57e 101e
 5 4 NopeAppUITests/testLockScreenCameraTakesTheTheme 20e 21e
 4 1 NopeAppUITests/testLockScreenCopyCardScrollsWithTheList 200e 232e
 1 4 NopeAppUITests/testLockScreenCopyCardLeavesThePresetNamePages 120e 140e
@@ -172,6 +183,7 @@
 6 2 NopeAppUITests/testNoPauseWhileAnAssistiveTechnologyRuns 39e 39e
 5 3 NopeAppUITests/testNoPauseWhileCompareIsOpen 91e 91e
 6 1 NopeAppUITests/testNoPauseWhileTheLightMeterIsOpen 92e 93e
+2 4 NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit 693e 503e
 5 4 NopeAppUITests/testOptionsSheetsCloseWhenTheModeChangesElsewhere 60e 60e
 5 3 NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage 26e 26e
 2 5 NopeAppUITests/testPhotosAccessDeniedAtTheLargestTextSize 90e 90e
@@ -182,6 +194,8 @@
 5 5 NopeAppUITests/testPresetsAndAppearanceTilesAddNoHeight 70e 77e
 6 5 NopeAppUITests/testPresetsSaveAndApplyTheLook 71e 71e
 1 4 NopeAppUITests/testPrivacyCoverStaysBlackInATheme 23e 18e
+4 1 NopeAppUITests/testQuickMenuFootIsSixteenPointsUnderTheTiles 39e 40e
+5 2 NopeAppUITests/testQuickMenuListFootIsAGroupOfItsOwn 48e 43e
 1 3 NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft 90e 90e
 6 5 NopeAppUITests/testQuickStartOpenHelpFromTheCameraOpensHelpsHome 60e 60e
 1 3 NopeAppUITests/testQuickTilesStayFixedWhenHeldDraggedOrSwiped 57e 59e
@@ -202,6 +216,8 @@
 4 1 NopeAppUITests/testSwipeInTheBottomMarginDoesNothing 17e 18e
 5 2 NopeAppUITests/testSwipeIsOffWhileQIsOpen 19e 18e
 6 1 NopeAppUITests/testSwipeStartingOnAControlDoesntToggle 37e 36e
+1 2 NopeAppUITests/testTargetsOfAppearanceAPresetAndTheComparison 104e 106e
+5 1 NopeAppUITests/testTargetsOfManualToolsAndTheLightMeter 32e 34e
 1 2 NopeAppUITests/testTheAstroSwitchIsDisabledWhileTheFramesRun 50e 48e
 5 5 NopeAppUITests/testTheAstroSwitchReplacesTheIntervalRows 46e 44e
 4 3 NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft 67e 78e
@@ -380,6 +396,7 @@
 4 4 NopeAppUITests/testOpenPhotosBeforeTheFirstPhoto 38e 39e
 6 1 NopeAppUITests/testOpenPhotosIsNotOfferedWhereItCantBeUsed 55e 56e
 2 3 NopeAppUITests/testTheFilledStopIsMeasuredInNightMode 60e 60e
+1 3 NopeAppUITests/testTheSlideOutlinePassesTheAudit 32e 37e
 5 1 NopeAppUITests/testViewerColumnLayout 300e 10e
 2 5 NopeAppUITests/testViewerReleasedPreviewLayout 90e 90e
 1 3 NopeAppUITests/testViewerRowLayoutOnIPhone 90e 10e

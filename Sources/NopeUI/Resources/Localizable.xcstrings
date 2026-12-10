@@ -576,6 +576,10 @@
       "comment" : "Hint of a Settings row that opens a menu of choices.",
       "extractionState" : "manual"
     },
+    "Opens the Light Meter." : {
+      "comment" : "VoiceOver hint of the Light Meter tile in the Quick Menu: a tap closes the menu and opens the Light Meter page.",
+      "extractionState" : "manual"
+    },
     "Photo after %@" : {
       "comment" : "What the shutter will do with Timer selected; the placeholder is a duration such as \"3 seconds\", formatted by the system.",
       "extractionState" : "manual"
@@ -668,6 +672,18 @@
         }
       }
     },
+    "Search keywords: False Color" : {
+      "comment" : "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows"
+          }
+        }
+      }
+    },
     "Search keywords: Help" : {
       "comment" : "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.",
       "extractionState" : "manual",
@@ -736,6 +752,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop"
+          }
+        }
+      }
+    },
+    "Search keywords: Zebra Level" : {
+      "comment" : "Settings search keywords for Zebra Level on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how bright a part of the preview must be to get stripes (issue #207).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stripes, threshold, clipping, percent, brightness"
+          }
+        }
+      }
+    },
+    "Search keywords: Zebras" : {
+      "comment" : "Settings search keywords for Zebras on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the stripes over the brightest parts of the preview (issue #207).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure"
           }
         }
       }
@@ -4597,7 +4637,7 @@
       "extractionState" : "manual"
     },
     "Light Meter" : {
-      "comment" : "Row in Manual Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.",
+      "comment" : "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.",
       "extractionState" : "manual"
     },
     "%@ · ISO %@ · %@" : {

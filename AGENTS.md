@@ -206,13 +206,13 @@ files, data, specifications, documentation and tools.
     that would apply to us;
   - if a license is unclear, don't use it, and ask the maintainer.
 - **Keep every notice.** Preserve copyright and license notices exactly. Ship the required
-  license texts in the app's Licenses screen, and record each item in `THIRD_PARTY.md` (name,
-  version, license, source, use).
+  license texts in the app's Notices and Trademarks screen, and record each item in
+  `THIRD_PARTY.md` (name, version, license, source, use).
 - **Follow each license's conditions,** including attribution, notice files, share-alike terms,
   trademark limits and usage terms. Specifically:
   - **Adobe DNG.** The app writes DNG files, so it carries the notice required by Adobe's DNG
     specification patent license: "This product includes DNG technology under license by
-    Adobe." It appears in `NOTICE`, the README and the Licenses screen.
+    Adobe." It appears in `NOTICE`, the README and the Notices and Trademarks screen.
   - **SF Symbols and system fonts.** They are used only in the app's interface on Apple
     platforms, as Apple's terms allow. Never in the icon, logos, the wordmark or marketing
     artwork.

@@ -327,6 +327,7 @@ tested. No line says "faster", and there is no "bug fixes and improvements" line
 • When you leave the app, its picture in the app switcher is covered.
 • A name the app gives a shared copy has no date unless the file holds one.
 • Shooting Modes: choose which modes show in the camera's row.
+• Slide a finger along the lens buttons or the shooting modes to choose one.
 • Level: a two-axis level when the camera points straight up.
 • Clean view hides the status bar. Night Mode shows the app's own red time and battery.
 • The Honesty screen lists three more limits: copies outside the app, backups to a computer, and updates to the app.

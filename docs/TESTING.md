@@ -1053,8 +1053,8 @@ other finding fails the test:
   is skipped; the measuring test keeps checking that it grows, and a screenshot at the largest
   size is attached to its result;
 - a finding from the 1.1.0 integration, set aside after it was measured, the same way
-  (`isMeasuredKeepReadoutFinding` in `OverlayUITests.swift`; open for the integration review's
-  sign-off): in `testOverlaySettingsAtTheLargestTextSize`, on the iPad Air 11-inch (M4)
+  (`isMeasuredKeepReadoutFinding` in `OverlayUITests.swift`; the owner accepted this exception on
+  2026-12-09, as for Grid Style on 2026-11-19): in `testOverlaySettingsAtTheLargestTextSize`, on the iPad Air 11-inch (M4)
   Simulator with iOS 27.2 (2026-12-09), "Dynamic Type font sizes are unsupported" on the Keep Readout in Clean View row's title and explanation
   after the two swipes. Measured: the audit scrolls the popover's list while it runs (by 145,
   209.5 and 457 points in three runs), so the frame a failure names is where the row is after
@@ -1418,6 +1418,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Screen | State | Text size | Layout | Appearance | Device | Checks | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Appearance | after choosing each theme in turn | default | left to right | Gray | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen` |
+| Appearance | Custom picked after Green with the sheet open, scrolled to the color rows | default | left to right | Custom | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowACustomColorPickedInTheSheet` |
+| Appearance | Standard chosen after Green with the sheet open, scrolled to the color rows | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowAThemeChosenInTheSheet` |
+| Appearance | White chosen after Green with the sheet open, scrolled to the color rows | default | left to right | White | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowAThemeChosenInTheSheet` |
+| Appearance | White chosen after Standard in a sheet opened under Green, scrolled to the color rows | default | left to right | White | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowWhiteAfterStandardInASheetOpenedUnderGreen` |
 | Appearance | color rows disabled, scrolled to the color rows | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceInNightMode` |
 | Appearance | custom colors picked | default | left to right | Custom | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceCustomColorsAndClosing` |
 | Appearance | default | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen` |
@@ -1673,6 +1677,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | lens without RAW selected (two-line lens item) | XXXL | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
 | Camera | lens without RAW selected (two-line lens item), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
 | Camera | lens without RAW selected (two-line lens item), iPhone sideways | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
+| Camera | lens row with the slide outline on its first lens (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheSlideOutlinePassesTheAudit` |
+| Camera | mode row with the slide outline on its third mode (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheSlideOutlinePassesTheAudit` |
 | Camera | level on | default | left to right | dark | both | all | `OverlayUITests/testGridOnlyAndLevelOnly` |
 | Camera | level shown, level | default | left to right | dark | both | all | `NopeAppUITests/testLevelBecomesLevel` |
 | Camera | level shown, pointing down, not level | default | left to right | dark | both | all | `NopeAppUITests/testFlatLevelBecomesLevel` |
@@ -2169,6 +2175,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Manual Tools › Light Meter | Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testATapInSpotMovesTheSpotAndTheReading` |
 | Manual Tools › Light Meter | Spot, spot moved to the top, scrolled to the line under the picture | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSpotInNightModeAndAtTheLargestTextSize` |
 | Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
+| Light Meter, opened from Q | live reading, full auto (Manual Controls off) | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterFromQuickMenuInFullAuto` |
+| Notices and Trademarks | top of the text | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
+| Notices and Trademarks | top of the text | largest | left to right | dark | both | all | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
+| Notices and Trademarks | after ten swipes up | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
+| Notices and Trademarks | after ten swipes up | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Q | Burst selected, flash stored on | default | left to right | Night Mode | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
 | Q | Burst selected, flash stored on | default | left to right | dark | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
 | Q | Burst selected, flash stored on | default | right to left | dark | both | all | `NopeAppUITests/testFlashLeavesInBurst` |
@@ -2195,6 +2206,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Q | Grid set to Thirds, Fast Shutter set to 1/500 | default | left to right | dark | both | all | `NopeAppUITests/testQuickMenuMenuTile` |
 | Q | Level and Focus Peaking turned on | default | left to right | dark | both | all | `NopeAppUITests/testQuickMenuTogglesStayOpen` |
 | Q | list layout with Done (scrolling camera) | largest | left to right | dark | both | all | `NopeAppUITests/testQuickMenuLargestText` |
+| Q | list layout scrolled to Hide Controls and Settings, the foot's own group | largest | left to right | dark | both | all | `NopeAppUITests/testQuickMenuListFootIsAGroupOfItsOwn` |
+| Q | Light Meter tile shown, Manual Controls off | default | left to right | dark | both | all | `NopeAppUITests/testLightMeterTileOpensTheLightMeter` |
+| Q | Light Meter tile shown, Manual Controls on | default | left to right | dark | both | all | `NopeAppUITests/testLightMeterTileOpensTheLightMeter` |
 | Q | Manual Controls on | default | left to right | dark | both | all | `NopeAppUITests/testQuickMenuWithManualControls` |
 | Q | manual controls on, column layout, Q open | default | left to right | dark | iPad | all | `NopeAppUITests/testCameraSpacingOnIPad` |
 | Q | manual controls on, column layout, Q open, landscape | default | left to right | dark | iPad | all | `NopeAppUITests/testCameraSpacingOnIPad` |
@@ -5468,6 +5482,23 @@ What only a device shows (docs/design/pinch-lens.md, section 11):
 - the label with Increase Contrast and Reduce Transparency (solid black backing), in Night Mode
   (red on black) and sideways (upright);
 - VoiceOver: a pinch isn't delivered while it is on; the lens buttons still change the lens.
+
+### Slide to select on a device (issue #239)
+
+`RowSlideUITests` drives a slide with a synthetic finger and checks what is selected after the
+lift; it can't feel the tick or judge the speed. On an iPhone and an iPad:
+
+1. Slide along the lens buttons, upright and sideways (on iPad, in the lens column, which stands
+   up): the outline follows the finger, one tick is felt per lens, and the lens changes once, on
+   lift. A touch that moves less than 10 points is a tap, and a tap still works.
+2. Slide along the shooting modes (on iPad, in the mode capsule), with Astro at the edge: one tick
+   per mode, and the mode changes on lift.
+3. Slide 44 points or more away from the row: the outline goes, and nothing changes on lift.
+4. On an iPhone where the mode row scrolls (five modes shown, the largest text size below the
+   accessibility sizes), touch a word, slide to within 44 points of the row's end and hold: the
+   row moves at 120 points a second. Each word can be read and lifted on as it passes, and the
+   row doesn't feel slow. Report it if 120 feels wrong.
+5. With VoiceOver, Switch Control and Voice Control on, the lens and mode elements are unchanged.
 
 ### iPhone Duo (foldable) on a device
 

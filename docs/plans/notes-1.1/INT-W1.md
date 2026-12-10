@@ -298,7 +298,8 @@ Tests, on clones of iPhone 18 Pro and iPad Air 11-inch (M4) (iOS 27.2), each run
     that scrolls, a finding in its bottom fifth
     (`NopeAppUITests.isEnlargedPastThePopoverLowerEdge`, used by `ExposureAidsUITests`;
     `docs/TESTING.md`). Then the 19 passed in one run, and this test passed 3 of 3 more.
-  - `testOverlaySettingsAtTheLargestTextSize` on iPad: **open, not fixed.** After its two
+  - `testOverlaySettingsAtTheLargestTextSize` on iPad: **set aside after it was measured**
+    (corrected in `INT-W2.md`; this paragraph first said "open, not fixed"). After its two
     swipes the audit reports "Dynamic Type font sizes are unsupported" on Keep Readout in Clean
     View, its title or its explanation, at a different height each run (361 to 1,077 points
     down), while the screenshot before the audit shows the row drawn at the largest size. At
@@ -306,8 +307,12 @@ Tests, on clones of iPhone 18 Pro and iPad Air 11-inch (M4) (iOS 27.2), each run
     of 3 alone, and passed once inside the run of the whole class. EA's three rows make Live
     Aids longer, so the two swipes stop elsewhere. Two guesses were measured and dropped: the
     popover's lower edge (the finding is mid-popover in two of three runs) and a list still
-    moving (waiting until the row stood still changed nothing). Cause not known. The test is
-    unchanged. It will fail iPad shard 1 until it is fixed; for the review.
+    moving (waiting until the row stood still changed nothing). Cause not known. The finding is
+    set aside as for Grid Style: `isMeasuredKeepReadoutFinding` skips only the Dynamic Type check
+    on the row's two texts in this test, and `testKeepReadoutTextGrowsAtEveryTextSize` measures
+    both texts growing at every size (title 20.5 to 125.5 points, explanation 34 to 157, iPad
+    popover; reproduced in the EA merge review). The owner accepted the exception on 2026-12-09
+    (`docs/TESTING.md`), so the test no longer fails iPad shard 1.
 - **Checks**: `check-repo`, `check-architecture`, `check-security`, `check-no-ai`,
   `check-localization` and its test, `check-manual` and its test, `check-audit-coverage` and its
   test, `ui-test-shards.sh check` and its test, `test-ci-scope`, `test-check-repo`, `check-store`,
@@ -326,7 +331,7 @@ Tests, on clones of iPhone 18 Pro and iPad Air 11-inch (M4) (iOS 27.2), each run
 - **Integrated-branch review**: `OverlayUITests/testOverlaySettingsAtTheLargestTextSize` failed on
   iPad after the EA merge (above). Measured and set aside as for Grid Style
   (`isMeasuredKeepReadoutFinding`, `testKeepReadoutTextGrowsAtEveryTextSize`; docs/TESTING.md);
-  the exception needs the review's sign-off.
+  the owner accepted the exception on 2026-12-09 (recorded in `INT-W2.md`).
 - **Reviewers**: NF, the `NoticeActionRowLayout` change; the Honesty review of NA's and NS's
   strings and BF's 515 and 516; About Close-Up Focus under the hint (NF or the owner).
 - **TR** (wave 2): NS's hand-off 6, above.

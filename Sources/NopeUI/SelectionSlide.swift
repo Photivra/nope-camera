@@ -257,6 +257,20 @@ struct SelectionSlideContext {
 
     /// The namespace in which the outline moves from item to item.
     let namespace: Namespace.ID
+
+    /// Creates the context.
+    ///
+    /// - Parameters:
+    ///   - space: The name of the row's coordinate space.
+    ///   - frames: Where the items report their frames.
+    ///   - outlined: The item the outline is on, or `nil`.
+    ///   - namespace: The namespace in which the outline moves from item to item.
+    init(space: String, frames: SelectionSlideFrames, outlined: AnyHashable?, namespace: Namespace.ID) {
+        self.space = space
+        self.frames = frames
+        self.outlined = outlined
+        self.namespace = namespace
+    }
 }
 
 extension EnvironmentValues {

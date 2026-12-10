@@ -547,6 +547,18 @@ struct ScrollLengths: Equatable {
     /// The length of the visible part.
     var visible: CGFloat
 
+    /// Creates the lengths.
+    ///
+    /// - Parameters:
+    ///   - offset: How far the row is scrolled from its leading end.
+    ///   - content: The length of the words' row.
+    ///   - visible: The length of the visible part.
+    init(offset: CGFloat, content: CGFloat, visible: CGFloat) {
+        self.offset = offset
+        self.content = content
+        self.visible = visible
+    }
+
     /// An offset kept between the row's two ends.
     ///
     /// - Parameter offset: The offset asked for, in points from the leading end.

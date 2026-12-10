@@ -5460,6 +5460,18 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 The pictures above the controls, scrolling at large text sizes.
 
+## `ComparisonPicturesView/dividerSliderMinimumWidth`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor static let dividerSliderMinimumWidth: CGFloat
+```
+
+The narrowest the divider slider may be beside its word and the zoom buttons, in points;
+narrower, the slider and the zoom buttons take a row each (docs/design/release-1.1-final.md,
+open item 19).
+
 ## `ComparisonPicturesView/init(result:)`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -5511,6 +5523,39 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 ```
 
 One step of the zoom buttons.
+
+## `ComparisonSavedStatus`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor struct ComparisonSavedStatus
+```
+
+Which side of the comparison is saved, in a row under the controls: on the left, under the app's
+side, that its photo was saved; on the right, that the phone's version isn't. Left to right in
+every language, as the pictures are; at accessibility text sizes each sentence is under its
+side's name (docs/design/release-1.1-final.md, open item 19).
+
+## `ComparisonSavedStatus/body`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+Both sentences, side by side or stacked.
+
+## `ComparisonSavedStatus/init()`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the row. It holds no state.
 
 ## `ComparisonScreen`
 
@@ -5628,7 +5673,8 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 @MainActor struct ComparisonSidesDescription
 ```
 
-What each side of the comparison is, in plain words, and that the phone's version isn't saved.
+What each side of the comparison is, in plain words. Which side is saved is said once, in
+``ComparisonSavedStatus`` above it.
 
 ## `ComparisonSidesDescription/body`
 
@@ -7221,6 +7267,14 @@ is on, Interval is selected.
 
 A selection haptic confirms each change, and VoiceOver announces the new mode.
 
+A slide along the words selects a mode (issue #239; docs/design/release-1.1-final.md,
+section 17; ``SelectionSlide``): an outline follows the finger from word to word, and the mode
+changes once, on lift, as a tap on that word would. Lifting on the selected word changes
+nothing and opens nothing. Where the words don't all fit, a slide selects too, and the row
+moves under a finger held near one of its ends while words lie beyond it (decision 126); a
+slide no longer scrolls the row freely. While the drive is busy no slide runs, and the
+scrolling layout's rows have none.
+
 ## `DriveStrip/Presentation`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
@@ -8242,9 +8296,10 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 var drawsOpaqueSystemRows: Bool { get set }
 ```
 
-Whether ``NopeForm`` and ``NopeList`` draw the system's rows opaque in the dark appearance
-with Standard (``NightModeRowBackground``). `false` by default; Settings over the camera
-turns it on, so its iPad popover has the rows of the iPhone's sheet (issue #142).
+Whether a screen asks for opaque system rows in the dark appearance with Standard. `false`
+by default; Settings over the camera turns it on (issue #142). ``NightModeRowBackground``
+now draws every row opaque, ``NopeColor/systemGroupedRow`` with Standard, so it no longer
+reads this; it stays as the mark of the screen that needs opaque rows.
 
 ## `EnvironmentValues/guideInvitation`
 
@@ -8566,6 +8621,27 @@ var resumePausedCamera: CameraAction? { get set }
 Resumes a camera paused for being idle: the action of the paused message's button in
 ``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
 shows without an action.
+
+## `EnvironmentValues/selectionSlideContext`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+var selectionSlideContext: SelectionSlideContext? { get set }
+```
+
+The slide of the row around this view, or `nil` outside a row that slides.
+
+## `EnvironmentValues/selectionSlideOutline`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+var selectionSlideOutline: Namespace.ID? { get set }
+```
+
+The namespace of the slide's outline while it is on this item, or `nil` while it isn't
+(``SelectionSlideOutline``).
 
 ## `EnvironmentValues/seriesScreenKeeper`
 
@@ -15480,6 +15556,12 @@ the column layout. Each lens's 36-point capsule (or two-line item, for a lens wi
 sits in its 44-point target, so neighbors' items are at least ``NopeSpace/xxs`` apart inside
 the group.
 
+With more than one lens, a slide along the row selects a lens (issue #239;
+docs/design/release-1.1-final.md, section 17; ``SelectionSlide``): an outline follows the
+finger from lens to lens, and the lens changes once, on lift, with the haptic and the
+announcement a tap gives. Only the lens items take part; while the lens can't be changed
+(``LensBusyState``) no slide runs. A tap works as before.
+
 ## `LensButtons/body`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -22385,20 +22467,33 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 @MainActor struct NightModeRowBackground
 ```
 
-Puts ``NopeColor/nightRowUnderMultiply`` behind each row in night mode; outside it, the
-theme's row color (``NopeColor/row``) and separator (``NopeColor/separator``), which with
-Standard are `nil` and leave the system's row background and separator. Applied to the sections and rows of ``NopeForm`` and ``NopeList``.
+Puts a color behind every row of ``NopeForm`` and ``NopeList``, always: in night mode
+``NopeColor/nightRowUnderMultiply``; outside it the theme's row color (``NopeColor/row``);
+with Standard the system's own grouped row color, ``NopeColor/systemGroupedRow``. The
+separators are the system's, which are translucent, so they follow the row and the light or
+dark appearance by themselves.
+
+The background is never `nil`. Measured with a throwaway app, one `List` in a sheet, on the
+iOS 27.2 and iOS 26.5 Simulators: a row background present from the row's first appearance is
+live and follows every change, but a row that had none (`nil`, the system's) and is then
+given one keeps a frozen copy of it, and every later color is dropped until the background
+goes back to `nil`. That was White chosen over Green in the Appearance sheet opened under
+Standard: the rows stayed Green's `#313C1F` under White's dark gray names, about 1.3:1. A
+list opened under Green took White, until it had passed through Standard once. The frozen
+copy couldn't be revived by a background view reading the theme itself, a Combine object, a
+`TimelineView`, view state, or a change of six other row settings. A separator tint
+(`listRowSeparatorTint`) is only applied when the background goes between `nil` and present,
+so none is set. Drawing a color for Standard too needs no timing and no state, and no row is
+rebuilt, so a sheet keeps its scrolling, VoiceOver's focus and an open color picker, and a
+custom color dragged in the picker is followed at every step with no flash.
 
 In a sheet the system draws grouped rows in its elevated dark gray, `#2C2C2E`, which night
 mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red is only
 4.74:1 on that, close to WCAG 2.2's 4.5:1 for text (1.4.3), and the iOS 26.5 accessibility
 audit reported it as "Contrast nearly passed". On `#1C0000` the night red is 5.0:1.
 
-With Standard in the dark appearance, where ``SwiftUICore/EnvironmentValues/drawsOpaqueSystemRows``
-is on (Settings over the camera, a popover on iPad), the rows are the system's own grouped
-row color drawn opaque (``NopeColor/systemGroupedRow``), as in the iPhone's sheet: the iPad popover
-otherwise draws its rows as a lighter translucent gray, on which a disabled row's name falls
-under 3:1 (issue #142).
+With Standard the rows are opaque, also in an iPad popover, which otherwise draws its rows as
+a lighter translucent gray, on which a disabled row's name falls under 3:1 (issue #142).
 
 ## `NightModeRowBackground/body(content:)`
 
@@ -22409,7 +22504,7 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 
 ```
 
-The rows, with the night row background in night mode and the theme's otherwise.
+The rows, with their background always set.
 
 - Parameter content: The sections and rows.
 
@@ -22421,25 +22516,23 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 @MainActor init()
 ```
 
-Creates the modifier. It holds no state.
+Creates the modifier.
 
-## `NightModeRowBackground/rowBackground(isNightMode:themeRow:drawsOpaqueSystemRows:isDark:)`
+## `NightModeRowBackground/rowBackground(isNightMode:themeRow:)`
 
 internal, declared in `Sources/NopeUI/NightModeRows.swift`
 
 ```swift
-@MainActor static func rowBackground(isNightMode: Bool, themeRow: Color?, drawsOpaqueSystemRows: Bool, isDark: Bool) -> Color?
+@MainActor static func rowBackground(isNightMode: Bool, themeRow: Color?) -> Color
 ```
 
-The color behind a row, or `nil` for the system's own row background.
+The color behind a row, never `nil` (see ``NightModeRowBackground``).
 
 - Parameters:
   - isNightMode: Whether night mode is on.
   - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
-  - drawsOpaqueSystemRows: Whether the system's rows are drawn opaque in the dark appearance.
-  - isDark: Whether the dark appearance is drawn.
 - Returns: The night row in night mode; otherwise the theme's row; otherwise
-  ``NopeColor/systemGroupedRow`` where asked for in the dark appearance; otherwise `nil`.
+  ``NopeColor/systemGroupedRow``.
 
 ## `NightModeRows`
 
@@ -23922,8 +24015,9 @@ static var row: Color? { get }
 ```
 
 Themed. The rows of settings pages and lists outside night mode (``NopeForm``,
-``NopeList``): `nil` with Standard, which keeps the system's rows (`#1C1C1E` in the dark
-appearance); the palette's row color in another theme.
+``NopeList``): `nil` with Standard, where the rows are the system's grouped row color
+(``systemGroupedRow``, `#1C1C1E` in the dark appearance); the palette's row color in
+another theme.
 
 ## `NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)`
 
@@ -23976,19 +24070,6 @@ static var selectedLabelSecondary: Color { get }
 
 Themed. A dark gray (`#3A3A3C`, 11.4:1 on white): a tile's name on a selected tile. Not
 in tokens.md (design-system.html, `.tile.sel small`).
-
-## `NopeColor/separator`
-
-internal, declared in `Sources/NopeUI/DesignTokens.swift`
-
-```swift
-static var separator: Color? { get }
-```
-
-Themed. The separators between rows of settings pages and lists outside night mode
-(``NopeForm``, ``NopeList``): `nil` with Standard, which keeps the system's separator
-(`#38383A` in the dark appearance); the palette's separator in another theme, the text
-color mixed 12% into the row color.
 
 ## `NopeColor/stopFill`
 
@@ -24052,7 +24133,7 @@ static var systemGroupedRow: Color { get }
 
 The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
 appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
-``NopeForm`` and ``NopeList`` where they are drawn opaque (``NightModeRowBackground``).
+``NopeForm`` and ``NopeList`` with Standard outside night mode (``NightModeRowBackground``).
 One of the grounds a disabled row's name is worked out on
 (`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
 tables; described there under "Disabled controls". A dark gray on watchOS, which has no
@@ -26460,6 +26541,31 @@ static let shutterRowMin: CGFloat
 88 points: the smallest height of the shutter row; it takes the spare height the gap
 under the lens row leaves (`CameraLayout.rowGap(spareHeight:)`, issue #116): 94 points on
 a 402 × 874-point screen, 114 on a 440 × 956-point screen.
+
+## `NopeSize/slideCancel`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let slideCancel: CGFloat
+```
+
+44 points: how far a slide may go away from the lens row or the mode row, across its
+direction, before it is cancelled; and how near an end of the scrolling mode row the
+finger must be for the row to move under it (docs/design/release-1.1-final.md, section 17,
+decisions 125 and 126). Not in tokens.md yet.
+
+## `NopeSize/slideStart`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let slideStart: CGFloat
+```
+
+10 points: how far a finger must move along the lens row or the mode row before a slide
+starts and the outline appears (docs/design/release-1.1-final.md, section 17; issue #239).
+A shorter movement stays a tap. Not in tokens.md yet.
 
 ## `NopeSize/startMark`
 
@@ -35828,6 +35934,74 @@ internal, declared in `Sources/NopeUI/ScreenAppearance.swift`
 
 Whether night mode is on.
 
+## `ScrollLengths`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+struct ScrollLengths
+```
+
+The scrolling drive row's lengths along the row, in points, for moving it under a slide.
+
+## `ScrollLengths/clamped(_:)`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+func clamped(_ offset: CGFloat) -> CGFloat
+```
+
+An offset kept between the row's two ends.
+
+- Parameter offset: The offset asked for, in points from the leading end.
+- Returns: The offset, at least 0 and at most the hidden length.
+
+## `ScrollLengths/content`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var content: CGFloat
+```
+
+The length of the words' row.
+
+## `ScrollLengths/init(offset:content:visible:)`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+init(offset: CGFloat, content: CGFloat, visible: CGFloat)
+```
+
+Creates the lengths.
+
+- Parameters:
+  - offset: How far the row is scrolled from its leading end.
+  - content: The length of the words' row.
+  - visible: The length of the visible part.
+
+## `ScrollLengths/offset`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var offset: CGFloat
+```
+
+How far the row is scrolled from its leading end.
+
+## `ScrollLengths/visible`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var visible: CGFloat
+```
+
+The length of the visible part.
+
 ## `SecondaryText`
 
 internal, declared in `Sources/NopeUI/CameraStyle.swift`
@@ -35877,6 +36051,645 @@ func resolve(in environment: EnvironmentValues) -> AnyShapeStyle
 The style for the environment.
 
 - Parameter environment: The view's environment.
+
+## `SelectionSlide`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+enum SelectionSlide
+```
+
+Slide to select on the lens row and the mode row (issue #239; docs/design/release-1.1-final.md,
+section 17; decisions 125 and 126): the rules, as plain functions of points and frames, so they
+are tested without a screen.
+
+A slide starts on an item, after the finger has moved ``NopeSize/slideStart`` along the row. An
+outline then follows the finger to the item under it, and on lift that item is selected, once.
+More than ``NopeSize/slideCancel`` away from the row, across its direction, the slide is
+cancelled until the finger comes back. Beyond the row's first or last item, such as over
+Switch Camera at the lens row's end, no item is under the finger. The functions take frames
+in any one coordinate space, so they hold for a vertical row and for right-to-left, where the
+items' order is mirrored and the slide follows the finger.
+
+## `SelectionSlide/Edge`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+enum Edge
+```
+
+The end of a row the finger is near, in coordinate terms: toward the smaller coordinate
+(the left, or the top) or the larger one.
+
+## `SelectionSlide/Edge/maximum`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case maximum
+```
+
+The end at the larger coordinate: the right of a horizontal row, the bottom of a
+vertical one.
+
+## `SelectionSlide/Edge/minimum`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case minimum
+```
+
+The end at the smaller coordinate: the left of a horizontal row, the top of a vertical
+one.
+
+## `SelectionSlide/Item`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+struct Item<ID> where ID : Hashable
+```
+
+One item of a row and its frame (its hit target).
+
+## `SelectionSlide/Item/frame`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let frame: CGRect
+```
+
+The item's frame, in the row's coordinate space.
+
+## `SelectionSlide/Item/id`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let id: ID
+```
+
+The item's identifier.
+
+## `SelectionSlide/Item/init(id:frame:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+init(id: ID, frame: CGRect)
+```
+
+Creates an item.
+
+- Parameters:
+  - id: The item's identifier.
+  - frame: The item's frame, in the row's coordinate space.
+
+## `SelectionSlide/Target`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+enum Target<ID> where ID : Hashable
+```
+
+What is under the finger during a slide.
+
+## `SelectionSlide/Target/cancelled`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case cancelled
+```
+
+More than the cancel distance away from the row, across it: nothing is outlined, and
+lifting selects nothing.
+
+## `SelectionSlide/Target/id`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+var id: ID? { get }
+```
+
+The item under the finger, or `nil`.
+
+## `SelectionSlide/Target/item(_:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case item(ID)
+```
+
+An item: the outline is on it, and lifting selects it.
+
+## `SelectionSlide/Target/outside`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case outside
+```
+
+Beyond the row's first or last item, along the row: nothing is outlined, and lifting
+selects nothing.
+
+## `SelectionSlide/edge(at:viewport:items:axis:zone:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func edge<ID>(at point: CGPoint, viewport: CGRect, items: [Item<ID>], axis: Axis, zone: CGFloat = NopeSize.slideCancel) -> Edge? where ID : Hashable
+```
+
+The end of a scrolling row toward which the row should move under the finger: the finger
+is within `zone` of that end of the visible row and an item lies beyond it, at least in
+part. `nil` while the finger is elsewhere, or nothing lies beyond the end it is near.
+
+- Parameters:
+  - point: The finger, in the items' coordinate space.
+  - viewport: The visible part of the row, in the same space.
+  - items: Every item of the row, in view or not.
+  - axis: The row's direction.
+  - zone: How near an end the finger must be; ``NopeSize/slideCancel`` by default.
+- Returns: The end, or `nil`.
+
+## `SelectionSlide/edgeScrollRate`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let edgeScrollRate: CGFloat
+```
+
+120: points a second the scrolling mode row moves under a finger held near one of its ends
+(decision 126: "at a steady rate"; docs/design/tokens.md). Constant: no ramp and no easing,
+whatever the depth of the finger in the zone, the same toward both ends, in right-to-left
+and with Reduce Motion. The design lead's reason (design 17), an estimate, not measured on
+iOS: the mode words are estimated at about 55 to 84 points wide from the Mac system font at
+15 and 19 points of text, and from that estimate each stays outlined under a still finger
+for about half a second, long enough to read it and lift on it (decision 125: nothing runs
+past under the finger). How it feels is a device check.
+
+## `SelectionSlide/hasStarted(translation:axis:startDistance:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func hasStarted(translation: CGSize, axis: Axis, startDistance: CGFloat = NopeSize.slideStart) -> Bool
+```
+
+Whether a movement has gone far enough along the row for the slide to start.
+
+- Parameters:
+  - translation: The finger's movement since it touched, in points.
+  - axis: The row's direction.
+  - startDistance: The distance along the row that starts a slide;
+    ``NopeSize/slideStart`` by default.
+- Returns: `true` once the movement along the row is at least `startDistance`, whichever
+  way; movement across the row doesn't count.
+
+## `SelectionSlide/item(containing:in:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func item<ID>(containing point: CGPoint, in items: [Item<ID>]) -> ID? where ID : Hashable
+```
+
+The item whose frame holds a point: where a slide may start. A point in a gap between
+items, or off every item, starts no slide.
+
+- Parameters:
+  - point: The point, in the items' coordinate space.
+  - items: The row's items.
+- Returns: The item's identifier, or `nil`.
+
+## `SelectionSlide/outlineWidth`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let outlineWidth: CGFloat
+```
+
+2 points: the width of the outline that follows the finger (docs/design/release-1.1-final.md,
+section 17: "the selected shape, 2 points, label color, no fill").
+
+## `SelectionSlide/rounding`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let rounding: CGFloat
+```
+
+The half point by which an item may pass an edge and still count as in view, for the
+rounding of frames.
+
+## `SelectionSlide/target(at:items:axis:cancelDistance:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func target<ID>(at point: CGPoint, items: [Item<ID>], axis: Axis, cancelDistance: CGFloat = NopeSize.slideCancel) -> Target<ID> where ID : Hashable
+```
+
+What is under the finger: the item whose span along the row holds it; in a gap between two
+items, the nearer one, split at the middle of the gap, so the outline never leaves the row
+mid-slide; nothing beyond the first or last item; and cancelled when the finger is more than
+`cancelDistance` away from the row across it.
+
+- Parameters:
+  - point: The finger, in the items' coordinate space.
+  - items: The row's items, in any order.
+  - axis: The row's direction.
+  - cancelDistance: How far across the row the finger may go; ``NopeSize/slideCancel`` by
+    default.
+- Returns: The target.
+
+## `SelectionSlide/visible(_:in:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func visible<ID>(_ items: [Item<ID>], in viewport: CGRect) -> [Item<ID>] where ID : Hashable
+```
+
+The items as far as they are in view: each frame cut to the visible part of the row, and
+an item wholly out of view left out, so a hidden item is never under the finger.
+
+- Parameters:
+  - items: The row's items.
+  - viewport: The visible part of the row, in the items' coordinate space.
+- Returns: The visible items.
+
+## `SelectionSlideContext`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+struct SelectionSlideContext
+```
+
+What a row tells its items while a slide may run: where to report their frames, and which
+item the outline is on.
+
+## `SelectionSlideContext/frames`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let frames: SelectionSlideFrames
+```
+
+Where the items report their frames.
+
+## `SelectionSlideContext/init(space:frames:outlined:namespace:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+init(space: String, frames: SelectionSlideFrames, outlined: AnyHashable?, namespace: Namespace.ID)
+```
+
+Creates the context.
+
+- Parameters:
+  - space: The name of the row's coordinate space.
+  - frames: Where the items report their frames.
+  - outlined: The item the outline is on, or `nil`.
+  - namespace: The namespace in which the outline moves from item to item.
+
+## `SelectionSlideContext/namespace`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let namespace: Namespace.ID
+```
+
+The namespace in which the outline moves from item to item.
+
+## `SelectionSlideContext/outlined`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let outlined: AnyHashable?
+```
+
+The item the outline is on, or `nil`.
+
+## `SelectionSlideContext/space`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let space: String
+```
+
+The name of the row's coordinate space.
+
+## `SelectionSlideFrames`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor final class SelectionSlideFrames
+```
+
+The frames of a row's items, written by each item as it is laid out and read by the slide.
+A reference, so a frame that changes, as when the mode row scrolls, doesn't redraw the row.
+
+## `SelectionSlideFrames/frames`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor var frames: [AnyHashable : CGRect]
+```
+
+Each item's frame, in the row's coordinate space, by its identifier.
+
+## `SelectionSlideFrames/init()`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates an empty set of frames.
+
+## `SelectionSlideItem`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideItem
+```
+
+Makes a view one item of the slide of the row around it: it reports its frame, and tells the
+views inside it whether the outline is on it.
+
+## `SelectionSlideItem/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@ViewBuilder @MainActor func body(content: Content) -> some View
+
+```
+
+The item.
+
+- Parameter content: The item's control.
+
+## `SelectionSlideItem/id`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let id: AnyHashable
+```
+
+The item's identifier.
+
+## `SelectionSlideItem/init(id:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(id: AnyHashable)
+```
+
+Creates the item.
+
+- Parameter id: The item's identifier, of the row's identifier type.
+
+## `SelectionSlideLabel`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideLabel
+```
+
+Gives an item's label the label color while the outline is on it, as the design's figure draws
+the outlined item (docs/design/release-1.1-final/row-drag.html: the outlined word in the label
+color, the others in the strip's idle gray). The item in use keeps its look until the end
+(design 17), so its label is left as it is.
+
+## `SelectionSlideLabel/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@ViewBuilder @MainActor func body(content: Content) -> some View
+
+```
+
+The label, in the label color while outlined.
+
+- Parameter content: The item's label.
+
+## `SelectionSlideLabel/init(isSelected:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(isSelected: Bool)
+```
+
+Creates the label's style.
+
+- Parameter isSelected: Whether the item is the one in use.
+
+## `SelectionSlideLabel/isSelected`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let isSelected: Bool
+```
+
+Whether the item is the one in use.
+
+## `SelectionSlideOutline`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideOutline<S> where S : InsettableShape
+```
+
+Draws the slide's outline on an item's visible shape while the outline is on it: 2 points, in
+the label color, no fill, drawn inward so nothing moves (design 17). It moves from item to item
+with ``NopeMotion/select``, or without animation with Reduce Motion. The label color is white
+with Standard, the theme's label color in a theme, and the night red in Night Mode (the night
+multiply), so the outline is measured with the row's other marks (issue #250).
+
+## `SelectionSlideOutline/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The item with the outline over it while the outline is on it.
+
+- Parameter content: The item's visible shape and label.
+
+## `SelectionSlideOutline/init(shape:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(shape: S)
+```
+
+Creates the outline.
+
+- Parameter shape: The item's visible shape.
+
+## `SelectionSlideOutline/shape`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let shape: S
+```
+
+The item's visible shape.
+
+## `SelectionSlideRow`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideRow<ID> where ID : Hashable
+```
+
+Adds slide to select to a row of items (``SelectionSlide``): the gesture, the outline's place,
+the selection tick and, for a row that scrolls, the row's movement near its ends.
+
+The gesture is a high-priority drag that starts only after ``NopeSize/slideStart``, so a tap
+still reaches the item's button, and a slide that starts on an item belongs to the row and not
+to the gestures of the picture or a scroll view around it. It is not offered while
+`isEnabled` is `false` (the row is busy), and a slide under way when the row becomes busy is
+dropped. VoiceOver, Switch Control, Full Keyboard Access and Voice Control keep the items'
+own elements and actions: nothing is added for them.
+
+## `SelectionSlideRow/axis`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let axis: Axis
+```
+
+The row's direction.
+
+## `SelectionSlideRow/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The row with the slide.
+
+- Parameter content: The row.
+
+## `SelectionSlideRow/commit`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let commit: (ID) -> Void
+```
+
+Selects an item, once, on lift.
+
+## `SelectionSlideRow/init(axis:isEnabled:selectedID:space:scroll:commit:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(axis: Axis, isEnabled: Bool, selectedID: ID?, space: String, scroll: SelectionSlideScroll? = nil, commit: @escaping (ID) -> Void)
+```
+
+Creates the slide for a row.
+
+- Parameters:
+  - axis: The row's direction.
+  - isEnabled: Whether a slide may run.
+  - selectedID: The item in use.
+  - space: The name of the row's coordinate space; unique on the screen.
+  - scroll: Moves the row toward an end, for a row that scrolls.
+  - commit: Selects an item on lift.
+
+## `SelectionSlideRow/isEnabled`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let isEnabled: Bool
+```
+
+Whether a slide may run: `false` while the row is busy or has one item.
+
+## `SelectionSlideRow/scroll`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let scroll: SelectionSlideScroll?
+```
+
+Moves the row toward an end, for a row that scrolls; `nil` for one that fits.
+
+## `SelectionSlideRow/selectedID`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let selectedID: ID?
+```
+
+The item in use: lifting on it changes nothing.
+
+## `SelectionSlideRow/space`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let space: String
+```
+
+The name of the row's coordinate space.
+
+## `SelectionSlideScroll`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+typealias SelectionSlideScroll = @MainActor (SelectionSlide.Edge, CGFloat) -> Void
+```
+
+Moves a scrolling row by a distance toward one of its ends, so the items beyond it come in.
 
 ## `SelfTimerSheet`
 
@@ -44842,6 +45655,70 @@ system's light or dark setting for other screens, and dark in night mode.
 - Parameters:
   - appearance: The screen's appearance.
   - isNightMode: Whether night mode is on.
+
+## `View/selectionSlideItem(_:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideItem<ID>(_ id: ID) -> some View where ID : Hashable
+
+```
+
+Makes this view one item of the slide of the row around it (``SelectionSlideItem``).
+
+- Parameter id: The item's identifier, of the row's identifier type.
+- Returns: The item.
+
+## `View/selectionSlideLabel(isSelected:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideLabel(isSelected: Bool) -> some View
+
+```
+
+Gives this item's label the label color while the slide's outline is on it, unless it is
+the item in use (``SelectionSlideLabel``).
+
+- Parameter isSelected: Whether the item is the one in use.
+- Returns: The label.
+
+## `View/selectionSlideOutline(in:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideOutline<S>(in shape: S) -> some View where S : InsettableShape
+
+```
+
+Draws the slide's outline on this item's visible shape while the outline is on it
+(``SelectionSlideOutline``).
+
+- Parameter shape: The item's visible shape.
+- Returns: The item.
+
+## `View/selectionSlideRow(axis:isEnabled:selectedID:space:scroll:commit:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideRow<ID>(axis: Axis, isEnabled: Bool, selectedID: ID?, space: String, scroll: SelectionSlideScroll? = nil, commit: @escaping (ID) -> Void) -> some View where ID : Hashable
+
+```
+
+Adds slide to select to this row (``SelectionSlideRow``).
+
+- Parameters:
+  - axis: The row's direction.
+  - isEnabled: Whether a slide may run: `false` while busy or with one item.
+  - selectedID: The item in use.
+  - space: A name for the row's coordinate space, unique on the screen.
+  - scroll: Moves the row toward an end, for a row that scrolls.
+  - commit: Selects an item on lift.
+- Returns: The row.
 
 ## `View/seriesScreen(_:settings:showsSettings:)`
 

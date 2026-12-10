@@ -140,8 +140,13 @@ extension NopeAppUITests {
         closeAppearance(app)
     }
 
+    /// Blue's row color: `#0B3C8C` stepped 30% toward black.
+    static let blueRow = (red: 0x08, green: 0x2A, blue: 0x62)
+
     /// The other order of the owner's case: the sheet opened under Green, then Standard, then
-    /// White. The rows pass from Green's color through Standard's to White's, all taken.
+    /// White, then Blue. The rows pass from Green's color through Standard's and White's to
+    /// Blue's, all taken. White is the first color given after Standard, which the old rows drew
+    /// correctly; Blue, the next one, is the color they dropped.
     @MainActor
     func testAppearanceColorRowsFollowWhiteAfterStandardInASheetOpenedUnderGreen() throws {
         let app = launch("aids", extraArguments: Self.theme("green"))
@@ -153,6 +158,8 @@ extension NopeAppUITests {
         attachQuickScreenshot("Appearance, White after Standard after Green")
         try assertCustomColorRows(app, rowColors: [Self.whiteRow], "White after Standard after Green")
         try audit(app, checksDynamicType: false)
+        chooseTheme(app, "blue")
+        try assertCustomColorRows(app, rowColors: [Self.blueRow], "Blue after White after Standard after Green")
         chooseTheme(app, "standard")
         closeAppearance(app)
     }
