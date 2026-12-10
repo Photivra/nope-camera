@@ -393,6 +393,9 @@ struct LightMeterSheet: View {
                     Text("Use", bundle: .module, comment: "Light Meter page: button that sets the suggested manual value.")
                 }
                 .buttonStyle(.bordered)
+                // Drawn as before; its target was under 44 points (issue #234;
+                // docs/design/release-1.1-final.md, 27).
+                .nopeHitTarget()
                 .accessibilityLabel(Text(verbatim: LightMeterText.use(suggestion)))
                 // Voice Control also takes the visible word.
                 .accessibilityInputLabels([

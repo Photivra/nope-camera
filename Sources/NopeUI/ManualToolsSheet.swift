@@ -139,6 +139,9 @@ struct ManualToolsSheet: View {
         } label: {
             Text("Exposure Mode", bundle: .module, comment: "Name of the picker for the exposure mode: P, S, I or M.")
         }
+        // The picker alone was 34 points high, under the form's other rows (issue #234;
+        // docs/design/release-1.1-final.md, 27).
+        .nopeHitTarget()
         .accessibilityIdentifier("manualTools.exposureMode")
     }
 

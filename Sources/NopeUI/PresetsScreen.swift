@@ -207,8 +207,10 @@ struct PresetRow: View {
     var body: some View {
         HStack(spacing: NopeSpace.xs) {
             Button(action: apply) {
+                // The row's height, not only the name's, is the target: the name alone was 20
+                // points high (issue #234; docs/design/release-1.1-final.md, 27).
                 Text(verbatim: preset.name)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget, alignment: .leading)
                     .contentShape(.rect)
             }
             .foregroundStyle(.primary)

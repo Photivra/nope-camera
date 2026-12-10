@@ -84,22 +84,11 @@ extension NopeAppUITests {
         }
         // 3. At a size to read.
         XCTAssertLessThanOrEqual(crop.width, screen.width + 0.5, "\(name): wider than the screen", file: file, line: line)
-        var knownSmall: [() -> Void] = []
         for (key, element) in shows where Self.manualShotControlTypes.contains(element.elementType) {
             let frame = element.frame
-            let check = {
-                XCTAssertTrue(
-                    frame.width >= 44 - 0.5 && frame.height >= 44 - 0.5,
-                    "\(name): \(key) is \(frame.size), under 44 points", file: file, line: line)
-            }
-            if let handOff = Self.underMinimumTargets[key] {
-                // Strict: once the control is fixed this passes, and the expectation fails until
-                // the entry is removed. Measured after the attachments, since a failure, even an
-                // expected one, ends the test (continueAfterFailure is false).
-                knownSmall.append { XCTExpectFailure("\(key) is under 44 points: \(handOff)", strict: true) { check() } }
-            } else {
-                check()
-            }
+            XCTAssertTrue(
+                frame.width >= 44 - 0.5 && frame.height >= 44 - 0.5,
+                "\(name): \(key) is \(frame.size), under 44 points", file: file, line: line)
         }
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = "manual-shot.\(name).png"
@@ -116,20 +105,7 @@ extension NopeAppUITests {
         crops.name = "manual-shot.\(name).json"
         crops.lifetime = .keepAlways
         add(crops)
-        for check in knownSmall { check() }
     }
-
-    /// Controls a picture names that are drawn under 44 points today, each a finding handed to the
-    /// group that has its file (docs/plans/notes-1.1/MP.md). Rule 3 measures them, as an expected
-    /// failure, in any picture that names them; remove an entry when its control is fixed. None of
-    /// the pictures 1.1.0 keeps names one, since the pictures no topic used were removed (FX3),
-    /// so the four are kept here for the release that fixes them (the owner, 2026-12-07: 1.2).
-    static let underMinimumTargets: [String: String] = [
-        "appearance.done": "Appearance's Done, 36 × 36 (AppearanceSheet.swift)",
-        "Divider": "the comparison's divider slider, 31 high (ComparisonScreen.swift)",
-        "manualTools.exposureMode": "Manual Tools' Exposure Mode row, 34 high (ManualToolsSheet.swift)",
-        "Selfie": "a saved preset's row, 20 high (PresetsScreen.swift, PresetRow)",
-    ]
 
     /// The camera's shutter row: the shutter, the spot beside it and Q's button.
     @MainActor

@@ -180,6 +180,15 @@ struct ComparisonPicturesView: View {
     /// The height of the controls below the pictures.
     @State private var controlsHeight: CGFloat = 0
 
+    /// The divider slider's own size, before its row is made ``NopeSize/minTarget`` high.
+    @State private var dividerSliderSize = CGSize.zero
+
+    /// The divider's place when a drag in a band around the slider's thumb began.
+    @State private var bandDragStartSplit: Double?
+
+    /// The layout direction: the slider is mirrored in right-to-left.
+    @Environment(\.layoutDirection) private var layoutDirection
+
     /// The window's horizontal size class: the pictures' height is limited only in a regular
     /// width window (iPad).
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -370,11 +379,7 @@ struct ComparisonPicturesView: View {
                 HStack(spacing: NopeSize.targetGap) { viewButtons }
                 VStack(alignment: .leading, spacing: NopeSize.targetGap) { viewButtons }
             }
-            Slider(value: Binding(get: { split }, set: { setSplit($0) }), in: 0...1) {
-                Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.")
-            }
-            .accessibilityValue(splitValue)
-            .nightModeTrackTint()
+            dividerSlider
             HStack(spacing: NopeSize.targetGap) {
                 Button {
                     setZoom(zoom - Self.zoomStep)
@@ -406,6 +411,56 @@ struct ComparisonPicturesView: View {
             .buttonStyle(NopeIconButtonStyle())
             .font(.title3)
         }
+    }
+
+    /// The divider's slider: the system slider, drawn as the system draws it, in a row
+    /// ``NopeSize/minTarget`` high, with a touch band above and below its thumb so the thumb's
+    /// target is 44 by 44 points (issue #234; docs/design/release-1.1-final.md, 27).
+    private var dividerSlider: some View {
+        Slider(value: Binding(get: { split }, set: { setSplit($0) }), in: 0...1) {
+            Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.")
+        }
+        .accessibilityValue(splitValue)
+        .nightModeTrackTint()
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { dividerSliderSize = $0 }
+        .frame(minHeight: NopeSize.minTarget)
+        // The element's frame is the 44-point row, the target the bands complete; the frame
+        // modifier alone left it 31 points high (measured, iPhone 18 Pro Simulator, iOS 27.2).
+        .contentShape(.accessibility, .rect)
+        .overlay { dividerThumbBands }
+    }
+
+    /// Two clear bands, one above and one below the slider's own height, each
+    /// ``NopeSize/minTarget`` wide and centered on the thumb. A drag that starts in one moves
+    /// the divider by the drag's distance, with no jump; a touch that doesn't move changes
+    /// nothing. Hidden from accessibility: the element stays the slider.
+    private var dividerThumbBands: some View {
+        GeometryReader { proxy in
+            let bandHeight = max((proxy.size.height - dividerSliderSize.height) / 2, 0)
+            let thumbCenter = DividerThumbGeometry.thumbCenter(split: split, sliderWidth: dividerSliderSize.width)
+            ForEach([proxy.size.height - bandHeight / 2, bandHeight / 2], id: \.self) { center in
+                Color.clear
+                    .contentShape(.rect)
+                    .frame(width: NopeSize.minTarget, height: bandHeight)
+                    .position(x: thumbCenter, y: center)
+                    .gesture(dividerBandDrag)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// The drag of a band: the divider follows the finger from where it was at touch down.
+    private var dividerBandDrag: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { value in
+                let start = bandDragStartSplit ?? split
+                bandDragStartSplit = start
+                setSplit(
+                    DividerThumbGeometry.split(
+                        from: start, movement: value.translation.width, sliderWidth: dividerSliderSize.width,
+                        isMirrored: layoutDirection == .rightToLeft))
+            }
+            .onEnded { _ in bandDragStartSplit = nil }
     }
 
     /// One button per view choice, filled white when chosen.
