@@ -70,21 +70,30 @@ extension NopeAppUITests {
         takeComparisonShot(app)
         let picture = waitForPictures(app)
         XCTAssertTrue(app.staticTexts[deviceText("Phone Processing", iPad: "iPad Processing")].exists)
-        XCTAssertTrue(element(app, containing: "Not saved: it is discarded when you close this view.").exists)
+        XCTAssertEqual(savedStatus(app, phone: true).value as? String, "Not saved: it is discarded when you close this view.")
+        XCTAssertEqual(savedStatus(app, phone: false).value as? String, "Saved to Photos.")
         XCTAssertEqual(picture.value as? String, deviceText("Split: 50% this app, 50% phone processing", iPad: "Split: 50% this app, 50% iPad processing"))
         XCTAssertTrue(app.buttons["Split"].isSelected)
         try audit(app)
 
         // The divider has a slider (and is adjustable with VoiceOver), and each full picture has
-        // its own button.
-        app.sliders["Divider"].adjust(toNormalizedSliderPosition: 0.8)
+        // its own button. Beside its name and the zoom buttons the slider is 183 points wide on
+        // the iPhone 18 Pro, where XCTest's drag lands within about 0.3 of the position asked
+        // for (0.8 gave 0.67 to 0.99, Simulator, iOS 27.2), so the test checks the divider moved
+        // past the middle and that the picture's value follows it.
+        let divider = app.sliders["Divider"]
+        let middle = picture.value as? String ?? ""
+        divider.adjust(toNormalizedSliderPosition: 0.8)
         // The picture's value follows the slider a moment later; on the CI runner it was read
         // before it had changed.
         XCTAssertTrue(
             XCTWaiter().wait(
-                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "Split: 8"), object: picture)],
+                for: [XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "value BEGINSWITH %@ AND value != %@", "Split: ", middle),
+                    object: picture)],
                 timeout: 10) == .completed,
             String(describing: picture.value))
+        XCTAssertGreaterThan(divider.normalizedSliderPosition, 0.55, String(describing: picture.value))
         app.buttons["This App Only"].tap()
         XCTAssertTrue(app.buttons["This App Only"].isSelected)
         XCTAssertEqual(picture.value as? String, "This App Only")
@@ -128,7 +137,7 @@ extension NopeAppUITests {
         show.tap()
         XCTAssertTrue(element(app, containing: "0A1B2C3D4E5F6071").appears(timeout: 5))
 
-        // Done discards the comparison. That only nope.'s photo is saved is checked by the unit
+        // Done discards the comparison. That only the app's photo is saved is checked by the unit
         // tests (ComparisonTests), which see what reaches the library.
         closeComparison(app)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
@@ -139,6 +148,78 @@ extension NopeAppUITests {
         let turnOff = app.buttons["Turn Off Compare"]
         if turnOff.appears(timeout: 3) { turnOff.tap() }
         XCTAssertFalse(element(app, containing: "Two photos are taken, a moment apart.").appears(timeout: 3))
+    }
+
+    /// The inset at the bottom of the window that the screen's content should stay above: 34
+    /// points on the iPhone 18 Pro Simulator (window 874 points high, safe bottom at 840; iOS
+    /// 27.2), 20 on the iPad Air 11-inch (M4).
+    @MainActor var compareSafeBottomInset: CGFloat { isPad ? 20 : 34 }
+
+    /// The element of one side's sentence in the row under the compare view's controls: its
+    /// label is the side's name, its value the sentence.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - phone: The phone's side, "Not saved: …"; else the app's side, "Saved to Photos.".
+    @MainActor
+    func savedStatus(_ app: XCUIApplication, phone: Bool) -> XCUIElement {
+        app.descendants(matching: .any)[phone ? "comparison.notSaved" : "comparison.saved"]
+    }
+
+    /// Open item 19 (docs/design/release-1.1-final.md): which side is saved is said in a row
+    /// under the controls, both sentences on screen without scrolling at the default text size,
+    /// the app's on the left in every language; the controls and the row are whole above the safe
+    /// bottom, and the slider, the zoom buttons and the view buttons are 44 points high or more.
+    /// At the largest text size the row stacks and is reached by scrolling.
+    @MainActor
+    func testCompareSavedStatusShowsUnderTheControls() throws {
+        for arguments in [[], Self.rightToLeft, Self.largestTextSize] {
+            let app = launch("allow", extraArguments: arguments)
+            allowCamera(app)
+            takeComparisonShot(app)
+            let picture = waitForPictures(app)
+            let saved = savedStatus(app, phone: false), notSaved = savedStatus(app, phone: true)
+            XCTAssertTrue(saved.appears(timeout: 5) && notSaved.exists, "the saved status row isn't there")
+            XCTAssertEqual(saved.label, "nope")
+            XCTAssertEqual(saved.value as? String, "Saved to Photos.")
+            XCTAssertEqual(notSaved.label, deviceText("Phone Processing", iPad: "iPad Processing"))
+            XCTAssertEqual(notSaved.value as? String, "Not saved: it is discarded when you close this view.")
+            let window = app.windows.firstMatch.frame
+            let safeBottom = window.maxY - compareSafeBottomInset
+            let divider = app.sliders["Divider"], zoomOut = app.buttons["Zoom Out"], zoomIn = app.buttons["Zoom In"]
+            let split = app.buttons["Split"]
+            let name = arguments.isEmpty ? "default" : arguments.joined(separator: " ")
+            NSLog(
+                "Compare layout, %@: window %@, picture %@, Split %@, divider %@, zoom out %@, zoom in %@, saved %@, not saved %@",
+                name, String(describing: window), String(describing: picture.frame), String(describing: split.frame),
+                String(describing: divider.frame), String(describing: zoomOut.frame), String(describing: zoomIn.frame),
+                String(describing: saved.frame), String(describing: notSaved.frame))
+            if arguments == Self.largestTextSize {
+                scrollUntilHittable(app, notSaved)
+                for (element, what) in [(saved, "Saved to Photos."), (notSaved, "Not saved")] {
+                    XCTAssertTrue(element.isHittable, "\(what) can't be reached by scrolling at the largest text size")
+                    XCTAssertTrue(window.contains(element.frame), "\(what) isn't whole in the window after scrolling: \(element.frame)")
+                }
+                // Stacked: each sentence under its side's name, the app's first.
+                XCTAssertLessThan(saved.frame.minY, notSaved.frame.minY)
+            } else {
+                for (element, what) in [(saved, "Saved to Photos."), (notSaved, "Not saved")] {
+                    XCTAssertTrue(
+                        element.frame.minY >= window.minY && element.frame.maxY <= safeBottom,
+                        "\(what) isn't above the safe bottom (\(safeBottom)) without scrolling, \(name): \(element.frame)")
+                }
+                // The pictures' order in every language: the app's sentence on the left.
+                XCTAssertLessThan(saved.frame.maxX, notSaved.frame.minX, "the app's sentence isn't on the left, \(name)")
+                for (element, what) in [(divider, "the divider"), (zoomOut, "Zoom Out"), (zoomIn, "Zoom In"), (split, "Split")] {
+                    XCTAssertGreaterThanOrEqual(element.frame.height, 43.5, "\(what) is under 44 points high, \(name): \(element.frame)")
+                    XCTAssertLessThanOrEqual(element.frame.maxY, safeBottom, "\(what) is below the safe bottom, \(name): \(element.frame)")
+                }
+                // Nothing above the description is cut by the window's bottom edge: the
+                // controls and the row end above it, and the picture is whole.
+                XCTAssertTrue(window.contains(picture.frame), "the picture isn't whole, \(name): \(picture.frame)")
+            }
+            app.terminate()
+        }
     }
 
     @MainActor
@@ -355,6 +436,95 @@ extension NopeAppUITests {
         for (index, entry) in appearances.enumerated() {
             problems += measureCompareBars(entry.name, appearance: entry.appearance, arguments: entry.arguments, opensHelp: index == 0)
         }
+        XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
+    }
+
+    /// The most common color in a small square of the screen, as red, green and blue.
+    @MainActor
+    private func commonColor(_ app: XCUIApplication, at point: CGPoint, side: CGFloat = 2) -> [UInt8]? {
+        guard let pixels = themePixels(app, in: CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side))
+        else { return nil }
+        var counts: [[UInt8]: Int] = [:]
+        for index in 0..<(pixels.width * pixels.height) {
+            let offset = index * 4
+            counts[Array(pixels.bytes[offset..<offset + 3]), default: 0] += 1
+        }
+        return counts.max { $0.value < $1.value }?.key
+    }
+
+    /// The WCAG contrast of two colors.
+    private func contrast(_ first: [UInt8], _ second: [UInt8]) -> Double {
+        MeasuredContrast.ratio(
+            MeasuredContrast.relativeLuminance(red: first[0], green: first[1], blue: first[2]),
+            MeasuredContrast.relativeLuminance(red: second[0], green: second[1], blue: second[2]))
+    }
+
+    /// Open item 20 (docs/design/release-1.1-final.md): the divider slider's filled track was the
+    /// system's blue with the Standard theme. It now takes the dials' tint: white with Standard on
+    /// the dark screen, the theme's text color in a theme, night mode's dark red in Night Mode.
+    /// With the slider at 80%, the filled track is read at 30% of the slider's width and the
+    /// background just above the track; in Night Mode the thumb too.
+    @MainActor
+    func testCompareDividerTrackFollowsTheAppearance() throws {
+        let appearances: [(name: String, appearance: XCUIDevice.Appearance, arguments: [String])] = [
+            ("Standard", .dark, []),
+            ("Night Mode", .light, Self.nightModeOn),
+            ("White", .dark, Self.theme("white")),
+            ("Purple and Yellow", .dark, Self.theme("purpleAndYellow")),
+        ]
+        var problems: [String] = []
+        for (name, appearance, arguments) in appearances {
+            useAppearance(appearance)
+            let app = launch("allow", extraArguments: arguments)
+            allowCamera(app)
+            takeComparisonShot(app)
+            _ = waitForPictures(app)
+            let divider = app.sliders["Divider"]
+            XCTAssertTrue(divider.appears(timeout: 5))
+            divider.adjust(toNormalizedSliderPosition: 0.8)
+            settle()
+            let frame = divider.frame
+            // At 30% of the width, or half way to the thumb if XCTest's drag left it lower.
+            let fillPoint = CGPoint(x: frame.minX + frame.width * min(0.3, divider.normalizedSliderPosition / 2), y: frame.midY)
+            // Above the track and clear of the thumb, in the 44-point row.
+            let backgroundPoint = CGPoint(x: fillPoint.x, y: frame.midY - 12)
+            // The thumb: the color along the track's line that differs most from the filled
+            // track, beyond the fill's sample. Read in Night Mode only, where the red thumb sits
+            // on the dark red fill; elsewhere the thumb and the fill are both the tint's color,
+            // and this finds the unfilled track.
+            func thumbColor(fill: [UInt8]) -> [UInt8]? {
+                let line = CGRect(x: fillPoint.x, y: frame.midY - 0.5, width: frame.maxX - fillPoint.x, height: 1)
+                guard let pixels = themePixels(app, in: line) else { return nil }
+                return (0..<(pixels.width * pixels.height)).map { index in
+                    Array(pixels.bytes[index * 4..<index * 4 + 3])
+                }.max { contrast($0, fill) < contrast($1, fill) }
+            }
+            guard let fill = commonColor(app, at: fillPoint, side: 1), let background = commonColor(app, at: backgroundPoint),
+                let thumb = thumbColor(fill: fill)
+            else {
+                problems.append("\(name): the slider couldn't be read")
+                app.terminate()
+                continue
+            }
+            let fillOnBackground = contrast(fill, background)
+            NSLog("Divider track, %@: picture value %@", name, String(describing: app.descendants(matching: .any)["ComparisonPicture"].value))
+            NSLog(
+                "Divider track, %@: slider %@, fill %@, background %@, thumb %@, fill to background %.2f:1, thumb to fill %.2f:1, thumb to background %.2f:1",
+                name, String(describing: frame), fill.description, background.description, thumb.description, fillOnBackground,
+                contrast(thumb, fill), contrast(thumb, background))
+            if name == "Night Mode" {
+                if contrast(thumb, fill) < 3 { problems.append("\(name): the thumb is under 3:1 on the filled track") }
+                if contrast(thumb, background) < 3 { problems.append("\(name): the thumb is under 3:1 on the background") }
+            } else if fillOnBackground < 3 {
+                problems.append("\(name): the filled track is \(fillOnBackground):1 on the background, under 3:1")
+            }
+            if name == "Standard" {
+                if fill.contains(where: { $0 < 250 }) { problems.append("Standard: the filled track is \(fill), not white") }
+                if Int(fill[2]) - Int(fill[0]) > 40 { problems.append("Standard: the filled track is blue, \(fill)") }
+            }
+            app.terminate()
+        }
+        useAppearance(.light)
         XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
     }
 

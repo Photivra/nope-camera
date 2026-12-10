@@ -121,9 +121,13 @@ extension NopeAppUITests {
     /// How far a band's drag moves, in points.
     static let dividerDragDistance: CGFloat = 80
 
-    /// How far from the thumb's center the tap away from it lands, in points: 60 or more
-    /// (design 27).
+    /// How far from the thumb's center the tap away from it lands, in points, where the slider is
+    /// wide enough: 60 or more (design 27). Beside its word and the zoom buttons (open item 19)
+    /// the slider is narrower, and the tap lands as far as fits 8 points inside it.
     static let dividerAwayDistance: CGFloat = 100
+
+    /// The least distance from the thumb's center for the tap away from it, in points (design 27).
+    static let dividerAwayMinimumDistance: CGFloat = 60
 
     /// Checks the bands above and below the divider slider's thumb at one view choice: a tap at
     /// the thumb's center 3 points inside the row's lower or upper edge changes nothing, a tap 3
@@ -147,7 +151,13 @@ extension NopeAppUITests {
         let thumb = (Self.dividerThumbWidth / 2 + place * travel) / frame.width
         let towardTheMiddle: CGFloat = place < 0.5 ? 1 : -1
         let drag = towardTheMiddle * Self.dividerDragDistance / frame.width
-        let away = thumb + towardTheMiddle * Self.dividerAwayDistance / frame.width
+        // Toward the middle, as far as the slider leaves room for, 8 points inside its end.
+        let room = place < 0.5 ? frame.width - 8 - thumb * frame.width : thumb * frame.width - 8
+        let awayDistance = min(Self.dividerAwayDistance, room)
+        XCTAssertGreaterThanOrEqual(
+            awayDistance, Self.dividerAwayMinimumDistance,
+            "the divider slider (\(frame)) leaves no room for a tap 60 points from the thumb, \(choice)", file: file, line: line)
+        let away = thumb + towardTheMiddle * awayDistance / frame.width
         let lower = Self.targetMinimumSide - Self.targetEdgeInset
         let upper = Self.targetEdgeInset
         let top = frame.height / 2 - Self.targetMinimumSide / 2
