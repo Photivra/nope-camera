@@ -374,8 +374,9 @@ extension NopeAppUITests {
     }
 
     /// A burst held past its 50-photo limit ends by itself with 50 photos, and the lift takes no
-    /// 51st (issue 29b of the 1.1 device findings). A burst that reaches its limit has no summary
-    /// card (`BurstOutcome.hasSummary`), so Last Photo and the viewer's count say what was saved.
+    /// 51st (issue 29b of the 1.1 device findings). A burst that reaches its limit ends with "Burst
+    /// stopped at 50 photos", not the "N photos saved" summary (`BurstOutcome.hasSummary`), so Last
+    /// Photo and the viewer's count say what was saved.
     @MainActor
     func testABurstHeldPastItsLimitSavesFiftyAndTheLiftTakesNone() throws {
         let app = launchBurst("manual", extraArguments: Self.signingOn)

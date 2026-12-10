@@ -4738,6 +4738,7 @@ Results:
 
 | Device, iOS | Build | Rear RAW, 3 holds | Rear HEIF, 3 holds | Front | Lift after a burst that ended by itself |
 | --- | --- | --- | --- | --- | --- |
+| iPad Air 5, iPadOS 27.2.1 (2026-12-10, a dark room: the app showed "Hold it steady or use a tripod.") | Debug | One hold of 14 s: 11 photos, 0.7 a second, no failure | One hold of 4 s: 4 photos, 0.7 a second, no failure | Not checked | Held 80 s past the 50-photo limit: "Burst stopped at 50 photos", the viewer "Photo 50 of 50", no photo on the lift |
 
 ### The Help "?" in Night Mode on a real iPad (issue 30 of the 1.1 device findings)
 

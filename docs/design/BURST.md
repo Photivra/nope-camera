@@ -442,3 +442,4 @@ device check 28's full method (no Instruments trace, no 1.0.0 comparison).
 | Device, lens | Photo size, formats, signing | 1.0.0: rate at Fast | 1.1.0: rate at Fast | Request to exposure (median) | Memory peak, 50 frames |
 | --- | --- | --- | --- | --- | --- |
 | iPad Air 5 (iPadOS 27.2.1), rear | RAW, signing off; a Debug build with Swift optimization on, RAW requests held while one is in flight (issue 29) | Not measured | 5.4 a second (23 photos in 4.1 s, no failure) | Not measured | Not measured |
+| iPad Air 5 (iPadOS 27.2.1), rear, in a dark room | RAW, then HEIF, signing off; a Debug build of the fix | Not measured | 0.7 a second for each (11 photos in 14.1 s; 4 in 4.3 s), no failure; 50 photos in 69.3 s at the limit | Not measured | Not measured |
