@@ -47,6 +47,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 - Apple Watch: at the accessibility text sizes, Delay and Last photo (or Last burst) are rows the width of Take Photo, rounded rectangles with each line starting at the title's text edge. The bottom bar at the default sizes is unchanged (#226, decision 106).
 
 ### Fixed
+- Nothing over the picture covers anything else. The format status, pills, warnings, failure banner, histogram, readout, zebra line, false-color legend, Lock and the bottom stack share the picture as one flow; an aid that doesn't fit steps aside (the readout first) and comes back when there is room, and the bottom stack scrolls instead of pushing the shutter off a 4.7-inch iPhone. On iPad the RAW chip no longer covers the legend, and with Q open no pill is left under its panel. At the largest text size the histogram no longer makes the camera wider than a 375-point screen.
 - The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
 - With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).

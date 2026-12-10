@@ -12,8 +12,9 @@ related: viewfinder-overlays, manual-controls, manual-tools
 tests: OverlayUITests, OverlayTextTests, LiveViewTests
 ---
 
-Both show at the top corner of the picture, or below it at the largest text sizes. Both
-are {fact:overlays.default} until you turn them on.
+Both show at the top corner of the picture, under the status and any warnings, or below
+the picture at the largest text sizes. Both are {fact:overlays.default} until you turn them
+on.
 
 ## Histogram {#histogram}
 
@@ -45,3 +46,6 @@ readout hides with the controls.
 
 - {ui:Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.}
 - Neither is ever in the photo.
+- Nothing covers them, and they cover nothing. When an open dial or card needs the room, the
+  readout steps aside first, then the histogram, and they come back when it closes. Their
+  switches don't change.

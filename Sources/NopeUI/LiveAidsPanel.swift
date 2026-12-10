@@ -13,6 +13,32 @@ struct LiveAidsPanel: View {
     /// The person's settings.
     let settings: NopeSettings
 
+    /// The parts this panel shows when they are on: all of them by default. Over the picture
+    /// the camera leaves out the ones that don't fit (``PictureOverlay``).
+    let parts: Parts
+
+    /// The panel's parts that can be left out one by one.
+    struct Parts: OptionSet, Hashable {
+        /// The raw bits.
+        let rawValue: Int
+
+        /// Creates a set of parts from its bits.
+        ///
+        /// - Parameter rawValue: The bits.
+        init(rawValue: Int) {
+            self.rawValue = rawValue
+        }
+
+        /// The histogram.
+        static let histogram = Parts(rawValue: 1 << 0)
+        /// The live camera readout.
+        static let readout = Parts(rawValue: 1 << 1)
+        /// The zebra line.
+        static let zebraLine = Parts(rawValue: 1 << 2)
+        /// Every part.
+        static let all: Parts = [.histogram, .readout, .zebraLine]
+    }
+
     /// The current text size: at accessibility sizes the panel is under the picture and holds
     /// the legend, which is over the picture otherwise.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -22,9 +48,22 @@ struct LiveAidsPanel: View {
     /// - Parameters:
     ///   - model: The camera model.
     ///   - settings: The person's settings.
-    init(model: CameraModel, settings: NopeSettings) {
+    ///   - parts: The parts to show when they are on; all of them by default.
+    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all) {
         self.model = model
         self.settings = settings
+        self.parts = parts
+    }
+
+    /// The parts that are on and have something to show now.
+    ///
+    /// - Parameter model: The camera model.
+    static func shownParts(_ model: CameraModel) -> Parts {
+        var parts: Parts = []
+        if model.live.needs.contains(.histogram), model.live.analysis?.histogram != nil { parts.insert(.histogram) }
+        if model.live.showsStats, model.live.stats != nil { parts.insert(.readout) }
+        if showsZebraLine(model) { parts.insert(.zebraLine) }
+        return parts
     }
 
     /// Whether the panel has anything to show, so a layout can leave it out (and its spacing)
@@ -54,13 +93,13 @@ struct LiveAidsPanel: View {
     /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
     var body: some View {
         VStack(alignment: .trailing, spacing: NopeSpace.xs) {
-            if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
+            if parts.contains(.histogram), model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
                 HistogramView(histogram: histogram)
             }
-            if model.live.showsStats, let stats = model.live.stats {
+            if parts.contains(.readout), model.live.showsStats, let stats = model.live.stats {
                 LiveReadoutView(rows: LiveReadoutText.rows(for: stats, lens: model.selectedLens, format: model.captureFormat))
             }
-            if Self.showsZebraLine(model) {
+            if parts.contains(.zebraLine), Self.showsZebraLine(model) {
                 ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
             }
             if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
@@ -97,7 +136,10 @@ struct HistogramView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             graph
-                .frame(width: graphWidth, height: graphHeight)
+                // At most the width it is offered: at the largest text sizes the scaled width
+                // was wider than a 375-point screen and pushed the scrolling layout off it.
+                .frame(idealWidth: graphWidth, maxWidth: graphWidth)
+                .frame(height: graphHeight)
             Text("Preview", bundle: .module, comment: "Caption under the live histogram: it measures the live preview, not the RAW file.")
                 .font(.caption2)
                 .foregroundStyle(NopeColor.label)
@@ -114,6 +156,7 @@ struct HistogramView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."))
         .accessibilityValue(HistogramText.description(of: histogram.clipping))
+        .accessibilityIdentifier("histogram")
     }
 
     /// The bars, each bin's height relative to the tallest.
@@ -208,6 +251,7 @@ struct LiveReadoutView: View {
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(LiveReadoutText.title)
+        .accessibilityIdentifier("liveReadout")
     }
 }
 

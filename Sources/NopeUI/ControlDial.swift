@@ -61,6 +61,7 @@ struct ControlDial: View {
         .padding(NopeSpace.s)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("controlDial")
     }
 
     /// The name, the value with the meter, and Auto: the value centered between the name and

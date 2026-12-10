@@ -36,6 +36,10 @@ brightest first: **{ui:Highlights clipped}**, **{ui:Near clipping}**, **{ui:Brig
 - In [Viewfinder Overlays](settings:settings.overlays.falseColor).
 - In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
+The legend sits at the top of the picture, on the side opposite the histogram, under the
+status and any warnings. When an open dial or card leaves no room for it, it steps aside
+after the readout, the histogram and the zebra line, and comes back when there is room.
+
 While False Color is on, zebras aren't drawn. In Night Mode each band also has its own
 pattern.
 

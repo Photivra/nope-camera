@@ -109,6 +109,17 @@ struct CameraReadyView: View {
     /// The height of the stacked layout's status line, measured.
     @State private var statusLineHeight: CGFloat = CameraLayout.topBarHeight
 
+    /// The picture's frame in the camera's space
+    /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
+    @State private var pictureFrame = CGRect.zero
+
+    /// Q's panel's frame in the camera's space while it is open, or `nil`.
+    @State private var quickPanelFrame: CGRect?
+
+    /// The free middle of the picture (``PictureOverlay``) in the camera's space, which the Lock
+    /// button is kept inside, or `nil` before it is measured.
+    @State private var pictureMiddleFrame: CGRect?
+
     /// The manual control whose dial is open, or `nil`.
     @State private var openControl: ManualControl?
 
@@ -346,6 +357,11 @@ struct CameraReadyView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The space the picture, Q's panel and the picture's free middle are measured in: not
+        // the window's, which moves while a sheet is over the camera, so measuring them never
+        // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
+        // iPhone 18 Pro Simulator, iOS 27.2, testProcessedMarkerSwitchHidesOnlyTheMarker).
+        .coordinateSpace(.camera)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
@@ -528,11 +544,6 @@ struct CameraReadyView: View {
             StackedMiddle(
                 width: size.width, bandsOverlayPicture: bandsOverlayPicture,
                 picture: { pictureArea(isColumn: false) },
-                dial: {
-                    // Sideways, the bottom stack sits on the picture's lower edge as seen
-                    // sideways instead (pictureArea).
-                    if !rotation.isSideways, !isQuickMenuOpen { pictureBottomStack() }
-                },
                 bands: {
                     if isQuickMenuOpen {
                         // Covered by Q's panel: their space is kept, and they leave the
@@ -663,7 +674,7 @@ struct CameraReadyView: View {
             // buttons.
             SessionStatusView(status: model.sessionStatus)
             // Landscape in a wide window, where the preview turns with the interface.
-            picture(showsStatus: false)
+            picture(isScrolling: true)
                 .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
                 .frame(height: CameraLayout.scrollingPictureHeight)
                 .frame(maxWidth: .infinity)
@@ -696,26 +707,6 @@ struct CameraReadyView: View {
             ZStack {
                 pictureArea(isColumn: true)
                     .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
-                    .overlay(alignment: .bottom) {
-                        // The mode card and the switch share their edges, 12 points apart
-                        // (docs/design/release-1.1-final.md, section 7).
-                        VStack(spacing: NopeSpace.s) {
-                            // Q's panel may cover them; they return when it closes.
-                            if !isQuickMenuOpen {
-                                pictureBottomStack(isColumn: true)
-                                // While a series runs the switch can't change the mode, so it is
-                                // set aside and the running card takes its place, 8 points above
-                                // the picture's lower edge (decision 107 (a)).
-                                if showsControls, !isSeriesUnderWay {
-                                    driveStrip(.backedWords)
-                                        .transition(.opacity)
-                                }
-                            }
-                        }
-                        .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
-                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                        .padding(NopeSpace.xs)
-                    }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Q's panel opens beside the column, its bottom level with Q's.
@@ -1060,16 +1051,19 @@ struct CameraReadyView: View {
                 panel
                     // At least as tall as the lens row and drive strip, which it covers.
                     .frame(minHeight: bandsHeight, alignment: .bottom)
+                    .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(.horizontal, NopeSpace.xs)
                     .padding(.bottom, NopeSpace.xs)
                     .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
             case .sideways:
                 panel
                     .uprightUnit(sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth))
+                    .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(NopeSpace.xs)
             case .column:
                 panel
                     .frame(maxWidth: NopeSize.panelMaxWidth)
+                    .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(.trailing, NopeSpace.xs)
                     .padding(.top, NopeSpace.xs)
                     // The shutter is centered in the column with Q just above it, so Q's bottom
@@ -1084,61 +1078,107 @@ struct CameraReadyView: View {
 
     // MARK: - Picture
 
-    /// The picture with everything drawn over it: the session's pause message and the countdown
-    /// in the middle; the status, warnings and failure banner on the upper edge; the bottom
-    /// stack on the lower edge where the layout puts it there.
+    /// The picture with everything drawn over it, laid out by one owner of its space
+    /// (``PictureOverlay``; docs/design/BUILD-SPEC.md, 3.1): the status and notices on the upper
+    /// edge, the aids under them, the session's message, the countdown and the pinch label in the
+    /// free middle, and the bottom stack on the lower edge. Sideways on an iPhone the whole flow
+    /// turns upright as one unit.
     ///
-    /// - Parameter isColumn: Whether this is the column layout, where the format status and
-    ///   warnings sit on the top leading corner and the pills on the top trailing corner. Sideways
-    ///   on an iPhone, the status turns upright on the edge that is up, as one unit.
+    /// - Parameter isColumn: Whether this is the column layout, where the format status and the
+    ///   pills are on the picture and the mode strip is at the foot of the bottom stack.
     private func pictureArea(isColumn: Bool) -> some View {
         picture
-            .overlay(alignment: overlayTopAlignment) {
-                VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    if isColumn {
-                        formatChip
-                    } else if rotation.isSideways {
-                        sidewaysStatus
-                    }
-                    // Over the picture only below the accessibility text sizes: there the
-                    // camera always uses the scrolling layout (`CameraLayout.arrangement`), with
-                    // the banner above the picture, so it never needs a height limit here.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
+                pictureFrame = $0
+            }
+            .overlay {
+                PictureOverlay(
+                    model: model, settings: settings, insets: pictureInsets(isColumn: isColumn),
+                    middleFrameChanged: { pictureMiddleFrame = $0 }
+                ) {
+                    if isColumn || rotation.isSideways { pictureStatus }
+                } notices: {
                     warningsAndBanner
-                }
-                .uprightUnit(sidewaysWidth: rotation.isSideways ? sidewaysBannerWidth : nil)
-                .padding(NopeSpace.xs)
-                .padding(.bottom, isColumn ? 0 : sidewaysRowsInset)
-                // The status is on the picture here, so it gets the dark backing.
-                .environment(\.isStatusOnPicture, true)
-            }
-            .overlay(alignment: .topTrailing) {
-                if isColumn {
-                    StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-                        // At its natural width: in the iPad column layout the row was laid out
-                        // narrower than the picture's room and cut a pill short.
-                        .fixedSize()
-                        .padding(NopeSpace.xs)
-                        .environment(\.isStatusOnPicture, true)
-                }
-            }
-            .overlay(alignment: overlayBottomAlignment) {
-                if !isColumn, rotation.isSideways {
-                    pictureBottomStack()
-                        .uprightUnit(sidewaysWidth: sidewaysBannerWidth)
-                        .padding(NopeSpace.xs)
-                        .padding(.bottom, sidewaysRowsInset)
+                } middle: {
+                    ZStack {
+                        SessionStatusView(status: model.sessionStatus)
+                        CountdownNumber(drive: model.drive)
+                        pinchLabel
+                    }
+                } bottom: {
+                    // Q's panel may cover them; they return when it closes.
+                    if !isQuickMenuOpen {
+                        if isColumn {
+                            // The mode card and the switch share their edges, 12 points apart
+                            // (docs/design/release-1.1-final.md, section 7).
+                            VStack(spacing: NopeSpace.s) {
+                                pictureBottomStack()
+                                // While a series runs the switch can't change the mode, so it is
+                                // set aside and the running card takes its place, 8 points above
+                                // the picture's lower edge (decision 107 (a)).
+                                if showsControls, !isSeriesUnderWay {
+                                    driveStrip(.backedWords)
+                                        .transition(.opacity)
+                                }
+                            }
+                            .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
+                            .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                        } else {
+                            pictureBottomStack()
+                        }
+                    }
                 }
             }
     }
 
-    /// The status on the picture while the iPhone is on its side: the format status leading;
-    /// the pills and the drive mode's name trailing.
-    private var sidewaysStatus: some View {
+    /// What covers the picture's edges, which ``PictureOverlay`` keeps clear of, in the layout's
+    /// direction: in the stacked layout the part of the picture under the lens row and drive
+    /// strip (``rowsOverPicture``); while Q's panel is open, the part it covers, measured: its
+    /// width beside the column, or its height over the lower edge (stacked, sideways). Aids and
+    /// pills move clear of the panel or are removed, so nothing is left under it.
+    ///
+    /// - Parameter isColumn: Whether this is the column layout.
+    private func pictureInsets(isColumn: Bool) -> EdgeInsets {
+        var insets = EdgeInsets(top: 0, leading: 0, bottom: isColumn ? 0 : rowsOverPicture, trailing: 0)
+        guard isQuickMenuOpen, let panel = quickPanelFrame else { return insets }
+        let covered = pictureFrame.intersection(panel)
+        guard !covered.isNull, covered.width > 0, covered.height > 0 else { return insets }
+        if isColumn {
+            insets.trailing = covered.width
+        } else {
+            insets.bottom = max(insets.bottom, pictureFrame.maxY - panel.minY)
+        }
+        return insets
+    }
+
+    /// The lens a pinch has reached, while it is shown.
+    private var pinchLabel: some View {
+        LensPinchLabel(lens: pinch.shownLens)
+            // The lens row ticks for each step; in clean view, where it is hidden, the label
+            // does (docs/design/pinch-lens.md, section 4).
+            .sensoryFeedback(NopeHaptic.lensChanged, trigger: pinch.shownLens?.id) { _, new in
+                new != nil && model.isCleanView
+            }
+    }
+
+    /// The status on the picture (the column layout, and the iPhone on its side): the format
+    /// status leading; the pills and, sideways, the drive mode's name trailing. When they don't
+    /// fit on one line, the pills go under the format status, at the trailing edge.
+    private var pictureStatus: some View {
+        LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
+            // Each in a stack of its own, so the layout always has the two parts, empty or not.
+            HStack(spacing: 0) { formatChip }
+            pillsAndDriveMode
+        }
+    }
+
+    /// The pills and, while the iPhone is on its side, the drive mode's name.
+    private var pillsAndDriveMode: some View {
         HStack(spacing: NopeSpace.xs) {
-            formatChip
-            Spacer(minLength: 0)
+            // As many pills as fit the width the status row offers (StatePillRow folds the rest
+            // into +n), so none runs past the picture or under Q's panel.
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-            if showsControls {
+            if showsControls, rotation.isSideways {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
                     isAstroOn: model.astro.isOn)
@@ -1150,11 +1190,10 @@ struct CameraReadyView: View {
     /// running mode's card, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). While
     /// a series runs, the readouts and dials are hidden.
     ///
-    /// - Parameter isColumn: Whether it is the column layout's, where the stack already sits in a
-    ///   column 8 points inside the picture with the drive strip, so it adds no padding of its
-    ///   own and the mode card has the strip's edges (docs/design/release-1.1-final.md, section
-    ///   7). On an iPhone it is the picture's width less 8 points each side.
-    private func pictureBottomStack(isColumn: Bool = false) -> some View {
+    /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
+    /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
+    /// 7).
+    private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
             CameraHints(model: model)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
@@ -1171,7 +1210,6 @@ struct CameraReadyView: View {
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
-        .padding(rotation.isSideways || isColumn ? 0 : NopeSpace.xs)
     }
 
     /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`
@@ -1225,35 +1263,12 @@ struct CameraReadyView: View {
         rotation.isSideways ? rowsOverPicture : 0
     }
 
-    /// Where the top-of-picture overlay sits: the top leading corner in portrait, or the edge
-    /// that is up while the iPhone is on its side (the physical right edge when the device's top
-    /// points left).
-    private var overlayTopAlignment: Alignment {
-        switch rotation {
-        case .portrait: .topLeading
-        case .landscapeLeft: layoutDirection == .rightToLeft ? .leading : .trailing
-        case .landscapeRight: layoutDirection == .rightToLeft ? .trailing : .leading
-        }
-    }
-
-    /// Where the bottom stack sits while the iPhone is on its side: the edge that is down, the
-    /// opposite of ``overlayTopAlignment``.
-    private var overlayBottomAlignment: Alignment {
-        switch rotation {
-        case .portrait: .bottom
-        case .landscapeLeft: layoutDirection == .rightToLeft ? .trailing : .leading
-        case .landscapeRight: layoutDirection == .rightToLeft ? .leading : .trailing
-        }
-    }
-
-    /// The layout direction, to place overlays on physical edges.
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    /// Warning chips and the failure banner.
+    /// Warning chips and the failure banner. The chips wrap onto lines of their own when they
+    /// don't fit on one.
     @ViewBuilder private var warningsAndBanner: some View {
         let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.signature != .signed })?.signature)
         if !warnings.isEmpty {
-            HStack(spacing: NopeSpace.xs) {
+            WrappingRowLayout(spacing: NopeSpace.xs) {
                 ForEach(warnings) { WarningChip(warning: $0) }
             }
         }
@@ -1274,30 +1289,24 @@ struct CameraReadyView: View {
     /// when it is open), a press and hold locks, and a vertical swipe is a shortcut for clean
     /// view.
     private var picture: some View {
-        picture(showsStatus: true)
+        picture(isScrolling: false)
     }
 
-    /// The viewfinder, with or without the session's message over it (see ``picture``).
+    /// The viewfinder with its guides (see ``picture``).
     ///
-    /// - Parameter showsStatus: Whether the session's message is drawn over the picture; the
-    ///   scrolling layout shows it above the picture instead.
-    private func picture(showsStatus: Bool) -> some View {
+    /// - Parameter isScrolling: Whether this is the scrolling layout's short picture, which draws
+    ///   the countdown and the pinch label in its middle itself and shows the session's message
+    ///   above it. Elsewhere ``PictureOverlay`` places all three in the free middle.
+    private func picture(isScrolling: Bool) -> some View {
         ZStack {
             viewfinderLayer
             ViewfinderOverlays(model: model, settings: settings)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
-            if showsStatus {
-                SessionStatusView(status: model.sessionStatus)
-                    .uprightUnit(sidewaysWidth: sidewaysBannerWidth)
+            if isScrolling {
+                CountdownNumber(drive: model.drive)
+                    .uprightUnit()
+                pinchLabel
             }
-            CountdownNumber(drive: model.drive)
-                .uprightUnit()
-            LensPinchLabel(lens: pinch.shownLens)
-                // The lens row ticks for each step; in clean view, where it is hidden, the label
-                // does (docs/design/pinch-lens.md, section 4).
-                .sensoryFeedback(NopeHaptic.lensChanged, trigger: pinch.shownLens?.id) { _, new in
-                    new != nil && model.isCleanView
-                }
         }
         .clipped()
         .contentShape(.rect)
@@ -1327,7 +1336,10 @@ struct CameraReadyView: View {
             .accessibilityValue(viewfinderDescription)
             .accessibilityActions { viewfinderActions }
             .overlay {
-                FocusSquareLayer(model: model, part: .lockButton, isShown: showsFocusAids) { isLockHeld = $0 }
+                FocusSquareLayer(
+                    model: model, part: .lockButton, isShown: showsFocusAids,
+                    keptInside: layout == .scrolling ? nil : pictureMiddleFrame
+                ) { isLockHeld = $0 }
             }
             // The fade of the focus square and Lock: the clock starts at each tap and each new
             // target, and again when what held them ends; one wait until it runs out.
@@ -1681,9 +1693,10 @@ struct CleanViewSwipeExclusion: ViewModifier {
 
 /// The middle of the stacked layout: the whole picture with the rows below it when they fit,
 /// otherwise the rows over the bottom of the picture on ``NopeMaterial/rowOverlay`` (4.7-inch
-/// iPhones, the iPhone Duo's outer display). The bottom stack sits over the bottom of the
-/// picture, above the rows.
-struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
+/// iPhones, the iPhone Duo's outer display). The bottom stack is part of the picture's overlay
+/// (``PictureOverlay``), which keeps clear of the rows where they overlay the picture, so this
+/// stack never grows past the space it is given.
+struct StackedMiddle<Picture: View, Bands: View>: View {
     /// The width of the picture, in points: the screen's.
     let width: CGFloat
 
@@ -1694,9 +1707,6 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
     /// The picture with its overlays.
     let picture: Picture
 
-    /// The bottom stack (hints, dial, mode card, readouts), or nothing.
-    let dial: Dial
-
     /// The lens row and the drive strip.
     let bands: Bands
 
@@ -1706,16 +1716,11 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
     ///   - width: The width of the picture, in points.
     ///   - bandsOverlayPicture: Whether the bands overlay the bottom of the picture.
     ///   - picture: The picture with its overlays.
-    ///   - dial: The bottom stack, or nothing.
     ///   - bands: The lens row and the drive strip.
-    init(
-        width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture,
-        @ViewBuilder dial: () -> Dial, @ViewBuilder bands: () -> Bands
-    ) {
+    init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder bands: () -> Bands) {
         self.width = width
         self.bandsOverlayPicture = bandsOverlayPicture
         self.picture = picture()
-        self.dial = dial()
         self.bands = bands()
     }
 
@@ -1727,18 +1732,14 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
                 picture
                     .aspectRatio(1 / CameraLayout.photoAspectRatio, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                VStack(spacing: 0) {
-                    dial
-                    bands
-                        .nopeBackground(.rowOverlay, in: Rectangle())
-                }
+                bands
+                    .nopeBackground(.rowOverlay, in: Rectangle())
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
                 picture
                     .frame(width: width, height: CameraLayout.pictureHeight(forWidth: width))
-                    .overlay(alignment: .bottom) { dial }
                 bands
             }
             .frame(maxWidth: .infinity)
@@ -1933,5 +1934,31 @@ private final class LayoutHistory {
         if let last, last != layout { count += 1 }
         last = layout
         return count
+    }
+}
+
+/// Reports Q's panel's frame in the camera's space
+/// (``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, and `nil` once it is gone,
+/// so the picture's overlay keeps clear of the part it covers (``PictureOverlay``).
+struct QuickPanelFrameReader: ViewModifier {
+    /// Set to the panel's frame, or `nil` when it is gone.
+    @Binding var frame: CGRect?
+
+    /// Creates the reader.
+    ///
+    /// - Parameter frame: Set to the panel's frame, or `nil` when it is gone.
+    init(frame: Binding<CGRect?>) {
+        _frame = frame
+    }
+
+    /// The panel, measured.
+    ///
+    /// - Parameter content: The panel.
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
+                frame = $0
+            }
+            .onDisappear { frame = nil }
     }
 }

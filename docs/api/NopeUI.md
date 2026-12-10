@@ -625,6 +625,94 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 
 Whether an open popover becomes the sheet when `prefersSheet` turns on.
 
+## `AidsArrangement`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct AidsArrangement
+```
+
+Which aids one arrangement of the aids row shows.
+
+## `AidsArrangement/firstFitting(_:sizes:room:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func firstFitting(_ order: [AidsArrangement], sizes: [AidsArrangement : CGSize], room: CGSize?) -> AidsArrangement
+```
+
+The first arrangement whose measured size fits the room, or the last (nothing) when none
+does or nothing is measured yet.
+
+- Parameters:
+  - order: The arrangements, in the order to try them.
+  - sizes: Each arrangement's natural size, in points, where measured.
+  - room: The room the aids have, in points, or `nil` before it is measured.
+- Returns: The arrangement to show.
+
+## `AidsArrangement/init(parts:showsLegend:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(parts: LiveAidsPanel.Parts, showsLegend: Bool)
+```
+
+Creates an arrangement.
+
+- Parameters:
+  - parts: The panel's parts.
+  - showsLegend: Whether the legend shows.
+
+## `AidsArrangement/isEmpty`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether it shows nothing.
+
+## `AidsArrangement/parts`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let parts: LiveAidsPanel.Parts
+```
+
+The panel's parts.
+
+## `AidsArrangement/removalOrder(shown:showsLegend:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func removalOrder(shown: LiveAidsPanel.Parts, showsLegend: Bool) -> [AidsArrangement]
+```
+
+The arrangements to try, most first: all; no readout; no histogram; no zebra line; no
+legend (docs/design/BUILD-SPEC.md, 3.1). Arrangements that repeat the one before are
+left out, and the last always shows nothing, so one always fits.
+
+- Parameters:
+  - shown: The panel's parts that are on and have something to show.
+  - showsLegend: Whether the legend is on.
+- Returns: The arrangements, in the order to try them.
+
+## `AidsArrangement/showsLegend`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let showsLegend: Bool
+```
+
+Whether the legend shows.
+
 ## `AperturePicker`
 
 internal, declared in `Sources/NopeUI/ControlDial.swift`
@@ -10996,12 +11084,12 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 Called with `true` while Lock is pressed or has the keyboard's focus, which holds the
 fade, and `false` when that ends.
 
-## `FocusSquareLayer/init(model:part:isShown:holdChanged:)`
+## `FocusSquareLayer/init(model:part:isShown:keptInside:holdChanged:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor init(model: CameraModel, part: Part, isShown: Bool = true, holdChanged: @escaping (Bool) -> Void = { _ in })
+@MainActor init(model: CameraModel, part: Part, isShown: Bool = true, keptInside: CGRect? = nil, holdChanged: @escaping (Bool) -> Void = { _ in })
 ```
 
 Creates the layer.
@@ -11010,6 +11098,8 @@ Creates the layer.
   - model: The camera model.
   - part: The square or the lock button.
   - isShown: Whether the square and Lock show now. Defaults to `true`.
+  - keptInside: The free middle of the picture in the camera's space, which Lock is kept
+    inside, or `nil` for the whole picture.
   - holdChanged: Called when Lock starts or stops holding the fade.
 
 ## `FocusSquareLayer/isShown`
@@ -11022,6 +11112,36 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 Whether the square and Lock show now (``FocusAidLinger``); they fade when it turns
 `false`, and Lock takes no press from then.
+
+## `FocusSquareLayer/keptInside`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor let keptInside: CGRect?
+```
+
+The free middle of the picture in the camera's space
+(``SwiftUICore/NamedCoordinateSpace/camera``), which Lock is kept inside so it never lies
+on the status, the aids or the bottom stack (``PictureOverlay``), or `nil` to keep it
+inside the picture only.
+
+## `FocusSquareLayer/lockPosition(square:area:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static func lockPosition(square: CGPoint, area: CGRect) -> CGPoint
+```
+
+Where Lock goes for a square at a point: below the square, or above it when there is no
+room below, with its center at least a square's side from the area's sides and half a
+touch target from its top and bottom.
+
+- Parameters:
+  - square: The square's center, in the layer's coordinates.
+  - area: The area Lock is kept inside, in the same coordinates.
+- Returns: Lock's center.
 
 ## `FocusSquareLayer/model`
 
@@ -14874,6 +14994,78 @@ result (issue #129, step 3), the spot shows them saving: `photosSaving` is above
   - photosSaving: How many single photos are still saving (`SaveQueue.photoCount`).
 - Returns: Whether the spot shows saving.
 
+## `LeadingTrailingRowLayout`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct LeadingTrailingRowLayout
+```
+
+Two parts on one line, the first at the leading edge and the second at the trailing edge, or
+the second under the first, still at the trailing edge, when they don't fit side by side: the
+format status and the pills on the picture (``PictureOverlay``, row 1).
+
+## `LeadingTrailingRowLayout/fitsOnOneLine(_:width:spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func fitsOnOneLine(_ sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> Bool
+```
+
+The parts' natural sizes, and whether they share one line in a width.
+
+- Parameters:
+  - sizes: The natural sizes of the leading and trailing parts.
+  - width: The width, in points.
+  - spacing: The space between the parts, in points.
+- Returns: `true` when both fit on one line.
+
+## `LeadingTrailingRowLayout/init(spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(spacing: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter spacing: The space between the parts, in points.
+
+## `LeadingTrailingRowLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the first part at the leading edge and the others at the trailing edge, on the
+same line or below. On a line of its own a part is offered the whole width, so the pills
+fold into +n rather than run past the edge.
+
+## `LeadingTrailingRowLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The width offered, and the height of one line or two.
+
+## `LeadingTrailingRowLayout/spacing`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let spacing: CGFloat
+```
+
+The space between the two parts, in points, across and down.
+
 ## `LearnMoreLink`
 
 internal, declared in `Sources/NopeUI/HelpLink.swift`
@@ -16206,6 +16398,78 @@ corner, and below the picture at accessibility text sizes, where it also holds t
 false-color legend as a full-width block (docs/design/release-1.1-final.md, 12.3). It shows
 nothing while none is on.
 
+## `LiveAidsPanel/Parts`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+struct Parts
+```
+
+The panel's parts that can be left out one by one.
+
+## `LiveAidsPanel/Parts/all`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let all: Parts
+```
+
+Every part.
+
+## `LiveAidsPanel/Parts/histogram`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let histogram: LiveAidsPanel.Parts
+```
+
+The histogram.
+
+## `LiveAidsPanel/Parts/init(rawValue:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+init(rawValue: Int)
+```
+
+Creates a set of parts from its bits.
+
+- Parameter rawValue: The bits.
+
+## `LiveAidsPanel/Parts/rawValue`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+let rawValue: Int
+```
+
+The raw bits.
+
+## `LiveAidsPanel/Parts/readout`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let readout: LiveAidsPanel.Parts
+```
+
+The live camera readout.
+
+## `LiveAidsPanel/Parts/zebraLine`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let zebraLine: LiveAidsPanel.Parts
+```
+
+The zebra line.
+
 ## `LiveAidsPanel/body`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
@@ -16216,12 +16480,12 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
 
-## `LiveAidsPanel/init(model:settings:)`
+## `LiveAidsPanel/init(model:settings:parts:)`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings)
+@MainActor init(model: CameraModel, settings: NopeSettings, parts: Parts = .all)
 ```
 
 Creates the panel.
@@ -16229,6 +16493,7 @@ Creates the panel.
 - Parameters:
   - model: The camera model.
   - settings: The person's settings.
+  - parts: The parts to show when they are on; all of them by default.
 
 ## `LiveAidsPanel/isShown(_:)`
 
@@ -16253,6 +16518,17 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 The camera model.
 
+## `LiveAidsPanel/parts`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor let parts: Parts
+```
+
+The parts this panel shows when they are on: all of them by default. Over the picture
+the camera leaves out the ones that don't fit (``PictureOverlay``).
+
 ## `LiveAidsPanel/settings`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
@@ -16262,6 +16538,18 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 ```
 
 The person's settings.
+
+## `LiveAidsPanel/shownParts(_:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor static func shownParts(_ model: CameraModel) -> Parts
+```
+
+The parts that are on and have something to show now.
+
+- Parameter model: The camera model.
 
 ## `LiveAidsPanel/showsLegend(_:)`
 
@@ -21881,6 +22169,19 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 ```
 
 "Speed" (string 448), the header of the speed choices.
+
+## `NamedCoordinateSpace/camera`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static var camera: NamedCoordinateSpace { get }
+```
+
+The camera screen's own coordinate space, which ``CameraReadyView`` declares: frames
+measured in it don't change while a sheet over the camera moves the window's content, so
+measuring the picture, Q's panel and the picture's free middle never redraws the camera
+behind a sheet (``PictureOverlay``).
 
 ## `NarrowestWidthProbe`
 
@@ -31152,6 +31453,261 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 How long one dimming lasts, from clear to dark and back: 0.1 seconds (design, 3.2).
 
+## `PictureOverlay`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor struct PictureOverlay<Status, Notices, Middle, Bottom> where Status : View, Notices : View, Middle : View, Bottom : View
+```
+
+The one owner of the picture's space (docs/design/BUILD-SPEC.md, 3.1, "One owner of the
+picture's space"): everything the camera draws over the picture, laid out as a flow of rows,
+so no part lies on another.
+
+From the top, in the person's upright space:
+1. Status: the format status leading; the pills (and, sideways, the drive mode) trailing.
+2. Notices, full width: warning chips, the failure banner, the Photos banner.
+3. Aids: the false-color legend leading; the histogram, readout and zebra line trailing,
+   top aligned (design 12.3: the legend sits opposite the histogram).
+4. The middle, the free space: the countdown, the session's message and the pinch label
+   center in it, and the Lock button is kept inside it.
+5. The bottom stack: hints, the open dial, the mode card, the guide card, the readouts and,
+   in the column layout, the mode strip.
+
+Rows 1 and 2 are measured first and never removed; then the bottom stack, which scrolls
+when it is taller than the space left; then the aids, which lose parts when they don't fit:
+first the readout, then the histogram, then the zebra line, then the legend. A removed aid
+leaves the accessibility tree, its switch keeps its value, and it returns when there is room.
+The guides (grid, level, zebra stripes, the false color map, peaking, the focus square) lie
+under everything, as they are drawn on the picture itself.
+
+While the iPhone is on its side the whole flow is laid out in the visible picture's turned
+size and turned once, so every part reads upright together.
+
+## `PictureOverlay/body`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The rows in the part of the picture nothing covers, turned upright as one unit while the
+iPhone is on its side.
+
+## `PictureOverlay/bottom`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let bottom: Bottom
+```
+
+Row 5, the bottom stack.
+
+## `PictureOverlay/init(model:settings:insets:middleFrameChanged:status:notices:middle:bottom:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor init(model: CameraModel, settings: NopeSettings, insets: EdgeInsets, middleFrameChanged: @escaping (CGRect) -> Void, @ViewBuilder status: () -> Status, @ViewBuilder notices: () -> Notices, @ViewBuilder middle: () -> Middle, @ViewBuilder bottom: () -> Bottom)
+```
+
+Creates the overlay.
+
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
+  - insets: What covers the picture's edges, in points.
+  - middleFrameChanged: Called with the middle row's frame in the camera's space.
+  - status: Row 1.
+  - notices: Row 2.
+  - middle: Row 4's content.
+  - bottom: Row 5.
+
+## `PictureOverlay/insets`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let insets: EdgeInsets
+```
+
+What covers the picture's edges, in points, in the layout's direction: the lens row and
+drive strip where they overlay the picture, and Q's panel while it is open. The flow keeps
+clear of it.
+
+## `PictureOverlay/middle`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let middle: Middle
+```
+
+Row 4's content, centered in the free space.
+
+## `PictureOverlay/middleFrameChanged`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let middleFrameChanged: (CGRect) -> Void
+```
+
+Called with the middle row's frame in the camera's space
+(``SwiftUICore/NamedCoordinateSpace/camera``) when it changes, so the Lock button can be
+kept inside it.
+
+## `PictureOverlay/model`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model, for the aids.
+
+## `PictureOverlay/notices`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let notices: Notices
+```
+
+Row 2, the notices.
+
+## `PictureOverlay/settings`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, for the aids.
+
+## `PictureOverlay/status`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let status: Status
+```
+
+Row 1, the status.
+
+## `PictureOverlay/uncoveredSize(of:insets:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func uncoveredSize(of size: CGSize, insets: EdgeInsets) -> CGSize
+```
+
+The size of the picture less what covers its edges, never negative.
+
+- Parameters:
+  - size: The picture's size, in points.
+  - insets: What covers its edges, in points.
+- Returns: The size left.
+
+## `PictureOverlay/uprightSize(of:rotation:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func uprightSize(of region: CGSize, rotation: UprightRotation) -> CGSize
+```
+
+The size the rows are laid out in: the region's own, or its width and height swapped
+while the iPhone is on its side.
+
+- Parameters:
+  - region: The uncovered part of the picture, in points.
+  - rotation: Which way up the person holds the iPhone.
+- Returns: The upright size.
+
+## `PictureRowsLayout`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct PictureRowsLayout
+```
+
+Lays out the picture's rows (``PictureOverlay``): its six subviews are the top rows, the
+aids, the middle, the bottom stack, and two clear probes that are given the room the aids
+have and the room the bottom stack has. The top rows get their height first, then the bottom
+stack from what is left, then the aids; the middle takes the rest. The gap goes only between
+rows that have height, so an empty row adds none.
+
+## `PictureRowsLayout/gap`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let gap: CGFloat
+```
+
+The gap between rows, in points.
+
+## `PictureRowsLayout/heights(in:gap:middle:measure:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func heights(in height: CGFloat, gap: CGFloat, middle: CGFloat = 0, measure: (Int, CGFloat) -> CGFloat) -> (top: CGFloat, aids: CGFloat, bottom: CGFloat, aidsRoom: CGFloat)
+```
+
+The heights of the top rows, the aids and the bottom stack in a given height, and the
+room the aids have: the top rows first, then the bottom stack in what is left, then the
+middle's content (the countdown, a message) keeps its height, and the aids get the rest;
+each row has a gap after it only when it has height. The middle takes what remains.
+
+- Parameters:
+  - height: The height to share, in points.
+  - gap: The gap between rows, in points.
+  - middle: The height the middle's content needs, in points; zero when it is empty.
+  - measure: Measures a row (0 the top rows, 1 the aids, 3 the bottom stack) in the
+    height offered, returning its height.
+- Returns: The heights of the top rows, the aids and the bottom stack, and the aids' room.
+
+## `PictureRowsLayout/init(gap:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(gap: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter gap: The gap between rows, in points.
+
+## `PictureRowsLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the rows top to bottom, the bottom stack on the lower edge.
+
+## `PictureRowsLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+Takes the whole space offered.
+
 ## `PinchSettingRow`
 
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
@@ -33556,6 +34112,53 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Opens Settings.
 
+## `QuickPanelFrameReader`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct QuickPanelFrameReader
+```
+
+Reports Q's panel's frame in the camera's space
+(``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, and `nil` once it is gone,
+so the picture's overlay keeps clear of the part it covers (``PictureOverlay``).
+
+## `QuickPanelFrameReader/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The panel, measured.
+
+- Parameter content: The panel.
+
+## `QuickPanelFrameReader/frame`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@Binding @MainActor var frame: CGRect? { get nonmutating set }
+```
+
+Set to the panel's frame, or `nil` when it is gone.
+
+## `QuickPanelFrameReader/init(frame:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(frame: Binding<CGRect?>)
+```
+
+Creates the reader.
+
+- Parameter frame: Set to the panel's frame, or `nil` when it is gone.
+
 ## `QuickTile`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
@@ -35291,6 +35894,77 @@ internal, declared in `Sources/NopeUI/ScreenAppearance.swift`
 ```
 
 Whether night mode is on.
+
+## `ScrollingWhenTaller`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor struct ScrollingWhenTaller<Content> where Content : View
+```
+
+Content at its own height, or, when it is taller than its room, in a scroll view as tall as
+the room: the picture's top rows and bottom stack (``PictureOverlay``), so neither runs past
+the picture or pushes the controls around it. While the content fits there is no scroll
+view, so the picture around the content keeps its touches.
+
+## `ScrollingWhenTaller/body`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The content, or the content in a scroll view.
+
+## `ScrollingWhenTaller/content`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let content: Content
+```
+
+The content.
+
+## `ScrollingWhenTaller/init(room:content:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor init(room: CGFloat?, @ViewBuilder content: () -> Content)
+```
+
+Creates the view.
+
+- Parameters:
+  - room: The room, in points, or `nil` before it is measured.
+  - content: The content.
+
+## `ScrollingWhenTaller/room`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let room: CGFloat?
+```
+
+The room, in points, or `nil` before it is measured.
+
+## `ScrollingWhenTaller/scrolls(contentHeight:room:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func scrolls(contentHeight: CGFloat, room: CGFloat) -> Bool
+```
+
+Whether content of a height scrolls in a room: when it is more than half a point taller.
+
+- Parameters:
+  - contentHeight: The content's height, in points.
+  - room: The room, in points.
 
 ## `SecondaryText`
 
@@ -41604,13 +42278,14 @@ are few and drawn in proportional letters.
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 ```swift
-@MainActor struct StackedMiddle<Picture, Dial, Bands> where Picture : View, Dial : View, Bands : View
+@MainActor struct StackedMiddle<Picture, Bands> where Picture : View, Bands : View
 ```
 
 The middle of the stacked layout: the whole picture with the rows below it when they fit,
 otherwise the rows over the bottom of the picture on ``NopeMaterial/rowOverlay`` (4.7-inch
-iPhones, the iPhone Duo's outer display). The bottom stack sits over the bottom of the
-picture, above the rows.
+iPhones, the iPhone Duo's outer display). The bottom stack is part of the picture's overlay
+(``PictureOverlay``), which keeps clear of the rows where they overlay the picture, so this
+stack never grows past the space it is given.
 
 ## `StackedMiddle/bands`
 
@@ -41644,22 +42319,12 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 The picture and the rows: over the picture, taking the height the shutter row leaves;
 or below it, at their own height, so the shutter row takes the rest.
 
-## `StackedMiddle/dial`
+## `StackedMiddle/init(width:bandsOverlayPicture:picture:bands:)`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 ```swift
-@MainActor let dial: Dial
-```
-
-The bottom stack (hints, dial, mode card, readouts), or nothing.
-
-## `StackedMiddle/init(width:bandsOverlayPicture:picture:dial:bands:)`
-
-internal, declared in `Sources/NopeUI/CameraReadyView.swift`
-
-```swift
-@MainActor init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder dial: () -> Dial, @ViewBuilder bands: () -> Bands)
+@MainActor init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder bands: () -> Bands)
 ```
 
 Creates the middle.
@@ -41668,7 +42333,6 @@ Creates the middle.
   - width: The width of the picture, in points.
   - bandsOverlayPicture: Whether the bands overlay the bottom of the picture.
   - picture: The picture with its overlays.
-  - dial: The bottom stack, or nothing.
   - bands: The lens row and the drive strip.
 
 ## `StackedMiddle/picture`
@@ -45365,9 +46029,11 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor struct ViewfinderOverlays
 ```
 
-The guides and live aids drawn over the viewfinder: the grid and the level, and, at standard
-text sizes, the histogram, the live camera readout and the zebra line (``LiveAidsPanel``) and
-the false-color legend (``FalseColorLegend``), on the picture's edge opposite the panel.
+The guides drawn over the viewfinder, the grid and the level, and the live analysis that
+the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
+the false-color legend (``FalseColorLegend``) are laid out with everything else over the
+picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
+3.1); the guides lie under everything.
 
 Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
@@ -46176,6 +46842,76 @@ internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 ```
 
 Creates the modifier. It reads everything from the environment.
+
+## `WrappingRowLayout`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct WrappingRowLayout
+```
+
+Parts in a row that wraps onto new lines at the leading edge when they don't fit: the
+warning chips on the picture (``PictureOverlay``, row 2).
+
+## `WrappingRowLayout/arrangement(_:width:spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func arrangement(_ sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> (origins: [CGPoint], size: CGSize)
+```
+
+Where each part goes in a width, from the top leading corner, and the size of the whole.
+
+- Parameters:
+  - sizes: The parts' natural sizes.
+  - width: The width, in points.
+  - spacing: The space between parts, in points.
+- Returns: Each part's origin, and the size of the whole.
+
+## `WrappingRowLayout/init(spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(spacing: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter spacing: The space between parts, in points.
+
+## `WrappingRowLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the parts line by line. A part wider than the whole width is offered that width,
+so its words wrap rather than run off the screen.
+
+## `WrappingRowLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The size the wrapped parts take.
+
+## `WrappingRowLayout/spacing`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let spacing: CGFloat
+```
+
+The space between parts, in points, across and down.
 
 ## `ZebraLine`
 

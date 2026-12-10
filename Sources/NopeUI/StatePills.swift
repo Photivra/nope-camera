@@ -466,6 +466,7 @@ struct StatePillButton: View {
         .accessibilityValue(pill.value ?? Text(verbatim: ""))
         .accessibilityInputLabels([pill.label, pill.text])
         .accessibilityShowsLargeContentViewer()
+        .accessibilityIdentifier("statePill.\(pill.id)")
     }
 
     /// The symbol and short text.
