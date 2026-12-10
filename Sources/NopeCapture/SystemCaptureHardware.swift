@@ -172,6 +172,21 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
     }
 
+    /// Lists the rear virtual cameras (triple, dual wide, dual) and reads, for each, its
+    /// constituents' `uniqueID`s and `virtualDeviceSwitchOverVideoZoomFactors`. Only these values
+    /// are read: a virtual device is never attached to the session, opened or captured with,
+    /// because it can fuse frames (AGENTS.md, "Honesty").
+    func discoverVirtualCameras() async -> [VirtualCameraDescription] {
+        AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera], mediaType: .video,
+            position: .back
+        ).devices.map { device in
+            VirtualCameraDescription(
+                constituentIDs: device.constituentDevices.map(\.uniqueID),
+                switchOverZoomFactors: device.virtualDeviceSwitchOverVideoZoomFactors.map(\.doubleValue))
+        }
+    }
+
     /// Whether the photo output lets the app take a photo without the shutter sound
     /// (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128), read on `queue`.
     /// Apple's header says it "returns NO in jurisdictions where shutter sound production cannot

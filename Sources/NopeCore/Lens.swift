@@ -36,12 +36,14 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// The least-processed format the lens can give when it has no Bayer RAW.
     public let processedFallback: ProcessedFallback
 
-    /// How much closer this lens sees than the rear wide camera: 0.5 for a typical ultra wide,
-    /// 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown, and always `nil` for the
-    /// front camera, which has no rear wide camera to compare with.
+    /// The lens's name on the system camera's zoom scale, relative to the rear wide camera: 0.5
+    /// for a typical ultra wide, 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown,
+    /// and always `nil` for the front camera, which has no rear wide camera to compare with.
     ///
-    /// It is computed from each camera's field of view, so it is approximate. It is for labels
-    /// only: the app never zooms digitally.
+    /// It is a nominal name, not a measurement: it comes from the zoom factors the system's
+    /// virtual cameras assign, as the built-in Camera app names lenses, and from each camera's
+    /// field of view when the system reports none. It is for labels only: the app never zooms
+    /// digitally.
     public let magnification: Double?
 
     /// The ISO values the lens supports in its photo format, or `nil` when unknown.
@@ -105,7 +107,8 @@ public struct Lens: Identifiable, Equatable, Sendable {
     ///   - bayerRAWFormat: The four-character code of the Bayer RAW pixel format, or `nil` when
     ///     the lens has none.
     ///   - processedFallback: The least-processed format without RAW. Defaults to HEIF.
-    ///   - magnification: How much closer the lens sees than the rear wide camera, or `nil`.
+    ///   - magnification: The lens's name on the system camera's zoom scale, relative to the rear
+    ///     wide camera, or `nil`.
     ///   - isoRange: The supported ISO values, or `nil` when unknown.
     ///   - exposureDurationRange: The supported exposure durations in seconds, or `nil`.
     ///   - aperture: The aperture range, or `nil` when unknown.

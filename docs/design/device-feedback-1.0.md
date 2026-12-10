@@ -133,7 +133,7 @@ One Honesty entry, and one button on the hint that opens it.
 - **The entry** is under What nope. Never Does, after The RAW Is Never Changed (figure `feedback-honesty`). It gives no distance.
 - **From the hint.** The hint gains an information button, About Close-Up Focus, at its leading edge, 44 pt, on the tile fill (figure `feedback-too-close`). It opens Settings on the Honesty page, scrolled to the entry, with VoiceOver's focus on it. The sentence, Dismiss and Switch to Ultra Wide are unchanged. The button is not disabled while the lens is busy; only Switch to Ultra Wide is.
 - **From search.** The Honesty row in Settings search gains the keywords "close-up, macro, close, near, blurry, soft, lens", not shown on screen.
-- **Two forms of the last sentence.** The entry names the Ultra Wide lens, with the label the lens row shows for it on that device (0.6× in the figure), only on a device whose Ultra Wide lens can focus. Otherwise the last sentence is only "move back".
+- **Two forms of the last sentence.** The entry names the Ultra Wide lens, with the label the lens row shows for it on that device (0.5× in the figure), only on a device whose Ultra Wide lens can focus. Otherwise the last sentence is only "move back".
 
 ### Wording (drafts)
 
@@ -161,7 +161,7 @@ For the Honesty review: "a separate camera with its own sensor" must be true of 
 ### Device checks
 
 - **C1** With the detector fixed: on 1× and 5×, a subject nearer than the lens can focus brings up the hint, and About Close-Up Focus opens the entry.
-- **C2** On iPhone 16 Pro Max, 0.6× focuses nearer than 1× and 5×, so "try the Ultra Wide lens" is good advice there. No distance is recorded in the app.
+- **C2** On iPhone 16 Pro Max, 0.5× focuses nearer than 1× and 5×, so "try the Ultra Wide lens" is good advice there. No distance is recorded in the app.
 
 ### Found while checking
 

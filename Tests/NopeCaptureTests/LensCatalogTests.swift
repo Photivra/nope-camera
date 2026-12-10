@@ -150,3 +150,145 @@ struct LensCatalogTests {
         #expect(LensCatalog.equivalentFocalLength(fieldOfView: fieldOfView, photoSize: nil) == nil)
     }
 }
+
+/// Builds a virtual camera description: its constituents' identifiers and its switch-over zoom
+/// factors.
+func virtualCamera(_ ids: [String], _ factors: [Double]) -> VirtualCameraDescription {
+    VirtualCameraDescription(constituentIDs: ids, switchOverZoomFactors: factors)
+}
+
+/// Lens labels from the system's virtual cameras: the zoom factor the system assigns a lens,
+/// divided by the rear wide camera's (docs/design/pinch-lens.md).
+struct LensCatalogSystemNameTests {
+    /// The iPhone 16 Pro Max's cameras, as the device check on iOS 27.2.1 reported them.
+    static let proMax = [
+        camera("front", .wideAngle, .front, fieldOfView: 73.7),
+        camera("tele", .telephoto, fieldOfView: 17.2),
+        camera("wide", .wideAngle, fieldOfView: 74.6),
+        camera("ultra", .ultraWide, fieldOfView: 106.2),
+    ]
+
+    /// The iPhone 16 Pro Max's virtual cameras: triple, dual wide and dual.
+    static let proMaxVirtual = [
+        virtualCamera(["ultra", "wide", "tele"], [2, 10]),
+        virtualCamera(["ultra", "wide"], [2]),
+        virtualCamera(["wide", "tele"], [5]),
+    ]
+
+    @Test func iPhone16ProMaxUsesTheSystemNames() {
+        let lenses = LensCatalog.lenses(from: Self.proMax, virtualCameras: Self.proMaxVirtual)
+        #expect(lenses.map(\.id) == ["ultra", "wide", "tele", "front"])
+        #expect(lenses.map(\.magnification) == [0.5, 1, 5, nil])
+    }
+
+    @Test func withoutVirtualCamerasTheFieldOfViewIsUsed() {
+        let lenses = LensCatalog.lenses(from: Self.proMax, virtualCameras: [])
+        #expect(lenses.map(\.id) == ["ultra", "wide", "tele", "front"])
+        #expect(lenses.map(\.magnification) == [0.6, 1, 5, nil])
+        #expect(LensCatalog.lenses(from: Self.proMax).map(\.magnification) == [0.6, 1, 5, nil])
+    }
+
+    @Test(arguments: [
+        ([virtualCamera(["ultra", "wide", "tele"], [2, 6])], [0.5, 1, 3]),
+        ([virtualCamera(["ultra", "wide", "tele"], [2, 4])], [0.5, 1, 2]),
+        ([virtualCamera(["ultra", "wide", "tele"], [2, 5])], [0.5, 1, 2.5]),
+        ([virtualCamera(["ultra", "wide", "tele"], [2, 8])], [0.5, 1, 4]),
+        // Dual alone: the ultra wide falls back to its field of view.
+        ([virtualCamera(["wide", "tele"], [5])], [0.6, 1, 5]),
+        // Dual wide alone: the telephoto falls back to its field of view.
+        ([virtualCamera(["ultra", "wide"], [2])], [0.5, 1, 5]),
+    ])
+    func switchOverFactorsNameTheLenses(virtual: [VirtualCameraDescription], expected: [Double]) {
+        let lenses = LensCatalog.lenses(from: Self.proMax, virtualCameras: virtual)
+        #expect(lenses.filter { $0.kind != .front }.map(\.magnification) == expected)
+    }
+
+    @Test(arguments: [
+        // One factor fewer than needed.
+        [virtualCamera(["ultra", "wide", "tele"], [2])],
+        // Too many factors.
+        [virtualCamera(["ultra", "wide"], [2, 10])],
+        // Factors that aren't finite and above 0.
+        [virtualCamera(["ultra", "wide", "tele"], [0, 10])],
+        [virtualCamera(["ultra", "wide", "tele"], [-2, 10])],
+        [virtualCamera(["ultra", "wide", "tele"], [.nan, 10])],
+        [virtualCamera(["ultra", "wide", "tele"], [2, .infinity])],
+        // No rear wide camera among the constituents.
+        [virtualCamera(["ultra", "tele"], [10])],
+        // Unknown constituents name no lens.
+        [virtualCamera(["mystery", "other"], [2])],
+    ])
+    func malformedVirtualCamerasFallBackToTheFieldOfView(virtual: [VirtualCameraDescription]) {
+        let lenses = LensCatalog.lenses(from: Self.proMax, virtualCameras: virtual)
+        #expect(lenses.map(\.magnification) == [0.6, 1, 5, nil])
+    }
+
+    @Test func anUnknownConstituentLeavesTheOthersNamed() {
+        let lenses = LensCatalog.lenses(
+            from: Self.proMax, virtualCameras: [virtualCamera(["mystery", "wide", "tele"], [2, 12])])
+        #expect(lenses.map(\.magnification) == [0.6, 1, 6, nil])
+    }
+
+    @Test func aNameThatContradictsTheKindIsRejected() {
+        // An ultra wide named 2x and a telephoto named 0.5x keep their field-of-view names.
+        let ultraAtTwo = LensCatalog.lenses(
+            from: Self.proMax, virtualCameras: [virtualCamera(["wide", "ultra"], [2])])
+        #expect(ultraAtTwo.map(\.magnification) == [0.6, 1, 5, nil])
+        let teleAtHalf = LensCatalog.lenses(
+            from: Self.proMax, virtualCameras: [virtualCamera(["tele", "wide"], [2])])
+        #expect(teleAtHalf.map(\.magnification) == [0.6, 1, 5, nil])
+        // An ultra wide whose name rounds to 0 keeps its field-of-view name too.
+        let ultraAtZero = LensCatalog.lenses(
+            from: Self.proMax, virtualCameras: [virtualCamera(["ultra", "wide"], [40])])
+        #expect(ultraAtZero.map(\.magnification) == [0.6, 1, 5, nil])
+    }
+
+    @Test func theVirtualCameraWithMoreConstituentsWins() {
+        let triple = virtualCamera(["ultra", "wide", "tele"], [2, 10])
+        let dual = virtualCamera(["wide", "tele"], [3])
+        for order in [[triple, dual], [dual, triple]] {
+            let lenses = LensCatalog.lenses(from: Self.proMax, virtualCameras: order)
+            #expect(lenses.map(\.magnification) == [0.5, 1, 5, nil])
+        }
+    }
+
+    @Test func theFrontCameraNeverGetsAName() {
+        let lenses = LensCatalog.lenses(
+            from: Self.proMax, virtualCameras: [virtualCamera(["front", "wide"], [2])])
+        #expect(lenses.first { $0.id == "front" }?.magnification == nil)
+    }
+
+    @Test func withoutARearWideCameraNoLensIsNamed() {
+        let lenses = LensCatalog.lenses(
+            from: Self.proMax.filter { $0.uniqueID != "wide" }, virtualCameras: Self.proMaxVirtual)
+        // Without names the rear lenses keep the reported order, as today.
+        #expect(lenses.map(\.id) == ["tele", "ultra", "front"])
+        #expect(lenses.allSatisfy { $0.magnification == nil })
+    }
+
+    @Test func namesAreRoundedToOneDecimal() {
+        let close = LensCatalog.lenses(from: Self.proMax, virtualCameras: [virtualCamera(["ultra", "wide"], [2.04])])
+        #expect(close.first?.magnification == 0.5)
+        let thirds = LensCatalog.systemMagnifications(
+            wideID: "wide", virtualCameras: [virtualCamera(["ultra", "wide", "tele"], [3, 7])])
+        #expect(thirds == ["ultra": 0.3, "wide": 1, "tele": 2.3])
+        for value in thirds.values {
+            #expect(((value * 10).rounded() / 10) == value)
+        }
+    }
+
+    @Test func factorsAreAbsoluteNotCumulative() {
+        // Triple [2, 10]: the telephoto is at 10 on the ultra wide's scale, not 2 × 10.
+        #expect(
+            LensCatalog.systemMagnifications(wideID: "wide", virtualCameras: [Self.proMaxVirtual[0]])
+                == ["ultra": 0.5, "wide": 1, "tele": 5])
+        #expect(LensCatalog.systemMagnifications(wideID: nil, virtualCameras: Self.proMaxVirtual).isEmpty)
+    }
+
+    @Test func singleRearCameraStaysOneTimes() {
+        let lenses = LensCatalog.lenses(
+            from: [camera("wide", .wideAngle, fieldOfView: 74.6), camera("front", .wideAngle, .front)],
+            virtualCameras: [])
+        #expect(lenses.map(\.magnification) == [1, nil])
+    }
+}

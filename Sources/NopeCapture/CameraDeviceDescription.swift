@@ -80,8 +80,8 @@ struct CameraDeviceDescription: Equatable, Sendable {
     /// Which side the camera faces.
     let position: Position
 
-    /// Whether the device is a virtual device built from several cameras. Never used: it can
-    /// fuse frames (AGENTS.md, "Honesty").
+    /// Whether the device is a virtual device built from several cameras. Never opened or
+    /// captured with: it can fuse frames (AGENTS.md, "Honesty").
     let isVirtual: Bool
 
     /// The RAW pixel formats the photo output offers with this camera, Apple ProRAW off.
@@ -183,5 +183,27 @@ struct CameraDeviceDescription: Equatable, Sendable {
         self.hasTorch = hasTorch
         self.minimumFocusDistance = minimumFocusDistance
         self.reportsStabilization = reportsStabilization
+    }
+}
+
+/// One of the system's virtual multi-camera devices, read only for the zoom factors it assigns
+/// its cameras (``LensCatalog/systemMagnifications(wideID:virtualCameras:)``). Never opened or
+/// captured with (AGENTS.md, "Honesty").
+struct VirtualCameraDescription: Equatable, Sendable {
+    /// The `uniqueID` of each constituent camera, in `constituentDevices` order.
+    let constituentIDs: [String]
+
+    /// `virtualDeviceSwitchOverVideoZoomFactors`: the zoom factor at which each constituent
+    /// after the first takes over, one fewer than ``constituentIDs`` and in the same order.
+    let switchOverZoomFactors: [Double]
+
+    /// Creates a virtual camera description.
+    ///
+    /// - Parameters:
+    ///   - constituentIDs: The constituent cameras' `uniqueID`s, in order.
+    ///   - switchOverZoomFactors: The switch-over zoom factors, in order.
+    init(constituentIDs: [String], switchOverZoomFactors: [Double]) {
+        self.constituentIDs = constituentIDs
+        self.switchOverZoomFactors = switchOverZoomFactors
     }
 }

@@ -6,19 +6,28 @@ import NopeCore
 /// Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 /// - only physical cameras: virtual multi-camera devices and unknown types are dropped;
 /// - a lens's RAW format is its first Bayer RAW format; Apple ProRAW never counts;
+/// - a rear lens is named by the zoom factor the system's own virtual camera assigns it,
+///   relative to the wide camera, as the built-in Camera app names it; from the fields of view
+///   when the system reports none;
 /// - lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front;
 /// - the front camera gets no flash modes: the app uses no screen flash (issue #38).
 enum LensCatalog {
     /// Builds the lens list.
     ///
-    /// - Parameter devices: The cameras the hardware reported.
+    /// - Parameters:
+    ///   - devices: The cameras the hardware reported.
+    ///   - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
+    ///     Defaults to none.
     /// - Returns: The usable lenses, in display order.
-    static func lenses(from devices: [CameraDeviceDescription]) -> [Lens] {
+    static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = [])
+        -> [Lens]
+    {
         let physical = devices.filter { !$0.isVirtual && $0.deviceType != .other }
-        let referenceFieldOfView = physical.first {
-            $0.position != .front && $0.deviceType == .wideAngle
-        }?.fieldOfViewDegrees
-        let lenses = physical.map { lens(from: $0, referenceFieldOfView: referenceFieldOfView) }
+        let wide = physical.first { $0.position != .front && $0.deviceType == .wideAngle }
+        let systemNames = systemMagnifications(wideID: wide?.uniqueID, virtualCameras: virtualCameras)
+        let lenses = physical.map {
+            lens(from: $0, referenceFieldOfView: wide?.fieldOfViewDegrees, systemName: systemNames[$0.uniqueID])
+        }
         return lenses.enumerated().sorted { left, right in
             let leftKey = sortKey(left.element)
             let rightKey = sortKey(right.element)
@@ -31,11 +40,15 @@ enum LensCatalog {
     /// - Parameters:
     ///   - device: The camera.
     ///   - referenceFieldOfView: The rear wide camera's field of view in degrees, or `nil`.
+    ///   - systemName: The lens's magnification from the system's virtual cameras, or `nil`.
     /// - Returns: The lens description.
-    private static func lens(from device: CameraDeviceDescription, referenceFieldOfView: Double?) -> Lens {
+    private static func lens(
+        from device: CameraDeviceDescription, referenceFieldOfView: Double?, systemName: Double?
+    ) -> Lens {
         let kind = kind(of: device)
         let bayer = device.rawPixelFormats.first { $0.isBayer }.map { FourCharacterCode.string($0.code) }
-        let magnification = kind == .front ? nil : referenceFieldOfView.flatMap {
+        let named = systemName.flatMap { fits($0, kind) ? $0 : nil }
+        let magnification = kind == .front ? nil : named ?? referenceFieldOfView.flatMap {
             magnification(fieldOfView: device.fieldOfViewDegrees, reference: $0)
         }
         return Lens(
@@ -112,6 +125,60 @@ enum LensCatalog {
         }
         let ratio = tan(reference * .pi / 360) / tan(fieldOfView * .pi / 360)
         return ratio < 0.95 ? (ratio * 10).rounded() / 10 : (ratio * 2).rounded() / 2
+    }
+
+    /// The magnification the system's virtual cameras give each rear camera: the zoom factor at
+    /// which the camera takes over, divided by the rear wide camera's, rounded to 0.1. This is the
+    /// scale the built-in Camera app names lenses by (`AVCaptureDevice.h`,
+    /// `displayVideoZoomFactorMultiplier`: zoom 1.0 times 0.5 is shown as 0.5, "to stay
+    /// consistent with Apple's system UIs").
+    ///
+    /// A constituent's factor is 1 for the first and `virtualDeviceSwitchOverVideoZoomFactors[i - 1]`
+    /// for the others; the header says each is the zoom factor at which that camera's field of
+    /// view matches, so the values are absolute, not products. Virtual cameras with the most
+    /// constituents are read first, then in reported order, and the first one that names a camera
+    /// wins. One is skipped when it lacks the rear wide camera, has a factor count other than its
+    /// constituents minus one, or has a factor that isn't finite and above 0.
+    ///
+    /// - Parameters:
+    ///   - wideID: The rear wide camera's `uniqueID`, or `nil` when there is none.
+    ///   - virtualCameras: The system's virtual cameras.
+    /// - Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
+    static func systemMagnifications(wideID: String?, virtualCameras: [VirtualCameraDescription]) -> [String: Double] {
+        guard let wideID else { return [:] }
+        let ordered = virtualCameras.enumerated().sorted { left, right in
+            let leftCount = left.element.constituentIDs.count
+            let rightCount = right.element.constituentIDs.count
+            return leftCount == rightCount ? left.offset < right.offset : leftCount > rightCount
+        }.map(\.element)
+        var names: [String: Double] = [:]
+        for virtual in ordered {
+            let ids = virtual.constituentIDs
+            let switchOvers = virtual.switchOverZoomFactors
+            guard switchOvers.count == ids.count - 1, switchOvers.allSatisfy({ $0.isFinite && $0 > 0 }),
+                let wideIndex = ids.firstIndex(of: wideID)
+            else { continue }
+            let factors = [1] + switchOvers
+            for (index, id) in ids.enumerated() where names[id] == nil {
+                names[id] = (factors[index] / factors[wideIndex] * 10).rounded() / 10
+            }
+        }
+        return names
+    }
+
+    /// Whether a system name agrees with the lens's kind: an ultra wide is above 0× and below 1×,
+    /// the wide exactly 1× and a telephoto above 1×.
+    ///
+    /// - Parameters:
+    ///   - magnification: The system name.
+    ///   - kind: The lens's kind.
+    private static func fits(_ magnification: Double, _ kind: Lens.Kind) -> Bool {
+        switch kind {
+        case .ultraWide: magnification > 0 && magnification < 1
+        case .wide: magnification == 1
+        case .telephoto: magnification > 1
+        case .front: false
+        }
     }
 
     /// Display order: rear lenses by magnification (unknown last among rear lenses), then

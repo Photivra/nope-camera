@@ -459,9 +459,10 @@ extension CameraModel {
         if setup.astroIsOn { await send(.astro(.setOn(true))) }
         await applyManualValues(setup)
         var applied = cameraSetup
-        // A matching lens on another device, or the default lens for a preset without one, counts
-        // as the preset's lens.
-        if target?.id != setup.lens?.id { applied.lens = setup.lens }
+        // A matching lens, or the default lens for a preset without one, counts as the preset's
+        // lens: on another device, and on this one when the lens's name has changed since the
+        // preset was saved (0.6x became 0.5x in 1.1). A missing lens is reported on its own.
+        if target == nil || applied.lens?.id == target?.id { applied.lens = setup.lens }
         if applied != setup { notices.append(.cameraValuesAdjusted) }
         return notices
     }

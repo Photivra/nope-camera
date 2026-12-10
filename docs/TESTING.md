@@ -196,8 +196,9 @@ A new namespace is added to `NAMESPACES` in `scripts/manual_tool.py`, to this ta
 **Names the code draws.** An interface name drawn as fixed text with no String Catalog key ("Q",
 "AE/AF") is written `{code:Name}`: `CODE_NAMES` in `scripts/manual_tool.py` gives the file and
 the text that draws it, and the check fails when the code no longer draws it, as for a renamed
-`{ui:...}` string. A lens label such as "0.5×" is worked out by the code for each device and
-isn't one of these; a topic writes it in bold.
+`{ui:...}` string. A lens label such as "0.5×" is the name the system's own camera gives the lens
+on each device (from the field of view when the system gives none) and isn't one of these; a topic
+writes it in bold.
 
 What `check-manual.sh` fails on:
 
@@ -472,7 +473,7 @@ AVFoundation writes is a device check (`docs/PRIVACY.md`, "Device checks").
 
 **How it was found.** On an iPhone 16 Pro Max (iOS 27.2.1, Debug build of 0.2.0), every photo
 that saved a RAW together with a HEIF or JPEG failed with "Not saved: the photo library couldn't
-add the photo. Try again.", on the 0.6× and 5× lenses, in manual mode. RAW only, JPEG only and
+add the photo. Try again.", on the 0.5× and 5× lenses, in manual mode. RAW only, JPEG only and
 HEIF plus JPEG saved. The DNG itself, signed, is accepted.
 
 **Cause (measured in the iOS 27.2 Simulator, 2026-11-15).** The app's own files (the fixtures of
@@ -4042,7 +4043,7 @@ and one on 27, the oldest and newest supported versions (issue #78):
   prompt appears once and declining it shows the "isn't allowed to add photos" banner, whose
   Open Settings opens the app's page in the Settings app; a RAW
   plus HEIF appears as one photo in Photos with the RAW as the original; RAW plus HEIF, RAW plus
-  JPEG, and RAW plus HEIF plus JPEG with each "Paired with RAW" choice are saved on the wide, 0.6×
+  JPEG, and RAW plus HEIF plus JPEG with each "Paired with RAW" choice are saved on the wide, 0.5×
   and 5× lenses, in full auto and manual, and in the Lock Screen camera while locked (see "RAW
   pairs not saved (PhotoKit error 3300)"); after these photos the app's container holds no photo
   file (Xcode › Devices and Simulators › Download Container); every saved file passes
@@ -5164,7 +5165,7 @@ Close-up focus (section 3 and the detector):
   focus on and one at its closest focus, and whether readings keep arriving while the lens rests
   at its nearest position (the reading throttle now sends the last reading once things settle,
   and `isAdjustingFocus` is observed).
-- **C2** On iPhone 16 Pro Max, 0.6× focuses nearer than 1× and 5×, so "try the Ultra Wide lens"
+- **C2** On iPhone 16 Pro Max, 0.5× focuses nearer than 1× and 5×, so "try the Ultra Wide lens"
   is good advice there. Also record whether each lens reports `minimumFocusDistance` (not −1):
   where both report it, the hint offers the Ultra Wide lens only if it focuses closer; where one
   doesn't, it is still offered. No distance is recorded in the app.

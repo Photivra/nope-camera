@@ -41,7 +41,8 @@ To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The
 ## Good to know {#notes}
 
 - While a photo is being taken, or a countdown, burst or series runs, the other lenses
-  can't be chosen. Their buttons are dimmed until it ends.
+  are dimmed and can't be chosen.
+- Lens numbers are the iPhone Camera app's names, not measurements.
 - A lens marked **{ui:No RAW}** can't save RAW. See
   [When a lens says Processed](topic:processed-marker).
 - Why the app never switches lenses by itself, not even for a close-up, is in

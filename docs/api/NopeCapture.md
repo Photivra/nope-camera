@@ -678,8 +678,8 @@ internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 let isVirtual: Bool
 ```
 
-Whether the device is a virtual device built from several cameras. Never used: it can
-fuse frames (AGENTS.md, "Honesty").
+Whether the device is a virtual device built from several cameras. Never opened or
+captured with: it can fuse frames (AGENTS.md, "Honesty").
 
 ## `CameraDeviceDescription/isoRange`
 
@@ -905,6 +905,16 @@ Lists every camera with its photo format and RAW formats.
 Side effect: briefly attaches each camera to the capture session to read its formats.
 
 - Returns: The cameras, including any virtual ones, which ``LensCatalog`` drops.
+
+## `CaptureHardware/discoverVirtualCameras()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func discoverVirtualCameras() async -> [VirtualCameraDescription]
+```
+
+No virtual cameras: lens names then come from the fields of view.
 
 ## `CaptureHardware/events`
 
@@ -1896,6 +1906,9 @@ Turns the cameras the hardware reports into the lenses `NopeCore` publishes.
 Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - only physical cameras: virtual multi-camera devices and unknown types are dropped;
 - a lens's RAW format is its first Bayer RAW format; Apple ProRAW never counts;
+- a rear lens is named by the zoom factor the system's own virtual camera assigns it,
+  relative to the wide camera, as the built-in Camera app names it; from the fields of view
+  when the system reports none;
 - lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front;
 - the front camera gets no flash modes: the app uses no screen flash (issue #38).
 
@@ -1930,17 +1943,20 @@ The diagonal of a 35 mm film frame (36 × 24 mm), in millimeters: the reference 
 35 mm-equivalent focal length (CIPA DC-008, `FocalLengthIn35mmFilm`, compares angles of
 view on this frame).
 
-## `LensCatalog/lenses(from:)`
+## `LensCatalog/lenses(from:virtualCameras:)`
 
 internal, declared in `Sources/NopeCapture/LensCatalog.swift`
 
 ```swift
-static func lenses(from devices: [CameraDeviceDescription]) -> [Lens]
+static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = []) -> [Lens]
 ```
 
 Builds the lens list.
 
-- Parameter devices: The cameras the hardware reported.
+- Parameters:
+  - devices: The cameras the hardware reported.
+  - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
+    Defaults to none.
 - Returns: The usable lenses, in display order.
 
 ## `LensCatalog/magnification(fieldOfView:reference:)`
@@ -1959,6 +1975,32 @@ the nearest 0.5 from 1× up (for example 0.5×, 1×, 2.5×, 5×).
   - fieldOfView: The lens's horizontal field of view, in degrees.
   - reference: The rear wide camera's horizontal field of view, in degrees.
 - Returns: The magnification, or `nil` if either angle isn't between 0 and 180 degrees.
+
+## `LensCatalog/systemMagnifications(wideID:virtualCameras:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func systemMagnifications(wideID: String?, virtualCameras: [VirtualCameraDescription]) -> [String : Double]
+```
+
+The magnification the system's virtual cameras give each rear camera: the zoom factor at
+which the camera takes over, divided by the rear wide camera's, rounded to 0.1. This is the
+scale the built-in Camera app names lenses by (`AVCaptureDevice.h`,
+`displayVideoZoomFactorMultiplier`: zoom 1.0 times 0.5 is shown as 0.5, "to stay
+consistent with Apple's system UIs").
+
+A constituent's factor is 1 for the first and `virtualDeviceSwitchOverVideoZoomFactors[i - 1]`
+for the others; the header says each is the zoom factor at which that camera's field of
+view matches, so the values are absolute, not products. Virtual cameras with the most
+constituents are read first, then in reported order, and the first one that names a camera
+wins. One is skipped when it lacks the rear wide camera, has a factor count other than its
+constituents minus one, or has a factor that isn't finite and above 0.
+
+- Parameters:
+  - wideID: The rear wide camera's `uniqueID`, or `nil` when there is none.
+  - virtualCameras: The system's virtual cameras.
+- Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
 
 ## `LiveViewHardware`
 
@@ -4815,6 +4857,19 @@ func discoverCameras() async -> [CameraDeviceDescription]
 
 Lists the physical cameras, attaching each one to read its photo format and RAW formats.
 
+## `SystemCaptureHardware/discoverVirtualCameras()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func discoverVirtualCameras() async -> [VirtualCameraDescription]
+```
+
+Lists the rear virtual cameras (triple, dual wide, dual) and reads, for each, its
+constituents' `uniqueID`s and `virtualDeviceSwitchOverVideoZoomFactors`. Only these values
+are read: a virtual device is never attached to the session, opened or captured with,
+because it can fuse frames (AGENTS.md, "Honesty").
+
 ## `SystemCaptureHardware/events`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -5390,6 +5445,53 @@ Where a folder is. It may not exist yet: ``reserve(in:pathExtension:)`` creates 
 
 - Parameter folder: The folder.
 - Returns: The folder's location.
+
+## `VirtualCameraDescription`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+struct VirtualCameraDescription
+```
+
+One of the system's virtual multi-camera devices, read only for the zoom factors it assigns
+its cameras (``LensCatalog/systemMagnifications(wideID:virtualCameras:)``). Never opened or
+captured with (AGENTS.md, "Honesty").
+
+## `VirtualCameraDescription/constituentIDs`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let constituentIDs: [String]
+```
+
+The `uniqueID` of each constituent camera, in `constituentDevices` order.
+
+## `VirtualCameraDescription/init(constituentIDs:switchOverZoomFactors:)`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+init(constituentIDs: [String], switchOverZoomFactors: [Double])
+```
+
+Creates a virtual camera description.
+
+- Parameters:
+  - constituentIDs: The constituent cameras' `uniqueID`s, in order.
+  - switchOverZoomFactors: The switch-over zoom factors, in order.
+
+## `VirtualCameraDescription/switchOverZoomFactors`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let switchOverZoomFactors: [Double]
+```
+
+`virtualDeviceSwitchOverVideoZoomFactors`: the zoom factor at which each constituent
+after the first takes over, one fewer than ``constituentIDs`` and in the same order.
 
 ## `WhiteBalanceGains`
 

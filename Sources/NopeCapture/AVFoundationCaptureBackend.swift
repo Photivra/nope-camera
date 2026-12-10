@@ -80,7 +80,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// - Returns: The lenses ``LensCatalog`` builds from the cameras found, and whether the
     ///   system lets a photo be taken without the shutter sound (issue #128).
     public func deviceCapabilities() async -> DeviceCapabilities {
-        let lenses = LensCatalog.lenses(from: await hardware.discoverCameras())
+        let cameras = await hardware.discoverCameras()
+        let lenses = LensCatalog.lenses(from: cameras, virtualCameras: await hardware.discoverVirtualCameras())
         knownLensIDs = Set(lenses.map(\.id))
         return DeviceCapabilities(lenses: lenses, allowsSilentCapture: await hardware.shutterSoundSuppressionSupported())
     }

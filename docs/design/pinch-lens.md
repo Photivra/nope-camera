@@ -29,7 +29,7 @@ Read in the code on 2026-11-18. Nothing here was measured on a device for this d
 | Fact | Where |
 | --- | --- |
 | The lenses are the device's physical cameras, ordered rear ultra wide, wide, telephoto by magnification, then front | `LensCatalog` in `Sources/NopeCapture` |
-| A lens's label is its magnification compared with the rear wide camera, such as "0.5×" or "5×", computed from the field of view and approximate. The front camera has none | `Lens.magnification`, `LensButton.title` |
+| A lens's label is its name on the system camera's zoom scale relative to the rear wide camera, such as "0.5×" or "5×": the zoom factor the system's own virtual camera assigns the lens (`virtualDeviceSwitchOverVideoZoomFactors`), divided by the wide camera's, as the built-in Camera app names lenses. It is nominal, not a measurement. When the system reports none, it comes from the field of view. The front camera has none | `Lens.magnification`, `LensButton.title` |
 | A lens without Bayer RAW stays selectable and says "No RAW"; the Processed marker appears on the camera | `LensButton`, BUILD-SPEC.md 3.2 |
 | Choosing a lens sets the selected lens at once and restarts the camera for it. How long the restart takes is not recorded | `CameraModel.selectLens`, `startSession` |
 | `selectLens` itself does not refuse while a photo is being taken or a series runs | `CameraModel.selectLens` |

@@ -21,6 +21,12 @@ protocol CaptureHardware: Sendable {
     /// - Returns: The cameras, including any virtual ones, which ``LensCatalog`` drops.
     func discoverCameras() async -> [CameraDeviceDescription]
 
+    /// Lists the system's rear virtual multi-camera devices, for the zoom factors they assign
+    /// their cameras. Reads values only: never attaches a virtual device.
+    ///
+    /// - Returns: The virtual cameras, in the order the system reports them.
+    func discoverVirtualCameras() async -> [VirtualCameraDescription]
+
     /// Whether the photo output lets the app take a photo without the shutter sound
     /// (`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128). Read after
     /// ``discoverCameras()``; published as `DeviceCapabilities.allowsSilentCapture`.
@@ -112,6 +118,11 @@ protocol CaptureHardware: Sendable {
     ///   discovery, a teardown or a reconfiguration), a request for the light is
     ///   `TorchStatus.pending` and a request to turn it off is `TorchStatus.off` (issue #75).
     func setTorch(level: Double?) async -> TorchStatus
+}
+
+extension CaptureHardware {
+    /// No virtual cameras: lens names then come from the fields of view.
+    func discoverVirtualCameras() async -> [VirtualCameraDescription] { [] }
 }
 
 /// One photo as the hardware returned it.
