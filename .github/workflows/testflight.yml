@@ -62,7 +62,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: c2pa-lib-work/C2PAC.xcframework.zip
-          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh') }}
+          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt') }}
       - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
         if: steps.cache.outputs.cache-hit != 'true'
         run: |

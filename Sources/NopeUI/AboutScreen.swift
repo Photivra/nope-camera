@@ -253,7 +253,7 @@ struct AboutScreen: View {
             LegalTextView(resource: "GPL-3.0", title: Text(SettingsText.license))
         }
         .navigationDestination(isPresented: $showsNotices) {
-            LegalTextView(resource: "NOTICE", title: Text(SettingsText.noticesAndTrademarks))
+            LegalTextView(resources: LegalTextView.noticeResources, title: Text(SettingsText.noticesAndTrademarks))
         }
     }
 
@@ -597,9 +597,22 @@ struct LegalTextView: View {
     ///   - resource: The name of a `.txt` file in the module's resources.
     ///   - title: The navigation title.
     init(resource: String, title: Text) {
-        paragraphs = Self.paragraphs(of: Self.text(named: resource))
+        self.init(resources: [resource], title: title)
+    }
+
+    /// Creates the view for bundled text files shown one after another.
+    ///
+    /// - Parameters:
+    ///   - resources: The names of `.txt` files in the module's resources, in order.
+    ///   - title: The navigation title.
+    init(resources: [String], title: Text) {
+        paragraphs = resources.flatMap { Self.paragraphs(of: Self.text(named: $0)) }
         self.title = title
     }
+
+    /// The texts of Notices and Trademarks: the project's notice, then the third-party license
+    /// texts it refers to (written by `scripts/third_party_notices.py`).
+    static let noticeResources = ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"]
 
     /// The text in a scrolling, selectable column.
     ///

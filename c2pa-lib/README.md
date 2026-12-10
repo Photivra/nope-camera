@@ -71,8 +71,11 @@ Results on 2026-11-12 (Mac, Xcode 27.2, Rust 1.99.1):
 `scripts/check-c2pa-lib-licenses.sh` runs cargo-deny 0.20.2 with `deny.toml`: every crate
 compiled into the library must have a license compatible with GPL-3.0-only, and the network
 crates above are banned from the graph. `CRATES.md` lists every compiled crate with its version
-and license, and CI fails if it is out of date. The crates' license texts must ship in the app's
-Licenses screen.
+and license, with the Rust standard library as its last row, and CI fails if it is out of date or
+names a crate it can't match, or if an object in the built library belongs to no listed crate.
+The license texts ship in the app, after the notice on Notices and Trademarks: the script writes
+them to `Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt` with `scripts/third_party_notices.py`
+(`--write` updates both files).
 
 ## Publishing
 
