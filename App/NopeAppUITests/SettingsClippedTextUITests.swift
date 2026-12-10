@@ -203,7 +203,7 @@ extension NopeAppUITests {
                 measuredTexts: (sideways ? Self.measuredSidewaysTexts[page.title] ?? [] : [])
                     + (largest ? Self.measuredLargestTexts[page.title] ?? [] : []),
                 file: file, line: line)
-            app.navigationBars[page.title].buttons.element(boundBy: 0).tap()
+            app.navigationBars[page.title].buttons["BackButton"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
         }
         // The guide, page 1: Next on one line beside or under the page number (finding 3.5).

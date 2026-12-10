@@ -1,0 +1,460 @@
+import XCTest
+
+/// UI tests for the top bars in Night Mode (items 30 and 35 of the 1.1 bug list): every bar is
+/// red on black, back included, and every bar button has a red mark and a target of at least 44
+/// by 44 points.
+///
+/// The system draws a bar item's glass, and on a device the label of a default-style bar button,
+/// outside what Night Mode's red multiply reaches: the back button of every pushed page measured
+/// 1448 to 1452 non-red pixels on the iPad and 1451 on the iPhone Simulator (iOS 27.2), and the
+/// Settings list's "?" was white on an iPad Air (5th generation). In Night Mode each pushed page
+/// draws its own back button in the night red (`nightBarBack()`), and "?" is drawn in it too.
+///
+/// Each walk visits its screens in as few launches as it can and reports every screen at once.
+/// The pixels of each bar are counted at every point, not every fourth, in the bar's frame grown
+/// by 6 points.
+extension NopeAppUITests {
+    /// How far around a bar's frame its pixels are counted, in points.
+    static let nightBarMargin: CGFloat = 6
+
+    /// The sheets whose bar targets aren't measured here: the Self-Timer and Burst sheets open at
+    /// the medium height, which the system draws scaled down, so their 44-point "?" and Done
+    /// measured 42.4 points in Night Mode on the iPhone 18 Pro Simulator (iOS 27.2). That is a
+    /// finding for the bar's design, recorded for the design lead; their pixels and red marks
+    /// are still checked.
+    static let nightBarScaledSheets: Set<String> = ["Self-Timer", "Burst"]
+
+    /// The findings on the bars on screen: each bar's non-red pixels, and each of its buttons'
+    /// target and red mark; on a pushed page, that the back button is at the bar's end. A
+    /// screenshot is kept, named by the screen, when there is a finding.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - screen: The screen's name, for the findings.
+    ///   - pushed: The title of the pushed page's bar, or `nil` on a root.
+    /// - Returns: What fails, one line each.
+    @MainActor
+    func nightBarFindings(_ app: XCUIApplication, _ screen: String, pushed: String? = nil) -> [String] {
+        settle()
+        let image = XCUIScreen.main.screenshot().image
+        guard let shot = NightBarPixels(image) else { return ["\(screen): the screenshot couldn't be read"] }
+        let window = app.windows.firstMatch.frame
+        var findings: [String] = []
+        let bars = app.navigationBars.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }
+        if bars.isEmpty { findings.append("\(screen): no navigation bar") }
+        for bar in bars {
+            let name = bar.identifier.isEmpty ? "the bar" : bar.identifier
+            let area = bar.frame.insetBy(dx: -Self.nightBarMargin, dy: -Self.nightBarMargin).intersection(window)
+            let nonRed = shot.count(in: area, test: Self.isNightBarNotRed)
+            NSLog("Night bar %@ on %@: %d non-red pixels in %@", name, screen, nonRed, NSCoder.string(for: area))
+            if nonRed != 0 { findings.append("\(screen), \(name): \(nonRed) non-red pixels") }
+            for button in bar.buttons.allElementsBoundByIndex where button.exists && !button.frame.isEmpty && button.isHittable {
+                let label = button.identifier.isEmpty ? button.label : button.identifier
+                let frame = button.frame
+                // On the system's glass (Done) the element is the 36-point content and the
+                // target is the glass around it, as measureBar measures it.
+                let isSmall = frame.width < Self.barButtonMinimumSide - 0.5 || frame.height < Self.barButtonMinimumSide - 0.5
+                let target = isSmall ? glassSize(app, button) ?? frame.size : frame.size
+                if !Self.nightBarScaledSheets.contains(screen),
+                    target.width < Self.barButtonMinimumSide - 1 || target.height < Self.barButtonMinimumSide - 1 {
+                    findings.append("\(screen), \(name): \(label) is \(target.width) × \(target.height), under 44 points")
+                }
+                let red = shot.count(in: frame.intersection(window), test: Self.isNightBarRed)
+                if red == 0 { findings.append("\(screen), \(name): \(label) has no red mark") }
+            }
+        }
+        if let pushed {
+            // The back button at the bar's outer end: the left end, or the right end in right to
+            // left. The order of the bar's buttons isn't checked: with the night back button,
+            // placed `.navigation` or `.topBarLeading`, XCTest lists the trailing items first
+            // (iPhone 18 Pro Simulator, iOS 27.2), so the tests go back by `BackButton`.
+            let buttons = app.navigationBars[pushed].buttons.allElementsBoundByIndex.filter(\.exists)
+            let back = app.navigationBars[pushed].buttons["BackButton"]
+            if !back.exists {
+                findings.append("\(screen): no BackButton in the bar")
+            } else {
+                let others = buttons.map(\.frame).filter { $0 != back.frame }
+                let isOuter = others.allSatisfy { $0.minX >= back.frame.minX } || others.allSatisfy { $0.maxX <= back.frame.maxX }
+                if !isOuter {
+                    let order = buttons.map { "\($0.identifier.isEmpty ? $0.label : $0.identifier) \(NSCoder.string(for: $0.frame))" }
+                    findings.append("\(screen): BackButton isn't at the bar's end: \(order.joined(separator: ", "))")
+                }
+            }
+        }
+        if !findings.isEmpty {
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Night bars, \(screen)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        return findings
+    }
+
+    /// Whether a pixel isn't black or red, by the rule of ``nonRedPixels(_:outside:)``.
+    nonisolated static func isNightBarNotRed(_ red: Int, _ green: Int, _ blue: Int) -> Bool {
+        max(green, blue) > max(24, red / 4)
+    }
+
+    /// Whether a pixel is visibly red, by the rule of ``redPixels(_:inside:)``.
+    nonisolated static func isNightBarRed(_ red: Int, _ green: Int, _ blue: Int) -> Bool {
+        red > 96 && max(green, blue) < 24
+    }
+
+    /// Goes back from a pushed page with its back button, and waits for the page's bar to go.
+    ///
+    /// - Returns: A finding when there is no back button or the page stays.
+    @MainActor
+    func nightBack(_ app: XCUIApplication, from title: String) -> [String] {
+        let back = app.navigationBars[title].buttons["BackButton"]
+        guard back.exists else { return ["\(title): no BackButton"] }
+        back.tap()
+        return app.navigationBars[title].waitForNonExistence(timeout: 5) ? [] : ["\(title): back didn't go back"]
+    }
+
+    /// Opens a pushed page with a control, measures its bars, and goes back.
+    ///
+    /// - Returns: What fails, one line each.
+    @MainActor
+    func nightBarsOnPushedPage(_ app: XCUIApplication, opening control: XCUIElement, title: String) -> [String] {
+        guard control.exists else { return ["\(title): nothing opens it"] }
+        control.tap()
+        guard app.navigationBars[title].appears(timeout: 10) else { return ["\(title): didn't open"] }
+        return nightBarFindings(app, title, pushed: title) + nightBack(app, from: title)
+    }
+
+    /// Goes back from the Formats page with a tap 20 points below the back button's center
+    /// (inside its 44-point target), then opens it again and goes back with a drag from the
+    /// leading edge, which the system's back button gave and the night one must keep.
+    ///
+    /// - Returns: What fails, one line each.
+    @MainActor
+    func nightBackByTargetAndEdge(_ app: XCUIApplication, rightToLeft: Bool = false) -> [String] {
+        var findings: [String] = []
+        let bar = app.navigationBars["Formats"]
+        let back = bar.buttons["BackButton"]
+        guard back.exists else { return ["Formats: no BackButton for the tap below its center"] }
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: back.frame.midX, dy: back.frame.midY + 20)).tap()
+        if !bar.waitForNonExistence(timeout: 5) {
+            findings.append("Formats: back didn't answer a tap 20 points below its center")
+            back.tap()
+        }
+        let row = settingsElement(app, "settings.formats")
+        row.tap()
+        guard bar.appears(timeout: 10) else { return findings + ["Formats: didn't open again"] }
+        settle()
+        // From 4 points inside the page's leading edge, 200 points toward the trailing side.
+        let page = app.windows.firstMatch.frame
+        let list = settingsList(app)?.frame ?? page
+        let y = list.midY
+        let startX = rightToLeft ? list.maxX - 4 : list.minX + 4
+        let endX = rightToLeft ? startX - 200 : startX + 200
+        origin.withOffset(CGVector(dx: startX, dy: y))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: endX, dy: y)))
+        if !bar.waitForNonExistence(timeout: 5) {
+            findings.append("Formats: a drag from the leading edge didn't go back")
+            _ = nightBack(app, from: "Formats")
+        }
+        return findings
+    }
+
+    /// Fails with every finding at once.
+    @MainActor
+    func assertNoNightBarFindings(_ findings: [String], file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(findings, [], findings.joined(separator: "\n"), file: file, line: line)
+    }
+
+    /// Types into Settings' search field: the red one in Night Mode, or the system's.
+    @MainActor
+    func searchSettingsInNight(_ app: XCUIApplication, for text: String) {
+        let night = nightSearchField(app)
+        let field = night.appears(timeout: 2) ? night : app.searchFields.firstMatch
+        XCTAssertTrue(field.appears(timeout: 5), "no Settings search field")
+        field.tap()
+        field.typeText(text + "\n")
+    }
+
+    @MainActor
+    func testNightBarsInSettings() throws {
+        // noRAW: its lenses have no RAW, so Photo Size is shown.
+        let app = launchOnSettingsPage("noRAW", page: "settings", title: "Settings", extraArguments: Self.nightModeOn)
+        var findings = nightBarFindings(app, "Settings")
+        for page in Self.clippedTextPages {
+            let row = settingsElement(app, page.row)
+            guard row.exists else {
+                findings.append("\(page.title): no row \(page.row)")
+                continue
+            }
+            row.tap()
+            guard app.navigationBars[page.title].appears(timeout: 10) else {
+                findings.append("\(page.title): didn't open")
+                continue
+            }
+            findings += nightBarFindings(app, page.title, pushed: page.title)
+            switch page.row {
+            case "settings.presets":
+                findings += nightBarsOnPushedPage(app, opening: app.buttons["Save Current Settings"].firstMatch, title: "Save Preset")
+                savePreset(app, named: "Night")
+                tapListButton(app, "More for Night")
+                let rename = app.buttons["Rename"]
+                XCTAssertTrue(rename.appears(timeout: 5))
+                findings += nightBarsOnPushedPage(app, opening: rename, title: "Rename Preset")
+            case "settings.formats":
+                // A topic pushed from the page's "?".
+                findings += nightBarsOnPushedPage(app, opening: helpControl(app, "button", "settings.formats"), title: "Shoot RAW")
+            case "settings.photoSize":
+                let lens = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings.photoSize.")).firstMatch
+                XCTAssertTrue(lens.appears(timeout: 5), "no lens row on Photo Size")
+                lens.tap()
+                let lensBar = app.navigationBars.element(boundBy: 0)
+                if waitUntil(timeout: .seconds(5), { lensBar.identifier != "Photo Size" && lensBar.exists }) {
+                    let title = lensBar.identifier
+                    findings += nightBarFindings(app, "Photo Size, \(title)", pushed: title) + nightBack(app, from: title)
+                } else {
+                    findings.append("Photo Size: the lens page didn't open")
+                }
+            case "settings.overlays":
+                // A row's own page (``SwiftUICore/View/settingsChoicePage``): Zebra Level.
+                let zebras = settingsElement(app, "settings.overlays.zebras")
+                let toggle = zebras.switches.firstMatch.exists ? zebras.switches.firstMatch : zebras
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+                findings += nightBarsOnPushedPage(app, opening: settingsElement(app, "settings.overlays.zebraLevel"), title: "Zebra Level")
+            case "settings.about":
+                findings += nightBarsOnPushedPage(app, opening: settingsElement(app, "settings.about.license"), title: "License")
+                findings += nightBarsOnPushedPage(
+                    app, opening: settingsElement(app, "settings.about.notices"), title: "Notices and Trademarks")
+            default:
+                break
+            }
+            findings += nightBack(app, from: page.title)
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)")
+            if page.row == "settings.formats" {
+                settingsElement(app, "settings.formats").tap()
+                XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 10))
+                findings += nightBackByTargetAndEdge(app)
+                XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from Formats")
+            }
+        }
+        // Help, from the list's "?": home, a group, a topic, the A to Z and search results.
+        app.buttons["help.button.settings"].tap()
+        XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 10), "the list's \"?\" didn't open Help")
+        findings += nightBarFindings(app, "Help", pushed: "Help")
+        findings += nightBarsOnPushedPage(app, opening: helpElement(app, "help.group.saving"), title: "Choose what gets saved")
+        findings += nightBarsOnPushedPage(app, opening: helpElement(app, "help.topic.take-a-photo"), title: "Take a photo")
+        findings += nightBarsOnPushedPage(app, opening: helpElement(app, "help.aToZ"), title: "A to Z")
+        searchHelp(app, "raw")
+        findings += nightBarFindings(app, "Help search results", pushed: "Help")
+        findings += nightBack(app, from: "Help")
+        // Settings search results.
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
+        searchSettingsInNight(app, for: "raw")
+        findings += nightBarFindings(app, "Settings search results")
+        assertNoNightBarFindings(findings)
+    }
+
+    @MainActor
+    func testNightBarsInCameraSheets() throws {
+        var findings: [String] = []
+        let app = launch("manual", extraArguments: Self.nightModeOn + Self.detailsKept + Self.manualControlsOnForShots)
+        // The Formats sheet, from the camera, and its Help topic.
+        let format = app.buttons["Photo Format"]
+        XCTAssertTrue(format.appears(timeout: 20))
+        format.tap()
+        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 10), "the Formats sheet didn't open")
+        findings += nightBarFindings(app, "Formats sheet")
+        let help = helpControl(app, "button", "sheet.formatDetails")
+        if help.exists {
+            help.tap()
+            let topic = app.navigationBars.element(boundBy: app.navigationBars.count - 1)
+            settle()
+            findings += nightBarFindings(app, "Formats sheet, Help topic (\(topic.identifier))")
+            topic.buttons["Done"].tap()
+        } else {
+            findings.append("Formats sheet: no \"?\"")
+        }
+        app.navigationBars["Formats"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Formats"].waitForNonExistence(timeout: 5))
+        // Photo Details and Every Tag.
+        openPhotoDetails(app)
+        findings += nightBarFindings(app, "What's in This Photo")
+        let raw = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "RAW (DNG), ")).firstMatch
+        XCTAssertTrue(scrollDetails(app, to: raw))
+        raw.tap()
+        if app.navigationBars["RAW (DNG)"].appears(timeout: 5) {
+            findings += nightBarFindings(app, "Every Tag", pushed: "RAW (DNG)") + nightBack(app, from: "RAW (DNG)")
+        } else {
+            findings.append("Every Tag didn't open")
+        }
+        app.navigationBars["What's in This Photo"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["What's in This Photo"].waitForNonExistence(timeout: 5))
+        closeTheViewer(app)
+        // Interval.
+        chooseDrive(app, "Interval Shooting")
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].appears(timeout: 5))
+        findings += nightBarFindings(app, "Interval Shooting")
+        app.navigationBars["Interval Shooting"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForNonExistence(timeout: 5))
+        // Bracket and its pushed page.
+        chooseBracket(app)
+        openBracketSettings(app)
+        findings += nightBarFindings(app, "Bracket Settings")
+        let frames = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Frames")).firstMatch
+        scrollUntilHittable(app, frames)
+        findings += nightBarsOnPushedPage(app, opening: frames, title: "Frames")
+        closeBracketSettings(app)
+        // Self-Timer.
+        driveStripWord(app, "Timer").tap()
+        _ = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Timer")).firstMatch.appears(timeout: 5)
+        driveStripWord(app, "Timer").tap()
+        if app.navigationBars["Self-Timer"].appears(timeout: 5) {
+            findings += nightBarFindings(app, "Self-Timer")
+            app.navigationBars["Self-Timer"].buttons["Done"].tap()
+            XCTAssertTrue(app.navigationBars["Self-Timer"].waitForNonExistence(timeout: 5))
+        } else {
+            findings.append("Self-Timer didn't open")
+        }
+        // Presets, from Q.
+        let quick = quickMenuButton(app)
+        scrollUntilHittable(app, quick)
+        quick.tap()
+        let presets = app.buttons["Presets"]
+        XCTAssertTrue(presets.appears(timeout: 5))
+        presets.tap()
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        findings += nightBarFindings(app, "Presets sheet")
+        findings += nightBarsOnPushedPage(app, opening: app.buttons["Save Current Settings"].firstMatch, title: "Save Preset")
+        app.navigationBars["Presets"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Presets"].waitForNonExistence(timeout: 5))
+        closeTray(app)
+        // Appearance.
+        openAppearance(app)
+        findings += nightBarFindings(app, "Appearance")
+        closeAppearance(app)
+        // Manual Tools and Light Meter.
+        openManualTools(app)
+        findings += nightBarFindings(app, "Manual Tools")
+        let meter = app.buttons["manualTools.lightMeter"]
+        scrollUntilHittable(app, meter)
+        findings += nightBarsOnPushedPage(app, opening: meter, title: "Light Meter")
+        closeManualTools(app)
+        // The guide, from Settings.
+        openSettings(app)
+        settingsElement(app, "settings.howToUse").tap()
+        if app.navigationBars["Quick Start"].appears(timeout: 10) {
+            findings += nightBarFindings(app, "Quick Start")
+        } else {
+            findings.append("Quick Start didn't open")
+        }
+        app.terminate()
+        // Burst, in its scenario.
+        let burst = launch("burst", extraArguments: Self.nightModeOn)
+        let word = driveStripWord(burst, "Burst")
+        word.tap()
+        _ = burst.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Burst")).firstMatch.appears(timeout: 5)
+        driveStripWord(burst, "Burst").tap()
+        if burst.navigationBars["Burst"].appears(timeout: 5) {
+            findings += nightBarFindings(burst, "Burst")
+        } else {
+            findings.append("Burst didn't open")
+        }
+        assertNoNightBarFindings(findings)
+    }
+
+    /// Compare and its Details page are measured with group CD's Compare bar
+    /// (`testCompareBarButtonsAreReadable`), which brings its own night back button; at
+    /// integration it takes ``SwiftUICore/View/nightBarBack()`` and this walk takes Compare.
+    @MainActor
+    func testNightBarsInTheViewerAndShare() throws {
+        var findings: [String] = []
+        // The photo viewer and the share copy sheet.
+        let app = launch("manual", extraArguments: Self.nightModeOn + Self.detailsKept + Self.whenSharing("askEachTime"))
+        takeAPhotoAndOpenTheViewer(app)
+        let viewerBars = app.navigationBars.allElementsBoundByIndex.filter(\.exists)
+        if !viewerBars.isEmpty { findings += nightBarFindings(app, "Photo viewer") }
+        tapShare(app)
+        if app.navigationBars["Share a Copy"].appears(timeout: 5) {
+            findings += nightBarFindings(app, "Share a Copy")
+        } else {
+            findings.append("Share a Copy didn't open")
+        }
+        assertNoNightBarFindings(findings)
+    }
+
+    @MainActor
+    func testNightBarsRightToLeftAndLargestText() throws {
+        var findings: [String] = []
+        for (name, arguments) in [("right to left", Self.rightToLeft), ("largest text", Self.largestTextSize)] {
+            let app = launchOnSettingsPage(
+                "manual", page: "settings.formats", title: "Formats",
+                extraArguments: Self.nightModeOn + arguments + Self.manualControlsOnForShots)
+            findings += nightBarFindings(app, "Formats, \(name)", pushed: "Formats")
+            if name == "right to left" {
+                findings += nightBackByTargetAndEdge(app, rightToLeft: true).map { "\(name): \($0)" }
+            } else {
+                findings += nightBack(app, from: "Formats")
+            }
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
+            app.navigationBars["Settings"].buttons["Done"].tap()
+            XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+            openManualTools(app)
+            let meter = app.buttons["manualTools.lightMeter"]
+            scrollUntilHittable(app, meter)
+            meter.tap()
+            if app.navigationBars["Light Meter"].appears(timeout: 10) {
+                findings += nightBarFindings(app, "Light Meter, \(name)", pushed: "Light Meter")
+            } else {
+                findings.append("Light Meter, \(name): didn't open")
+            }
+            app.terminate()
+        }
+        assertNoNightBarFindings(findings)
+    }
+}
+
+/// A screenshot's pixels, as 8-bit sRGB, for counting the pixels of a frame at every point.
+private struct NightBarPixels {
+    /// Four bytes a pixel: red, green, blue, alpha.
+    let bytes: [UInt8]
+    /// The width in pixels.
+    let width: Int
+    /// The height in pixels.
+    let height: Int
+    /// Pixels per point.
+    let scale: CGFloat
+
+    /// Draws the screenshot into an sRGB bitmap.
+    init?(_ image: UIImage) {
+        guard let cgImage = image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let width = cgImage.width, height = cgImage.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        self.bytes = bytes
+        self.width = width
+        self.height = height
+        self.scale = image.scale
+    }
+
+    /// Counts the points of a frame whose pixel passes a test.
+    func count(in frame: CGRect, test: (Int, Int, Int) -> Bool) -> Int {
+        guard !frame.isNull, !frame.isEmpty else { return 0 }
+        var count = 0
+        for y in stride(from: frame.minY, to: frame.maxY, by: 1) {
+            for x in stride(from: frame.minX, to: frame.maxX, by: 1) {
+                let px = Int(x * scale), py = Int(y * scale)
+                guard px >= 0, py >= 0, px < width, py < height else { continue }
+                let offset = (py * width + px) * 4
+                if test(Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2])) { count += 1 }
+            }
+        }
+        return count
+    }
+}

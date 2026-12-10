@@ -1241,10 +1241,11 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
-    /// Goes back one screen in the navigation stack.
+    /// Goes back one screen in the navigation stack, with the back button: the system's, or in
+    /// Night Mode the night one, which has the system's identifier.
     @MainActor
     private func goBack(_ app: XCUIApplication) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
     }
 
     @MainActor

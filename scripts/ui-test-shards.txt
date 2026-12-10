@@ -765,3 +765,7 @@
 4 5 ExposureAidsUITests/testSettingsRowsAndManualTools 78e 90e
 5 1 ExposureAidsUITests/testSettingsRowsAtTheLargestTextSize 118e 92e
 4 1 ExposureAidsUITests/testZebrasAtClipping 24e 24e
+5 3 NopeAppUITests/testNightBarsInSettings 392e 572e
+2 4 NopeAppUITests/testNightBarsInCameraSheets 246e 235e
+1 2 NopeAppUITests/testNightBarsRightToLeftAndLargestText 93e 85e
+4 1 NopeAppUITests/testNightBarsInTheViewerAndShare 21e 22e

@@ -130,7 +130,7 @@ extension NopeAppUITests {
             isPad ? "the open Formats popover" : "Formats in dark")
         useAppearance(.light)
         assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Formats"), "Formats back in light")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         assertAppearance(app, isLight: false, "the camera after Settings")

@@ -102,12 +102,15 @@ extension View {
                     if let topic = manual.topic(page.topic) {
                         ManualTopicView(manual: manual, topic: topic, anchor: nil)
                             .environment(\.manualOpenedFrom, page.screen)
+                            .nightBarBack()
                     } else {
                         ManualHomeView(manual: manual)
+                            .nightBarBack()
                     }
                 }
                 .navigationDestination(for: HelpHomePage.self) { page in
                     ManualHomeView(manual: manual, searchText: page.search)
+                        .nightBarBack()
                 }
         } else {
             self
@@ -421,8 +424,8 @@ struct HelpButton: View {
     /// The screen's identifier.
     let screen: String
 
-    /// Whether Night Mode is on: the symbol is then drawn in the night ink, which Night Mode's
-    /// filter turns red, not in the system's blue.
+    /// Whether Night Mode is on: the symbol is then drawn in the night red, not in the system's
+    /// blue.
     @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the button.
@@ -446,6 +449,9 @@ struct HelpButton: View {
             Button(action: open) {
                 HelpMark(isNightMode: isNightMode)
             }
+            // The night red as the tint too: on an iPad Air (5th generation) the "?" measured 0
+            // non-red pixels with it, and white without it (item 30).
+            .tint(isNightMode ? NopeColor.night : nil)
             .accessibilityLabel(Text(HelpText.helpWithTopic(topic.title)))
             .accessibilityHint(Text(HelpText.opensTopic))
             .accessibilityInputLabels([Text(ManualText.help)])
@@ -528,8 +534,29 @@ private struct SheetHelpButton: ViewModifier {
         content
             // Inside the content only: the pages pushed from it have it.
             .environment(\.closeSheet, closeSheet ?? dismiss)
+            // A page pushed in the sheet (it has the sheet's close action) gets the night back
+            // button, before its "?" and Done.
+            .modifier(SheetPageNightBack(isPushed: closeSheet != nil))
             .toolbar { HelpToolbarItem(screen: screen, isNightMode: isNightMode, closeSheet: closeSheet) }
             .helpTopicHost()
+    }
+}
+
+/// The night back button (``SwiftUICore/View/nightBarBack()``) on a page pushed inside a camera
+/// sheet; the sheet's root is left as it is.
+private struct SheetPageNightBack: ViewModifier {
+    /// Whether the page is pushed inside the sheet.
+    let isPushed: Bool
+
+    /// The page, with the night back button when it is pushed.
+    ///
+    /// - Parameter content: The sheet's root or pushed page.
+    func body(content: Content) -> some View {
+        if isPushed {
+            content.nightBarBack()
+        } else {
+            content
+        }
     }
 }
 
@@ -608,6 +635,7 @@ struct HelpHomeButton: View {
             } label: {
                 HelpMark(isNightMode: isNightMode)
             }
+            .tint(isNightMode ? NopeColor.night : nil)
             .accessibilityHint(Text(HelpText.opensTopic))
             .accessibilityInputLabels([Text(ManualText.help)])
             .accessibilityShowsLargeContentViewer()
@@ -620,8 +648,8 @@ struct HelpHomeButton: View {
 /// `questionmark`, as the system's glass behind a bar item is already a circle, in the text
 /// color of the screen it is on, as the back mark is drawn, not in the tint. With Standard that
 /// is the system's primary color, white on the camera's dark sheets; in another theme the
-/// theme's text color; in Night Mode the night ink, which Night Mode's filter turns red. Its
-/// frame is at least 44 by 44 points (issue #234).
+/// theme's text color; in Night Mode the night red (``NopeColor/night``), as the night back
+/// button (``NightBackButton``). Its frame is at least 44 by 44 points (issue #234).
 ///
 /// The tint drew it dark on the dark glass of the camera's sheets and of Settings in the dark
 /// setting, measured at 1.85:1 or less (`BarButtonUITests`; docs/plans/notes-1.1/HB.md).
@@ -644,7 +672,10 @@ struct HelpMark: View {
             Image(systemName: "questionmark")
         }
         .labelStyle(.iconOnly)
-        .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
+        // In Night Mode the night red itself, not the night ink: on a device the system draws a
+        // bar button's label outside Night Mode's multiply, and the ink stayed white there (item
+        // 30). The pure red is the same with or without the multiply.
+        .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.night) : NopeColor.primaryStyle)
         .nopeHitTarget()
     }
 }

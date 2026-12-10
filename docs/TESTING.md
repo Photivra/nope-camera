@@ -809,6 +809,26 @@ iPadOS draws its window resize control: it is the system's, drawn outside the ap
 night mode's red can't reach, and `persistentSystemOverlays(.hidden)` hides it only after a
 delay. Everything else on the screen must be red or black.
 
+The top bars in Night Mode (`NightBarUITests.swift`; items 30 and 35 of the 1.1 bug list) are
+checked at every point, not every fourth: each bar's frame grown by 6 points has no pixel that
+isn't red or black, each of its buttons has a red mark and a target of at least 44 by 44 points
+(Done's glass is measured as in `BarButtonUITests`), and on a pushed page `BackButton` is at the
+bar's outer end. XCTest lists the night bar's trailing items before its back button, so tests
+go back with `buttons["BackButton"]`, which the system back button answers to as well, not
+with the bar's first button. The system draws a bar item's glass outside Night Mode's red, so the system back
+button stayed gray (1448 to 1452 pixels on the iPad Simulator, 1451 on the iPhone Simulator);
+in Night Mode each pushed page draws its own red back button (`nightBarBack()`), which keeps the
+system's identifier, a tap anywhere in its 44-point target, and a swipe from the leading edge.
+The walks cover every Settings page and the pages pushed from them, Help, Settings search, the
+camera's sheets and their pushed pages, Burst, the viewer's share step, and Formats and Light
+Meter right to left and at the largest text size (Compare's bar is measured by
+`testCompareBarButtonsAreReadable`). The Self-Timer and Burst sheets open at the medium
+height, which the system draws scaled down: their 44-point bar buttons measure 42.4 points
+there, so their targets are not checked by this test (`nightBarScaledSheets`). The "?" is drawn
+red on the Simulator either way; only a run of `testNightBarsInSettings` on a device shows item
+30.
+The other Night Mode checks no longer leave the back button out.
+
 Every test runs in the system's light setting, the Simulator's default, unless it sets dark
 with `useAppearance(_:)`; `tearDown` waits (up to 30 seconds) until no photo is being saved,
 closes the app, then restores portrait and, only if it changed, light. Settings, Presets, first run and the camera access screens

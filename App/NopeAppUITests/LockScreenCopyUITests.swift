@@ -131,7 +131,7 @@ extension NopeAppUITests {
             settingsElement(app, "settings.overlays").tap()
             XCTAssertTrue(app.navigationBars.element(boundBy: 0).appears(timeout: 5))
             assertLockScreenCopyNotice(app, says: sentence)
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
             assertLockScreenCopyNotice(app, says: sentence)
             app.terminate()
         }

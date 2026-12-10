@@ -63,7 +63,7 @@ extension NopeAppUITests {
         XCTAssertTrue(
             waitUntil(timeout: .seconds(5)) { !control.exists || !control.isHittable }, "the topic covers \(page)", file: file,
             line: line)
-        bar.buttons.element(boundBy: 0).tap()
+        bar.buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars[page].appears(timeout: 5), "Back didn't return to \(page)", file: file, line: line)
     }
 
@@ -81,7 +81,7 @@ extension NopeAppUITests {
             XCTAssertEqual(help.label, "Help: \(topic)")
             XCTAssertTrue(app.navigationBars[title].buttons["help.button.\(page)"].exists, "the \"?\" of \(title) is in the bar")
             pushHelpTopic(app, from: help, title: topic, on: title)
-            app.navigationBars[title].buttons.element(boundBy: 0).tap()
+            app.navigationBars[title].buttons["BackButton"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         }
         // Pages with no "?" on purpose: the License (a document).
@@ -106,7 +106,7 @@ extension NopeAppUITests {
         XCTAssertLessThan(help.frame.midX, done.frame.midX, "the \"?\" is the item before Done")
         help.tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "the list's \"?\" didn't open Help")
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         // A topic opened from a page's "?" ends with All Help Topics, which pushes Help's home.
         settingsElement(app, "settings.formats").tap()
@@ -118,9 +118,9 @@ extension NopeAppUITests {
         allTopics.tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "All Help Topics didn't open Help")
         // Back returns through the topic to the page.
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
-        app.navigationBars["Shoot RAW"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Shoot RAW"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
     }
 
@@ -171,7 +171,7 @@ extension NopeAppUITests {
             XCTAssertEqual(link.label, "Learn more about \(title)")
             pushHelpTopic(app, from: link, title: title, on: "Details in Each Photo")
         }
-        app.navigationBars["Details in Each Photo"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Details in Each Photo"].buttons["BackButton"].tap()
         settingsElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         let look = settingsElement(app, "help.learnMore.settings.copies.look")
@@ -190,7 +190,7 @@ extension NopeAppUITests {
         XCTAssertGreaterThan(row.frame.minY, settingsElement(app, "settings.howToUse").frame.minY, "under Quick Start")
         settingsElement(app, "settings.help").tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "the Help row didn't open Help")
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
         // About's Help row.
         settingsElement(app, "settings.about").tap()
         let about = app.descendants(matching: .any)["settings.about.help"]
@@ -198,8 +198,8 @@ extension NopeAppUITests {
         XCTAssertEqual(about.label, "Help")
         about.tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "About's Help row didn't open Help")
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
-        app.navigationBars["About and Licenses"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
+        app.navigationBars["About and Licenses"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         // Search: each word of R29 finds the Help row (here, two); a search with topics shows the
         // Help section, and Search Help for opens Help with the same text.
@@ -219,7 +219,7 @@ extension NopeAppUITests {
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.appears(timeout: 5))
         XCTAssertEqual(field.value as? String, "raw", "Help didn't open with the search")
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         // Help's own search lists settings, but not the Help row, which would only reopen Help
         // (20.3); "user guide" finds it in Settings search above. Last, as the active search
@@ -255,7 +255,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 10), "Open Help didn't open Help")
         XCTAssertTrue(app.searchFields["Search Help"].appears(timeout: 5), "Open Help didn't open Help's home")
         // In place: Back returns to the Settings list.
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Help wasn't opened inside Settings")
     }
 
@@ -342,7 +342,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "a \"?\" on a page in the Lock Screen camera")
         // Without Help, Quick Start has eight pages and no Open Help (issue #237).
-        app.navigationBars["Formats"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Formats"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))

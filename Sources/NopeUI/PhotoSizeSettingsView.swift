@@ -60,6 +60,7 @@ struct PhotoSizeSettingsView: View {
                 SettingsChoicePage(
                     title: Text(verbatim: LensName.string(for: lens.kind)), selection: size(of: lens),
                     choices: [Self.displayOrder(of: lens)], name: Self.title(of:), notes: [])
+                .nightBarBack()
             }
         }
     }

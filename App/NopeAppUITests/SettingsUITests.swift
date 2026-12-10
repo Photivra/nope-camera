@@ -188,7 +188,7 @@ extension NopeAppUITests {
         XCTAssertTrue(location.exists)
         location.switches.firstMatch.tap()
         waitUntil(timeout: .seconds(5)) { (location.switches.firstMatch.value as? String) == "1" }
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let changed = settingsElement(app, "settings.details")
         XCTAssertTrue(changed.label.contains("Custom, Location On"), changed.label)
@@ -254,7 +254,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.details.location").firstMatch.appears(timeout: 5))
         // Going back shows the same search: its text and results
         // (docs/design/night-search-field.md, section 3).
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertTrue(result.appears(timeout: 5), "the results are kept on going back")
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, "gps")
@@ -377,7 +377,7 @@ extension NopeAppUITests {
         app.buttons["Rename"].tap()
         XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["Delete Preset"].exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
 
         // Delete asks first; Cancel keeps the preset.
@@ -433,7 +433,7 @@ extension NopeAppUITests {
         settingsElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         // Night Mode has the app's own red search field (issue #88) instead of the system's,
         // which iOS draws as gray glass. Turning Night Mode off brings the system field back,
         // and the Night Mode row, whose switch was just used, stays in view.

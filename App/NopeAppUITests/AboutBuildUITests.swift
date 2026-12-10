@@ -223,10 +223,8 @@ extension NopeAppUITests {
         XCTAssertTrue(commitRowElement(app).exists)
         XCTAssertTrue(settingsElement(app, Self.fullCommit).exists)
         settle()
-        // The back button is the system's glass, outside night mode's reach on every pushed
-        // Settings page.
-        let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-        let pixels = nonRedPixels(app, outside: back)
+        // The back button included: Night Mode draws it in the night red (items 30 and 35).
+        let pixels = nonRedPixelsOnPage(app)
         if pixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "About, Built from Commit, night mode"

@@ -1216,6 +1216,18 @@
       "comment" : "Choice of the bracket's Order: the frame at the metered exposure first, then darker and brighter ones, outward.",
       "extractionState" : "manual"
     },
+    "Navigation: Back" : {
+      "comment" : "VoiceOver and Voice Control name of the back button at the top left of a page in Night Mode: returns to the page before.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
     "Nearest First" : {
       "comment" : "Choice of the focus bracket's Order: the nearest focus first.",
       "extractionState" : "manual"

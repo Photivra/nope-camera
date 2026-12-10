@@ -167,7 +167,16 @@ extension NopeAppUITests {
             "manual", page: "settings.formats", title: "Formats",
             extraArguments: arguments + Self.manualControlsOnForShots)
         var problems = measureBar(app, title: "Formats", expected: ["help.button.settings.formats"], in: name)
-        app.navigationBars["Formats"].buttons.element(boundBy: 0).tap()
+        if arguments.contains(Self.nightModeOn[0]) {
+            // The night back button (items 30 and 35): the element itself is the 44-point target,
+            // with no glass around it, and nothing in the bar is outside the red.
+            let back = app.navigationBars["Formats"].buttons["BackButton"]
+            if !back.exists || back.frame.width < Self.barButtonMinimumSide - 0.5 || back.frame.height < Self.barButtonMinimumSide - 0.5 {
+                problems.append("\(name), Formats: the night back button is \(back.frame.size), not 44 by 44")
+            }
+            problems += nightBarFindings(app, "\(name), Formats", pushed: "Formats")
+        }
+        app.navigationBars["Formats"].buttons["BackButton"].tap()
         problems += measureBar(app, title: "Settings", expected: ["help.button.settings", "Done"], in: name)
         app.navigationBars["Settings"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))

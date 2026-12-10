@@ -223,7 +223,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 10), "About processing didn't open Honesty")
         XCTAssertFalse(app.buttons["guide.close"].exists)
         // From Settings, the second link opens Details in Each Photo inside Settings.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.howToUse")
         row.tap()
@@ -234,7 +234,7 @@ extension NopeAppUITests {
         app.buttons["guide.link"].tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 10), "the link didn't open Details in Each Photo")
         // The drive modes page, 7 of 9, links to Settings › Shooting Modes (issue #172).
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))

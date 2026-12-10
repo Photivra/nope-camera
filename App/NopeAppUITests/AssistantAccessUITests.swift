@@ -88,7 +88,7 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
         XCTAssertTrue(askChoice(app, "everyAction").exists)
         XCTAssertTrue(isSelected(never))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.assistantAccess")
         XCTAssertTrue(row.label.contains("Never Ask"), row.label)
@@ -169,10 +169,9 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: ["-NopeSettings.isNightModeOn", "YES"])
         openAssistantAccessPage(app)
         settle()
-        // The back button is the system's glass, outside night mode's reach on every pushed
-        // Settings page (as on Fast Shutter); the iPad window corner is left out by the count.
-        let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-        let pixels = nonRedPixels(app, outside: back)
+        // The back button included: Night Mode draws it in the night red (items 30 and 35); the
+        // iPad window corner is left out by the count.
+        let pixels = nonRedPixelsOnPage(app)
         if pixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Assistant Access page, night mode"

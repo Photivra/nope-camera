@@ -387,7 +387,7 @@ extension NopeAppUITests {
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "the topic didn't open")
         XCTAssertFalse(bar.buttons["Done"].exists, "pushed, not a sheet")
         try auditHelpTopic(app, title: title)
-        bar.buttons.element(boundBy: 0).tap()
+        bar.buttons["BackButton"].tap()
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Back didn't return")
         assertLockScreenCopyNotice(app, says: Self.lockScreenCopyNotReceived)
     }

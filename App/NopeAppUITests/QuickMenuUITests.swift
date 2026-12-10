@@ -146,7 +146,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "None Saved").exists)
         open(app, row: "Presets")
         savePreset(app, named: "One")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Done"].tap()
         openQuickMenu(app)
         XCTAssertEqual(quickTile(app, "presets").value as? String, "1 saved")

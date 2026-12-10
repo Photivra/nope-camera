@@ -109,13 +109,12 @@ extension NopeAppUITests {
         for finding in remaining ?? [] { XCTFail(finding, line: line) }
     }
 
-    /// The pixels that aren't black or red outside the back button, which is the system's glass,
-    /// outside Night Mode's reach on every pushed page (as `testAssistantAccessPageInNightModeIsAllRed`
-    /// leaves it out).
+    /// The pixels that aren't black or red on a pushed page, its back button included: in Night
+    /// Mode the page draws its own back button in the night red (`nightBarBack()`; items 30 and
+    /// 35), where the system's glass stayed gray. Only the iPad window corner is left out.
     @MainActor
-    func nonRedPixelsBesideBack(_ app: XCUIApplication) -> Int {
-        let back = app.navigationBars.buttons.element(boundBy: 0)
-        return nonRedPixels(app, outside: back.exists ? back.frame.insetBy(dx: -6, dy: -6) : .zero)
+    func nonRedPixelsOnPage(_ app: XCUIApplication) -> Int {
+        nonRedPixels(app, outside: .zero)
     }
 
     /// Types into Help's search field: the system's, or the red one in Night Mode.
@@ -178,7 +177,7 @@ extension NopeAppUITests {
         try auditHelp(app)
         shootRAW.tap()
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5), "back returns to the group")
     }
 
@@ -291,7 +290,7 @@ extension NopeAppUITests {
         try auditHelp(app)
         result.tap()
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5), "back keeps the search")
         XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Formats setting is listed")
         XCTAssertTrue(element(app, containing: "In Settings").exists)
@@ -424,13 +423,13 @@ extension NopeAppUITests {
         app.buttons["help.topic.pictures"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Pictures in Help"].appears(timeout: 5))
         settle()
-        XCTAssertEqual(nonRedPixelsBesideBack(app), 0, "the topic with a picture isn't all red")
+        XCTAssertEqual(nonRedPixelsOnPage(app), 0, "the topic with a picture isn't all red")
         app.descendants(matching: .any).matching(identifier: "help.figure.fixture-shown").firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch.appears(timeout: 5))
         settle()
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "the full-screen picture isn't all red")
         app.buttons["Done"].firstMatch.tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         searchHelp(app, "pictures")
         waitForKeyboardToClose(app)
         XCTAssertTrue(app.buttons["help.result.pictures"].firstMatch.appears(timeout: 5))
@@ -449,7 +448,7 @@ extension NopeAppUITests {
         }
         let topic = launchHelp("shoot-raw", extraArguments: Self.nightModeOn, title: "Shoot RAW")
         settle()
-        XCTAssertEqual(nonRedPixelsBesideBack(topic), 0, "the topic isn't all red")
+        XCTAssertEqual(nonRedPixelsOnPage(topic), 0, "the topic isn't all red")
         try auditHelp(topic, checksContrast: !isPad)
         if isPad {
             assertThemeContrast(topic, helpElement(topic, "help.title"), atLeast: 4.5, "the topic's title in Night Mode")

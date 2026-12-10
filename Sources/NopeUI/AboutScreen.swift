@@ -251,9 +251,11 @@ struct AboutScreen: View {
         .modifier(SettingsScrollTarget(navigation: navigation, page: .about))
         .navigationDestination(isPresented: $showsLicense) {
             LegalTextView(resource: "GPL-3.0", title: Text(SettingsText.license))
+                .nightBarBack()
         }
         .navigationDestination(isPresented: $showsNotices) {
             LegalTextView(resource: "NOTICE", title: Text(SettingsText.noticesAndTrademarks))
+                .nightBarBack()
         }
     }
 
