@@ -26,8 +26,8 @@ extension NopeAppUITests {
     }
 
     /// Asserts what the first start shows: one element "Starting the camera…", no spinner, and
-    /// the mark's frame, 78 × 54 points, centered across the window and 3 points above its
-    /// center, within a point (the screenshot's pixels).
+    /// the mark's frame, 78 × 54 points, centered on the window's center across and down, within
+    /// a point (the screenshot's pixels; docs/design/icon.html, updated 2026-12-09).
     @MainActor
     func assertFirstStart(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let indicator = startIndicator(app)
@@ -41,7 +41,7 @@ extension NopeAppUITests {
         XCTAssertEqual(box.width, 78, accuracy: 1, "the mark's width", file: file, line: line)
         XCTAssertEqual(box.height, 54, accuracy: 1, "the mark's height", file: file, line: line)
         XCTAssertEqual(box.midX, window.midX, accuracy: 1, "the mark isn't centered across the window", file: file, line: line)
-        XCTAssertEqual(box.midY, window.midY - 3, accuracy: 1, "the mark isn't 3 points above the window's center", file: file, line: line)
+        XCTAssertEqual(box.midY, window.midY, accuracy: 1, "the mark isn't centered down the window", file: file, line: line)
         // The words are under the mark, inside the window.
         let indicatorFrame = indicator.frame
         XCTAssertGreaterThanOrEqual(indicatorFrame.minX, window.minX - 0.5, file: file, line: line)

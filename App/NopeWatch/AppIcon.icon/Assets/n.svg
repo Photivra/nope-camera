@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Photivra Nope Camera app icon, "n" layer: #n (stem and arch, 8-unit square-cap stroke on the 128-unit grid: M48 78V42 M48 59A17 17 0 0 1 82 59V78) scaled by 8 and outlined as one filled path. No font. Written by scripts/build-icon.sh from docs/design/icon.html; edit the source and run the script, not this file. -->
+<!-- Photivra Nope Camera app icon, "n" layer: #n (stem and arch, 8-unit square-cap stroke on the 128-unit grid: M48 78V50 M48 63A13 13 0 0 1 74 63V78) scaled by 8 and outlined as one filled path. No font. Written by scripts/build-icon.sh from docs/design/icon.html; edit the source and run the script, not this file. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-<path fill="#EDEDEE" d="M352 304H416V340.0608A168 168 0 0 1 688 472V656H624V472A104 104 0 0 0 416 472V656H352Z"/>
+<path fill="#EDEDEE" d="M352 368H416V388.6224A136 136 0 0 1 624 504V656H560V504A72 72 0 0 0 416 504V656H352Z"/>
 </svg>

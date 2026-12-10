@@ -88,14 +88,14 @@ struct StartMarkShape: Shape {
         }
     }
 
-    /// frame.svg: `M96 192H320V256H160V416H96Z` and its three mirror images.
+    /// frame.svg: `M96 224H320V288H160V448H96Z` and its three mirror images.
     private static var frame: Path {
         Path { path in
             for corner in [
-                [(96, 192), (320, 192), (320, 256), (160, 256), (160, 416), (96, 416)],
-                [(928, 192), (704, 192), (704, 256), (864, 256), (864, 416), (928, 416)],
-                [(96, 768), (320, 768), (320, 704), (160, 704), (160, 544), (96, 544)],
-                [(928, 768), (704, 768), (704, 704), (864, 704), (864, 544), (928, 544)],
+                [(96, 224), (320, 224), (320, 288), (160, 288), (160, 448), (96, 448)],
+                [(928, 224), (704, 224), (704, 288), (864, 288), (864, 448), (928, 448)],
+                [(96, 800), (320, 800), (320, 736), (160, 736), (160, 576), (96, 576)],
+                [(928, 800), (704, 800), (704, 736), (864, 736), (864, 576), (928, 576)],
             ] {
                 path.addLines(corner.map { CGPoint(x: $0.0, y: $0.1) })
                 path.closeSubpath()
@@ -103,34 +103,34 @@ struct StartMarkShape: Shape {
         }
     }
 
-    /// n.svg: `M352 304H416V340.0608A168 168 0 0 1 688 472V656H624V472A104 104 0 0 0 416 472V656H352Z`.
+    /// n.svg: `M352 368H416V388.6224A136 136 0 0 1 624 504V656H560V504A72 72 0 0 0 416 504V656H352Z`.
     ///
-    /// Both arcs are centered on (520, 472), the arch's center (65, 59) on the 128-unit grid.
-    /// The outer one (radius 168) runs clockwise on screen from the top of the stem to the right
-    /// side; the inner one (radius 104) runs back counterclockwise over the top.
+    /// Both arcs are centered on (488, 504), the arch's center (61, 63) on the 128-unit grid.
+    /// The outer one (radius 136) runs clockwise on screen from the top of the stem to the right
+    /// side; the inner one (radius 72) runs back counterclockwise over the top.
     private static var letter: Path {
-        let center = CGPoint(x: 520, y: 472)
-        let stemTop = CGPoint(x: 416, y: 340.0608)
+        let center = CGPoint(x: 488, y: 504)
+        let stemTop = CGPoint(x: 416, y: 388.6224)
         let outerStart = Angle(radians: atan2(stemTop.y - center.y, stemTop.x - center.x))
         return Path { path in
-            path.move(to: CGPoint(x: 352, y: 304))
-            path.addLine(to: CGPoint(x: 416, y: 304))
+            path.move(to: CGPoint(x: 352, y: 368))
+            path.addLine(to: CGPoint(x: 416, y: 368))
             path.addLine(to: stemTop)
             // A positive delta turns clockwise on screen, where y grows downward.
-            path.addRelativeArc(center: center, radius: 168, startAngle: outerStart, delta: Angle(radians: -outerStart.radians))
-            path.addLine(to: CGPoint(x: 688, y: 656))
+            path.addRelativeArc(center: center, radius: 136, startAngle: outerStart, delta: Angle(radians: -outerStart.radians))
             path.addLine(to: CGPoint(x: 624, y: 656))
-            path.addLine(to: CGPoint(x: 624, y: 472))
-            path.addRelativeArc(center: center, radius: 104, startAngle: .zero, delta: .degrees(-180))
+            path.addLine(to: CGPoint(x: 560, y: 656))
+            path.addLine(to: CGPoint(x: 560, y: 504))
+            path.addRelativeArc(center: center, radius: 72, startAngle: .zero, delta: .degrees(-180))
             path.addLine(to: CGPoint(x: 416, y: 656))
             path.addLine(to: CGPoint(x: 352, y: 656))
             path.closeSubpath()
         }
     }
 
-    /// period.svg: a circle of radius 48 at (776, 592), (97, 74) radius 6 on the 128-unit grid.
+    /// period.svg: a circle of radius 40 at (696, 616), (87, 77) radius 5 on the 128-unit grid.
     private static var period: Path {
-        Path(ellipseIn: CGRect(x: 776 - 48, y: 592 - 48, width: 96, height: 96))
+        Path(ellipseIn: CGRect(x: 696 - 40, y: 616 - 40, width: 80, height: 80))
     }
 }
 
