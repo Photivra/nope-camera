@@ -21,6 +21,11 @@ struct ComparisonScreen: View {
     /// Whether night mode is on, so the privacy cover's mark is red.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// The space a side between Details and the edges of its glass, outside Night Mode, in
+    /// points: the default button style's inset, which the plain style (kept for the 44-point
+    /// target in Night Mode) leaves out (`testCompareBarButtonsAreReadable` measures the glass).
+    static let detailsGlassInset: CGFloat = 4
+
     /// Creates the compare view.
     ///
     /// - Parameter model: The camera model.
@@ -57,6 +62,11 @@ struct ComparisonScreen: View {
                                 ComparisonText.details
                                     .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
                                     .fixedSize()
+                                    // On the glass, an inset a side, as the default button style
+                                    // gives: the plain style has none, and the word sat 4.7 to 6
+                                    // points from the capsule's ends. In Night Mode, without the
+                                    // glass, none, so the word starts on the bar's margin.
+                                    .padding(.horizontal, isNightMode ? 0 : Self.detailsGlassInset)
                                     // As wide as the word, which is wider than 44 points, and
                                     // 44 points high: in Night Mode, without the glass, the
                                     // word's own frame is the target.

@@ -1047,10 +1047,13 @@ other finding fails the test:
   Large Content Viewer, as AGENTS.md asks of controls that can't grow. The audit reported it with
   the plain button style at the default and the largest text size on the iPhone 18 Pro and iPad
   Air 11-inch (M4) Simulators, and with the default style at the default size on the iPhone
-  (iOS 27.2). `testCompareViewAtTheLargestTextSizeAndRightToLeft` measures that it grows: 53.7
-  points wide at the default size and 64.7 at the largest on the iPhone (54 and 65 on the iPad),
-  44 high. Only that finding, on that button in the Compare bar, is skipped; the word's contrast
-  and target are measured in `testCompareBarButtonsAreReadable`;
+  (iOS 27.2). `testCompareViewAtTheLargestTextSizeAndRightToLeft` measures that it grows: 61.7
+  points wide at the default size and 72.7 at the largest on the iPhone (62 and 73 on the iPad),
+  44 high, the word with a 4-point inset a side inside its glass (none in Night Mode, where there
+  is no glass: 53.7 and 54 at the default size). The glass around it measures 69.7 to 71 points
+  wide, and `testCompareBarButtonsAreReadable` holds it at 64 or more. Only that finding, on
+  that button in the Compare bar, is skipped; the word's contrast and target are measured in
+  `testCompareBarButtonsAreReadable`;
 - a third finding from the 1.0.0 integration is fixed, not set aside:
   `testFirstStartAtTheLargestTextSizeAndRightToLeft` reported a contrast finding on the
   "Ultra Wide" lens row, which the first start's plate covered at the largest text size on iPad.

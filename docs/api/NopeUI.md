@@ -5531,6 +5531,18 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 The content for the comparison's state, hidden in the background.
 
+## `ComparisonScreen/detailsGlassInset`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor static let detailsGlassInset: CGFloat
+```
+
+The space a side between Details and the edges of its glass, outside Night Mode, in
+points: the default button style's inset, which the plain style (kept for the 44-point
+target in Night Mode) leaves out (`testCompareBarButtonsAreReadable` measures the glass).
+
 ## `ComparisonScreen/init(model:)`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`

@@ -5,9 +5,10 @@ import XCTest
 /// photo, and accessibility audits of each state at the default and largest text sizes,
 /// right-to-left and in night mode.
 extension NopeAppUITests {
-    /// The width of Details in the Compare bar at the default text size, in points: 53.7 on the
-    /// iPhone 18 Pro Simulator and 54 on the iPad Air 11-inch (M4) (iOS 27.2), rounded up.
-    static let compareDetailsDefaultWidth: CGFloat = 55
+    /// The width of Details in the Compare bar at the default text size, outside Night Mode, in
+    /// points: 61.7 on the iPhone 18 Pro Simulator and 62 on the iPad Air 11-inch (M4) (iOS 27.2),
+    /// the word and its 4-point inset a side, rounded up.
+    static let compareDetailsDefaultWidth: CGFloat = 62
 
     /// Allows the camera in the `allow` scenario and waits for the shutter.
     @MainActor
@@ -150,9 +151,10 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true)
             // Details is bar text, which grows only within the bar's limit; its Dynamic Type
             // finding is set aside (`isCompareBarTextFinding`) because this measures it: at the
-            // largest size it is wider than at the default size (53.7 points on the iPhone 18
-            // Pro, 54 on the iPad Air 11-inch (M4); 64.7 and 65 at the largest) and 44 high.
+            // largest size it is wider than at the default size (61.7 points on the iPhone 18
+            // Pro, 62 on the iPad Air 11-inch (M4); 72.7 and 73 at the largest) and 44 high.
             let details = app.navigationBars["Compare"].buttons["Details"]
+            NSLog("Details in the Compare bar, %@: %@", arguments.joined(separator: " "), String(describing: details.frame))
             if arguments == Self.largestTextSize {
                 XCTAssertGreaterThan(details.frame.width, Self.compareDetailsDefaultWidth, "Details didn't grow at the largest text size")
                 XCTAssertGreaterThanOrEqual(details.frame.height, Self.barButtonMinimumSide - 0.5)
@@ -190,6 +192,37 @@ extension NopeAppUITests {
         return zip(inside, bar).contains { abs($0.0 - $0.1) > Self.glassEdgeDifference }
     }
 
+    /// The width of the system's glass behind a bar button, from a screenshot: along a row
+    /// through the button's center, from 16 points before the button to 16 points after it, the
+    /// first and last pixel that differs from the bar's own color (read as in ``hasGlass``) by
+    /// more than ``glassEdgeDifference``, which finds the glass's outline. A row, not a square
+    /// as ``glassSize`` reads, so a word wider than 52 points is measured whole and the status
+    /// bar above isn't read.
+    ///
+    /// - Returns: `nil` when the screen can't be read.
+    @MainActor
+    private func glassWidth(_ app: XCUIApplication, _ button: XCUIElement, title: XCUIElement) -> CGFloat? {
+        let frame = button.frame, titleFrame = title.frame
+        let gapX = frame.midX < titleFrame.midX ? (frame.maxX + titleFrame.minX) / 2 : (frame.minX + titleFrame.maxX) / 2
+        let minX = max(0, frame.minX - 16), maxX = min(app.frame.maxX, frame.maxX + 16)
+        guard let row = themePixels(app, in: CGRect(x: minX, y: frame.midY - 1, width: maxX - minX, height: 2)),
+            let barPixel = themePixels(app, in: CGRect(x: gapX - 1, y: titleFrame.midY - 1, width: 2, height: 2))
+        else { return nil }
+        let bar = [Int(barPixel.bytes[0]), Int(barPixel.bytes[1]), Int(barPixel.bytes[2])]
+        let columns = (0..<row.width).filter { column in
+            let offset = column * 4
+            return zip([Int(row.bytes[offset]), Int(row.bytes[offset + 1]), Int(row.bytes[offset + 2])], bar)
+                .contains { abs($0.0 - $0.1) > Self.glassEdgeDifference }
+        }
+        guard let first = columns.first, let last = columns.last else { return 0 }
+        return CGFloat(last - first + 1) * (maxX - minX) / CGFloat(row.width)
+    }
+
+    /// The narrowest the glass around Details may be outside Night Mode, in points: the design's
+    /// prototype, with the default button style, measured about 66; the plain style without an
+    /// inset measured 61.7, the word 4.7 points from the capsule's ends.
+    static let compareDetailsMinimumGlassWidth: CGFloat = 64
+
     /// Taps 20 points below an element's center: outside a 36-point mark, inside a 44-point target.
     @MainActor
     private func tapBelowCenter(_ app: XCUIApplication, _ element: XCUIElement) {
@@ -224,6 +257,20 @@ extension NopeAppUITests {
         if isNightMode, hasGlass(app, details, title: compareBar.staticTexts["Compare"]) != false {
             problems.append("\(name): Details has the system's glass in Night Mode")
         }
+        let compareTitle = compareBar.staticTexts["Compare"]
+        NSLog("Compare bar, %@: Details at %@, the title at %@ (center %.1f), the bar at %@ (center %.1f)", name,
+              String(describing: details.frame), String(describing: compareTitle.frame), compareTitle.frame.midX,
+              String(describing: compareBar.frame), compareBar.frame.midX)
+        if !isNightMode {
+            // The word has room in its glass: the capsule at least 64 points wide.
+            let width = glassWidth(app, details, title: compareBar.staticTexts["Compare"])
+            NSLog("Glass of Details, %@: %.1f points wide, element %.1f", name, width ?? -1, details.frame.width)
+            if let width, width < Self.compareDetailsMinimumGlassWidth {
+                problems.append(String(format: "%@: the glass around Details is %.1f points wide, under %.0f", name, width, Self.compareDetailsMinimumGlassWidth))
+            } else if width == nil {
+                problems.append("\(name): the glass around Details couldn't be measured")
+            }
+        }
         let detailsBar = app.navigationBars["Details"]
         if isNightMode {
             // Without the glass the target is still 44 points: a tap 20 points below the word's
@@ -253,7 +300,9 @@ extension NopeAppUITests {
         if isNightMode, hasGlass(app, back, title: detailsBar.staticTexts["Details"]) != false {
             problems.append("\(name): the back button on Details has the system's glass in Night Mode")
         }
-        if opensHelp {
+        if opensHelp, !help.exists {
+            problems.append("\(name): no \"?\" to tap on Details")
+        } else if opensHelp {
             // The Details page's "?" opens Compare's topic, and Done returns to Details.
             // Not audited here: Help topics are audited in the Help tests.
             help.tap()
