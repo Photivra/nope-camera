@@ -101,6 +101,7 @@ struct ManualFactsTests {
             return FactWords.onOff(switches.contains(true))
         },
         "zebraLevel.default": .compare { FalseColorText.name(of: OverlayOptions().zebraLevel) },
+        "zebraLevel.choices": .compare { FactWords.list(ZebraLevel.allCases.map { FalseColorText.name(of: $0) }, "or") },
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },

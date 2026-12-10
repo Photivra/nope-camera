@@ -842,6 +842,12 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Report a Problem on GitHub", defaultValue: "bug, issue, problem, report, GitHub", bundle: bundle, comment: "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.")
         case .showSteadyHint:
             LocalizedStringResource("Search keywords: Show Steady Hint", defaultValue: "tripod, steady, shake, blur, hint", bundle: bundle, comment: "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).")
+        case .overlaysZebras:
+            LocalizedStringResource("Search keywords: Zebras", defaultValue: "stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure", bundle: bundle, comment: "Settings search keywords for Zebras on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the stripes over the brightest parts of the preview (issue #207).")
+        case .overlaysZebraLevel:
+            LocalizedStringResource("Search keywords: Zebra Level", defaultValue: "stripes, threshold, clipping, percent, brightness", bundle: bundle, comment: "Settings search keywords for Zebra Level on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how bright a part of the preview must be to get stripes (issue #207).")
+        case .overlaysFalseColor:
+            LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
         case .showProcessedMarker:
             LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker, separated by commas. Not shown on screen. RAW is a file format name.")
         default:

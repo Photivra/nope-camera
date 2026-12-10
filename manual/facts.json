@@ -247,5 +247,10 @@
     "text": "Clipping",
     "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift)",
     "gate": "exposure-aids"
+  },
+  "zebraLevel.choices": {
+    "text": "Clipping, 95%, 90%, 80% or 70%",
+    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
+    "gate": "exposure-aids"
   }
 }

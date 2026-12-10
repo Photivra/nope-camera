@@ -290,6 +290,20 @@ struct SettingsSearchTests {
         }
     }
 
+    /// The exposure aids' search keywords (docs/design/release-1.1-final.md, open item 24): words
+    /// people type that aren't on screen. No "IRE": the levels are shares of preview brightness.
+    @Test func theExposureAidsAreFoundByTheirKeywords() {
+        func found(_ word: String) -> [SettingsID] {
+            SettingsSearch.settings(matching: word, availability: SettingsSearch.Availability())
+        }
+        #expect(found("stripes").contains(.overlaysZebras))
+        #expect(found("stripes").contains(.overlaysZebraLevel))
+        #expect(found("overexposed").contains(.overlaysZebras))
+        #expect(found("false colour").contains(.overlaysFalseColor))
+        #expect(found("middle gray").contains(.overlaysFalseColor))
+        #expect(!found("IRE").contains(.overlaysZebraLevel))
+    }
+
     @Test func itemsTheDeviceDoesNotShowAreNotFound() {
         let none = SettingsSearch.Availability(
             hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,
