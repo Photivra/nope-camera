@@ -82,7 +82,7 @@ struct CameraReadyView: View {
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
         showsManualTools || showsFormats || showsPhotoDetails || showsIntervalSettings
-            || showsBracketSettings || showsTimerOptions || showsBurstOptions || showsPresets || showsAppearance || showsGuide || model.comparison.isPresented
+            || showsBracketSettings || showsTimerOptions || showsBurstOptions || showsPresets || showsAppearance || showsLightMeter || showsGuide || model.comparison.isPresented
             || model.isViewerOpen
     }
 
@@ -176,6 +176,9 @@ struct CameraReadyView: View {
     /// Whether the Appearance sheet is shown (issue #138).
     @State private var showsAppearance = false
 
+    /// Whether the Light Meter is shown as a sheet, from Q's tile (issue #245).
+    @State private var showsLightMeter = false
+
     /// Whether the Quick Start guide is shown, from its invitation card (issue #117).
     @State private var showsGuide = false
 
@@ -246,6 +249,8 @@ struct CameraReadyView: View {
         // Where the app has presets: not in the Lock Screen camera (release-1.1.md, 13.5).
         context.showsAppearance = presets == nil ? nil : $showsAppearance
         context.showsIntervalSettings = $showsIntervalSettings
+        // In the Lock Screen camera too: Manual Tools presents the same page there.
+        context.showsLightMeter = $showsLightMeter
         return context
     }
 
@@ -460,6 +465,15 @@ struct CameraReadyView: View {
             AppearanceSheet(settings: settings)
                 .nightModeStyle(isNightMode)
                 .screenAppearance(.system, isNightMode: isNightMode)
+                .presentationBackground(NopeColor.pageStyle)
+                .presentationDetents([.large])
+                .presentationSizing(.page)
+        }
+        // The Light Meter from Q's tile (issue #245; release-1.1-final.md, section 22), as the
+        // Appearance sheet: full height and page sized, opaque, red in night mode.
+        .sheet(isPresented: $showsLightMeter) {
+            LightMeterTileSheet(model: model)
+                .nightModeStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
@@ -718,8 +732,11 @@ struct CameraReadyView: View {
                     }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Q's panel opens beside the column, its bottom level with Q's.
-            .overlay(alignment: .bottomTrailing) { quickMenu(.column) }
+            // Q's panel opens beside the column, its bottom level with Q's while it fits above
+            // Q's line; a taller one starts 8 points under the area's top and reaches down,
+            // over the space the mode switch and the stack leave while Q is open, to 8 points
+            // above the area's lower edge before it scrolls (design 23).
+            .overlay { quickMenu(.column) }
             controlColumn
         }
     }
@@ -1053,7 +1070,22 @@ struct CameraReadyView: View {
     ///
     /// - Parameter placement: Where it opens.
     @ViewBuilder private func quickMenu(_ placement: QuickMenuPlacement) -> some View {
-        if isQuickMenuOpen {
+        if case .column = placement {
+            // The shutter is centered in the column with Q just above it, so Q's bottom is half
+            // the height less half the shutter and the gap above it, up from the lower edge.
+            QuickPanelColumnLayout(
+                quickLineInset: max(
+                    size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height),
+                    QuickPanelMetrics.columnInset)
+            ) {
+                if isQuickMenuOpen {
+                    QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
+                        .frame(maxWidth: NopeSize.panelMaxWidth)
+                        .padding(.trailing, QuickPanelMetrics.columnInset)
+                        .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
+                }
+            }
+        } else if isQuickMenuOpen {
             let panel = QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
             switch placement {
             case .stacked:
@@ -1068,16 +1100,8 @@ struct CameraReadyView: View {
                     .uprightUnit(sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth))
                     .padding(NopeSpace.xs)
             case .column:
-                panel
-                    .frame(maxWidth: NopeSize.panelMaxWidth)
-                    .padding(.trailing, NopeSpace.xs)
-                    .padding(.top, NopeSpace.xs)
-                    // The shutter is centered in the column with Q just above it, so Q's bottom
-                    // is half the height less half the shutter and the gap above it.
-                    .padding(
-                        .bottom,
-                        max(size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height), NopeSpace.xs))
-                    .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
+                // Placed above, with ``QuickPanelColumnLayout``.
+                EmptyView()
             }
         }
     }

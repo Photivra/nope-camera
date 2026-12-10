@@ -7,8 +7,9 @@ import notify
 /// running, the scale as a row of the Manual list at the largest text size, Night Mode, right to
 /// left (the scale is not mirrored), the privacy cover, and audits. Added for 1.1.0's final
 /// build (`docs/design/release-1.1-final.md`): a tap places the spot in Spot (issue #243,
-/// section 20), the group for another camera without a heading (issue #244, section 21), and
-/// Manual Controls starting on Auto (issue #247, section 24).
+/// section 20), the group for another camera without a heading (issue #244, section 21),
+/// Manual Controls starting on Auto (issue #247, section 24), and the page in full auto, opened
+/// from Q's tile (issue #245, section 22).
 ///
 /// The `lightMeter` scenario's reading is ISO 400 at 1/250 s and f/1.48 on the wide lens, 1.3
 /// stops over the meter (EV 8.4 at ISO 100) for two seconds, then 0.7 under (EV 6.4) for two, in
@@ -683,5 +684,37 @@ extension NopeAppUITests {
         XCTAssertTrue(
             shown.contains { $0 == "Program" || $0 == "P" || $0.hasSuffix(", Program") }, "\(mode.label) \(mode.value ?? "nil")")
     }
-}
 
+    // MARK: - Full auto, from Q (issue #245)
+
+    /// With Manual Controls off, Q's Light Meter tile opens the page in full auto (design 22,
+    /// decision 133): the reading follows the camera, Hold keeps it, the group for another camera
+    /// and What This Measures are there; Metering and For This Photo are not.
+    @MainActor
+    func testLightMeterFromQuickMenuInFullAuto() throws {
+        let app = launch("lightMeter")
+        XCTAssertFalse(app.buttons["ISO"].exists, "Manual Controls are on")
+        openQuickMenu(app)
+        let tile = quickTile(app, "lightMeter")
+        XCTAssertTrue(tile.appears(timeout: 5), "no Light Meter tile in full auto")
+        tile.tap()
+        XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
+        // The reading follows the camera both ways.
+        XCTAssertTrue(meterReading(app).appears(timeout: 10), "no reading in full auto")
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]))
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]))
+        XCTAssertFalse(app.descendants(matching: .any)["lightMeterMetering"].exists, "Metering shows in full auto")
+        XCTAssertFalse(element(app, containing: "For This Photo").exists, "For This Photo shows in full auto")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lightMeterUse-'")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["lightMeterISO"].exists, "no group for another camera")
+        try pageAudit(app)
+        hold(app, at: Self.readingOver)
+        Thread.sleep(forTimeInterval: 2.5)
+        XCTAssertTrue(meterReading(app).label.contains(Self.readingOver), "the held reading changed")
+        app.buttons["lightMeterHold"].tap()
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]), "Resume didn't return to the live reading")
+        app.buttons["lightMeter.done"].tap()
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 5))
+        XCTAssertFalse(meterScale(app).exists, "the scale shows in full auto")
+    }
+}

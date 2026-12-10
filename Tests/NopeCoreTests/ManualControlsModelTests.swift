@@ -175,6 +175,50 @@ struct ManualControlsModelTests {
         #expect(manual.tint == 10)
     }
 
+    /// Q's Light Meter tile opens the page in full auto (issue #245; design 22, decision 133):
+    /// the reading is kept while the page is open, and cleared when it closes, so nothing else
+    /// starts reading it.
+    @Test func fullAutoKeepsTheReadingOnlyWhileTheLightMeterIsOpen() async {
+        let (model, backend) = await makeModel(enabled: false)
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == nil, "no reading yet to start from")
+        await deliver(Fixtures.reading, to: model, from: backend)
+        #expect(model.manual.reading == Fixtures.reading)
+        #expect(model.manual.meterReading != nil)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.reading == nil)
+        #expect(model.manual.meterReading == nil)
+        #expect(!model.manual.isEnabled)
+    }
+
+    /// The hardware sends a reading only when a value changes, so the page opened in full auto
+    /// starts from the camera's last reading; a new lens drops it.
+    @Test func openingTheLightMeterInFullAutoStartsFromTheLastReading() async {
+        let (model, backend) = await makeModel(lenses: [Fixtures.wide, Fixtures.basicLens], enabled: false)
+        await deliver(Fixtures.reading, to: model, from: backend)
+        #expect(model.manual.reading == nil)
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == Fixtures.reading)
+        // Opening it again changes nothing.
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == Fixtures.reading)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.reading == nil)
+        await model.send(.selectLens("basic"))
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == nil, "the last reading belonged to the other lens")
+    }
+
+    /// With Manual Controls on, opening and closing the page leaves the reading as it was.
+    @Test func withManualControlsTheLightMeterLeavesTheReading() async {
+        let (model, backend) = await makeModel()
+        await deliver(Fixtures.reading, to: model, from: backend)
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == Fixtures.reading)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.reading == Fixtures.reading)
+    }
+
     // MARK: - Availability
 
     @Test func availabilityFollowsTheLens() async {

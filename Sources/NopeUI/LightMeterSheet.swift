@@ -2,8 +2,10 @@ import NopeCore
 import SwiftUI
 
 /// The Light Meter page (issue #184; `docs/design/release-1.1.md`, 36.3 and 36.5; figure
-/// `release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row. Q has no
-/// tile for it (plan, decision 59).
+/// `release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row, and
+/// opened as a sheet of its own from Q's Light Meter tile, with Manual Controls on or off
+/// (issue #245; `docs/design/release-1.1-final.md`, section 22, decision 133;
+/// ``LightMeterTileSheet``).
 ///
 /// It shows the live picture with the metered area outlined (the camera screen's own
 /// viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
@@ -23,7 +25,8 @@ import SwiftUI
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Full auto (no manual shutter or ISO) | The reading, Metering, the group for another camera, What This Measures |
+/// | Manual Controls off (from Q) | The picture, the reading, Hold, the group for another camera, What This Measures; no Metering (full auto meters at the center) and no For This Photo |
+/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
@@ -81,14 +84,23 @@ struct LightMeterSheet: View {
     /// The reading shown: the held one, or the camera's latest.
     private var shown: MeterReading? { held ?? manual.meterReading }
 
-    /// Whether the shutter or ISO is set by hand, so For This Photo is shown.
-    private var hasManualExposure: Bool { manual.settings.shutter != nil || manual.settings.iso != nil }
+    /// Whether the shutter or ISO is set by hand, so For This Photo is shown: never with Manual
+    /// Controls off (design 22).
+    private var hasManualExposure: Bool {
+        manual.isEnabled && (manual.settings.shutter != nil || manual.settings.iso != nil)
+    }
+
+    /// Whether the Metering setting is shown: with Manual Controls on, where the lens offers more
+    /// than one; with them off full auto meters at the center, so it isn't (design 22).
+    private var showsMetering: Bool {
+        manual.isEnabled && manual.capabilities.meteringModes.count > 1
+    }
 
     /// The page.
     var body: some View {
         NopeForm {
             readingSection
-            if manual.capabilities.meteringModes.count > 1 {
+            if showsMetering {
                 Section {
                     meteringPicker
                 }
@@ -495,9 +507,9 @@ struct LightMeterSheet: View {
 /// The Light Meter page's sentences and the texts made from its values.
 @MainActor
 enum LightMeterText {
-    /// "Light Meter": the Manual Tools row and the page's title.
+    /// "Light Meter": the Manual Tools row, the Quick Menu's tile and the page's title.
     static var title: Text {
-        Text("Light Meter", bundle: .module, comment: "Row in Manual Tools, and the title of the page it opens: a reflected-light meter that uses the camera's own exposure reading.")
+        Text("Light Meter", bundle: .module, comment: "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.")
     }
 
     /// What the meter measures and its limits (string 180). Honesty wording.
