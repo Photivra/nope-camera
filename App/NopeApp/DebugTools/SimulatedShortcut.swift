@@ -14,7 +14,8 @@ import SwiftUI
 /// seconds (0 for none), `burst<count>` for Take Photo with a count, `bracket<count>` for Take
 /// Bracket with that many frames one stop apart, darkest first (`bracket<count>-metered` or
 /// `bracket<count>-brightest` for another order), `focus<count>` for Take Bracket with the type Focus
-/// (`focus<count>-whole` for the whole range), `lens-ultraWide` for Switch Lens,
+/// (`focus<count>-whole` for the whole range), `lens-ultraWide`, `lens-front` or
+/// `lens-frontUltraWide` for Switch Lens,
 /// `preset-factory` for Apply Preset with Factory Defaults, or `interval` for Start Interval
 /// Shooting with the interval and count already chosen. Several requests separated by commas
 /// are sent one after another, each once the one before has ended; the last one's answer is
@@ -63,7 +64,10 @@ enum SimulatedShortcut {
         }
         if value == "preset-factory" { return .applyPreset(.factoryDefaults) }
         if value == "interval" { return .startInterval(IntervalShortcut()) }
-        return value == "lens-ultraWide" ? .selectLens(.ultraWide) : nil
+        let lenses: [String: ShortcutLens] = [
+            "lens-ultraWide": .ultraWide, "lens-front": .front, "lens-frontUltraWide": .frontUltraWide,
+        ]
+        return lenses[value].map { .selectLens($0) }
     }
 
     /// What Siri would say, once the request ends.

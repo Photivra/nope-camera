@@ -9,7 +9,12 @@ import NopeCore
 /// - a rear lens is named by the zoom factor the system's own virtual camera assigns it,
 ///   relative to the wide camera, as the built-in Camera app names it; from the fields of view
 ///   when the system reports none;
-/// - lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front;
+/// - a front lens is named by its own `displayVideoZoomFactorMultiplier` (0.5×, 1×), and only
+///   when the device has two or more front cameras with different multipliers; otherwise front
+///   lenses have no name (docs/plans/notes-1.1/FL.md);
+/// - lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front lenses
+///   (by magnification);
+/// - the iPhone Duo's outer and inner ultra wide cameras are front lenses;
 /// - the front camera gets no flash modes: the app uses no screen flash (issue #38).
 enum LensCatalog {
     /// Builds the lens list.
@@ -25,8 +30,12 @@ enum LensCatalog {
         let physical = devices.filter { !$0.isVirtual && $0.deviceType != .other }
         let wide = physical.first { $0.position != .front && $0.deviceType == .wideAngle }
         let systemNames = systemMagnifications(wideID: wide?.uniqueID, virtualCameras: virtualCameras)
+        let frontNames = frontMagnifications(physical.filter { kind(of: $0) == .front })
         let lenses = physical.map {
-            lens(from: $0, referenceFieldOfView: wide?.fieldOfViewDegrees, systemName: systemNames[$0.uniqueID])
+            lens(
+                from: $0, referenceFieldOfView: wide?.fieldOfViewDegrees,
+                // A rear virtual camera never names a front lens; only its own multiplier does.
+                systemName: kind(of: $0) == .front ? frontNames[$0.uniqueID] : systemNames[$0.uniqueID])
         }
         return lenses.enumerated().sorted { left, right in
             let leftKey = sortKey(left.element)
@@ -35,12 +44,36 @@ enum LensCatalog {
         }.map(\.element)
     }
 
+    /// The names of the front lenses on a device with more than one: each camera's
+    /// `displayVideoZoomFactorMultiplier`, rounded to 0.1, the scale the system's own interfaces
+    /// use (`AVCaptureDevice.h`). On the iPad Air (5th generation) that is 0.5 for 'Front Ultra
+    /// Wide Camera' and 1 for 'Front Camera' (device probe, 2026-12-09).
+    ///
+    /// No front lens is named, so the camera offers no choice of front lens, when there are fewer
+    /// than two front cameras, or when any multiplier is missing, not finite and above 0, or the
+    /// same as another's after rounding: the names would not tell the lenses apart.
+    ///
+    /// - Parameter fronts: The physical front cameras.
+    /// - Returns: The magnification by camera `uniqueID`, or an empty dictionary.
+    static func frontMagnifications(_ fronts: [CameraDeviceDescription]) -> [String: Double] {
+        guard fronts.count > 1 else { return [:] }
+        var names: [String: Double] = [:]
+        for front in fronts {
+            guard let multiplier = front.displayVideoZoomFactorMultiplier, multiplier.isFinite, multiplier > 0 else {
+                return [:]
+            }
+            names[front.uniqueID] = (multiplier * 10).rounded() / 10
+        }
+        return Set(names.values).count == fronts.count ? names : [:]
+    }
+
     /// Builds one lens.
     ///
     /// - Parameters:
     ///   - device: The camera.
     ///   - referenceFieldOfView: The rear wide camera's field of view in degrees, or `nil`.
-    ///   - systemName: The lens's magnification from the system's virtual cameras, or `nil`.
+    ///   - systemName: The lens's magnification from the system's virtual cameras (a rear lens)
+    ///     or from ``frontMagnifications(_:)`` (a front lens), or `nil`.
     /// - Returns: The lens description.
     private static func lens(
         from device: CameraDeviceDescription, referenceFieldOfView: Double?, systemName: Double?
@@ -48,7 +81,9 @@ enum LensCatalog {
         let kind = kind(of: device)
         let bayer = device.rawPixelFormats.first { $0.isBayer }.map { FourCharacterCode.string($0.code) }
         let named = systemName.flatMap { fits($0, kind) ? $0 : nil }
-        let magnification = kind == .front ? nil : named ?? referenceFieldOfView.flatMap {
+        // A front lens has no rear wide camera to compare with: it is named only by its own
+        // multiplier, when the device has two or more front lenses.
+        let magnification = kind == .front ? systemName : named ?? referenceFieldOfView.flatMap {
             magnification(fieldOfView: device.fieldOfViewDegrees, reference: $0)
         }
         return Lens(
@@ -97,8 +132,9 @@ enum LensCatalog {
         return (filmDiagonal / 2) / (tan(fieldOfView * .pi / 360) * shape)
     }
 
-    /// The `NopeCore` kind: any front camera is ``Lens/Kind/front``; rear cameras follow their
-    /// device type.
+    /// The `NopeCore` kind: any front camera, and the iPhone Duo's outer and inner ultra wide
+    /// cameras (its two physical front cameras), are ``Lens/Kind/front``; rear cameras follow
+    /// their device type.
     ///
     /// - Parameter device: A physical camera (not ``CameraDeviceDescription/DeviceType/other``).
     private static func kind(of device: CameraDeviceDescription) -> Lens.Kind {
@@ -106,6 +142,7 @@ enum LensCatalog {
         switch device.deviceType {
         case .ultraWide: return .ultraWide
         case .telephoto: return .telephoto
+        case .outerUltraWide, .innerUltraWide: return .front
         case .wideAngle, .other: return .wide
         }
     }
@@ -182,12 +219,24 @@ enum LensCatalog {
     }
 
     /// Display order: rear lenses by magnification (unknown last among rear lenses), then
-    /// front lenses.
+    /// front lenses by magnification (unknown last, in the order reported).
     ///
     /// - Parameter lens: A lens.
-    /// - Returns: A key that sorts lenses into display order.
-    private static func sortKey(_ lens: Lens) -> Double {
-        if lens.kind == .front { return .infinity }
-        return lens.magnification ?? .greatestFiniteMagnitude
+    /// - Returns: A key that sorts lenses into display order: the group (0 rear, 1 front), then
+    ///   the magnification.
+    private static func sortKey(_ lens: Lens) -> SortKey {
+        SortKey(group: lens.kind == .front ? 1 : 0, magnification: lens.magnification ?? .greatestFiniteMagnitude)
+    }
+
+    /// A lens's place in display order (``sortKey(_:)``).
+    private struct SortKey: Comparable {
+        /// 0 for rear lenses, 1 for front lenses.
+        let group: Int
+        /// The magnification, or the largest finite value when unknown.
+        let magnification: Double
+
+        static func < (left: SortKey, right: SortKey) -> Bool {
+            (left.group, left.magnification) < (right.group, right.magnification)
+        }
     }
 }

@@ -139,6 +139,10 @@ struct GuideLenses: Equatable {
     /// Whether the device has a front camera, so Switch Camera is shown.
     let hasFrontCamera: Bool
 
+    /// Whether the device offers a choice of front lens (`Lens.frontChoices(in:)`), such as the
+    /// iPad Air (5th generation)'s two front cameras, so the page says how to choose one.
+    let offersFrontChoice: Bool
+
     /// Whether any lens saves Bayer RAW, for the picture of the format status.
     let supportsBayerRAW: Bool
 
@@ -151,11 +155,13 @@ struct GuideLenses: Equatable {
         guard !lenses.isEmpty else {
             rear = []
             hasFrontCamera = true
+            offersFrontChoice = false
             supportsBayerRAW = true
             return
         }
         rear = lenses.filter { $0.kind != .front }
         hasFrontCamera = lenses.contains { $0.kind == .front }
+        offersFrontChoice = !Lens.frontChoices(in: lenses).isEmpty
         supportsBayerRAW = lenses.contains(where: \.supportsBayerRAW)
     }
 
@@ -944,7 +950,8 @@ enum GuideText {
     /// - Parameter lenses: What the device has.
     /// - Returns: The text.
     static func lensesText(_ lenses: GuideLenses) -> LocalizedStringResource {
-        switch (lenses.offersLensChoice, lenses.hasFrontCamera) {
+        if lenses.offersFrontChoice { return frontChoiceText(lenses) }
+        return switch (lenses.offersLensChoice, lenses.hasFrontCamera) {
         case (true, true):
             LocalizedStringResource(
                 "Tap a lens to switch to it. Switch Camera turns to the front camera and back.", bundle: bundle,
@@ -962,6 +969,23 @@ enum GuideText {
                 "Photivra Nope Camera uses this device's one camera.", bundle: bundle,
                 comment: "Page 4 of the Quick Start guide, on a device with only one camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         }
+    }
+
+    /// Page 4's text on a device with two front cameras (docs/plans/notes-1.1/FL.md): Switch
+    /// Camera turns to them, and the lens buttons then choose between them.
+    ///
+    /// - Parameter lenses: What the device has; it offers a choice of front lens.
+    /// - Returns: The text.
+    static func frontChoiceText(_ lenses: GuideLenses) -> LocalizedStringResource {
+        lenses.offersLensChoice
+            ? LocalizedStringResource(
+                "Tap a lens to switch to it. Switch Camera turns to the front cameras and back; on the front, the lens buttons choose between them.",
+                bundle: bundle,
+                comment: "Page 4 of the Quick Start guide, on a device with two or more rear lenses and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.")
+            : LocalizedStringResource(
+                "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them.",
+                bundle: bundle,
+                comment: "Page 4 of the Quick Start guide, on a device with one rear lens and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.")
     }
 
     // Page 5 (issue #174).

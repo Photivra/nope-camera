@@ -73,6 +73,10 @@ enum ShortcutDialog {
         case .lensSelected(.front):
             LocalizedStringResource(
                 "Now using the front camera.", comment: "Siri's answer after nope. switched to the front (selfie) camera.")
+        case .lensSelected(.frontUltraWide):
+            LocalizedStringResource(
+                "Now using the front ultra wide camera.",
+                comment: "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other.")
         case .lightOn:
             LocalizedStringResource(
                 "The light is on.", comment: "Siri's answer after nope. turned its steady light (the torch) on.")

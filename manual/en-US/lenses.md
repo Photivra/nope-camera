@@ -9,7 +9,7 @@ settings: settings.pinch
 screens: settings.pinch
 since: 1.0.0
 claims: C2
-related: shoot-raw, processed-marker, focus-aids, mirror-front-camera, photo-size
+related: shoot-raw, processed-marker, focus-aids, mirror-front-camera, photo-size, two-front-cameras
 tests: LensCatalogTests, LensPinchTests, LensPinchUITests, LensWhileBusyTests, LensWhileBusyUITests
 ---
 
@@ -25,13 +25,13 @@ lens you choose, and never changes lenses for you.
    The lens buttons.
 
 2. {ui:Tap a lens to switch to it.}
-3. To take a selfie, tap **{ui:Switch Camera}**, at the end of the same row. Tap it again
-   to go back to the rear lens you used last.
+3. To take a selfie, tap **{ui:Switch Camera}** at the end of the row; tap it again for the
+   rear lens you used last. With [two front cameras](topic:two-front-cameras), choose 0.5× or 1×.
 
 ## Pinch to switch {#pinch}
 
 {ui:Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.}
-A pinch stops at the widest and the longest rear lens; it never reaches the front camera.
+A pinch never goes past the rear lenses to a front camera.
 
 {ui:Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.}
 

@@ -415,6 +415,27 @@ enum DeviceType
 
 The kind of camera, from `AVCaptureDevice.DeviceType`.
 
+## `CameraDeviceDescription/DeviceType/discoveryTypes(includesDuoTypes:)`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static func discoveryTypes(includesDuoTypes: Bool) -> [AVCaptureDevice.DeviceType]
+```
+
+The physical camera types the app discovers (`AVCaptureDevice.DiscoverySession`), in
+the order it asks for them. Virtual multi-camera devices are never asked for.
+
+On iPhone Duo the wide angle and ultra wide types return the *virtual* front camera at
+the front, which the app drops; the physical front cameras are the outer and inner
+ultra wide types (Apple, "Choosing a camera by the direction it faces";
+`AVCaptureDevice.h`).
+
+- Parameter includesDuoTypes: Whether to ask for the iPhone Duo's outer and inner ultra
+  wide types: `true` only from iOS 27.1 on, where they exist (``SystemCaptureHardware``
+  decides).
+- Returns: The types to discover.
+
 ## `CameraDeviceDescription/DeviceType/init(_:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -427,6 +448,28 @@ Converts an AVFoundation device type.
 
 - Parameter type: The device's `deviceType`.
 
+## `CameraDeviceDescription/DeviceType/innerUltraWide`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+case innerUltraWide
+```
+
+`builtInInnerUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+the inner display, the other of its two front cameras.
+
+## `CameraDeviceDescription/DeviceType/innerUltraWideType`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static let innerUltraWideType: AVCaptureDevice.DeviceType
+```
+
+`AVCaptureDevice.DeviceType.builtInInnerUltraWideCamera`, named by its raw value as
+``outerUltraWideType`` is.
+
 ## `CameraDeviceDescription/DeviceType/other`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -436,6 +479,31 @@ case other
 ```
 
 Any other type, including virtual multi-camera, TrueDepth and LiDAR devices.
+
+## `CameraDeviceDescription/DeviceType/outerUltraWide`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+case outerUltraWide
+```
+
+`builtInOuterUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+the outer display, one of its two front cameras (`AVCaptureDevice.h`; Apple,
+"Choosing a camera by the direction it faces").
+
+## `CameraDeviceDescription/DeviceType/outerUltraWideType`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static let outerUltraWideType: AVCaptureDevice.DeviceType
+```
+
+`AVCaptureDevice.DeviceType.builtInOuterUltraWideCamera`, named by its raw value so
+that the app, which supports iOS 26, can compare with it without an availability
+check; the type exists from iOS 27.1 on (`AVCaptureDevice.h`). A unit test checks the
+raw value against the SDK's constant.
 
 ## `CameraDeviceDescription/DeviceType/telephoto`
 
@@ -595,6 +663,21 @@ let deviceType: DeviceType
 
 The kind of camera.
 
+## `CameraDeviceDescription/displayVideoZoomFactorMultiplier`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let displayVideoZoomFactorMultiplier: Double?
+```
+
+The camera's `displayVideoZoomFactorMultiplier`: the ratio by which the system's own
+interfaces show its zoom factor ("if the videoZoomFactor property value is 1.0 and the
+displayVideoZoomFactorMultiplier property value is 0.5, then multiplying 1.0 and 0.5
+produces 0.5", `AVCaptureDevice.h`), or `nil` when not read. On the iPad Air (5th
+generation) 'Front Ultra Wide Camera' reports 0.5 and 'Front Camera' 1.0 (device probe,
+2026-12-09). ``LensCatalog`` names front lenses with it when a device has two or more.
+
 ## `CameraDeviceDescription/exposureDurationRange`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -637,12 +720,12 @@ let hasTorch: Bool
 Whether the camera has a torch that can be turned on (`hasTorch` and
 `isTorchModeSupported(.on)`).
 
-## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:)`
+## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:displayVideoZoomFactorMultiplier:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 
 ```swift
-init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false)
+init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil)
 ```
 
 Creates a camera description.
@@ -669,6 +752,8 @@ Creates a camera description.
     Defaults to −1.
   - reportsStabilization: Whether the photo output supports lens stabilization with this
     camera. Defaults to `false`.
+  - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
+    Defaults to `nil`.
 
 ## `CameraDeviceDescription/isVirtual`
 
@@ -1909,7 +1994,12 @@ Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - a rear lens is named by the zoom factor the system's own virtual camera assigns it,
   relative to the wide camera, as the built-in Camera app names it; from the fields of view
   when the system reports none;
-- lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front;
+- a front lens is named by its own `displayVideoZoomFactorMultiplier` (0.5×, 1×), and only
+  when the device has two or more front cameras with different multipliers; otherwise front
+  lenses have no name (docs/plans/notes-1.1/FL.md);
+- lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front lenses
+  (by magnification);
+- the iPhone Duo's outer and inner ultra wide cameras are front lenses;
 - the front camera gets no flash modes: the app uses no screen flash (issue #38).
 
 ## `LensCatalog/equivalentFocalLength(fieldOfView:photoSize:)`
@@ -1942,6 +2032,26 @@ static let filmDiagonal: Double
 The diagonal of a 35 mm film frame (36 × 24 mm), in millimeters: the reference for a
 35 mm-equivalent focal length (CIPA DC-008, `FocalLengthIn35mmFilm`, compares angles of
 view on this frame).
+
+## `LensCatalog/frontMagnifications(_:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func frontMagnifications(_ fronts: [CameraDeviceDescription]) -> [String : Double]
+```
+
+The names of the front lenses on a device with more than one: each camera's
+`displayVideoZoomFactorMultiplier`, rounded to 0.1, the scale the system's own interfaces
+use (`AVCaptureDevice.h`). On the iPad Air (5th generation) that is 0.5 for 'Front Ultra
+Wide Camera' and 1 for 'Front Camera' (device probe, 2026-12-09).
+
+No front lens is named, so the camera offers no choice of front lens, when there are fewer
+than two front cameras, or when any multiplier is missing, not finite and above 0, or the
+same as another's after rounding: the names would not tell the lenses apart.
+
+- Parameter fronts: The physical front cameras.
+- Returns: The magnification by camera `uniqueID`, or an empty dictionary.
 
 ## `LensCatalog/lenses(from:virtualCameras:)`
 

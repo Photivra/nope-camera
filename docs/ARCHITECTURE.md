@@ -129,6 +129,20 @@ pinch can't switch lenses, the dial, Q or a sheet is open, or the lens can't be 
 target after 0.25 s without change or when the fingers lift, and keeps the lens label
 (`LensPinchLabel`) for 0.8 s; the lens row shows the target while the label does.
 
+### Two front cameras (docs/plans/notes-1.1/FL.md)
+
+`LensCatalog` names front lenses only on a device with two or more front cameras whose
+`displayVideoZoomFactorMultiplier` values differ (0.5 and 1 on the iPad Air (5th generation)),
+and sorts them after the rear lenses; with one front camera, or a missing or equal multiplier, a
+front lens has no name, as before. The iPhone Duo's outer and inner ultra wide cameras (iOS 27.1)
+are discovered as front lenses. `NopeCore` holds the rules: `Lens.frontChoices(in:)` (the front
+lenses offered as a choice), `Lens.defaultFront(in:)` (the 1× front lens),
+`Lens.frontUltraWide(in:)`, `CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:)` (Switch
+Camera returns to the front lens and the rear lens last used) and
+`CameraSwitch.lensGroup(lenses:selected:)` (the lens buttons show the front lenses while one is
+in use). Siri and Shortcuts name lenses with `ShortcutLens`, where `.front` is the default front
+lens and `.frontUltraWide` the wider one. Pinch stays rear-only.
+
 ### The AVFoundation backend
 
 ```

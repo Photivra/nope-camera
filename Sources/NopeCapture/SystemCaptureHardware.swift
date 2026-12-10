@@ -35,10 +35,15 @@ extension AVFoundationCaptureBackend {
 /// `@unchecked Sendable`: every mutable property and every session call is confined to
 /// `queue`.
 final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
-    /// The physical camera types the app uses. Virtual multi-camera devices are never used.
-    private static let physicalDeviceTypes: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera,
-    ]
+    /// The physical camera types the app uses, with the iPhone Duo front camera types from iOS
+    /// 27.1 on, where they exist (``CameraDeviceDescription/DeviceType/discoveryTypes(includesDuoTypes:)``).
+    /// Virtual multi-camera devices are never used.
+    private static var physicalDeviceTypes: [AVCaptureDevice.DeviceType] {
+        if #available(iOS 27.1, *) {
+            return CameraDeviceDescription.DeviceType.discoveryTypes(includesDuoTypes: true)
+        }
+        return CameraDeviceDescription.DeviceType.discoveryTypes(includesDuoTypes: false)
+    }
 
     /// The longest wait for the photo output to become ready, in seconds. A tool setting: the
     /// output accepts requests when not ready, just more slowly.
@@ -495,7 +500,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             minimumFocusDistance: device.minimumFocusDistance,
             // Read with this camera attached, as the flash modes: the photo output answers for
             // its current configuration. A device check confirms it per lens (docs/TESTING.md, S1).
-            reportsStabilization: photoOutput.isLensStabilizationDuringBracketedCaptureSupported
+            reportsStabilization: photoOutput.isLensStabilizationDuringBracketedCaptureSupported,
+            displayVideoZoomFactorMultiplier: Double(device.displayVideoZoomFactorMultiplier)
         )
     }
 

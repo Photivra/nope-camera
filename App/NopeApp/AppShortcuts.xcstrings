@@ -14,7 +14,7 @@
       "extractionState" : "manual"
     },
     "Switch to ${lens} in ${applicationName}" : {
-      "comment" : "A Siri phrase that switches nope.'s camera to a lens. ${lens} is a lens such as \"Wide\" or \"Front\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged.",
+      "comment" : "A Siri phrase that switches nope.'s camera to a lens. ${lens} is a lens such as \"Wide\", \"Front\" or \"Front Ultra Wide\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged.",
       "extractionState" : "manual"
     },
     "Take a bracket with ${applicationName}" : {

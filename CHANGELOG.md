@@ -48,6 +48,8 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 
 ### Fixed
 - The lens buttons use the names the built-in Camera app uses, read from the system's own zoom scale: 0.5× for the Ultra Wide on iPhone 16 Pro Max, which showed 0.6×. A preset saved with the old name still selects the same lens without a notice.
+- On a device that offers two front cameras, such as iPad Air (5th generation), both can be used: while the front camera is in use the lens buttons show 0.5× (Front Ultra Wide) and 1× (Front), and Switch Camera returns to the one used last. The app always used the 1× camera there before, and 1× stays the default. Siri and Shortcuts have a Front Ultra Wide lens; Front still means 1×. Quick Start and the new Help topic Two front cameras explain it.
+- iPhone Duo: from iOS 27.1 the camera looks for the Duo's two physical front cameras, which Apple documents as the outer and inner ultra wide cameras. Before, it asked only for camera types that return the Duo's virtual front camera, which the app doesn't use, so by that documentation it found no front camera there. Not yet checked on an iPhone Duo.
 - The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
 - With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).

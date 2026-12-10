@@ -432,6 +432,10 @@
       "comment" : "Section header in Interval Shooting: the options a series checks while it runs (issue #213).",
       "extractionState" : "manual"
     },
+    "Front Ultra Wide" : {
+      "comment" : "Name of the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.",
+      "extractionState" : "manual"
+    },
     "Guide: Hide the Controls" : {
       "comment" : "Title of page 5 of the Quick Start guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.",
       "extractionState" : "manual",
@@ -824,8 +828,16 @@
       "comment" : "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Show Controls the button that replaces Last Photo while the controls are hidden: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
       "extractionState" : "manual"
     },
+    "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
+      "comment" : "Page 4 of the Quick Start guide, on a device with one rear lens and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
+      "extractionState" : "manual"
+    },
     "Takes photos at a set interval, as a series. Includes Astro." : {
       "comment" : "Shooting Modes page in Settings: what the Interval mode does, on a device that offers Astro, the night sky helper, which is a switch in Interval Shooting: hiding Interval hides Astro too (issues #172, #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Tap a lens to switch to it. Switch Camera turns to the front cameras and back; on the front, the lens buttons choose between them." : {
+      "comment" : "Page 4 of the Quick Start guide, on a device with two or more rear lenses and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
       "extractionState" : "manual"
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {

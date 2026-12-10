@@ -292,3 +292,97 @@ struct LensCatalogSystemNameTests {
         #expect(lenses.map(\.magnification) == [1, nil])
     }
 }
+
+/// Two front cameras, as the iPad Air (5th generation) reports them (front lens probe,
+/// 2026-12-09; docs/plans/notes-1.1/FL.md): 'Front Camera', a wide angle device with
+/// `displayVideoZoomFactorMultiplier` 1.0, then 'Front Ultra Wide Camera', an ultra wide device
+/// with 0.5, both without RAW.
+struct FrontLensCatalogTests {
+    /// A front camera without RAW, with a display zoom multiplier.
+    static func front(
+        _ id: String, _ type: CameraDeviceDescription.DeviceType = .wideAngle, multiplier: Double?,
+        position: CameraDeviceDescription.Position = .front, virtual: Bool = false
+    ) -> CameraDeviceDescription {
+        CameraDeviceDescription(
+            uniqueID: id, deviceType: type, position: position, isVirtual: virtual, rawPixelFormats: [],
+            supportsHEVC: true, isoRange: 20...1920, exposureDurationRange: 0.000014...1, aperture: .fixed(2.4),
+            maxBracketedPhotoCount: 8, photoDimensions: [PhotoDimensions(width: 4032, height: 3024)],
+            fieldOfViewDegrees: 62.8, displayVideoZoomFactorMultiplier: multiplier)
+    }
+
+    /// The iPad Air (5th generation)'s cameras, in the order discovery reports them.
+    static let iPadAir: [CameraDeviceDescription] = [
+        camera("back", .wideAngle, fieldOfView: 62.3),
+        front("front", .wideAngle, multiplier: 1.0),
+        front("front-ultra", .ultraWide, multiplier: 0.5),
+    ]
+
+    @Test func twoFrontCamerasAreNamedByTheirMultipliers() {
+        let lenses = LensCatalog.lenses(from: Self.iPadAir)
+        // Rear lenses first; front lenses after them, by magnification.
+        #expect(lenses.map(\.id) == ["back", "front-ultra", "front"])
+        #expect(lenses.map(\.kind) == [.wide, .front, .front])
+        #expect(lenses.map(\.magnification) == [1, 0.5, 1])
+        #expect(lenses.filter { $0.kind == .front }.allSatisfy { $0.flashModes.isEmpty && !$0.supportsBayerRAW })
+    }
+
+    @Test func oneFrontCameraHasNoName() {
+        let lenses = LensCatalog.lenses(from: [camera("back", .wideAngle), Self.front("front", multiplier: 1.0)])
+        #expect(lenses.map(\.magnification) == [1, nil])
+        let ultraOnly = LensCatalog.lenses(from: [camera("back", .wideAngle), Self.front("ultra", .ultraWide, multiplier: 0.5)])
+        #expect(ultraOnly.last?.magnification == nil)
+    }
+
+    @Test func aVirtualFrontCameraIsDroppedAndDoesNotCount() {
+        let lenses = LensCatalog.lenses(from: [
+            camera("back", .wideAngle), Self.front("virtual-front", multiplier: 0.5, virtual: true),
+            Self.front("front", multiplier: 1.0),
+        ])
+        #expect(lenses.map(\.id) == ["back", "front"])
+        #expect(lenses.last?.magnification == nil)
+    }
+
+    @Test(arguments: [
+        (nil, 0.5), (1.0, nil), (1.0, 1.0), (1.0, 1.04), (Double.nan, 0.5), (Double.infinity, 0.5), (0, 0.5),
+        (-1, 0.5),
+    ] as [(Double?, Double?)])
+    func aMissingOrEqualMultiplierGivesNoFrontChoice(first: Double?, second: Double?) {
+        let lenses = LensCatalog.lenses(from: [
+            camera("back", .wideAngle), Self.front("front", multiplier: first),
+            Self.front("front-ultra", .ultraWide, multiplier: second),
+        ])
+        #expect(lenses.filter { $0.kind == .front }.allSatisfy { $0.magnification == nil })
+        // Without names the front lenses keep the reported order.
+        #expect(lenses.map(\.id) == ["back", "front", "front-ultra"])
+    }
+
+    @Test func frontMultipliersAreRoundedToOneDecimal() {
+        #expect(
+            LensCatalog.frontMagnifications([Self.front("a", multiplier: 0.52), Self.front("b", multiplier: 1.0)])
+                == ["a": 0.5, "b": 1])
+        #expect(LensCatalog.frontMagnifications([Self.front("a", multiplier: 0.5)]).isEmpty)
+        #expect(LensCatalog.frontMagnifications([]).isEmpty)
+    }
+
+    @Test func theRearMagnificationsDoNotNameFrontLenses() {
+        // A virtual camera that lists a front camera never names it; its own multiplier does.
+        let lenses = LensCatalog.lenses(
+            from: Self.iPadAir, virtualCameras: [VirtualCameraDescription(constituentIDs: ["front", "back"], switchOverZoomFactors: [2])])
+        #expect(lenses.map(\.magnification) == [1, 0.5, 1])
+    }
+
+    @Test func theDuoFrontCamerasAreFrontLenses() {
+        // On iPhone Duo the physical front cameras are the outer and inner ultra wide types
+        // (Apple, "Choosing a camera by the direction it faces"); whatever position they report,
+        // they are front lenses.
+        let lenses = LensCatalog.lenses(from: [
+            camera("back", .wideAngle),
+            Self.front("outer", .outerUltraWide, multiplier: 1.0, position: .front),
+            Self.front("inner", .innerUltraWide, multiplier: 1.0, position: .unspecified),
+        ])
+        #expect(lenses.map(\.kind) == [.wide, .front, .front])
+        // The same multiplier: no choice of front lens; they keep the reported order.
+        #expect(lenses.map(\.id) == ["back", "outer", "inner"])
+        #expect(lenses.filter { $0.kind == .front }.allSatisfy { $0.magnification == nil })
+    }
+}

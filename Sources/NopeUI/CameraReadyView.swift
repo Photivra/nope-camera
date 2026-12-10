@@ -167,6 +167,9 @@ struct CameraReadyView: View {
     /// The rear lens to return to from the front camera.
     @State private var lastRearLensID: Lens.ID?
 
+    /// The front lens to return to from a rear lens, on a device with two front cameras.
+    @State private var lastFrontLensID: Lens.ID?
+
     /// Whether the full-auto exposure dial is open (the Exposure item).
     @State private var showsExposureDial = false
 
@@ -478,7 +481,9 @@ struct CameraReadyView: View {
         .onChange(of: model.selectedLensID, initial: true) { _, id in
             openControl = nil
             showsExposureDial = false
-            if let id, let lens = model.capabilities?.lens(withID: id), lens.kind != .front { lastRearLensID = id }
+            if let id, let lens = model.capabilities?.lens(withID: id) {
+                if lens.kind == .front { lastFrontLensID = id } else { lastRearLensID = id }
+            }
         }
         .onChange(of: model.manual.isEnabled) {
             openControl = nil
@@ -741,7 +746,7 @@ struct CameraReadyView: View {
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
-                            LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID, isVertical: true) { select($0) }
+                            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID, isVertical: true) { select($0) }
                                 .excludedFromCleanViewSwipe(in: swipeEdges)
                             manualControlsButton(.compactCapsule)
                         }
@@ -862,7 +867,7 @@ struct CameraReadyView: View {
     private func lensRow(manualPresentation: ManualControlsButton.Presentation) -> some View {
         CenteredRowLayout(spacing: NopeSpace.xs) {
             manualControlsButton(manualPresentation)
-            LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID) { select($0) }
+            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
                 .excludedFromCleanViewSwipe(in: swipeEdges)
             if let flip = flipTarget {
                 CameraFlipButton { select(flip) }
@@ -1431,7 +1436,7 @@ struct CameraReadyView: View {
     /// "Lens: Wide. Format: single-frame RAW." for VoiceOver.
     private var viewfinderDescription: Text {
         guard let lens = model.selectedLens, let format = model.captureFormat else { return Text(verbatim: "") }
-        let lensName = LensName.string(for: lens.kind)
+        let lensName = LensName.string(for: lens)
         let formatName = FormatChip.spokenName(for: format)
         return Text(
             "Lens: \(lensName). Format: \(formatName).", bundle: .module,
@@ -1440,15 +1445,12 @@ struct CameraReadyView: View {
 
     // MARK: - Lenses
 
-    /// The lens Switch Camera switches to: the front camera from a rear lens, or the rear lens
-    /// last used from the front camera. `nil` when the device has no front or no rear camera.
+    /// The lens Switch Camera switches to: the front lens last used (the default front lens at
+    /// first) from a rear lens, or the rear lens last used from a front lens. `nil` when the
+    /// device has no front or no rear camera.
     private var flipTarget: Lens.ID? {
-        guard let front = lenses.first(where: { $0.kind == .front }) else { return nil }
-        let rear = LensButtons.rear(lenses)
-        guard let firstRear = rear.first else { return nil }
-        guard model.selectedLens?.kind == .front else { return front.id }
-        let defaultRear = rear.first(where: { $0.kind == .wide }) ?? firstRear
-        return lastRearLensID ?? defaultRear.id
+        CameraSwitch.target(
+            lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID)
     }
 
     /// Switches to a lens and closes the quick menu.

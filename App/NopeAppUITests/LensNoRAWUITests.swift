@@ -37,7 +37,7 @@ extension NopeAppUITests {
 
     /// What the screen shows of the two-line item, in points from the top left of the button's
     /// frame.
-    private struct NoRAWItem {
+    struct NoRAWItem {
         /// The white fill: the item's visible frame.
         var fill: CGRect
 
@@ -81,7 +81,7 @@ extension NopeAppUITests {
     ///   - linesAlongX: Whether the lines are stacked along x (the item turned a quarter turn,
     ///     with the iPhone sideways) rather than along y.
     @MainActor
-    private func noRAWItem(_ app: XCUIApplication, in frame: CGRect, linesAlongX: Bool, _ name: String) -> NoRAWItem? {
+    func noRAWItem(_ app: XCUIApplication, in frame: CGRect, linesAlongX: Bool, _ name: String) -> NoRAWItem? {
         let appFrame = app.frame
         guard !frame.isEmpty, appFrame.width > 0, let whole = app.screenshot().image.cgImage else { return nil }
         let scale = CGFloat(whole.width) / appFrame.width

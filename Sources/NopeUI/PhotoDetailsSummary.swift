@@ -403,13 +403,14 @@ struct SymbolLine: View {
 
 /// Words and formats shared by the groups of What's in This Photo.
 enum PhotoDetailsText {
-    /// A lens's short name: its zoom factor, such as "1×", or its kind ("Front") without one.
+    /// A lens's short name: its zoom factor, such as "1×", or its name without one and for every
+    /// front lens ("Front", "Front Ultra Wide"), whose zoom factor would read as a rear lens's.
     ///
     /// - Parameter lens: The lens.
     /// - Returns: The name.
     static func name(of lens: Lens) -> String {
-        lens.magnification.map { $0.formatted(.number.precision(.fractionLength(0...1))) + "×" }
-            ?? LensName.string(for: lens.kind)
+        guard lens.kind != .front, let magnification = lens.magnification else { return LensName.string(for: lens) }
+        return magnification.formatted(.number.precision(.fractionLength(0...1))) + "×"
     }
 
     /// A file's size in pixels, such as "4032 × 3024 pixels", or `nil` without one.

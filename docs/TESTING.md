@@ -1558,6 +1558,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | false color on, legend | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
 | Camera | false color on, legend | default | left to right | dark | both | all | `ExposureAidsUITests/testFalseColor` |
 | Camera | false color on, legend under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
+| Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
+| Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
+| Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
+| Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
 | Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | first start (starting the camera) | default | left to right | Night Mode | both | all | `NopeAppUITests/testFirstStartIsRedInNightMode` |
@@ -1864,6 +1869,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 3 of 9, Private by design | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 4 of 9, Lenses | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 4 of 9, Lenses | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 4 of 9, Lenses, two front cameras | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartNamesTheTwoFrontCameras` |
 | Guide | page 5 of 9, Hide the Controls | default | left to right | Night Mode | both | all | `NopeAppUITests/testHideTheControlsPageInNightMode` |
 | Guide | page 5 of 9, Hide the Controls | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 5 of 9, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
@@ -5471,12 +5477,37 @@ has no camera, so these checks need a real iPhone Duo:
 - the lens row lists only the cameras the Duo reports (expected: ultra wide, wide and front, no
   telephoto), each with Bayer RAW, and a RAW plus HEIF photo is saved on each;
 - which camera the inner display uses for selfies (the rear cameras or a front camera), and
-  whether the front camera changes when folding;
+  whether the front camera changes when folding. From iOS 27.1 the app discovers the Duo's two
+  physical front cameras, `builtInOuterUltraWideCamera` and `builtInInnerUltraWideCamera`, as
+  front lenses; the wide angle and ultra wide types return the virtual front camera there, which
+  the app drops (Apple, "Choosing a camera by the direction it faces"). The app doesn't follow
+  which way each one faces (`AVCaptureDeviceDirectionCoordinator`; docs/plans/notes-1.1/FL.md):
+  record each camera's `position` and `displayVideoZoomFactorMultiplier`, which one Switch Camera
+  opens on each display, folded and unfolded, and whether it faces the person;
 - the system camera handoff: the "Open nope." control and the Lock Screen camera
   (`NopeCaptureExtension`) on each display, and opening the app from the Lock Screen camera
   after unfolding.
 
 The full release audit is in AGENTS.md, "Before any release, a full security audit must pass".
+
+### Two front cameras on a device (docs/plans/notes-1.1/FL.md)
+
+Which front cameras a device reports, and their names, are unit tested with the iPad Air (5th
+generation)'s values (`FrontLensCatalogTests`); the choice, Switch Camera, Siri and Shortcuts and
+presets in `FrontLensTests`; the lens group with the simulated `twoFront` backend in
+`FrontLensUITests`. What only a device shows:
+
+- the cameras each device reports at the front, their `displayVideoZoomFactorMultiplier` and
+  photo sizes (the iPad Air (5th generation): 'Front Camera' 1.0 and 3088 × 2316 at most, 'Front
+  Ultra Wide Camera' 0.5 and 4032 × 3024; front lens probe, 2026-12-09);
+- one photo with each front lens at its largest size, compared by `FocalLengthIn35mmFilm`,
+  `FocalLength` and pixel size: the result for the iPad Air (5th generation) is below;
+- Switch Camera, the 0.5× and 1× buttons and the VoiceOver names on the device.
+
+**Result for the iPad Air (5th generation): not measured yet.** The two-photo check (one photo
+per front lens at its largest size, read in Photo Details) was attempted on 2026-12-10 and could
+not start: the iPad was locked. Until it is measured, the manual says the 1× camera takes a
+narrower view and a smaller photo, and never that it is a crop of the 0.5× camera.
 
 ### Device checks 14, 16 and 17 of the 1.1.0 plan: results
 

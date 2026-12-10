@@ -122,7 +122,7 @@ struct TakeBracketIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let request = BracketShortcut(
             type: type.type, focusFrameCount: focusFrames, focusRange: range.range, frameCount: frames.count,
-            step: step.stops, order: order.order, delaySeconds: delay.timer?.seconds ?? 0, lensKind: lens?.kind)
+            step: step.stops, order: order.order, delaySeconds: delay.timer?.seconds ?? 0, lens: lens?.lens)
         let answer = try await gate.answer(
             .takeBracket, question: AssistantQuestions.takeBracket(request), intent: self, opensApp: true
         ) {

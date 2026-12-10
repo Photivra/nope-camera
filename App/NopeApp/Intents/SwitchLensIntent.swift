@@ -51,9 +51,9 @@ struct SwitchLensIntent: AppIntent {
     /// - Returns: The outcome, said by Siri or shown by Shortcuts.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let kind = lens.kind
-        let answer = try await gate.answer(.switchLens, question: AssistantQuestions.switchLens(kind), intent: self, opensApp: true) {
-            AssistantAnswer(await inbox.submit(.selectLens(kind)))
+        let request = lens.lens
+        let answer = try await gate.answer(.switchLens, question: AssistantQuestions.switchLens(request), intent: self, opensApp: true) {
+            AssistantAnswer(await inbox.submit(.selectLens(request)))
         }
         return .result(dialog: IntentDialog(answer.sentence))
     }

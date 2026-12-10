@@ -157,7 +157,7 @@ struct LensPinchLabel: View {
                         Text(verbatim: magnification)
                             .font(NopeFont.dialValue)
                     }
-                    Text(verbatim: LensName.string(for: lens.kind))
+                    Text(verbatim: LensName.string(for: lens))
                         .font(NopeFont.status)
                     if !lens.supportsBayerRAW {
                         Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
