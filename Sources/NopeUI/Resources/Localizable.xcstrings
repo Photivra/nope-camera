@@ -1217,7 +1217,7 @@
       "extractionState" : "manual"
     },
     "Navigation: Back" : {
-      "comment" : "VoiceOver and Voice Control name of the back button at the top left of a page in Night Mode: returns to the page before.",
+      "comment" : "VoiceOver and Voice Control name of the back button at the leading end of the top bar in Night Mode: returns to the page before.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

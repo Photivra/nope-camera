@@ -12,8 +12,8 @@ import SwiftUI
 ///
 /// Hiding the system back button also turns off its swipe from the leading edge, so a drag that
 /// starts within ``edgeWidth`` of the leading edge and travels ``swipeDistance`` toward the
-/// trailing side goes back too, when it ends. There is no long-press menu of earlier pages in
-/// Night Mode.
+/// trailing side goes back too, when it ends. VoiceOver's escape gesture (a two-finger Z) goes
+/// back in either mode. There is no long-press menu of earlier pages in Night Mode.
 struct NightBarBack: ViewModifier {
     /// How far from the page's leading edge a back swipe may start, in points.
     static let edgeWidth: CGFloat = 24
@@ -66,7 +66,11 @@ struct NightBarBack: ViewModifier {
                     if isBack { dismiss() }
                 },
                 including: isNightMode ? .all : .subviews)
-            .modifier(NightBarEscape(isOn: isNightMode) { dismiss() })
+            // Always attached, so the page keeps one identity when Night Mode is switched while
+            // it shows (Siri, Shortcuts, the Night Mode control): a conditional around the page
+            // would rebuild it and drop what it holds, such as a name being typed. Outside Night
+            // Mode it does what the system back button's escape does: goes back one page.
+            .accessibilityAction(.escape) { dismiss() }
     }
 
     /// Whether a drag on the page is a swipe back: it starts within ``edgeWidth`` of the leading
@@ -85,29 +89,6 @@ struct NightBarBack: ViewModifier {
         let fromLeading = isRightToLeft ? width - start.x : start.x
         let towardTrailing = isRightToLeft ? -translation.width : translation.width
         return fromLeading <= edgeWidth && towardTrailing >= swipeDistance && abs(translation.height) < towardTrailing
-    }
-}
-
-/// VoiceOver's escape gesture (a two-finger Z) goes back in Night Mode, as it does with the
-/// system back button. Outside Night Mode the page is left as it is, so the system back button
-/// keeps its own escape. Night Mode is switched on the Settings list and on the camera, never
-/// while a pushed page shows, so the change of view this makes doesn't reset a shown page.
-private struct NightBarEscape: ViewModifier {
-    /// Whether Night Mode is on.
-    let isOn: Bool
-
-    /// Goes back.
-    let escape: () -> Void
-
-    /// The page, with the escape action in Night Mode.
-    ///
-    /// - Parameter content: A pushed page.
-    func body(content: Content) -> some View {
-        if isOn {
-            content.accessibilityAction(.escape, escape)
-        } else {
-            content
-        }
     }
 }
 
@@ -152,6 +133,13 @@ struct NightBarMark: ViewModifier {
     /// Whether Night Mode is on.
     let isOn: Bool
 
+    /// Creates the modifier.
+    ///
+    /// - Parameter isOn: Whether Night Mode is on.
+    init(isOn: Bool) {
+        self.isOn = isOn
+    }
+
     /// The mark.
     ///
     /// - Parameter content: The button's label.
@@ -173,7 +161,7 @@ enum NightBarText {
     /// "Back".
     static let back = LocalizedStringResource(
         "Navigation: Back", defaultValue: "Back", bundle: SettingsText.bundle,
-        comment: "VoiceOver and Voice Control name of the back button at the top left of a page in Night Mode: returns to the page before.")
+        comment: "VoiceOver and Voice Control name of the back button at the leading end of the top bar in Night Mode: returns to the page before.")
 }
 
 extension View {

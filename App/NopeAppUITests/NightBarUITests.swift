@@ -410,6 +410,67 @@ extension NopeAppUITests {
         }
         assertNoNightBarFindings(findings)
     }
+
+    /// The non-red pixels in a bar, counted at every point in its frame grown by
+    /// ``nightBarMargin``; `nil` when the bar isn't on screen.
+    @MainActor
+    func nightBarNonRed(_ app: XCUIApplication, _ title: String) -> Int? {
+        let bar = app.navigationBars[title]
+        guard bar.exists, let shot = NightBarPixels(XCUIScreen.main.screenshot().image) else { return nil }
+        let area = bar.frame.insetBy(dx: -Self.nightBarMargin, dy: -Self.nightBarMargin)
+            .intersection(app.windows.firstMatch.frame)
+        return shot.count(in: area, test: Self.isNightBarNotRed)
+    }
+
+    /// Waits for Night Mode to be switched while a page shows, seen in its bar: all red when on,
+    /// with non-red pixels (the system back button's glass) when off.
+    ///
+    /// - Returns: Whether the bar showed the mode in time.
+    @MainActor
+    func waitForNightBar(_ app: XCUIApplication, _ title: String, on: Bool, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if let nonRed = nightBarNonRed(app, title), on ? nonRed == 0 : nonRed > 0 { return true }
+            _ = app.navigationBars[title].waitForNonExistence(timeout: 1)
+        }
+        return false
+    }
+
+    /// Night Mode switched from outside (Siri, Shortcuts, the Night Mode control) while a pushed
+    /// page shows keeps the page and what it holds: a preset name being typed stays in the field
+    /// after the switch on and after the switch off, the bar is all red while Night Mode is on,
+    /// and the back button goes back afterwards. On the iPad the switch pops the page in the
+    /// Settings popover, before this change too (a separate item of the 1.1 bug list), so this
+    /// runs on the iPhone.
+    @MainActor
+    func testNightModeSwitchedOnAPushedPageKeepsItsState() throws {
+        try XCTSkipIf(isPad, "the iPad's Settings popover pops the page at the switch, a separate bug list item")
+        // On 30 seconds after launch, off 30 seconds later: time for a slow runner to open Save
+        // Preset and type the name first, and to check the page between the switches.
+        let app = launchOnSettingsPage(
+            "allow", page: "settings.presets", title: "Presets",
+            extraArguments: ["-NopeSimulatedNightModeSwitch", "30,30"])
+        tapListButton(app, "Save Current Settings")
+        XCTAssertTrue(app.navigationBars["Save Preset"].appears(timeout: 5))
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.appears(timeout: 5))
+        field.tap()
+        field.typeText("Probe")
+        XCTAssertEqual(field.value as? String, "Probe")
+        XCTAssertFalse(waitForNightBar(app, "Save Preset", on: true, timeout: 0.5), "Night Mode was on before the switch")
+        // Night Mode turns on: the page and the name stay, and the bar is all red.
+        XCTAssertTrue(waitForNightBar(app, "Save Preset", on: true, timeout: 60), "Night Mode didn't turn on")
+        XCTAssertTrue(app.navigationBars["Save Preset"].exists, "the page was closed at the switch on")
+        XCTAssertEqual(app.textFields.firstMatch.value as? String, "Probe", "the name was lost at the switch on")
+        assertNoNightBarFindings(nightBarFindings(app, "Save Preset, switched on", pushed: "Save Preset"))
+        // Night Mode turns off: the page and the name stay.
+        XCTAssertTrue(waitForNightBar(app, "Save Preset", on: false, timeout: 60), "Night Mode didn't turn off")
+        XCTAssertTrue(app.navigationBars["Save Preset"].exists, "the page was closed at the switch off")
+        XCTAssertEqual(app.textFields.firstMatch.value as? String, "Probe", "the name was lost at the switch off")
+        // The back button still goes back.
+        assertNoNightBarFindings(nightBack(app, from: "Save Preset"))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+    }
 }
 
 /// A screenshot's pixels, as 8-bit sRGB, for counting the pixels of a frame at every point.

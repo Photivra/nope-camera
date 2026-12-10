@@ -827,6 +827,9 @@ height, which the system draws scaled down: their 44-point bar buttons measure 4
 there, so their targets are not checked by this test (`nightBarScaledSheets`). The "?" is drawn
 red on the Simulator either way; only a run of `testNightBarsInSettings` on a device shows item
 30.
+`testNightModeSwitchedOnAPushedPageKeepsItsState` (iPhone) switches Night Mode on and off with
+`-NopeSimulatedNightModeSwitch` while Save Preset shows with a name typed: the page and the name
+stay after each switch, the bar is all red while it is on, and the back button goes back after.
 The other Night Mode checks no longer leave the back button out.
 
 Every test runs in the system's light setting, the Simulator's default, unless it sets dark

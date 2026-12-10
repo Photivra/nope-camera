@@ -10,7 +10,7 @@ controls: q.night
 screens: settings.nightMode
 since: 1.0.0
 related: astro, keep-screen-on, flash-and-light, open-the-camera
-tests: LightAndNightModeUITests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, PhotoViewerUITests/testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, AstroNightModeUITests, AstroNightModeTests
+tests: LightAndNightModeUITests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, PhotoViewerUITests/testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, NightBarUITests, AstroNightModeUITests, AstroNightModeTests
 ---
 
 In Night Mode every screen of the app is red on black: the camera, Q, Settings and the

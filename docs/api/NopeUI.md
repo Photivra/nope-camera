@@ -13105,8 +13105,8 @@ The mark of a "?" (docs/design/release-1.1-final.md, 19; decision 129): the plai
 `questionmark`, as the system's glass behind a bar item is already a circle, in the text
 color of the screen it is on, as the back mark is drawn, not in the tint. With Standard that
 is the system's primary color, white on the camera's dark sheets; in another theme the
-theme's text color; in Night Mode the night ink, which Night Mode's filter turns red. Its
-frame is at least 44 by 44 points (issue #234).
+theme's text color; in Night Mode the night red (``NopeColor/night``), as the night back
+button (``NightBackButton``). Its frame is at least 44 by 44 points (issue #234).
 
 The tint drew it dark on the dark glass of the camera's sheets and of Settings in the dark
 setting, measured at 1.85:1 or less (`BarButtonUITests`; docs/plans/notes-1.1/HB.md).
@@ -22065,6 +22065,215 @@ taken or waits for the camera) or the series is behind schedule.
 
 - Parameter now: The current moment of the monotonic clock.
 - Returns: The seconds left, at least 1, or `nil`.
+
+## `NightBackButton`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor struct NightBackButton
+```
+
+The night back button: `chevron.backward` in the night red, named "Back", with a 44 by 44
+point target. Its identifier is the system back button's, `BackButton`, so the UI tests find
+either.
+
+## `NightBackButton/action`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Goes back.
+
+## `NightBackButton/body`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `NightBackButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Goes back.
+
+## `NightBarBack`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor struct NightBarBack
+```
+
+The top bar's back button in Night Mode (items 30 and 35 of the 1.1 bug list).
+
+Night Mode is one red multiply over the app's views (``NightModeStyle``). The system draws a
+bar item's glass outside what that multiply reaches, so the system back button of every pushed
+page stayed a gray disc with a light rim: 1448 to 1452 non-red pixels on the iPad Air 11-inch
+(M4) Simulator and 1451 on the iPhone 18 Pro Simulator (iOS 27.2), and 1530 on an iPad Air
+(5th generation). In Night Mode each pushed page hides the system back button and draws this
+one: the chevron in ``NopeColor/night``, which is the same with or without the multiply, with
+the bar's glass hidden and a 44 by 44 point target. Outside Night Mode nothing changes.
+
+Hiding the system back button also turns off its swipe from the leading edge, so a drag that
+starts within ``edgeWidth`` of the leading edge and travels ``swipeDistance`` toward the
+trailing side goes back too, when it ends. VoiceOver's escape gesture (a two-finger Z) goes
+back in either mode. There is no long-press menu of earlier pages in Night Mode.
+
+## `NightBarBack/body(content:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The page, with the night back button in Night Mode.
+
+- Parameter content: A pushed page.
+
+## `NightBarBack/edgeWidth`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static let edgeWidth: CGFloat
+```
+
+How far from the page's leading edge a back swipe may start, in points.
+
+## `NightBarBack/init()`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier.
+
+## `NightBarBack/isBackSwipe(start:translation:width:isRightToLeft:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static func isBackSwipe(start: CGPoint, translation: CGSize, width: CGFloat, isRightToLeft: Bool) -> Bool
+```
+
+Whether a drag on the page is a swipe back: it starts within ``edgeWidth`` of the leading
+edge and travels at least ``swipeDistance`` toward the trailing side, more across than
+down. The drag is given from the left edge in either layout direction, so in right to left
+the leading edge is the right one and the swipe moves left
+(`testNightBarsRightToLeftAndLargestText` swipes from the right edge).
+
+- Parameters:
+  - start: Where the drag started, from the page's left edge (points).
+  - translation: How far it moved, positive to the right (points).
+  - width: The page's width (points).
+  - isRightToLeft: Whether the layout is right to left.
+- Returns: Whether the drag goes back.
+
+## `NightBarBack/minimumDrag`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static let minimumDrag: CGFloat
+```
+
+The least travel before the drag is recognized, in points, so a tap or a scroll that
+starts at the edge isn't taken for a swipe.
+
+## `NightBarBack/swipeDistance`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static let swipeDistance: CGFloat
+```
+
+How far a back swipe must travel toward the trailing side, in points.
+
+## `NightBarMark`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor struct NightBarMark
+```
+
+A bar button's mark in Night Mode, where its glass is hidden: the night red, in the icon only,
+with a 44 by 44 point target, as ``NightBackButton``. Outside Night Mode the mark is left to
+the system.
+
+## `NightBarMark/body(content:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The mark.
+
+- Parameter content: The button's label.
+
+## `NightBarMark/init(isOn:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor init(isOn: Bool)
+```
+
+Creates the modifier.
+
+- Parameter isOn: Whether Night Mode is on.
+
+## `NightBarMark/isOn`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor let isOn: Bool
+```
+
+Whether Night Mode is on.
+
+## `NightBarText`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+enum NightBarText
+```
+
+The night bar's text.
+
+## `NightBarText/back`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+static let back: LocalizedStringResource
+```
+
+"Back".
 
 ## `NightModeRowBackground`
 
@@ -44156,6 +44365,19 @@ Presents a mode's options as design 8 draws them (``ModeOptionsPresentation``).
   - isNightMode: Whether night mode is on.
   - isRegularSize: Whether the camera screen that presents the sheet is a full-size iPad
     window (``CameraLayout/isRegularSize(horizontal:vertical:)``), read by the presenter.
+
+## `View/nightBarBack()`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor func nightBarBack() -> some View
+
+```
+
+In Night Mode, replaces the system back button of a pushed page with the night one
+(``NightBarBack``). Put it on every page pushed on a navigation stack, before the page's
+other bar items; outside Night Mode it changes nothing.
 
 ## `View/nightModeStyle(_:)`
 

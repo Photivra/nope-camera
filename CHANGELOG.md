@@ -47,6 +47,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 - Apple Watch: at the accessibility text sizes, Delay and Last photo (or Last burst) are rows the width of Take Photo, rounded rectangles with each line starting at the title's text edge. The bottom bar at the default sizes is unchanged (#226, decision 106).
 
 ### Fixed
+- Night Mode: the back button, the "?" and Quick Start's Close are red on every page, on the iPad as on the iPhone; the back button was a gray disc and the "?" could be white. In Night Mode going back is by the back button or a swipe from the leading edge of the page; there is no long-press menu of earlier pages there.
 - The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
 - With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).
