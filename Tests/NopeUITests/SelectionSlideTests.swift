@@ -28,6 +28,7 @@ struct SelectionSlideTests {
         #expect(NopeSize.slideStart == 10)
         #expect(NopeSize.slideCancel == 44)
         #expect(SelectionSlide.outlineWidth == 2)
+        #expect(SelectionSlide.edgeScrollRate == 120)
     }
 
     @Test func everyItemIsUnderTheFingerAcrossItsWholeSpan() {

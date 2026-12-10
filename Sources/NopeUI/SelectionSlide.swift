@@ -79,10 +79,14 @@ enum SelectionSlide {
     /// section 17: "the selected shape, 2 points, label color, no fill").
     static let outlineWidth: CGFloat = 2
 
-    /// Points a second the scrolling mode row moves under a finger held near one of its ends
-    /// (decision 126: "at a steady rate"). Provisional: the design names no rate, and the value is
-    /// put to the design lead; how it feels is a device check.
-    static let edgeScrollRate: CGFloat = 240
+    /// 120: points a second the scrolling mode row moves under a finger held near one of its ends
+    /// (decision 126: "at a steady rate"; docs/design/tokens.md). Constant: no ramp and no easing,
+    /// whatever the depth of the finger in the zone, the same toward both ends, in right-to-left
+    /// and with Reduce Motion. The design lead's reason (design 17): the mode words are about 55 to
+    /// 84 points wide, so under a still finger each stays outlined about half a second, long enough
+    /// to read it and lift on it (decision 125: nothing runs past under the finger), and the hidden
+    /// part of the row still arrives in under a second. How it feels is a device check.
+    static let edgeScrollRate: CGFloat = 120
 
     /// The half point by which an item may pass an edge and still count as in view, for the
     /// rounding of frames.
