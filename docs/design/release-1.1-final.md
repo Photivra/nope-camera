@@ -710,7 +710,8 @@ Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durati
 | 466 | Settings, switch | False Color | Live aid: the preview's brightness shown as colors. | |
 | 467 | Settings, note | Shows the preview's brightness as colors, with a legend. | Under the False Color switch. | |
 | 468 | Legend | Highlights clipped · Near clipping · Bright · Middle gray · Deep shadows · Shadows clipped | Six strings, one per band; "Highlights clipped" and "Shadows clipped" are the histogram's existing strings. | |
-| 470 | Legend | Preview · other areas in gray | Last line of the legend: the map measures the preview, and brightness outside the bands is gray. Night Mode variant: "Preview · other areas plain". | H |
+| 470 | Legend | Preview · other areas in gray | Last line of the legend: the map measures the preview, and brightness outside the bands is gray. In Night Mode, 470b. | H |
+| 470b | Legend, Night Mode | Preview · other areas plain | Last line of the legend in Night Mode, where every band is red and has its own pattern: the map measures the preview, and brightness outside the bands is shown plain, without a pattern. Must not claim more than the English. | H |
 | 471 | Settings, Live Aids footer | Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo. | Honesty note. Must not claim more than the English. | H |
 | 472 | VoiceOver | False color | Label of the legend. | |
 | 473 | VoiceOver | %1$@, %2$@. | One band and its share of the picture, in the legend's spoken value. | |
