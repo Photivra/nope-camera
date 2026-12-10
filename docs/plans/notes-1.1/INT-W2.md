@@ -93,7 +93,12 @@ keys used in the files these branches changed:
 
 ### Compare (items 19 and 20)
 
-Built as designed in `ComparisonPicturesView` and the new `ComparisonSavedStatus`:
+Built as designed in `ComparisonPicturesView` and the new `ComparisonSavedStatus`. The designs
+are recorded as sections 30 (the row and the layout) and 31 (the tint) of
+`docs/design/release-1.1-final.md` on `plan-1.1.0-final` (`9c7ae68e`), and item 24's as section
+32; the code and test comments cite those sections. English only: the fixed width of "Saved to
+Photos." in the row is untested with a longer translation; check it with the first translated
+language.
 
 - No top padding: the pictures start under the bar.
 - The slider beside its word "Divider" and Zoom Out, the zoom and Zoom In in one row
@@ -135,7 +140,8 @@ Divider colors (`testCompareDividerTrackFollowsTheAppearance`, the filled track 
 the slider's width), the same on iPhone 18 Pro and iPad Air 11-inch (M4): Standard (dark) fill
 `#FFFFFF` on `#000000`, 21.00:1; White fill `#1C1C1E` on white, 17.01:1; Purple and Yellow fill
 `#FFD60A` on black, 14.88:1; Night Mode fill `#4D0000` with the thumb `#FF0000`, thumb to fill
-3.99:1 and thumb to background 5.25:1. This matches Fable's expected values, and confirms that
+3.99:1 and thumb to background 5.25:1; the Night Mode filled track itself is 1.32:1 on the black page
+(the dials' existing tint; the thumb carries the position, and the test checks the thumb there). This matches Fable's expected values, and confirms that
 `NopeColor.label` is the fill measured before in White and Purple and Yellow.
 
 ### The iPad Help title reading (item 21)
@@ -186,8 +192,8 @@ about 35 KB) plus 5 seconds; and it passes the audit before and after scrolling.
 page's texts apart from the camera below the sheet, the column has the identifier `legalText`.
 
 Measured: the page opened in 0.75 to 0.88 seconds; ten swipes took 25.6 to 25.9 seconds on both
-pages, at both sizes, on iPhone 18 Pro and iPad Air 11-inch (M4), so the 594 KB of text scrolls
-like the 35 KB license. On iPhone at the default size the audit reported body paragraphs of the
+pages, at both sizes, on iPhone 18 Pro and iPad Air 11-inch (M4): the 594 KB of text showed no
+longer swipes than the 35 KB license. This is a timing of swipes, not a frame-rate measure. On iPhone at the default size the audit reported body paragraphs of the
 Apache license as "Dynamic Type font sizes are partially unsupported" after the scroll, in three
 audits; the text is `.font(.body)` and grows (the test's largest-size pass audits it at the
 largest size with Dynamic Type checked, and passes). As on the Settings screens, Dynamic Type is
@@ -235,6 +241,52 @@ this worktree's `build/`. Not run: the whole suite, a Release build, a device.
   three modes shown, the steady hint off, another lens selected, or "No RAW" added to the
   Telephoto button's value. The audit names no element or frame. Not fixed here: added to the
   1.1 bug list as item 35, for diagnosis.
+
+  **Correction (Fable's review, 2026-12-10).** Of the Compare tests only
+  `testCompareSavedStatusShowsUnderTheControls` ran on the 375-point phone here, and it has no
+  audit, so "the Compare row passed there" covered the layout only. Fable then ran
+  `testComparisonShotShowsBothPicturesAndTheirDetails` there, and it fails at its first audit of
+  the compare view (line 77): "Potentially inaccessible text" with no element, three times in
+  each round. Followed up below ("Compare on a 375-point iPhone").
+
+### Compare on a 375-point iPhone (bug item 45)
+
+All on iPhone 13 mini Simulator clones (iOS 27.2) through `sim-slot.sh`, Debug builds made with
+`build-for-testing` in this worktree's `build/` and in temporary worktrees (deleted).
+
+- **Before and after the status row.** `testComparisonShotShowsBothPicturesAndTheirDetails`
+  passes at `88f104c8` (85.4 s; the audit logged only the ignored Dynamic Type findings) and
+  fails at `49ed133d` with the finding above, three per round in rounds 1 to 3. So it comes with
+  `a4624d78` (items 19 and 20), not before it.
+- **What it isn't** (probe builds, each part left out or changed through a launch argument, the
+  finding counted in two complete audits each): the hidden words "Divider" and "1×" (made
+  visible to VoiceOver, or removed: 3 findings), the picture labels (removed: 3), the fit rule
+  (pictures at full width: 3), extra space below the description (3). Every text of the compare
+  view is an element in the accessibility tree (read from `app.debugDescription`).
+- **What changes it**: without the row that says which side is saved, 2; without the
+  description, 2; without both, 2; without the view buttons, 1; without the slider row, 3;
+  without the row, the description and the view buttons, or the row, the description and the
+  slider row, 0. The count follows where the compare view draws text, not one text.
+- **The camera stays in the tree under the cover.** While Compare's full-screen cover is shown,
+  `app.debugDescription` still lists the camera's elements (Take Photo, the lens buttons, the
+  drive strip, three unlabeled containers 0,50 to 375,778 and the shutter row's unlabeled
+  container 64.7,698, 245.7 × 76). An assumption, not proven: the audit judges those covered
+  elements over the screen as it is drawn, so the compare view's text inside an unlabeled camera
+  container reads as text with no element. That would explain why the count follows the layout
+  and why the 402-point layout doesn't show it.
+- **Tried, did not change it** (probe builds, 3 findings each, and Take Photo still in the tree):
+  `.accessibilityHidden` on the camera while the comparison is presented (added to the existing
+  rule for Manual Tools and the viewer in `CameraReadyView`, and separately inside
+  `ComparisonCover`); the `.isModal` trait on the compare view; the camera's children collapsed
+  with `.accessibilityElement(children: .ignore)` while it is presented. None is committed.
+- `testTargetsOfAppearanceAPresetAndTheComparison` runs no audit (read: none of its helpers
+  calls `audit` or `performAccessibilityAudit`), and its run on the 375-point phone at
+  `49ed133d` passed (52.9 s) with no audit line in its log. It doesn't set the finding aside; it
+  never audits the compare view.
+
+Not fixed: recorded as bug item 45, for Fable's diagnosis and design. The same unlabeled camera
+containers are under every screen that covers the camera, so bug item 35 may share the cause;
+not shown.
 - **Checks**: `check-repo`, `check-localization`, `check-audit-coverage` (1,332 rows, 562
   tests), `check-manual` (pending and shipped), `check-architecture`, `check-security`,
   `check-store`, `check-no-ai`, `check-docs.sh` (100%, `docs/api/` matches the code),
@@ -257,6 +309,8 @@ this worktree's `build/`. Not run: the whole suite, a Release build, a device.
   manual's pictures of controls over the picture are taken again (MN).
 - **Bug item 35** (new, found here): the camera's audit on a 375-point iPhone, above. Needs a
   diagnosis and a fix in 1.1.
+- **Bug item 45** (from Fable's review): the compare view's audit on a 375-point iPhone since
+  `a4624d78`, above. Needs a diagnosis and a fix in 1.1.
 - **`testEveryTagHelpOpensItsTopic`**: one unexplained failure on iPhone, above.
 - **Bug item 3**: the catalog comments that differ from the code's, before the Honesty review.
 - **Bug item 25**: `check-site.sh` after CB changes clean view. Not run here: `site/node_modules`
