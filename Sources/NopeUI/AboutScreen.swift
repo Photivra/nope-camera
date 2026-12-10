@@ -635,6 +635,8 @@ struct LegalTextView: View {
             .textSelection(.enabled)
             .padding(NopeSpace.m)
         }
+        // For the UI tests, which read the text's order apart from the screen below a sheet.
+        .accessibilityIdentifier("legalText")
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inline)
     }
