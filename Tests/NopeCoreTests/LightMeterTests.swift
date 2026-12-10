@@ -637,7 +637,7 @@ struct LightMeterTests {
         #expect(await backend.applied.last?.meteringSpot == point)
     }
 
-    @Test("The spot doesn't move outside Spot, while exposure is locked, with manual controls off, or without a point")
+    @Test("The spot doesn't move outside Spot, while exposure is locked, after manual controls turn off, or without a point")
     func whenTheSpotCantMove() async {
         let point = FramePoint(x: 0.1, y: 0.1)
         // Center and Whole Frame.
@@ -660,7 +660,8 @@ struct LightMeterTests {
         #expect(!pointLocked.manual.canMoveMeteringSpot)
         await pointLocked.send(.auto(.moveMeteringSpot(to: point)))
         #expect(pointLocked.manual.focusTarget?.viewfinderPoint == .center)
-        // Manual controls off: Metering is Center again.
+        // Manual controls turned off: Metering is Center again (full auto: see
+        // `whenTheSpotCantMoveInFullAuto`).
         let (off, _) = await spotModel()
         await off.send(.manual(.setEnabled(false)))
         #expect(!off.manual.canMoveMeteringSpot)
@@ -757,3 +758,221 @@ struct LightMeterTests {
     }
 }
 
+
+// MARK: - Metering in full auto (issue #245; design 22, owner decision of 2026-12-09)
+
+/// With Manual Controls off, the Light Meter's Metering is used only while the page is open: it
+/// is remembered on the page until the app closes, and the camera meters at Center again when the
+/// page closes (option (a) of the LM2 design).
+extension LightMeterTests {
+    /// A started camera in full auto on the aids' lenses, with the Light Meter open unless `open`
+    /// is false.
+    func fullAutoModel(
+        lenses: [Lens] = [AutoFixtures.wide, AutoFixtures.ultraWide], open: Bool = true,
+        applyErrors: [CaptureError?] = []
+    ) async -> (CameraModel, ScriptedManualBackend) {
+        let backend = ScriptedManualBackend(lenses: lenses, applyErrors: applyErrors)
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        await model.send(.start)
+        if open { await model.send(.setLightMeterOpen(true)) }
+        return (model, backend)
+    }
+
+    /// Whether controls leave exposure to the camera.
+    func autoExposes(_ controls: DeviceControls?) -> Bool {
+        guard let controls, case .automatic = controls.exposure else { return false }
+        return true
+    }
+
+    @Test("In full auto, Spot chosen on the open Light Meter meters a spot the picture's taps move, with auto exposure")
+    func fullAutoSpotWhileOpen() async throws {
+        let (model, backend) = await fullAutoModel()
+        #expect(model.manual.lightMeterMetering == .center)
+        await model.send(.manual(.setMetering(.spot)))
+        let applied = try #require(await backend.applied.last)
+        #expect(applied.metering == .spot)
+        #expect(autoExposes(applied))
+        #expect(!model.manual.isEnabled)
+        #expect(model.manual.settings.metering == .spot)
+        #expect(model.manual.lightMeterMetering == .spot)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
+        #expect(model.manual.canMoveMeteringSpot)
+        let point = FramePoint(x: 0.2, y: 0.3)
+        await model.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(await backend.applied.last?.meteringSpot == point)
+        #expect(model.manual.meteredArea == .region(at: point, isSmallest: true))
+    }
+
+    @Test("Closing the Light Meter in full auto meters at Center again, once, and drops the spot")
+    func fullAutoCloseReturnsToCenter() async throws {
+        let (model, backend) = await fullAutoModel()
+        await model.send(.manual(.setMetering(.spot)))
+        await model.send(.auto(.moveMeteringSpot(to: FramePoint(x: 0.8, y: 0.8))))
+        let count = await backend.applied.count
+        await model.send(.setLightMeterOpen(false))
+        #expect(await backend.applied.count == count + 1)
+        let applied = try #require(await backend.applied.last)
+        #expect(applied.metering == .center)
+        #expect(applied.meteringSpot == nil)
+        #expect(applied.pointOfInterest == nil)
+        #expect(model.manual.focusTarget == nil)
+        #expect(model.manual.settings.isAutomatic)
+        #expect(model.manual.settings == .automatic)
+        #expect(!model.manual.isEnabled)
+        #expect(!model.manual.canMoveMeteringSpot)
+        // The page keeps the choice for the session.
+        #expect(model.manual.lightMeterMetering == .spot)
+    }
+
+    @Test("Reopening the Light Meter in full auto applies the remembered Spot again, at the middle")
+    func fullAutoReopenAppliesTheChoice() async throws {
+        let (model, backend) = await fullAutoModel()
+        await model.send(.manual(.setMetering(.spot)))
+        await model.send(.auto(.moveMeteringSpot(to: FramePoint(x: 0.1, y: 0.1))))
+        await model.send(.setLightMeterOpen(false))
+        let count = await backend.applied.count
+        await model.send(.setLightMeterOpen(true))
+        #expect(await backend.applied.count == count + 1)
+        let applied = try #require(await backend.applied.last)
+        #expect(applied.metering == .spot)
+        #expect(applied.meteringSpot == nil)
+        #expect(model.manual.settings.metering == .spot)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
+        // Opening again while open changes nothing.
+        await model.send(.setLightMeterOpen(true))
+        #expect(await backend.applied.count == count + 1)
+    }
+
+    @Test("Opening and closing the Light Meter in full auto with Center sends nothing")
+    func fullAutoCenterSendsNothing() async {
+        let (model, backend) = await fullAutoModel(open: false)
+        let count = await backend.applied.count
+        await model.send(.setLightMeterOpen(true))
+        await model.send(.setLightMeterOpen(false))
+        #expect(await backend.applied.count == count)
+        // Spot, then Center again on the page: the page remembers Center.
+        await model.send(.setLightMeterOpen(true))
+        await model.send(.manual(.setMetering(.spot)))
+        await model.send(.manual(.setMetering(.center)))
+        #expect(model.manual.lightMeterMetering == .center)
+        let after = await backend.applied.count
+        await model.send(.setLightMeterOpen(false))
+        await model.send(.setLightMeterOpen(true))
+        #expect(await backend.applied.count == after)
+    }
+
+    @Test("In full auto with the Light Meter closed, Metering is ignored")
+    func fullAutoClosedIgnoresMetering() async {
+        let (model, backend) = await fullAutoModel(open: false)
+        let count = await backend.applied.count
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(await backend.applied.count == count)
+        #expect(model.manual.settings == .automatic)
+        #expect(model.manual.lightMeterMetering == .center)
+    }
+
+    @Test("A lens without Spot meters at Center with a remembered Spot, and ignores Spot")
+    func fullAutoLensWithoutSpot() async {
+        let (model, backend) = await fullAutoModel(lenses: [AutoFixtures.wide, AutoFixtures.fixedFocus])
+        await model.send(.manual(.setMetering(.spot)))
+        await model.send(.setLightMeterOpen(false))
+        await model.send(.selectLens(AutoFixtures.fixedFocus.id))
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.settings.metering == .center)
+        #expect(await backend.applied.last?.metering != .spot)
+        let count = await backend.applied.count
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(await backend.applied.count == count)
+        #expect(model.manual.settings.metering == .center)
+        // The choice stays for a lens that offers it.
+        #expect(model.manual.lightMeterMetering == .spot)
+        #expect(!model.manual.canMoveMeteringSpot)
+        // Center chosen on this lens is remembered, though the camera already meters there.
+        await model.send(.manual(.setMetering(.center)))
+        #expect(model.manual.lightMeterMetering == .center)
+        #expect(await backend.applied.count == count)
+    }
+
+    @Test("Turning Manual Controls on while the Light Meter is open in Spot starts at Center and all Auto")
+    func fullAutoSpotThenManualControlsOn() async {
+        let (model, backend) = await fullAutoModel()
+        await model.send(.manual(.setMetering(.spot)))
+        await model.send(.manual(.setEnabled(true)))
+        #expect(model.manual.isEnabled)
+        #expect(model.manual.settings == .automatic)
+        #expect(await backend.applied.last?.metering == .center)
+    }
+
+    @Test("The camera starting again while the Light Meter is open in full auto Spot applies Spot again")
+    func fullAutoSessionStartReappliesSpot() async throws {
+        let (model, backend) = await fullAutoModel()
+        await model.send(.manual(.setMetering(.spot)))
+        let count = await backend.applied.count
+        await model.manual.sessionDidStart()
+        #expect(await backend.applied.count == count + 1)
+        #expect(try #require(await backend.applied.last).metering == .spot)
+    }
+
+    @Test("A camera that refuses Spot in full auto keeps the previous Metering")
+    func fullAutoRefusedSpot() async {
+        let (model, _) = await fullAutoModel(applyErrors: [.configurationFailed])
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.settings.metering == .center)
+        #expect(model.manual.lightMeterMetering == .center)
+    }
+
+    @Test("A camera that refuses the return to Center on close still leaves Center in the settings")
+    func fullAutoRefusedClose() async {
+        let (model, backend) = await fullAutoModel(applyErrors: [nil, .configurationFailed])
+        await model.send(.manual(.setMetering(.spot)))
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.settings == .automatic)
+        // The next change sends Center.
+        await model.send(.auto(.focusAndExpose(at: FramePoint(x: 0.4, y: 0.4))))
+        #expect(await backend.applied.last?.metering == .center)
+    }
+
+    @Test("A point tapped on the camera in full auto stays when the Light Meter closes")
+    func fullAutoCameraTapStays() async throws {
+        let (model, backend) = await fullAutoModel(open: false)
+        let point = FramePoint(x: 0.3, y: 0.7)
+        await model.send(.auto(.focusAndExpose(at: point)))
+        await model.send(.setLightMeterOpen(true))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.focusTarget?.viewfinderPoint == point)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.focusTarget?.viewfinderPoint == point)
+        let applied = try #require(await backend.applied.last)
+        #expect(applied.metering == .center)
+        #expect(applied.pointOfInterest?.point == point)
+    }
+
+    @Test("In full auto the spot doesn't move in Center, with the page closed, under AE/AF lock, or without an exposure point")
+    func whenTheSpotCantMoveInFullAuto() async {
+        let point = FramePoint(x: 0.1, y: 0.1)
+        // Center.
+        let (center, _) = await fullAutoModel()
+        #expect(!center.manual.canMoveMeteringSpot)
+        await center.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(center.manual.focusTarget == nil)
+        // The page closed after Spot.
+        let (closed, _) = await fullAutoModel()
+        await closed.send(.manual(.setMetering(.spot)))
+        await closed.send(.setLightMeterOpen(false))
+        #expect(!closed.manual.canMoveMeteringSpot)
+        await closed.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(closed.manual.focusTarget == nil)
+        // AE/AF lock at a point.
+        let (locked, _) = await fullAutoModel()
+        await locked.send(.manual(.setMetering(.spot)))
+        await locked.send(.auto(.lockFocusAndExposure(at: .center)))
+        #expect(!locked.manual.canMoveMeteringSpot)
+        await locked.send(.auto(.moveMeteringSpot(to: point)))
+        #expect(locked.manual.focusTarget?.viewfinderPoint == .center)
+        // Spot without an exposure point.
+        let (basic, _) = await fullAutoModel(lenses: [ManualFixtures.wide])
+        await basic.send(.manual(.setMetering(.spot)))
+        #expect(basic.manual.settings.metering == .spot)
+        #expect(!basic.manual.canMoveMeteringSpot)
+    }
+}

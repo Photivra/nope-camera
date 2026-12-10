@@ -25,7 +25,7 @@ import SwiftUI
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Manual Controls off (from Q) | The picture, the reading, Hold, the group for another camera, What This Measures; no Metering (full auto meters at the center) and no For This Photo |
+/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera, What This Measures; no For This Photo |
 /// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
@@ -90,10 +90,12 @@ struct LightMeterSheet: View {
         manual.isEnabled && (manual.settings.shutter != nil || manual.settings.iso != nil)
     }
 
-    /// Whether the Metering setting is shown: with Manual Controls on, where the lens offers more
-    /// than one; with them off full auto meters at the center, so it isn't (design 22).
+    /// Whether the Metering setting is shown: where the lens offers more than one, with Manual
+    /// Controls on or off (issue #245; design 22, owner decision of 2026-12-09). With them off the
+    /// choice applies only while the page is open (`ManualControlsModel.lightMeterMetering`), and
+    /// the section's footer says so.
     private var showsMetering: Bool {
-        manual.isEnabled && manual.capabilities.meteringModes.count > 1
+        manual.capabilities.meteringModes.count > 1
     }
 
     /// The page.
@@ -103,6 +105,11 @@ struct LightMeterSheet: View {
             if showsMetering {
                 Section {
                     meteringPicker
+                } footer: {
+                    if !manual.isEnabled {
+                        LightMeterText.meteringScope
+                            .accessibilityIdentifier("lightMeterMeteringScope")
+                    }
                 }
             }
             if isRunning, let shown, let exposureValue = shown.exposureValue {
@@ -348,7 +355,9 @@ struct LightMeterSheet: View {
         .accessibilityIdentifier("lightMeterHold")
     }
 
-    /// The Metering setting itself, the menu Manual Tools has: changing it here changes it there.
+    /// The Metering setting itself. With Manual Controls on it is the menu Manual Tools has:
+    /// changing it here changes it there. With them off it is the page's own, used while the page
+    /// is open (``LightMeterText/meteringScope``).
     private var meteringPicker: some View {
         Picker(
             selection: Binding(
@@ -541,6 +550,15 @@ enum LightMeterText {
     /// "Too bright to meter" as words, also spoken after the spot moves into a scene too bright.
     static var tooBrightWords: String {
         String(localized: "Too bright to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).")
+    }
+
+    /// Under Metering with Manual Controls off (issue #245; design 22, owner decision of
+    /// 2026-12-09): the choice applies only while the page is open, a photo taken meanwhile is
+    /// exposed for it, and the camera meters at Center again when the page closes. Honesty
+    /// wording, a draft for the Honesty review.
+    static var meteringScope: Text {
+        let center = ControlText.name(.center)
+        return Text("Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at \(center) again.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245).")
     }
 
     /// "Tap the picture to move the spot." (string 508), under the picture while the spot can

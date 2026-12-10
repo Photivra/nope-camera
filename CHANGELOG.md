@@ -22,6 +22,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 - Each manual readout is as wide as its control's widest value, with digits of one width, so the row doesn't move as values change (#229).
 - Manual Controls always start with every control on Auto: an Exposure value set in full auto goes back to 0 (#247).
 - The Light Meter's settings for another camera no longer have a heading (#244).
+- The Light Meter shows Metering with Manual Controls off too. The choice, Spot with its tap included, is used only while the Light Meter is open, and the page keeps it until the app closes; when the page closes, the camera meters at Center again. A footer under Metering says so (#245).
 - Shutter Sound is on unless you turn it off, as the built-in Camera app behaves. A choice you already stored is kept, and Factory Defaults turns it on (#233).
 - The text under Shutter Sound now says that Silent Mode mutes the sound (#232).
 - Where iOS always plays the shutter sound, Settings has no Shutter Sound row and search doesn't list one, and the Honesty entry says why. This replaces the Always On row (#233).

@@ -396,7 +396,9 @@ extension CameraModel {
         setup.focus = settings.focus
         setup.whiteBalance = settings.whiteBalance.map(CameraSetup.WhiteBalanceValue.init)
         setup.exposureCompensation = settings.exposureCompensation
-        setup.metering = settings.metering.rawValue
+        // With manual controls off, Metering is Center: the Light Meter's choice applies only
+        // while its page is open (`ManualControlsModel.lightMeterMetering`).
+        setup.metering = (manual.isEnabled ? settings.metering : .center).rawValue
         setup.nearFocusLimit = manual.nearFocusLimit
         setup.drive = CameraSetup.driveName(drive.mode)
         setup.bracket = manual.bracket.map(CameraSetup.BracketValue.init)

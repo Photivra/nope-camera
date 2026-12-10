@@ -1694,8 +1694,9 @@ Move the metering spot to a point of the Light Meter's picture (issue #243; desi
 Spot, the camera meters the smallest region the lens allows at that point. Exposure
 metering only: focus doesn't move. The spot stays through a change of scene while the
 Light Meter is open, and goes back to the middle when Metering or the lens changes and when
-the Light Meter closes. Does nothing outside Spot, while exposure is locked, or on a lens
-without an exposure point (``ManualControlsModel/canMoveMeteringSpot``).
+the Light Meter closes. It works with manual controls on or off: in full auto, Metering is
+Spot only while the Light Meter is open. Does nothing outside Spot, while exposure is
+locked, or on a lens without an exposure point (``ManualControlsModel/canMoveMeteringSpot``).
 
 - Parameter point: The point in the picture, 0 to 1 across and down as drawn; the same
   coordinates as the viewfinder's.
@@ -25800,7 +25801,9 @@ public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
 case setMetering(MeteringMode)
 ```
 
-Choose how auto exposure measures the scene.
+Choose how auto exposure measures the scene. With manual controls off it is the Light
+Meter's choice: it applies only while the Light Meter page is open, and is ignored while
+the page is closed (``ManualControlsModel/lightMeterMetering``; issue #245).
 
 ## `ManualControlIntent/setTint(_:)`
 
@@ -26108,10 +26111,11 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 ```
 
 Whether a tap on the Light Meter's picture moves the metering spot now (issue #243;
-design 20): manual controls are on, Metering is Spot and the lens offers it with an
-exposure point, and exposure isn't locked, by AE-L or by AE/AF lock at a point. An
-interface takes taps on the picture, and offers the spot as an adjustable element, only
-while this is `true` and no reading is held.
+design 20): Metering is Spot and the lens offers it with an exposure point, and exposure
+isn't locked, by AE-L or by AE/AF lock at a point. With manual controls on or off: in full
+auto Metering is Spot only while the Light Meter is open (``lightMeterMetering``; issue
+#245, owner decision of 2026-12-09). An interface takes taps on the picture, and offers
+the spot as an adjustable element, only while this is `true` and no reading is held.
 
 ## `ManualControlsModel/capabilities`
 
@@ -26291,7 +26295,8 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Handles one intent. ``CameraModel/send(_:)`` calls it.
 
-Settings intents have no effect while manual controls are off. Interval shooting and
+Settings intents have no effect while manual controls are off, except Metering on the open
+Light Meter page (``lightMeterMetering``). Interval shooting and
 bracketing work in full auto too (each photo is then a full-auto photo, and a bracket is
 planned around the camera's reading), so they always apply.
 
@@ -26517,6 +26522,21 @@ reading, which belonged to the old lens, and a bracket longer than the new lens 
 
 - Parameter lens: The selected lens.
 
+## `ManualControlsModel/lightMeterMetering`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var lightMeterMetering: MeteringMode { get set }
+```
+
+The Metering chosen on the Light Meter page with manual controls off (issue #245; design
+22, owner decision of 2026-12-09). The camera uses it only while the page is open: opening
+the page sets ``settings``' Metering to it, where the lens offers it, and closing the page
+returns the camera to Center, so full-auto photos are metered as before. The page keeps it
+until the app closes; it is not stored, and presets and Factory Defaults don't hold it.
+``MeteringMode/center`` at first.
+
 ## `ManualControlsModel/longestAutoShutter`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -26589,8 +26609,9 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Moves the metering spot to a point of the Light Meter's picture (issue #243; design 20,
 decision 130): the tapped point becomes the one point auto exposure and Spot meter at,
-without moving focus (``FocusTarget/movesFocus`` off). Does nothing unless
-``canMoveMeteringSpot``.
+without moving focus (``FocusTarget/movesFocus`` off). With manual controls on or off: in
+full auto the page's Spot applies while it is open (``lightMeterMetering``). Does nothing
+unless ``canMoveMeteringSpot``.
 
 - Parameters:
   - viewfinderPoint: The point in the picture, as drawn.
@@ -26816,6 +26837,12 @@ Records whether the Light Meter page is open. When it closes, a spot placed on i
 goes back to the middle (design 20, decision 131): nothing on the camera screen would
 show the camera metering off-center.
 
+With manual controls off (issue #245; design 22, owner decision of 2026-12-09), opening the
+page sets Metering to the page's ``lightMeterMetering`` where the lens offers it, otherwise
+Center, and closing it returns Metering to Center. The controls are applied once, and only
+when something changed. Closing keeps Center even if the camera refuses it, so the next
+change sends Center again.
+
 - Parameter isOpen: Whether the page is open now.
 
 ## `ManualControlsModel/setLongestAutoShutter(_:)`
@@ -26853,6 +26880,10 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 ```
 
 The person's settings. ``ManualSettings/automatic`` (full auto) by default.
+
+With manual controls off they stay automatic, except exposure compensation set with the
+Exposure control, and the Light Meter's Metering while its page is open
+(``lightMeterMetering``).
 
 ## `ManualControlsModel/showsMeterScale`
 
@@ -34129,7 +34160,9 @@ public, declared in `Sources/NopeCore/NopeTheme.swift`
 let separator: NopeRGB
 ```
 
-The separators between rows of settings pages: the text color mixed into ``row``.
+The text color mixed into ``row``: kept in the palette, not drawn. Settings pages and lists
+use the system's separator, which is translucent and follows the row
+(`NightModeRowBackground`): a separator tint isn't kept up to date by the list.
 
 ## `NopeThemePalette/separatorShare`
 
