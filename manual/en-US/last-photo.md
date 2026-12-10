@@ -4,7 +4,7 @@ title: Look at the last photo
 summary: Open the photos you took since the app opened, zoom in, page through them, and open them in Photos.
 kind: task
 keywords: last photo, viewer, review, playback, thumbnail, zoom, preview, gallery, camera roll
-index: Last Photo; Viewer (see); Open in Photos > #view; Close, in the viewer > #view; Details, in the viewer > #view; Photos couldn't be opened > #notes; New Photo > #notes; Open Photos, beside the shutter > #notes; Zoom, in the viewer > #view
+index: Last Photo; Viewer (see); Open in Photos > #view; Close, in the viewer > #view; Details, in the viewer > #view; Photos couldn't be opened, in the viewer > #notes; Photos Couldn't Be Opened, on the camera > #notes; New Photo > #notes; Open Photos, beside the shutter > #notes; Zoom, in the viewer > #view
 since: 1.0.0
 related: whats-in-this-photo, where-photos-go, take-a-photo
 tests: PhotoViewerTests, SessionPhotosTests, ThumbnailTests, PhotosOpenStatusTests, PhotoViewerUITests
@@ -33,8 +33,8 @@ since the app opened.
 - If a new photo arrives while you look at an older one, tap **{ui:New Photo}**.
 - If **{ui:Share…}** is dimmed, a note says why.
 - If Photos doesn't open, the viewer says {ui:Photos couldn't be opened.} until Photos opens,
-  you take a photo or the viewer closes. After **{ui:Open Photos}**, the camera says it, with
-  **{ui:Dismiss}**.
+  you take a photo or the viewer closes. After **{ui:Open Photos}**, the camera shows
+  **{ui:Photos Couldn't Be Opened}**.
 - When you leave the app, the viewer closes and the previews are cleared from memory.
   See [Where your photos go](topic:where-photos-go).
 - In the Lock Screen camera there are no previews, no **{ui:Share…}** and no

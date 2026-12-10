@@ -4,7 +4,7 @@ title: A photo was not saved
 summary: What each message about a photo that wasn't taken or saved means, and what to do about it.
 kind: problem
 keywords: not saved, failed, error, try again, photos access, photo library, blank, lost photo, missing photo
-index: Not saved, message; Try Again, after a failed photo; Photos access, allowing > #access; Saving, beside the shutter > #saving
+index: Not saved, message; No Photo Taken > #messages; No Photos Taken > #messages; Photo Not Saved > #messages; Photos Not Saved, some of several > #messages; Bracket stopped > #messages; Try Again, after a failed photo; Photos access, allowing > #access; Saving, beside the shutter > #saving
 since: 1.0.0
 claims: C6, C8
 related: camera-access, warnings, where-photos-go

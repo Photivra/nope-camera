@@ -4,7 +4,7 @@ title: Take a photo
 summary: Press the shutter, a volume button or the Camera Control, and see the photo beside the shutter.
 kind: task
 keywords: shutter, take picture, capture, snap, volume button, camera control, button, haptic, quick start, how to use, tour
-index: Shutter; Quick Start > #guide = settings.howToUse; How to Use nope. (see); Guide, the short tour > #guide; Take Photo; Volume buttons, as the shutter; Camera Control, as the shutter; Last Photo, beside the shutter
+index: Shutter; Quick Start > #guide = settings.howToUse; How to Use nope. (see); Guide, the short tour > #guide; More in Help, in Quick Start > #guide; Open Help, in Quick Start > #guide; Take Photo; Volume buttons, as the shutter; Camera Control, as the shutter; Last Photo, beside the shutter
 settings: settings.howToUse
 since: 1.0.0
 related: shoot-raw, last-photo, photo-not-saved, buttons, open-the-camera, watch-remote

@@ -1,29 +1,29 @@
 {
   "shots": {
     "camera-clean-view": {
-      "source": "a76fd083dbccee4a2b30ef3f90552042cc862fdec42e8e33b0eee9e0ca79cb06",
+      "source": "3964b29c44fde6005e557f4b5a03fc0b9ee0465f87e6b0d420a64e5502c6b491",
       "width": 402,
       "height": 100,
       "files": {
         "camera-clean-view-402.webp": {
           "type": "webp",
           "width": 402,
-          "sha256": "de883c26e5599d42d44afa3ffc9a3016e4efc1b9b89ed6895c27fdf4b34b5976"
+          "sha256": "a6bbb5ce79ab9fc3194f368b59a42ba2c0b72c4e2a1c7fcbc8ed67641896faa8"
         },
         "camera-clean-view-402.png": {
           "type": "png",
           "width": 402,
-          "sha256": "173c10e11e821e8625a6f95395eb55956bc6b7fda7e62ef6f522f19ac72d57b4"
+          "sha256": "e3c50d150477cb802b39c7ed7b33ee495e0c0492d3e11447af7c85f9170a7a6b"
         },
         "camera-clean-view-804.webp": {
           "type": "webp",
           "width": 804,
-          "sha256": "57bb30b5108f684de457ea3baeae08b721eb954c387ad1c69ad9401ff28ef5ac"
+          "sha256": "3d2b07d10b99078594bea038046378e472d1d1c4b357801cff257bee826dfff3"
         },
         "camera-clean-view-804.png": {
           "type": "png",
           "width": 804,
-          "sha256": "ec6cf4b6c6e8dbc90ca6d9276d34d900a7965724e69c1ae2068546b637638eaa"
+          "sha256": "4b6fb254e413e652441b542fa5a507c0d6307fc5e4a3eaa9f27b12dee3bede1d"
         }
       }
     },

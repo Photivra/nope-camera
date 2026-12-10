@@ -4,7 +4,7 @@ title: Burst
 summary: Take separate photos one after another while you hold the shutter, or with Start Burst, at the speed you choose.
 kind: task
 keywords: burst, continuous, rapid, sports, action, hold shutter, frames per second, fps, burst speed
-index: Burst = camera.burst; Continuous shooting (see); Start Burst; Stop Burst > #start; Burst speed > #speed; Burst, drive mode = drive.burst
+index: Burst = camera.burst; Continuous shooting (see); Start Burst; Stop Burst > #start; Burst speed > #speed; Burst, sheet > #speed; Burst, drive mode = drive.burst
 controls: camera.burst, drive.burst
 screens: sheet.burst
 since: 1.0.0
