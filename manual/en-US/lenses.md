@@ -10,7 +10,7 @@ screens: settings.pinch
 since: 1.0.0
 claims: C2
 related: shoot-raw, processed-marker, focus-aids, mirror-front-camera, photo-size
-tests: LensCatalogTests, LensPinchTests, LensPinchUITests, LensWhileBusyTests, LensWhileBusyUITests
+tests: LensCatalogTests, LensPinchTests, LensPinchUITests, LensWhileBusyTests, LensWhileBusyUITests, SelectionSlideTests, RowSlideUITests
 ---
 
 Each lens of your iPhone is a separate camera. The app has no digital zoom: it uses the
@@ -25,6 +25,7 @@ lens you choose, and never changes lenses for you.
    The lens buttons.
 
 2. {ui:Tap a lens to switch to it.}
+   Or slide along them; lift on a lens.
 3. To take a selfie, tap **{ui:Switch Camera}**, at the end of the same row. Tap it again
    to go back to the rear lens you used last.
 
