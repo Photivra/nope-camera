@@ -28,7 +28,7 @@ Past its range it shows **{ui:Too dark to meter}** or **{ui:Too bright to meter}
 2. Tap the picture to meter there. Focus stays.
 
 Changing **{ui:Metering}** or the lens, or closing the page, resets the spot. A held reading takes
-no taps; a tap on the camera's picture moves it too.
+no taps; tapping the camera's picture moves the spot too.
 
 With Manual Controls off, **{ui:Metering}** applies, photos included, only while the page is open.
 Closing it returns the camera to **{ui:Center}**.
@@ -40,12 +40,12 @@ With a manual shutter or ISO, each line changes one value so the meter reads 0;
 
 ## Settings for another camera {#another}
 
-Choose the **{ui:Film or Sensor ISO}**, then **{ui:Calculate}** the shutter or aperture. The
-result, to a third of a stop, sits above the exact value.
+Choose the **{ui:Film or Sensor ISO}** and whether to **{ui:Calculate}** the shutter or
+aperture. The result, to a third of a stop, sits above the exact value.
 
 ## The meter scale {#scale}
 
-A scale under the readouts shows how many stops a manual exposure is from the meter.
+A scale under the readouts counts the stops between a manual exposure and the meter.
 
 ## Good to know {#notes}
 

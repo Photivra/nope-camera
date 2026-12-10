@@ -496,8 +496,8 @@ public final class ManualControlsModel {
     // MARK: - Rules
 
     /// Sets Metering from the Light Meter page with manual controls off (``lightMeterMetering``).
-    /// Ignored while the page is closed, so a preset or a Shortcut can't set it, and for a mode
-    /// the lens doesn't offer. The spot goes back to the middle when Metering changes (design 20,
+    /// Ignored while the page is closed and for a mode the lens doesn't offer. A preset never
+    /// sends it in full auto, so neither a preset nor a Shortcut can set it. The spot goes back to the middle when Metering changes (design 20,
     /// decision 131). The choice is kept only when the camera takes it.
     ///
     /// - Parameter mode: The mode.

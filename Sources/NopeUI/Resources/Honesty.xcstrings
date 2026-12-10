@@ -717,7 +717,7 @@
       "extractionState" : "manual"
     },
     "Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at %@ again." : {
-      "comment" : "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245).",
+      "comment" : "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Manual Controls are on, so this choice is not used now." : {

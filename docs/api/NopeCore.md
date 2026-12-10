@@ -25803,7 +25803,8 @@ case setMetering(MeteringMode)
 
 Choose how auto exposure measures the scene. With manual controls off it is the Light
 Meter's choice: it applies only while the Light Meter page is open, and is ignored while
-the page is closed (``ManualControlsModel/lightMeterMetering``; issue #245).
+the page is closed (``ManualControlsModel/lightMeterMetering``; issue #245). A preset
+never sets it in full auto, also while the page is open.
 
 ## `ManualControlIntent/setTint(_:)`
 

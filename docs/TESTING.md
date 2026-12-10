@@ -2169,6 +2169,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Manual Tools › Light Meter | Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testATapInSpotMovesTheSpotAndTheReading` |
 | Manual Tools › Light Meter | Spot, spot moved to the top, scrolled to the line under the picture | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSpotInNightModeAndAtTheLargestTextSize` |
 | Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
+| Q › Light Meter | full auto | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterFromQuickMenuInFullAuto` |
 | Q › Light Meter | full auto, scrolled to the footer under Metering | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
 | Q › Light Meter | full auto, scrolled to the footer under Metering | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
 | Q › Light Meter | full auto, scrolled to the footer under Metering | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |

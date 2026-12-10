@@ -470,12 +470,14 @@ extension CameraModel {
 
     /// Sets the manual values, Close-Up and the bracket of a setup. Setting the shutter before
     /// ISO means that on a lens without shutter priority the saved ISO replaces the one the
-    /// shutter fixed, as the astro helper does.
+    /// shutter fixed, as the astro helper does. Metering is set only with manual controls on: in
+    /// full auto it belongs to the Light Meter page, so a preset never sets it, also while the
+    /// page is open (issue #245).
     ///
     /// - Parameter setup: The setup.
     private func applyManualValues(_ setup: CameraSetup) async {
         let values = setup.manualSettings
-        await send(.manual(.setMetering(values.metering)))
+        if manual.isEnabled { await send(.manual(.setMetering(values.metering))) }
         if let shutter = values.shutter { await send(.manual(.setValue(.shutter, shutter))) }
         if let iso = values.iso { await send(.manual(.setValue(.iso, iso))) }
         if let aperture = values.aperture { await send(.manual(.setValue(.aperture, aperture))) }
