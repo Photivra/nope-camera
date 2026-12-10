@@ -107,6 +107,7 @@
 1 4 NopeAppUITests/testCloseUpMagnifierAndFastShutterPills 38e 38e
 1 1 NopeAppUITests/testColumnLayoutOrder 1e 54e
 1 2 NopeAppUITests/testCommandQuestionMarkOpensHelp 1e 50e
+6 5 NopeAppUITests/testCompareBarButtonsAreReadable 232e 268e
 3 3 NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft 74e 67e
 4 2 NopeAppUITests/testComparisonOfARAWOnlyPhotoPassesTheAudit 40e 39e
 2 1 NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails 164e 86e

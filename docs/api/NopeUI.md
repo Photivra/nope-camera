@@ -5170,6 +5170,68 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 The comparison.
 
+## `ComparisonDetailsPage`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor struct ComparisonDetailsPage
+```
+
+The compare view's Details page, pushed from Details in the Compare bar: the metadata of both
+files (``ComparisonDetailsList``) with back, the "?" of Compare's Help topic and Done in its
+bar, as every page pushed inside a sheet (docs/design/release-1.1-final.md, 19; decision 128).
+Done closes the whole comparison, as on the pictures.
+
+In Night Mode the back button is the app's own, without the system's glass, as the "?"
+(``HelpToolbarItem``) is: the system draws its glass gray, outside the views Night Mode's red
+reaches; measured by `testCompareBarButtonsAreReadable`. Without the system's back button
+the page goes back with a swipe from the leading edge of its own.
+
+## `ComparisonDetailsPage/body`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list, with its bar.
+
+## `ComparisonDetailsPage/close`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor let close: () -> Void
+```
+
+Closes the compare view, discarding the comparison.
+
+## `ComparisonDetailsPage/init(result:close:)`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor init(result: PhotoComparison, close: @escaping () -> Void)
+```
+
+Creates the page.
+
+- Parameters:
+  - result: Both photos and their metadata.
+  - close: Closes the compare view.
+
+## `ComparisonDetailsPage/result`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor let result: PhotoComparison
+```
+
+Both photos and their metadata.
+
 ## `ComparisonEntryRow`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -5332,6 +5394,51 @@ Creates the stack.
   - close: Closes the compare view.
   - content: The content.
 
+## `ComparisonNightBackButton`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor struct ComparisonNightBackButton
+```
+
+The back button of the Details page in Night Mode: the system's back chevron in the night
+ink, which Night Mode's filter turns red, with no glass behind it and a target of at least 44
+by 44 points. It is named as the system's back button is, by the page it returns to:
+"Compare", with the same identifier.
+
+## `ComparisonNightBackButton/action`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Goes back.
+
+## `ComparisonNightBackButton/body`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `ComparisonNightBackButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Goes back.
+
 ## `ComparisonPicturesView`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -5436,6 +5543,18 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 ```
 
 The content for the comparison's state, hidden in the background.
+
+## `ComparisonScreen/detailsGlassInset`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor static let detailsGlassInset: CGFloat
+```
+
+The space a side between Details and the edges of its glass, outside Night Mode, in
+points: the default button style's inset, which the plain style (kept for the 44-point
+target in Night Mode) leaves out (`testCompareBarButtonsAreReadable` measures the glass).
 
 ## `ComparisonScreen/init(model:)`
 

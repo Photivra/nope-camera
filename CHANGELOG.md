@@ -48,6 +48,7 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 
 ### Fixed
 - The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
+- Compare: Details at the top of the bar is the word "Details" in the screen's text color, readable on the dark glass, instead of a dim icon in the tint, measured at 1.39:1 (#242). The Details page has a "?" that opens the Compare topic, between back and Done, as other pages opened inside a sheet do (decision 128). In Night Mode, Details and the Details page's back button have no gray glass behind them, as the "?" hasn't; each target stays at least 44 points.
 - With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).
 - A share in the Last Photo viewer ends when the app goes to the background at any step, not only while the system share sheet is up, so its files are released (#236).
