@@ -697,6 +697,99 @@ enum QuickPanelMetrics {
     /// The space above Hide Controls in the list: with the last tile row's own inset below it,
     /// the two groups are ``footGap`` apart.
     static let listFootTopInset = footGap - listRowInset
+
+    /// The space the panel keeps from the picture area's edges in the column layout:
+    /// ``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
+    static let columnInset = NopeSpace.xs
+
+    /// Where the panel sits in the column layout, measured down from the top of the picture area
+    /// beside the control column (docs/design/release-1.1-final.md, section 23).
+    ///
+    /// The panel lies between two limits, ``columnInset`` under the area's top and
+    /// ``columnInset`` above its lower edge. While it fits between the top limit and Q's line,
+    /// its bottom is level with Q's bottom. When it is taller, its top sits at the top limit and
+    /// it reaches down as far as its content needs. Only when it is taller than both limits allow
+    /// does it fill them, and then it scrolls.
+    ///
+    /// - Parameters:
+    ///   - areaHeight: The picture area's height, in points.
+    ///   - quickLine: Q's bottom edge, in points down from the area's top.
+    ///   - panelHeight: The panel's height with all its content, in points.
+    /// - Returns: The panel's top, in points down from the area's top, and its height.
+    static func columnPlacement(areaHeight: CGFloat, quickLine: CGFloat, panelHeight: CGFloat) -> QuickPanelColumnPlacement {
+        let top = columnInset
+        let bottom = max(areaHeight - columnInset, top)
+        let line = min(max(quickLine, top), bottom)
+        if panelHeight <= line - top {
+            return QuickPanelColumnPlacement(top: line - panelHeight, height: panelHeight)
+        }
+        return QuickPanelColumnPlacement(top: top, height: min(panelHeight, bottom - top))
+    }
+}
+
+/// The panel's place in the column layout (``QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)``).
+struct QuickPanelColumnPlacement: Equatable {
+    /// The panel's top, in points down from the picture area's top.
+    let top: CGFloat
+
+    /// The panel's height, in points; less than its content's when it scrolls.
+    let height: CGFloat
+
+    /// Creates a placement.
+    ///
+    /// - Parameters:
+    ///   - top: The panel's top, in points down from the picture area's top.
+    ///   - height: The panel's height, in points.
+    init(top: CGFloat, height: CGFloat) {
+        self.top = top
+        self.height = height
+    }
+}
+
+/// Places Q's panel over the picture area beside the control column, at its trailing edge, by
+/// ``QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)``. It takes the whole
+/// area and draws nothing of its own, so it is there whether or not Q is open and the panel
+/// keeps its own transition.
+struct QuickPanelColumnLayout: Layout {
+    /// The distance from the area's lower edge up to Q's bottom edge, in points.
+    let quickLineInset: CGFloat
+
+    /// Creates the layout.
+    ///
+    /// - Parameter quickLineInset: The distance from the area's lower edge up to Q's bottom
+    ///   edge, in points.
+    init(quickLineInset: CGFloat) {
+        self.quickLineInset = quickLineInset
+    }
+
+    /// The whole space offered.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The panel, or nothing while Q is closed.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    /// Places the panel at the trailing edge, at the height its content and the limits give.
+    ///
+    /// - Parameters:
+    ///   - bounds: The picture area.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The panel, or nothing while Q is closed.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            let content = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+            let placement = QuickPanelMetrics.columnPlacement(
+                areaHeight: bounds.height, quickLine: bounds.height - quickLineInset, panelHeight: content.height)
+            subview.place(
+                at: CGPoint(x: bounds.maxX, y: bounds.minY + placement.top), anchor: .topTrailing,
+                proposal: ProposedViewSize(width: bounds.width, height: placement.height))
+        }
+    }
 }
 
 /// The measurements behind the tile grid's column count, as plain functions, so they are tested

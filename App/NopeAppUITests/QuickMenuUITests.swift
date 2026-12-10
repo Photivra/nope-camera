@@ -409,24 +409,18 @@ extension NopeAppUITests {
             // points wide), 8 points apart as the foot's buttons are.
             let besideOrUnder = abs(settings.minY - hide.minY) < 0.5 ? separation(tiles, settings) - 8 : separation(hide, settings)
             XCTAssertEqual(besideOrUnder, 8, accuracy: 0.5, "\(context): Settings isn't with Hide Controls")
-            // Nothing is cut off, and a swipe in the panel moves nothing: it doesn't scroll. Design
-            // 23 asks this where Q fits today. On iPad sideways it doesn't: measured on the iPad
-            // Air 11-inch (M4) Simulator, the panel is 322 points high for 424.5 points of
-            // content (five rows and the foot): without the 8 points added here, and without a
-            // fifth row, it would still be too tall (worked out from those frames, not measured
-            // on the earlier build). Left to the design.
-            guard !(isPad && orientation.isLandscape) else {
-                attachQuickScreenshot("Q's foot, \(context)")
-                quickMenuButton(app).tap()
-                XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
-                continue
-            }
+            // Nothing is cut off, and a swipe in the panel moves nothing: it doesn't scroll.
             let inside = panel.frame.insetBy(dx: -0.5, dy: -0.5)
             let measured = "panel \(panel.frame), tiles \(tiles), Hide Controls \(hide), Settings \(settings)"
             XCTAssertTrue(inside.contains(tiles), "\(context): a tile is cut off: \(measured)")
             XCTAssertTrue(inside.contains(hide) && inside.contains(settings), "\(context): the foot is cut off: \(measured)")
             panel.swipeUp()
-            XCTAssertEqual(quickTile(app, shown[0]).frame, frames[0], "\(context): the panel scrolls")
+            XCTAssertEqual(quickTile(app, shown[0]).frame, frames[0], "\(context): the panel scrolls: \(measured)")
+            // On iPad upright the panel fits above Q's line, so its bottom is level with Q's.
+            if isPad, !orientation.isLandscape {
+                let quick = quickMenuButton(app).frame
+                XCTAssertEqual(panel.frame.maxY, quick.maxY, accuracy: 0.5, "\(context): Q's bottom \(quick.maxY), \(measured)")
+            }
             attachQuickScreenshot("Q's foot, \(context)")
             quickMenuButton(app).tap()
             XCTAssertTrue(panel.waitForNonExistence(timeout: 5))

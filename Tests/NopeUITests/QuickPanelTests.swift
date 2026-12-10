@@ -259,6 +259,31 @@ struct QuickPanelTests {
         #expect(QuickPanelMetrics.listRowInset + QuickPanelMetrics.listFootTopInset == QuickPanelMetrics.footGap)
     }
 
+    /// In the column layout a panel that fits above Q's line keeps its bottom level with Q's
+    /// (design 23). The numbers are an iPad Air 11-inch held upright: an area 1180 points high
+    /// with Q's bottom 504 points down, worked out, not measured.
+    @Test func columnPanelThatFitsSitsOnQsLine() {
+        let placement = QuickPanelMetrics.columnPlacement(areaHeight: 1180, quickLine: 504, panelHeight: 424.5)
+        #expect(placement == QuickPanelColumnPlacement(top: 79.5, height: 424.5))
+        #expect(placement.top + placement.height == 504)
+    }
+
+    /// A panel taller than the space above Q's line starts 8 points under the area's top and
+    /// reaches as far down as its content needs, without scrolling (design 23).
+    @Test func columnPanelTallerThanQsLineStartsAtTheTopLimit() {
+        let placement = QuickPanelMetrics.columnPlacement(areaHeight: 768, quickLine: 330, panelHeight: 424.5)
+        #expect(placement == QuickPanelColumnPlacement(top: QuickPanelMetrics.columnInset, height: 424.5))
+        #expect(QuickPanelMetrics.columnInset == NopeSpace.xs)
+    }
+
+    /// A panel taller than both limits allow fills them, 8 points from the area's top and lower
+    /// edge, and scrolls (design 23).
+    @Test func columnPanelTallerThanBothLimitsFillsThem() {
+        let placement = QuickPanelMetrics.columnPlacement(areaHeight: 400, quickLine: 150, panelHeight: 424.5)
+        #expect(placement == QuickPanelColumnPlacement(top: 8, height: 384))
+        #expect(placement.top + placement.height == 400 - QuickPanelMetrics.columnInset)
+    }
+
     @Test func themeTilesAreTheNineProvidedThenCustom() {
         #expect(ThemeTileMetrics.order.count == 10)
         #expect(ThemeTileMetrics.order.first == .standard)

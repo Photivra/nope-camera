@@ -3147,6 +3147,19 @@ internal, declared in `Sources/NopeUI/StatePills.swift`
 Whether the Interval sheet is open, for the Drive menu and the Interval pill. The camera
 screen sets it; a constant `false` elsewhere.
 
+## `CameraControlContext/showsLightMeter`
+
+internal, declared in `Sources/NopeUI/StatePills.swift`
+
+```swift
+@MainActor var showsLightMeter: Binding<Bool>?
+```
+
+Whether the Light Meter opened from Q's tile is shown as a sheet of its own (issue #245;
+docs/design/release-1.1-final.md, section 22), or `nil` where no sheet can be presented
+for it, which leaves the tile out. The camera screen sets it, in the app and in the Lock
+Screen camera, where Manual Tools already presents the same page.
+
 ## `CameraControlContext/showsPresets`
 
 internal, declared in `Sources/NopeUI/StatePills.swift`
@@ -15863,8 +15876,10 @@ internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
 ```
 
 The Light Meter page (issue #184; `docs/design/release-1.1.md`, 36.3 and 36.5; figure
-`release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row. Q has no
-tile for it (plan, decision 59).
+`release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row, and
+opened as a sheet of its own from Q's Light Meter tile, with Manual Controls on or off
+(issue #245; `docs/design/release-1.1-final.md`, section 22, decision 133;
+``LightMeterTileSheet``).
 
 It shows the live picture with the metered area outlined (the camera screen's own
 viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
@@ -15884,7 +15899,8 @@ picture takes no taps and the line is hidden.
 
 | State | What it shows |
 | --- | --- |
-| Full auto (no manual shutter or ISO) | The reading, Metering, the group for another camera, What This Measures |
+| Manual Controls off (from Q) | The picture, the reading, Hold, the group for another camera, What This Measures; no Metering (full auto meters at the center) and no For This Photo |
+| Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
 | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
@@ -16055,7 +16071,7 @@ internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
 @MainActor static var title: Text { get }
 ```
 
-"Light Meter": the Manual Tools row and the page's title.
+"Light Meter": the Manual Tools row, the Quick Menu's tile and the page's title.
 
 ## `LightMeterText/tooBright`
 
@@ -16118,6 +16134,81 @@ internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
 ```
 
 What the meter measures and its limits (string 180). Honesty wording.
+
+## `LightMeterTileSheet`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor struct LightMeterTileSheet
+```
+
+The Light Meter as a sheet of its own, opened from Q's tile (design 22): the page in a
+navigation stack with its own top bar, the title, "?" and Done (design 19, decision 128).
+Done, a swipe down and Escape close it, back to the camera with Q closed, as Appearance does.
+
+## `LightMeterTileSheet/body`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page in a navigation stack, with Done.
+
+## `LightMeterTileSheet/init(model:)`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sheet.
+
+- Parameter model: The camera model.
+
+## `LightMeterTileSheet/model`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `LightMeterTileText`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+enum LightMeterTileText
+```
+
+The Light Meter tile's own words and symbol (design 22).
+
+## `LightMeterTileText/hint`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+static var hint: Text { get }
+```
+
+VoiceOver's hint: "Opens the Light Meter." (string 511).
+
+## `LightMeterTileText/systemImage`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+static let systemImage: String
+```
+
+A gauge with a needle, not a metering-pattern symbol, which would be read as the Metering
+setting. In the system's symbol set since 2023 (CoreGlyphs `name_availability.plist`).
 
 ## `LiveAidToggles`
 
@@ -32674,11 +32765,13 @@ panel shows whatever the functions return for the current lens and settings (`ni
 tile the device can't do or that doesn't apply, such as Far Focus in full auto).
 
 The order is Flash, Light, Exposure, Close-Up, Far Focus, Fast Shutter, Magnify, Focus
-Peaking, Grid, Level, Readout, Night Mode, Compare, Presets, Appearance
-(docs/design/BUILD-SPEC.md, 3.6; Appearance, the one tile 1.1.0 adds, is always last:
-docs/design/release-1.1.md, 13.5): fourteen tiles in full auto on a device with every
-feature, still in five rows of three. Drive and Astro are on the drive strip, and Hide
-Controls is a button in the panel's foot.
+Peaking, Grid, Level, Readout, Night Mode, Light Meter, Compare, Presets, Appearance
+(docs/design/BUILD-SPEC.md, 3.6; Appearance is always last: docs/design/release-1.1.md,
+13.5; Light Meter, added by the final 1.1.0 build, comes before Compare with the tiles that
+open their own screens: docs/design/release-1.1-final.md, section 22, decision 134): fifteen
+tiles in full auto on a device with every feature and fourteen with Manual Controls on, still
+at most five rows of three. Drive and Astro are on the drive strip, and Hide Controls is a
+button in the panel's foot.
 
 ## `QuickControls/appearance(_:)`
 
@@ -32867,6 +32960,27 @@ internal, declared in `Sources/NopeUI/QuickControls.swift`
 Light: the torch, a steady light for close subjects in the dark (issue #38). Shown only
 on a lens with a torch. Its value is Off or the brightness, such as "25%"; the Light pill
 that appears while it is on changes the brightness.
+
+- Parameter context: The model and settings.
+
+## `QuickControls/lightMeter(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor static func lightMeter(_ context: CameraControlContext) -> QuickControlItem?
+```
+
+Light Meter (issue #245; docs/design/release-1.1-final.md, section 22; decisions 133 and
+134): a button tile after Night Mode and before Compare, with the tiles that open their own
+screens. A tap closes Q and opens the Light Meter as a sheet over the camera
+(``LightMeterTileSheet``), the same page Manual Tools pushes. It shows its symbol and name
+and no value, as Appearance shows none: a live number in Q would be a new readout that
+always changes. It is never on.
+
+Shown with Manual Controls on or off (decision 133), on a camera that reports exposure
+readings (`ManualControlsModel.isSupported`); left out where the camera screen gives no
+way to present the page (``CameraControlContext/showsLightMeter``).
 
 - Parameter context: The model and settings.
 
@@ -33501,6 +33615,118 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Opens Settings.
 
+## `QuickPanelColumnLayout`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+struct QuickPanelColumnLayout
+```
+
+Places Q's panel over the picture area beside the control column, at its trailing edge, by
+``QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)``. It takes the whole
+area and draws nothing of its own, so it is there whether or not Q is open and the panel
+keeps its own transition.
+
+## `QuickPanelColumnLayout/init(quickLineInset:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+init(quickLineInset: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter quickLineInset: The distance from the area's lower edge up to Q's bottom
+  edge, in points.
+
+## `QuickPanelColumnLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the panel at the trailing edge, at the height its content and the limits give.
+
+- Parameters:
+  - bounds: The picture area.
+  - proposal: The proposed size.
+  - subviews: The panel, or nothing while Q is closed.
+  - cache: Unused.
+
+## `QuickPanelColumnLayout/quickLineInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let quickLineInset: CGFloat
+```
+
+The distance from the area's lower edge up to Q's bottom edge, in points.
+
+## `QuickPanelColumnLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The whole space offered.
+
+- Parameters:
+  - proposal: The proposed size.
+  - subviews: The panel, or nothing while Q is closed.
+  - cache: Unused.
+- Returns: The size.
+
+## `QuickPanelColumnPlacement`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+struct QuickPanelColumnPlacement
+```
+
+The panel's place in the column layout (``QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)``).
+
+## `QuickPanelColumnPlacement/height`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let height: CGFloat
+```
+
+The panel's height, in points; less than its content's when it scrolls.
+
+## `QuickPanelColumnPlacement/init(top:height:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+init(top: CGFloat, height: CGFloat)
+```
+
+Creates a placement.
+
+- Parameters:
+  - top: The panel's top, in points down from the picture area's top.
+  - height: The panel's height, in points.
+
+## `QuickPanelColumnPlacement/top`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let top: CGFloat
+```
+
+The panel's top, in points down from the picture area's top.
+
 ## `QuickPanelFoot`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
@@ -33555,6 +33781,95 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 ```
 
 Opens Settings.
+
+## `QuickPanelMetrics`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+enum QuickPanelMetrics
+```
+
+The vertical gaps of Q (docs/design/release-1.1-final.md, section 23; decision 135): the tiles
+keep 8 points between them, and Hide Controls and Settings sit 16 points under the tiles, twice
+that, so they read as a group of their own rather than as more tiles.
+
+## `QuickPanelMetrics/columnInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let columnInset: CGFloat
+```
+
+The space the panel keeps from the picture area's edges in the column layout:
+``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
+
+## `QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func columnPlacement(areaHeight: CGFloat, quickLine: CGFloat, panelHeight: CGFloat) -> QuickPanelColumnPlacement
+```
+
+Where the panel sits in the column layout, measured down from the top of the picture area
+beside the control column (docs/design/release-1.1-final.md, section 23).
+
+The panel lies between two limits, ``columnInset`` under the area's top and
+``columnInset`` above its lower edge. While it fits between the top limit and Q's line,
+its bottom is level with Q's bottom. When it is taller, its top sits at the top limit and
+it reaches down as far as its content needs. Only when it is taller than both limits allow
+does it fill them, and then it scrolls.
+
+- Parameters:
+  - areaHeight: The picture area's height, in points.
+  - quickLine: Q's bottom edge, in points down from the area's top.
+  - panelHeight: The panel's height with all its content, in points.
+- Returns: The panel's top, in points down from the area's top, and its height.
+
+## `QuickPanelMetrics/footGap`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let footGap: CGFloat
+```
+
+The space between the last row of tiles and the foot, in the panel and in the list:
+``NopeSpace/m``, 16 points.
+
+## `QuickPanelMetrics/listFootTopInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let listFootTopInset: CGFloat
+```
+
+The space above Hide Controls in the list: with the last tile row's own inset below it,
+the two groups are ``footGap`` apart.
+
+## `QuickPanelMetrics/listRowInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let listRowInset: CGFloat
+```
+
+The space above and below each row of the list at the accessibility text sizes:
+``NopeSpace/xxs``, 4 points, so two rows are 8 points apart, as tiles are.
+
+## `QuickPanelMetrics/tileGap`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let tileGap: CGFloat
+```
+
+The space between tiles, across and down: ``NopeSpace/xs``, 8 points.
 
 ## `QuickTile`
 

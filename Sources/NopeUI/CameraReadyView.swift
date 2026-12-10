@@ -732,8 +732,11 @@ struct CameraReadyView: View {
                     }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Q's panel opens beside the column, its bottom level with Q's.
-            .overlay(alignment: .bottomTrailing) { quickMenu(.column) }
+            // Q's panel opens beside the column, its bottom level with Q's while it fits above
+            // Q's line; a taller one starts 8 points under the area's top and reaches down,
+            // over the space the mode switch and the stack leave while Q is open, to 8 points
+            // above the area's lower edge before it scrolls (design 23).
+            .overlay { quickMenu(.column) }
             controlColumn
         }
     }
@@ -1067,7 +1070,22 @@ struct CameraReadyView: View {
     ///
     /// - Parameter placement: Where it opens.
     @ViewBuilder private func quickMenu(_ placement: QuickMenuPlacement) -> some View {
-        if isQuickMenuOpen {
+        if case .column = placement {
+            // The shutter is centered in the column with Q just above it, so Q's bottom is half
+            // the height less half the shutter and the gap above it, up from the lower edge.
+            QuickPanelColumnLayout(
+                quickLineInset: max(
+                    size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height),
+                    QuickPanelMetrics.columnInset)
+            ) {
+                if isQuickMenuOpen {
+                    QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
+                        .frame(maxWidth: NopeSize.panelMaxWidth)
+                        .padding(.trailing, QuickPanelMetrics.columnInset)
+                        .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
+                }
+            }
+        } else if isQuickMenuOpen {
             let panel = QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
             switch placement {
             case .stacked:
@@ -1082,16 +1100,8 @@ struct CameraReadyView: View {
                     .uprightUnit(sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth))
                     .padding(NopeSpace.xs)
             case .column:
-                panel
-                    .frame(maxWidth: NopeSize.panelMaxWidth)
-                    .padding(.trailing, NopeSpace.xs)
-                    .padding(.top, NopeSpace.xs)
-                    // The shutter is centered in the column with Q just above it, so Q's bottom
-                    // is half the height less half the shutter and the gap above it.
-                    .padding(
-                        .bottom,
-                        max(size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height), NopeSpace.xs))
-                    .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
+                // Placed above, with ``QuickPanelColumnLayout``.
+                EmptyView()
             }
         }
     }

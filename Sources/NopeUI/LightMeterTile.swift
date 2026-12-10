@@ -10,7 +10,7 @@ extension QuickControls {
     /// always changes. It is never on.
     ///
     /// Shown with Manual Controls on or off (decision 133), on a camera that reports exposure
-    /// readings (``ManualControlsModel/isSupported``); left out where the camera screen gives no
+    /// readings (`ManualControlsModel.isSupported`); left out where the camera screen gives no
     /// way to present the page (``CameraControlContext/showsLightMeter``).
     ///
     /// - Parameter context: The model and settings.
