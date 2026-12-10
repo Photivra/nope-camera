@@ -479,7 +479,9 @@ public struct NopeThemePalette: Hashable, Sendable {
     /// The rows of settings pages.
     public let row: NopeRGB
 
-    /// The separators between rows of settings pages: the text color mixed into ``row``.
+    /// The text color mixed into ``row``: kept in the palette, not drawn. Settings pages and lists
+    /// use the system's separator, which is translucent and follows the row
+    /// (`NightModeRowBackground`): a separator tint isn't kept up to date by the list.
     public let separator: NopeRGB
 
     /// The fill of unselected buttons.

@@ -186,7 +186,6 @@ struct DesignTokensTests {
         #expect(NopeColor.row == nil)
         #expect(NopeColor.page == nil)
         #expect(NopeColor.tint == nil)
-        #expect(NopeColor.separator == nil)
         #expect(NopeColor.cameraBackground == NopeColor.launchBackground)
         #expect(NopeMaterial.rowOverlayOpacity == 0.72)
         #expect(NopeMaterial.tileGray == Color(uiColor: .systemGray))

@@ -460,20 +460,12 @@ enum NopeColor {
     static var hairline: Color { themed(.black, \.background) }
 
     /// Themed. The rows of settings pages and lists outside night mode (``NopeForm``,
-    /// ``NopeList``): `nil` with Standard, which keeps the system's rows (`#1C1C1E` in the dark
-    /// appearance); the palette's row color in another theme.
+    /// ``NopeList``): `nil` with Standard, where the rows are the system's grouped row color
+    /// (``systemGroupedRow``, `#1C1C1E` in the dark appearance); the palette's row color in
+    /// another theme.
     static var row: Color? {
         let drawn = Self.drawn
         return drawn.theme.isStandard ? nil : Color(drawn.palette.row)
-    }
-
-    /// Themed. The separators between rows of settings pages and lists outside night mode
-    /// (``NopeForm``, ``NopeList``): `nil` with Standard, which keeps the system's separator
-    /// (`#38383A` in the dark appearance); the palette's separator in another theme, the text
-    /// color mixed 12% into the row color.
-    static var separator: Color? {
-        let drawn = Self.drawn
-        return drawn.theme.isStandard ? nil : Color(drawn.palette.separator)
     }
 
     /// Themed. The page behind settings rows outside night mode: `nil` with Standard, which keeps
@@ -499,7 +491,7 @@ enum NopeColor {
 
     /// The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
     /// appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
-    /// ``NopeForm`` and ``NopeList`` where they are drawn opaque (``NightModeRowBackground``).
+    /// ``NopeForm`` and ``NopeList`` with Standard outside night mode (``NightModeRowBackground``).
     /// One of the grounds a disabled row's name is worked out on
     /// (`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
     /// tables; described there under "Disabled controls". A dark gray on watchOS, which has no
