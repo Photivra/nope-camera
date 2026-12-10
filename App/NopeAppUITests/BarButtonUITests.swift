@@ -221,4 +221,61 @@ extension NopeAppUITests {
     func testBarButtonsThemesAndNightMode() throws {
         measureBars(Self.barAppearances.suffix(3))
     }
+
+    /// The most a pixel's green or blue may be and still count as the night red or black: Night
+    /// Mode's multiply leaves both at 0, and this allows for compression of the screenshot.
+    static let nightRedTolerance = 24
+
+    /// The pixels of a frame that are the night red (red above half, green and blue at most
+    /// ``nightRedTolerance``) and those that are neither red nor black.
+    ///
+    /// - Returns: `nil` when the frame can't be read.
+    @MainActor
+    func nightRedPixels(_ app: XCUIApplication, in frame: CGRect) -> (red: Int, other: Int)? {
+        guard let pixels = themePixels(app, in: frame) else { return nil }
+        var red = 0, other = 0
+        for index in 0..<(pixels.width * pixels.height) {
+            let offset = index * 4
+            let greenOrBlue = max(Int(pixels.bytes[offset + 1]), Int(pixels.bytes[offset + 2]))
+            if greenOrBlue > Self.nightRedTolerance {
+                other += 1
+            } else if pixels.bytes[offset] > 128 {
+                red += 1
+            }
+        }
+        return (red, other)
+    }
+
+    /// In Night Mode the "?" of the Settings list and of a pushed Settings page is the night red,
+    /// with no pixel of another color (issue 30 of the 1.1 device findings). On a real iPad the
+    /// system draws the mark outside Night Mode's multiply and took only the button's tint: white
+    /// before the fix. The Simulator draws it inside the multiply, so there this passes either way;
+    /// it guards the rule on a device (docs/TESTING.md, device checks).
+    @MainActor
+    func testHelpMarksAreNightRedInNightMode() throws {
+        useAppearance(.light)
+        let app = launchOnSettingsPage(
+            "manual", page: "settings.formats", title: "Formats", extraArguments: Self.nightModeOn)
+        var problems: [String] = []
+        func measure(_ identifier: String, on title: String) {
+            let button = app.navigationBars[title].buttons[identifier]
+            guard button.appears(timeout: 10) else {
+                problems.append("no \(identifier) on \(title)")
+                return
+            }
+            settle()
+            attachQuickScreenshot("Night Mode ? on \(title)")
+            guard let counts = nightRedPixels(app, in: button.frame) else {
+                problems.append("\(identifier) couldn't be read")
+                return
+            }
+            NSLog("Night Mode ? %@ on %@: %d red, %d other", identifier, title, counts.red, counts.other)
+            if counts.other > 0 { problems.append("\(identifier) on \(title): \(counts.other) pixels not red") }
+            if counts.red == 0 { problems.append("\(identifier) on \(title): no red pixel") }
+        }
+        measure("help.button.settings.formats", on: "Formats")
+        app.navigationBars["Formats"].buttons.element(boundBy: 0).tap()
+        measure("help.button.settings", on: "Settings")
+        XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
+    }
 }

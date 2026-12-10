@@ -13108,6 +13108,12 @@ is the system's primary color, white on the camera's dark sheets; in another the
 theme's text color; in Night Mode the night ink, which Night Mode's filter turns red. Its
 frame is at least 44 by 44 points (issue #234).
 
+That holds where the mark is drawn inside the filter, as on the Simulator. On a real iPad the
+system draws a bar item's mark itself, outside Night Mode's multiply, and ignores this style
+(measured on an iPad Air 5: white, and white even with a green style); there the button's tint,
+the night red, colors it (``HelpButton``, ``HelpHomeButton``). A tint on the label alone, or a
+white tint, left it white on the device.
+
 The tint drew it dark on the dark glass of the camera's sheets and of Settings in the dark
 setting, measured at 1.85:1 or less (`BarButtonUITests`; docs/plans/notes-1.1/HB.md).
 
@@ -13330,7 +13336,9 @@ internal, declared in `Sources/NopeUI/HelpLink.swift`
 
 The "?" as a bar item on the trailing side, before Done. In Night Mode the system's glass
 behind it is left out: the system draws it gray, outside the views Night Mode's red reaches
-(Done is drawn in the tint, red).
+(Done is drawn in the tint, red). On a real iPad the system also draws the mark itself outside
+that red and ignores the label's style, so the button takes the night red as its tint
+(``HelpButton``, ``HelpHomeButton``; measured on an iPad Air 5, white without it).
 
 On a page pushed inside a camera sheet (given the sheet's
 ``SwiftUICore/EnvironmentValues/closeSheet``) it is followed by the sheet's Done, which
@@ -40903,6 +40911,24 @@ Creates the shutter.
   - reportsPhases: Whether it reports its touches, in burst mode.
   - onPhase: Receives each reported touch's phases with its number.
   - action: Called when the shutter is pressed.
+
+## `ShutterButton/isDisabled(isEnabled:touchIsDown:)`
+
+internal, declared in `Sources/NopeUI/ShutterButton.swift`
+
+```swift
+@MainActor static func isDisabled(isEnabled: Bool, touchIsDown: Bool) -> Bool
+```
+
+Whether the button is disabled: only while a photo can't be taken and no reported touch
+is down. Disabling it under the finger would make SwiftUI end the press, and lifting the
+finger would then run the tap action, an extra photo (issue 29b of the 1.1 device
+findings, reproduced on an iPad Air 5).
+
+- Parameters:
+  - isEnabled: Whether a photo can be taken now.
+  - touchIsDown: Whether a reported touch of the shutter is down (``ShutterTouches``).
+- Returns: The value for `disabled(_:)`.
 
 ## `ShutterButton/isEnabled`
 

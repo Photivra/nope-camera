@@ -422,7 +422,8 @@ struct HelpButton: View {
     let screen: String
 
     /// Whether Night Mode is on: the symbol is then drawn in the night ink, which Night Mode's
-    /// filter turns red, not in the system's blue.
+    /// filter turns red, and the button takes the night red as its tint, for a real iPad, where
+    /// the system draws the mark outside the filter (``HelpMark``).
     @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the button.
@@ -446,6 +447,9 @@ struct HelpButton: View {
             Button(action: open) {
                 HelpMark(isNightMode: isNightMode)
             }
+            // On a real iPad the system draws a bar item's mark itself, outside Night Mode's
+            // multiply, and takes only the tint (``HelpMark``).
+            .tint(isNightMode ? NopeColor.night : nil)
             .accessibilityLabel(Text(HelpText.helpWithTopic(topic.title)))
             .accessibilityHint(Text(HelpText.opensTopic))
             .accessibilityInputLabels([Text(ManualText.help)])
@@ -535,7 +539,9 @@ private struct SheetHelpButton: ViewModifier {
 
 /// The "?" as a bar item on the trailing side, before Done. In Night Mode the system's glass
 /// behind it is left out: the system draws it gray, outside the views Night Mode's red reaches
-/// (Done is drawn in the tint, red).
+/// (Done is drawn in the tint, red). On a real iPad the system also draws the mark itself outside
+/// that red and ignores the label's style, so the button takes the night red as its tint
+/// (``HelpButton``, ``HelpHomeButton``; measured on an iPad Air 5, white without it).
 ///
 /// On a page pushed inside a camera sheet (given the sheet's
 /// ``SwiftUICore/EnvironmentValues/closeSheet``) it is followed by the sheet's Done, which
@@ -608,6 +614,8 @@ struct HelpHomeButton: View {
             } label: {
                 HelpMark(isNightMode: isNightMode)
             }
+            // As ``HelpButton``: the night red, whether or not the multiply reaches the mark.
+            .tint(isNightMode ? NopeColor.night : nil)
             .accessibilityHint(Text(HelpText.opensTopic))
             .accessibilityInputLabels([Text(ManualText.help)])
             .accessibilityShowsLargeContentViewer()
@@ -622,6 +630,12 @@ struct HelpHomeButton: View {
 /// is the system's primary color, white on the camera's dark sheets; in another theme the
 /// theme's text color; in Night Mode the night ink, which Night Mode's filter turns red. Its
 /// frame is at least 44 by 44 points (issue #234).
+///
+/// That holds where the mark is drawn inside the filter, as on the Simulator. On a real iPad the
+/// system draws a bar item's mark itself, outside Night Mode's multiply, and ignores this style
+/// (measured on an iPad Air 5: white, and white even with a green style); there the button's tint,
+/// the night red, colors it (``HelpButton``, ``HelpHomeButton``). A tint on the label alone, or a
+/// white tint, left it white on the device.
 ///
 /// The tint drew it dark on the dark glass of the camera's sheets and of Settings in the dark
 /// setting, measured at 1.85:1 or less (`BarButtonUITests`; docs/plans/notes-1.1/HB.md).

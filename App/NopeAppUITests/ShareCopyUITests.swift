@@ -591,6 +591,28 @@ extension NopeAppUITests {
         try audit(app, checksContrast: !isPad)
     }
 
+    /// Share… is available on the newest frame of an exposure bracket: series frames hold their
+    /// files as single photos do (the owner's decision of 2026-12-09, item 32). Before, the viewer
+    /// said string 106, "no longer holds this photo's file", on a frame just taken.
+    @MainActor
+    func testShareIsAvailableOnTheNewestBracketFrame() throws {
+        let app = launch("manual", extraArguments: Self.shareNothingKept)
+        chooseBracket(app)
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(bracketLastPhoto(app, says: "Saved"))
+        let thumbnail = app.buttons["Last Photo"]
+        XCTAssertTrue(thumbnail.appears(timeout: 10))
+        thumbnail.tap()
+        let photo = app.descendants(matching: .any)["ViewerPhoto"]
+        XCTAssertTrue(photo.appears(timeout: 10))
+        XCTAssertTrue(photo.label.hasPrefix("Photo 3 of 3."), "the viewer shows the bracket's newest frame: \(photo.label)")
+        settle()
+        let share = shareButton(app)
+        XCTAssertTrue(share.appears(timeout: 5), "the viewer has Share…")
+        XCTAssertTrue(share.isEnabled, "Share… is available on the bracket's newest frame")
+        XCTAssertFalse(shareElement(app, "viewer.share.unavailable").exists)
+    }
+
     @MainActor
     func testTheLockScreenCameraHasNoShare() throws {
         let app = launch("manual", extraArguments: Self.shareNothingKept + ["-NopeSimulatedLockScreenCamera"])

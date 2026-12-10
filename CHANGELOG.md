@@ -47,6 +47,10 @@ The final build of 1.1.0 (docs/plans/1.1.0-final.md), waves 0 and 1.
 - Apple Watch: at the accessibility text sizes, Delay and Last photo (or Last burst) are rows the width of Take Photo, rounded rectangles with each line starting at the title's text edge. The bottom bar at the default sizes is unchanged (#226, decision 106).
 
 ### Fixed
+- Burst at Fast with RAW, on a camera whose photo output doesn't support responsive capture (measured on an iPad Air 5's rear camera), no longer ends after a photo or two with "No Photo Taken": a RAW photo now waits for the one being taken. The front camera, HEIF without RAW and cameras with responsive capture keep the overlap.
+- Lifting the finger after a held burst ended by itself (a failure, the 50-photo limit or full storage) no longer takes one more photo, which replaced the failure message.
+- Night Mode on iPad: the Help "?" in the top bar is red; the system drew it white there.
+- Share… works on the newest frames of a burst, a bracket and an Astro series, as on single photos, within the same memory limit; nothing is held while memory is low. It said the app no longer held the file of a frame just taken.
 - The Help "?" is now a plain question mark in the screen's text color, readable on dark pages and on the camera's sheets (#242).
 - With the iPhone sideways at the Extra Extra Extra Large text size, the lens buttons no longer grow past 44 points thick (#219).
 - The Apple Watch app stops asking the iPhone for its status after about 30 seconds without an answer; it asks again when the phone becomes reachable or the app becomes active (decision 144). The watch then shows Try Again, with "Can't reach your iPhone." under it, brought clear of the bottom bar as it appears; a tap asks again (#226).

@@ -106,6 +106,10 @@ enum SimulatedCameraLaunch {
         /// burst mode ends before a second photo, and holding it takes a burst at a measurable
         /// rate (docs/design/BURST.md).
         case burst
+        /// As `burst`, and the fourth photo fails, so a held burst ends by itself under the finger
+        /// with "No Photo Taken"; later photos succeed, so one taken after it would show (issue 29b
+        /// of the 1.1 device findings).
+        case burstFailsLater
         /// As `manual`, and each save takes half a second, so the astro helper's frames run long
         /// enough for the UI tests to see and stop them.
         case astro
@@ -266,7 +270,7 @@ enum SimulatedCameraLaunch {
                 addsUnexpectedTag: scenario == .metadataRejected,
                 fullTags: SimulatedFileTags.fromLaunchArguments(appVersion: appVersion)),
             library: SimulatedPhotoLibrary(
-                allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst].contains(scenario) ? 0.5 : 0,
+                allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst, .burstFailsLater].contains(scenario) ? 0.5 : 0,
                 successfulAdds: [.firstSaveOnly, .manualFirstSaveOnly].contains(scenario) ? 1 : nil),
             appVersion: appVersion, thumbnailer: SimulatedThumbnailer(),
             // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`), and
@@ -417,6 +421,10 @@ enum SimulatedCameraLaunch {
         return Array(repeating: [short, middle, long, middle], count: 30).flatMap { $0 }
     }()
 
+    /// How many photos the `burstFailsLater` scenario takes before one fails: 3, so the burst runs
+    /// for a moment before it ends by itself.
+    static let burstFramesBeforeFailure = 3
+
     /// The time between two light steps: half a second, so a UI test sees each step.
     static let lightStepInterval = 0.5
 
@@ -454,6 +462,10 @@ enum SimulatedCameraLaunch {
                 permission: .authorized, capabilities: capabilities, deliversPreview: SimulatedCameraPreview.isDelivered)
         case .burst:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4)
+        case .burstFailsLater:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: capabilities, captureSeconds: 0.4,
+                failingCapture: burstFramesBeforeFailure + 1)
         case .slowCapture:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 25)
         case .manual, .astro, .manualFirstSaveOnly:

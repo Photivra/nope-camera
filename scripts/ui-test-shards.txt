@@ -765,3 +765,7 @@
 4 5 ExposureAidsUITests/testSettingsRowsAndManualTools 78e 90e
 5 1 ExposureAidsUITests/testSettingsRowsAtTheLargestTextSize 118e 92e
 4 1 ExposureAidsUITests/testZebrasAtClipping 24e 24e
+5 3 NopeAppUITests/testABurstHeldPastItsLimitSavesFiftyAndTheLiftTakesNone 79e 80e
+2 2 NopeAppUITests/testABurstThatFailsUnderTheFingerTakesNoPhotoOnTheLift 32e 34e
+1 4 NopeAppUITests/testShareIsAvailableOnTheNewestBracketFrame 18e 20e
+4 1 NopeAppUITests/testHelpMarksAreNightRedInNightMode 19e 20e

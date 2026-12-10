@@ -107,7 +107,10 @@ struct ShutterButton: View {
         // A round highlight under the iPad pointer, matching the drawn shape.
         .contentShape(.hoverEffect, Circle())
         .hoverEffect(.highlight)
-        .disabled(!isEnabled)
+        // Enabled while its reported touch is down, so a burst that ends by itself under the
+        // finger doesn't end the press and turn the lift into a tap (issue 29b of the 1.1 device
+        // findings). The drawing still takes `isEnabled`.
+        .disabled(Self.isDisabled(isEnabled: isEnabled, touchIsDown: touches.reported != nil))
         .sensoryFeedback(NopeHaptic.shutter, trigger: presses)
         // The camera left burst-shutter mode with the finger down: the burst ends now, since
         // the release would no longer be reported (issue #101). The touch then acts as a tap if
@@ -128,6 +131,19 @@ struct ShutterButton: View {
                 Image(systemName: "camera.circle")
             }
         }
+    }
+
+    /// Whether the button is disabled: only while a photo can't be taken and no reported touch
+    /// is down. Disabling it under the finger would make SwiftUI end the press, and lifting the
+    /// finger would then run the tap action, an extra photo (issue 29b of the 1.1 device
+    /// findings, reproduced on an iPad Air 5).
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether a photo can be taken now.
+    ///   - touchIsDown: Whether a reported touch of the shutter is down (``ShutterTouches``).
+    /// - Returns: The value for `disabled(_:)`.
+    static func isDisabled(isEnabled: Bool, touchIsDown: Bool) -> Bool {
+        !isEnabled && !touchIsDown
     }
 
     /// Passes a press or release on, in burst mode, and plays the shutter haptic on the press.

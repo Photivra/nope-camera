@@ -5293,6 +5293,23 @@ app leaves the foreground or memory runs low (``SessionPhotos/releasePreviews()`
 - Parameter files: The files exactly as they were added to Photos
   (``PhotoSaver/saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``).
 
+## `CameraModel/holdSeriesFrameFiles(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Share.swift`
+
+```swift
+@MainActor func holdSeriesFrameFiles(_ files: [PhotoFile])
+```
+
+Holds the files of a frame of a series (a burst, an interval or astro run, an exposure or
+focus bracket) as ``holdSavedFiles(_:)`` does for a single photo, by the owner's decision of
+2026-12-09 (item 32: "Hold them"), within the same limit
+(``SessionPhotos/maximumHeldFileBytes``), which releases the oldest held files first.
+Nothing is held while the system says memory is low (``SaveQueue/isMemoryLow``): a series
+keeps fewer frames waiting then, and holding files would take the memory back.
+
+- Parameter files: The frame's files exactly as they were added to Photos.
+
 ## `CameraModel/holdsBackLevelTap`
 
 public, declared in `Sources/NopeCore/Level.swift`
@@ -39139,8 +39156,10 @@ func saveWithPreview(_ photo: CapturedPhoto, settings: SaveSettings, captureDura
 ```
 
 Saves one photo, as ``save(_:settings:captureDuration:distortionCorrection:)`` does, and
-also returns its compressed preview for ``SessionPhotos``. ``CameraModel`` saves
-every photo this way; the files are dropped here.
+also returns its compressed preview for ``SessionPhotos``; the files are dropped here.
+``CameraModel`` saves with
+``saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``
+instead, since every photo's files are held for sharing (decision of 2026-12-09, item 32).
 
 Side effects: may show the add-only Photos prompt; adds the photo to Photos.
 
@@ -45978,7 +45997,8 @@ public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
 ```
 
-Returns a placeholder photo for the request, or throws ``captureError``. A photo that is
+Returns a placeholder photo for the request, or throws ``captureError`` (or
+``CaptureError/captureFailed`` for request number ``failingCapture``). A photo that is
 taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will capture" moment.
 
 - Parameter request: The lens and format of the photo.
@@ -45986,7 +46006,8 @@ taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will captur
   lens's largest photo size (or ``placeholderDimensions``), 1/60 s and ISO 100; for Bayer
   RAW, ``placeholderPhotoData`` is also the reference RAW image data. It carries
   ``placeholderPreview`` while ``deliversPreview`` is on.
-- Throws: ``captureError``.
+- Throws: ``captureError``, or ``CaptureError/captureFailed`` for request number
+  ``failingCapture``.
 
 ## `SimulatedCaptureBackend/captureSeconds`
 
@@ -46084,6 +46105,19 @@ let exposureReadings: AsyncStream<ExposureReading>
 The readings stream: ``reading``, ``readingCount`` times, each time readings are turned
 on.
 
+## `SimulatedCaptureBackend/failingCapture`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let failingCapture: Int?
+```
+
+The number, from 1, of the one photo request that fails with ``CaptureError/captureFailed``,
+or `nil` for none: a camera that fails part-way through a burst, as a second RAW request did
+on an iPad Air 5 (issue 29b of the 1.1 device findings). The requests before and after it
+succeed, so a photo taken after the failure shows. Requests are counted by ``requestLog``.
+
 ## `SimulatedCaptureBackend/finishEvents()`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -46118,12 +46152,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The live analyses: ``placeholderAnalysis(for:)`` each time analysis is asked for.
 
-## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:focusShortfall:deliversPreview:requestLog:)`
+## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:failingCapture:focusShortfall:deliversPreview:requestLog:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, focusShortfall: Double = 0, deliversPreview: Bool = true, requestLog: SimulatedRequestLog = SimulatedRequestLog())
+init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, failingCapture: Int? = nil, focusShortfall: Double = 0, deliversPreview: Bool = true, requestLog: SimulatedRequestLog = SimulatedRequestLog())
 ```
 
 Creates a simulated backend.
@@ -46146,6 +46180,8 @@ Creates a simulated backend.
   - comparisonError: The error taking the comparison shot's second photo throws, or
     `nil` to succeed.
   - captureSeconds: How long taking a photo takes, in seconds. Defaults to 0.
+  - failingCapture: The number, from 1, of the one photo request that fails, or `nil`, the
+    default, for none.
   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     0 by default.
   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
@@ -46574,12 +46610,13 @@ Creates an empty log.
 internal, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-func record(silent: Bool)
+@discardableResult func record(silent: Bool) -> Int
 ```
 
 Records one request.
 
 - Parameter silent: The request's ``CaptureRequest/silent``.
+- Returns: How many requests are recorded, this one included.
 
 ## `SimulatedRequestLog/silentRequests`
 
