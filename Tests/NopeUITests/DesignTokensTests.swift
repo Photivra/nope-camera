@@ -668,26 +668,54 @@ struct NopeControlAppearanceTests {
         #expect(increased.outlineWidth == NopeSize.outline)
     }
 
-    /// The filled look (issue #231; release-1.1-final.md, 2C) with Standard: a white disc and a
-    /// black symbol, no outline, with and without Increase Contrast.
-    @Test(arguments: [false, true])
-    func filledIsAWhiteDiscWithABlackSymbol(increaseContrast: Bool) {
+    /// The Controls button's gray (issue #231; release-1.1-final.md, 2C): `#959595` with
+    /// Standard, the darkest gray that keeps 7:1 with its black label. One step darker,
+    /// `#949494`, is under 7:1, so the test fails if the gray is darkened.
+    @Test func prominentFillIsTheDarkestGrayAtSevenToOne() {
         #expect(NopeThemeState.drawn.theme == .standard)
-        let appearance = NopeControlAppearance.resolve(
-            isSelected: false, idleFill: .control, prominence: .filled, isNightMode: false, increaseContrast: increaseContrast)
-        #expect(appearance.fill == .color(NopeColor.selectedFill))
-        #expect(appearance.fill == .color(.white))
-        #expect(appearance.label == NopeColor.selectedLabel)
-        #expect(appearance.label == .black)
-        #expect(appearance.secondaryLabel == NopeColor.selectedLabelSecondary)
-        #expect(appearance.outline == nil, "no ring, Increase Contrast included")
-        #expect(appearance == NopeControlAppearance.filled(isNightMode: false))
+        #expect(DesignTokensTests.hex(NopeColor.prominentFill) == "#959595FF")
+        let black = NopeRGB(hex: 0x000000)
+        #expect(NopeRGB(hex: 0x959595).contrast(with: black) >= 7.0)
+        #expect(NopeRGB(hex: 0x949494).contrast(with: black) < 7.0)
+        let label = DesignTokensTests.contrast(NopeColor.prominentFill, NopeColor.selectedLabel)
+        #expect(label >= 7.0, "the black label on the gray: \(label)")
+        let row = DesignTokensTests.contrast(NopeColor.prominentFill, NopeColor.background)
+        #expect(row >= 7.0, "the gray on the black row: \(row)")
     }
 
-    /// In night mode the disc is white under the multiply, drawn as the night red, with a black
-    /// symbol and no outline (decision 118): nothing white is drawn.
+    /// With Standard, outside night mode and without Increase Contrast, a filled button that
+    /// isn't selected is the gray with a black label and no outline.
+    @Test(arguments: [NopeIdleFill.control, .tile, .backing, .none, .group])
+    func filledWithStandardIsGrayWithABlackLabel(idleFill: NopeIdleFill) {
+        #expect(NopeThemeState.drawn.theme == .standard)
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: idleFill, prominence: .filled, isNightMode: false, increaseContrast: false)
+        #expect(appearance.fill == .color(NopeColor.prominentFill))
+        #expect(appearance.label == NopeColor.selectedLabel)
+        #expect(appearance.label == .black)
+        #expect(appearance.secondaryLabel == NopeColor.selectedLabel)
+        #expect(appearance.outline == nil, "no outline")
+        #expect(appearance == NopeControlAppearance.prominent(isNightMode: false, increaseContrast: false))
+        #expect(appearance != NopeControlAppearance.filled(isNightMode: false))
+    }
+
+    /// With Increase Contrast the filled button is the selected look: white with a black label
+    /// (21:1), no outline.
+    @Test func filledWithIncreaseContrastIsWhiteWithABlackLabel() {
+        #expect(NopeThemeState.drawn.theme == .standard)
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .filled, isNightMode: false, increaseContrast: true)
+        #expect(appearance == NopeControlAppearance.filled(isNightMode: false))
+        #expect(appearance.fill == .color(.white))
+        #expect(appearance.label == .black)
+        #expect(appearance.outline == nil)
+    }
+
+    /// In night mode the fill is white under the multiply, drawn as the night red, with a black
+    /// label and no outline (decision 118), with or without Increase Contrast: a gray would fall
+    /// to 2.28:1 under the red.
     @Test(arguments: [false, true])
-    func filledInNightModeIsARedDiscWithABlackSymbol(increaseContrast: Bool) {
+    func filledInNightModeIsARedFillWithABlackLabel(increaseContrast: Bool) {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, prominence: .filled, isNightMode: true, increaseContrast: increaseContrast)
         #expect(appearance.fill == .color(NopeColor.selectedFill))
@@ -695,13 +723,15 @@ struct NopeControlAppearanceTests {
         #expect(appearance.secondaryLabel == NopeColor.selectedLabel)
         #expect(appearance.outline == nil)
         #expect(appearance == NopeControlAppearance.filled(isNightMode: true))
+        let gray = DesignTokensTests.contrast(NopeColor.prominentFill, NopeColor.selectedLabel, multiply: NopeColor.night)
+        #expect(gray < 4.5, "why night mode keeps the red: \(gray)")
     }
 
-    /// Filled is the selected look whatever the fill, the mode or Increase Contrast, so a theme
-    /// draws it in the theme's selected colors as it draws a selected button. It is not the
-    /// standard look, and selected stays selected with either prominence.
+    /// A selected control is the selected look whatever its prominence; a filled button that
+    /// isn't selected is never the standard look, and is the selected look in night mode and
+    /// with Increase Contrast.
     @Test(arguments: [NopeIdleFill.control, .tile, .backing, .none, .group], [false, true])
-    func filledIsTheSelectedLookWithoutSelection(idleFill: NopeIdleFill, isNightMode: Bool) {
+    func selectedStaysSelectedWithEitherProminence(idleFill: NopeIdleFill, isNightMode: Bool) {
         for increaseContrast in [false, true] {
             let filled = NopeControlAppearance.resolve(
                 isSelected: false, idleFill: idleFill, prominence: .filled, isNightMode: isNightMode,
@@ -713,11 +743,26 @@ struct NopeControlAppearanceTests {
             let selectedFilled = NopeControlAppearance.resolve(
                 isSelected: true, idleFill: idleFill, prominence: .filled, isNightMode: isNightMode,
                 increaseContrast: increaseContrast)
-            #expect(filled == selected)
-            #expect(filled != standard)
             #expect(selectedFilled == selected)
+            #expect(selected == NopeControlAppearance.filled(isNightMode: isNightMode))
+            #expect(filled != standard)
+            #expect(
+                filled == NopeControlAppearance.prominent(isNightMode: isNightMode, increaseContrast: increaseContrast))
+            #expect((filled == selected) == (isNightMode || increaseContrast))
             #expect(filled.outlineWidth == NopeSize.outline)
         }
+    }
+
+    /// A disabled filled button keeps the disabled look.
+    @Test(arguments: [false, true], [false, true])
+    func aDisabledFilledButtonKeepsTheDisabledLook(isNightMode: Bool, increaseContrast: Bool) {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, prominence: .filled, isEnabled: false, isNightMode: isNightMode,
+            increaseContrast: increaseContrast)
+        #expect(
+            appearance
+                == NopeControlAppearance.disabled(
+                    isSelected: false, idleFill: .control, isNightMode: isNightMode, increaseContrast: increaseContrast))
     }
 
     /// A destructive role doesn't turn the filled look red.
@@ -725,26 +770,35 @@ struct NopeControlAppearanceTests {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, isDestructive: true, prominence: .filled, isNightMode: false,
             increaseContrast: false)
-        #expect(appearance == NopeControlAppearance.filled(isNightMode: false))
+        #expect(appearance == NopeControlAppearance.prominent(isNightMode: false, increaseContrast: false))
     }
 
-    /// Disc against the row and symbol against the disc, worked out with the WCAG 2.2 formula:
-    /// 21:1 with Standard, 5.25:1 in night mode (white and black under the multiply by pure red),
-    /// and at least 3:1 (1.4.11) in every provided theme, light ones included, on the camera's
-    /// background and on its rows.
+    /// In each provided theme other than Standard the filled button keeps the theme's own pair
+    /// (the owner's choice for 1.1): the selected fill with the selected label, no outline; the
+    /// fill at least 3:1 against the theme's background and row (1.4.11) and the label at least
+    /// 7:1 on the fill, worked out with the WCAG 2.2 formula. With Standard: the gray at 7:1
+    /// both ways, and 5.25:1 in night mode.
     @Test(arguments: NopeTheme.provided)
     func filledHoldsItsContrastInEveryTheme(theme: NopeTheme) {
         let palette = theme.palette
-        #expect(palette.selectedFill.contrast(with: palette.selectedLabel) >= 3, "symbol on disc, \(theme)")
-        #expect(palette.selectedFill.contrast(with: palette.background) >= 3, "disc on background, \(theme)")
-        #expect(palette.selectedFill.contrast(with: palette.row) >= 3, "disc on row, \(theme)")
-        guard theme.isStandard else { return }
-        let standard = DesignTokensTests.contrast(NopeColor.selectedFill, NopeColor.selectedLabel)
-        #expect((standard * 100).rounded() / 100 == 21)
-        #expect(DesignTokensTests.contrast(NopeColor.selectedFill, NopeColor.background) == standard)
-        let night = DesignTokensTests.contrast(NopeColor.selectedFill, NopeColor.selectedLabel, multiply: NopeColor.night)
-        #expect((night * 100).rounded() / 100 == 5.25)
-        #expect(DesignTokensTests.contrast(NopeColor.selectedFill, NopeColor.background, multiply: NopeColor.night) == night)
+        let drawn = (theme: theme, palette: palette)
+        let appearance = NopeControlAppearance.prominent(isNightMode: false, increaseContrast: false, drawing: drawn)
+        #expect(appearance.outline == nil)
+        guard !theme.isStandard else {
+            #expect(appearance.fill == .color(NopeColor.prominentFill(drawing: drawn)))
+            #expect(DesignTokensTests.hex(NopeColor.prominentFill(drawing: drawn)) == "#959595FF")
+            #expect(appearance.label == NopeColor.selectedLabel)
+            let night = DesignTokensTests.contrast(NopeColor.selectedFill, NopeColor.selectedLabel, multiply: NopeColor.night)
+            #expect((night * 100).rounded() / 100 == 5.25)
+            #expect(DesignTokensTests.contrast(NopeColor.selectedFill, NopeColor.background, multiply: NopeColor.night) == night)
+            return
+        }
+        #expect(appearance.fill == .color(NopeColor.swatch(palette.selectedFill)), "\(theme)")
+        #expect(appearance.label == NopeColor.swatch(palette.selectedLabel), "\(theme)")
+        #expect(appearance.secondaryLabel == NopeColor.swatch(palette.selectedLabel), "\(theme)")
+        #expect(palette.selectedFill.contrast(with: palette.selectedLabel) >= 7, "label on fill, \(theme)")
+        #expect(palette.selectedFill.contrast(with: palette.background) >= 3, "fill on background, \(theme)")
+        #expect(palette.selectedFill.contrast(with: palette.row) >= 3, "fill on row, \(theme)")
     }
 
     /// No other button changes: the default prominence is standard, the 1.0.0 look in every state.
@@ -774,6 +828,12 @@ struct NopeButtonStylesTests {
         #expect(!capsule.isSelected)
         #expect(capsule.role == nil)
         #expect(capsule.idleFill == .control)
+        // Every capsule but the Controls button in clean view keeps the standard prominence.
+        #expect(capsule.prominence == .standard)
+        let controls = NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled)
+        #expect(controls.prominence == .filled)
+        #expect(controls.size == NopeSize.capsuleLarge)
+        #expect(controls.horizontalPadding == NopeSpace.s)
         #expect(capsule.horizontalPadding == NopeSpace.m)
         #expect(NopeCapsuleStyle(isCompact: true).horizontalPadding == NopeSpace.s)
         // A lens: 4 points each side, as in the design's lens group.
@@ -804,13 +864,16 @@ struct NopeButtonStylesTests {
         _ = NopeRowButtonStyle()
     }
 
-    /// Show Controls can be drawn and turns clean view off (its filled look is measured on screen
-    /// by `CleanViewContrastUITests`).
+    /// The Controls button can be drawn and turns clean view off (its look is measured on screen
+    /// by `CleanViewContrastUITests`). Its word grows up to XXXL upright and up to Large while
+    /// the iPhone is sideways.
     @Test func showControlsCanBeDrawnAndActs() {
         var opened = false
         let button = ShowControlsButton { opened = true }
         _ = button.body
         button.action()
         #expect(opened)
+        #expect(ShowControlsButton.largestTextSize(isSideways: false) == .xxxLarge)
+        #expect(ShowControlsButton.largestTextSize(isSideways: true) == .large)
     }
 }

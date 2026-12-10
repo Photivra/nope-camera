@@ -1507,6 +1507,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | clean view, Night Mode status (time, battery 45 percent) | default | left to right | Night Mode | both | all | `NopeAppUITests/testNightStatusStaysInCleanViewAndUnderSettings` |
 | Camera | clean view, status bar hidden | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesTheStatusBarAndThePictureStays` |
 | Camera | clean view, Telephoto without RAW | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewKeepsTheNoRAWWarning` |
+| Camera | clean view, the Controls button | largest | left to right | dark | both | all | `NopeAppUITests/testShowControlsFitsAtEveryTextSize` |
 | Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | default | left to right | dark | both | all | `NopeAppUITests/testAboutCloseUpFocusOpensTheHonestyEntry` |
 | Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTheCloseUpHintAtTheLargestTextSize` |
 | Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTheCloseUpHintAtTheLargestTextSize` |

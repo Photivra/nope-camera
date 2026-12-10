@@ -50,17 +50,18 @@ enum NopeIdleFill: Equatable, Sendable {
     }
 }
 
-/// How strongly an unselected icon button is drawn (release-1.1-final.md, section 2C).
+/// How strongly an unselected button is drawn (release-1.1-final.md, section 2C).
 enum NopeControlProminence: Equatable, Sendable {
     /// The full look of every custom control: the fill, and the label in the text color.
     case standard
 
-    /// The selected button's fill and symbol colors without the selected trait, for a button
-    /// that must read as a button at a glance but is not a switch that is on: a white disc with
-    /// a black symbol with Standard, the label color with the background's symbol in a theme,
-    /// and the night red with a black symbol in night mode. No outline in any state, Increase
-    /// Contrast included: the fill is the strongest contrast available. Show Controls in clean
-    /// view uses it (issue #231, which replaced 1.1.0's quiet ring of issue #120).
+    /// A filled button that isn't selected, for a button that must read as a button at a glance
+    /// but is not a switch that is on (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``):
+    /// a `#959595` gray with a black label with Standard (7.01:1), white with a black label with
+    /// Increase Contrast, the night red with a black label in night mode, and the theme's own
+    /// filled pair (the label color with the background's color) in another theme. No outline
+    /// in any state. The Controls button in clean view uses it (issue #231, which replaced
+    /// 1.1.0's quiet ring of issue #120).
     case filled
 }
 
@@ -120,8 +121,8 @@ struct NopeControlAppearance: Equatable {
     ///   - idleFill: What the control is filled with when it isn't selected.
     ///   - isDestructive: Whether the label is a destructive action, such as Stop.
     ///   - prominence: How strongly the control is drawn when it isn't selected. Defaults to
-    ///     ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is for Show
-    ///     Controls (``filled(isNightMode:)``).
+    ///     ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is for the
+    ///     Controls button in clean view (``prominent(isNightMode:increaseContrast:drawing:)``).
     ///   - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
     ///     the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
     ///   - isNightMode: Whether night mode is on.
@@ -135,8 +136,11 @@ struct NopeControlAppearance: Equatable {
             return disabled(
                 isSelected: isSelected, idleFill: idleFill, isNightMode: isNightMode, increaseContrast: increaseContrast)
         }
-        if isSelected || prominence == .filled {
+        if isSelected {
             return filled(isNightMode: isNightMode)
+        }
+        if prominence == .filled {
+            return prominent(isNightMode: isNightMode, increaseContrast: increaseContrast)
         }
         if isNightMode {
             // On is filled and off is outlined; every label is the full night red, because a
@@ -204,8 +208,37 @@ struct NopeControlAppearance: Equatable {
             outline: outline)
     }
 
+    /// The look of a ``NopeControlProminence/filled`` button that isn't selected: the Controls
+    /// button in clean view (release-1.1-final.md, 2C).
+    ///
+    /// | State | Fill | Label | Outline | Fill on the row; label on the fill |
+    /// | --- | --- | --- | --- | --- |
+    /// | Standard | ``NopeColor/prominentFill`` (`#959595`) | ``NopeColor/selectedLabel`` (black) | none | 7.01:1; 7.01:1 |
+    /// | Increase Contrast | as ``filled(isNightMode:)``: white | black | none | 21:1; 21:1 |
+    /// | Night mode, with or without Increase Contrast | as ``filled(isNightMode:)``: white, drawn as the night red | black | none | 5.25:1; 5.25:1 |
+    /// | Another theme | the theme's selected fill (F) | the theme's selected label (B) | none | the theme's pair |
+    ///
+    /// `#959595` is the darkest gray that keeps 7:1 with black (`#949494` is 6.92:1). Night mode
+    /// can't take a gray: under the red multiply `#959595` falls to 2.28:1. A theme keeps its own
+    /// pair: `#959595` is under 3:1 against the bar of most themes.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    ///   - drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The appearance.
+    static func prominent(
+        isNightMode: Bool, increaseContrast: Bool,
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> NopeControlAppearance {
+        if isNightMode || increaseContrast { return filled(isNightMode: isNightMode) }
+        let fill = NopeColor.prominentFill(drawing: drawn)
+        let label = drawn.theme.isStandard ? NopeColor.selectedLabel : NopeColor.swatch(drawn.palette.selectedLabel)
+        return NopeControlAppearance(fill: .color(fill), label: label, secondaryLabel: label, outline: nil)
+    }
+
     /// The filled look: a selected control's, and a ``NopeControlProminence/filled`` button's
-    /// whether or not it is selected (release-1.1-final.md, 2C).
+    /// in night mode and with Increase Contrast (release-1.1-final.md, 2C).
     ///
     /// | State | Fill | Symbol | Outline |
     /// | --- | --- | --- | --- |
@@ -328,9 +361,10 @@ struct NopeDrawnEnabled: DynamicProperty {
 
 /// A round symbol button: 44 points across by default, 52 for Q (docs/design/tokens.md, "Icon").
 ///
-/// Use it for Switch Camera, Q, minus and plus, close, Show Controls and More. Selected (Q while
-/// its panel is open) is filled white with a black symbol. Show Controls is filled the same way
-/// (``NopeControlProminence/filled``) without being selected. The
+/// Use it for Switch Camera, Q, minus and plus, close and More. Selected (Q while its panel is
+/// open) is filled white with a black symbol. ``NopeControlProminence/filled`` draws a button
+/// that isn't selected in the filled look (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``);
+/// no icon button uses it since the Controls button in clean view became a capsule. The
 /// button can't grow with the text size, so its label is shown in the Large Content Viewer; give
 /// the button an accessibility label.
 ///
@@ -356,8 +390,8 @@ struct NopeIconButtonStyle: ButtonStyle {
     /// rows, or the tile fill on a hint over the picture.
     let idleFill: NopeIdleFill
 
-    /// How strongly the button is drawn when it isn't selected: ``NopeControlProminence/filled``
-    /// for Show Controls in clean view, ``NopeControlProminence/standard`` otherwise.
+    /// How strongly the button is drawn when it isn't selected: ``NopeControlProminence/standard``
+    /// for every icon button the app draws.
     let prominence: NopeControlProminence
 
     /// Whether night mode is on.
@@ -379,7 +413,7 @@ struct NopeIconButtonStyle: ButtonStyle {
     ///   - idleFill: The fill when not selected. Defaults to the control fill.
     ///   - prominence: How strongly the button is drawn when not selected. Defaults to
     ///     ``NopeControlProminence/standard``. ``NopeControlProminence/filled`` draws the
-    ///     selected look without the selected trait.
+    ///     filled look without the selected trait.
     init(
         size: CGFloat = NopeSize.iconButton, isSelected: Bool = false, cornerRadius: CGFloat? = nil,
         idleFill: NopeIdleFill = .control, prominence: NopeControlProminence = .standard
@@ -425,6 +459,8 @@ struct NopeIconButtonStyle: ButtonStyle {
 ///   lenses, drive words, the Compare view buttons.
 /// - Destructive (`role: .destructive`, or a `Button(role: .destructive)`): the red label of Stop,
 ///   Stop Burst and Stop Frames.
+/// - Filled (`prominence: .filled`): the Controls button in clean view, a `#959595` gray with a
+///   black label with Standard (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``).
 ///
 /// It is ``NopeSize/capsule`` (36 points) high with a 44-point target; ``NopeSize/capsuleLarge``
 /// in the Q panel's foot. The label is ``NopeFont/status``, or ``NopeFont/pill`` when compact; a
@@ -453,6 +489,10 @@ struct NopeCapsuleStyle: ButtonStyle {
     /// The space on each side of the label set by the caller, or `nil` for the style's own.
     let labelPadding: CGFloat?
 
+    /// How strongly the button is drawn when it isn't selected: ``NopeControlProminence/filled``
+    /// for the Controls button in clean view, ``NopeControlProminence/standard`` otherwise.
+    let prominence: NopeControlProminence
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
@@ -478,9 +518,13 @@ struct NopeCapsuleStyle: ButtonStyle {
     ///   - labelPadding: The space on each side of the label, in points, or `nil` for
     ///     ``NopeSpace/m`` (``NopeSpace/s`` when compact). A lens uses ``NopeSpace/xxs``
     ///     (docs/design/screens/camera-auto: 4 points each side, at least 40 wide).
+    ///   - prominence: How strongly the button is drawn when not selected. Defaults to
+    ///     ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is the Controls
+    ///     button in clean view (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``).
     init(
         isSelected: Bool = false, role: ButtonRole? = nil, size: CGFloat = NopeSize.capsule,
-        isCompact: Bool = false, idleFill: NopeIdleFill = .control, labelPadding: CGFloat? = nil
+        isCompact: Bool = false, idleFill: NopeIdleFill = .control, labelPadding: CGFloat? = nil,
+        prominence: NopeControlProminence = .standard
     ) {
         self.isSelected = isSelected
         self.role = role
@@ -488,6 +532,7 @@ struct NopeCapsuleStyle: ButtonStyle {
         self.isCompact = isCompact
         self.idleFill = idleFill
         self.labelPadding = labelPadding
+        self.prominence = prominence
     }
 
     /// The space on each side of the label, in points.
@@ -502,7 +547,8 @@ struct NopeCapsuleStyle: ButtonStyle {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: idleFill,
             isDestructive: role == .destructive || configuration.role == .destructive,
-            isEnabled: isDrawnEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            prominence: prominence, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased)
         configuration.label
             .font(isCompact ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(appearance.label)
@@ -799,12 +845,14 @@ public struct NopeButtonGallery: View {
                             .accessibilityLabel(Text(verbatim: "Increase, disabled"))
                     }
                 }
-                section("Filled icon") {
-                    // Show Controls in clean view (issue #231), and its Increase Contrast look,
-                    // which the UI tests can't turn on: the system setting has no launch argument.
+                section("Filled capsule") {
+                    // The Controls button in clean view (issue #231), and its Increase Contrast
+                    // look, which the UI tests can't turn on: the system setting has no launch
+                    // argument.
                     HStack(spacing: NopeSize.targetGap) {
-                        Button {} label: { Image(systemName: "eye").font(.title3) }
-                            .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
+                        Button {} label: { Text(verbatim: "Controls").lineLimit(1).fixedSize() }
+                            .buttonStyle(
+                                NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
                             .accessibilityLabel(Text(verbatim: "Show Controls"))
                         Button {} label: { FilledIncreasedContrastSample(isNightMode: isNightMode) }
                             .buttonStyle(.plain)
@@ -941,10 +989,11 @@ public struct NopeButtonGallery: View {
     }
 }
 
-/// The filled icon button as Increase Contrast draws it, in the gallery: the eye in
-/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
-/// gives the filled prominence with Increase Contrast, drawn by ``NopeControlBackground`` as
-/// ``NopeIconButtonStyle`` draws it. It is the same as without Increase Contrast: no ring is added.
+/// The Controls button as Increase Contrast draws it, in the gallery: the word in a
+/// ``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
+/// gives the filled prominence with Increase Contrast (white with a black label; the night red
+/// in night mode), drawn by ``NopeControlBackground`` as ``NopeCapsuleStyle`` draws it. No ring
+/// is added.
 struct FilledIncreasedContrastSample: View {
     /// Whether the gallery is in night mode.
     let isNightMode: Bool
@@ -956,16 +1005,19 @@ struct FilledIncreasedContrastSample: View {
         self.isNightMode = isNightMode
     }
 
-    /// The eye in its circle.
+    /// The word in its capsule.
     var body: some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, prominence: .filled, isNightMode: isNightMode, increaseContrast: true)
-        Image(systemName: "eye")
-            .font(.title3)
+        Text(verbatim: "Controls")
+            .lineLimit(1)
+            .fixedSize()
+            .font(NopeFont.status)
             .foregroundStyle(appearance.label)
-            .frame(width: NopeSize.thumbnail, height: NopeSize.thumbnail)
-            .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))
-            .contentShape(Circle())
+            .padding(.horizontal, NopeSpace.s)
+            .frame(minHeight: NopeSize.capsuleLarge)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+            .contentShape(Capsule())
     }
 }
 

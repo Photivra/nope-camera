@@ -416,6 +416,23 @@ enum NopeColor {
     /// Themed. White: the fill of a selected or on control. Its label is ``selectedLabel``.
     static var selectedFill: Color { themed(.white, \.selectedFill) }
 
+    /// A 58% gray (`#959595`) with Standard: the fill of the Controls button in clean view
+    /// (``NopeControlProminence/filled``). It is the darkest gray that keeps 7:1 with its black
+    /// label (7.01:1; `#949494` is 6.92:1), and it is 7.01:1 on the black row. In another theme
+    /// it is ``selectedFill``, the theme's own filled pair. Not in tokens.md's color table: it is
+    /// given under "Filled button".
+    static var prominentFill: Color { prominentFill(drawing: Self.drawn) }
+
+    /// ``prominentFill`` for a given drawn theme: `#959595` with Standard, otherwise the
+    /// palette's selected fill. The token passes the theme drawn now; a test passes a store of
+    /// its own.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette.
+    /// - Returns: The fill.
+    static func prominentFill(drawing drawn: (theme: NopeTheme, palette: NopeThemePalette)) -> Color {
+        themed(Color(white: 0x95 / 255), \.selectedFill, drawing: drawn)
+    }
+
     /// Themed. White (21:1 on black): text and symbols on the camera.
     static var label: Color { themed(.white, \.label) }
 
@@ -787,6 +804,7 @@ enum NopeColor {
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
             ("nightDisabledLabelUnderMultiply", nightDisabledLabelUnderMultiply),
             ("nightDisabledFillUnderMultiply", nightDisabledFillUnderMultiply),
+            ("prominentFill", prominentFill),
         ]
     }
 }

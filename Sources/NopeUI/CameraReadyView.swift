@@ -1825,15 +1825,28 @@ struct HiddenFromAssistiveTechnologies: ViewModifier {
 /// Brings back the controls hidden by clean view. It sits in the thumbnail's place, so Show
 /// Controls is always a visible button, not only a gesture.
 ///
-/// It is drawn filled (``NopeControlProminence/filled``, issue #231; release-1.1-final.md, 2C):
-/// the disc in the selected button's fill with the eye in its symbol color (white with a black
-/// eye with Standard, red with a black eye in night mode), with no ring, and not selected for
-/// VoiceOver. Its spot is on the solid row: below the picture in the stacked layout and the
-/// scrolling layout's pinned row, in the trailing column of the column layout, and so in the
-/// Lock Screen camera and on the iPhone Duo's displays, which use the same layouts.
+/// It is a capsule that reads "Controls", with no symbol (issue #231; release-1.1-final.md,
+/// 2C), drawn filled (``NopeControlProminence/filled``,
+/// ``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``): a `#959595` gray
+/// with black text with Standard (7.01:1 each way), white with black text with Increase
+/// Contrast, the night red with black text in night mode, and the theme's own filled pair in
+/// another theme; no ring, and not selected for VoiceOver. It is ``NopeSize/capsuleLarge`` (44
+/// points) high with ``NopeSpace/s`` on each side of the word: 85 points wide at the default
+/// text size. The word grows with the text size up to XXXL; beside the shutter there is no room
+/// for more, so larger sizes show it in the Large Content Viewer. While the iPhone is sideways the
+/// capsule is turned upright and the cap is Large, so it stays inside the 88-point row.
+///
+/// VoiceOver reads it as Show Controls, which contains the visible word; Voice Control answers
+/// to "Controls" and "Show Controls". Its spot is on the solid row: below the picture in the
+/// stacked layout and the scrolling layout's pinned row, in the trailing column of the column
+/// layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
+/// layouts.
 struct ShowControlsButton: View {
     /// Turns clean view off.
     let action: () -> Void
+
+    /// How far the device is turned from portrait, which sets the text size cap.
+    @Environment(\.cameraUprightRotation) private var rotation
 
     /// Creates the button.
     ///
@@ -1842,18 +1855,29 @@ struct ShowControlsButton: View {
         self.action = action
     }
 
+    /// The largest text size the word is drawn at: XXXL upright, Large while the iPhone is
+    /// sideways, where the turned capsule's length must fit the 88-point row (85 points at
+    /// Large). Larger sizes are shown in the Large Content Viewer.
+    static func largestTextSize(isSideways: Bool) -> DynamicTypeSize {
+        isSideways ? .large : .xxxLarge
+    }
+
     /// The button.
     var body: some View {
         Button(action: action) {
-            Label {
-                Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
-            } icon: {
-                Image(systemName: "eye")
-            }
-            .labelStyle(.iconOnly)
-            .font(.title3)
+            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
+                .lineLimit(1)
+                .fixedSize()
         }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail, prominence: .filled))
+        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
+        .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
+        .accessibilityShowsLargeContentViewer()
+        .accessibilityLabel(
+            Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."))
+        .accessibilityInputLabels([
+            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls."),
+            Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."),
+        ])
     }
 }
 
