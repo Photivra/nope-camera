@@ -1051,13 +1051,32 @@ struct QuickTileGrid: Layout {
     }
 }
 
-/// One view as tall as it would like to be, up to the height offered, such as a scroll view that
-/// hugs short content and scrolls long content.
+/// One view as tall as it would like to be, up to the height offered and up to a fixed limit,
+/// such as a scroll view that hugs short content and scrolls long content.
 struct HuggingHeight: Layout {
-    /// Creates the layout.
-    init() {}
+    /// The most the view may be, in points, even when no height is offered.
+    let maxHeight: CGFloat
 
-    /// The view's ideal height at the offered width, capped at the offered height.
+    /// Creates the layout.
+    ///
+    /// - Parameter maxHeight: The most the view may be, in points, even when no height is
+    ///   offered (as inside `fixedSize`); by default no limit.
+    init(maxHeight: CGFloat = .infinity) {
+        self.maxHeight = maxHeight
+    }
+
+    /// The height to take: the view's ideal height, capped at the offered height and at the limit.
+    ///
+    /// - Parameters:
+    ///   - ideal: The view's ideal height at the offered width, in points.
+    ///   - offered: The offered height, or `nil` when none is offered.
+    ///   - maxHeight: The limit, in points.
+    /// - Returns: The height, in points.
+    static func height(ideal: CGFloat, offered: CGFloat?, maxHeight: CGFloat) -> CGFloat {
+        min(ideal, offered ?? ideal, maxHeight)
+    }
+
+    /// The view's ideal height at the offered width, capped at the offered height and the limit.
     ///
     /// - Parameters:
     ///   - proposal: The proposed size.
@@ -1067,7 +1086,7 @@ struct HuggingHeight: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let view = subviews.first else { return .zero }
         let ideal = view.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: proposal.width ?? ideal.width, height: min(ideal.height, proposal.height ?? ideal.height))
+        return CGSize(width: proposal.width ?? ideal.width, height: Self.height(ideal: ideal.height, offered: proposal.height, maxHeight: maxHeight))
     }
 
     /// Gives the view the whole bounds.

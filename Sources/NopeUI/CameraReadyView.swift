@@ -1095,7 +1095,11 @@ struct CameraReadyView: View {
                     .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
             case .sideways:
                 panel
-                    .uprightUnit(sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth))
+                    // Turned, the panel's height runs across the window: it scrolls within the
+                    // window's width, less the padding on both sides.
+                    .uprightUnit(
+                        sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth),
+                        sidewaysMaxHeight: max(size.width - 2 * NopeSpace.xs, NopeSize.minTarget))
                     .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(NopeSpace.xs)
             case .column:
