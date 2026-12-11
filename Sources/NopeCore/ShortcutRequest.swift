@@ -15,8 +15,8 @@ public enum ShortcutRequest: Equatable, Sendable {
     /// changing the bracket chosen on the drive strip.
     case takeBracket(BracketShortcut)
 
-    /// Switch to a lens of this kind, as the lens buttons do.
-    case selectLens(Lens.Kind)
+    /// Switch to this lens, as the lens buttons do.
+    case selectLens(ShortcutLens)
 
     /// Turn the light (the torch) on or off, as the Light switch in the quick-controls tray does.
     case setLight(isOn: Bool)
@@ -100,8 +100,8 @@ public struct PhotoShortcut: Equatable, Sendable {
     /// runs the self-timer, with its countdown on screen and announced.
     public let delaySeconds: Int
 
-    /// The kind of lens to use, or `nil` for the lens already selected.
-    public let lensKind: Lens.Kind?
+    /// The lens to use, or `nil` for the lens already selected.
+    public let lens: ShortcutLens?
 
     /// How many photos, from 1 to ``DriveModel/maximumBurstFrames``. One takes a single photo;
     /// more takes a burst of exactly that many frames with the burst's own loop, each frame its
@@ -130,7 +130,7 @@ public struct PhotoShortcut: Equatable, Sendable {
     /// - Parameters:
     ///   - delaySeconds: The delay in seconds. Values below 0 become 0, and values above
     ///     ``maximumDelaySeconds`` become ``maximumDelaySeconds``.
-    ///   - lensKind: The kind of lens, or `nil` for the lens already selected.
+    ///   - lens: The lens, or `nil` for the lens already selected.
     ///   - count: How many photos. Values below 1 become 1, and values above
     ///     ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
     ///   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
@@ -138,11 +138,11 @@ public struct PhotoShortcut: Equatable, Sendable {
     ///   - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
     ///     Apple Watch), or not (Siri and Shortcuts, the default).
     public init(
-        delaySeconds: Int = 0, lensKind: Lens.Kind? = nil, count: Int = 1, appliesBracketInApp: Bool = false,
+        delaySeconds: Int = 0, lens: ShortcutLens? = nil, count: Int = 1, appliesBracketInApp: Bool = false,
         waitsForTheResult: Bool = false
     ) {
         self.delaySeconds = min(max(delaySeconds, 0), Self.maximumDelaySeconds)
-        self.lensKind = lensKind
+        self.lens = lens
         self.count = min(max(count, 1), DriveModel.maximumBurstFrames)
         self.appliesBracketInApp = appliesBracketInApp
         self.waitsForTheResult = waitsForTheResult
@@ -154,10 +154,52 @@ public struct PhotoShortcut: Equatable, Sendable {
     /// - Parameters:
     ///   - timer: The preset delay, or `nil` for none.
     ///   - customDelaySeconds: A custom delay in seconds, or `nil` to use the preset.
-    ///   - lensKind: The kind of lens, or `nil` for the lens already selected.
+    ///   - lens: The lens, or `nil` for the lens already selected.
     ///   - count: How many photos, or `nil` for one.
-    public init(timer: SelfTimerDelay?, customDelaySeconds: Int?, lensKind: Lens.Kind? = nil, count: Int? = nil) {
-        self.init(delaySeconds: customDelaySeconds ?? timer?.seconds ?? 0, lensKind: lensKind, count: count ?? 1)
+    public init(timer: SelfTimerDelay?, customDelaySeconds: Int?, lens: ShortcutLens? = nil, count: Int? = nil) {
+        self.init(delaySeconds: customDelaySeconds ?? timer?.seconds ?? 0, lens: lens, count: count ?? 1)
+    }
+}
+
+/// A lens a Siri or Shortcuts request asks for, as the Shortcuts app lists them: the rear lenses
+/// by kind, the default front lens, and the front ultra wide lens of a device with two front
+/// cameras (docs/plans/notes-1.1/FL.md).
+public enum ShortcutLens: Equatable, Sendable, CaseIterable {
+    /// The rear ultra wide camera.
+    case ultraWide
+    /// The rear wide (main) camera.
+    case wide
+    /// A rear telephoto camera.
+    case telephoto
+    /// The default front lens (``Lens/defaultFront(in:)``): the front camera, or on a device with
+    /// two front cameras the one named 1×. Shortcuts made before the front ultra wide choice
+    /// existed keep this meaning.
+    case front
+    /// The front ultra wide lens (``Lens/frontUltraWide(in:)``), such as the iPad Air (5th
+    /// generation)'s 'Front Ultra Wide Camera'. A device without one says it has no such lens.
+    case frontUltraWide
+
+    /// The lens kind in `NopeCore`.
+    public var kind: Lens.Kind {
+        switch self {
+        case .ultraWide: .ultraWide
+        case .wide: .wide
+        case .telephoto: .telephoto
+        case .front, .frontUltraWide: .front
+        }
+    }
+
+    /// The device's lens this request means: the first rear lens of the kind, the default front
+    /// lens, or the front ultra wide lens.
+    ///
+    /// - Parameter lenses: The device's lenses, in display order.
+    /// - Returns: The lens, or `nil` when the device has none.
+    public func lens(in lenses: [Lens]) -> Lens? {
+        switch self {
+        case .ultraWide, .wide, .telephoto: lenses.first { $0.kind == kind }
+        case .front: Lens.defaultFront(in: lenses)
+        case .frontUltraWide: Lens.frontUltraWide(in: lenses)
+        }
     }
 }
 
@@ -184,8 +226,8 @@ public struct BracketShortcut: Equatable, Sendable {
     /// The delay before the bracket, in seconds, from 0 to ``PhotoShortcut/maximumDelaySeconds``.
     public let delaySeconds: Int
 
-    /// The kind of lens to use, or `nil` for the lens already selected.
-    public let lensKind: Lens.Kind?
+    /// The lens to use, or `nil` for the lens already selected.
+    public let lens: ShortcutLens?
 
     /// The kind of bracket: ``BracketType/exposure`` by default. A focus bracket uses
     /// ``focusFrameCount`` and ``focusRange``; the step and order are an exposure bracket's.
@@ -209,11 +251,11 @@ public struct BracketShortcut: Equatable, Sendable {
     ///     nearest of ``BracketSettings/steps``.
     ///   - order: The order of the frames; ``BracketOrder/darkestFirst`` by default.
     ///   - delaySeconds: The delay in seconds, kept within 0 to ``PhotoShortcut/maximumDelaySeconds``.
-    ///   - lensKind: The kind of lens, or `nil` for the lens already selected.
+    ///   - lens: The lens, or `nil` for the lens already selected.
     public init(
         type: BracketType = .exposure, focusFrameCount: Int = FocusBracketSettings.defaultFrameCount,
         focusRange: FocusBracketRange = .asSet, frameCount: Int, step: Double, order: BracketOrder = .darkestFirst,
-        delaySeconds: Int = 0, lensKind: Lens.Kind? = nil
+        delaySeconds: Int = 0, lens: ShortcutLens? = nil
     ) {
         self.type = type
         self.focusFrameCount = FocusBracketSettings.offeredFrameCount(nearestTo: focusFrameCount)
@@ -222,7 +264,7 @@ public struct BracketShortcut: Equatable, Sendable {
             frameCount: Self.nearest(frameCount, in: BracketSettings.frameCounts),
             step: Self.nearest(step, in: BracketSettings.steps), order: order)
         self.delaySeconds = PhotoShortcut(delaySeconds: delaySeconds).delaySeconds
-        self.lensKind = lensKind
+        self.lens = lens
     }
 
     /// The value in a list closest to a value: the first of two equally close ones.
@@ -268,8 +310,8 @@ public struct PhotoSizeShortcut: Equatable, Sendable {
         case largest
     }
 
-    /// The kind of lens, or `nil` for the lens in use.
-    public let lensKind: Lens.Kind?
+    /// The lens, or `nil` for the lens in use.
+    public let lens: ShortcutLens?
 
     /// The size.
     public let size: Size
@@ -277,10 +319,10 @@ public struct PhotoSizeShortcut: Equatable, Sendable {
     /// Creates a request.
     ///
     /// - Parameters:
-    ///   - lensKind: The kind of lens, or `nil` for the lens in use.
+    ///   - lens: The lens, or `nil` for the lens in use.
     ///   - size: The size.
-    public init(lensKind: Lens.Kind? = nil, size: Size) {
-        self.lensKind = lensKind
+    public init(lens: ShortcutLens? = nil, size: Size) {
+        self.lens = lens
         self.size = size
     }
 
@@ -398,8 +440,8 @@ public enum ShortcutOutcome: Equatable, Sendable {
     /// The device has no lens of the kind asked for. Say so; nothing was taken or changed.
     case lensUnavailable
 
-    /// The camera now uses a lens of this kind. Say which.
-    case lensSelected(Lens.Kind)
+    /// The camera now uses this lens. Say which.
+    case lensSelected(ShortcutLens)
 
     /// The light is on. Say so.
     case lightOn

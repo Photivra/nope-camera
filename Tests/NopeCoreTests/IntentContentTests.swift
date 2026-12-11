@@ -100,18 +100,18 @@ struct IntentContentTests {
     /// A request of each case, with every optional value set.
     static func sample(of kind: RequestCase) -> ShortcutRequest {
         switch kind {
-        case .takePhoto: .takePhoto(PhotoShortcut(delaySeconds: 3, lensKind: .wide, count: 2, appliesBracketInApp: true))
+        case .takePhoto: .takePhoto(PhotoShortcut(delaySeconds: 3, lens: .wide, count: 2, appliesBracketInApp: true))
         case .takeBracket:
             .takeBracket(
                 BracketShortcut(
                     type: .focus, focusFrameCount: 5, focusRange: .wholeRange, frameCount: 3, step: 1, order: .brightestFirst,
-                    delaySeconds: 3, lensKind: .ultraWide))
+                    delaySeconds: 3, lens: .ultraWide))
         case .selectLens: .selectLens(.telephoto)
         case .setLight: .setLight(isOn: true)
         case .startInterval: .startInterval(IntervalShortcut(intervalSeconds: 5, count: 3, durationSeconds: 60))
         case .stopInterval: .stopInterval
         case .setFocusRange: .setFocusRange(.closeUp)
-        case .setPhotoSize: .setPhotoSize(PhotoSizeShortcut(lensKind: .wide, size: .largest))
+        case .setPhotoSize: .setPhotoSize(PhotoSizeShortcut(lens: .wide, size: .largest))
         case .applyPreset: .applyPreset(.saved(UUID()))
         }
     }

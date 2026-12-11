@@ -36,12 +36,18 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// The least-processed format the lens can give when it has no Bayer RAW.
     public let processedFallback: ProcessedFallback
 
-    /// How much closer this lens sees than the rear wide camera: 0.5 for a typical ultra wide,
-    /// 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown, and always `nil` for the
-    /// front camera, which has no rear wide camera to compare with.
+    /// The lens's name on the system camera's zoom scale, relative to the rear wide camera: 0.5
+    /// for a typical ultra wide, 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown.
     ///
-    /// It is computed from each camera's field of view, so it is approximate. It is for labels
-    /// only: the app never zooms digitally.
+    /// A front lens has no rear wide camera to compare with. It is `nil` when the device has one
+    /// front camera; on a device with two or more front cameras, it is each one's own name on the
+    /// system's scale, such as 0.5 for 'Front Ultra Wide Camera' and 1 for 'Front Camera' on the
+    /// iPad Air (5th generation), so the camera can offer them as a choice (``frontChoices(in:)``).
+    ///
+    /// It is a nominal name, not a measurement: it comes from the zoom factors the system's
+    /// virtual cameras assign, as the built-in Camera app names lenses, and from each camera's
+    /// field of view when the system reports none. It is for labels only: the app never zooms
+    /// digitally.
     public let magnification: Double?
 
     /// The ISO values the lens supports in its photo format, or `nil` when unknown.
@@ -105,7 +111,8 @@ public struct Lens: Identifiable, Equatable, Sendable {
     ///   - bayerRAWFormat: The four-character code of the Bayer RAW pixel format, or `nil` when
     ///     the lens has none.
     ///   - processedFallback: The least-processed format without RAW. Defaults to HEIF.
-    ///   - magnification: How much closer the lens sees than the rear wide camera, or `nil`.
+    ///   - magnification: The lens's name on the system camera's zoom scale, relative to the rear
+    ///     wide camera, or `nil`.
     ///   - isoRange: The supported ISO values, or `nil` when unknown.
     ///   - exposureDurationRange: The supported exposure durations in seconds, or `nil`.
     ///   - aperture: The aperture range, or `nil` when unknown.
@@ -189,6 +196,52 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// (`AVCapturePhotoSettings.maxPhotoDimensions`) and the size the app has always used.
     public var defaultPhotoSize: PhotoDimensions? {
         photoDimensions.min { $0.pixelCount < $1.pixelCount }
+    }
+
+    /// Whether this is a front lens that sees wider than the default front lens: one with a
+    /// magnification below 1, such as the iPad Air (5th generation)'s 'Front Ultra Wide Camera'.
+    /// Interfaces name it "Front Ultra Wide".
+    public var isFrontUltraWide: Bool {
+        kind == .front && (magnification ?? 1) < 1
+    }
+
+    /// The front lenses a camera offers as a choice: every front lens, in display order, when
+    /// there are two or more and each has a magnification (``magnification``); otherwise none.
+    /// While one of them is in use, the lens buttons show these in place of the rear lenses.
+    ///
+    /// - Parameter lenses: The device's lenses, in display order.
+    /// - Returns: The front lenses to offer, or an empty array.
+    public static func frontChoices(in lenses: [Lens]) -> [Lens] {
+        let fronts = lenses.filter { $0.kind == .front }
+        guard fronts.count > 1, fronts.allSatisfy({ $0.magnification != nil }) else { return [] }
+        return fronts
+    }
+
+    /// The front lens the camera uses unless the person chose another: the front lens named 1×
+    /// (docs/plans/notes-1.1/FL.md: the default front lens stays 1×), else the first front lens
+    /// without a magnification below 1, else the first front lens. `nil` without a front lens.
+    ///
+    /// On a device with one front camera this is that camera, as before.
+    ///
+    /// - Parameter lenses: The device's lenses, in display order.
+    /// - Returns: The default front lens.
+    public static func defaultFront(in lenses: [Lens]) -> Lens? {
+        let fronts = lenses.filter { $0.kind == .front }
+        return fronts.first { $0.magnification == 1 } ?? fronts.first { !$0.isFrontUltraWide } ?? fronts.first
+    }
+
+    /// The front ultra wide lens (``isFrontUltraWide``), the widest when there are several, or
+    /// `nil` when the device offers none.
+    ///
+    /// - Parameter lenses: The device's lenses, in display order.
+    /// - Returns: The front ultra wide lens.
+    public static func frontUltraWide(in lenses: [Lens]) -> Lens? {
+        var widest: (lens: Lens, magnification: Double)?
+        for lens in lenses where lens.kind == .front {
+            guard let magnification = lens.magnification, magnification < 1 else { continue }
+            if magnification < widest?.magnification ?? 1 { widest = (lens, magnification) }
+        }
+        return widest?.lens
     }
 
     /// The photo size to configure for a person's choice: the choice when the lens offers it

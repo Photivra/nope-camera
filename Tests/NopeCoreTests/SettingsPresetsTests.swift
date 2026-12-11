@@ -708,6 +708,21 @@ struct CameraSetupTests {
         #expect(model.astro.startDelay == .tenSeconds)
     }
 
+    @Test func aLensSavedUnderAnOldNameIsStillThePresetsLens() async {
+        // A preset saved in 1.0 on an iPhone 16 Pro Max stored the ultra wide as 0.6x; the same
+        // lens is now named 0.5x, as the built-in Camera app names it.
+        let ultra = Lens(
+            id: "ultra", kind: .ultraWide, bayerRAWFormat: "bgg4", magnification: 0.5, isoRange: 50...3200,
+            exposureDurationRange: 0.0001...1, manualControls: ManualFixtures.full)
+        let model = await Self.makeModel(lenses: [ManualFixtures.wide, ultra])
+        var setup = CameraSetup.factory
+        setup.lens = CameraSetup.LensChoice(ultra)
+        setup.lens?.magnification = 0.6
+        let notices = await model.applyCameraSetup(setup, manualControlsOn: false)
+        #expect(notices == [])
+        #expect(model.selectedLensID == "ultra")
+    }
+
     @Test func aMissingLensIsReportedAndTheRestApplies() async {
         let model = await Self.makeModel(lenses: [ManualFixtures.wide])
         var setup = CameraSetup.factory

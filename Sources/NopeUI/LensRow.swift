@@ -4,7 +4,9 @@ import SwiftUI
 /// One button per rear lens, such as 0.5×, 1× and 5×. The selected lens is filled white and
 /// bold, and marked selected for VoiceOver; a lens without Bayer RAW says "No RAW", with the
 /// reason as its hint (issue #1, "Lenses"). It stays selectable, because its labeled fallback is
-/// still a photo. The front camera has its own button (``CameraFlipButton``).
+/// still a photo. The front camera has its own button (``CameraFlipButton``); on a device with
+/// two front cameras, the group shows the front lenses (0.5×, 1×) in place of the rear ones while
+/// a front lens is in use (``shown(_:selected:)``).
 ///
 /// The buttons sit in one capsule group with ``NopeColor/controlFill``, the selected lens filled
 /// white (docs/design/BUILD-SPEC.md, 3.1): side by side in the lens row, one above the other in
@@ -108,6 +110,16 @@ struct LensButtons: View {
     static func rear(_ lenses: [Lens]) -> [Lens] {
         lenses.filter { $0.kind != .front }
     }
+
+    /// The lenses the group shows: the rear lenses, or the front lenses in their place while one
+    /// is in use on a device with a choice of front lens (`CameraSwitch.lensGroup(lenses:selected:)`).
+    ///
+    /// - Parameters:
+    ///   - lenses: All lenses.
+    ///   - selected: The lens in use, or `nil`.
+    static func shown(_ lenses: [Lens], selected: Lens?) -> [Lens] {
+        CameraSwitch.lensGroup(lenses: lenses, selected: selected)
+    }
 }
 
 /// One lens button: its magnification (or name), and "No RAW" when it has no Bayer RAW. While the
@@ -146,12 +158,12 @@ struct LensButton: View {
     /// The button.
     var body: some View {
         styledButton
-            .accessibilityLabel(Text(verbatim: LensName.string(for: lens.kind)))
+            .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
             .accessibilityValue(title)
             // Disabled while the lens can't be changed, unless it is the lens in use (issue #96).
             .lensBusyControl(isSelected: isSelected, hint: lens.supportsBayerRAW ? nil : Self.noRAWHint)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .accessibilityInputLabels([title, Text(verbatim: LensName.string(for: lens.kind))])
+            .accessibilityInputLabels([title, Text(verbatim: LensName.string(for: lens))])
             .accessibilityShowsLargeContentViewer()
     }
 
@@ -201,7 +213,7 @@ struct LensButton: View {
         if let magnification = lens.magnification {
             Text(verbatim: magnification.formatted(.number.precision(.fractionLength(0...1))) + "×")
         } else {
-            Text(verbatim: LensName.string(for: lens.kind))
+            Text(verbatim: LensName.string(for: lens))
         }
     }
 
@@ -330,7 +342,8 @@ struct LensTwoLineStyle: ButtonStyle {
     }
 }
 
-/// Switches between the front camera and the rear lens last used, as its own round button at the
+/// Switches between the front lens last used and the rear lens last used
+/// (`CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:)`), as its own round button at the
 /// trailing end of the lens row (the bottom of the column layout), rather than a lens button
 /// (issue #68; docs/design/BUILD-SPEC.md, 3.1). Disabled while the lens can't be changed
 /// (``LensBusyState``).
@@ -449,17 +462,17 @@ struct LensRows: View {
                 Button {
                     select(lens.id)
                 } label: {
-                    CameraRowLabel(name: Text(verbatim: LensName.string(for: lens.kind)), value: value(of: lens), detail: detail(of: lens))
+                    CameraRowLabel(name: Text(verbatim: LensName.string(for: lens)), value: value(of: lens), detail: detail(of: lens))
                 }
                 .buttonStyle(NopeTileStyle(isOn: isSelected, minHeight: NopeSize.scrollingRowButton))
                 // Named as the lens buttons are: the lens's name, with the magnification as the
                 // value and the reason for "No RAW" as the hint. Disabled while the lens can't be
                 // changed, unless it is the lens in use; no row is added or removed (issue #96).
-                .accessibilityLabel(Text(verbatim: LensName.string(for: lens.kind)))
+                .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
                 .accessibilityValue(value(of: lens) ?? Text(verbatim: ""))
                 .lensBusyControl(isSelected: isSelected, hint: detail(of: lens) == nil ? nil : LensButton.noRAWHint)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
-                .accessibilityInputLabels([Text(verbatim: LensName.string(for: lens.kind))])
+                .accessibilityInputLabels([Text(verbatim: LensName.string(for: lens))])
             }
         }
         .sensoryFeedback(NopeHaptic.lensChanged, trigger: selectedID)
@@ -484,6 +497,18 @@ struct LensRows: View {
 
 /// The localized names of the kinds of lens.
 enum LensName {
+    /// The name of a lens: its kind's name, or "Front Ultra Wide" for a front lens that sees wider
+    /// than the default front lens (`Lens.isFrontUltraWide`).
+    ///
+    /// - Parameter lens: The lens.
+    /// - Returns: The localized name.
+    static func string(for lens: Lens) -> String {
+        guard lens.isFrontUltraWide else { return string(for: lens.kind) }
+        return String(
+            localized: "Front Ultra Wide", bundle: .module,
+            comment: "Name of the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.")
+    }
+
     /// The name of a kind of lens, such as "Wide".
     ///
     /// - Parameter kind: The kind of lens.

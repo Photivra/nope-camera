@@ -260,7 +260,7 @@ enum LiveReadoutText {
     ///   - format: The format of the next photo, or `nil`; its name says whether it is Bayer RAW.
     static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?) -> [Row] {
         var rows = [exposureRow(reading), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
-        let lensValues = [lens.map { LensName.string(for: $0.kind) }, zoom(reading.zoomFactor), format.map(FormatChip.spokenName(for:))]
+        let lensValues = [lens.map { LensName.string(for: $0) }, zoom(reading.zoomFactor), format.map(FormatChip.spokenName(for:))]
         rows.append(Row(id: "lens", name: string("Lens", "Live readout line: the lens in use, the zoom factor and the format of the next photo."), value: joined(lensValues.compactMap { $0 })))
         rows.append(processingRow(reading))
         rows.append(Row(

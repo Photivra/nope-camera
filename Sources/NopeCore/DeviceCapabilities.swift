@@ -49,9 +49,10 @@ public struct DeviceCapabilities: Equatable, Sendable {
     }
 
     /// The lens the camera starts with: the rear wide camera when there is one, otherwise the
-    /// first lens. `nil` when there are no lenses.
+    /// first rear lens, otherwise the default front lens (``Lens/defaultFront(in:)``). `nil` when
+    /// there are no lenses.
     public var defaultLens: Lens? {
-        lenses.first { $0.kind == .wide } ?? lenses.first
+        lenses.first { $0.kind == .wide } ?? lenses.first { $0.kind != .front } ?? Lens.defaultFront(in: lenses)
     }
 
     /// The rear ultra wide lens when it can autofocus, the lens the close-up hint and the

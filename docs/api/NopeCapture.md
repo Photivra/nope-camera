@@ -415,6 +415,27 @@ enum DeviceType
 
 The kind of camera, from `AVCaptureDevice.DeviceType`.
 
+## `CameraDeviceDescription/DeviceType/discoveryTypes(includesDuoTypes:)`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static func discoveryTypes(includesDuoTypes: Bool) -> [AVCaptureDevice.DeviceType]
+```
+
+The physical camera types the app discovers (`AVCaptureDevice.DiscoverySession`), in
+the order it asks for them. Virtual multi-camera devices are never asked for.
+
+On iPhone Duo the wide angle and ultra wide types return the *virtual* front camera at
+the front, which the app drops; the physical front cameras are the outer and inner
+ultra wide types (Apple, "Choosing a camera by the direction it faces";
+`AVCaptureDevice.h`).
+
+- Parameter includesDuoTypes: Whether to ask for the iPhone Duo's outer and inner ultra
+  wide types: `true` only from iOS 27.1 on, where they exist (``SystemCaptureHardware``
+  decides).
+- Returns: The types to discover.
+
 ## `CameraDeviceDescription/DeviceType/init(_:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -427,6 +448,28 @@ Converts an AVFoundation device type.
 
 - Parameter type: The device's `deviceType`.
 
+## `CameraDeviceDescription/DeviceType/innerUltraWide`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+case innerUltraWide
+```
+
+`builtInInnerUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+the inner display, the other of its two front cameras.
+
+## `CameraDeviceDescription/DeviceType/innerUltraWideType`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static let innerUltraWideType: AVCaptureDevice.DeviceType
+```
+
+`AVCaptureDevice.DeviceType.builtInInnerUltraWideCamera`, named by its raw value as
+``outerUltraWideType`` is.
+
 ## `CameraDeviceDescription/DeviceType/other`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -436,6 +479,31 @@ case other
 ```
 
 Any other type, including virtual multi-camera, TrueDepth and LiDAR devices.
+
+## `CameraDeviceDescription/DeviceType/outerUltraWide`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+case outerUltraWide
+```
+
+`builtInOuterUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+the outer display, one of its two front cameras (`AVCaptureDevice.h`; Apple,
+"Choosing a camera by the direction it faces").
+
+## `CameraDeviceDescription/DeviceType/outerUltraWideType`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static let outerUltraWideType: AVCaptureDevice.DeviceType
+```
+
+`AVCaptureDevice.DeviceType.builtInOuterUltraWideCamera`, named by its raw value so
+that the app, which supports iOS 26, can compare with it without an availability
+check; the type exists from iOS 27.1 on (`AVCaptureDevice.h`). A unit test checks the
+raw value against the SDK's constant.
 
 ## `CameraDeviceDescription/DeviceType/telephoto`
 
@@ -595,6 +663,21 @@ let deviceType: DeviceType
 
 The kind of camera.
 
+## `CameraDeviceDescription/displayVideoZoomFactorMultiplier`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let displayVideoZoomFactorMultiplier: Double?
+```
+
+The camera's `displayVideoZoomFactorMultiplier`: the ratio by which the system's own
+interfaces show its zoom factor ("if the videoZoomFactor property value is 1.0 and the
+displayVideoZoomFactorMultiplier property value is 0.5, then multiplying 1.0 and 0.5
+produces 0.5", `AVCaptureDevice.h`), or `nil` when not read. On the iPad Air (5th
+generation) 'Front Ultra Wide Camera' reports 0.5 and 'Front Camera' 1.0 (device probe,
+2026-12-09). ``LensCatalog`` names front lenses with it when a device has two or more.
+
 ## `CameraDeviceDescription/exposureDurationRange`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -637,12 +720,12 @@ let hasTorch: Bool
 Whether the camera has a torch that can be turned on (`hasTorch` and
 `isTorchModeSupported(.on)`).
 
-## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:)`
+## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:displayVideoZoomFactorMultiplier:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 
 ```swift
-init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false)
+init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil)
 ```
 
 Creates a camera description.
@@ -669,6 +752,8 @@ Creates a camera description.
     Defaults to −1.
   - reportsStabilization: Whether the photo output supports lens stabilization with this
     camera. Defaults to `false`.
+  - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
+    Defaults to `nil`.
 
 ## `CameraDeviceDescription/isVirtual`
 
@@ -678,8 +763,8 @@ internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 let isVirtual: Bool
 ```
 
-Whether the device is a virtual device built from several cameras. Never used: it can
-fuse frames (AGENTS.md, "Honesty").
+Whether the device is a virtual device built from several cameras. Never opened or
+captured with: it can fuse frames (AGENTS.md, "Honesty").
 
 ## `CameraDeviceDescription/isoRange`
 
@@ -905,6 +990,16 @@ Lists every camera with its photo format and RAW formats.
 Side effect: briefly attaches each camera to the capture session to read its formats.
 
 - Returns: The cameras, including any virtual ones, which ``LensCatalog`` drops.
+
+## `CaptureHardware/discoverVirtualCameras()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func discoverVirtualCameras() async -> [VirtualCameraDescription]
+```
+
+No virtual cameras: lens names then come from the fields of view.
 
 ## `CaptureHardware/events`
 
@@ -1993,7 +2088,15 @@ Turns the cameras the hardware reports into the lenses `NopeCore` publishes.
 Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - only physical cameras: virtual multi-camera devices and unknown types are dropped;
 - a lens's RAW format is its first Bayer RAW format; Apple ProRAW never counts;
-- lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front;
+- a rear lens is named by the zoom factor the system's own virtual camera assigns it,
+  relative to the wide camera, as the built-in Camera app names it; from the fields of view
+  when the system reports none;
+- a front lens is named by its own `displayVideoZoomFactorMultiplier` (0.5×, 1×), and only
+  when the device has two or more front cameras with different multipliers; otherwise front
+  lenses have no name (docs/plans/notes-1.1/FL.md);
+- lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front lenses
+  (by magnification);
+- the iPhone Duo's outer and inner ultra wide cameras are front lenses;
 - the front camera gets no flash modes: the app uses no screen flash (issue #38).
 
 ## `LensCatalog/equivalentFocalLength(fieldOfView:photoSize:)`
@@ -2027,17 +2130,40 @@ The diagonal of a 35 mm film frame (36 × 24 mm), in millimeters: the reference 
 35 mm-equivalent focal length (CIPA DC-008, `FocalLengthIn35mmFilm`, compares angles of
 view on this frame).
 
-## `LensCatalog/lenses(from:)`
+## `LensCatalog/frontMagnifications(_:)`
 
 internal, declared in `Sources/NopeCapture/LensCatalog.swift`
 
 ```swift
-static func lenses(from devices: [CameraDeviceDescription]) -> [Lens]
+static func frontMagnifications(_ fronts: [CameraDeviceDescription]) -> [String : Double]
+```
+
+The names of the front lenses on a device with more than one: each camera's
+`displayVideoZoomFactorMultiplier`, rounded to 0.1, the scale the system's own interfaces
+use (`AVCaptureDevice.h`). On the iPad Air (5th generation) that is 0.5 for 'Front Ultra
+Wide Camera' and 1 for 'Front Camera' (device probe, 2026-12-09).
+
+No front lens is named, so the camera offers no choice of front lens, when there are fewer
+than two front cameras, or when any multiplier is missing, not finite and above 0, or the
+same as another's after rounding: the names would not tell the lenses apart.
+
+- Parameter fronts: The physical front cameras.
+- Returns: The magnification by camera `uniqueID`, or an empty dictionary.
+
+## `LensCatalog/lenses(from:virtualCameras:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = []) -> [Lens]
 ```
 
 Builds the lens list.
 
-- Parameter devices: The cameras the hardware reported.
+- Parameters:
+  - devices: The cameras the hardware reported.
+  - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
+    Defaults to none.
 - Returns: The usable lenses, in display order.
 
 ## `LensCatalog/magnification(fieldOfView:reference:)`
@@ -2056,6 +2182,32 @@ the nearest 0.5 from 1× up (for example 0.5×, 1×, 2.5×, 5×).
   - fieldOfView: The lens's horizontal field of view, in degrees.
   - reference: The rear wide camera's horizontal field of view, in degrees.
 - Returns: The magnification, or `nil` if either angle isn't between 0 and 180 degrees.
+
+## `LensCatalog/systemMagnifications(wideID:virtualCameras:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func systemMagnifications(wideID: String?, virtualCameras: [VirtualCameraDescription]) -> [String : Double]
+```
+
+The magnification the system's virtual cameras give each rear camera: the zoom factor at
+which the camera takes over, divided by the rear wide camera's, rounded to 0.1. This is the
+scale the built-in Camera app names lenses by (`AVCaptureDevice.h`,
+`displayVideoZoomFactorMultiplier`: zoom 1.0 times 0.5 is shown as 0.5, "to stay
+consistent with Apple's system UIs").
+
+A constituent's factor is 1 for the first and `virtualDeviceSwitchOverVideoZoomFactors[i - 1]`
+for the others; the header says each is the zoom factor at which that camera's field of
+view matches, so the values are absolute, not products. Virtual cameras with the most
+constituents are read first, then in reported order, and the first one that names a camera
+wins. One is skipped when it lacks the rear wide camera, has a factor count other than its
+constituents minus one, or has a factor that isn't finite and above 0.
+
+- Parameters:
+  - wideID: The rear wide camera's `uniqueID`, or `nil` when there is none.
+  - virtualCameras: The system's virtual cameras.
+- Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
 
 ## `LiveViewHardware`
 
@@ -4912,6 +5064,19 @@ func discoverCameras() async -> [CameraDeviceDescription]
 
 Lists the physical cameras, attaching each one to read its photo format and RAW formats.
 
+## `SystemCaptureHardware/discoverVirtualCameras()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func discoverVirtualCameras() async -> [VirtualCameraDescription]
+```
+
+Lists the rear virtual cameras (triple, dual wide, dual) and reads, for each, its
+constituents' `uniqueID`s and `virtualDeviceSwitchOverVideoZoomFactors`. Only these values
+are read: a virtual device is never attached to the session, opened or captured with,
+because it can fuse frames (AGENTS.md, "Honesty").
+
 ## `SystemCaptureHardware/events`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -5487,6 +5652,53 @@ Where a folder is. It may not exist yet: ``reserve(in:pathExtension:)`` creates 
 
 - Parameter folder: The folder.
 - Returns: The folder's location.
+
+## `VirtualCameraDescription`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+struct VirtualCameraDescription
+```
+
+One of the system's virtual multi-camera devices, read only for the zoom factors it assigns
+its cameras (``LensCatalog/systemMagnifications(wideID:virtualCameras:)``). Never opened or
+captured with (AGENTS.md, "Honesty").
+
+## `VirtualCameraDescription/constituentIDs`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let constituentIDs: [String]
+```
+
+The `uniqueID` of each constituent camera, in `constituentDevices` order.
+
+## `VirtualCameraDescription/init(constituentIDs:switchOverZoomFactors:)`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+init(constituentIDs: [String], switchOverZoomFactors: [Double])
+```
+
+Creates a virtual camera description.
+
+- Parameters:
+  - constituentIDs: The constituent cameras' `uniqueID`s, in order.
+  - switchOverZoomFactors: The switch-over zoom factors, in order.
+
+## `VirtualCameraDescription/switchOverZoomFactors`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let switchOverZoomFactors: [Double]
+```
+
+`virtualDeviceSwitchOverVideoZoomFactors`: the zoom factor at which each constituent
+after the first takes over, one fewer than ``constituentIDs`` and in the same order.
 
 ## `WhiteBalanceGains`
 

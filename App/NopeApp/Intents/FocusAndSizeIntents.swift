@@ -150,8 +150,8 @@ struct SetPhotoSizeIntent: AppIntent {
     /// - Returns: The outcome, said by Siri or shown by Shortcuts.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let request = PhotoSizeShortcut(lensKind: lens?.kind, size: size.size)
-        let question = AssistantQuestions.photoSize(named: String(localized: size.localizedStringResource), lens: lens?.kind)
+        let request = PhotoSizeShortcut(lens: lens?.lens, size: size.size)
+        let question = AssistantQuestions.photoSize(named: String(localized: size.localizedStringResource), lens: lens?.lens)
         let answer = try await gate.answer(.setPhotoSize, question: question, intent: self, opensApp: true) {
             AssistantAnswer(await inbox.submit(.setPhotoSize(request)))
         }

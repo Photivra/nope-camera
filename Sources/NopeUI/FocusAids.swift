@@ -740,7 +740,7 @@ struct CloseUpSuggestion: View {
     /// The sentence.
     private var text: String {
         String(
-            localized: "The subject may be too close to focus. Try \(LensName.string(for: lens.kind)).", bundle: .module,
+            localized: "The subject may be too close to focus. Try \(LensName.string(for: lens)).", bundle: .module,
             comment: "Hint on the camera when autofocus can't get close enough. The value is a lens name such as Ultra Wide.")
     }
 
@@ -769,7 +769,7 @@ struct CloseUpSuggestion: View {
         let model = model
         let id = lens.id
         return NoticeAction(
-            String(localized: "Switch to \(LensName.string(for: lens.kind))", bundle: .module, comment: "Button in the close-up hint: switches to the suggested lens. The value is a lens name such as Ultra Wide."),
+            String(localized: "Switch to \(LensName.string(for: lens))", bundle: .module, comment: "Button in the close-up hint: switches to the suggested lens. The value is a lens name such as Ultra Wide."),
             isEnabled: !busy.isDisabled, hint: busyHint
         ) {
             Task { await model.send(.selectLens(id)) }

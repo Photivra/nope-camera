@@ -156,6 +156,10 @@ enum SimulatedCameraLaunch {
         /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
         /// page shows the camera's message and no reading.
         case lightMeterInterrupted
+        /// Access already allowed; two front cameras, as on the iPad Air (5th generation)
+        /// (docs/plans/notes-1.1/FL.md): a rear ultra wide and wide with Bayer RAW, and a front
+        /// ultra wide (0.5×) and front (1×) camera, neither with Bayer RAW.
+        case twoFront
         /// Access declined.
         case denied
         /// Access allowed, but no camera.
@@ -184,6 +188,15 @@ enum SimulatedCameraLaunch {
             id: "simulated-front-no-raw", kind: .front, bayerRAWFormat: nil,
             photoDimensions: [PhotoDimensions(width: 4032, height: 3024), PhotoDimensions(width: 8064, height: 6048)]),
     ]
+    /// The `twoFront` scenario's lenses: two rear lenses with Bayer RAW, and two front lenses
+    /// without it, named by their system zoom multipliers as on the iPad Air (5th generation).
+    static let twoFrontLenses: [Lens] = [
+        Lens(id: "simulated-ultra-wide", kind: .ultraWide, bayerRAWFormat: "rgg4", magnification: 0.5),
+        Lens(id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1),
+        Lens(id: "simulated-front-ultra-wide", kind: .front, bayerRAWFormat: nil, magnification: 0.5),
+        Lens(id: "simulated-front", kind: .front, bayerRAWFormat: nil, magnification: 1),
+    ]
+
     /// The `UserDefaults` suite that holds settings during UI tests.
     static let settingsSuiteName = "NopeUITestSettings"
 
@@ -453,6 +466,9 @@ enum SimulatedCameraLaunch {
         case .noRAW:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: lensesWithoutRAW))
+        case .twoFront:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: twoFrontLenses))
         case .lightUnavailable:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, torchAvailable: false)
         case .comparisonFails:

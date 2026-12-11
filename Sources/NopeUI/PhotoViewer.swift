@@ -80,10 +80,11 @@ enum PhotoViewerFacts {
     /// - Returns: The label, or `nil`.
     static func lensLabel(_ lens: Lens?) -> String? {
         guard let lens else { return nil }
-        if let magnification = lens.magnification {
+        // A front lens is named, not numbered: "1×" alone would read as the rear wide camera.
+        if lens.kind != .front, let magnification = lens.magnification {
             return magnification.formatted(.number.precision(.fractionLength(0...1))) + "×"
         }
-        return LensName.string(for: lens.kind)
+        return LensName.string(for: lens)
     }
 
     /// The time the photo was taken, in the system's short time style, such as "2:41 PM".
@@ -212,7 +213,7 @@ enum PhotoViewerFacts {
         let formats = photo.photo.formats.map { FormatChip.names(of: [$0]) }.formatted(.list(type: .and))
         var facts = [photo.photo.isProcessedFallback ? PhotoViewerText.processedSpoken + ", " + formats : formats]
         facts.append(signature(of: photo.photo) == .signed ? PhotoViewerText.signedWord : PhotoViewerText.notSignedWord)
-        if let lens = photo.lens { facts.append(LensName.string(for: lens.kind)) }
+        if let lens = photo.lens { facts.append(LensName.string(for: lens)) }
         facts.append(time(photo.takenAt))
         return facts.formatted(.list(type: .and, width: .narrow))
     }

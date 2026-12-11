@@ -87,7 +87,7 @@ extension CameraModel {
     private func takePhoto(_ photo: PhotoShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
         // The Apple Watch waits for the real result: no whole-wait ceiling (``PhotoShortcut/waitsForTheResult``).
         let deadline = photo.waitsForTheResult ? nil : shortcutDeadline
-        if let problem = await prepareCamera(lensKind: photo.lensKind, inbox: inbox) { return problem }
+        if let problem = await prepareCamera(lens: photo.lens, inbox: inbox) { return problem }
         guard canCapture, !isRunningSeries else { return .busy }
         // The answer is read from the capture status once the photo has its result, so no
         // shutter photo joins it in the save queue until then (issue #129, step 3).
@@ -131,14 +131,15 @@ extension CameraModel {
     /// lens can't be changed now (``canChangeLens``).
     ///
     /// - Parameters:
-    ///   - lensKind: The kind of lens, or `nil` to keep the lens in use.
+    ///   - lens: The lens, or `nil` to keep the lens in use.
     ///   - inbox: The inbox, for its waits and timeouts.
     /// - Returns: The outcome that ends the request when the camera can't be used, has no such
     ///   lens, or is busy and would have to switch (``ShortcutOutcome/busy``), otherwise `nil`.
-    private func prepareCamera(lensKind: Lens.Kind?, inbox: ShortcutInbox) async -> ShortcutOutcome? {
+    private func prepareCamera(lens request: ShortcutLens?, inbox: ShortcutInbox) async -> ShortcutOutcome? {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
-        guard let kind = lensKind, selectedLens?.kind != kind else { return nil }
-        guard let lens = capabilities?.lenses.first(where: { $0.kind == kind }) else { return .lensUnavailable }
+        guard let request else { return nil }
+        guard let lens = request.lens(in: capabilities?.lenses ?? []) else { return .lensUnavailable }
+        guard selectedLensID != lens.id else { return nil }
         // Checked before switching: a switch would restart the camera under a photo or a series
         // that is already running, and the request is refused anyway (issue #96).
         guard canChangeLens else { return .busy }
@@ -374,7 +375,7 @@ extension CameraModel {
     /// - Returns: How it ended.
     private func takeBracket(_ request: BracketShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
         let deadline = shortcutDeadline
-        if let problem = await prepareCamera(lensKind: request.lensKind, inbox: inbox) { return problem }
+        if let problem = await prepareCamera(lens: request.lens, inbox: inbox) { return problem }
         if request.type == .focus { return await takeFocusBracket(request, deadline: deadline, inbox: inbox) }
         let bracket = request.bracket
         guard manual.canBracket(bracket) else { return .bracketUnavailable }
@@ -494,22 +495,22 @@ extension CameraModel {
         return outcome(of: captureStatus)
     }
 
-    /// Switches to a lens of the kind asked for, as a lens button does, unless the lens can't be
-    /// changed now (``canChangeLens``).
+    /// Switches to the lens asked for, as a lens button does, unless the lens can't be changed
+    /// now (``canChangeLens``).
     ///
     /// - Parameters:
-    ///   - kind: The kind of lens.
+    ///   - request: The lens.
     ///   - inbox: The inbox, for its waits and timeouts.
     /// - Returns: How it ended.
-    private func selectLens(_ kind: Lens.Kind, inbox: ShortcutInbox) async -> ShortcutOutcome {
+    private func selectLens(_ request: ShortcutLens, inbox: ShortcutInbox) async -> ShortcutOutcome {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
-        guard selectedLens?.kind != kind else { return .lensSelected(kind) }
-        guard let lens = capabilities?.lenses.first(where: { $0.kind == kind }) else { return .lensUnavailable }
+        guard let lens = request.lens(in: capabilities?.lenses ?? []) else { return .lensUnavailable }
+        guard selectedLensID != lens.id else { return .lensSelected(request) }
         // Switching restarts the camera, which would end a burst or a series part-way (issue #96).
         guard canChangeLens else { return .lensBusy }
         await send(.selectLens(lens.id))
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
-        return .lensSelected(kind)
+        return .lensSelected(request)
     }
 
     /// Turns the light on or off with ``LightIntent/setTorch(_:)``, as the Light switch does.
@@ -602,8 +603,8 @@ extension CameraModel {
         _ request: PhotoSizeShortcut, settings: NopeSettings?, inbox: ShortcutInbox
     ) async -> ShortcutOutcome {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
-        let kind = request.lensKind ?? selectedLens?.kind
-        guard let lens = capabilities?.lenses.first(where: { $0.kind == kind }) else { return .lensUnavailable }
+        let chosen = request.lens.map { $0.lens(in: capabilities?.lenses ?? []) } ?? selectedLens
+        guard let lens = chosen else { return .lensUnavailable }
         guard let settings, let size = request.dimensions(on: lens) else { return .noPhotoSizeChoice }
         // A new size restarts the camera, which would end a burst or a series part-way.
         guard !isTakingPhoto, !isRunningSeries else { return .busy }

@@ -57,9 +57,15 @@
       "comment" : "A setting of nope.'s Take Bracket action with the type Focus: how many photos the focus bracket takes.",
       "extractionState" : "manual"
     },
+    "Front Ultra Wide" : {
+      "comment" : "The front ultra wide camera, as a lens choice. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front."
+    },
     "Metered First" : {
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the photo at the metered exposure first, then darker and brighter ones.",
       "extractionState" : "manual"
+    },
+    "Now using the front ultra wide camera." : {
+      "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
     "Order" : {
       "comment" : "A setting of nope.'s Take Bracket action: the order in which the photos are taken.",
@@ -92,6 +98,9 @@
     "The focus bracket stopped: %lld of %lld photos saved." : {
       "comment" : "Siri's answer when a focus bracket ended before its last frame. The first number is the photos saved, the second the frames asked for.",
       "extractionState" : "manual"
+    },
+    "the front ultra wide camera" : {
+      "comment" : "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front ultra wide camera?\". Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
     "This lens's focus can't be set, so it can't take a focus bracket." : {
       "comment" : "Siri's answer when the lens in use can't take a focus bracket: the app can't set its focus.",

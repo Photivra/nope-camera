@@ -91,7 +91,7 @@ struct TakePhotoIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let photo = PhotoShortcut(
-            timer: delay.timer, customDelaySeconds: customDelaySeconds, lensKind: lens?.kind, count: count)
+            timer: delay.timer, customDelaySeconds: customDelaySeconds, lens: lens?.lens, count: count)
         let answer = try await gate.answer(.takePhoto, question: AssistantQuestions.takePhoto(photo), intent: self, opensApp: true) {
             AssistantAnswer(await inbox.submit(.takePhoto(photo)))
         }
@@ -145,8 +145,14 @@ enum PhotoLens: String, AppEnum {
     case wide
     /// A rear telephoto camera.
     case telephoto
-    /// The front camera.
+    /// The front camera: on a device with two front cameras, the default one, named 1× on the
+    /// camera. Shortcuts made before ``frontUltraWide`` existed keep this meaning.
     case front
+    /// The front ultra wide camera of a device with two front cameras, named 0.5× on the camera,
+    /// such as the iPad Air (5th generation)'s (docs/plans/notes-1.1/FL.md). A device without one
+    /// says it doesn't have that lens. Added after the other cases: the raw values are stored in
+    /// people's shortcuts.
+    case frontUltraWide
 
     /// The type's name in the Shortcuts app.
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
@@ -163,15 +169,20 @@ enum PhotoLens: String, AppEnum {
             title: LocalizedStringResource("Telephoto", comment: "The telephoto rear camera, as a lens choice.")),
         .front: DisplayRepresentation(
             title: LocalizedStringResource("Front", comment: "The front (selfie) camera, as a lens choice.")),
+        .frontUltraWide: DisplayRepresentation(
+            title: LocalizedStringResource(
+                "Front Ultra Wide",
+                comment: "The front ultra wide camera, as a lens choice. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.")),
     ]
 
-    /// The lens kind in `NopeCore`.
-    var kind: Lens.Kind {
+    /// The lens in `NopeCore`'s requests.
+    var lens: ShortcutLens {
         switch self {
         case .ultraWide: .ultraWide
         case .wide: .wide
         case .telephoto: .telephoto
         case .front: .front
+        case .frontUltraWide: .frontUltraWide
         }
     }
 }

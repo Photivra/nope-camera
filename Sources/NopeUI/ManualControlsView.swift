@@ -610,8 +610,9 @@ enum SlotValue {
     }
 
     /// The lenses whose ranges set the readouts' widths: every rear lens of the device, so that
-    /// changing lens doesn't move the row (decision 112), or the front camera alone while it is
-    /// in use, since it has its own layout state.
+    /// changing lens doesn't move the row (decision 112), or, while a front camera is in use, the
+    /// front lenses offered as a choice (``Lens/frontChoices(in:)``), so that changing between
+    /// them doesn't move it either, and the front camera alone where there is no choice.
     ///
     /// - Parameters:
     ///   - selected: The lens in use, or `nil` before the camera is ready.
@@ -619,7 +620,10 @@ enum SlotValue {
     /// - Returns: The lenses to measure; the lens in use alone when the device lists no rear
     ///   lens, and none when there is no lens at all.
     static func measuredLenses(selected: Lens?, all: [Lens]) -> [Lens] {
-        if let selected, selected.kind == .front { return [selected] }
+        if let selected, selected.kind == .front {
+            let fronts = Lens.frontChoices(in: all)
+            return fronts.isEmpty ? [selected] : fronts
+        }
         let rear = LensPinch.rearLenses(all)
         if !rear.isEmpty { return rear }
         return selected.map { [$0] } ?? []

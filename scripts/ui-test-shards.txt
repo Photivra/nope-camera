@@ -794,3 +794,8 @@
 2 2 NopeAppUITests/testABurstThatFailsUnderTheFingerTakesNoPhotoOnTheLift 32e 34e
 1 4 NopeAppUITests/testShareIsAvailableOnTheNewestBracketFrame 18e 20e
 4 1 NopeAppUITests/testHelpMarksAreNightRedInNightMode 19e 20e
+5 3 NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera 45e 47e
+2 2 NopeAppUITests/testFrontLensesSayNoRAW 41e 36e
+1 4 NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize 31e 24e
+4 1 NopeAppUITests/testShortcutsSwitchBetweenTheFrontLenses 25e 27e
+1 4 NopeAppUITests/testQuickStartNamesTheTwoFrontCameras 23e 22e

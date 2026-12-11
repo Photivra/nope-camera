@@ -10,9 +10,9 @@ import NopeCore
 enum AssistantQuestions {
     /// The camera, as a noun phrase for the questions.
     ///
-    /// - Parameter lens: The lens kind.
+    /// - Parameter lens: The lens.
     /// - Returns: For example "the telephoto camera".
-    static func cameraPhrase(_ lens: Lens.Kind) -> String {
+    static func cameraPhrase(_ lens: ShortcutLens) -> String {
         switch lens {
         case .ultraWide:
             String(localized: "the ultra wide camera", comment: "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the ultra wide camera?\".")
@@ -22,6 +22,8 @@ enum AssistantQuestions {
             String(localized: "the telephoto camera", comment: "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the telephoto camera?\".")
         case .front:
             String(localized: "the front camera", comment: "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front camera?\".")
+        case .frontUltraWide:
+            String(localized: "the front ultra wide camera", comment: "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front ultra wide camera?\". Some devices, such as some iPads, have two front cameras: this one sees wider than the other.")
         }
     }
 
@@ -32,7 +34,7 @@ enum AssistantQuestions {
     static func takePhoto(_ photo: PhotoShortcut) -> AssistantQuestion {
         let delay = photo.delaySeconds
         let count = photo.count
-        let camera = photo.lensKind.map(cameraPhrase)
+        let camera = photo.lens.map(cameraPhrase)
         let question: LocalizedStringResource =
             switch (count > 1, delay > 0, camera) {
             case (false, false, nil):
@@ -65,7 +67,7 @@ enum AssistantQuestions {
     /// - Returns: The question.
     static func takeBracket(_ bracket: BracketShortcut) -> AssistantQuestion {
         let delay = bracket.delaySeconds
-        let camera = bracket.lensKind.map(cameraPhrase)
+        let camera = bracket.lens.map(cameraPhrase)
         let question =
             bracket.type == .focus
             ? focusBracketQuestion(count: bracket.focusFrameCount, delay: delay, camera: camera)
@@ -150,9 +152,9 @@ enum AssistantQuestions {
 
     /// Switch Lens.
     ///
-    /// - Parameter lens: The lens kind.
+    /// - Parameter lens: The lens.
     /// - Returns: The question.
-    static func switchLens(_ lens: Lens.Kind) -> AssistantQuestion {
+    static func switchLens(_ lens: ShortcutLens) -> AssistantQuestion {
         AssistantQuestion(
             question: LocalizedStringResource(
                 "Switch to \(cameraPhrase(lens))?",
@@ -221,7 +223,7 @@ enum AssistantQuestions {
     ///   - name: The size's name, as the action's choice shows it.
     ///   - lens: The lens asked for, or `nil` for the lens in use.
     /// - Returns: The question.
-    static func photoSize(named name: String, lens: Lens.Kind?) -> AssistantQuestion {
+    static func photoSize(named name: String, lens: ShortcutLens?) -> AssistantQuestion {
         let question: LocalizedStringResource =
             if let lens {
                 LocalizedStringResource(

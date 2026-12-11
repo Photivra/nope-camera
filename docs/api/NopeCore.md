@@ -3144,12 +3144,12 @@ let focusRange: FocusBracketRange
 
 A focus bracket's range: as set in the app, or the whole range.
 
-## `BracketShortcut/init(type:focusFrameCount:focusRange:frameCount:step:order:delaySeconds:lensKind:)`
+## `BracketShortcut/init(type:focusFrameCount:focusRange:frameCount:step:order:delaySeconds:lens:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-init(type: BracketType = .exposure, focusFrameCount: Int = FocusBracketSettings.defaultFrameCount, focusRange: FocusBracketRange = .asSet, frameCount: Int, step: Double, order: BracketOrder = .darkestFirst, delaySeconds: Int = 0, lensKind: Lens.Kind? = nil)
+init(type: BracketType = .exposure, focusFrameCount: Int = FocusBracketSettings.defaultFrameCount, focusRange: FocusBracketRange = .asSet, frameCount: Int, step: Double, order: BracketOrder = .darkestFirst, delaySeconds: Int = 0, lens: ShortcutLens? = nil)
 ```
 
 Creates a request.
@@ -3164,17 +3164,17 @@ Creates a request.
     nearest of ``BracketSettings/steps``.
   - order: The order of the frames; ``BracketOrder/darkestFirst`` by default.
   - delaySeconds: The delay in seconds, kept within 0 to ``PhotoShortcut/maximumDelaySeconds``.
-  - lensKind: The kind of lens, or `nil` for the lens already selected.
+  - lens: The lens, or `nil` for the lens already selected.
 
-## `BracketShortcut/lensKind`
+## `BracketShortcut/lens`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-let lensKind: Lens.Kind?
+let lens: ShortcutLens?
 ```
 
-The kind of lens to use, or `nil` for the lens already selected.
+The lens to use, or `nil` for the lens already selected.
 
 ## `BracketShortcut/nearest(_:in:)`
 
@@ -8369,6 +8369,60 @@ var zoomFactor: Double
 
 The zoom factor in use; the app keeps it at 1.0, which Bayer RAW requires.
 
+## `CameraSwitch`
+
+public, declared in `Sources/NopeCore/CameraSwitch.swift`
+
+```swift
+enum CameraSwitch
+```
+
+What Switch Camera switches to, and which lenses the lens buttons show
+(issue #68; docs/plans/notes-1.1/FL.md).
+
+Switch Camera goes from a rear lens to the front lens last used (the default front lens,
+``Lens/defaultFront(in:)``, until the person chooses another), and from a front lens to the
+rear lens last used (the rear wide camera until then). The lens buttons show the rear lenses,
+or, while a front lens is in use on a device that offers a choice of front lens
+(``Lens/frontChoices(in:)``), the front lenses in their place.
+
+The interface remembers the last lens used on each side for as long as the camera screen is
+open, as before; these rules only decide.
+
+## `CameraSwitch/lensGroup(lenses:selected:)`
+
+public, declared in `Sources/NopeCore/CameraSwitch.swift`
+
+```swift
+static func lensGroup(lenses: [Lens], selected: Lens?) -> [Lens]
+```
+
+The lenses the lens buttons show: the front lenses while one is in use and the device
+offers a choice of them, otherwise the rear lenses. Pinch to change lens stays rear-only
+(``LensPinch``).
+
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - selected: The lens in use, or `nil` before the camera is ready.
+- Returns: The lenses to show, in display order.
+
+## `CameraSwitch/target(lenses:selected:lastRearID:lastFrontID:)`
+
+public, declared in `Sources/NopeCore/CameraSwitch.swift`
+
+```swift
+static func target(lenses: [Lens], selected: Lens?, lastRearID: Lens.ID?, lastFrontID: Lens.ID?) -> Lens.ID?
+```
+
+The lens Switch Camera switches to.
+
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - selected: The lens in use, or `nil` before the camera is ready.
+  - lastRearID: The rear lens last used, or `nil`.
+  - lastFrontID: The front lens last used, or `nil`.
+- Returns: The lens's identifier, or `nil` when the device has no front or no rear camera.
+
 ## `CameraUnavailability`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
@@ -11480,7 +11534,8 @@ var defaultLens: Lens? { get }
 ```
 
 The lens the camera starts with: the rear wide camera when there is one, otherwise the
-first lens. `nil` when there are no lenses.
+first rear lens, otherwise the default front lens (``Lens/defaultFront(in:)``). `nil` when
+there are no lenses.
 
 ## `DeviceCapabilities/hasCamera`
 
@@ -19978,6 +20033,23 @@ The four-character code of the lens's single-frame Bayer RAW pixel format, such 
 When it's `nil`, the lens can only give ``processedFallback``, which has some device
 processing, and the interface must say so (issue #1, "No-RAW fallback").
 
+## `Lens/defaultFront(in:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func defaultFront(in lenses: [Lens]) -> Lens?
+```
+
+The front lens the camera uses unless the person chose another: the front lens named 1×
+(docs/plans/notes-1.1/FL.md: the default front lens stays 1×), else the first front lens
+without a magnification below 1, else the first front lens. `nil` without a front lens.
+
+On a device with one front camera this is that camera, as before.
+
+- Parameter lenses: The device's lenses, in display order.
+- Returns: The default front lens.
+
 ## `Lens/defaultPhotoSize`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -20048,6 +20120,35 @@ The flash modes the lens supports, as the photo output reported them for this ca
 Empty, or only ``FlashMode/off``, when the lens has no flash. Always empty for the front
 camera: the app uses no screen flash (issue #38).
 
+## `Lens/frontChoices(in:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func frontChoices(in lenses: [Lens]) -> [Lens]
+```
+
+The front lenses a camera offers as a choice: every front lens, in display order, when
+there are two or more and each has a magnification (``magnification``); otherwise none.
+While one of them is in use, the lens buttons show these in place of the rear lenses.
+
+- Parameter lenses: The device's lenses, in display order.
+- Returns: The front lenses to offer, or an empty array.
+
+## `Lens/frontUltraWide(in:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func frontUltraWide(in lenses: [Lens]) -> Lens?
+```
+
+The front ultra wide lens (``isFrontUltraWide``), the widest when there are several, or
+`nil` when the device offers none.
+
+- Parameter lenses: The device's lenses, in display order.
+- Returns: The front ultra wide lens.
+
 ## `Lens/hasTorch`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -20086,7 +20187,8 @@ Creates a lens description.
   - bayerRAWFormat: The four-character code of the Bayer RAW pixel format, or `nil` when
     the lens has none.
   - processedFallback: The least-processed format without RAW. Defaults to HEIF.
-  - magnification: How much closer the lens sees than the rear wide camera, or `nil`.
+  - magnification: The lens's name on the system camera's zoom scale, relative to the rear
+    wide camera, or `nil`.
   - isoRange: The supported ISO values, or `nil` when unknown.
   - exposureDurationRange: The supported exposure durations in seconds, or `nil`.
   - aperture: The aperture range, or `nil` when unknown.
@@ -20102,6 +20204,18 @@ Creates a lens description.
     unknown. Defaults to `nil`.
   - reportsStabilization: Whether the camera reports lens stabilization for the lens.
     Defaults to `false`, which claims least.
+
+## `Lens/isFrontUltraWide`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+var isFrontUltraWide: Bool { get }
+```
+
+Whether this is a front lens that sees wider than the default front lens: one with a
+magnification below 1, such as the iPad Air (5th generation)'s 'Front Ultra Wide Camera'.
+Interfaces name it "Front Ultra Wide".
 
 ## `Lens/isoRange`
 
@@ -20131,12 +20245,18 @@ public, declared in `Sources/NopeCore/Lens.swift`
 let magnification: Double?
 ```
 
-How much closer this lens sees than the rear wide camera: 0.5 for a typical ultra wide,
-1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown, and always `nil` for the
-front camera, which has no rear wide camera to compare with.
+The lens's name on the system camera's zoom scale, relative to the rear wide camera: 0.5
+for a typical ultra wide, 1 for the wide camera, 5 for a 5× telephoto. `nil` when unknown.
 
-It is computed from each camera's field of view, so it is approximate. It is for labels
-only: the app never zooms digitally.
+A front lens has no rear wide camera to compare with. It is `nil` when the device has one
+front camera; on a device with two or more front cameras, it is each one's own name on the
+system's scale, such as 0.5 for 'Front Ultra Wide Camera' and 1 for 'Front Camera' on the
+iPad Air (5th generation), so the camera can offer them as a choice (``frontChoices(in:)``).
+
+It is a nominal name, not a measurement: it comes from the zoom factors the system's
+virtual cameras assign, as the built-in Camera app names lenses, and from each camera's
+field of view when the system reports none. It is for labels only: the app never zooms
+digitally.
 
 ## `Lens/manualControls`
 
@@ -39293,12 +39413,12 @@ let delaySeconds: Int
 The delay before the photo, in seconds, from 0 (none) to ``maximumDelaySeconds``. A delay
 runs the self-timer, with its countdown on screen and announced.
 
-## `PhotoShortcut/init(delaySeconds:lensKind:count:appliesBracketInApp:waitsForTheResult:)`
+## `PhotoShortcut/init(delaySeconds:lens:count:appliesBracketInApp:waitsForTheResult:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-init(delaySeconds: Int = 0, lensKind: Lens.Kind? = nil, count: Int = 1, appliesBracketInApp: Bool = false, waitsForTheResult: Bool = false)
+init(delaySeconds: Int = 0, lens: ShortcutLens? = nil, count: Int = 1, appliesBracketInApp: Bool = false, waitsForTheResult: Bool = false)
 ```
 
 Creates a request.
@@ -39306,7 +39426,7 @@ Creates a request.
 - Parameters:
   - delaySeconds: The delay in seconds. Values below 0 become 0, and values above
     ``maximumDelaySeconds`` become ``maximumDelaySeconds``.
-  - lensKind: The kind of lens, or `nil` for the lens already selected.
+  - lens: The lens, or `nil` for the lens already selected.
   - count: How many photos. Values below 1 become 1, and values above
     ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
@@ -39314,12 +39434,12 @@ Creates a request.
   - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
     Apple Watch), or not (Siri and Shortcuts, the default).
 
-## `PhotoShortcut/init(timer:customDelaySeconds:lensKind:count:)`
+## `PhotoShortcut/init(timer:customDelaySeconds:lens:count:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-init(timer: SelfTimerDelay?, customDelaySeconds: Int?, lensKind: Lens.Kind? = nil, count: Int? = nil)
+init(timer: SelfTimerDelay?, customDelaySeconds: Int?, lens: ShortcutLens? = nil, count: Int? = nil)
 ```
 
 Creates a request from a preset delay and an optional custom one, as the "Take Photo"
@@ -39328,18 +39448,18 @@ intent offers them: a custom delay, when given, replaces the preset.
 - Parameters:
   - timer: The preset delay, or `nil` for none.
   - customDelaySeconds: A custom delay in seconds, or `nil` to use the preset.
-  - lensKind: The kind of lens, or `nil` for the lens already selected.
+  - lens: The lens, or `nil` for the lens already selected.
   - count: How many photos, or `nil` for one.
 
-## `PhotoShortcut/lensKind`
+## `PhotoShortcut/lens`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-let lensKind: Lens.Kind?
+let lens: ShortcutLens?
 ```
 
-The kind of lens to use, or `nil` for the lens already selected.
+The lens to use, or `nil` for the lens already selected.
 
 ## `PhotoShortcut/longestDelayAnsweredAfterPhoto`
 
@@ -39571,29 +39691,29 @@ The photo size this request chooses on a lens.
 - Parameter lens: The lens.
 - Returns: The size, or `nil` when the lens offers no choice of size.
 
-## `PhotoSizeShortcut/init(lensKind:size:)`
+## `PhotoSizeShortcut/init(lens:size:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-init(lensKind: Lens.Kind? = nil, size: Size)
+init(lens: ShortcutLens? = nil, size: Size)
 ```
 
 Creates a request.
 
 - Parameters:
-  - lensKind: The kind of lens, or `nil` for the lens in use.
+  - lens: The lens, or `nil` for the lens in use.
   - size: The size.
 
-## `PhotoSizeShortcut/lensKind`
+## `PhotoSizeShortcut/lens`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-let lensKind: Lens.Kind?
+let lens: ShortcutLens?
 ```
 
-The kind of lens, or `nil` for the lens in use.
+The lens, or `nil` for the lens in use.
 
 ## `PhotoSizeShortcut/size`
 
@@ -44931,6 +45051,95 @@ The condition is checked again each time a value it read changes (Observation,
   - condition: What to wait for.
 - Returns: Whether the condition holds at the end.
 
+## `ShortcutLens`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+enum ShortcutLens
+```
+
+A lens a Siri or Shortcuts request asks for, as the Shortcuts app lists them: the rear lenses
+by kind, the default front lens, and the front ultra wide lens of a device with two front
+cameras (docs/plans/notes-1.1/FL.md).
+
+## `ShortcutLens/front`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case front
+```
+
+The default front lens (``Lens/defaultFront(in:)``): the front camera, or on a device with
+two front cameras the one named 1×. Shortcuts made before the front ultra wide choice
+existed keep this meaning.
+
+## `ShortcutLens/frontUltraWide`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case frontUltraWide
+```
+
+The front ultra wide lens (``Lens/frontUltraWide(in:)``), such as the iPad Air (5th
+generation)'s 'Front Ultra Wide Camera'. A device without one says it has no such lens.
+
+## `ShortcutLens/kind`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+var kind: Lens.Kind { get }
+```
+
+The lens kind in `NopeCore`.
+
+## `ShortcutLens/lens(in:)`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+func lens(in lenses: [Lens]) -> Lens?
+```
+
+The device's lens this request means: the first rear lens of the kind, the default front
+lens, or the front ultra wide lens.
+
+- Parameter lenses: The device's lenses, in display order.
+- Returns: The lens, or `nil` when the device has none.
+
+## `ShortcutLens/telephoto`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case telephoto
+```
+
+A rear telephoto camera.
+
+## `ShortcutLens/ultraWide`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case ultraWide
+```
+
+The rear ultra wide camera.
+
+## `ShortcutLens/wide`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case wide
+```
+
+The rear wide (main) camera.
+
 ## `ShortcutOutcome`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
@@ -45113,10 +45322,10 @@ change.
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-case lensSelected(Lens.Kind)
+case lensSelected(ShortcutLens)
 ```
 
-The camera now uses a lens of this kind. Say which.
+The camera now uses this lens. Say which.
 
 ## `ShortcutOutcome/lensUnavailable`
 
@@ -45380,10 +45589,10 @@ isn't in use). Their intents therefore run without opening the app.
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-case selectLens(Lens.Kind)
+case selectLens(ShortcutLens)
 ```
 
-Switch to a lens of this kind, as the lens buttons do.
+Switch to this lens, as the lens buttons do.
 
 ## `ShortcutRequest/setFocusRange(_:)`
 

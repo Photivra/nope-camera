@@ -3223,7 +3223,8 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 @MainActor struct CameraFlipButton
 ```
 
-Switches between the front camera and the rear lens last used, as its own round button at the
+Switches between the front lens last used and the rear lens last used
+(`CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:)`), as its own round button at the
 trailing end of the lens row (the bottom of the column layout), rather than a lens button
 (issue #68; docs/design/BUILD-SPEC.md, 3.1). Disabled while the lens can't be changed
 (``LensBusyState``).
@@ -12339,6 +12340,17 @@ Reads the device's lenses.
   aren't known yet; the guide then describes a device with two or more rear lenses and a
   front camera, as most have, and shows RAW.
 
+## `GuideLenses/offersFrontChoice`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+let offersFrontChoice: Bool
+```
+
+Whether the device offers a choice of front lens (`Lens.frontChoices(in:)`), such as the
+iPad Air (5th generation)'s two front cameras, so the page says how to choose one.
+
 ## `GuideLenses/offersLensChoice`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
@@ -12851,6 +12863,20 @@ static let driveModesTitle: LocalizedStringResource
 ```
 
 "One photo or a series".
+
+## `GuideText/frontChoiceText(_:)`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static func frontChoiceText(_ lenses: GuideLenses) -> LocalizedStringResource
+```
+
+Page 4's text on a device with two front cameras (docs/plans/notes-1.1/FL.md): Switch
+Camera turns to them, and the lens buttons then choose between them.
+
+- Parameter lenses: What the device has; it offers a choice of front lens.
+- Returns: The text.
 
 ## `GuideText/hideControlsText`
 
@@ -15557,7 +15583,9 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 One button per rear lens, such as 0.5×, 1× and 5×. The selected lens is filled white and
 bold, and marked selected for VoiceOver; a lens without Bayer RAW says "No RAW", with the
 reason as its hint (issue #1, "Lenses"). It stays selectable, because its labeled fallback is
-still a photo. The front camera has its own button (``CameraFlipButton``).
+still a photo. The front camera has its own button (``CameraFlipButton``); on a device with
+two front cameras, the group shows the front lenses (0.5×, 1×) in place of the rear ones while
+a front lens is in use (``shown(_:selected:)``).
 
 The buttons sit in one capsule group with ``NopeColor/controlFill``, the selected lens filled
 white (docs/design/BUILD-SPEC.md, 3.1): side by side in the lens row, one above the other in
@@ -15649,6 +15677,21 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 
 The selected lens's identifier.
 
+## `LensButtons/shown(_:selected:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor static func shown(_ lenses: [Lens], selected: Lens?) -> [Lens]
+```
+
+The lenses the group shows: the rear lenses, or the front lenses in their place while one
+is in use on a device with a choice of front lens (`CameraSwitch.lensGroup(lenses:selected:)`).
+
+- Parameters:
+  - lenses: All lenses.
+  - selected: The lens in use, or `nil`.
+
 ## `LensName`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -15684,6 +15727,20 @@ static func string(for kind: Lens.Kind) -> String
 The name of a kind of lens, such as "Wide".
 
 - Parameter kind: The kind of lens.
+- Returns: The localized name.
+
+## `LensName/string(for:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+static func string(for lens: Lens) -> String
+```
+
+The name of a lens: its kind's name, or "Front Ultra Wide" for a front lens that sees wider
+than the default front lens (`Lens.isFrontUltraWide`).
+
+- Parameter lens: The lens.
 - Returns: The localized name.
 
 ## `LensPinchLabel`
@@ -29335,7 +29392,8 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 static func name(of lens: Lens) -> String
 ```
 
-A lens's short name: its zoom factor, such as "1×", or its kind ("Front") without one.
+A lens's short name: its zoom factor, such as "1×", or its name without one and for every
+front lens ("Front", "Front Ultra Wide"), whose zoom factor would read as a rear lens's.
 
 - Parameter lens: The lens.
 - Returns: The name.

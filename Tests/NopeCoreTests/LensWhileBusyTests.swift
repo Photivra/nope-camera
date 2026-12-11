@@ -446,8 +446,8 @@ struct LensWhileBusyTests {
         let presets = SettingsPresets(settings: NopeSettings(defaults: scratch.defaults))
         let camera = await whileBusy(state) { model in
             #expect(await run(.selectLens(.ultraWide), on: model) == .lensBusy)
-            #expect(await run(.takePhoto(PhotoShortcut(lensKind: .ultraWide)), on: model) == .busy)
-            #expect(await run(.takeBracket(BracketShortcut(frameCount: 3, step: 1, lensKind: .ultraWide)), on: model) == .busy)
+            #expect(await run(.takePhoto(PhotoShortcut(lens: .ultraWide)), on: model) == .busy)
+            #expect(await run(.takeBracket(BracketShortcut(frameCount: 3, step: 1, lens: .ultraWide)), on: model) == .busy)
             #expect(await run(.applyPreset(.factoryDefaults), on: model, presets: presets) == .busy)
             #expect(model.selectedLensID == "wide")
         }

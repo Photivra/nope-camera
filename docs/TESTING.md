@@ -197,8 +197,9 @@ A new namespace is added to `NAMESPACES` in `scripts/manual_tool.py`, to this ta
 **Names the code draws.** An interface name drawn as fixed text with no String Catalog key ("Q",
 "AE/AF") is written `{code:Name}`: `CODE_NAMES` in `scripts/manual_tool.py` gives the file and
 the text that draws it, and the check fails when the code no longer draws it, as for a renamed
-`{ui:...}` string. A lens label such as "0.5×" is worked out by the code for each device and
-isn't one of these; a topic writes it in bold.
+`{ui:...}` string. A lens label such as "0.5×" is the name the system's own camera gives the lens
+on each device (from the field of view when the system gives none) and isn't one of these; a topic
+writes it in bold.
 
 What `check-manual.sh` fails on:
 
@@ -473,7 +474,7 @@ AVFoundation writes is a device check (`docs/PRIVACY.md`, "Device checks").
 
 **How it was found.** On an iPhone 16 Pro Max (iOS 27.2.1, Debug build of 0.2.0), every photo
 that saved a RAW together with a HEIF or JPEG failed with "Not saved: the photo library couldn't
-add the photo. Try again.", on the 0.6× and 5× lenses, in manual mode. RAW only, JPEG only and
+add the photo. Try again.", on the 0.5× and 5× lenses, in manual mode. RAW only, JPEG only and
 HEIF plus JPEG saved. The DNG itself, signed, is accepted.
 
 **Cause (measured in the iOS 27.2 Simulator, 2026-11-15).** The app's own files (the fixtures of
@@ -1588,6 +1589,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | false color on, legend | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
 | Camera | false color on, legend | default | left to right | dark | both | all | `ExposureAidsUITests/testFalseColor` |
 | Camera | false color on, legend under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
+| Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
+| Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
+| Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
+| Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
 | Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | first start (starting the camera) | default | left to right | Night Mode | both | all | `NopeAppUITests/testFirstStartIsRedInNightMode` |
@@ -1896,6 +1902,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 3 of 9, Private by design | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 4 of 9, Lenses | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 4 of 9, Lenses | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 4 of 9, Lenses, two front cameras | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartNamesTheTwoFrontCameras` |
 | Guide | page 5 of 9, Hide the Controls | default | left to right | Night Mode | both | all | `NopeAppUITests/testHideTheControlsPageInNightMode` |
 | Guide | page 5 of 9, Hide the Controls | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 5 of 9, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
@@ -4087,7 +4094,7 @@ and one on 27, the oldest and newest supported versions (issue #78):
   prompt appears once and declining it shows the "isn't allowed to add photos" banner, whose
   Open Settings opens the app's page in the Settings app; a RAW
   plus HEIF appears as one photo in Photos with the RAW as the original; RAW plus HEIF, RAW plus
-  JPEG, and RAW plus HEIF plus JPEG with each "Paired with RAW" choice are saved on the wide, 0.6×
+  JPEG, and RAW plus HEIF plus JPEG with each "Paired with RAW" choice are saved on the wide, 0.5×
   and 5× lenses, in full auto and manual, and in the Lock Screen camera while locked (see "RAW
   pairs not saved (PhotoKit error 3300)"); after these photos the app's container holds no photo
   file (Xcode › Devices and Simulators › Download Container); every saved file passes
@@ -5269,7 +5276,7 @@ Close-up focus (section 3 and the detector):
   focus on and one at its closest focus, and whether readings keep arriving while the lens rests
   at its nearest position (the reading throttle now sends the last reading once things settle,
   and `isAdjustingFocus` is observed).
-- **C2** On iPhone 16 Pro Max, 0.6× focuses nearer than 1× and 5×, so "try the Ultra Wide lens"
+- **C2** On iPhone 16 Pro Max, 0.5× focuses nearer than 1× and 5×, so "try the Ultra Wide lens"
   is good advice there. Also record whether each lens reports `minimumFocusDistance` (not −1):
   where both report it, the hint offers the Ultra Wide lens only if it focuses closer; where one
   doesn't, it is still offered. No distance is recorded in the app.
@@ -5592,12 +5599,37 @@ has no camera, so these checks need a real iPhone Duo:
 - the lens row lists only the cameras the Duo reports (expected: ultra wide, wide and front, no
   telephoto), each with Bayer RAW, and a RAW plus HEIF photo is saved on each;
 - which camera the inner display uses for selfies (the rear cameras or a front camera), and
-  whether the front camera changes when folding;
+  whether the front camera changes when folding. From iOS 27.1 the app discovers the Duo's two
+  physical front cameras, `builtInOuterUltraWideCamera` and `builtInInnerUltraWideCamera`, as
+  front lenses; the wide angle and ultra wide types return the virtual front camera there, which
+  the app drops (Apple, "Choosing a camera by the direction it faces"). The app doesn't follow
+  which way each one faces (`AVCaptureDeviceDirectionCoordinator`; docs/plans/notes-1.1/FL.md):
+  record each camera's `position` and `displayVideoZoomFactorMultiplier`, which one Switch Camera
+  opens on each display, folded and unfolded, and whether it faces the person;
 - the system camera handoff: the "Open nope." control and the Lock Screen camera
   (`NopeCaptureExtension`) on each display, and opening the app from the Lock Screen camera
   after unfolding.
 
 The full release audit is in AGENTS.md, "Before any release, a full security audit must pass".
+
+### Two front cameras on a device (docs/plans/notes-1.1/FL.md)
+
+Which front cameras a device reports, and their names, are unit tested with the iPad Air (5th
+generation)'s values (`FrontLensCatalogTests`); the choice, Switch Camera, Siri and Shortcuts and
+presets in `FrontLensTests`; the lens group with the simulated `twoFront` backend in
+`FrontLensUITests`. What only a device shows:
+
+- the cameras each device reports at the front, their `displayVideoZoomFactorMultiplier` and
+  photo sizes (the iPad Air (5th generation): 'Front Camera' 1.0 and 3088 × 2316 at most, 'Front
+  Ultra Wide Camera' 0.5 and 4032 × 3024; front lens probe, 2026-12-09);
+- one photo with each front lens at its largest size, compared by `FocalLengthIn35mmFilm`,
+  `FocalLength` and pixel size: the result for the iPad Air (5th generation) is below;
+- Switch Camera, the 0.5× and 1× buttons and the VoiceOver names on the device.
+
+**Result for the iPad Air (5th generation): not measured yet.** The two-photo check (one photo
+per front lens at its largest size, read in Photo Details) was attempted on 2026-12-10 and could
+not start: the iPad was locked. Until it is measured, the manual says the 1× camera takes a
+narrower view and a smaller photo, and never that it is a crop of the 0.5× camera.
 
 ### Device checks 14, 16 and 17 of the 1.1.0 plan: results
 

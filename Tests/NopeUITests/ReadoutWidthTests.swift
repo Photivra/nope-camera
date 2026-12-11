@@ -68,6 +68,18 @@ struct ReadoutWidthTests {
         #expect(SlotValue.measuredLenses(selected: nil, all: []).isEmpty)
     }
 
+    /// Where two front cameras are offered as a choice, both set the widths while either is in
+    /// use, so changing between them doesn't move the row.
+    @Test func bothOfferedFrontLensesCount() {
+        let frontWide = Lens(id: "front-wide", kind: .front, bayerRAWFormat: nil, magnification: 1, manualControls: .none)
+        let frontUltraWide = Lens(
+            id: "front-ultra-wide", kind: .front, bayerRAWFormat: nil, magnification: 0.5, manualControls: .none)
+        let lenses = [Self.wide, frontUltraWide, frontWide]
+        #expect(SlotValue.measuredLenses(selected: frontWide, all: lenses).map(\.id) == ["front-ultra-wide", "front-wide"])
+        #expect(SlotValue.measuredLenses(selected: frontUltraWide, all: lenses).map(\.id) == ["front-ultra-wide", "front-wide"])
+        #expect(SlotValue.measuredLenses(selected: Self.wide, all: lenses).map(\.id) == ["wide"])
+    }
+
     // MARK: - The widest text
 
     @Test func theWidestTextOfEachControl() {

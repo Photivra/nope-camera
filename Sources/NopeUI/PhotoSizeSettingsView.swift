@@ -37,7 +37,7 @@ struct PhotoSizeSettingsView: View {
                     // A page, as Paired with RAW: a menu's value was reported clipped at large
                     // text sizes.
                     SettingsChoiceRow(
-                        title: Text(verbatim: LensName.string(for: lens.kind)), selection: size(of: lens),
+                        title: Text(verbatim: LensName.string(for: lens)), selection: size(of: lens),
                         choices: [Self.displayOrder(of: lens)],
                         page: .pushedByForm(isPresented: isOpen(lens)), name: Self.title(of:)
                     )
@@ -58,7 +58,7 @@ struct PhotoSizeSettingsView: View {
         .navigationDestination(item: $openLensID) { id in
             if let lens = lenses.first(where: { $0.id == id }) {
                 SettingsChoicePage(
-                    title: Text(verbatim: LensName.string(for: lens.kind)), selection: size(of: lens),
+                    title: Text(verbatim: LensName.string(for: lens)), selection: size(of: lens),
                     choices: [Self.displayOrder(of: lens)], name: Self.title(of:), notes: [])
             }
         }
