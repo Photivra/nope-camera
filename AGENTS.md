@@ -435,7 +435,9 @@ Code is written for the next one to read it, whether a person contributing or an
   the coverage gate, every iPhone and iPad UI test shard, the watch tests, and the site's and the
   C2PA library's checks when a change touches them. The maintainer runs them on their Mac
   (docs/TESTING.md, "Run every test locally before CI", which also says what runs on GitHub only).
-  `scripts/run-all-tests.sh` runs them all with one command.
+  `scripts/run-all-tests.sh` runs them all with one command. While a change is built, its branch
+  runs only what it can affect (`scripts/run-all-tests.sh --affected <base>`; docs/TESTING.md,
+  "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
 - Sign off commits (`git commit -s`).
@@ -460,9 +462,11 @@ Code is written for the next one to read it, whether a person contributing or an
 - **Keep the repository clean:**
   - Never commit secrets, certificates, provisioning profiles or signing keys.
   - CI uses GitHub-hosted runners only, with Actions pinned by commit SHA; no self-hosted
-    runner is registered. One fallback: when GitHub's macOS runners fail the UI shards,
-    `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` accept a proof from the owner's Mac
-    (docs/TESTING.md, "When the GitHub UI runners are failing: a proof from the owner's Mac").
+    runner is registered. The full UI suite of a release's final commit runs on the owner's Mac:
+    with its proof on the pull request's head, CI skips the UI shards and the watch tests and runs
+    the smoke tests instead, and `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` accept the proof
+    (docs/TESTING.md, "The Mac proof and the smoke tests"). The same proof also stands in when
+    GitHub's macOS runners fail the UI shards.
     The `ui-tests (owner Mac)` status is posted only by `scripts/owner-mac-ui-proof.sh` after its
     full run passed, never by hand and never by an agent on its own.
 - The name, icon, logo and wordmark are trademarks and are not covered by the GPL.

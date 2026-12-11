@@ -1,0 +1,237 @@
+# Which UI tests a change can affect, for scripts/run-all-tests.sh --affected and
+# scripts/affected_tests.py (docs/TESTING.md, "Run the tests a change affects"). Used on the Mac while a change is built; the full suite still runs once
+# on the final commit before the release pull request (scripts/run-all-tests.sh), and that run is
+# what the Mac proof records. This file only decides what runs in between, so when in doubt a
+# path runs everything.
+#
+# One rule per line: a kind, a path pattern, and for "tests" one or more UI test file patterns.
+#   full  <path>              the whole UI suite, iPhone, iPad and watch
+#   none  <path>              no UI tests (the repository checks and unit tests always run)
+#   tests <path> <file>…      the tests in the matching App/NopeAppUITests files; "@self" is the
+#                             changed file itself, "@watch" adds the watch UI tests
+# The first rule that matches a path decides it. A pattern is a shell pattern matched against the
+# whole path from the top of the repository, in which "*" also matches "/". A UI test file
+# pattern is matched against the file's name in App/NopeAppUITests. The last rule, "full *",
+# catches every path no rule names.
+
+# --- Not the app ---------------------------------------------------------------------------------
+none docs/*
+none site/*
+none store/*
+none *.md
+none llms.txt
+none .github/*
+none Tests/*
+none scripts/affected-tests-rules.txt
+none scripts/affected_tests.py
+none scripts/test-affected-tests.sh
+none scripts/ui-smoke-tests.txt
+none scripts/ui-smoke-tests.sh
+none scripts/mac-proof-probe.sh
+none scripts/test-*
+none scripts/check-*
+none scripts/ui-content-key.sh
+none scripts/*.py
+none scripts/ui-test-shards.txt
+none scripts/audit-coverage-baseline.txt
+none scripts/coverage-exclusions.txt
+none scripts/ci-scope-rules.txt
+none scripts/preview-site.sh
+none scripts/build-*
+none scripts/set-copyright-year.sh
+none scripts/source-commit.sh
+none App/NopeAppIntentsUITests/*
+# A string catalog changes with the code that uses the string, which picks the tests; a wording
+# change alone is checked by the unit tests' catalog checks and by the full run before release.
+none *.xcstrings
+
+# --- Shared by every screen: the whole suite -------------------------------------------------------
+full App/NopeAppUITests/UITestSupport.swift
+full App/NopeAppUITests/NopeAppUITests.swift
+full App/NopeAppUITests/MeasuredContrast.swift
+full scripts/run-all-tests.sh
+full scripts/run-ui-test-shard.sh
+full scripts/ui-test-run-lib.sh
+full scripts/ui-test-shards.sh
+full scripts/run-watch-ui-tests.sh
+full scripts/prepare-simulator.sh
+full scripts/stop-simulator-*
+full scripts/wait-for-simulator-runtimes.sh
+full scripts/add-simulator-runtime.sh
+tests Sources/NopeUI/Resources/Manual/* Manual* HelpLinks* HelpMenu* LearnMore*
+tests Sources/NopeUI/Resources/*NOTICE* AboutBuild* NoticesAndTrademarks*
+tests Sources/NopeUI/Resources/*LICENSE* AboutBuild* NoticesAndTrademarks*
+full Sources/NopeUI/Resources/*
+full Sources/NopeUI/DesignTokens.swift
+full Sources/NopeUI/CameraStyle.swift
+full Sources/NopeUI/CameraLayout.swift
+full Sources/NopeUI/CameraScreen.swift
+full Sources/NopeUI/CameraReadyView.swift
+full Sources/NopeUI/CameraEnvironment.swift
+full Sources/NopeUI/NopeButtonStyles.swift
+full Sources/NopeUI/ScreenAppearance.swift
+full Sources/NopeUI/NightModeRows.swift
+full Sources/NopeUI/ControlText.swift
+full Sources/NopeUI/EdgeFade.swift
+full Sources/NopeUI/Notices.swift
+full Sources/NopeUI/NoticeForms.swift
+full Sources/NopeCore/CameraModel.swift
+full Sources/NopeCore/NopeSettings*
+full Sources/NopeCore/NopeTheme*
+full Sources/NopeCore/DesignTokens*
+full App/NopeApp/NopeApp.swift
+full App/NopeApp/Camera/*
+tests App/NopeApp/Assets.xcassets/LaunchMark* LaunchHandOff*
+full App/NopeApp/Assets.xcassets/*
+full App/*.xcodeproj/*
+full Config/*
+full Package.swift
+full Package.resolved
+full Vendor/*
+full c2pa-lib/*
+full manual/facts.json
+
+# --- A UI test file: itself ---------------------------------------------------------------------
+tests App/NopeAppUITests/* @self
+
+# --- The watch -------------------------------------------------------------------------------------
+tests App/NopeWatch* @watch WatchBurstCountdown*
+tests App/NopeApp/Watch/* @watch WatchBurstCountdown*
+tests *Watch* @watch WatchBurstCountdown*
+
+# --- Siri, Shortcuts, the Live Activity and the controls -------------------------------------------
+tests App/NopeApp/Intents/* Shortcut* AssistantAccess*
+tests App/NopeApp/LiveActivity/* LiveActivity*
+tests App/NopeControls* SystemSurfaces* LockScreenCopy*
+tests *Shortcut* Shortcut*
+tests *Intent* Shortcut*
+tests *Assistant* AssistantAccess* Shortcut*
+tests *LiveActivity* LiveActivity*
+tests App/NopeApp/Location/* CaptureSettings* PhotoDetails*
+
+# --- Manual controls, Manual Tools and the readouts (before the manual's "Manual*") -------------
+tests *ManualControls* ManualControls* ReadoutWidth* QuickMenu* FastShutterScope*
+tests *ManualTools* ManualControls* QuickMenu* ReadoutWidth*
+tests Sources/NopeUI/ControlDial.swift ManualControls* ReadoutWidth*
+tests Sources/NopeUI/ReadoutValueLayout.swift ReadoutWidth* ManualControls* Overlay*
+tests *Exposure* ManualControls* ExposureAids* Overlay*
+
+# --- The manual and Help ---------------------------------------------------------------------------
+tests manual/settings.json SettingsUITests* SettingScope* Manual*
+tests manual/* Manual* HelpLinks* HelpMenu* LearnMore*
+tests Sources/NopeUI/Manual* Manual* HelpLinks* HelpMenu* LearnMore* NightSearch*
+tests Sources/NopeUI/HelpLink.swift HelpLinks* LearnMore* BarButton*
+tests *Manual* Manual* HelpLinks*
+tests *Help* HelpLinks* HelpMenu* LearnMore*
+
+# --- Quick Start and the first run -----------------------------------------------------------------
+tests *Guide* Guide* LaunchHandOff*
+tests Sources/NopeUI/FirstRunView.swift Guide* LaunchHandOff*
+
+# --- About, Honesty, Notices and Trademarks, feedback ------------------------------------------
+tests *DeviceFeedback* DeviceFeedback*
+tests *About* AboutBuild* NoticesAndTrademarks* Feedback* RateOrReview*
+tests *Honesty* HonestyLimits* AboutBuild*
+tests *Feedback* Feedback* RateOrReview*
+
+# --- Appearance and themes ------------------------------------------------------------------------
+tests *Appearance* Appearance* CleanViewContrast* DisabledContrast* LightAndNightMode*
+tests *Theme* Appearance* CleanViewContrast* DisabledContrast*
+tests *NightSearch* NightSearch* SettingsUITests*
+tests *NightStatus* LightAndNightMode* StatusLine*
+
+# --- Settings -------------------------------------------------------------------------------------
+tests *Settings* Settings* SettingScope* FastShutterScope* CaptureSettings* KeepScreenOn* ShutterSound* WhenSharing* ShootingModes* AssistantAccess* TargetSize*
+tests *SettingRow* Settings* KeepScreenOn* ShutterSound* WhenSharing*
+tests Sources/NopeUI/ExplainedToggle.swift Settings* CaptureSettings*
+tests *DimAfter* KeepScreenOn* Settings*
+tests *KeepScreenOn* KeepScreenOn*
+tests *ShutterSound* ShutterSound*
+tests *WhenSharing* WhenSharing* ShareCopy*
+tests *ShootingModes* ShootingModes* DriveCards*
+tests *Privacy* PrivacyCover* Settings* PhotoDetails* ShareCopy*
+
+# --- The viewer, Photo Details and sharing -------------------------------------------------------
+tests *PhotoViewer* PhotoViewer* ViewerLayout* CapturePreview* PhotoDetailsPhotosNotOpened*
+tests *Viewer* PhotoViewer* ViewerLayout*
+tests *PhotoDetails* PhotoDetails* PhotoViewer*
+tests *Share* ShareCopy* WhenSharing* PhotoViewer*
+tests *ProcessingNote* ProcessedMarker* PhotoViewer*
+tests *Processed* ProcessedMarker*
+tests *DNG* DNGPreview* StandardFileTags*
+tests *Comparison* Comparison*
+
+# --- The Light Meter -------------------------------------------------------------------------------
+tests *LightMeter* LightMeter* QuickMenu*
+tests *MeterScale* LightMeter* ManualControls*
+
+# --- Quick Controls (Q) ------------------------------------------------------------------------------
+tests *QuickControls* QuickMenu* ButtonGallery*
+tests *QuickPanel* QuickMenu*
+tests *Presets* Presets* QuickMenu*
+tests *Preset* Presets*
+
+# --- Drive modes: Timer, Burst, Bracket, Interval, Astro -------------------------------------------
+tests *Astro* Astro* DriveCards* ModeCardLayout*
+tests *FocusBracket* FocusBracket* DriveCards*
+tests *Bracket* Bracket* DriveCards* ModeCardLayout*
+tests *Interval* Interval* DriveCards* ModeCardLayout*
+tests *Burst* Burst* DriveCards* WatchBurstCountdown*
+tests *Timer* ModeOptions* DriveCards*
+tests *Drive* DriveCards* ModeCardLayout* ModeOptions* RowSlide* Burst* Bracket*
+tests *ModeOptions* ModeOptions* DriveCards*
+tests *SeriesScreen* Bracket* Interval* Astro* ModeCardLayout*
+tests *StartIndicator* DriveCards* ModeCardLayout*
+tests *SelectionSlide* RowSlide*
+
+# --- Lenses and formats ---------------------------------------------------------------------------
+tests *Lens* Lens* ReadoutWidth* CameraShell*
+tests *FormatChip* Overlay* CameraShell*
+tests *Format* CaptureSettings* StandardFileTags* Settings*
+
+# --- Overlays over the picture --------------------------------------------------------------------
+tests *Overlay* Overlay* ExposureAids* ViewfinderStill* CameraSpacing*
+tests *LiveAids* Overlay* ExposureAids*
+tests *FalseColor* ExposureAids*
+tests *Zebra* ExposureAids*
+tests *Histogram* Overlay* ExposureAids*
+tests *FocusAids* Overlay* SteadyHint* ViewfinderStill*
+tests *Focus* Overlay* LensPinch* FocusBracket*
+tests *Level* Level* Overlay*
+tests *SteadyHint* SteadyHint*
+tests *CleanView* CleanViewSwipe* CleanViewContrast* SystemBars*
+tests *PrivacyCover* PrivacyCover*
+
+# --- The shutter, capture status and warnings ------------------------------------------------------
+tests Sources/NopeUI/ShutterButton.swift CameraShell* CaptureStatus* TargetSize* DeviceFeedback*
+tests *CaptureFeedback* CaptureStatus* DeviceFeedback*
+tests *StatusMessage* CaptureStatus* StatusLine*
+tests *SessionStatus* CameraPaused* StatusLine*
+tests *StatePills* StatusLine* CameraShell*
+tests *Warnings* CaptureStatus* StatusLine* Leftovers*
+tests *CameraPaused* CameraPaused*
+tests *IdlePause* CameraPaused* KeepScreenOn*
+tests *CameraCommands* HelpMenu* BarButton*
+tests *LockScreen* LockScreenCopy* SystemSurfaces*
+tests *SaveQueue* SaveQueue* CaptureStatus*
+tests *Leftover* Leftovers*
+
+# --- The capture, development and signing modules --------------------------------------------------
+tests Sources/NopeCapture/* CaptureStatus* SaveQueue* CapturePreview* Burst* Bracket* DNGPreview* StandardFileTags* CaptureSettings*
+tests Sources/NopeDevelop/* CapturePreview* ProcessedMarker* DNGPreview*
+tests Sources/NopeSigning/* PhotoDetails* CaptureSettings* CaptureStatus*
+
+# --- Files named for no single area -------------------------------------------------------------
+tests NOTICE AboutBuild* NoticesAndTrademarks*
+tests LICENSE AboutBuild* NoticesAndTrademarks*
+tests App/NopeApp/AppIcon.icon/* LaunchHandOff*
+tests *DividerThumb* Comparison*
+tests *NoticeGallery* NoticeGallery*
+tests *FrameAnalysis* Overlay* ExposureAids*
+tests *LiveView* Overlay* ExposureAids* ManualControls* LightMeter*
+tests *AutoControls* ManualControls* LightMeter* QuickMenu*
+tests *CaptureRequest* CaptureStatus* CaptureSettings* ShutterSound* SaveQueue*
+tests *Simulated* CaptureStatus* CapturePreview*
+
+# --- Everything else ------------------------------------------------------------------------------
+full *
