@@ -54,6 +54,41 @@ struct NopeSettingsTests {
         // Issue #233: Shutter Sound on, and nothing written for it.
         #expect(settings.shutterSound)
         #expect(scratch.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil)
+        // Issue #263: a store with no choice reads Photos, and reading writes nothing.
+        #expect(settings.lastPhotoOpens == .photos)
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.lastPhotoOpens) == nil)
+    }
+
+    @Test func lastPhotoOpensIsStoredReadAndReloaded() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        settings.setLastPhotoOpens(.viewer)
+        #expect(settings.lastPhotoOpens == .viewer)
+        #expect(scratch.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "viewer")
+        // A relaunch on the same store.
+        #expect(NopeSettings(defaults: scratch.defaults).lastPhotoOpens == .viewer)
+        // A change from another process.
+        NopeSettings(defaults: scratch.defaults).setLastPhotoOpens(.photos)
+        #expect(settings.reload())
+        #expect(settings.lastPhotoOpens == .photos)
+        // An unknown stored value, from a later version, reads as the default.
+        scratch.defaults.set("map", forKey: NopeSettings.Key.lastPhotoOpens)
+        #expect(NopeSettings(defaults: scratch.defaults).lastPhotoOpens == .photos)
+        // The stored names never change.
+        #expect(LastPhotoOpens.allCases.map(\.rawValue) == ["photos", "viewer"])
+    }
+
+    @Test func lastPhotoOpensIsInTheLockScreenCopyAndNotInPresets() throws {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        settings.setLastPhotoOpens(.viewer)
+        let copy = try #require(
+            PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
+        #expect(copy[NopeSettings.Key.lastPhotoOpens] as? String == "viewer")
+        let preset = try #require(
+            PropertyListSerialization.propertyList(from: settings.makePresetSnapshot().values, format: nil) as? [String: Any])
+        #expect(preset[NopeSettings.Key.lastPhotoOpens] == nil)
+        #expect(NopeSettings.Key.presetExcludedKeys.contains(NopeSettings.Key.lastPhotoOpens))
     }
 
     @Test func everyChangeIsSavedAndReloaded() {

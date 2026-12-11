@@ -182,6 +182,7 @@ struct ManualFactsTests {
             BracketModel().focusStartDelay.map { FactWords.count($0.seconds, "second") } ?? "no delay"
         },
         "shutterSound.default": .compare { FactWords.onOff(FactWords.newSettings().shutterSound) },
+        "lastPhoto.opensDefault": .compare { LastPhotoOpensText.string(FactWords.newSettings().lastPhotoOpens) },
         "watch.resultShownFor": .compare { try FactWords.count(FactWords.wholeMinutes(WatchRemote.resultShownFor), "minute") },
     ]
 

@@ -19945,6 +19945,41 @@ var windowSize: Size? { get }
 
 The current window size, in whole points, or `nil` before the first update.
 
+## `LastPhotoOpens`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+enum LastPhotoOpens
+```
+
+What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue #263;
+docs/design/release-1.1-final.md, section 35).
+
+The raw values are stored in the settings and the Lock Screen camera's snapshot: never rename
+one.
+
+## `LastPhotoOpens/photos`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case photos
+```
+
+The Photos app, at its own last place: iOS has no documented way to open Photos at one
+photo. The default for a new install and Factory Defaults.
+
+## `LastPhotoOpens/viewer`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+case viewer
+```
+
+The app's own Last Photo viewer, as in 1.0.0: kept for people who update from it.
+
 ## `Lens`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -31958,6 +31993,17 @@ static let keepsScreenOn: String
 
 Whether the screen stays on while the camera is showing, a Boolean.
 
+## `NopeSettings/Key/lastPhotoOpens`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let lastPhotoOpens: String
+```
+
+What a tap on Last Photo opens, a ``LastPhotoOpens`` raw value. Inside
+``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
+
 ## `NopeSettings/Key/legacyManualControls`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32009,8 +32055,10 @@ static let presetExcludedKeys: Set<String>
 Every key no preset stores or applies: Assistant Access; Shutter Sound, because
 applying a preset should never make the phone start or stop making a sound
 (docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
-holds (3.9); Neutral File Names (3.10); and Shooting Modes, so applying a preset never
-changes which controls exist (docs/design/release-1.1.md, section 27).
+holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
+changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
+Opens, which is how the camera screen behaves, not how a photo is taken
+(docs/design/release-1.1-final.md, 35.1).
 
 ## `NopeSettings/Key/removedBurstLimit`
 
@@ -32499,6 +32547,26 @@ by default. ``SeriesScreenKeeper`` applies it with ``KeepScreenOnRule``: the scr
 after a while without a touch or a photo, and the phone's Auto-Lock applies again after
 ``KeepScreenOnRule/limit``. The Lock Screen camera doesn't use it.
 
+## `NopeSettings/lastPhotoOpens`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var lastPhotoOpens: LastPhotoOpens { get set }
+```
+
+What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue
+#263; docs/design/release-1.1-final.md, section 35): the Photos app or the app's own viewer.
+
+A missing value reads as ``LastPhotoOpens/photos``, the default of a new install and of
+Factory Defaults. People who update from 1.0.0 keep the viewer: at the app's first launch
+of 1.1.0, ``SharedSettingsStore/prepareAppStore(from:domainName:to:)`` stores Viewer on a
+store 1.0.0 wrote and Photos on any other, once; after that the stored choice is kept.
+
+It is how the camera screen behaves, not how a photo is taken, so no saved preset stores
+or changes it (``Key/presetExcludedKeys``), as Shooting Modes. Factory Defaults sets
+Photos. The Lock Screen camera, which can't open Photos, opens its viewer whatever it is.
+
 ## `NopeSettings/makePresetSnapshot()`
 
 internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
@@ -32681,17 +32749,18 @@ setting added to this type needs a line here.
 
 - Returns: `true` when any setting changed.
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:look:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing and
-Neutral File Names, after a preset replaced the other settings. Privacy rule
+Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing,
+Neutral File Names, Shooting Modes and Last Photo Opens, after a preset replaced the other
+settings. Privacy rule
 (`docs/design/assistant-access.md`, 7.4): a preset applied through an assistant never
 changes a Privacy setting, and no preset changes Assistant Access. No saved preset changes
 Shutter Sound (docs/plans/1.1.0.md, decision 5), When Sharing or Neutral File Names
@@ -32705,6 +32774,10 @@ either (3.9 and 3.10).
   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
     preset's.
   - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
+  - lastPhotoOpens: The Last Photo Opens choice to keep, or `nil` for the preset's, which
+    holds none unless it is the settings from before an apply (Undo): Photos, the
+    default, for Factory Defaults. Either way the choice is stored, so a later launch
+    never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     when a preset from before 1.1.0, which holds no look, is applied.
 
@@ -32936,6 +33009,19 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Turns Keep Screen On on or off, and saves the change.
 
 - Parameter isOn: Whether the screen stays on while the camera is showing.
+
+## `NopeSettings/setLastPhotoOpens(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setLastPhotoOpens(_ choice: LastPhotoOpens)
+```
+
+Sets what a tap on Last Photo opens, and saves the change. Only the Settings row, Factory
+Defaults and the app's first launch of 1.1.0 change it.
+
+- Parameter choice: The Photos app or the app's own viewer.
 
 ## `NopeSettings/setMetadataItem(_:isIncluded:)`
 
@@ -43507,7 +43593,9 @@ setting, so Factory Defaults applied through an assistant leaves it as it is. Ne
 Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
 Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved preset never
 changes which controls exist; Factory Defaults shows every mode again
-(docs/design/release-1.1.md, section 27). A preset saved by 1.0.0 may hold a burst count,
+(docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
+how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
+(docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
 which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
 
 The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
@@ -44659,7 +44747,7 @@ only. It is never synced through iCloud or sent anywhere.
 ```swift
 let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
-    SharedSettingsStore.migrate(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
+    SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
     let settings = NopeSettings(defaults: store)
 }
 ```
@@ -44678,6 +44766,29 @@ settings changed.
 - Parameter groupIdentifier: The App Group's identifier, so that two installed builds
   (development and release) don't signal each other.
 - Returns: The notification name.
+
+## `SharedSettingsStore/decideLastPhotoOpens(in:)`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+@discardableResult static func decideLastPhotoOpens(in shared: UserDefaults) -> LastPhotoOpens?
+```
+
+Stores what a tap on Last Photo opens, once, when the store holds no choice
+(``NopeSettings/lastPhotoOpens``, issue #263): Viewer when the store holds
+``migrationKey``, which 1.0.0 wrote, so a person who updates keeps the viewer they had;
+Photos otherwise, a new install. After that the stored choice is the person's, and this
+changes nothing.
+
+Call it before ``migrate(from:domainName:to:)``, which writes the marker on every store.
+Test builds of 1.1.0 wrote the marker too, so their devices get Viewer. That the marker is
+in the store after a real update from the store's 1.0.0, and gone after the app is
+deleted, is an assumption until device check "Last Photo after a real update" (plan
+1.1.0-final, section 8).
+
+- Parameter shared: The shared store.
+- Returns: The choice stored now, or `nil` when the store already held one.
 
 ## `SharedSettingsStore/defaults(groupIdentifier:)`
 
@@ -44779,6 +44890,31 @@ static let migrationKey: String
 ```
 
 The key that records, in the shared store, that the app's own settings were copied into it.
+
+Version 1.0.0 writes it the first time it opens the store (`SharedSettings.appStore()`,
+read at the `v1.0.0` tag), so a store that holds it before 1.1.0 first runs is one 1.0.0
+used: ``decideLastPhotoOpens(in:)`` reads it for that.
+
+## `SharedSettingsStore/prepareAppStore(from:domainName:to:)`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static func prepareAppStore(from old: UserDefaults, domainName: String, to shared: UserDefaults)
+```
+
+Prepares the shared store for the app, before it creates its ``NopeSettings``: decides
+Last Photo Opens once (``decideLastPhotoOpens(in:)``), then copies the settings of earlier
+versions (``migrate(from:domainName:to:)``). The order matters: the decision reads the
+marker that the copy writes.
+
+Only the app calls it, for the reason ``migrate(from:domainName:to:)`` gives.
+
+- Parameters:
+  - old: The app's own store, normally `UserDefaults.standard`.
+  - domainName: The old store's persistent domain, as for
+    ``migrate(from:domainName:to:)``.
+  - shared: The shared store.
 
 ## `SharedSettingsSync`
 

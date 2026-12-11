@@ -188,13 +188,16 @@ enum PhotoViewerFacts {
     ///   - isZoomed: Whether it is zoomed in.
     ///   - makesPreviews: Whether this process makes previews (`SessionPhotos.makesPreviews`):
     ///     `false` in the Lock Screen camera, which makes none.
+    ///   - sharesFile: Whether Share… works for the photo: the app still holds its files
+    ///     (`CameraModel.canShare(_:)`). For the fallback's sentence once the preview was let go.
     /// - Returns: The value, sentences joined with spaces.
-    static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true) -> String {
+    static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true, sharesFile: Bool = false) -> String {
         var sentences = [CaptureMessages.message(forSaved: [photo.photo])]
         if photo.preview == nil {
             let released = photo.previewWasReleased
             sentences.append(PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: released) + ".")
-            sentences.append(PhotoViewerText.noPreviewSentence(makesPreviews: makesPreviews, wasReleased: released))
+            sentences.append(
+                PhotoViewerText.noPreviewSentence(makesPreviews: makesPreviews, wasReleased: released, sharesFile: sharesFile))
         } else if isZoomed {
             sentences.append(PhotoViewerText.zoomedIn)
             if photo.previewIsSmallerThanPhoto { sentences.append(PhotoViewerText.previewHint) }
@@ -245,29 +248,23 @@ enum PhotoViewerFacts {
         return newestID > (lastSeenNewestID ?? 0)
     }
 
-    /// Where string 106, "This photo is no longer held for sharing", goes
-    /// (docs/design/release-1.1-final.md, 6.3).
-    enum ShareNotePlace: Equatable {
-        /// A note on the photo's lower edge: the files went, the preview is kept.
-        case photoEdge
-        /// A line of the fallback's centered group: the preview went too ("Preview Not Kept").
-        case fallback
-    }
-
-    /// Where string 106 goes for the photo shown, or `nil` when it doesn't show: Share… is
-    /// offered and the app holds the photo's files, the app can't share, or the photo isn't
-    /// saved (Photo Not Saved, where Share… isn't offered).
+    /// Whether string 106, "Photivra Nope Camera no longer holds this photo's file. Share it from
+    /// Photos; When Sharing does not apply there.", shows as a note on the photo's lower edge
+    /// (docs/design/release-1.1-final.md, 6.3 and 35.4): the files went and the preview is kept.
+    ///
+    /// Not when Share… works (the app holds the files), the app can't share, the photo isn't
+    /// saved (Photo Not Saved, where Share… isn't offered), or the preview went too: the
+    /// fallback's one sentence then says it (string 525), with no note line (issue #263).
     ///
     /// - Parameters:
     ///   - photo: The photo shown, or `nil`.
     ///   - canShare: Whether the app shares at all (not the Lock Screen camera).
     ///   - holdsFiles: Whether the app still holds the shown photo's files.
     ///   - showsFailure: Whether Photo Not Saved shows.
-    /// - Returns: The note's place, or `nil`.
-    static func shareNotePlace(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> ShareNotePlace? {
-        guard canShare, !holdsFiles, !showsFailure else { return nil }
-        guard let photo else { return nil }
-        return photo.preview == nil ? .fallback : .photoEdge
+    /// - Returns: Whether the note shows.
+    static func showsShareNote(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> Bool {
+        guard canShare, !holdsFiles, !showsFailure, let photo else { return false }
+        return photo.preview != nil
     }
 
     /// The photo shown: the one chosen while the session still holds it, otherwise the newest.
@@ -629,20 +626,30 @@ enum PhotoViewerText {
             comment: "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
     }
 
-    /// "Preview Not Kept".
-    static var previewNotKeptTitle: String {
+    /// "Saved in Photos" (string 524), the title once the photo's preview was let go (issue
+    /// #263; docs/design/release-1.1-final.md, 35.4).
+    static var savedInPhotosTitle: String {
         String(
-            localized: "Preview Not Kept", table: "Honesty", bundle: .module,
-            comment: "Title in the Last Photo viewer when the preview of the photo shown was released from memory, so only its small thumbnail is left. Honesty wording. Draft for the Honesty review.")
+            localized: "Saved in Photos", table: "Honesty", bundle: .module,
+            comment: "Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces \"Preview Not Kept\". Must not claim more than the English. Draft for the Honesty review.")
     }
 
-    /// "nope. keeps previews in memory only and has released this one. The photo is saved in
-    /// Photos."
-    static var previewNotKeptSentence: String {
+    /// The sentence under ``savedInPhotosTitle`` when Share… is dimmed, the files gone too
+    /// (string 525). It replaces string 106 in the group, so no note line is under it.
+    static var savedInPhotosShareSentence: String {
         String(
-            localized: "Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos.",
+            localized: "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there.",
             table: "Honesty", bundle: .module,
-            comment: "Sentence under Preview Not Kept in the Last Photo viewer. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files. Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.")
+    }
+
+    /// The sentence under ``savedInPhotosTitle`` when the files are still held and Share… works
+    /// (string 526).
+    static var savedInPhotosSentence: String {
+        String(
+            localized: "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app.",
+            table: "Honesty", bundle: .module,
+            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the preview is gone but Share… still works. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Draft for the Honesty review.")
     }
 
     /// "No Preview", the title in the Lock Screen camera's viewer, which makes no previews, and
@@ -669,27 +676,30 @@ enum PhotoViewerText {
             comment: "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
     }
 
-    /// The title for a photo without a preview: ``previewNotKeptTitle`` where previews are made
-    /// and this one was released, ``noPreviewTitle`` where none are made or this one couldn't be.
+    /// The title for a photo without a preview: ``savedInPhotosTitle`` where previews are made
+    /// and this one was let go, ``noPreviewTitle`` where none are made or this one couldn't be.
     ///
     /// - Parameters:
     ///   - makesPreviews: Whether this process makes previews.
     ///   - wasReleased: Whether this photo's preview was made and released
     ///     (`SessionPhoto.previewWasReleased`).
     static func noPreviewTitle(makesPreviews: Bool, wasReleased: Bool) -> String {
-        makesPreviews && wasReleased ? previewNotKeptTitle : noPreviewTitle
+        makesPreviews && wasReleased ? savedInPhotosTitle : noPreviewTitle
     }
 
-    /// The sentence for a photo without a preview: ``lockScreenNoPreviewSentence`` where none
-    /// are made, ``previewNotKeptSentence`` where this one was released, and
-    /// ``previewNotMadeSentence`` where it couldn't be made.
+    /// The one sentence for a photo without a preview: ``lockScreenNoPreviewSentence`` where none
+    /// are made, ``previewNotMadeSentence`` where this one couldn't be made, and where it was let
+    /// go, ``savedInPhotosSentence`` while Share… works or ``savedInPhotosShareSentence`` once it
+    /// is dimmed (docs/design/release-1.1-final.md, 35.4).
     ///
     /// - Parameters:
     ///   - makesPreviews: Whether this process makes previews.
     ///   - wasReleased: Whether this photo's preview was made and released.
-    static func noPreviewSentence(makesPreviews: Bool, wasReleased: Bool) -> String {
+    ///   - sharesFile: Whether Share… works for the photo, the app still holding its files.
+    static func noPreviewSentence(makesPreviews: Bool, wasReleased: Bool, sharesFile: Bool) -> String {
         guard makesPreviews else { return lockScreenNoPreviewSentence }
-        return wasReleased ? previewNotKeptSentence : previewNotMadeSentence
+        guard wasReleased else { return previewNotMadeSentence }
+        return sharesFile ? savedInPhotosSentence : savedInPhotosShareSentence
     }
 
     /// "Processed", the word of the format status for a lens without RAW (``FormatChip``).
@@ -989,10 +999,6 @@ struct PhotoViewerScreen: View {
     /// scrolling arrangement's photo area.
     @State private var fallbackHeight: CGFloat = 0
 
-    /// The height of string 106 drawn in the fallback's centered group, which the fallback
-    /// reserves under its sentence (``FallbackNoteAnchor``).
-    @State private var fallbackNoteHeight: CGFloat = 0
-
     /// Whether the viewer has faded in (and hasn't begun to fade out).
     @State private var isVisible = false
 
@@ -1280,7 +1286,7 @@ struct PhotoViewerScreen: View {
             // isn't a page change, and mustn't reset the zoom.
             photos: photos, shownID: Binding(get: { shownID }, set: { id in if let id { shownID = id } }), pictures: pictures.mapValues(\.image), zoom: $zoom, maximumZoom: maximumZoom,
             pageSize: pageSize, makesPreviews: model.sessionPhotos.makesPreviews,
-            fallbackNoteHeight: showsFallbackNote ? fallbackNoteHeight : nil, toggleControls: toggleControls
+            sharesFile: { [model] id in model.canShare && model.canShare(id) }, toggleControls: toggleControls
         )
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         // Not in the scrolling arrangement, where a vertical drag scrolls the rows. Turning it off
@@ -1291,17 +1297,14 @@ struct PhotoViewerScreen: View {
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in isDragTurnedOff = false }, isEnabled: isDragTurnedOff)
     }
 
-    /// Where string 106 goes for the photo shown, when Share… is offered and dimmed because the
-    /// app no longer holds the photo's files, outside the Photo Not Saved state, where Share…
-    /// isn't offered (``PhotoViewerFacts/shareNotePlace(of:canShare:holdsFiles:showsFailure:)``).
-    private var shareNotePlace: PhotoViewerFacts.ShareNotePlace? {
-        PhotoViewerFacts.shareNotePlace(
+    /// Whether string 106 shows on the photo's lower edge: Share… is offered and dimmed because
+    /// the app no longer holds the photo's files while its preview is kept, outside the Photo Not
+    /// Saved state, where Share… isn't offered
+    /// (``PhotoViewerFacts/showsShareNote(of:canShare:holdsFiles:showsFailure:)``).
+    private var showsShareNote: Bool {
+        PhotoViewerFacts.showsShareNote(
             of: shown, canShare: model.canShare, holdsFiles: shown.map { model.canShare($0.id) } ?? false, showsFailure: showsFailure)
     }
-
-    /// Whether string 106 is a line of the fallback's centered group: the photo shown has no
-    /// preview (docs/design/release-1.1-final.md, 6.3, "Preview Not Kept").
-    private var showsFallbackNote: Bool { shareNotePlace == .fallback }
 
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
     /// one element with the words as its label.
@@ -1314,9 +1317,9 @@ struct PhotoViewerScreen: View {
 
     /// The photo's accessibility element around the pages, with the photo's notices: on its top
     /// edge the Photo Not Saved banner and "Photos couldn't be opened."; on its lower edge the
-    /// bracket chip, the zoom hint, string 106 while the preview is kept, and New Photo; and, for
-    /// a photo without a preview, string 106 in the fallback's centered group. Notes about the
-    /// photo are drawn here, never among the actions (docs/design/release-1.1-final.md, 6.1).
+    /// bracket chip, the zoom hint, string 106 while the preview is kept, and New Photo. A photo
+    /// without a preview says it all in the fallback's one sentence (35.4). Notes about the photo
+    /// are drawn here, never among the actions (docs/design/release-1.1-final.md, 6.1).
     ///
     /// - Parameter content: The pages.
     private func photoElement(@ViewBuilder content: () -> some View) -> some View {
@@ -1327,7 +1330,8 @@ struct PhotoViewerScreen: View {
                 Text(
                     verbatim: shown.map {
                         PhotoViewerFacts.spokenValue(
-                            of: $0, isZoomed: zoom.isZoomed, makesPreviews: model.sessionPhotos.makesPreviews)
+                            of: $0, isZoomed: zoom.isZoomed, makesPreviews: model.sessionPhotos.makesPreviews,
+                            sharesFile: model.canShare && model.canShare($0.id))
                     } ?? ""))
             .accessibilityAddTraits(.isImage)
             .accessibilityRemoveTraits(.isButton)
@@ -1345,21 +1349,6 @@ struct PhotoViewerScreen: View {
             .accessibilitySortPriority(8)
             .accessibilityIdentifier("ViewerPhoto")
             .reportsViewerFrame("photo")
-            // The fallback reserves the note's height under its sentence; the note is drawn here,
-            // outside the photo's element, so VoiceOver and Voice Control reach it.
-            .overlayPreferenceValue(FallbackNoteAnchor.self) { anchor in
-                GeometryReader { proxy in
-                    if let anchor, showsFallbackNote {
-                        let rect = proxy[anchor]
-                        shareUnavailableNote
-                            .frame(width: rect.width)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fallbackNoteHeight = $0 }
-                            .offset(x: rect.minX, y: rect.minY)
-                            .controlsVisibility(showsControls)
-                            .reportsViewerFrame("note.fallback")
-                    }
-                }
-            }
             .overlay(alignment: .top) {
                 VStack(spacing: NopeSpace.xs) {
                     if showsFailure {
@@ -1390,7 +1379,7 @@ struct PhotoViewerScreen: View {
                         NoticeHint(systemImage: "info.circle", sentence: PhotoViewerText.previewHint, announces: false)
                             .accessibilityHidden(true)
                     }
-                    if shareNotePlace == .photoEdge {
+                    if showsShareNote {
                         shareUnavailableNote
                             .controlsVisibility(showsControls)
                             .reportsViewerFrame("note.photoEdge")
@@ -1689,9 +1678,9 @@ struct PhotoViewerPager: View {
     /// Whether this process makes previews (`SessionPhotos.makesPreviews`).
     let makesPreviews: Bool
 
-    /// The height the page shown reserves under its fallback's sentence for the viewer's note,
-    /// or `nil` for none (``FallbackNoteAnchor``).
-    let fallbackNoteHeight: CGFloat?
+    /// Whether Share… works for a photo, by its identifier: the app still holds its files. For
+    /// the fallback's sentence.
+    let sharesFile: (Int) -> Bool
 
     /// Hides or shows the controls.
     let toggleControls: () -> Void
@@ -1709,12 +1698,11 @@ struct PhotoViewerPager: View {
     ///   - maximumZoom: The zoom limit of the photo shown.
     ///   - pageSize: The page's size, in points.
     ///   - makesPreviews: Whether this process makes previews.
-    ///   - fallbackNoteHeight: The height the page shown reserves for the viewer's note under its
-    ///     fallback, or `nil`. Defaults to none.
+    ///   - sharesFile: Whether Share… works for a photo, by its identifier. Defaults to never.
     ///   - toggleControls: Hides or shows the controls.
     init(
         photos: [SessionPhoto], shownID: Binding<Int?>, pictures: [Int: Image], zoom: Binding<PhotoViewerZoom>,
-        maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, fallbackNoteHeight: CGFloat? = nil,
+        maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, sharesFile: @escaping (Int) -> Bool = { _ in false },
         toggleControls: @escaping () -> Void
     ) {
         self.photos = photos
@@ -1724,7 +1712,7 @@ struct PhotoViewerPager: View {
         self.maximumZoom = maximumZoom
         self.pageSize = pageSize
         self.makesPreviews = makesPreviews
-        self.fallbackNoteHeight = fallbackNoteHeight
+        self.sharesFile = sharesFile
         self.toggleControls = toggleControls
     }
 
@@ -1738,8 +1726,8 @@ struct PhotoViewerPager: View {
                     PhotoViewerPage(
                         photo: photo, picture: pictures[photo.id],
                         zoom: PhotoViewerFacts.isZoomable(page: photo.id, shownID: shownID) ? $zoom : .constant(.fit),
-                        maximumZoom: maximumZoom, makesPreviews: makesPreviews,
-                        fallbackNoteHeight: photo.id == shownID ? fallbackNoteHeight : nil, toggleControls: toggleControls
+                        maximumZoom: maximumZoom, makesPreviews: makesPreviews, sharesFile: sharesFile(photo.id),
+                        toggleControls: toggleControls
                     )
                     .containerRelativeFrame([.horizontal, .vertical])
                     .scrollTransition(.interactive, axis: .horizontal) { content, phase in
@@ -1779,8 +1767,8 @@ struct PhotoViewerPage: View {
     /// fallback's words.
     let makesPreviews: Bool
 
-    /// The height the fallback reserves under its sentence for the viewer's note, or `nil`.
-    let fallbackNoteHeight: CGFloat?
+    /// Whether Share… works for the photo, for the fallback's sentence.
+    let sharesFile: Bool
 
     /// Hides or shows the controls.
     let toggleControls: () -> Void
@@ -1805,19 +1793,19 @@ struct PhotoViewerPage: View {
     ///   - zoom: The zoom; a constant fit for pages not shown.
     ///   - maximumZoom: The zoom limit.
     ///   - makesPreviews: Whether this process makes previews, for the fallback's words.
-    ///   - fallbackNoteHeight: The height the fallback reserves for the viewer's note, or `nil`.
-    ///     Defaults to none.
+    ///   - sharesFile: Whether Share… works for the photo, for the fallback's sentence. Defaults
+    ///     to `false`.
     ///   - toggleControls: Hides or shows the controls.
     init(
         photo: SessionPhoto, picture: Image?, zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat,
-        makesPreviews: Bool = true, fallbackNoteHeight: CGFloat? = nil, toggleControls: @escaping () -> Void
+        makesPreviews: Bool = true, sharesFile: Bool = false, toggleControls: @escaping () -> Void
     ) {
         self.photo = photo
         self.picture = picture
         _zoom = zoom
         self.maximumZoom = maximumZoom
         self.makesPreviews = makesPreviews
-        self.fallbackNoteHeight = fallbackNoteHeight
+        self.sharesFile = sharesFile
         self.toggleControls = toggleControls
     }
 
@@ -1847,7 +1835,7 @@ struct PhotoViewerPage: View {
             } else {
                 PhotoViewerFallback(
                     thumbnail: photo.photo.thumbnail, makesPreviews: makesPreviews,
-                    wasReleased: photo.previewWasReleased, noteHeight: fallbackNoteHeight)
+                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
                     .onTapGesture(perform: toggleControls)
@@ -1909,10 +1897,10 @@ struct PhotoViewerPage: View {
 /// (BUILD-SPEC.md, 3.14; the wording is an Honesty draft): its preview was released, or, in the
 /// Lock Screen camera, which makes none, that previews aren't made there. No zoom.
 ///
-/// One centered group at most 480 points wide (docs/design/release-1.1-final.md, 6.3): thumbnail
-/// or symbol, title, sentence, then the space of the viewer's note line when it has one. The
-/// note itself is drawn by the viewer at that space (``FallbackNoteAnchor``), outside the photo's
-/// accessibility element, so it stays an element of its own.
+/// One centered group at most 480 points wide (docs/design/release-1.1-final.md, 6.3 and 35.4):
+/// thumbnail or symbol, title, and one sentence. Once the preview was let go the title is "Saved
+/// in Photos" and the sentence says why and what to do, also when Share… is dimmed, so no note
+/// line repeats it (issue #263).
 struct PhotoViewerFallback: View {
     /// The saved photo's thumbnail, or `nil` for a photo symbol.
     let thumbnail: PhotoThumbnail?
@@ -1923,8 +1911,9 @@ struct PhotoViewerFallback: View {
     /// Whether the photo's preview was made and released (`SessionPhoto.previewWasReleased`).
     let wasReleased: Bool
 
-    /// The height of the viewer's note under the sentence, or `nil` for no note.
-    let noteHeight: CGFloat?
+    /// Whether Share… works for the photo, the app still holding its files: the sentence then
+    /// leaves out sharing.
+    let sharesFile: Bool
 
     /// Creates the fallback.
     ///
@@ -1934,13 +1923,12 @@ struct PhotoViewerFallback: View {
     ///     camera.
     ///   - wasReleased: Whether the photo's preview was made and released, rather than never
     ///     made.
-    ///   - noteHeight: The height to reserve for the viewer's note, in points, or `nil` for
-    ///     none. Defaults to none.
-    init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, noteHeight: CGFloat? = nil) {
+    ///   - sharesFile: Whether Share… works for the photo. Defaults to `false`.
+    init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false) {
         self.thumbnail = thumbnail
         self.makesPreviews = makesPreviews
         self.wasReleased = wasReleased
-        self.noteHeight = noteHeight
+        self.sharesFile = sharesFile
     }
 
     /// The fallback.
@@ -1951,18 +1939,14 @@ struct PhotoViewerFallback: View {
                 Text(verbatim: PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: wasReleased))
                     .font(.headline)
                     .foregroundStyle(NopeColor.label)
-                Text(verbatim: PhotoViewerText.noPreviewSentence(makesPreviews: makesPreviews, wasReleased: wasReleased))
+                Text(
+                    verbatim: PhotoViewerText.noPreviewSentence(
+                        makesPreviews: makesPreviews, wasReleased: wasReleased, sharesFile: sharesFile))
                     .font(.subheadline)
                     .foregroundStyle(CameraColor(NopeColor.labelSecondary))
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            if let noteHeight {
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: noteHeight)
-                    .anchorPreference(key: FallbackNoteAnchor.self, value: .bounds) { $0 }
-            }
         }
         .frame(maxWidth: NopeSize.noticeLineMaxWidth)
         .padding(.horizontal, NopeSpace.xl)
@@ -1997,30 +1981,10 @@ struct PhotoViewerFallback: View {
     }
 }
 
-/// Where the fallback reserves the viewer's note line under its sentence, so the viewer draws
-/// string 106 there as part of the fallback's centered group, outside the photo's accessibility
-/// element (docs/design/release-1.1-final.md, 6.3; issue #217). Only the page shown reserves it.
-struct FallbackNoteAnchor: PreferenceKey {
-    /// No reserved space.
-    static let defaultValue: Anchor<CGRect>? = nil
-
-    /// Creates the key; SwiftUI reads it by type.
-    init() {}
-
-    /// The first reserved space; only the page shown reserves one.
-    ///
-    /// - Parameters:
-    ///   - value: The space so far.
-    ///   - nextValue: The next view's space.
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
-        value = value ?? nextValue()
-    }
-}
-
 /// The tallest height a fallback of the pages laid out needs, in points (``PhotoViewerFallback``):
 /// at accessibility text sizes its words can be taller than the photo's 280 points, and the
-/// scrolling arrangement makes the photo area that tall, so the fallback and its note stay in the
-/// photo area and scroll with the rows.
+/// scrolling arrangement makes the photo area that tall, so the fallback stays in the photo area
+/// and scrolls with the rows.
 struct FallbackHeight: PreferenceKey {
     /// No fallback.
     static let defaultValue: CGFloat = 0

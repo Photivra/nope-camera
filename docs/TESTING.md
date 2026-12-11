@@ -1200,6 +1200,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
 | `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
+| `-NopeSimulatedLastPhotoInstall new\|update` | Runs the first-launch choice of Last Photo Opens on the emptied UI test store (`SimulatedCameraLaunch.swift`; `LastPhotoOpensUITests.swift`): `new` gives Photos, `update` puts 1.0.0's marker in first and gives Viewer. Without it the store holds Viewer, so the tests that open the viewer from Last Photo keep doing so (issue #263) |
 | `-NopeSimulatedZoomDuringDrag <points>`, `-NopeSimulatedDragCancel <points>` | The Last Photo viewer's swipe down (`SimulatedViewerDrag.swift`; `PhotoViewerUITests.swift`): the photo zooms to its limit once the swipe has traveled that far, as a second finger's pinch does, or the swipe is turned off at that travel until the finger lifts, as when the system takes the touch |
 | `-NopeSimulatedIdlePauseSeconds <seconds>` | Shortens the 3 minutes before the camera pauses for being idle, so the UI tests can reach the pause (issue #179; `CameraPausedView.swift`; `CameraPausedUITests.swift`). Only the wait changes |
 | `-NopeSimulatedShortcutAfter <seconds>` | With `-NopeSimulatedShortcut`, sends the simulated requests that long after launch, so one can reach a camera paused for being idle (`SimulatedShortcut.swift`; `CameraPausedUITests.swift`) |
@@ -1834,6 +1835,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Photos access denied banner, Open Settings wrapped | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotosAccessDeniedAtTheLargestTextSize` |
 | Camera | Photos access denied, nothing saved | default | left to right | dark | both | all | `NopeAppUITests/testPhotosAccessDeniedIsExplained` |
 | Camera | Photos couldn't be opened message, before the first photo | default | left to right | dark | both | all | `NopeAppUITests/testPhotosCouldNotBeOpenedInTheViewerAndOnTheCamera` |
+| Camera | Photos couldn't be opened message, after a tap on Last Photo with Last Photo Opens set to Photos | default | left to right | dark | both | all | `NopeAppUITests/testLastPhotoOpensPhotosOnANewInstall` |
+| Camera | Photos couldn't be opened message, after a tap on Last Photo with Last Photo Opens set to Photos | largest | left to right | dark | both | all | `NopeAppUITests/testLastPhotoOpensAtTheLargestTextSize` |
 | Camera | processed HEIF lens (no RAW), processed marker hidden | default | left to right | dark | both | all | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
 | Camera | processed HEIF lens (no RAW), processed marker shown | default | left to right | Night Mode | both | all | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
 | Camera | processed HEIF lens (no RAW), processed marker shown | default | left to right | dark | both | all | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
@@ -2335,6 +2338,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | Keep Screen On row in view, off | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRow` |
 | Settings | Keep Screen On row in view, off | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | Keep Screen On row in view, off | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testKeepScreenOnRowAtTheLargestTextSizeAndRightToLeft` |
+| Settings | Last Photo Opens row in view, Photos | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testLastPhotoOpensRowChangesTheTapAtOnce` |
+| Settings | Last Photo Opens row in view, Photos | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLastPhotoOpensAtTheLargestTextSize` |
 | Settings | landscape | default | left to right | light | both | all but Dynamic Type, text clipped (landscape time limit), contrast (popover and rotated-sheet finding) | `NopeAppUITests/testLandscapeKeepsTheLayoutAndTurnsTheIcons` |
 | Settings | lens without RAW, Show Processed Marker switched, scrolled to Photo Size | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowProcessedMarkerSwitch` |
 | Settings | lock screen camera, scrolled to the read-only Assistant Access row | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessIsReadOnlyInTheLockScreenCamera` |
@@ -4198,7 +4203,9 @@ and one on 27, the oldest and newest supported versions (issue #78):
 - last photo and its details (`ImageIOThumbnailer`, `PhotoDetails`, `openPhotosApp`): after a
   RAW + HEIF, a RAW-only, a RAW + JPEG and a no-RAW photo, the thumbnail shows the photo upright
   in portrait and landscape (time how long a RAW-only thumbnail takes: it decodes the DNG);
-  tapping it opens the Last Photo viewer; the viewer's Open in Photos opens Photos, where the new
+  tapping it opens Photos on a new install and the Last Photo viewer after an update from 1.0
+  (Settings › Screen › Last Photo Opens; touch and hold opens the viewer with Photos chosen; issue
+  #263); the viewer's Open in Photos opens Photos, where the new
   photo is the newest item (the `photos-redirect://` URL opens Photos, not a chosen asset; Apple
   documents no way to open one asset, and the URL itself isn't documented by Apple); the
   VoiceOver actions on the thumbnail offer Open in Photos and Photo Details; for each photo, the details match `exiftool -a -G1 -s` of the files exported

@@ -484,6 +484,34 @@
         }
       }
     },
+    "Last Photo Opens" : {
+      "comment" : "Settings › Screen: the row that chooses what a tap on Last Photo, the small picture beside the shutter, opens: the Photos app or the app's own viewer (issue #263, string 517).",
+      "extractionState" : "manual"
+    },
+    "Last Photo Opens: Photos" : {
+      "comment" : "Choice of Settings › Screen › Last Photo Opens: a tap on Last Photo opens the Photos app, Apple's photo library. Use the name iOS gives Photos in the language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "Last Photo Opens: Viewer" : {
+      "comment" : "Choice of Settings › Screen › Last Photo Opens: a tap on Last Photo opens the app's own Last Photo viewer, which shows the photos taken since the app opened.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viewer"
+          }
+        }
+      }
+    },
     "Learn More" : {
       "comment" : "Link under an explanation that opens the Help topic about it. Help is the name of the app's user manual. Use the words the system uses for such a link.",
       "extractionState" : "manual"
@@ -564,12 +592,20 @@
       "comment" : "The one filled button on the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
       "extractionState" : "manual"
     },
+    "Open Viewer" : {
+      "comment" : "VoiceOver and Voice Control action on Last Photo that opens the app's own viewer when a tap opens Photos (Settings › Last Photo Opens). Also what touch and hold does.",
+      "extractionState" : "manual"
+    },
     "Opens Appearance." : {
       "comment" : "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name.",
       "extractionState" : "manual"
     },
     "Opens Help at this topic." : {
       "comment" : "VoiceOver hint of the Help button (a question mark) on a page or sheet. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Opens Photos when the camera is done." : {
+      "comment" : "Added to the VoiceOver value of Last Photo while a countdown, series or capture is under way and Settings › Last Photo Opens is Photos: a tap would leave the app and stop the camera, so it isn't a button then.",
       "extractionState" : "manual"
     },
     "Opens Shutter Sound in Settings." : {
@@ -590,6 +626,10 @@
     },
     "Photos Couldn't Be Opened" : {
       "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
+      "extractionState" : "manual"
+    },
+    "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
+      "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
       "extractionState" : "manual"
     },
     "Presets tile, spoken: %lld saved" : {
@@ -696,6 +736,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "manual, user guide, instructions, how to, help, questions"
+          }
+        }
+      }
+    },
+    "Search keywords: Last Photo Opens" : {
+      "comment" : "Settings search keywords for the Last Photo Opens setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "viewer, photos app, thumbnail, review, camera roll, gallery"
           }
         }
       }
@@ -4593,7 +4645,7 @@
       }
     },
     "Opens the Photos app." : {
-      "comment" : "VoiceOver hint of the Open Photos button beside the shutter. Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "In use" : {
