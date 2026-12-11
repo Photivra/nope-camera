@@ -233,8 +233,8 @@ A banner's outline is `warningOutline` (1.5 pt) in the severity's color with Sta
 | Type | Swift | Notes |
 | --- | --- | --- |
 | Primary | `ShutterButton` (kept) | Ring and disc; stop square while a series runs; the timer delay as a number on the disc |
-| Icon | `NopeIconButtonStyle(size:)` | 44 pt circle; 52 pt for Q; Open Photos in the Last Photo spot is the thumbnail's rounded square (`cornerRadius: NopeRadius.small`), and About Close-Up Focus on the close-up hint takes the tile fill (`idleFill: .tile`); Show Controls in clean view is filled (`prominence: .filled`, below) |
-| Capsule | `NopeCapsuleStyle(isSelected:role:size:)` | Replaces `SelectableCapsuleStyle`; `role: .destructive` gives the red label |
+| Icon | `NopeIconButtonStyle(size:)` | 44 pt circle; 52 pt for Q; Open Photos in the Last Photo spot is the thumbnail's rounded square (`cornerRadius: NopeRadius.small`), and About Close-Up Focus on the close-up hint takes the tile fill (`idleFill: .tile`) |
+| Capsule | `NopeCapsuleStyle(isSelected:role:size:)` | Replaces `SelectableCapsuleStyle`; `role: .destructive` gives the red label; the Controls button in clean view is filled (`prominence: .filled`, below) |
 | Tile | `NopeTileStyle(isOn:)` | Q tiles and manual readouts |
 | Pill | `NopePillStyle(isSelected:)` | Replaces `pillShape()` |
 | Warning chip | `WarningChip` (kept, restyled with tokens) | Amber outline, triangle, words |
@@ -244,15 +244,18 @@ A control that has nothing to do because its result is already in place is shown
 
 States for every custom type: normal, pressed, selected, disabled (the disabled color on `disabledFill`, below; never an opacity), night mode (on filled red with black label; off outlined in `nightOutline`), Increase Contrast (outline added to every unselected control), Button Shapes (already shapes; no change), and the largest text sizes (the label wraps or the Large Content Viewer shows it).
 
-**Filled icon button (issue 231, [release-1.1-final.md](release-1.1-final.md) section 2C).** `NopeIconButtonStyle(prominence: .filled)`, used by Show Controls in clean view. It takes the selected button's fill and symbol colors without the selected trait (the button is not a switch that is on), so no color is added: `NopeControlAppearance.filled(isNightMode:)` gives the look, and `resolve(prominence: .filled)` returns it in every enabled state; pressed is the shared press effect. It replaces 1.1.0's quiet prominence (issue 120: no fill, a 1.5 pt ring and the eye in a 46% gray), whose `quietControl` color is removed.
+**Filled button (issue 231, [release-1.1-final.md](release-1.1-final.md) section 2C).** `NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled)`, used by the Controls button in clean view: a capsule that reads "Controls", with no symbol, in Last Photo's place. It is 44 pt high (`capsuleLarge`) with 12 pt (`NopeSpace.s`) on each side of the word in `NopeFont.status`, on one line and never truncated: 85 pt wide at the default text size, 74 pt at XS and 106 pt at XXXL. The word grows with Dynamic Type up to XXXL; larger sizes show it in the Large Content Viewer, because the side of the row beside the shutter has no room for more. While the iPhone is sideways the capsule turns upright with the other symbols and the cap is Large, so its 85 pt length stays inside the 88 pt row. VoiceOver reads it as "Show Controls" (a button, not selected), which contains the visible word; Voice Control answers to "Controls" and "Show Controls".
 
-| State | Fill | Symbol | Outline | Disc on the row; symbol on the disc |
+`NopeControlAppearance.prominent(isNightMode:increaseContrast:)` gives the look, and `resolve(prominence: .filled)` returns it in every enabled state that isn't selected; a selected control is the selected look whatever its prominence, and pressed is the shared press effect. The gray, `NopeColor.prominentFill` (`Color(white: 0x95 / 255)`), is the darkest gray that keeps 7:1 with black (`#949494` is 6.92:1), the floor of a selected control's label on its fill (release-1.1.md, 13.4). It replaced the white disc with the eye that issue 231 first drew, which itself replaced 1.1.0's quiet prominence (issue 120).
+
+| State | Fill | Label | Outline | Fill on the row; label on the fill |
 | --- | --- | --- | --- | --- |
-| Normal | `selectedFill` (white; F in a theme) | `selectedLabel` (black; B in a theme) | none | 21:1; 21:1 |
-| Increase Contrast | as normal | as normal | none: the fill is the strongest contrast available | 21:1; 21:1 |
-| Night mode | white under the multiply (`#FF0000`) | black | none | 5.25:1; 5.25:1 |
+| Normal (Standard) | `prominentFill` (`#959595`) | `selectedLabel` (black) | none | 7.01:1; 7.01:1 |
+| Increase Contrast | `selectedFill` (white) | `selectedLabel` (black) | none | 21:1; 21:1 |
+| Night mode, with or without Increase Contrast | white under the multiply (`#FF0000`) | black | none | 5.25:1; 5.25:1 |
+| Another theme | `selectedFill` (F) | `selectedLabel` (B) | none | the theme's pair: 7.92:1 (Red) to 17.01:1 (White) |
 
-Disc against the row and symbol against the disc are held to 3:1 (WCAG 2.2, 1.4.11) in every provided theme, by calculation in `NopeControlAppearanceTests` and measured on screen in `CleanViewContrastUITests`; night mode draws with Standard in every theme. A custom theme takes the person's two colors, as every filled button does. Disabled does not occur (the button is shown only when it can act); if it did, it would be drawn as any button that isn't selected.
+Night mode keeps the red: under the multiply `#959595` falls to 2.28:1. A theme keeps its own two colors: against the bar of most themes `#959595` is under 3:1 (1.13:1 in Hot Pink). In every provided theme the fill is held to 3:1 against the background and the rows and the label to 7:1 on the fill, by calculation in `NopeControlAppearanceTests` and measured on screen in `CleanViewContrastUITests`; night mode draws with Standard in every theme. A custom theme takes the person's two colors, as every filled button does. Disabled does not occur (the button is shown only when it can act); if it did, it would keep the disabled look.
 
 ## Disabled controls
 

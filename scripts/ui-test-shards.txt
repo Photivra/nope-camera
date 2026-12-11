@@ -505,7 +505,11 @@
 1 5 NopeAppUITests/testSeveralPhotosNotSavedAreReportedOnce 55e 59e
 1 3 NopeAppUITests/testShowControlsIsFilledInCleanView 21e 21e
 2 4 NopeAppUITests/testShowControlsIsFilledRedInNightMode 20e 22e
-6 5 NopeAppUITests/testShowControlsWithIncreaseContrastIsUnchanged 24e 24e
+6 5 NopeAppUITests/testShowControlsWithIncreaseContrastIsWhite 24e 24e
+6 3 NopeAppUITests/testShowControlsFitsAtEveryTextSize 56e 77e
+5 4 NopeAppUITests/testShowControlsTurnsSidewaysOnIPhone 36e 1e
+2 2 NopeAppUITests/testShowControlsMirrorsRightToLeft 21e 24e
+1 5 NopeAppUITests/testShowControlsSitsUnderTheShutterOnIPad 1e 79e
 5 2 NopeAppUITests/testShowProcessedMarkerSwitch 95e 84e
 4 5 NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize 366e 332e
 3 3 NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch 147e 139e
