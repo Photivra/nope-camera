@@ -342,7 +342,12 @@ final class OverlapUITests: XCTestCase {
             // focus square or Lock after a press or a tap (probed on the iPhone 18 Pro Simulator,
             // iOS 27.2), so Lock is checked on the aids camera, which shows them.
             let app = launch(["-NopeSimulatedCamera", "aids"] + Self.everyOverlayWithFalseColor + Self.busyStatus + extra, orientation: orientation)
-            for (x, y) in [(0.1, 0.1), (0.9, 0.1), (0.1, 0.85), (0.9, 0.85)] {
+            // On iPad the top corners lie under the format and Battery Low chips, the legend and
+            // the readout, which take the press themselves (a press at (0.1, 0.1) opened the
+            // Battery Low chip's note; iPad Air 11-inch (M4) Simulator, iOS 27.2), so the upper
+            // presses go halfway down there.
+            let top = isPad ? 0.5 : 0.1
+            for (x, y) in [(0.1, top), (0.9, top), (0.1, 0.85), (0.9, 0.85)] {
                 app.otherElements["Viewfinder"].coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).press(forDuration: 1.2)
                 Thread.sleep(forTimeInterval: 0.8)
                 // The step checks Lock only if Lock is there.
