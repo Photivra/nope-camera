@@ -975,9 +975,9 @@ enum GuideText {
     /// swipe in the empty area (issue #166) and the hidden status bar (issue #175), so the whole
     /// string names both; strings 213 and 214 are its forms for a release without one of them.
     static let hideControlsText = LocalizedStringResource(
-        "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.",
+        "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.",
         bundle: bundle,
-        comment: "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Show Controls the button that replaces Last Photo while the controls are hidden: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.")
+        comment: "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.")
 
     // Page 6.
 

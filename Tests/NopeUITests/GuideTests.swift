@@ -67,7 +67,7 @@ struct GuideTests {
         let text = String(localized: GuidePage.hideControls.text(lenses: GuideLenses([])))
         #expect(
             text
-                == "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")
+                == "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")
         #expect(GuidePage.hideControls.link?.destination == .startInCleanView)
         #expect(GuidePage.hideControls.link.map { String(localized: $0.title) } == "Start in Clean View")
         #expect(GuideText.hideControlsTitle.table == nil)

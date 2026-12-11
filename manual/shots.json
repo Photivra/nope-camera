@@ -49,7 +49,7 @@
     "camera-clean-view": {
       "device": "iphone",
       "state": "The camera in clean view (Q, then Hide Controls), default settings, on the main lens",
-      "crop": "The bottom of the camera: the shutter and the Show Controls button beside it, full width",
+      "crop": "The bottom of the camera: the shutter and the Controls button beside it, full width",
       "topic": "clean-view",
       "shows": [
         "Take Photo",

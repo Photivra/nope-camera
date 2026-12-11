@@ -19,7 +19,7 @@ from a single exposure. You don't need to set anything up; this topic shows how 
 
 1. Look at the top of the camera. The status line names the format of the next photo,
    such as **RAW**. If the controls are hidden (clean view), the status line is hidden too:
-   tap **{ui:Show Controls}** first.
+   tap **{ui:Controls}** first.
 
    ![The top of the camera. The status line reads RAW.](shot:camera-format-status)
    The format is at the top of the camera.

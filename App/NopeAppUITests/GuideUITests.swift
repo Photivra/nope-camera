@@ -470,7 +470,7 @@ extension NopeAppUITests {
         let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
         // A query by label: the text is longer than XCUITest's 128-character identifier limit.
         let text = app.staticTexts.matching(NSPredicate(format: "label == %@",
-            "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Show Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")).firstMatch
+            "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")).firstMatch
         XCTAssertTrue(text.exists, "the page's text isn't string 174")
         let link = app.buttons["guide.link"]
         XCTAssertTrue(link.label.hasPrefix("Start in Clean View"), link.label)
