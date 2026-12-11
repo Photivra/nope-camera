@@ -19,6 +19,12 @@ extension NopeAppUITests {
     /// Opening Photos fails, every time.
     private static let photosFail = ["-NopeSimulatedPhotosOpen", "fail"]
 
+    /// The start of the row's label with a value: the title, then the value. The explanation
+    /// under it also holds the word "Photos", so the value is matched with the title.
+    private static func rowValue(_ value: String) -> String {
+        "Last Photo Opens, \(value)"
+    }
+
     /// Takes a photo with the shutter and waits until Last Photo shows it.
     ///
     /// - Returns: Last Photo.
@@ -68,9 +74,12 @@ extension NopeAppUITests {
         // Touch and hold: the viewer, directly.
         thumbnail.press(forDuration: 1)
         XCTAssertTrue(lastPhotoViewer(app).appears(timeout: 10), "touch and hold didn't open the viewer")
+        // Had the release also sent the tap, the viewer would say Photos couldn't be opened.
         XCTAssertFalse(message.exists, "the hold also tried to open Photos")
-        XCTAssertFalse(app.buttons["Open in Photos"].exists && app.buttons["Open Viewer"].exists, "a menu opened")
+        XCTAssertFalse(element(app, containing: "Photos couldn't be opened").exists, "the hold also tried to open Photos")
+        XCTAssertFalse(app.buttons["Open Viewer"].exists, "a menu opened")
         closeLastPhotoViewer(app)
+        XCTAssertFalse(message.exists, "the hold also tried to open Photos")
     }
 
     /// Without a simulated answer, the tap brings the Photos app to the front.
@@ -105,14 +114,14 @@ extension NopeAppUITests {
         let row = settingsElement(app, "settings.lastPhotoOpens")
         XCTAssertTrue(row.exists, "Last Photo Opens is in Settings")
         XCTAssertTrue(self.row(row, shows: "Last Photo Opens"), row.debugDescription)
-        XCTAssertTrue(self.row(row, shows: "Photos"), "Photos on a new install: \(row.debugDescription)")
+        XCTAssertTrue(self.row(row, shows: Self.rowValue("Photos")), "Photos on a new install: \(row.debugDescription)")
         XCTAssertTrue(self.row(row, shows: "Photos shows your whole library."), row.debugDescription)
         if clean.exists, clean.isHittable {
             XCTAssertLessThan(clean.frame.minY, row.frame.minY, "Last Photo Opens comes after Start in Clean View")
         }
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         chooseCopiesOption(app, "Viewer", inRow: "settings.lastPhotoOpens")
-        XCTAssertTrue(self.row(settingsElement(app, "settings.lastPhotoOpens"), shows: "Viewer"))
+        XCTAssertTrue(self.row(settingsElement(app, "settings.lastPhotoOpens"), shows: Self.rowValue("Viewer")))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         settle()
@@ -122,6 +131,7 @@ extension NopeAppUITests {
         // And back.
         openSettingsScreen(app)
         chooseCopiesOption(app, "Photos", inRow: "settings.lastPhotoOpens")
+        XCTAssertTrue(self.row(settingsElement(app, "settings.lastPhotoOpens"), shows: Self.rowValue("Photos")))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         settle()
@@ -143,7 +153,7 @@ extension NopeAppUITests {
         openSettings(app)
         let row = settingsElement(app, "settings.lastPhotoOpens")
         XCTAssertTrue(row.exists && row.isHittable, "Last Photo Opens is in Settings")
-        XCTAssertTrue(self.row(row, shows: "Photos"), row.debugDescription)
+        XCTAssertTrue(self.row(row, shows: Self.rowValue("Photos")), row.debugDescription)
         try audit(app, afterScrolling: true)
     }
 

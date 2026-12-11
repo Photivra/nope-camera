@@ -485,7 +485,7 @@
       }
     },
     "Last Photo Opens" : {
-      "comment" : "Settings › Screen: the row that chooses what a tap on Last Photo, the small picture beside the shutter, opens: the Photos app or the app's own viewer (issue #263, string 517).",
+      "comment" : "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.",
       "extractionState" : "manual"
     },
     "Last Photo Opens: Photos" : {
@@ -741,7 +741,7 @@
       }
     },
     "Search keywords: Last Photo Opens" : {
-      "comment" : "Settings search keywords for the Last Photo Opens setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

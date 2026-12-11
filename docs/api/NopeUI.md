@@ -47933,7 +47933,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 @MainActor var frames: [String : CGRect] { get }
 ```
 
-The last frame of each part shown, by name: `photo`, `note.photoEdge`, `note.fallback`.
+The last frame of each part shown, by name: `photo` and `note.photoEdge`.
 
 ## `ViewerFrameProbe/init()`
 

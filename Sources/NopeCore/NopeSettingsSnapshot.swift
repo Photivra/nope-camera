@@ -82,6 +82,12 @@ extension NopeSettings {
     /// Night mode then is the snapshot's, a choice the person made by applying it (a preset), so
     /// the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
     ///
+    /// A snapshot without Last Photo Opens removes it, as a preset's does; the caller writes it
+    /// back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)``,
+    /// which always stores it. Left removed, the next launch would decide it again from 1.0.0's
+    /// marker (``SharedSettingsStore/decideLastPhotoOpens(in:)``), which every store holds after
+    /// its first 1.1.0 launch, and give Viewer.
+    ///
     /// - Parameter snapshot: The snapshot, from ``makeSnapshot()``.
     /// - Returns: `true` when the snapshot could be read.
     @discardableResult

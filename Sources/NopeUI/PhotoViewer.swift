@@ -2742,7 +2742,7 @@ extension EnvironmentValues {
 /// which can't read the accessibility tree of a hosted view (`PhotoViewerTests`).
 @MainActor
 final class ViewerFrameProbe {
-    /// The last frame of each part shown, by name: `photo`, `note.photoEdge`, `note.fallback`.
+    /// The last frame of each part shown, by name: `photo` and `note.photoEdge`.
     private(set) var frames: [String: CGRect] = [:]
 
     /// Creates a probe with no frames recorded.
