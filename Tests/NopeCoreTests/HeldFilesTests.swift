@@ -242,4 +242,107 @@ struct HeldFilesTests {
         #expect(Self.model().beginShare(of: 42) == nil)
         #expect(!Self.model().canShare(42))
     }
+
+    // MARK: - Series frames (decision of 2026-12-09, item 32: hold them)
+
+    /// A save pipeline that holds files for sharing, as the app's.
+    static func sharingSaver() -> PhotoSaver {
+        PhotoSaver(
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            shareStaging: RecordingStaging())
+    }
+
+    /// Runs a held burst of three frames on a model with share staging.
+    static func burstOfThree(memoryLow: Bool = false) async -> CameraModel {
+        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let model = await BurstTests().makeModel(backend: hooked, saver: Self.sharingSaver())
+        if memoryLow { await model.send(.releasePhotoPreviews) }
+        await hooked.setOnCapture { [model] count in
+            guard count == 3 else { return }
+            await model.send(.drive(.shutter(.released)))
+        }
+        await model.send(.drive(.shutter(.pressed)))
+        return model
+    }
+
+    @Test func eachBurstFrameHoldsItsFilesTheNewestIncluded() async throws {
+        let model = await Self.burstOfThree()
+        guard case .savedBurst(let saved) = model.captureStatus else {
+            Issue.record("expected a saved burst")
+            return
+        }
+        #expect(saved.count == 3)
+        let frames = model.sessionPhotos.photos.suffix(3)
+        #expect(frames.count == 3)
+        #expect(frames.allSatisfy { $0.holdsFiles })
+        let newest = try #require(frames.last)
+        #expect(model.canShare(newest.id))
+        #expect(model.beginShare(of: newest.id) != nil)
+    }
+
+    /// Nothing is held while memory is low; in the background ``CameraModel/holdSavedFiles(_:)``
+    /// holds nothing for any photo (``nothingIsHeldInTheBackgroundOrWithoutStaging()``).
+    @Test func noBurstFrameIsHeldWhileMemoryIsLow() async {
+        let low = await Self.burstOfThree(memoryLow: true)
+        #expect(low.sessionPhotos.photos.count == 3)
+        #expect(low.sessionPhotos.photos.allSatisfy { !$0.holdsFiles })
+    }
+
+    @Test func eachExposureBracketFrameHoldsItsFiles() async throws {
+        let (model, _) = await CameraModelBracketTests().makeModel(saver: Self.sharingSaver())
+        await model.send(.manual(.setBracket(BracketSettings(frameCount: 3, step: 1, order: .meteredFirst))))
+        await model.send(.capture)
+        guard case .savedBracket(let photos) = model.captureStatus else {
+            Issue.record("expected a saved bracket")
+            return
+        }
+        #expect(photos.count == 3)
+        let frames = model.sessionPhotos.photos.suffix(3)
+        #expect(frames.count == 3)
+        #expect(frames.allSatisfy { $0.holdsFiles })
+        let newest = try #require(frames.last)
+        #expect(model.canShare(newest.id))
+    }
+
+    @Test func noExposureBracketFrameIsHeldWhileMemoryIsLow() async {
+        let (model, _) = await CameraModelBracketTests().makeModel(saver: Self.sharingSaver())
+        await model.send(.releasePhotoPreviews)
+        await model.send(.manual(.setBracket(BracketSettings(frameCount: 3, step: 1, order: .meteredFirst))))
+        await model.send(.capture)
+        #expect(model.sessionPhotos.photos.count == 3)
+        #expect(model.sessionPhotos.photos.allSatisfy { !$0.holdsFiles })
+    }
+
+    @Test func eachFocusBracketFrameHoldsItsFiles() async throws {
+        let (model, _) = await CameraModelFocusBracketTests().makeModel(saver: Self.sharingSaver())
+        await model.send(.capture)
+        guard case .savedBracket(let photos) = model.captureStatus else {
+            Issue.record("expected a saved focus bracket")
+            return
+        }
+        #expect(photos.count == 3)
+        let frames = model.sessionPhotos.photos.suffix(3)
+        #expect(frames.allSatisfy { $0.holdsFiles })
+        let newest = try #require(frames.last)
+        #expect(model.canShare(newest.id))
+    }
+
+    @Test func noFocusBracketFrameIsHeldWhileMemoryIsLow() async {
+        let (model, _) = await CameraModelFocusBracketTests().makeModel(saver: Self.sharingSaver())
+        await model.send(.releasePhotoPreviews)
+        await model.send(.capture)
+        #expect(model.sessionPhotos.photos.count == 3)
+        #expect(model.sessionPhotos.photos.allSatisfy { !$0.holdsFiles })
+    }
+
+    /// Series frames go through the same hold as a single photo, so the 128 MiB limit releases the
+    /// oldest held files first (``SessionPhotos/hold(_:of:)``): the frames of a series and the
+    /// photo before them, at a limit that fits two.
+    @Test func pastTheLimitASeriesReleasesTheOldestHeldFiles() {
+        let photos = Self.list(limit: 250)
+        let ids = photos.photos.map(\.id)
+        for id in ids { photos.hold([Self.file(.raw, bytes: 100)], of: id) }
+        #expect(photos.photos.map(\.holdsFiles) == [false, false, true, true])
+        #expect(photos.heldFileBytes == 200)
+    }
 }

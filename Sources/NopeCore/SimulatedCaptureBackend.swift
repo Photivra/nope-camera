@@ -64,6 +64,12 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// on the shutter in burst mode to end before a second photo (docs/design/BURST.md, 5.2).
     public let captureSeconds: Double
 
+    /// The number, from 1, of the one photo request that fails with ``CaptureError/captureFailed``,
+    /// or `nil` for none: a camera that fails part-way through a burst, as a second RAW request did
+    /// on an iPad Air 5 (issue 29b of the 1.1 device findings). The requests before and after it
+    /// succeed, so a photo taken after the failure shows. Requests are counted by ``requestLog``.
+    public let failingCapture: Int?
+
     /// The error ``captureComparison(_:)`` throws, or `nil` to succeed.
     public let comparisonError: CaptureError?
 
@@ -145,6 +151,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   - comparisonError: The error taking the comparison shot's second photo throws, or
     ///     `nil` to succeed.
     ///   - captureSeconds: How long taking a photo takes, in seconds. Defaults to 0.
+    ///   - failingCapture: The number, from 1, of the one photo request that fails, or `nil`, the
+    ///     default, for none.
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
@@ -163,6 +171,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         torchAvailable: Bool = true,
         comparisonError: CaptureError? = nil,
         captureSeconds: Double = 0,
+        failingCapture: Int? = nil,
         focusShortfall: Double = 0,
         deliversPreview: Bool = true,
         requestLog: SimulatedRequestLog = SimulatedRequestLog()
@@ -172,6 +181,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         self.focusShortfall = focusShortfall
         self.comparisonError = comparisonError
         self.captureSeconds = captureSeconds
+        self.failingCapture = failingCapture
         self.reading = reading
         self.readingCount = readingCount
         self.readingSequence = readingSequence
@@ -243,7 +253,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             RAWClipping.Channel(color: .blue, photosites: 3_000_000, highlights: 12_000, shadows: 3_000),
         ]))
 
-    /// Returns a placeholder photo for the request, or throws ``captureError``. A photo that is
+    /// Returns a placeholder photo for the request, or throws ``captureError`` (or
+    /// ``CaptureError/captureFailed`` for request number ``failingCapture``). A photo that is
     /// taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will capture" moment.
     ///
     /// - Parameter request: The lens and format of the photo.
@@ -251,12 +262,14 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   lens's largest photo size (or ``placeholderDimensions``), 1/60 s and ISO 100; for Bayer
     ///   RAW, ``placeholderPhotoData`` is also the reference RAW image data. It carries
     ///   ``placeholderPreview`` while ``deliversPreview`` is on.
-    /// - Throws: ``captureError``.
+    /// - Throws: ``captureError``, or ``CaptureError/captureFailed`` for request number
+    ///   ``failingCapture``.
     public func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
-        requestLog.record(silent: request.silent)
-        if captureError == nil { continuation.yield(.exposureStarted) }
+        let number = requestLog.record(silent: request.silent)
+        let error = captureError ?? (number == failingCapture ? CaptureError.captureFailed : nil)
+        if error == nil { continuation.yield(.exposureStarted) }
         if captureSeconds > 0 { try? await Task.sleep(for: .seconds(captureSeconds)) }
-        if let captureError { throw captureError }
+        if let error { throw error }
         return CapturedPhoto(
             data: Self.placeholderPhotoData,
             format: request.format,
@@ -371,7 +384,12 @@ public final class SimulatedRequestLog: Sendable {
     /// Records one request.
     ///
     /// - Parameter silent: The request's ``CaptureRequest/silent``.
-    func record(silent: Bool) {
-        values.withLock { $0.append(silent) }
+    /// - Returns: How many requests are recorded, this one included.
+    @discardableResult
+    func record(silent: Bool) -> Int {
+        values.withLock {
+            $0.append(silent)
+            return $0.count
+        }
     }
 }

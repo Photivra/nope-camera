@@ -43,7 +43,7 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 ## Good to know {#notes}
 
 - {ui:The app or place you send it to keeps its own copy. The photo in Photos is not changed.}
-- Share… works for your newest photos while the app stays in front. Otherwise the
-  viewer says: {ui:Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.}
-- Burst, bracket, Astro and Compare photos can't be shared here, and the Lock Screen camera has no Share….
+- Share… works for your newest photos, burst, bracket and Astro frames included, while the app
+  stays in front. Otherwise: {ui:Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.}
+- Compare photos can't be shared here, and the Lock Screen camera has no Share….
 - Presets don't hold it. **{ui:Factory Defaults}** sets As Saved.

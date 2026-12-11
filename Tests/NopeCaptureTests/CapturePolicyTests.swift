@@ -136,4 +136,17 @@ struct PhotoSettingsFactoryTests {
         let settings = PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: nil)
         #expect(settings.processedFileType == .heic)
     }
+
+    /// A RAW request waits while another request is in flight unless responsive capture is on
+    /// (issue 29 of the 1.1 device findings: on an iPad Air 5 the rear output reports responsive
+    /// capture unsupported, and a second RAW request started while one was in flight failed every
+    /// time). The processed fallback and responsive capture keep the overlap.
+    @Test(arguments: [0, 1], [false, true])
+    func aRAWRequestWaitsForTheOneInFlightWithoutResponsiveCapture(inFlight: Int, responsiveCaptureOn: Bool) throws {
+        let raw = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        let processed = try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif)))
+        let rawMayStart = CapturePolicy.mayStartCapture(inFlight: inFlight, responsiveCaptureOn: responsiveCaptureOn, plan: raw)
+        #expect(rawMayStart == (inFlight == 0 || responsiveCaptureOn))
+        #expect(CapturePolicy.mayStartCapture(inFlight: inFlight, responsiveCaptureOn: responsiveCaptureOn, plan: processed))
+    }
 }

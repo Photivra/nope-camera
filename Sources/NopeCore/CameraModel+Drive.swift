@@ -616,8 +616,9 @@ extension CameraModel {
         return deviceStatus.fits(bytes: bytesPerPhoto * Int64(notYetSaved + 1)) ? nil : .storageFull
     }
 
-    /// Waits for a frame's save and adds it to the run's saved frames and ``sessionPhotos``. The
-    /// run keeps the newest saved frame's files, for its full-size preview.
+    /// Waits for a frame's save and adds it to the run's saved frames and ``sessionPhotos``, and
+    /// holds its files for sharing (``holdSeriesFrameFiles(_:)``). The run keeps the newest saved
+    /// frame's files, for its full-size preview.
     ///
     /// - Parameters:
     ///   - frame: The frame's save, lens and time.
@@ -632,6 +633,9 @@ extension CameraModel {
             keepInSession(
                 (result.saved, result.preview), lens: frame.lens, takenAt: frame.takenAt,
                 previewWasSkipped: frame.ended.previewWasSkipped)
+            // Each frame's files stay in memory so it can be shared, as a single photo's
+            // (decision of 2026-12-09, item 32).
+            holdSeriesFrameFiles(result.files)
             if run.keepsNewestFiles { run.newest = result.files }
             run.saved.append(result.saved)
             tracker.recordSaved()

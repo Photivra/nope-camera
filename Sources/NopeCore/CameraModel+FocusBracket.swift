@@ -303,8 +303,11 @@ extension CameraModel {
                     try await run.backend.applyControls(run.controls(at: positions[number - 1]))
                     needsLock = false
                 }
-                let (saved, preview, reported, takenAt) = try await takeFrame(number, of: run, positions: positions)
+                let (saved, preview, files, reported, takenAt) = try await takeFrame(number, of: run, positions: positions)
                 keepInSession((saved: saved, preview: preview), lens: run.lens, takenAt: takenAt)
+                // Each frame's files stay in memory so it can be shared, as a single photo's
+                // (decision of 2026-12-09, item 32).
+                holdSeriesFrameFiles(files)
                 bracketing.recordSaved()
                 outcome.saved.append(saved)
                 outcome.lastPosition = reported
@@ -326,11 +329,11 @@ extension CameraModel {
     ///   - number: The frame's number, from 1.
     ///   - run: The bracket.
     ///   - positions: Every frame's position, in the order taken.
-    /// - Returns: The saved photo with its place, its preview, the reported position and when
-    ///   the shutter took it.
+    /// - Returns: The saved photo with its place, its preview, its saved files, the reported
+    ///   position and when the shutter took it.
     /// - Throws: The error of the move, the photo or the save.
     private func takeFrame(_ number: Int, of run: FocusBracketRun, positions: [Double]) async throws(CaptureError)
-        -> (SavedPhoto, PhotoPreview?, Double, Date)
+        -> (SavedPhoto, PhotoPreview?, [PhotoFile], Double, Date)
     {
         let planned = positions[number - 1]
         let reported = try await run.backend.setFocus(lensPosition: planned)
@@ -340,13 +343,16 @@ extension CameraModel {
         let takenAt = wallClock()
         let photo = try await run.backend.capturePhoto(run.request)
         bracketing.recordTaken()
-        let result = try await run.saver.saveWithPreview(
+        let result = try await run.saver.saveReturningFiles(
             photo, settings: run.save, captureDuration: now() - start, distortionCorrection: distortionCorrection(of: photo))
         // Privacy: the place is a session value; it is never written to the files.
         let place = FocusFramePlace(
             number: number, plannedPosition: planned, reportedPosition: reported, positions: positions,
             order: run.settings.order)
-        return (result.saved.placed(in: BracketPlace(focus: place, count: positions.count)), result.preview, reported, takenAt)
+        return (
+            result.saved.placed(in: BracketPlace(focus: place, count: positions.count)), result.preview, result.files, reported,
+            takenAt
+        )
     }
 
     /// Why the bracket should stop before the next frame, or `nil` to take it.

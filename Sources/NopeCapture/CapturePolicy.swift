@@ -278,6 +278,28 @@ enum CapturePolicy {
         requested && zeroShutterLagOn && supported
     }
 
+    /// Whether a photo request may start now, or must wait for the request in flight to end
+    /// (issue 29 of the 1.1 device findings). A Bayer RAW request waits while another request is in
+    /// flight unless responsive capture is on; the processed fallback and responsive capture keep
+    /// the overlap of `CaptureQueue` (docs/design/BURST.md, section 9).
+    ///
+    /// Measured on an iPad Air 5 with iPadOS 27.2.1: on the rear camera, with zero shutter lag on and
+    /// responsive capture reported unsupported, a second RAW request started while one was in
+    /// flight failed every time (`AVFoundationErrorDomain` -11800), though `captureReadiness` read
+    /// `.ready`; holding it until the first ended gave 23 photos in 4.1 s with no failure.
+    /// Responsive capture is Apple's documented way to start a capture while the previous photo is
+    /// processed (`AVCapturePhotoOutput.h`, `responsiveCaptureEnabled`), so with it on the request
+    /// starts at once, as before.
+    ///
+    /// - Parameters:
+    ///   - inFlight: How many requests the photo output has in flight.
+    ///   - responsiveCaptureOn: The output's `isResponsiveCaptureEnabled`.
+    ///   - plan: The request's plan.
+    /// - Returns: `true` when the request may start now.
+    static func mayStartCapture(inFlight: Int, responsiveCaptureOn: Bool, plan: PhotoSettingsPlan) -> Bool {
+        inFlight == 0 || responsiveCaptureOn || plan.rawPixelFormat == nil
+    }
+
     /// Whether zero shutter lag can have chosen a photo's frame, for the timing signposts that
     /// device check 39 reads (design 37.4, rule 2). It can't when the output has it off, for the
     /// processed fallback, for a bracket frame or a manual exposure ("Zero shutter lag isn't

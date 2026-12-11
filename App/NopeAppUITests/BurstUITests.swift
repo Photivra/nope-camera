@@ -17,8 +17,8 @@ extension NopeAppUITests {
 
     /// Launches the burst scenario and chooses Burst on the strip.
     @MainActor
-    private func launchBurst(extraArguments: [String] = []) -> XCUIApplication {
-        let app = launch("burst", extraArguments: extraArguments)
+    private func launchBurst(_ scenario: String = "burst", extraArguments: [String] = []) -> XCUIApplication {
+        let app = launch(scenario, extraArguments: extraArguments)
         let word = burstStripWord(app, "Burst")
         XCTAssertTrue(word.appears(timeout: 20))
         word.tap()
@@ -338,5 +338,57 @@ extension NopeAppUITests {
         XCTAssertTrue(burstSummary(app).appears(timeout: 15))
         XCTAssertTrue(burstWaitForValue(lastPhoto, containing: "photos saved and signed."))
         try audit(app)
+    }
+
+    /// The viewer's photo count, from a label that starts "Photo 3 of 3" ("Photo" alone is one),
+    /// or `nil`.
+    @MainActor
+    private func viewerPhotoCount(_ app: XCUIApplication) -> Int? {
+        let photo = app.descendants(matching: .any)["ViewerPhoto"]
+        guard photo.appears(timeout: 10) else { return nil }
+        if photo.label == "Photo" { return 1 }
+        let words = photo.label.split(separator: " ")
+        guard words.count >= 4, words[0] == "Photo", words[2] == "of" else { return nil }
+        return Int(words[3].trimmingCharacters(in: .punctuationCharacters))
+    }
+
+    /// A burst that ends by itself under the finger takes no photo when the finger comes up
+    /// (issue 29b of the 1.1 device findings): the `burstFailsLater` camera's fourth photo
+    /// fails while the shutter is still held. The message stays, and the viewer has only
+    /// the photos before the failure. Before the fix the shutter was disabled under the finger,
+    /// the lift ran its tap action, and one more photo replaced the message.
+    @MainActor
+    func testABurstThatFailsUnderTheFingerTakesNoPhotoOnTheLift() throws {
+        let app = launchBurst("burstFailsLater")
+        let shutter = app.buttons["Take Photo"]
+        // The fourth request fails within about 2 seconds; the finger stays down for 6.
+        shutter.press(forDuration: 6)
+        let banner = failureBanner(app, "No Photo Taken", saying: "Try again.")
+        XCTAssertTrue(banner.appears(timeout: 10))
+        // A photo taken on the lift would replace the message once it is saved (0.4 s + 0.5 s).
+        XCTAssertFalse(banner.waitForNonExistence(timeout: 3), "the lift took a photo, which replaced the message")
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 10))
+        lastPhoto.tap()
+        XCTAssertEqual(viewerPhotoCount(app), 3, "only the photos before the failure")
+    }
+
+    /// A burst held past its 50-photo limit ends by itself with 50 photos, and the lift takes no
+    /// 51st (issue 29b of the 1.1 device findings). A burst that reaches its limit ends with "Burst
+    /// stopped at 50 photos", not the "N photos saved" summary (`BurstOutcome.hasSummary`), so Last
+    /// Photo and the viewer's count say what was saved.
+    @MainActor
+    func testABurstHeldPastItsLimitSavesFiftyAndTheLiftTakesNone() throws {
+        let app = launchBurst("manual", extraArguments: Self.signingOn)
+        let shutter = app.buttons["Take Photo"]
+        shutter.press(forDuration: 25)
+        let lastPhoto = app.descendants(matching: .any)["Last Photo"]
+        XCTAssertTrue(burstWaitForValue(lastPhoto, containing: "50 photos saved and signed.", timeout: 30))
+        // A photo taken on the lift would replace it once saved.
+        XCTAssertFalse(burstWaitForValue(lastPhoto, containing: "Saved and signed.", timeout: 3), "the lift took a photo")
+        let thumbnail = app.buttons["Last Photo"]
+        XCTAssertTrue(thumbnail.appears(timeout: 10))
+        thumbnail.tap()
+        XCTAssertEqual(viewerPhotoCount(app), 50, "the limit's 50 photos and no more")
     }
 }

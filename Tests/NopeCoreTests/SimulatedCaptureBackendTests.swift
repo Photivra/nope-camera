@@ -60,6 +60,21 @@ struct SimulatedCaptureBackendTests {
         }
     }
 
+    /// The `burstFailsLater` scenario's camera: one request part-way fails, as a camera that fails
+    /// in the middle of a burst (issue 29b of the 1.1 device findings); those before and after it
+    /// succeed.
+    @Test func oneCaptureCanFailPartWay() async throws {
+        let backend = SimulatedCaptureBackend(permission: .authorized, failingCapture: 3)
+        #expect(backend.failingCapture == 3)
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        await #expect(throws: CaptureError.captureFailed) {
+            try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        }
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        #expect(backend.requestLog.silentRequests.count == 4)
+    }
+
     @MainActor
     @Test func aScriptedReadingIsSentAsOftenAsAskedAndThePreviewKeepsPoints() async {
         let dim = ExposureReading(iso: 3200, exposureDuration: 0.05, exposureOffset: -1, lensPosition: 0, aperture: 1.8, whiteBalance: nil)

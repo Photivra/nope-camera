@@ -136,8 +136,10 @@ public struct PhotoSaver: Sendable {
     }
 
     /// Saves one photo, as ``save(_:settings:captureDuration:distortionCorrection:)`` does, and
-    /// also returns its compressed preview for ``SessionPhotos``. ``CameraModel`` saves
-    /// every photo this way; the files are dropped here.
+    /// also returns its compressed preview for ``SessionPhotos``; the files are dropped here.
+    /// ``CameraModel`` saves with
+    /// ``saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``
+    /// instead, since every photo's files are held for sharing (decision of 2026-12-09, item 32).
     ///
     /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     ///

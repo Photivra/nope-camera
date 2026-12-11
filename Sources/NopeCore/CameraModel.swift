@@ -1066,13 +1066,16 @@ public final class CameraModel {
         var saved: [SavedPhoto] = []
         for (photo, frame) in zip(photos, frames) {
             do {
-                let result = try await saver.saveWithPreview(
-                    photo, settings: settings, distortionCorrection: distortionCorrection(of: photo))
+                let result = try await saver.saveReturningFiles(
+                    photo, settings: settings, captureDuration: nil, distortionCorrection: distortionCorrection(of: photo))
                 // Privacy: the place is a session value; it is never written to the files.
                 let placed = result.saved.placed(
                     in: BracketPlace(
                         type: .exposure, frame: frame, count: total, offsets: bracket.offsets, order: bracket.order))
                 keepInSession((saved: placed, preview: result.preview), lens: request.lens, takenAt: takenAt)
+                // Each frame's files stay in memory so it can be shared, as a single photo's
+                // (decision of 2026-12-09, item 32).
+                holdSeriesFrameFiles(result.files)
                 saved.append(placed)
                 bracketProgress = BracketProgress(taken: photos.count, saved: saved.count, total: total)
             } catch {

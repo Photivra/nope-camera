@@ -101,6 +101,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// only a weak reference to its delegate. Queue-confined.
     private var captureDelegates: [Int64: any AVCapturePhotoCaptureDelegate] = [:]
 
+    /// Photo requests held until the request in flight ends, where a RAW request may not overlap
+    /// another (``CapturePolicy/mayStartCapture(inFlight:responsiveCaptureOn:plan:)``). Queue-confined.
+    private var heldCaptures = HeldCaptures()
+
     /// Notification observer tokens, removed on deinit.
     private var observers: [any NSObjectProtocol] = []
 
@@ -402,6 +406,14 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         requestedPreviewRate = .full
         applyPreviewRate()
         observeAdjusting()
+        // With no camera attached, each held request ends with `notRunning` and none hangs.
+        runHeldCaptures()
+    }
+
+    /// Runs every held photo request again, oldest first: when a request in flight has ended, and
+    /// on teardown. Call only on `queue`.
+    private func runHeldCaptures() {
+        heldCaptures.takeAll().forEach { $0() }
     }
 
     /// Runs work on `queue` and returns its result.
@@ -1106,6 +1118,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             completion(.failure(.notRunning))
             return
         }
+        // Without responsive capture a second RAW request waits for the one in flight; it starts
+        // when that one's delegate is removed (``runHeldCaptures()``).
+        let isHeld = heldCaptures.hold(
+            { self.startCapture(plan, metadata: metadata, completion: completion) }, inFlight: captureDelegates.count,
+            responsiveCaptureOn: photoOutput.isResponsiveCaptureEnabled, plan: plan)
+        guard !isHeld else { return }
         let settings = PhotoSettingsFactory.makeSettings(
             for: plan, maxPhotoDimensions: appliedMaxDimensions,
             shutterSoundSuppressionSupported: photoOutput.isShutterSoundSuppressionSupported)
@@ -1145,7 +1163,10 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             signpost: signpost, onExposureStarted: { continuation.yield(.exposureStarted) },
             onRefused: { self.queue.async { self.refuseZeroShutterLag(for: cameraID) } }
         ) { result in
-            self.queue.async { self.captureDelegates[id] = nil }
+            self.queue.async {
+                self.captureDelegates[id] = nil
+                self.runHeldCaptures()
+            }
             completion(result)
         }
         captureDelegates[id] = delegate
@@ -1506,6 +1527,7 @@ extension SystemCaptureHardware: ComparisonHardware {
                         // nope.'s next photo needs the session exactly as it was.
                         self.setPhotoPipeline(self.sessionSwitches ?? sessionPlan.switches)
                         self.prepare(sessionPlan) { continuation.resume(returning: result) }
+                        self.runHeldCaptures()
                     }
                 }
                 self.captureDelegates[id] = delegate

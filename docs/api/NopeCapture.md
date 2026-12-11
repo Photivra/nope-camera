@@ -1136,6 +1136,33 @@ design (docs/PRIVACY.md, "Processing").
     for a single photo.
 - Returns: `true` when the photo may be accepted.
 
+## `CapturePolicy/mayStartCapture(inFlight:responsiveCaptureOn:plan:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func mayStartCapture(inFlight: Int, responsiveCaptureOn: Bool, plan: PhotoSettingsPlan) -> Bool
+```
+
+Whether a photo request may start now, or must wait for the request in flight to end
+(issue 29 of the 1.1 device findings). A Bayer RAW request waits while another request is in
+flight unless responsive capture is on; the processed fallback and responsive capture keep
+the overlap of `CaptureQueue` (docs/design/BURST.md, section 9).
+
+Measured on an iPad Air 5 with iPadOS 27.2.1: on the rear camera, with zero shutter lag on and
+responsive capture reported unsupported, a second RAW request started while one was in
+flight failed every time (`AVFoundationErrorDomain` -11800), though `captureReadiness` read
+`.ready`; holding it until the first ended gave 23 photos in 4.1 s with no failure.
+Responsive capture is Apple's documented way to start a capture while the previous photo is
+processed (`AVCapturePhotoOutput.h`, `responsiveCaptureEnabled`), so with it on the request
+starts at once, as before.
+
+- Parameters:
+  - inFlight: How many requests the photo output has in flight.
+  - responsiveCaptureOn: The output's `isResponsiveCaptureEnabled`.
+  - plan: The request's plan.
+- Returns: `true` when the request may start now.
+
 ## `CapturePolicy/photoSettings(_:flashMode:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1867,6 +1894,76 @@ A state added in a later iOS becomes `HeatLevel.serious`: high enough to be note
 doesn't stop the camera on a value the app can't interpret.
 
 - Parameter state: `ProcessInfo.processInfo.thermalState`.
+
+## `HeldCaptures`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+struct HeldCaptures
+```
+
+The photo requests `SystemCaptureHardware` holds back until the request in flight ends, where
+``CapturePolicy/mayStartCapture(inFlight:responsiveCaptureOn:plan:)`` says a request must wait
+(issue 29 of the 1.1 device findings). The hardware layer decides when a request is taken, as
+docs/design/BURST.md, section 9, says; the model and `CaptureQueue` don't change.
+
+Queue-confined: the hardware keeps one and touches it only on its session queue. A held request
+is the closure that starts the same capture again, so when it runs it passes every check of a
+new request: the camera first (`CaptureError.notRunning` after a teardown or a lens change),
+then this hold.
+
+## `HeldCaptures/count`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+var count: Int { get }
+```
+
+How many requests are held.
+
+## `HeldCaptures/hold(_:inFlight:responsiveCaptureOn:plan:)`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+mutating func hold(_ request: @escaping () -> Void, inFlight: Int, responsiveCaptureOn: Bool, plan: PhotoSettingsPlan) -> Bool
+```
+
+Holds a request when it may not start now.
+
+- Parameters:
+  - request: Starts the same capture again.
+  - inFlight: How many requests the photo output has in flight.
+  - responsiveCaptureOn: The output's `isResponsiveCaptureEnabled`.
+  - plan: The request's plan.
+- Returns: `true` when the request was held, and the caller returns without starting it;
+  `false` when it may start now.
+
+## `HeldCaptures/init()`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+init()
+```
+
+Creates an empty list.
+
+## `HeldCaptures/takeAll()`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+mutating func takeAll() -> [() -> Void]
+```
+
+Takes every held request, oldest first, and empties the list. Called when a request in
+flight ends and on teardown; the caller runs each one after this returns, so a request that
+still can't start is held again behind the one that started.
+
+- Returns: The held requests, oldest first.
 
 ## `InterruptionReason/init(_:)`
 

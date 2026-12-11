@@ -4756,6 +4756,50 @@ and `ShutterTouchesTests`. A real touch and the real capture events need a phone
   shutter view goes away with the finger down (then `onDisappear` does). On the iPhone Duo
   Simulator a fold can't be made with a finger held down, so this is not checked there.
 
+### Bursts on a camera without responsive capture (issue 29 of the 1.1 device findings)
+
+A Bayer RAW request waits while another is in flight unless the photo output has responsive
+capture on (`CapturePolicy.mayStartCapture`, `HeldCaptures`; docs/design/BURST.md, section 9).
+`CapturePolicyTests` and `HeldCapturesTests` cover the rule and the held requests with a fake
+session; the real photo output needs a device:
+
+- On an iPad Air 5, or any device whose rear output reports responsive capture unsupported: Burst
+  at Fast, RAW, hold the rear shutter about 4 seconds, 3 times, then the same with HEIF. Every
+  burst ends with "N photos saved", N of 10 or more, and never "No Photo Taken". Repeat on the
+  front camera, and with a Release build (only a Debug build with Swift optimization on has been
+  measured: 5.4 a second on the iPad Air 5's rear camera, docs/design/BURST.md, "Measurements").
+- On an iPhone, the same bursts: record the rate in docs/design/BURST.md, "Measurements". Its
+  path changes only where responsive capture is off, which is not verified on an iPhone.
+- Hold through a burst that ends by itself (a failure, or past the 50-photo limit): lifting the
+  finger takes no photo, and a failure's message stays (issue 29b; `ShutterButtonDisabledTests`,
+  and `BurstUITests` with the `burstFailsLater` scenario on the Simulator).
+
+Results:
+
+| Device, iOS | Build | Rear RAW, 3 holds | Rear HEIF, 3 holds | Front | Lift after a burst that ended by itself |
+| --- | --- | --- | --- | --- | --- |
+| iPad Air 5, iPadOS 27.2.1 (2026-12-10, a dark room: the app showed "Hold it steady or use a tripod.") | Debug | One hold of 14 s: 11 photos, 0.7 a second, no failure | One hold of 4 s: 4 photos, 0.7 a second, no failure | Not checked | Held 80 s past the 50-photo limit: "Burst stopped at 50 photos", the viewer "Photo 50 of 50", no photo on the lift |
+
+### The Help "?" in Night Mode on a real iPad (issue 30 of the 1.1 device findings)
+
+On a real iPad the system draws a bar item's "?" itself, outside Night Mode's red multiply, and
+ignores the label's style: it was white. The "?" of `HelpButton` and `HelpHomeButton` now takes the
+night red as its tint. The Simulator draws the mark inside the multiply, so
+`BarButtonUITests.testHelpMarksAreNightRedInNightMode` (no pixel other than red or black inside the
+"?" of a pushed Settings page and of the Settings list) passes there either way; it guards the rule
+only on a device. On a real iPad, run it and
+`LockScreenCopyUITests.testLockScreenCopyNoticeInNightModeAndRightToLeft`, and look at the "?" of one
+camera sheet in Night Mode. The `NopeAppUITests` teardown switches a dark device to light: read the
+appearance first and restore it afterwards.
+
+### Formats chip after a relaunch (issue 31 of the 1.1 device findings, open)
+
+Not reproduced in 12 launches on an iPad Air 5, 4 of them cycling through RAW + JPEG and back with
+an immediate quit. No code path writes the formats at launch: the saved settings are written only
+by their setters, a reload only reads, the Night Mode control writes its own keys, and the
+migration fills only missing keys. Keep checking: after changing formats, quit and reopen 5 times;
+the chip matches Settings each time. Record the steps of any mismatch.
+
 ### Shutter Sound on a device (issues #128, #232 and #233)
 
 Group C; device checks 1 and 2 of the 1.1.0 plan, and the Shutter Sound check of section 8 of

@@ -122,6 +122,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - In the light setting, secondary text is slightly darker (#66666B, formerly #6D6D72): on the iPad Settings popover the earlier gray measured 4.52:1, just over the 4.5:1 minimum; it now measures 5.01:1.
 - Photo Details: the summary of a RAW photo with two or more copies now uses its Honesty catalog entry, so the line no longer ends with a stray period; the code's key had that period, so the entry and its translator comment were never used.
 - Appearance: a theme or custom color chosen with a settings sheet open now redraws its rows in the new colors at once. Before, a sheet opened under Standard kept the first theme's row color, so White chosen after Green showed dark gray names on olive rows.
+- Burst at Fast with RAW, on a camera whose photo output doesn't support responsive capture (measured on an iPad Air 5's rear camera), no longer ends after a photo or two with "No Photo Taken": a RAW photo now waits for the one being taken. The front camera, HEIF without RAW and cameras with responsive capture keep the overlap.
+- Lifting the finger after a held burst ended by itself (a failure, the 50-photo limit or full storage) no longer takes one more photo, which replaced the failure message.
+- Night Mode on iPad: the Help "?" in the top bar is red; the system drew it white there.
+- Share… works on the newest frames of a burst, a bracket and an Astro series, as on single photos, within the same memory limit; nothing is held while memory is low. It said the app no longer held the file of a frame just taken.
 
 ## [1.0.0] - 2026-11-23
 

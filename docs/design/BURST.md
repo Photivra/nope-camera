@@ -303,6 +303,8 @@ Add to `docs/TESTING.md` and record the results there:
 - Leave the app during a burst with photos waiting: all are saved, and the Live Activity counts them.
 - VoiceOver: double tap, double tap and hold, the Start Burst action. Voice Control and Switch Control: start and stop with no hold.
 - Heat level after three bursts of 50.
+- Where the rear photo output reports responsive capture unsupported (an iPad Air 5), and on an iPhone: Burst at Fast, RAW and again HEIF, hold the rear shutter about 4 seconds, 3 times; every burst ends with "N photos saved", N of 10 or more, and never "No Photo Taken". Repeat on the front, and with a Release build (issue 29; `docs/TESTING.md`, "Bursts on a camera without responsive capture").
+- Hold through a burst that ends by itself (a failure, the 50-photo limit): lifting the finger takes no photo (issue 29b).
 
 ### 5.8 Documents to update with the build
 
@@ -389,6 +391,26 @@ quote no rate (section 2).
   no new request; a request already in flight is finished and its photo saved. A held burst whose
   shutter came up before the first photo takes that one photo. Slow keeps its start-to-start
   schedule and doesn't overlap; neither does an astro run.
+- **Where the camera can't overlap RAW requests (issue 29 of the 1.1 device findings).** On an
+  iPad Air 5 (iPadOS 27.2.1) the rear camera's photo output reports zero shutter lag supported
+  and responsive capture unsupported. There a second Bayer RAW request started while one was in
+  flight failed every time (`AVFoundationErrorDomain` -11800, underlying OSStatus -12686, whose
+  meaning Apple doesn't document), though `captureReadiness` read `.ready`; a held burst ended
+  after one or two photos with "No Photo Taken". The hardware layer now holds such a request
+  until the one in flight ends (`CapturePolicy.mayStartCapture`, `HeldCaptures` in
+  `SystemCaptureHardware`): a RAW request starts at once only when nothing is in flight or
+  responsive capture is on. The model and `CaptureQueue` are unchanged; the processed fallback
+  (the front camera's burst) and every output with responsive capture on keep the overlap. A
+  held request runs the camera check again when it starts, so a teardown or lens change ends it
+  with `notRunning` and none hangs. Ruled out on the iPad by measurement: memory, heat, the
+  picture check, the policy check, zero shutter lag (it failed with it off too), Debug speed and
+  the viewfinder rate. Not verified: whether the iPhones measured have responsive capture on;
+  their path is unchanged either way.
+- **A burst that ends by itself under the finger (issue 29b).** When a held burst ended by itself
+  (a failure, the 50-photo limit or full storage), the shutter was disabled under the finger,
+  SwiftUI ended the press, and lifting the finger ran the button's tap action: one more photo,
+  which replaced the failure message. The shutter now stays enabled while its reported touch is
+  down (`ShutterButton.isDisabled`); its drawing still shows it disabled.
 - **The saving buffer (part 2, decision 4).** Frames wait to be saved in a buffer bounded by
   memory: the frames waiting may hold at most one sixteenth of the device's memory, and only one
   after the system reports low memory (`SaveBufferPolicy`). A frame is taken only when it fits in
@@ -414,8 +436,10 @@ quote no rate (section 2).
 
 ### Measurements (device check 28)
 
-The method is in `docs/TESTING.md`, "Capture timing". Not measured yet.
+The method is in `docs/TESTING.md`, "Capture timing". Only the row below is measured; it is not
+device check 28's full method (no Instruments trace, no 1.0.0 comparison).
 
 | Device, lens | Photo size, formats, signing | 1.0.0: rate at Fast | 1.1.0: rate at Fast | Request to exposure (median) | Memory peak, 50 frames |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| iPad Air 5 (iPadOS 27.2.1), rear | RAW, signing off; a Debug build with Swift optimization on, RAW requests held while one is in flight (issue 29) | Not measured | 5.4 a second (23 photos in 4.1 s, no failure) | Not measured | Not measured |
+| iPad Air 5 (iPadOS 27.2.1), rear, in a dark room | RAW, then HEIF, signing off; a Debug build of the fix | Not measured | 0.7 a second for each (11 photos in 14.1 s; 4 in 4.3 s), no failure; 50 photos in 69.3 s at the limit | Not measured | Not measured |
