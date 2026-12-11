@@ -45,7 +45,7 @@ extension NopeAppUITests {
     @MainActor
     func closeSettingsToCamera(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         while app.navigationBars.buttons.count > 0, !app.navigationBars["Settings"].exists {
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
         }
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), file: file, line: line)
@@ -83,7 +83,7 @@ extension NopeAppUITests {
             let burst = shootingModeSwitch(app, "burst")
             flipSwitch(burst)
             XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "0")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
             XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "4 of 5"))
             closeSettingsToCamera(app)
@@ -143,9 +143,9 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.hiddenDriveModes", "(timer)"])
         openShootingModes(app, value: "3 of 4")
         settle()
-        // The back button is the system's glass, outside Night Mode's reach on every pushed
-        // Settings page; the iPad window corner is left out by the count.
-        let pixels = nonRedPixelsBesideBack(app)
+        // The back button included (items 30 and 35); the iPad window corner is left out by the
+        // count.
+        let pixels = nonRedPixelsOnPage(app)
         if pixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Shooting Modes page, night mode"

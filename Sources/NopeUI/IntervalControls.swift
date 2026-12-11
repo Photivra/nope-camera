@@ -90,19 +90,19 @@ struct IntervalSection: View {
 
     /// Number of Photos or Time, on a page of its own, as in Astro Settings: as a menu, the
     /// value "Number of Photos" was cut off at the accessibility text sizes, and the audit found
-    /// the text under it didn't follow Dynamic Type at the default size.
+    /// the text under it didn't follow Dynamic Type at the default size. The row pushes its own
+    /// page (``SettingsChoiceRow``), as Start Delay does, so the page takes ``SwiftUICore/View/nightBarBack()``:
+    /// a picker in the navigation link style pushes a system page whose back button stays
+    /// outside Night Mode's red (1.1 bug list, item 35).
     private var stopAfterPicker: some View {
-        Picker(
-            selection: Binding(get: { settings.stopAfter }, set: { send(.setInterval(settings.with(stopAfter: $0))) })
-        ) {
-            ForEach(IntervalSettings.StopAfter.allCases, id: \.self) { stopAfter in
-                Self.name(of: stopAfter).tag(stopAfter)
-            }
-        } label: {
-            Text("Stop After", bundle: .module, comment: "Picker for what ends an interval series: a number of photos, or a time.")
-                .nopeRowLabel()
+        SettingsChoiceRow(
+            title: Text("Stop After", bundle: .module, comment: "Picker for what ends an interval series: a number of photos, or a time."),
+            selection: Binding(get: { settings.stopAfter }, set: { send(.setInterval(settings.with(stopAfter: $0))) }),
+            choices: [IntervalSettings.StopAfter.allCases.map { $0 }], page: .pushedByRow(notes: [])
+        ) { stopAfter in
+            Self.name(of: stopAfter)
         }
-        .pickerStyle(.navigationLink)
+        .accessibilityIdentifier("IntervalStopAfter")
     }
 
     /// Start Delay (issue #213; strings 307 and 309): Off, 3 or 10 seconds, on a page of its own

@@ -19,8 +19,8 @@ extension NopeAppUITests {
     }
 
     /// The form row of that name in Interval Settings: a menu picker is a button whose label is
-    /// its name and its choice ("Hours, 1"); Stop After, a picker on its own page, is named by
-    /// its label alone.
+    /// its name and its choice ("Hours, 1"); Stop After, a row that pushes its page, begins with
+    /// its name too ("Stop After, Time").
     @MainActor
     private func formRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         app.collectionViews.buttons.matching(

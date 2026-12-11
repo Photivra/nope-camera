@@ -255,10 +255,8 @@ extension NopeAppUITests {
             XCTAssertTrue(pointer.exists && pointer.isHittable, "the row is on the Accessibility page")
             XCTAssertTrue(pointer.label.contains("On"), pointer.label)
             if arguments == Self.nightModeOn {
-                // The back button is the system's glass, outside night mode's reach on every pushed
-                // Settings page; only it is left out, as in the Assistant Access page's test.
-                let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-                XCTAssertEqual(nonRedPixels(app, outside: back), 0)
+                // The back button included (items 30 and 35).
+                XCTAssertEqual(nonRedPixelsOnPage(app), 0)
             }
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()

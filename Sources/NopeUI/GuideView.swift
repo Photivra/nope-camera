@@ -218,6 +218,9 @@ struct GuideView: View {
     /// arrow keys and the swipe.
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// Whether Night Mode is on, for Close (rule of ``NightBarBack``).
+    @Environment(\.isNightMode) private var isNightMode
+
     /// Creates the guide at its first page.
     ///
     /// - Parameters:
@@ -254,10 +257,14 @@ struct GuideView: View {
                         dismiss()
                     } label: {
                         Label { Text(GuideText.close) } icon: { Image(systemName: "xmark") }
+                            .modifier(NightBarMark(isOn: isNightMode))
                     }
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("guide.close")
                 }
+                // In Night Mode without the system's glass, which stayed gray outside Night
+                // Mode's red (1424 pixels on the iPhone 18 Pro Simulator, iOS 27.2).
+                .sharedBackgroundVisibility(isNightMode ? .hidden : .automatic)
             }
         }
         .accessibilityIdentifier("guide")

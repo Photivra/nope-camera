@@ -515,6 +515,7 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
             pageRow($showsOwnPage)
                 .navigationDestination(isPresented: $showsOwnPage) {
                     SettingsChoicePage(title: title, selection: selection, choices: choices, name: name, notes: notes)
+                        .nightBarBack()
                 }
         }
     }
@@ -708,6 +709,7 @@ extension View {
     ) -> some View {
         navigationDestination(isPresented: isPresented) {
             SettingsChoicePage(title: Text(title), selection: selection, choices: choices, name: name, notes: notes)
+                .nightBarBack()
         }
     }
 }

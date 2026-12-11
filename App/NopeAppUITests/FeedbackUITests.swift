@@ -155,7 +155,7 @@ extension NopeAppUITests {
         let address = app.descendants(matching: .any).matching(identifier: Self.feedbackAddress).firstMatch
         XCTAssertTrue(address.appears(timeout: 5))
         // Back to Settings, and About again.
-        app.navigationBars["About and Licenses"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["About and Licenses"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         open(app, row: "About and Licenses")
         XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
@@ -180,7 +180,7 @@ extension NopeAppUITests {
         let about = app.navigationBars["About and Licenses"]
         waitUntil(timeout: .seconds(5)) { !about.exists }
         XCTAssertFalse(about.exists, "the license page didn't open")
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        app.navigationBars.firstMatch.buttons["BackButton"].tap()
         XCTAssertTrue(about.appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, Self.feedbackAddress).exists, "the address went when a page opened from About")
         settingsElement(app, Self.reportProblemRow)
@@ -237,10 +237,8 @@ extension NopeAppUITests {
         XCTAssertTrue(address.appears(timeout: 5))
         settingsElement(app, Self.reportProblemRow)
         settle()
-        // The back button is the system's glass, outside Night Mode's reach on every pushed
-        // Settings page, as in the Rate or Review test.
-        let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-        let pixels = nonRedPixels(app, outside: back)
+        // The back button included (items 30 and 35).
+        let pixels = nonRedPixelsOnPage(app)
         if pixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "About, Feedback, Night Mode"

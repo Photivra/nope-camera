@@ -236,6 +236,7 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
+                    .nightBarBack()
                     .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }
                     .lockScreenCopyNotice()
             }

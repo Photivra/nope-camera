@@ -393,7 +393,7 @@ final class ExposureAidsUITests: XCTestCase {
         add(notes)
 
         // Manual Tools shows the same rows (LiveAidToggles).
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Done"].firstMatch.tap()
         app.buttons["manualRowManualTools"].tap()
         XCTAssertTrue(app.navigationBars["Manual Tools"].waitForExistence(timeout: 10))

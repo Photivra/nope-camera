@@ -799,3 +799,8 @@
 1 4 NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize 31e 24e
 4 1 NopeAppUITests/testShortcutsSwitchBetweenTheFrontLenses 25e 27e
 1 4 NopeAppUITests/testQuickStartNamesTheTwoFrontCameras 23e 22e
+5 3 NopeAppUITests/testNightBarsInSettings 392e 572e
+2 4 NopeAppUITests/testNightBarsInCameraSheets 246e 235e
+1 2 NopeAppUITests/testNightBarsRightToLeftAndLargestText 93e 85e
+4 1 NopeAppUITests/testNightBarsInTheViewerAndShare 21e 22e
+4 1 NopeAppUITests/testNightModeSwitchedOnAPushedPageKeepsItsState 160e 2e

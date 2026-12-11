@@ -77,6 +77,7 @@ struct PresetsScreen: View {
                 NavigationLink {
                     PresetNameScreen(presets: presets, camera: camera, editing: nil)
                         .withoutLockScreenCopyCard()
+                        .nightBarBack()
                 } label: {
                     Text(SettingsText.saveCurrentSettings)
                 }
@@ -93,6 +94,7 @@ struct PresetsScreen: View {
             if let preset = presets.saved.first(where: { $0.id == id }) {
                 PresetNameScreen(presets: presets, camera: camera, editing: preset)
                     .withoutLockScreenCopyCard()
+                    .nightBarBack()
             }
         }
         .modifier(SettingsScrollTarget(navigation: navigation, page: .presets))

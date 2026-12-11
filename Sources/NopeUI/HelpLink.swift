@@ -102,12 +102,15 @@ extension View {
                     if let topic = manual.topic(page.topic) {
                         ManualTopicView(manual: manual, topic: topic, anchor: nil)
                             .environment(\.manualOpenedFrom, page.screen)
+                            .nightBarBack()
                     } else {
                         ManualHomeView(manual: manual)
+                            .nightBarBack()
                     }
                 }
                 .navigationDestination(for: HelpHomePage.self) { page in
                     ManualHomeView(manual: manual, searchText: page.search)
+                        .nightBarBack()
                 }
         } else {
             self
@@ -421,9 +424,9 @@ struct HelpButton: View {
     /// The screen's identifier.
     let screen: String
 
-    /// Whether Night Mode is on: the symbol is then drawn in the night ink, which Night Mode's
-    /// filter turns red, and the button takes the night red as its tint, for a real iPad, where
-    /// the system draws the mark outside the filter (``HelpMark``).
+    /// Whether Night Mode is on: the symbol is then drawn in the night red, not in the system's
+    /// blue, and the button takes the night red as its tint, for a real iPad, where the system
+    /// draws the mark outside Night Mode's filter (``HelpMark``).
     @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the button.
@@ -532,8 +535,29 @@ private struct SheetHelpButton: ViewModifier {
         content
             // Inside the content only: the pages pushed from it have it.
             .environment(\.closeSheet, closeSheet ?? dismiss)
+            // A page pushed in the sheet (it has the sheet's close action) gets the night back
+            // button, before its "?" and Done.
+            .modifier(SheetPageNightBack(isPushed: closeSheet != nil))
             .toolbar { HelpToolbarItem(screen: screen, isNightMode: isNightMode, closeSheet: closeSheet) }
             .helpTopicHost()
+    }
+}
+
+/// The night back button (``SwiftUICore/View/nightBarBack()``) on a page pushed inside a camera
+/// sheet; the sheet's root is left as it is.
+private struct SheetPageNightBack: ViewModifier {
+    /// Whether the page is pushed inside the sheet.
+    let isPushed: Bool
+
+    /// The page, with the night back button when it is pushed.
+    ///
+    /// - Parameter content: The sheet's root or pushed page.
+    func body(content: Content) -> some View {
+        if isPushed {
+            content.nightBarBack()
+        } else {
+            content
+        }
     }
 }
 
@@ -628,8 +652,8 @@ struct HelpHomeButton: View {
 /// `questionmark`, as the system's glass behind a bar item is already a circle, in the text
 /// color of the screen it is on, as the back mark is drawn, not in the tint. With Standard that
 /// is the system's primary color, white on the camera's dark sheets; in another theme the
-/// theme's text color; in Night Mode the night ink, which Night Mode's filter turns red. Its
-/// frame is at least 44 by 44 points (issue #234).
+/// theme's text color; in Night Mode the night red (``NopeColor/night``), as the night back
+/// button (``NightBackButton``). Its frame is at least 44 by 44 points (issue #234).
 ///
 /// That holds where the mark is drawn inside the filter, as on the Simulator. On a real iPad the
 /// system draws a bar item's mark itself, outside Night Mode's multiply, and ignores this style
@@ -658,7 +682,10 @@ struct HelpMark: View {
             Image(systemName: "questionmark")
         }
         .labelStyle(.iconOnly)
-        .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
+        // In Night Mode the night red itself, not the night ink: on a device the system draws a
+        // bar button's label outside Night Mode's multiply, and the ink stayed white there (item
+        // 30). The pure red is the same with or without the multiply.
+        .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.night) : NopeColor.primaryStyle)
         .nopeHitTarget()
     }
 }

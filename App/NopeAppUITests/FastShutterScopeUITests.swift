@@ -119,7 +119,7 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         freeze.tap()
         XCTAssertTrue(freeze.isSelected)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.fastShutter")
         XCTAssertTrue(row.label.contains("Freeze Motion (1/500 s)"), row.label)
@@ -180,12 +180,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: Self.fastShutterNotUsedNow).firstMatch.exists)
         settle()
-        // The back button is the system's glass, drawn outside the app's views where night
-        // mode's red filter can't reach it (as the search field, see `SettingsSearchField`): its
-        // gray rim was the only light that wasn't red on this page (90 samples, all inside it).
-        // It is on every page pushed in Settings and isn't part of this change.
-        let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-        let pagePixels = nonRedPixels(app, outside: back)
+        // The back button included: Night Mode draws it in the night red (items 30 and 35).
+        let pagePixels = nonRedPixelsOnPage(app)
         if pagePixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Fast Shutter page, night mode"

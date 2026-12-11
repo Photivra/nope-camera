@@ -87,7 +87,7 @@ extension NopeAppUITests {
         result.tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         // Going back shows the same search: its text and results (section 3).
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertEqual(nightSearchField(app).value as? String, "gps")
         XCTAssertTrue(result.appears(timeout: 5), "the results are kept on going back")

@@ -125,11 +125,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Appearance: a theme or custom color chosen with a settings sheet open now redraws its rows in the new colors at once. Before, a sheet opened under Standard kept the first theme's row color, so White chosen after Green showed dark gray names on olive rows.
 - Burst at Fast with RAW, on a camera whose photo output doesn't support responsive capture (measured on an iPad Air 5's rear camera), no longer ends after a photo or two with "No Photo Taken": a RAW photo now waits for the one being taken. The front camera, HEIF without RAW and cameras with responsive capture keep the overlap.
 - Lifting the finger after a held burst ended by itself (a failure, the 50-photo limit or full storage) no longer takes one more photo, which replaced the failure message.
-- Night Mode on iPad: the Help "?" in the top bar is red; the system drew it white there.
 - Share… works on the newest frames of a burst, a bracket and an Astro series, as on single photos, within the same memory limit; nothing is held while memory is low. It said the app no longer held the file of a frame just taken.
 - The lens buttons use the names the built-in Camera app uses, read from the system's own zoom scale: 0.5× for the Ultra Wide on iPhone 16 Pro Max, which showed 0.6×. A preset saved with the old name still selects the same lens without a notice.
 - On a device that offers two front cameras, such as iPad Air (5th generation), both can be used: while the front camera is in use the lens buttons show 0.5× (Front Ultra Wide) and 1× (Front), and Switch Camera returns to the one used last. The app always used the 1× camera there before, and 1× stays the default. Siri and Shortcuts have a Front Ultra Wide lens; Front still means 1×. Quick Start and the new Help topic Two front cameras explain it.
 - iPhone Duo: from iOS 27.1 the camera looks for the Duo's two physical front cameras, which Apple documents as the outer and inner ultra wide cameras. Before, it asked only for camera types that return the Duo's virtual front camera, which the app doesn't use, so by that documentation it found no front camera there. Not yet checked on an iPhone Duo.
+- Night Mode: the back button, the "?" and Quick Start's Close are red on every page, on the iPad as on the iPhone; the back button was a gray disc and the "?" could be white. In Night Mode going back is by the back button or a swipe from the leading edge of the page; there is no long-press menu of earlier pages there.
 
 ## [1.0.0] - 2026-11-23
 

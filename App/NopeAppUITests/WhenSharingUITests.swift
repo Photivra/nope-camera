@@ -109,9 +109,8 @@ extension NopeAppUITests {
             XCTAssertTrue(footer.exists && footer.isHittable, "the footer is on the page")
             XCTAssertTrue(footer.label.hasSuffix(Self.whenSharingFooterEnd), "the footer isn't cut: \(footer.label)")
             if arguments == Self.nightModeOn {
-                // The back button is the system's glass, outside night mode's reach.
-                let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-                XCTAssertEqual(nonRedPixels(app, outside: back), 0)
+                // The back button included (items 30 and 35).
+                XCTAssertEqual(nonRedPixelsOnPage(app), 0)
             }
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()
@@ -212,8 +211,7 @@ extension NopeAppUITests {
             XCTAssertEqual(switchValue(row), "1")
             XCTAssertTrue(self.row(row, shows: "Photos may show or keep a name of its own."), "the explanation isn't cut: \(row.debugDescription)")
             if arguments == Self.nightModeOn {
-                let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-                XCTAssertEqual(nonRedPixels(app, outside: back), 0)
+                XCTAssertEqual(nonRedPixelsOnPage(app), 0)
             }
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()

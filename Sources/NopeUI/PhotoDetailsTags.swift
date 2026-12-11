@@ -31,6 +31,7 @@ struct EveryTagSection: View {
             ForEach(Array(details.files.enumerated()), id: \.offset) { index, file in
                 NavigationLink {
                     EveryTagPage(file: file, key: "tags:\(index)", revealed: $revealed)
+                        .nightBarBack()
                         .environment(\.closeSheet, closeSheet)
                 } label: {
                     CountLabel(title: Text(verbatim: FormatsSettingsView.name(of: file.format)), count: file.entries.count)

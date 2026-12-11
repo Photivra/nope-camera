@@ -499,6 +499,7 @@ struct BracketSheet: View {
                     // the text, and a picker row squeezes the title beside a long value.
                     NavigationLink {
                         BracketTypeList(selection: selection)
+                            .nightBarBack()
                     } label: {
                         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                             // Identified for the UI tests' audit, which measures this row's

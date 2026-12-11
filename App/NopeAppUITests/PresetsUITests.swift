@@ -81,10 +81,11 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
     }
 
-    /// Goes back one screen.
+    /// Goes back one screen, with the back button: the system's, or in Night Mode the night one,
+    /// which has the system's identifier.
     @MainActor
     func backOneScreen(_ app: XCUIApplication) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
     }
 
     @MainActor

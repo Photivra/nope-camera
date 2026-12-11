@@ -40,7 +40,7 @@ extension NopeAppUITests {
         let heif = app.buttons["HEIF"]
         XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         openSettingsRow(app, "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         XCTAssertTrue(settingsElement(app, "settings.copies.copySize").exists)
@@ -80,7 +80,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "These lenses have no RAW").exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         pick(app, "48 MP", inPickerLabeled: "Front")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(element(app, containing: "Custom").appears(timeout: 10))
     }
 

@@ -169,6 +169,7 @@ extension View {
     func manualDestinations(_ manual: Manual) -> some View {
         navigationDestination(for: ManualPage.self) { page in
             ManualPageView(manual: manual, page: page)
+                .nightBarBack()
         }
     }
 }

@@ -123,6 +123,7 @@ struct ManualTopicView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $linked) { page in
             ManualPageView(manual: manual, page: page)
+                .nightBarBack()
         }
         .environment(\.openURL, OpenURLAction { url in
             guard let target = ManualLink(url: url) else { return .discarded }

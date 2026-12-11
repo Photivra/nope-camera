@@ -22,7 +22,7 @@ extension NopeAppUITests {
         command.tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "the Help menu's command didn't open Help")
         try audit(app)
-        app.navigationBars["Help"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Back from Help didn't return to Settings")
     }
 

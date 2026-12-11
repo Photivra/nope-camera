@@ -317,7 +317,7 @@ final class OverlayUITests: XCTestCase {
         try audit(app, checksDynamicType: false, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
 
         // Manual Tools has the live aid switches too.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Done"].firstMatch.tap()
         app.buttons["manualRowManualTools"].tap()
         XCTAssertTrue(app.navigationBars["Manual Tools"].waitForExistence(timeout: 10))
