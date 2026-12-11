@@ -279,9 +279,16 @@ struct ShortcutLimitTests {
         await model.manual.record(ManualFixtures.reading)
         // Three frames of up to 1 s, each with its save allowance, and the margin: 28 s, capped
         // by the whole wait: 20 s in the first request, and 18 s in the second, whose 1 s
-        // countdown moved the model's clock 2 s by its sleeps before the wait.
+        // countdown moved the model's clock 2 s by its sleeps before the wait. Its two sleeps run
+        // in separate tasks, so on a busy Mac the wait can start after only one of them: 19 s
+        // (seen in the 13th of 60 runs of this suite with six cores kept busy; the wait never ended
+        // and the test hung). Both are the whole wait's cap.
         let inbox = ShortcutInbox(
-            sleep: WaitLog.sleep(WaitLog(), ending: [WaitLog.cappedByTheWholeWait(), WaitLog.cappedByTheWholeWait(after: 2)]))
+            sleep: WaitLog.sleep(
+                WaitLog(),
+                ending: [
+                    WaitLog.cappedByTheWholeWait(), WaitLog.cappedByTheWholeWait(after: 1), WaitLog.cappedByTheWholeWait(after: 2),
+                ]))
         let server = await serve(model, inbox)
         defer { server.cancel() }
         #expect(await inbox.submit(.takeBracket(BracketShortcut(frameCount: 3, step: 1))) == .photoNotConfirmed)
