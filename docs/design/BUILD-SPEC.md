@@ -56,11 +56,14 @@ CameraReadyView (stacked)
 │  ├─ FormatStatus                 FormatChip.swift (FormatChip, restyled)
 │  └─ StatePillRow                 StatePills.swift (kept; max 3, then +n)
 ├─ ViewfinderFrame (4:3)           CameraReadyView.swift (kept)
-│  ├─ ViewfinderOverlays, FocusSquareLayer, FocusMagnifier, LiveAidsPanel   (kept, tokens only)
-│  ├─ top stack: WarningChips, FailureBanner                               (kept, tokens only)
-│  ├─ center: SessionStatusView, CountdownNumber                           (kept)
-│  └─ bottom stack (new container `PictureBottomStack`, in CameraReadyView.swift), from the top:
-│        CameraHints, ControlDial / AutoExposureDial, ModeCard, ManualReadoutRow
+│  ├─ guides: ViewfinderOverlays (grid, level), FocusSquareLayer, FocusMagnifier, exposure aids
+│  └─ PictureOverlay (PictureOverlay.swift), one owner of everything else on the picture:
+│     ├─ status (column layout and sideways): FormatStatus, StatePillRow, DriveModePill
+│     ├─ notices: WarningChips, FailureBanner, Photos banner
+│     ├─ aids: FalseColorLegend leading; LiveAidsPanel (histogram, readout, zebra line) trailing
+│     ├─ middle: SessionStatusView, CountdownNumber, LensPinchLabel; Lock is kept inside it
+│     └─ bottom stack (`PictureBottomStack`), from the top:
+│           CameraHints, ControlDial / AutoExposureDial, ModeCard, GuideCard, ManualReadoutRow
 ├─ LensRow                         LensRow.swift                        height NopeSize.lensRow
 │  ├─ ManualControlsButton         new file ManualControlsButton.swift
 │  ├─ LensButtons                  kept
@@ -76,11 +79,26 @@ QuickPanel (overlay above the shutter row)   new file QuickPanel.swift
 Change:
 - `CameraReadyView.stacked`: new row order. Remove `SettingsButton` from the top bar in this layout. Remove the code path where the tray replaces the lens buttons.
 - Margins: status line and lens row `NopeSpace.m`; shutter row `NopeSpace.xl`; items on the picture inset `NopeSpace.xs`.
-- `bandsOverlayPicture` (small iPhones): the lens row and the drive strip overlay the lower edge of the picture on `NopeMaterial.rowOverlay`; the bottom stack sits above them.
-- Sideways iPhone (`UprightUnit`): the status line's content moves onto the picture's top edge (as pills and the chip do today). `ManualControlsButton` shows "A" or "M" in a 44 pt circle. `DriveStrip` shows symbols, and the selected mode's name is a pill in the status content. `QuickPanel` opens upright over the trailing part of the picture, `NopeSize.panelMaxWidth` wide.
+- `bandsOverlayPicture` (small iPhones): the lens row and the drive strip overlay the lower edge of the picture on `NopeMaterial.rowOverlay`; the bottom stack sits above them (the picture's overlay is inset by `rowsOverPicture`).
+- Sideways iPhone: the status line's content moves onto the picture's top edge as seen sideways. The whole `PictureOverlay` is laid out in the visible picture's turned size and turned once, so status, notices, aids and the bottom stack read upright together and stay clear of the rows. `ManualControlsButton` shows "A" or "M" in a 44 pt circle. `DriveStrip` shows symbols, and the selected mode's name is a pill in the status content. `QuickPanel` opens upright over the trailing part of the picture, `NopeSize.panelMaxWidth` wide.
 - Clean view: hides the lens row, the drive strip and Q; Last Photo becomes Show Controls (as today). The status line keeps only the Processed marker and the Light pill.
 
 Keep: the viewfinder, gestures (`ViewfinderTouches`), `CameraLayout` rules, capture events, haptics, `ScreenAppearance`, `NightModeStyle`.
+
+One owner of the picture's space (owner report, 2026-12-09: the RAW chip covered the false-color legend on an iPad). Separate layers pinned to the same corners overlapped in most states, so `PictureOverlay` lays out everything over the picture as one flow, in the person's upright space, with 8 pt gaps:
+1. Status: format status leading; pills (and, sideways, the drive mode pill) trailing. When they don't fit on one line, the pills go under the format status.
+2. Notices, full width: warning chips (on lines of their own when they don't fit on one), the failure banner, the Photos banner.
+3. Aids: legend leading; histogram, readout and zebra line trailing; top aligned (the legend stays opposite the histogram).
+4. Middle, the free space: the countdown, the session's message and the pinch label center in it; the Lock button is kept inside it.
+5. Bottom stack, on the lower edge.
+
+Rows 1 and 2 are measured first and are never removed (the Processed marker and the warnings always show); then the bottom stack, which scrolls inside the space left when it is taller (so the status line and the shutter row never move); then the aids. When the aids don't fit, in height or width, parts are removed, never covered, in this order: the readout, the histogram, the zebra line, the legend. A removed aid leaves the accessibility tree, its switch keeps its value, and it returns when there is room. Rows 1 and 2 go into a scroll view only when they alone are taller than the picture.
+
+Deliberate stacking: the guides (grid, level, zebra stripes, the false color map, peaking, the focus square) lie under everything; system sheets, popovers and menus cover the camera. Nothing else lies on anything.
+
+Reserved insets: the overlay is inset by what covers the picture: at the bottom by the rows where they overlay it (`rowsOverPicture`, also sideways); while Q is open, by the part of the picture its panel covers, measured (its height over the lower edge in the stacked layout and sideways, its width beside the column). Aids and pills move clear of Q or are removed, so nothing under Q's panel stays in the accessibility tree.
+
+UI tests: `OverlapUITests` (helper `OverlapSupport.swift`) checks that no two units overlap, across launches, steps and configurations, on iPhone, iPad and iPhone SE (3rd generation).
 
 AC:
 - In full auto with defaults, nothing is drawn on the picture.
@@ -333,7 +351,7 @@ Figures: every `ipad-*` figure ([ipad.html](ipad.html)) and every `duo-*` figure
 Files: `CameraReadyView.swift` (`column`), `CameraLayout.swift`.
 
 - Trailing column, `NopeSize.column` wide, top to bottom: Settings, lenses (vertical), Manual Controls button; then Q, shutter, Last Photo, vertically centered on the shutter; Switch Camera at the bottom.
-- On the picture: format status (with backing) and warnings at the top leading corner, pills at the top trailing corner; at the bottom, centered and at most 480 pt wide: dial, mode card, readout row, drive strip.
+- On the picture, laid out by `PictureOverlay` (3.1): format status (with backing) leading and pills trailing on the first row, warnings under them, then the aids; at the bottom, centered and at most 480 pt wide: dial, mode card, readout row, drive strip. While Q is open the overlay keeps clear of its panel.
 - `QuickPanel`: `NopeSize.panelMaxWidth` wide, beside the column, `NopeSpace.xs` from the picture area's trailing side. Changed in 1.1.0 (`docs/design/release-1.1-final.md`, section 23; `QuickPanelMetrics.columnPlacement`): while it fits between `NopeSpace.xs` under the picture area's top and Q's bottom edge, its bottom is level with Q's; a taller panel starts `NopeSpace.xs` under the area's top and reaches down as far as its content needs, to `NopeSpace.xs` above the area's lower edge, and scrolls only beyond that. The mode switch and the stack at the picture's lower edge are hidden while Q is open, as before.
 - A window taller than wide shows the picture 3:4 and a wider one 4:3 (`CameraLayout.pictureAspectRatio`, unchanged); the column is on the trailing edge in both.
 - Clean view in the column: only the shutter and Show Controls remain in the column.

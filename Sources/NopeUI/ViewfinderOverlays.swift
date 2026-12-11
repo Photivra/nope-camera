@@ -12,9 +12,11 @@ extension EnvironmentValues {
     @Entry var cameraIsCovered = false
 }
 
-/// The guides and live aids drawn over the viewfinder: the grid and the level, and, at standard
-/// text sizes, the histogram, the live camera readout and the zebra line (``LiveAidsPanel``) and
-/// the false-color legend (``FalseColorLegend``), on the picture's edge opposite the panel.
+/// The guides drawn over the viewfinder, the grid and the level, and the live analysis that
+/// the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
+/// the false-color legend (``FalseColorLegend``) are laid out with everything else over the
+/// picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
+/// 3.1); the guides lie under everything.
 ///
 /// Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 /// #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
@@ -32,15 +34,6 @@ struct ViewfinderOverlays: View {
 
     /// Where the level's readings come from, or `nil` without motion sensors.
     @Environment(\.cameraGravitySource) private var gravitySource
-
-    /// The current text size; at accessibility sizes the panel moves below the picture.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Which way up the person holds the iPhone, for the panel's corner.
-    @Environment(\.cameraUprightRotation) private var rotation
-
-    /// The layout direction, to put the panel on a physical corner.
-    @Environment(\.layoutDirection) private var layoutDirection
 
     /// Whether a sheet is over the camera, which holds the level's tap back.
     @Environment(\.cameraIsCovered) private var isCovered
@@ -91,7 +84,9 @@ struct ViewfinderOverlays: View {
     var body: some View {
         ZStack {
             // Drawn shapes only, so nothing here is an accessibility element. (Marking them
-            // hidden made SwiftUI expose an unlabeled element instead.)
+            // hidden made SwiftUI expose an unlabeled element instead.) The clear layer keeps the
+            // overlays the picture's size when no guide is on.
+            Color.clear
             if options.showsGrid {
                 GridOverlay(style: options.gridStyle)
                     .allowsHitTesting(false)
@@ -101,20 +96,6 @@ struct ViewfinderOverlays: View {
                     .allowsHitTesting(false)
                     .task { await level.run(gravitySource) }
             }
-            if !dynamicTypeSize.isAccessibilitySize {
-                LiveAidsPanel(model: model, settings: settings)
-                    .allowsHitTesting(false)
-                    .uprightUnit()
-                    .padding(NopeSpace.xs)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: panelAlignment)
-                if LiveAidsPanel.showsLegend(model) {
-                    FalseColorLegend(map: model.live.analysis?.falseColor)
-                        .allowsHitTesting(false)
-                        .uprightUnit()
-                        .padding(NopeSpace.xs)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: legendAlignment)
-                }
-            }
         }
         .onAppear { model.live.interfaceDidAppear() }
         .onChange(of: options.zebraLevel, initial: true) { _, level in model.live.setZebraLevel(level) }
@@ -123,30 +104,6 @@ struct ViewfinderOverlays: View {
         // Stops the aids only when no copy of the overlays is left: a layout change replaces
         // them with a new copy, which has already asked for what it shows.
         .onDisappear { Task { await model.live.interfaceDidDisappear() } }
-    }
-
-    /// The corner that is the person's top trailing corner: the screen's in portrait, and the
-    /// one that is up and to the right while the iPhone is on its side.
-    private var panelAlignment: Alignment {
-        let isRightToLeft = layoutDirection == .rightToLeft
-        switch rotation {
-        case .portrait: return .topTrailing
-        case .landscapeLeft: return isRightToLeft ? .bottomLeading : .bottomTrailing
-        case .landscapeRight: return isRightToLeft ? .topTrailing : .topLeading
-        }
-    }
-
-    /// The corner across the person's top edge from the panel's (design 12.3: the legend sits
-    /// on the edge opposite the histogram): the screen's top leading corner in portrait, so the
-    /// two swap sides right to left, and while the iPhone is on its side the corner that is up
-    /// and to the person's left, as the panel keeps to the physical corner there.
-    private var legendAlignment: Alignment {
-        let isRightToLeft = layoutDirection == .rightToLeft
-        switch rotation {
-        case .portrait: return .topLeading
-        case .landscapeLeft: return isRightToLeft ? .topLeading : .topTrailing
-        case .landscapeRight: return isRightToLeft ? .bottomTrailing : .bottomLeading
-        }
     }
 }
 

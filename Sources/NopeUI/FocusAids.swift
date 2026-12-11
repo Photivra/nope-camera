@@ -94,17 +94,29 @@ struct FocusSquareLayer: View {
     /// fade, and `false` when that ends.
     let holdChanged: (Bool) -> Void
 
+    /// The free middle of the picture in the camera's space
+    /// (``SwiftUICore/NamedCoordinateSpace/camera``), which Lock is kept inside so it never lies
+    /// on the status, the aids or the bottom stack (``PictureOverlay``), or `nil` to keep it
+    /// inside the picture only.
+    let keptInside: CGRect?
+
     /// Creates the layer.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - part: The square or the lock button.
     ///   - isShown: Whether the square and Lock show now. Defaults to `true`.
+    ///   - keptInside: The free middle of the picture in the camera's space, which Lock is kept
+    ///     inside, or `nil` for the whole picture.
     ///   - holdChanged: Called when Lock starts or stops holding the fade.
-    init(model: CameraModel, part: Part, isShown: Bool = true, holdChanged: @escaping (Bool) -> Void = { _ in }) {
+    init(
+        model: CameraModel, part: Part, isShown: Bool = true, keptInside: CGRect? = nil,
+        holdChanged: @escaping (Bool) -> Void = { _ in }
+    ) {
         self.model = model
         self.part = part
         self.isShown = isShown
+        self.keptInside = keptInside
         self.holdChanged = holdChanged
     }
 
@@ -152,15 +164,42 @@ struct FocusSquareLayer: View {
                         await model.send(.auto(target.isLocked ? .unlockFocusAndExposure : .lockFocusAndExposure(at: nil)))
                     }
                 }
-                // Kept inside the picture, below the square, or above it near the bottom edge.
-                .position(
-                    x: min(max(x, Self.side), max(proxy.size.width - Self.side, Self.side)),
-                    y: y + Self.side < proxy.size.height - NopeSize.minTarget
-                        ? y + Self.side : max(y - Self.side, NopeSize.minTarget / 2))
+                // Kept inside the free middle (or the picture), below the square, or above it
+                // near the lower edge.
+                .position(Self.lockPosition(
+                    square: CGPoint(x: x, y: y), area: area(in: proxy)))
                 .transition(.opacity)
             }
         }
         .animation(NopeMotion.fade, value: isShown)
+    }
+
+    /// The area Lock is kept inside, in the layer's coordinates: the free middle of the picture
+    /// where it is known and inside the layer, otherwise the whole layer.
+    ///
+    /// - Parameter proxy: The layer's geometry.
+    private func area(in proxy: GeometryProxy) -> CGRect {
+        let whole = CGRect(origin: .zero, size: proxy.size)
+        guard let keptInside else { return whole }
+        let origin = proxy.frame(in: NamedCoordinateSpace.camera).origin
+        let local = keptInside.offsetBy(dx: -origin.x, dy: -origin.y).intersection(whole)
+        return local.isNull || local.isEmpty ? whole : local
+    }
+
+    /// Where Lock goes for a square at a point: below the square, or above it when there is no
+    /// room below, with its center at least a square's side from the area's sides and half a
+    /// touch target from its top and bottom.
+    ///
+    /// - Parameters:
+    ///   - square: The square's center, in the layer's coordinates.
+    ///   - area: The area Lock is kept inside, in the same coordinates.
+    /// - Returns: Lock's center.
+    static func lockPosition(square: CGPoint, area: CGRect) -> CGPoint {
+        let x = min(max(square.x, area.minX + side), max(area.maxX - side, area.minX + side))
+        let below = square.y + side
+        let y = below < area.maxY - NopeSize.minTarget ? below : square.y - side
+        let top = area.minY + NopeSize.minTarget / 2
+        return CGPoint(x: x, y: min(max(y, top), max(area.maxY - NopeSize.minTarget / 2, top)))
     }
 
     /// The square: white with a dark edge on both sides.
@@ -224,6 +263,7 @@ struct FocusLockButton: View {
         .accessibilityLabel(isLocked ? FocusText.unlock : FocusText.lock)
         .accessibilityInputLabels(isLocked ? [FocusText.unlock, Text(verbatim: "AE/AF")] : [FocusText.lock])
         .accessibilityShowsLargeContentViewer()
+        .accessibilityIdentifier("focusLock")
     }
 }
 

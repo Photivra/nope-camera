@@ -32,6 +32,10 @@ first: **{ui:Highlights clipped}**, **{ui:Near clipping}**, **{ui:Bright}**,
 **{ui:Middle gray}**, **{ui:Deep shadows}** and **{ui:Shadows clipped}**. It ends with
 **{ui:Preview · other areas in gray}**: brightness outside the bands is gray.
 
+The legend sits at the top of the picture, on the side opposite the histogram, under the
+status and any warnings. When an open dial or card leaves no room for it, it steps aside
+after the readout, the histogram and the zebra line, and comes back when there is room.
+
 While False Color is on, zebras aren't drawn. In Night Mode every band is red, so each band also
 has its own pattern, and the legend ends with **{ui:Preview · other areas plain}**. Differentiate
 Without Color, in iOS Settings, also shows the patterns. At the largest text sizes the legend is
