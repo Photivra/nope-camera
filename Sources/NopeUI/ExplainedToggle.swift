@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// A Settings switch with a long explanation (``SettingLabel``).
@@ -57,6 +58,157 @@ struct ExplainedToggle: View {
                     .nopeRowLabel()
             }
         }
+    }
+}
+
+/// The one layout of a switch row in a settings page or sheet (issue #261;
+/// docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
+/// centered on the first line of its label's title, as a value row's value and mark are (issue
+/// #220). The system centers its switch on the whole label, so a long explanation under the
+/// title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
+/// Front Camera's.
+///
+/// ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
+/// follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
+/// switch, or the drawn one of ``NightModeSwitchStyle`` in night mode and in a theme, with its
+/// label hidden. The row keeps one accessibility element, the system's switch with the same
+/// label (`accessibilityRepresentation`), so VoiceOver, Voice Control and Full Keyboard Access
+/// meet the same switch as before.
+///
+/// Unchanged: a switch whose label is hidden (it is placed by its own view), and every switch at
+/// the accessibility sizes, where ``ExplainedToggle`` stacks its explanation under the switch and
+/// the switch is already on its title's line (design section 33).
+struct NopeSwitchRowStyle: ToggleStyle {
+    /// Creates the style. It holds no state.
+    init() {}
+
+    /// The row: the label, and the switch on its first line.
+    ///
+    /// - Parameter configuration: The toggle's label and state.
+    func makeBody(configuration: Configuration) -> some View {
+        NopeSwitchRow(configuration: configuration)
+    }
+
+    /// Whether a switch takes this layout, or is drawn by the style under this one as before.
+    ///
+    /// - Parameters:
+    ///   - labelsHidden: Whether the toggle's label is hidden.
+    ///   - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
+    /// - Returns: `true` for the switch on the label's first line.
+    static func placesSwitchOnFirstLine(labelsHidden: Bool, isAccessibilitySize: Bool) -> Bool {
+        !labelsHidden && !isAccessibilitySize
+    }
+
+    /// Where the switch's center goes, in points below the top of its label: the center of the
+    /// label's first line.
+    ///
+    /// - Parameters:
+    ///   - lineHeight: The height of one line of the label's text, or `nil` before it is
+    ///     measured.
+    ///   - labelHeight: The label's height.
+    /// - Returns: Half a line, or half the label (the system's place) before a line is measured
+    ///   or when the label is shorter than a line.
+    nonisolated static func switchCenter(lineHeight: CGFloat?, labelHeight: CGFloat) -> CGFloat {
+        guard let lineHeight, lineHeight > 0 else { return labelHeight / 2 }
+        return min(lineHeight, labelHeight) / 2
+    }
+}
+
+extension VerticalAlignment {
+    /// The center of a switch row's first line (``NopeSwitchRowStyle``).
+    private enum NopeSwitchLine: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context[VerticalAlignment.center]
+        }
+    }
+
+    /// The center of a switch row's first line, which the switch's center is put on
+    /// (``NopeSwitchRowStyle``).
+    static let nopeSwitchLine = VerticalAlignment(NopeSwitchLine.self)
+}
+
+/// The drawing of ``NopeSwitchRowStyle``.
+struct NopeSwitchRow: View {
+    /// The toggle's label and state.
+    let configuration: ToggleStyleConfiguration
+
+    /// Whether the toggle's label is hidden (`labelsHidden()`).
+    @Environment(\.labelsVisibility) private var labelsVisibility
+
+    /// The current text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The height of one line of the label's text in the label's font, measured.
+    @State private var lineHeight: CGFloat?
+
+    /// Creates the row.
+    ///
+    /// - Parameter configuration: The toggle's label and state.
+    init(configuration: ToggleStyleConfiguration) {
+        self.configuration = configuration
+    }
+
+    /// The label with the switch on its first line, or the toggle as the style under this one
+    /// draws it.
+    var body: some View {
+        if NopeSwitchRowStyle.placesSwitchOnFirstLine(
+            labelsHidden: labelsVisibility == .hidden, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+        {
+            let lineHeight = lineHeight
+            HStack(alignment: .nopeSwitchLine, spacing: NopeSpace.s) {
+                label
+                    .alignmentGuide(.nopeSwitchLine) { dimensions in
+                        NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
+                    }
+                // The style under this one draws the switch alone: the system's, or night
+                // mode's and a theme's (NightModeSwitchStyle).
+                Toggle(configuration)
+                    .labelsHidden()
+                    .fixedSize()
+                    .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
+            }
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .toggleStyle(.switch)
+            }
+        } else {
+            Toggle(configuration)
+        }
+    }
+
+    /// The label at the row's leading edge, with one line of text measured behind it. In night
+    /// mode and in a theme, where the switch is drawn by the app, a tap on the label turns the
+    /// switch, as a tap anywhere on the drawn switch's row did (``NightModeSwitch``).
+    @ViewBuilder private var label: some View {
+        let measured = configuration.label
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .topLeading) { lineMeasure }
+        if NightModeSwitch.colors(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme) != nil {
+            Button {
+                configuration.isOn.toggle()
+            } label: {
+                measured
+                    .nopeRowLabel()
+                    .contentShape(.rect)
+            }
+            .buttonStyle(NopeRowButtonStyle())
+        } else {
+            measured
+        }
+    }
+
+    /// One line of text in the label's font, unseen: its height is ``lineHeight``.
+    private var lineMeasure: some View {
+        Text(verbatim: "X")
+            .fixedSize()
+            .hidden()
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                lineHeight = height
+            }
     }
 }
 

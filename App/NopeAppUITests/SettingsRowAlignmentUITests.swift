@@ -6,7 +6,9 @@ import XCTest
 /// the title's first line, not on the row, and every mark ends at the same trailing edge. Checked
 /// at the default and the largest text size, in light and dark, on iPhone and iPad. The shards
 /// use the iPhone 18 Pro; a run on a 375-point iPhone is handed to integration. Also the
-/// disabled look of a row (design section 4), measured on Interval's Start Delay.
+/// disabled look of a row (design section 4), measured on Interval's Start Delay, and the switch
+/// rows (issue #261; design section 33): each switch centered on its title's first line, at one
+/// trailing edge, at the default and the largest standard text size.
 extension NopeAppUITests {
     /// The rows with a value or a choice that the "denied" scenario shows: page rows with a
     /// chevron, and Dim After, a menu.
@@ -188,6 +190,187 @@ extension NopeAppUITests {
         }
     }
 
+    // MARK: - Switches (issue #261; docs/design/release-1.1-final.md, section 33)
+
+    /// The switch rows of Settings' root that the "denied" scenario shows, with their titles:
+    /// the switch is centered on the title's first line. Live Activity is checked where it is
+    /// offered.
+    static let alignedRootSwitches: KeyValuePairs<String, String> = [
+        "settings.mirrorFrontCamera": "Mirror Front Camera", "settings.signEachPhoto": "Sign Each Photo",
+        "settings.startInCleanView": "Start in Clean View", "settings.showSteadyHint": "Show Steady Hint",
+        "settings.liveActivity": "Live Activity",
+    ]
+
+    /// The switch rows of the Privacy page, Details in Each Photo, with their titles.
+    static let alignedPrivacySwitches: KeyValuePairs<String, String> = [
+        "settings.details.removeAll": "Remove All Optional Details", "settings.details.location": "Location",
+    ]
+
+    /// The largest text size below the accessibility sizes, where a switch row is not stacked.
+    static let largestStandardTextSize = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+
+    /// How far a switch's center may be from the center of its title's first line, in points
+    /// (plan 3.33).
+    static let switchCenterTolerance: CGFloat = 2
+
+    /// A switch row measured in the pixels of its screenshot.
+    struct MeasuredSwitchRow {
+        /// How far the switch's center is below the center of the title's first line, in points.
+        let offset: CGFloat
+        /// The switch's trailing edge on screen, in points: its right edge, or its left edge
+        /// right to left.
+        let trailing: CGFloat
+        /// The switch's height, in points.
+        let switchHeight: CGFloat
+    }
+
+    /// Measures one switch row: where the switch is against the title's first line.
+    ///
+    /// The row's background is its most common color, and a pixel that differs from it by more
+    /// than a little is drawn (the switch's off track is a light gray on the light row), except
+    /// the section's rounded corners at the row's outer edge. The
+    /// switch is the drawing at the row's trailing edge; the title's first line is the first run
+    /// of ink at the leading edge (``RowInk``), and its center is the center of its first letter,
+    /// a capital, from the letter's top to the baseline: a descender lower in the line ("g" of
+    /// "Sign") would move the center of the whole line's ink by about 2 points.
+    ///
+    /// - Parameters:
+    ///   - row: The switch's element, the whole row.
+    ///   - mirrored: Whether the layout is right to left: the switch is then at the left edge.
+    /// - Returns: The measurement, or `nil` with a failure when the row can't be measured.
+    @MainActor
+    func measureSwitchRow(
+        _ row: XCUIElement, mirrored: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) -> MeasuredSwitchRow? {
+        let screenshot = row.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = row.identifier
+        add(attachment)
+        guard let image = screenshot.image.cgImage, let ink = RowInk(image) else {
+            XCTFail("no screenshot of \(row.identifier)", file: file, line: line)
+            return nil
+        }
+        let width = ink.width, height = ink.height
+        let scale = CGFloat(width) / max(row.frame.width, 1)
+        // The background: the most common color.
+        var counts: [UInt32: Int] = [:]
+        for index in stride(from: 0, to: ink.bytes.count, by: 4 * 3) {
+            let key = UInt32(ink.bytes[index]) << 16 | UInt32(ink.bytes[index + 1]) << 8 | UInt32(ink.bytes[index + 2])
+            counts[key, default: 0] += 1
+        }
+        guard let background = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        let backgroundRGB = [Int(background >> 16 & 0xFF), Int(background >> 8 & 0xFF), Int(background & 0xFF)]
+        func distance(_ x: Int, _ y: Int) -> Int {
+            let i = (y * width + x) * 4
+            return (0..<3).reduce(0) { $0 + abs(Int(ink.bytes[i + $1]) - backgroundRGB[$1]) }
+        }
+        // A row of pixels drawn across most of the row is a separator, not the switch.
+        let separatorRows = Set((0..<height).filter { y in (0..<width).filter { distance($0, y) > 30 }.count > width * 4 / 5 })
+        // The section's rounded corners, where a row is first or last in its section: the page
+        // shows from the row's outer edge inward, joined to that edge. The switch stands clear of
+        // the edge by the row's inset.
+        let outerColumns = mirrored ? Array(0..<width) : Array((0..<width).reversed())
+        let corner = (0..<height).map { y in outerColumns.prefix { distance($0, y) > 30 }.count }
+        func isCorner(_ x: Int, _ y: Int) -> Bool { mirrored ? x < corner[y] : x >= width - corner[y] }
+        func isDrawn(_ x: Int, _ y: Int) -> Bool { !separatorRows.contains(y) && !isCorner(x, y) && distance(x, y) > 30 }
+        // The switch's outer edge: the drawing nearest the trailing edge.
+        let columns = mirrored ? Array(0..<width) : Array((0..<width).reversed())
+        guard let edge = columns.first(where: { x in (0..<height).contains { isDrawn(x, $0) } }) else {
+            XCTFail("\(row.identifier): nothing drawn", file: file, line: line)
+            return nil
+        }
+        // Its rows, in the 40 points nearest that edge: no switch is narrower, and the label
+        // keeps a gap before it.
+        let span = Int(40 * scale)
+        let switchColumns = mirrored ? edge..<min(width, edge + span) : max(0, edge - span)..<(edge + 1)
+        let switchRows = (0..<height).filter { y in switchColumns.contains { isDrawn($0, y) } }
+        guard let switchTop = switchRows.first, let switchBottom = switchRows.last else { return nil }
+        // The label: everything at least 60 points from the switch's outer edge.
+        let labelColumns = mirrored ? min(width, edge + Int(60 * scale))..<width : 0..<max(0, edge - Int(60 * scale))
+        let quarter = max(1, width / 4)
+        let leading = mirrored ? max(labelColumns.lowerBound, width - quarter)..<width : 0..<min(quarter, labelColumns.upperBound)
+        guard let titleLine = ink.firstLine(in: leading, gap: Int(3 * scale)) else {
+            XCTFail("\(row.identifier): no title", file: file, line: line)
+            return nil
+        }
+        // The first letter: the leftmost drawing of the first line (English reads left to
+        // right in both layouts), 4 points wide.
+        let lineRows = titleLine.lowerBound...titleLine.upperBound
+        guard let letterStart = labelColumns.first(where: { x in lineRows.contains { distance(x, $0) > 150 } }) else {
+            return nil
+        }
+        let letterColumns = letterStart..<min(labelColumns.upperBound, letterStart + Int(4 * scale))
+        let letterRows = lineRows.filter { y in letterColumns.contains { distance($0, y) > 150 } }
+        guard let letterTop = letterRows.first, let letterBottom = letterRows.last else { return nil }
+        let switchCenter = CGFloat(switchTop + switchBottom + 1) / 2
+        let lineCenter = CGFloat(letterTop + letterBottom + 1) / 2
+        let trailing = row.frame.minX + CGFloat(mirrored ? edge : edge + 1) / scale
+        let measured = MeasuredSwitchRow(
+            offset: (switchCenter - lineCenter) / scale, trailing: trailing,
+            switchHeight: CGFloat(switchBottom - switchTop + 1) / scale)
+        NSLog(
+            "Switch row %@: switch center %.1f points from the title's first line, trailing edge %.1f, switch %.1f high",
+            row.identifier, measured.offset, measured.trailing, measured.switchHeight)
+        return measured
+    }
+
+    /// Checks the switch rows of the open Settings page: each is the same switch for VoiceOver
+    /// and Voice Control (a switch named by its title), its switch is centered on the title's
+    /// first line within 2 points, and every switch ends at one trailing edge.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with the page open.
+    ///   - rows: The rows' identifiers and titles.
+    ///   - optional: Rows checked only when the page shows them.
+    ///   - mirrored: Whether the layout is right to left.
+    @MainActor
+    func assertSwitchesOnTheTitlesFirstLine(
+        _ app: XCUIApplication, rows: KeyValuePairs<String, String>, optional: Set<String> = [], mirrored: Bool = false,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        var edges: [String: CGFloat] = [:]
+        for (identifier, title) in rows {
+            if optional.contains(identifier), !app.switches[identifier].exists { continue }
+            let row = settingsElement(app, identifier)
+            XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
+            // One element, the system's switch, named by its title, as before (design 33).
+            XCTAssertEqual(row.elementType, .switch, "\(identifier) is a switch", file: file, line: line)
+            XCTAssertTrue(row.label.hasPrefix(title), "\(identifier) is named \(title): \(row.label)", file: file, line: line)
+            guard let measured = measureSwitchRow(row, mirrored: mirrored, file: file, line: line) else { continue }
+            XCTAssertLessThanOrEqual(
+                abs(measured.offset), Self.switchCenterTolerance,
+                "\(identifier): the switch is \(measured.offset) points from the center of the title's first line", file: file,
+                line: line)
+            edges[identifier] = measured.trailing
+        }
+        // A switch that is on ends 2 points farther out than one that is off: its knob's shadow
+        // passes the track's end (Show Steady Hint, on by default, against the others, off;
+        // iPhone 18 Pro Max Simulator, iOS 27.2). A switch out of line by its own width or the
+        // row's inset is far more.
+        guard let reference = edges.values.min() else { return }
+        for (identifier, edge) in edges {
+            XCTAssertEqual(edge, reference, accuracy: 3, "\(identifier): every switch ends at one edge (\(edges))", file: file, line: line)
+        }
+    }
+
+    /// Checks the switches of Settings' root, then of the Privacy page, and goes back to the root.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with Settings open on its root.
+    ///   - mirrored: Whether the layout is right to left.
+    @MainActor
+    func assertSettingsSwitchesOnTheTitlesFirstLine(
+        _ app: XCUIApplication, mirrored: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        assertSwitchesOnTheTitlesFirstLine(
+            app, rows: Self.alignedRootSwitches, optional: ["settings.liveActivity"], mirrored: mirrored, file: file, line: line)
+        settingsElement(app, "settings.details").tap()
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5), file: file, line: line)
+        assertSwitchesOnTheTitlesFirstLine(app, rows: Self.alignedPrivacySwitches, mirrored: mirrored, file: file, line: line)
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
+    }
+
     @MainActor
     func testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine() throws {
         // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
@@ -197,7 +380,17 @@ extension NopeAppUITests {
             return app
         }) { app in
             assertSettingsRowsAligned(app)
+            assertSettingsSwitchesOnTheTitlesFirstLine(app)
         }
+    }
+
+    /// At the largest standard text size, below the accessibility sizes, every switch is still on
+    /// its title's first line, on Settings' root and the Privacy page (issue #261).
+    @MainActor
+    func testSettingsSwitchesAlignAtTheLargestStandardTextSize() throws {
+        let app = launch("denied", extraArguments: Self.largestStandardTextSize)
+        openSettingsScreen(app)
+        assertSettingsSwitchesOnTheTitlesFirstLine(app)
     }
 
     /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on
@@ -217,6 +410,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.rightToLeft)
         openSettingsScreen(app)
         assertSettingsRowsAligned(app, mirrored: true)
+        assertSettingsSwitchesOnTheTitlesFirstLine(app, mirrored: true)
     }
 
     /// At the largest text size the value moves under the title and the mark stays on the

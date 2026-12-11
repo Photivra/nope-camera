@@ -191,6 +191,9 @@ struct PresetRow: View {
     /// Whether the delete confirmation is shown.
     @State private var confirmsDelete = false
 
+    /// The height of the preset's name as drawn, in points.
+    @State private var nameHeight: CGFloat = 0
+
     /// Creates the row.
     ///
     /// - Parameters:
@@ -212,6 +215,9 @@ struct PresetRow: View {
                 // The row's height, not only the name's, is the target: the name alone was 20
                 // points high (issue #234; docs/design/release-1.1-final.md, 27).
                 Text(verbatim: preset.name)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                        nameHeight = height
+                    }
                     .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget, alignment: .leading)
                     .contentShape(.rect)
             }
@@ -250,6 +256,10 @@ struct PresetRow: View {
                 Text("Deleting a preset doesn't change your current settings.", bundle: .module, comment: "Shown under the Delete Preset button.")
             }
         }
+        // The 44-point targets reach into the row's own padding instead of adding to it, so
+        // the row is as tall as the list's other rows; it was 22 points taller (issue #262;
+        // docs/design/release-1.1-final.md, 34).
+        .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 confirmsDelete = true
@@ -261,6 +271,15 @@ struct PresetRow: View {
             }
         }
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
+    }
+
+    /// How far the row's 44-point targets reach above and below the name: half of what they
+    /// are taller than it, or nothing when the name is 44 points high or more.
+    ///
+    /// - Parameter nameHeight: The name's height as drawn, in points.
+    /// - Returns: The reach above, and the same below, in points.
+    nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat {
+        max(0, NopeSize.minTarget - nameHeight) / 2
     }
 }
 

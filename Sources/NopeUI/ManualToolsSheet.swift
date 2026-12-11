@@ -139,9 +139,9 @@ struct ManualToolsSheet: View {
         } label: {
             Text("Exposure Mode", bundle: .module, comment: "Name of the picker for the exposure mode: P, S, I or M.")
         }
-        // The picker alone was 34 points high, under the form's other rows (issue #234;
-        // docs/design/release-1.1-final.md, 27).
-        .nopeHitTarget()
+        // No frame of its own: the whole row opens the menu, so the row, as tall as the form's
+        // other rows, is the target. A 44-point frame inside the row made the row 22 points
+        // taller than Light Meter's (issue #262; docs/design/release-1.1-final.md, 34).
         .accessibilityIdentifier("manualTools.exposureMode")
     }
 

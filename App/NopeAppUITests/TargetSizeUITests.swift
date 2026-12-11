@@ -18,6 +18,11 @@ import XCTest
 ///
 /// Two launches a device (plan 3.29): Appearance, Presets and the comparison in one, and Manual
 /// Tools with the Light Meter page pushed in it in the other.
+///
+/// A target must not cost a row its height (issue #262; docs/design/release-1.1-final.md, 34;
+/// plan 3.34): the rows of Manual Tools' group Exposure Mode, Metering, Light Meter are each the
+/// form's standard row, at the default and the largest standard text size (a third launch a
+/// device), and a saved preset's row is as tall as a plain row of the Presets list.
 extension NopeAppUITests {
     /// The smallest side of a target, in points (AGENTS.md "Touch targets"; `NopeSize.minTarget`).
     static let targetMinimumSide: CGFloat = 44
@@ -65,6 +70,42 @@ extension NopeAppUITests {
         return targetPoint(app, in: frame, across: across, down: frame.height / 2 + height / 2 - Self.targetEdgeInset)
     }
 
+    /// The form's cell (row) that holds an element.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - identifier: The element's identifier.
+    @MainActor
+    func formCell(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.cells.containing(.any, identifier: identifier).firstMatch
+    }
+
+    /// Asserts that rows of one form are within 0.5 points of a reference row's height.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - identifiers: The rows, by an element's identifier in each.
+    ///   - reference: The plain row they are measured against, by an element's identifier.
+    ///   - context: What the failure calls the state.
+    @MainActor
+    func assertRowHeights(
+        _ app: XCUIApplication, _ identifiers: [String], as reference: String, _ context: String, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let plain = formCell(app, reference)
+        XCTAssertTrue(plain.exists, "no row for \(reference)", file: file, line: line)
+        let height = plain.frame.height
+        for identifier in identifiers {
+            let cell = formCell(app, identifier)
+            XCTAssertTrue(cell.exists, "no row for \(identifier)", file: file, line: line)
+            NSLog("Row %@ is %.1f points high, %@ %.1f (%@)", identifier, cell.frame.height, reference, height, context)
+            XCTAssertEqual(
+                cell.frame.height, height, accuracy: 0.5,
+                "\(identifier)'s row is \(cell.frame.height) points high, the plain row \(reference) \(height) (\(context))", file: file,
+                line: line)
+        }
+    }
+
     /// Appearance's Done, a saved preset's row and the comparison's divider.
     @MainActor
     func testTargetsOfAppearanceAPresetAndTheComparison() throws {
@@ -87,6 +128,13 @@ extension NopeAppUITests {
         savePreset(app, named: "Selfie")
         let row = app.buttons["Selfie"]
         assertTargetSize(row, "a saved preset's row")
+        // The target doesn't make the row taller than a plain row of the list (issue #262).
+        let presetCell = app.cells.containing(NSPredicate(format: "label == %@", "Selfie")).firstMatch
+        let plainCell = formCell(app, "settings.presets.saveCurrent")
+        NSLog("Preset row %.1f points high, Save Current Settings %.1f", presetCell.frame.height, plainCell.frame.height)
+        XCTAssertEqual(
+            presetCell.frame.height, plainCell.frame.height, accuracy: 0.5,
+            "a saved preset's row is \(presetCell.frame.height) points high, Save Current Settings' \(plainCell.frame.height)")
         nearTargetLowerEdge(app, of: row.frame, across: 0.25).tap()
         XCTAssertTrue(
             element(app, containing: "“Selfie” applied.").appears(timeout: 5),
@@ -214,17 +262,10 @@ extension NopeAppUITests {
         shutter.tap()
         XCTAssertTrue((shutter.value as? String)?.hasPrefix("Manual") ?? false, "\(shutter.value ?? "nil")")
 
-        // The Exposure Mode row (34 high before), as high as the form's other rows.
+        // The Exposure Mode row (34 high before) and the Metering row: each picker's target is
+        // its row, and the rows are as tall as the plain Light Meter row (issue #262).
         openManualTools(app)
-        let mode = app.descendants(matching: .any)["manualTools.exposureMode"].firstMatch
-        XCTAssertTrue(mode.appears(timeout: 10))
-        assertTargetSize(mode, "Manual Tools' Exposure Mode row")
-        nearTargetLowerEdge(app, of: mode.frame).tap()
-        let program = app.buttons["Program"]
-        XCTAssertTrue(program.appears(timeout: 5), "the Exposure Mode row didn't open its menu from a tap 3 points inside its target's lower edge")
-        // Closed without a choice: a tap on the title, outside the menu.
-        app.navigationBars["Manual Tools"].staticTexts["Manual Tools"].tap()
-        XCTAssertTrue(program.waitForNonExistence(timeout: 5), "the Exposure Mode menu stayed open")
+        assertManualToolsPickerRows(app, "the default text size")
 
         // Use in For This Photo (under 44 before).
         let meter = app.buttons["manualTools.lightMeter"]
@@ -246,5 +287,60 @@ extension NopeAppUITests {
         XCTAssertEqual(
             shutter.value as? String, suggested,
             "Use didn't answer a tap 3 points inside its target's lower edge")
+    }
+
+    /// The pickers of Manual Tools' first group, each with choices only its open menu shows.
+    static let manualToolsPickers: KeyValuePairs<String, [String]> = [
+        "manualTools.exposureMode": ["Program"], "manualTools.metering": ["Spot", "Whole Frame"],
+    ]
+
+    /// Checks Manual Tools' group Exposure Mode, Metering, Light Meter (issue #262; design 34):
+    /// the pickers' rows are as tall as the plain Light Meter row; each picker's target is its
+    /// whole row, at least 44 points high, so a tap 3 points inside the row's upper or lower edge
+    /// opens the picker's menu.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with Manual Tools open.
+    ///   - context: What the failure calls the state.
+    @MainActor
+    func assertManualToolsPickerRows(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(
+            app.descendants(matching: .any)["manualTools.exposureMode"].firstMatch.appears(timeout: 10),
+            "Manual Tools offers Exposure Mode", file: file, line: line)
+        let pickers = Self.manualToolsPickers.filter { app.descendants(matching: .any)[$0.key].firstMatch.exists }
+        assertRowHeights(app, pickers.map(\.key), as: "manualTools.lightMeter", context, file: file, line: line)
+        let title = app.navigationBars["Manual Tools"].staticTexts["Manual Tools"]
+        for (identifier, choices) in pickers {
+            let cell = formCell(app, identifier)
+            assertTargetSize(cell, "\(identifier)'s row (\(context))", file: file, line: line)
+            let frame = cell.frame
+            for (down, edge) in [(Self.targetEdgeInset, "upper"), (frame.height - Self.targetEdgeInset, "lower")] {
+                targetPoint(app, in: frame, across: 0.5, down: down).tap()
+                let menu = choices.map { app.buttons[$0] }
+                let opened = XCTWaiter().wait(
+                    for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in menu.contains(where: \.exists) }, object: nil)],
+                    timeout: 5)
+                XCTAssertEqual(
+                    opened, .completed, "\(identifier) didn't open its menu from a tap 3 points inside its row's \(edge) edge (\(context))",
+                    file: file, line: line)
+                // Closed without a choice: a tap on the title, outside the menu.
+                title.tap()
+                for choice in menu {
+                    XCTAssertTrue(choice.waitForNonExistence(timeout: 5), "\(identifier)'s menu stayed open (\(context))", file: file, line: line)
+                }
+            }
+        }
+    }
+
+    /// At the largest standard text size the group's rows still keep the form's standard height,
+    /// and each picker's row is its target (issue #262). At the accessibility sizes the system's
+    /// picker puts its value under its title, so its row is two lines high whatever its target:
+    /// Exposure Mode measured 174.7 points against Light Meter's 93.3 with TT's frame and without
+    /// it (iPhone 18 Pro Max Simulator, iOS 27.2).
+    @MainActor
+    func testManualToolsPickerRowsAtTheLargestStandardTextSize() throws {
+        let app = launch("lightMeter", extraArguments: ["-NopeSettings.showsManualControls", "YES"] + Self.largestStandardTextSize)
+        openManualTools(app)
+        assertManualToolsPickerRows(app, "the largest standard text size")
     }
 }
