@@ -79,6 +79,39 @@ def ui_tests(root):
     return found
 
 
+def shared_helpers(root, name):
+    """Returns the helpers defined in the UI test file `name` that another UI test file uses: a
+    function or type other than a test or the setup and teardown methods. A change to such a file can break the tests of
+    every file that calls it, so it runs everything."""
+    folder = os.path.join(root, "App", TARGET)
+    path = os.path.join(folder, name)
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    # Functions and types that another file can reach: a private or fileprivate one can't be
+    # called from another file, and a property or local constant is too common a word to match on.
+    # Only declarations at the top of the file or one level in (members of a type or extension):
+    # a function nested inside a test is that test's own.
+    declaration = re.compile(r"^(?P<mods>(?:(?: {4})?@\w+[^\n]*\n)?(?: {4})?(?:(?:public|internal|private|fileprivate|static|final|override|nonisolated|@MainActor|mutating)\s+)*)(?P<kind>func|class|struct|enum)\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)", re.M)
+    # A function counts as used where it is called; a type, where it is named.
+    defined = {m.group("name"): m.group("kind") == "func" for m in declaration.finditer(text)
+               if not re.search(r"\b(?:private|fileprivate)\b", m.group("mods"))}
+    defined = {d: called for d, called in defined.items()
+               if not d.startswith("test") and d not in ("setUp", "tearDown", "setUpWithError", "tearDownWithError")}
+    if not defined:
+        return []
+    used = set()
+    for other in os.listdir(folder):
+        if other == name or not other.endswith(".swift"):
+            continue
+        with open(os.path.join(folder, other), encoding="utf-8") as handle:
+            other_text = handle.read()
+        used |= {d for d, called in defined.items()
+                 if re.search(rf"\b{re.escape(d)}\s*\(" if called else rf"\b{re.escape(d)}\b", other_text)}
+    return sorted(used)
+
+
 def changed_paths(root, base):
     """The paths changed since <base>, committed or not. Raises on a git failure."""
     def git(*args):
@@ -118,9 +151,17 @@ def select(root, paths):
                     watch = True
                 elif target == "@self":
                     if path.startswith(f"App/{TARGET}/"):
+                        helpers = shared_helpers(root, os.path.basename(path))
+                        if helpers:
+                            full = True
+                            reasons.append(f"{path}: other UI test files use its {', '.join(helpers[:3])}"
+                                           f"{' and more' if len(helpers) > 3 else ''}, so everything runs")
+                            break
                         chosen.add(os.path.basename(path))
                 else:
                     chosen |= {name for name in tests_by_file if fnmatch.fnmatchcase(name, target)}
+            if full and not chosen and "@self" in targets:
+                continue
             files |= chosen
             listed = ", ".join(sorted(chosen)) or "none"
             reasons.append(f"{path}: {pattern} -> {listed}{' and the watch tests' if '@watch' in targets else ''}")

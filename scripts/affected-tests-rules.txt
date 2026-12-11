@@ -1,6 +1,6 @@
 # Which UI tests a change can affect, for scripts/run-all-tests.sh --affected and
-# scripts/affected_tests.py (docs/TESTING.md, "Run the tests a change affects"). Used on the Mac while a change is built; the full suite still runs once
-# on the final commit before the release pull request (scripts/run-all-tests.sh), and that run is
+# scripts/affected_tests.py (docs/TESTING.md, "Run the tests a change affects"). Used on the Mac
+# while a change is built; the full suite still runs once on the final commit before the release pull request (scripts/run-all-tests.sh), and that run is
 # what the Mac proof records. This file only decides what runs in between, so when in doubt a
 # path runs everything.
 #
@@ -20,6 +20,7 @@ none site/*
 none store/*
 none *.md
 none llms.txt
+full .github/workflows/build.yml
 none .github/*
 none Tests/*
 none scripts/affected-tests-rules.txt
@@ -41,9 +42,6 @@ none scripts/build-*
 none scripts/set-copyright-year.sh
 none scripts/source-commit.sh
 none App/NopeAppIntentsUITests/*
-# A string catalog changes with the code that uses the string, which picks the tests; a wording
-# change alone is checked by the unit tests' catalog checks and by the full run before release.
-none *.xcstrings
 
 # --- Shared by every screen: the whole suite -------------------------------------------------------
 full App/NopeAppUITests/UITestSupport.swift
@@ -90,8 +88,27 @@ full Package.resolved
 full Vendor/*
 full c2pa-lib/*
 full manual/facts.json
+# UI tests assert interface text, so a wording change in a catalog runs everything.
+full *.xcstrings
+# The fake camera and the launch hooks every UI test runs against (one named exception first).
+tests App/NopeApp/DebugTools/NoticeGallery* NoticeGallery*
+full App/NopeApp/DebugTools/*
+full Sources/NopeCore/Simulated*
+# Shared by the app, the extensions and the watch.
+full App/Shared/*
+# The core's intents and the settings the capture path reads.
+full Sources/NopeCore/CameraIntent*
+full Sources/NopeCore/*Settings*
+full Sources/NopeCapture/*Settings*
+full Sources/NopeDevelop/*Settings*
 
-# --- A UI test file: itself ---------------------------------------------------------------------
+# --- The capture, development and signing modules (before the name rules below) -------------------
+tests *HeatLevel* CameraPaused* StatusLine* Leftovers*
+tests Sources/NopeCapture/* CaptureStatus* SaveQueue* CapturePreview* Burst* Bracket* DNGPreview* StandardFileTags* CaptureSettings*
+tests Sources/NopeDevelop/* CapturePreview* ProcessedMarker* DNGPreview*
+tests Sources/NopeSigning/* PhotoDetails* CaptureSettings* CaptureStatus*
+
+# --- A UI test file: itself (a file whose helpers other test files call runs everything) ---------------------------------------------------------------------
 tests App/NopeAppUITests/* @self
 
 # --- The watch -------------------------------------------------------------------------------------
@@ -122,6 +139,7 @@ tests manual/* Manual* HelpLinks* HelpMenu* LearnMore*
 tests Sources/NopeUI/Manual* Manual* HelpLinks* HelpMenu* LearnMore* NightSearch*
 tests Sources/NopeUI/HelpLink.swift HelpLinks* LearnMore* BarButton*
 tests *Manual* Manual* HelpLinks*
+tests *AstroHelper* Astro*
 tests *Help* HelpLinks* HelpMenu* LearnMore*
 
 # --- Quick Start and the first run -----------------------------------------------------------------
@@ -155,7 +173,7 @@ tests *Privacy* PrivacyCover* Settings* PhotoDetails* ShareCopy*
 tests *PhotoViewer* PhotoViewer* ViewerLayout* CapturePreview* PhotoDetailsPhotosNotOpened*
 tests *Viewer* PhotoViewer* ViewerLayout*
 tests *PhotoDetails* PhotoDetails* PhotoViewer*
-tests *Share* ShareCopy* WhenSharing* PhotoViewer*
+tests */Share* ShareCopy* WhenSharing* PhotoViewer*
 tests *ProcessingNote* ProcessedMarker* PhotoViewer*
 tests *Processed* ProcessedMarker*
 tests *DNG* DNGPreview* StandardFileTags*
@@ -216,10 +234,6 @@ tests *LockScreen* LockScreenCopy* SystemSurfaces*
 tests *SaveQueue* SaveQueue* CaptureStatus*
 tests *Leftover* Leftovers*
 
-# --- The capture, development and signing modules --------------------------------------------------
-tests Sources/NopeCapture/* CaptureStatus* SaveQueue* CapturePreview* Burst* Bracket* DNGPreview* StandardFileTags* CaptureSettings*
-tests Sources/NopeDevelop/* CapturePreview* ProcessedMarker* DNGPreview*
-tests Sources/NopeSigning/* PhotoDetails* CaptureSettings* CaptureStatus*
 
 # --- Files named for no single area -------------------------------------------------------------
 tests NOTICE AboutBuild* NoticesAndTrademarks*
@@ -231,7 +245,6 @@ tests *FrameAnalysis* Overlay* ExposureAids*
 tests *LiveView* Overlay* ExposureAids* ManualControls* LightMeter*
 tests *AutoControls* ManualControls* LightMeter* QuickMenu*
 tests *CaptureRequest* CaptureStatus* CaptureSettings* ShutterSound* SaveQueue*
-tests *Simulated* CaptureStatus* CapturePreview*
 
 # --- Everything else ------------------------------------------------------------------------------
 full *

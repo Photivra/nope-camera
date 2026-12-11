@@ -92,6 +92,7 @@ jobs:
         env:
           NOPE_CI_EVENT: ${{ github.event_name }}
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_CI_PR: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/mac-proof-probe.sh >> "$GITHUB_OUTPUT"
 
@@ -426,9 +427,10 @@ jobs:
           persist-credentials: false
       - name: With a proof from the owner's Mac, the smoke tests passed
         env:
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
           MAC_PROOF: ${{ needs.scope.outputs.mac_proof }}
           SMOKE: ${{ needs.ui-tests-smoke.result }}
-        run: scripts/ui-smoke-tests.sh require "$MAC_PROOF" "$SMOKE"
+        run: scripts/ui-smoke-tests.sh require "$SCOPE_APP" "$MAC_PROOF" "$SMOKE"
       - name: All iPhone shards passed, or a proof from the owner's Mac, or the change doesn't need them
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}

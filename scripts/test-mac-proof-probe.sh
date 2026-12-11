@@ -31,6 +31,7 @@ case "$*" in
   "api repos/Photivra/nope-camera/commits/$GH_STATUS_SHA/statuses?per_page=100") printf '%s' "$GH_STATUSES" ;;
   "api repos/Photivra/nope-camera/commits/"*"/statuses?per_page=100") printf '[]' ;;
   "api repos/Photivra/nope-camera/commits/"*"/pulls --jq "*) printf '%s\n' "${GH_PR_HEAD:-}" ;;
+  "api repos/Photivra/nope-camera/pulls/7/commits?per_page=100 --jq .[].sha") printf '%s\n' ${GH_PR_COMMITS:-} ;;
   *) echo "unexpected gh call: $*" >&2; exit 1 ;;
 esac
 EOF
@@ -51,6 +52,10 @@ probe "a proof for other content" false "" pull_request "$head_sha" GH_STATUS_SH
 probe "a push takes the proof of its merged pull request" true "$pr_head" push "$head_sha" GH_PR_HEAD="$pr_head" GH_STATUS_SHA="$pr_head" GH_STATUSES="$(valid "$key")"
 probe "a push with no merged pull request" false "" push "$head_sha" GH_PR_HEAD= GH_STATUS_SHA="$pr_head" GH_STATUSES="$(valid "$key")"
 probe "a push whose pull request has no proof" false "" push "$head_sha" GH_PR_HEAD="$pr_head" GH_STATUS_SHA="$pr_head" GH_STATUSES="[]"
+older=$(printf '%040d' 3 | tr 0 b)
+probe "a proof on an earlier commit of the pull request" true "$older" pull_request "$head_sha" NOPE_CI_PR=7 GH_PR_COMMITS="$older $pr_head $head_sha" GH_STATUS_SHA="$older" GH_STATUSES="$(valid "$key")"
+probe "an earlier commit's proof for other content" false "" pull_request "$head_sha" NOPE_CI_PR=7 GH_PR_COMMITS="$older $head_sha" GH_STATUS_SHA="$older" GH_STATUSES="$(valid "$(printf '%064d' 7)")"
+probe "no pull request number: only the head is tried" false "" pull_request "$head_sha" GH_PR_COMMITS="$older $head_sha" GH_STATUS_SHA="$older" GH_STATUSES="$(valid "$key")"
 probe "gh fails" false "" pull_request "$head_sha" GH_FAIL=1 GH_STATUS_SHA="$head_sha" GH_STATUSES="$(valid "$key")"
 probe "another event" false "" workflow_dispatch "$head_sha" GH_STATUS_SHA="$head_sha" GH_STATUSES="$(valid "$key")"
 probe "no head commit" false "" pull_request "" GH_STATUS_SHA="$head_sha" GH_STATUSES="$(valid "$key")"
@@ -64,11 +69,13 @@ expect() { # expect <pass|fail> <name> <args…>
   if smoke "$@"; then got=pass; else got=fail; fi
   if [[ $got == "$want" ]]; then ok "smoke: $name"; else bad "smoke: $name (expected $want, got $got)" "$(cat "$work/out")"; fi
 }
-expect pass "no proof needs no smoke tests" require false skipped
-expect pass "a proof and passed smoke tests" require true success
-expect fail "a proof and failed smoke tests" require true failure
-expect fail "a proof and skipped smoke tests" require true skipped
-expect fail "a proof and no smoke result" require true ""
+expect pass "no proof needs no smoke tests" require true false skipped
+expect pass "a proof and passed smoke tests" require true true success
+expect fail "a proof and failed smoke tests" require true true failure
+expect fail "a proof and skipped smoke tests" require true true skipped
+expect fail "a proof and no smoke result" require true true ""
+expect pass "a light run needs no smoke tests, even with a proof" require false true skipped
+expect fail "a failed scope job (no app output) with a proof still needs the smoke tests" require "" true skipped
 printf '1 1 NopeAppUITests/testA 10e 10e\n1 1 OverlayUITests/testB 10e 10e\n' >"$repo/scripts/ui-test-shards.txt"
 printf '# comment\nNopeAppUITests/testA\nOverlayUITests/testB\n' >"$repo/scripts/ui-smoke-tests.txt"
 expect pass "listed tests pass the check" check
@@ -100,7 +107,7 @@ if job_text ui-tests-smoke | grep -q "^    if:.*needs.scope.outputs.mac_proof ==
    && job_text ui-tests-smoke | grep -qF 'scripts/ui-smoke-tests.sh ids'; then ok "build.yml: the smoke job runs the smoke list with a Mac proof"
 else bad "build.yml: the smoke job runs the smoke list with a Mac proof"; fi
 if job_text ui-tests | grep -qF 'needs: [scope, ui-tests-shard, ui-tests-smoke]' \
-   && job_text ui-tests | grep -qF 'run: scripts/ui-smoke-tests.sh require "$MAC_PROOF" "$SMOKE"'; then ok "build.yml: ui-tests requires the smoke tests with a Mac proof"
+   && job_text ui-tests | grep -qF 'run: scripts/ui-smoke-tests.sh require "$SCOPE_APP" "$MAC_PROOF" "$SMOKE"'; then ok "build.yml: ui-tests requires the smoke tests with a Mac proof"
 else bad "build.yml: ui-tests requires the smoke tests with a Mac proof"; fi
 if job_text scope | grep -qF 'run: scripts/mac-proof-probe.sh >> "$GITHUB_OUTPUT"'; then ok "build.yml: the scope job runs the probe"
 else bad "build.yml: the scope job runs the probe"; fi

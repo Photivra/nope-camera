@@ -7,20 +7,25 @@
 #                                                   none twice, at most 20
 #   scripts/ui-smoke-tests.sh ids [root]            the tests as Target/Class/test, comma-separated, for
 #                                                   scripts/run-ui-test-shard.sh --only (after the check)
-#   scripts/ui-smoke-tests.sh require <mac proof> <smoke result>
+#   scripts/ui-smoke-tests.sh require <scope app> <mac proof> <smoke result>
 #                                                   in the `ui-tests` job: fails when the scope job found
-#                                                   a proof ("true") and the smoke job didn't pass
+#                                                   a proof ("true") on a full run (app isn't "false")
+#                                                   and the smoke job didn't pass
 set -euo pipefail
 
-usage() { echo "usage: $0 check [root] | ids [root] | require <mac proof> <smoke result>" >&2; exit 2; }
+usage() { echo "usage: $0 check [root] | ids [root] | require <scope app> <mac proof> <smoke result>" >&2; exit 2; }
 target=NopeAppUITests
 max=20
 
 mode=${1:-}
 case $mode in
   require)
-    [[ $# -eq 3 ]] || usage
-    proof=$2 smoke=$3
+    [[ $# -eq 4 ]] || usage
+    app=$2 proof=$3 smoke=$4
+    if [[ $app == false ]]; then
+      echo "A light run (documents, store text or the site only): no UI tests are needed."
+      exit 0
+    fi
     if [[ $proof != true ]]; then
       echo "No proof from the owner's Mac: the shards decide this check, and the smoke tests aren't needed."
       exit 0

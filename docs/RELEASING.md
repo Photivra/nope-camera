@@ -73,7 +73,9 @@ CI" and "The Mac proof and the smoke tests"):
    and the proof is made again on the new commit.
 3. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
    tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
-   same proof. A push of a new commit that changes a UI test input needs a new proof.
+   same proof. A later push that changes only documents or workflows keeps it; a push that changes
+   a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
+   proof.
 
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
 
