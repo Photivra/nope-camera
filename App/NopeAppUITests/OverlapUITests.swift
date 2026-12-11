@@ -332,16 +332,22 @@ final class OverlapUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 4)
             }
             tap(app, "Single")
+            if tap(app, "quickMenuButton"), tap(app, "quick.hideControls") {
+                Thread.sleep(forTimeInterval: 1)
+                check(app, "\(prefix) clean view", expects: [])
+            }
+        }
+        if configuration.isFull {
+            // Lock near each corner, with every overlay. The simulated manual camera shows no
+            // focus square or Lock after a press or a tap (probed on the iPhone 18 Pro Simulator,
+            // iOS 27.2), so Lock is checked on the aids camera, which shows them.
+            let app = launch(["-NopeSimulatedCamera", "aids"] + Self.everyOverlayWithFalseColor + Self.busyStatus + extra, orientation: orientation)
             for (x, y) in [(0.1, 0.1), (0.9, 0.1), (0.1, 0.85), (0.9, 0.85)] {
                 app.otherElements["Viewfinder"].coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).press(forDuration: 1.2)
                 Thread.sleep(forTimeInterval: 0.8)
                 // The step checks Lock only if Lock is there.
-                XCTAssertTrue(app.descendants(matching: .any)["focusLock"].exists, "\(prefix) Lock near (\(x), \(y)) didn't show")
-                check(app, "\(prefix) Lock near (\(x), \(y))", expects: expects)
-            }
-            if tap(app, "quickMenuButton"), tap(app, "quick.hideControls") {
-                Thread.sleep(forTimeInterval: 1)
-                check(app, "\(prefix) clean view", expects: [])
+                XCTAssertTrue(app.descendants(matching: .any)["focusLock"].exists, "\(name) Lock near (\(x), \(y)) didn't show")
+                check(app, "\(name) Lock near (\(x), \(y))", expects: ["warningChip.battery"])
             }
         }
         // The Processed marker (a lens without RAW), with Q.

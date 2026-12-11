@@ -401,8 +401,10 @@ extension NopeAppUITests {
             }
         }
         NSLog("Back on Details, %@: label %@, identifier %@", name, back.label, back.identifier)
-        // Named by the page it returns to, the system's back button and the app's own in Night Mode.
-        if back.label != "Compare" { problems.append("\(name): the back button is named \(back.label), not Compare") }
+        // The system's back button is named by the page it returns to; the night one every pushed
+        // page has (nightBarBack()) is named Back.
+        let backName = isNightMode ? "Back" : "Compare"
+        if back.label != backName { problems.append("\(name): the back button is named \(back.label), not \(backName)") }
         // In Night Mode, 20 points below the chevron's center: inside its 44-point target.
         if isNightMode { tapBelowCenter(app, back) } else { back.tap() }
         if !compareBar.appears(timeout: 5) || detailsBar.exists {
