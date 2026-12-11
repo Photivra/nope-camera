@@ -148,10 +148,14 @@ enum OverlapCheck {
         let holderIndices = Set(holders.map(\.index))
         candidates = candidates.filter { row in
             guard [.staticText, .image].contains(row.type) else { return true }
-            // Inside a holder by frame, or held by one in the tree: a turned holder's frame
-            // doesn't always contain its parts' frames.
+            // Held by a holder in the tree (a turned holder's frame doesn't always contain its
+            // parts' frames), or inside a holder by frame that shares its parent: XCTest lists
+            // some labels beside their button. A holder elsewhere in the tree whose frame covers
+            // a text is an overlap, the worst kind, so it isn't taken as the text's holder.
             if !ancestors(of: row.index).isDisjoint(with: holderIndices) { return false }
-            return !holders.contains { $0.index != row.index && $0.frame.insetBy(dx: -1, dy: -1).contains(row.frame) }
+            return !holders.contains {
+                $0.index != row.index && $0.parent == row.parent && $0.frame.insetBy(dx: -1, dy: -1).contains(row.frame)
+            }
         }
         var seen: Set<String> = []
         var units: [OverlayUnit] = []

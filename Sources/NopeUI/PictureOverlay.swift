@@ -302,9 +302,11 @@ struct PictureRowsLayout: Layout {
     }
 
     /// The heights of the top rows, the aids and the bottom stack in a given height, and the
-    /// room the aids have: the top rows first, then the bottom stack in what is left, then the
-    /// middle's content (the countdown, a message) keeps its height, and the aids get the rest;
-    /// each row has a gap after it only when it has height. The middle takes what remains.
+    /// room the aids and the bottom stack have: the top rows first, then the middle's content
+    /// (the countdown, a message) keeps its height, then the bottom stack in what is left, and
+    /// the aids get the rest; each row has a gap after it only when it has height. The middle
+    /// takes what remains. The middle is kept before the bottom stack so that a bottom stack that
+    /// scrolls (``ScrollingWhenTaller``) doesn't leave the countdown no room and draw under it.
     ///
     /// - Parameters:
     ///   - height: The height to share, in points.
@@ -312,17 +314,18 @@ struct PictureRowsLayout: Layout {
     ///   - middle: The height the middle's content needs, in points; zero when it is empty.
     ///   - measure: Measures a row (0 the top rows, 1 the aids, 3 the bottom stack) in the
     ///     height offered, returning its height.
-    /// - Returns: The heights of the top rows, the aids and the bottom stack, and the aids' room.
+    /// - Returns: The heights of the top rows, the aids and the bottom stack, the aids' room,
+    ///   and the bottom stack's room.
     static func heights(
         in height: CGFloat, gap: CGFloat, middle: CGFloat = 0, measure: (Int, CGFloat) -> CGFloat
-    ) -> (top: CGFloat, aids: CGFloat, bottom: CGFloat, aidsRoom: CGFloat) {
+    ) -> (top: CGFloat, aids: CGFloat, bottom: CGFloat, aidsRoom: CGFloat, bottomRoom: CGFloat) {
         let top = min(measure(0, height), height)
-        var left = max(height - top - (top > 0 ? gap : 0), 0)
-        let bottom = min(measure(3, left), left)
-        left = max(left - bottom - (bottom > 0 ? gap : 0), 0)
-        let aidsRoom = max(left - (middle > 0 ? middle + gap : 0), 0)
+        let middleKeeps = middle > 0 ? middle + gap : 0
+        let bottomRoom = max(height - top - (top > 0 ? gap : 0) - middleKeeps, 0)
+        let bottom = min(measure(3, bottomRoom), bottomRoom)
+        let aidsRoom = max(bottomRoom - bottom - (bottom > 0 ? gap : 0), 0)
         let aids = min(measure(1, aidsRoom), aidsRoom)
-        return (top, aids, bottom, aidsRoom)
+        return (top, aids, bottom, aidsRoom, bottomRoom)
     }
 
     /// Takes the whole space offered.
@@ -335,11 +338,11 @@ struct PictureRowsLayout: Layout {
         guard subviews.count == 6 else { return }
         let width = bounds.width
         let middleNeeds = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        let (top, aids, bottom, aidsRoom) = Self.heights(in: bounds.height, gap: gap, middle: middleNeeds) { index, offered in
+        let (top, aids, bottom, aidsRoom, bottomRoom) = Self.heights(in: bounds.height, gap: gap, middle: middleNeeds) {
+            index, offered in
             subviews[index].sizeThatFits(ProposedViewSize(width: width, height: offered)).height
         }
         subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: top))
-        let bottomRoom = max(bounds.height - (top > 0 ? top + gap : 0), 0)
         subviews[5].place(
             at: CGPoint(x: bounds.minX, y: bounds.maxY - bottomRoom), proposal: ProposedViewSize(width: width, height: bottomRoom))
         let aidsY = bounds.minY + (top > 0 ? top + gap : 0)

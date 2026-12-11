@@ -66,6 +66,46 @@ struct PictureOverlayTests {
         #expect(heights.aids == 113)
     }
 
+    @Test func theMiddlesContentKeepsItsRoomBeforeABottomStackThatScrolls() {
+        // A 111-point countdown in 300 points with 60 points of top rows and a bottom stack that
+        // would take every point it is offered (it scrolls): the bottom stack's room is 300 - 68
+        // - 119 = 113 points, so the countdown keeps its 111 points and a gap above the stack.
+        let heights = PictureRowsLayout.heights(in: 300, gap: 8, middle: 111) { index, offered in
+            index == 0 ? 60 : (index == 3 ? offered : 0)
+        }
+        #expect(heights.bottomRoom == 113)
+        #expect(heights.bottom == 113)
+        #expect(heights.aidsRoom == 0)
+        #expect(300 - heights.top - 8 - heights.bottom - 8 >= 111)
+        // With nothing in the middle the bottom stack may take all that is under the top rows.
+        let empty = PictureRowsLayout.heights(in: 300, gap: 8) { index, offered in index == 0 ? 60 : (index == 3 ? offered : 0) }
+        #expect(empty.bottomRoom == 232)
+        #expect(empty.bottom == 232)
+    }
+
+    @Test func theFirstArrangementThatFitsIsShown() {
+        let order = AidsArrangement.removalOrder(shown: .all, showsLegend: true)
+        let nothing = AidsArrangement(parts: [], showsLegend: false)
+        var sizes: [AidsArrangement: CGSize] = [:]
+        for (index, arrangement) in order.enumerated() {
+            sizes[arrangement] = CGSize(width: 300, height: CGFloat(100 - index * 20))
+        }
+        // 70 points high fits the third arrangement (60) but not the second (80).
+        #expect(AidsArrangement.firstFitting(order, sizes: sizes, room: CGSize(width: 300, height: 70)) == order[2])
+        // Half a point of slack for fractional frames, no more.
+        #expect(AidsArrangement.firstFitting(order, sizes: sizes, room: CGSize(width: 299.5, height: 99.5)) == order[0])
+        #expect(AidsArrangement.firstFitting(order, sizes: sizes, room: CGSize(width: 299.4, height: 100)) == nothing)
+        // Before the room is measured, and when nothing is measured, nothing is shown.
+        #expect(AidsArrangement.firstFitting(order, sizes: sizes, room: nil) == nothing)
+        #expect(AidsArrangement.firstFitting(order, sizes: [:], room: CGSize(width: 300, height: 300)) == nothing)
+    }
+
+    @Test func contentScrollsOnlyWhenMoreThanHalfAPointTaller() {
+        #expect(!ScrollingWhenTaller<EmptyView>.scrolls(contentHeight: 100.5, room: 100))
+        #expect(ScrollingWhenTaller<EmptyView>.scrolls(contentHeight: 100.6, room: 100))
+        #expect(!ScrollingWhenTaller<EmptyView>.scrolls(contentHeight: 40, room: 100))
+    }
+
     @Test func theCoveredEdgesAreTakenOffAndTheSizeTurnsSideways() {
         let region = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.uncoveredSize(
             of: CGSize(width: 375, height: 500), insets: EdgeInsets(top: 0, leading: 0, bottom: 52, trailing: 0))

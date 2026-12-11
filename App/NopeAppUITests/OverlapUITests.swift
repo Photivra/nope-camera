@@ -335,6 +335,8 @@ final class OverlapUITests: XCTestCase {
             for (x, y) in [(0.1, 0.1), (0.9, 0.1), (0.1, 0.85), (0.9, 0.85)] {
                 app.otherElements["Viewfinder"].coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).press(forDuration: 1.2)
                 Thread.sleep(forTimeInterval: 0.8)
+                // The step checks Lock only if Lock is there.
+                XCTAssertTrue(app.descendants(matching: .any)["focusLock"].exists, "\(prefix) Lock near (\(x), \(y)) didn't show")
                 check(app, "\(prefix) Lock near (\(x), \(y))", expects: expects)
             }
             if tap(app, "quickMenuButton"), tap(app, "quick.hideControls") {
