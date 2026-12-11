@@ -611,7 +611,7 @@ enum SlotValue {
 
     /// The lenses whose ranges set the readouts' widths: every rear lens of the device, so that
     /// changing lens doesn't move the row (decision 112), or, while a front camera is in use, the
-    /// front lenses offered as a choice (``Lens/frontChoices(in:)``), so that changing between
+    /// front lenses offered as a choice (`Lens.frontChoices(in:)`), so that changing between
     /// them doesn't move it either, and the front camera alone where there is no choice.
     ///
     /// - Parameters:
