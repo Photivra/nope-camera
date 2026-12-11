@@ -52,12 +52,37 @@ each publication of the website. None of these steps needs a coding agent.
   heading disappears, or a released topic disappears without being listed under `"removed"` in
   `manual/manual.json` with its replacement.
 
+## The release's test runs
+
+Each test runs once on the release's final commit (docs/TESTING.md, "Run every test locally before
+CI" and "The Mac proof and the smoke tests"):
+
+1. While the release is built, each branch runs only what it can affect:
+   `scripts/run-all-tests.sh --affected <integration branch>`.
+2. When everything is merged into the integration branch and its last commit is pushed, run the
+   full UI suite on your Mac, with the proof, in a clean checkout of that commit:
+
+   ```sh
+   gh auth status                            # signed in as a login in .github/owner-mac-proof-allowed.txt
+   scripts/owner-mac-ui-proof.sh --dry-run
+   scripts/owner-mac-ui-proof.sh             # several hours; posts "ui-tests (owner Mac)" only when all passed
+   ```
+
+   Also run `scripts/run-all-tests.sh --only repo-checks`, `--only unit-tests` and `--only docs`
+   (and `--site` when the site changed) on the same commit. A failure is fixed on a branch, merged,
+   and the proof is made again on the new commit.
+3. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
+   tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
+   same proof. A later push that changes only documents or workflows keeps it; a push that changes
+   a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
+   proof.
+
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
 
 If GitHub's macOS runners keep failing the UI shards for reasons outside the tests, a passing run
 of the same UI suite on your Mac can stand in for the `ui-tests`, `ui-tests-ipad` and
-`ui-tests-watch` checks of the release pull request. It is a fallback: the GitHub shards remain
-the default, the ruleset doesn't change, and `repo-checks`, `unit-tests` and `docs` still have to
+`ui-tests-watch` checks of the release pull request, after the shards ran. The ruleset doesn't
+change, and `repo-checks`, `unit-tests` and `docs` still have to
 pass on GitHub. In a clean checkout of the pull request's head commit, pushed, with Xcode 27.2:
 
 ```sh

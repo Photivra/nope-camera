@@ -18,6 +18,7 @@ scripts/run-all-tests.sh --from ui-tests  # after a fix: that step and the ones 
 scripts/run-all-tests.sh --only docs      # one step
 scripts/run-all-tests.sh --list           # the steps, and the CI jobs each one stands for
 scripts/run-all-tests.sh --dry-run        # the commands, without running them
+scripts/run-all-tests.sh --affected <base>   # while building: only what the change can affect
 ```
 
 Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
@@ -62,12 +63,51 @@ as a failure: the script runs each UI test once, so locally there is no second t
 test that fails runs once more in its job, and a pass then is recorded as flaky; "Flaky tests".)
 The full run repeats after each fix until it is clean; only then does the branch go to CI.
 
-`scripts/owner-mac-ui-proof.sh` is not the routine local run. It is the release fallback described
-in "When the GitHub UI runners are failing": it runs every UI shard and the watch tests in a clean
-checkout of a commit that is already on GitHub, and then posts the `ui-tests (owner Mac)` status
-that the UI jobs accept in place of their GitHub shards. To use it before CI, push the commit to a
-branch that starts no workflow, run the script there, and only then move the pull request's branch
-to that commit.
+`scripts/owner-mac-ui-proof.sh` is the full UI run of a release's final commit ("The Mac proof and
+the smoke tests"): it runs every UI shard and the watch tests in a clean checkout of a commit that
+is already on GitHub, and then posts the `ui-tests (owner Mac)` status. When that status is on the
+pull request's head before its CI run starts, CI skips the UI shards and the watch tests and runs
+the smoke tests instead. To use it before CI, push the commit to a branch that starts no workflow,
+run the script there, and only then move the pull request's branch to that commit.
+
+### Run the tests a change affects
+
+A test runs once for each version of the code it tests. While a change is built, its branch runs
+only what the change can affect; the whole suite runs once, on the final commit.
+
+```sh
+scripts/run-all-tests.sh --affected <base>            # what changed since the base, such as origin/int-1.1.0
+scripts/run-all-tests.sh --affected <base> --dry-run  # the choice and its reasons, and the commands
+python3 -I scripts/affected_tests.py select <base>    # the choice alone
+```
+
+The repository checks, the unit tests with the coverage gate, `file-compat` and `docs` always run;
+they take minutes. The UI steps follow `scripts/affected_tests.py`, which reads the paths changed
+since the base (committed, uncommitted and untracked) and gives each the first rule in
+`scripts/affected-tests-rules.txt` that matches it:
+
+- `full`: code every screen uses (the camera screen and its layout, the design tokens, the button
+  styles, the camera model's core and its intents, the settings the capture path reads, the
+  string catalogs, the simulated camera and launch hooks the UI tests run against, the app
+  target's wiring, the shared test helpers, the scripts that run the UI tests, `build.yml`'s
+  devices, the package and its dependencies). Every iPhone and
+  iPad shard and the watch tests run, as in a full run.
+- `tests`: an area. Only the UI test files the rule names run, in one run on the iPhone Simulator
+  and one on the iPad Simulator (`scripts/run-ui-test-shard.sh --only`); a watch path runs the
+  watch tests. A changed UI test file runs its own tests, unless another UI test file calls one of
+  its functions or names one of its types (a non-private member); then everything runs.
+- `none`: documents, the site, the store text, the workflows, the unit tests (which always run),
+  and the scripts no UI test uses.
+- A path that no rule names runs everything: the last rule is `full *`.
+
+Each path's line in the output says which rule chose it and what it runs. UI tests assert interface
+text, so a string catalog change runs everything. `python3 -I scripts/affected_tests.py check` (in `scripts/test-affected-tests.sh`, part
+of `repo-checks`) fails when a rule names a UI test file that doesn't exist, has an unknown kind,
+or the last rule isn't `full *`. When a new screen or test file is added, add its rule.
+
+What this doesn't replace: the full local run (`scripts/run-all-tests.sh`, or the Mac proof) on the
+final commit before the release pull request. A test the rules didn't choose runs there; a failure
+found there is fixed like any other, and the rule that missed it is corrected in the same fix.
 
 ## Quick checks (seconds, no build)
 
@@ -2939,12 +2979,43 @@ jobs are skipped and the six reporting jobs (`unit-tests`, `ui-tests`, `ui-tests
 run, that each says "Ran and passed"; and that the `main` ruleset still sees `unit-tests` and
 `docs`, which now run on Ubuntu, as the same required checks. Record the runs here.
 
+### The Mac proof and the smoke tests
+
+The full UI suite runs once on a release's final commit, on the owner's Mac, and GitHub doesn't run
+it again on the same inputs. `scripts/owner-mac-ui-proof.sh` runs every iPhone and iPad shard and
+the watch tests in a clean checkout of the pushed commit, and posts the `ui-tests (owner Mac)`
+status only when all of them passed (how to run it is in the next section).
+
+When a pull request's CI run starts, the `scope` job runs `scripts/mac-proof-probe.sh`. It looks
+for a valid proof (the same check as below) on the pull request's head, then on its earlier
+commits, newest first: the content key is always the checked-out commit's, so a later commit that
+changed only documents or workflows keeps the proof. With a valid proof, on a run that needs the
+macOS jobs:
+
+- the iPhone and iPad shards and the two watch jobs are skipped;
+- `ui-tests smoke` runs the tests in `scripts/ui-smoke-tests.txt` on GitHub's iPhone Simulator: one
+  quick test of each main area (the camera, a saved photo, Settings, the viewer, Q, Help, sharing,
+  the Light Meter, presets, Burst, Night Mode, the overlays, zebras and a Shortcut), so a clean
+  runner still builds, launches and saves;
+- `ui-tests` fails unless the smoke tests passed (`scripts/ui-smoke-tests.sh require`; a light
+  run of documents, store text or the site needs none), and the three UI checks pass on the proof;
+- everything else runs as usual: `repo-checks`, the unit tests with coverage, `docs`, the
+  `c2pa-lib` build from source, `ui-build`, `file-compat`, and the iOS 26 and watchOS 26 jobs,
+  which run the first iPhone shard and the watch tests on the oldest supported systems.
+
+On the push to `main` after a squash merge, the probe looks up the merged pull request's head and
+uses its proof when the content key still matches, so the merge doesn't run the shards again.
+Without a valid proof, or on any error, the probe answers no and the shards run as before. The
+smoke list is checked in `repo-checks` (`scripts/ui-smoke-tests.sh check`: every test is in the
+shard list, none twice, at most 20). The probe, the smoke list and the affected-tests files are not
+content-key inputs, so changing them keeps a proof valid.
+
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 
-A fallback for when GitHub's macOS runners fail the UI shards for reasons outside the tests
-(Simulator setup failures, lost runners) run after run. The GitHub shards remain the default and
-run on every pull request and push; the ruleset and its required checks don't change. The proof
-stands in only for the UI jobs: `repo-checks`, `unit-tests` and `docs` must still pass on GitHub.
+The same proof also stands in when GitHub's macOS runners fail the UI shards for reasons outside
+the tests (Simulator setup failures, lost runners) run after run, after the shards ran. The
+ruleset and its required checks don't change. The proof stands in only for the UI jobs:
+`repo-checks`, `unit-tests` and `docs` must still pass on GitHub.
 
 `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` pass when their shards pass. When they don't,
 each passes only with a valid proof (`scripts/check-owner-mac-proof.sh`): the newest commit
@@ -2956,10 +3027,11 @@ job summary says which path passed, or why the check failed.
 
 The content key (`scripts/ui-content-key.sh`; `--inputs` prints what it hashes) is the SHA-256 of
 the git tree ids of `App`, `Sources`, `Tests`, `Config`, `Vendor`, `Tools` and `c2pa-lib`, of
-`Package.swift` and `Package.resolved`, and of every file under `scripts/` except the four proof
-scripts (`owner-mac-ui-proof.sh`, `check-owner-mac-proof.sh`, `test-owner-mac-proof.sh` and
-`ui-content-key.sh`). The workflow files, the documentation and the proof scripts are not
-inputs, so a later commit that changes only them keeps the key, but the status must still be on
+`Package.swift` and `Package.resolved`, and of every file under `scripts/` except the proof
+scripts (`owner-mac-ui-proof.sh`, `check-owner-mac-proof.sh`, `test-owner-mac-proof.sh`,
+`mac-proof-probe.sh`, `test-mac-proof-probe.sh` and `ui-content-key.sh`), the smoke list and its
+script, and the affected-tests files. The workflow files, the documentation and these scripts are
+not inputs, so a later commit that changes only them keeps the key, but the status must still be on
 that commit. For a pull request the job checks out the merge with the base branch, so a proof
 stops matching when the base branch changes a UI test input: update the branch and make a new
 proof.

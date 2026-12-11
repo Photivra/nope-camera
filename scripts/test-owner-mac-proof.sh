@@ -61,6 +61,10 @@ expect pass "a scripts change changes the key" test "$k3" != "$k2"
 for f in owner-mac-ui-proof check-owner-mac-proof ui-content-key; do echo '# x' >>"$repo/scripts/$f.sh"; done
 echo '# x' >"$repo/scripts/test-owner-mac-proof.sh"; g add -A; g commit -qm "proof scripts"
 expect pass "a change to a proof script keeps the key" test "$(key)" = "$k3"
+for f in mac-proof-probe.sh test-mac-proof-probe.sh ui-smoke-tests.sh ui-smoke-tests.txt \
+  test-affected-tests.sh affected_tests.py affected-tests-rules.txt; do echo '# x' >"$repo/scripts/$f"; done
+g add -A; g commit -qm "probe, smoke and affected-tests scripts"
+expect pass "a change to the probe, smoke or affected-tests scripts keeps the key" test "$(key)" = "$k3"
 mkdir -p "$repo/Vendor"; echo v >"$repo/Vendor/V.swift"; g add -A; g commit -qm vendor
 expect pass "adding Vendor changes the key" test "$(key)" != "$k3"
 g rm -q Package.resolved; g commit -qm resolved

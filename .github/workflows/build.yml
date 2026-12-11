@@ -4,7 +4,10 @@ name: build
 # clean"). The job names are stable so they can be required status checks. The three UI checks,
 # `ui-tests`, `ui-tests-ipad` and `ui-tests-watch`, also accept a valid proof from the owner's
 # Mac when their shards didn't pass (scripts/check-owner-mac-proof.sh; docs/TESTING.md, "When
-# the GitHub UI runners are failing: a proof from the owner's Mac").
+# the GitHub UI runners are failing: a proof from the owner's Mac"). When the scope job finds
+# that proof before the shards start (scripts/mac-proof-probe.sh), the shards and the watch tests
+# are skipped and the smoke tests run instead (docs/TESTING.md, "The Mac proof and the smoke
+# tests").
 #
 # The scope job decides first whether the change needs the macOS jobs: a change of documents,
 # store text or the site only doesn't, and their required checks then report "Not needed for this
@@ -60,8 +63,11 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      statuses: read
     outputs:
       app: ${{ steps.scope.outputs.app }}
+      mac_proof: ${{ steps.proof.outputs.mac_proof }}
+      proof_sha: ${{ steps.proof.outputs.proof_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,6 +85,16 @@ jobs:
           NOPE_CI_PR: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-scope.sh "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+      # A valid proof from the owner's Mac for these UI test inputs means the full UI suite has
+      # already passed on them: the shards and the watch tests are skipped and the smoke tests run.
+      - name: Whether a proof from the owner's Mac covers this commit
+        id: proof
+        env:
+          NOPE_CI_EVENT: ${{ github.event_name }}
+          NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_CI_PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/mac-proof-probe.sh >> "$GITHUB_OUTPUT"
 
   c2pa-lib:
     name: c2pa-lib
@@ -308,7 +324,7 @@ jobs:
   ui-tests-shard:
     name: ui-tests ${{ matrix.shard }}/6
     needs: [scope, ui-build]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.ui-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # About 93 to 102 minutes of tests by the listed times (most of them estimates, docs/TESTING.md;
     # `scripts/ui-test-shards.sh times`) and 7 of setup; on a runner that has to remount a
@@ -357,13 +373,48 @@ jobs:
             ui-tests-interrupted.xcresult
           retention-days: 7
 
+  # Runs only when the scope job found a valid proof from the owner's Mac, in place of the
+  # shards: the short list in scripts/ui-smoke-tests.txt on the iPhone Simulator, so a clean
+  # runner still launches the app, saves photos and opens the main screens (docs/TESTING.md, "The
+  # Mac proof and the smoke tests"). `ui-tests` fails when it was needed and didn't pass.
+  ui-tests-smoke:
+    name: ui-tests smoke
+    needs: [scope, ui-build]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof == 'true' && needs.ui-build.result == 'success' }}
+    runs-on: xcode-27
+    # About 6 minutes of tests by the listed times, 7 of setup, up to 12.5 for a runtime remount,
+    # and room for one second run after an infrastructure failure.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-tests-build
+      - name: Unpack the build
+        run: mkdir -p products && tar -xzf ui-tests-build.tgz -C products
+      - name: Run the smoke tests with accessibility audits
+        id: tests
+        run: scripts/run-ui-test-shard.sh --only "$(scripts/ui-smoke-tests.sh ids)" "iPhone 18 Pro" products ui-tests-smoke.xcresult
+      - name: Upload test results
+        if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests-smoke-xcresult
+          path: |
+            ui-tests-smoke.xcresult
+            ui-tests-smoke-interrupted.xcresult
+          retention-days: 7
+
   # Passes when every shard passed; otherwise only with a valid proof from the owner's Mac, a
   # "ui-tests (owner Mac)" commit status for this commit's UI test inputs
   # (scripts/check-owner-mac-proof.sh; docs/TESTING.md, "When the GitHub UI runners are failing:
   # a proof from the owner's Mac").
   ui-tests:
     name: ui-tests
-    needs: [scope, ui-tests-shard]
+    needs: [scope, ui-tests-shard, ui-tests-smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -374,19 +425,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: With a proof from the owner's Mac, the smoke tests passed
+        env:
+          SCOPE_APP: ${{ needs.scope.outputs.app }}
+          MAC_PROOF: ${{ needs.scope.outputs.mac_proof }}
+          SMOKE: ${{ needs.ui-tests-smoke.result }}
+        run: scripts/ui-smoke-tests.sh require "$SCOPE_APP" "$MAC_PROOF" "$SMOKE"
       - name: All iPhone shards passed, or a proof from the owner's Mac, or the change doesn't need them
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}
           SHARDS: ${{ needs.ui-tests-shard.result }}
-          NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
   ui-tests-ipad-shard:
     name: ui-tests-ipad ${{ matrix.shard }}/5
     needs: [scope, ui-build]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.ui-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # About 117 to 124 minutes of tests by the listed times (most of them estimates;
     # `scripts/ui-test-shards.sh times`) and 7 of setup, up to 12.5 more for a runtime remount,
@@ -453,7 +510,7 @@ jobs:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}
           SHARDS: ${{ needs.ui-tests-ipad-shard.result }}
-          NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-ipad "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
@@ -467,7 +524,7 @@ jobs:
   ui-tests-watch-run:
     name: ui-tests-watch 1/1
     needs: [scope, c2pa-lib]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -539,7 +596,7 @@ jobs:
   ui-tests-watch-again:
     name: ui-tests-watch 1/1 (second runner)
     needs: [scope, c2pa-lib, ui-tests-watch-run]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' && needs.ui-tests-watch-run.result != 'success' && needs.ui-tests-watch-run.outputs.ended != 'yes' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.c2pa-lib.result == 'success' && needs.ui-tests-watch-run.result != 'success' && needs.ui-tests-watch-run.outputs.ended != 'yes' }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -620,7 +677,7 @@ jobs:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}
           SHARDS: ${{ (needs.ui-tests-watch-run.result == 'success' || needs.ui-tests-watch-again.result == 'success') && 'success' || needs.ui-tests-watch-run.result }}
-          NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-watch "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 

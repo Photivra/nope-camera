@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the whole UI suite on the owner's Mac and, only when every part passes, posts the
 # "ui-tests (owner Mac)" commit status that the `ui-tests`, `ui-tests-ipad` and `ui-tests-watch`
-# checks accept in place of their GitHub shards (docs/TESTING.md, "When the GitHub UI runners are
-# failing: a proof from the owner's Mac"). A fallback: the GitHub shards remain the default.
+# checks accept in place of their GitHub shards (docs/TESTING.md, "The Mac proof and the smoke
+# tests"). Run on a release's final commit, it lets that commit's CI run skip the UI shards and the
+# watch tests and run the smoke tests instead; it also stands in when the GitHub UI runners fail.
 #
 #   scripts/owner-mac-ui-proof.sh [--dry-run]
 #

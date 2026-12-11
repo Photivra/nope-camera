@@ -3,6 +3,8 @@
 # (docs/TESTING.md, "Run every test locally before CI"; issue #187):
 #
 #   scripts/run-all-tests.sh [--site] [--oldest-os] [--only STEP | --from STEP] [--dry-run]
+#   scripts/run-all-tests.sh --affected BASE [--dry-run]
+#                                       only what the changes since BASE can affect (below)
 #   scripts/run-all-tests.sh --list     the steps in order, and the CI jobs each one stands for
 #   scripts/run-all-tests.sh --jobs     every CI job and the step that runs it, or why none does
 #
@@ -42,6 +44,14 @@
 # Package.swift pins by checksum, as the owner's Mac proof does; the c2pa-lib job builds it from
 # source and is run by hand when a change touches the library.
 #
+# --affected BASE is for the runs while a change is built (docs/TESTING.md, "Run the tests a change
+# affects"). The repository checks, the unit tests, file-compat and docs always run. The UI steps
+# run what scripts/affected_tests.py chooses from the paths changed since BASE (committed or not)
+# and scripts/affected-tests-rules.txt: every shard when a shared path changed; otherwise only
+# the chosen iPhone and iPad tests in one run each, and the watch tests only when a watch path
+# changed; no UI step when nothing the UI tests use changed. It never stands in for the full run
+# on the final commit, which is the one the Mac proof records.
+#
 # It stops at the first failure, with the step's name and the paths of its log and result bundle,
 # prints a table of the steps and their times at the end, and exits 0 only when every step that
 # ran passed (a skipped step is listed as skipped). It posts nothing to GitHub. It is not the
@@ -58,7 +68,7 @@ root=$(cd "$scripts/.." && pwd)
 workflows="$root/.github/workflows"
 build_yml="$workflows/build.yml"
 
-usage() { echo "usage: $0 [--site] [--oldest-os] [--only STEP | --from STEP] [--dry-run] | --list | --jobs" >&2; exit 2; }
+usage() { echo "usage: $0 [--site] [--oldest-os] [--only STEP | --from STEP] [--dry-run] | --affected BASE [--dry-run] | --list | --jobs" >&2; exit 2; }
 
 steps=(repo-checks unit-tests file-compat ui-build ui-tests ui-tests-ipad ui-tests-watch docs)
 site_steps=(site)
@@ -75,7 +85,8 @@ build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate
 build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run passed, or when the scope says the change doesn't need it
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
-build.yml	ui-tests	ui-tests	passes when the iPhone shards pass
+build.yml	ui-tests-smoke	ui-tests	the smoke tests, run in place of the shards when a proof from the owner's Mac covers the change; the ui-tests step runs every one of them
+build.yml	ui-tests	ui-tests	passes when the iPhone shards pass, or with a Mac proof and the smoke tests
 build.yml	ui-tests-ipad-shard	ui-tests-ipad	the iPad shards
 build.yml	ui-tests-ipad	ui-tests-ipad	passes when the iPad shards pass
 build.yml	ui-tests-watch-run	ui-tests-watch	the watch tests
@@ -94,7 +105,7 @@ pages.yml	deploy	-	publishes the site; not a test
 TABLE
 }
 
-site= oldest= only= from= dry_run=
+site= oldest= only= from= dry_run= affected=
 while [[ $# -gt 0 ]]; do
   case $1 in
     --site) site=1; shift ;;
@@ -102,6 +113,7 @@ while [[ $# -gt 0 ]]; do
     --only) [[ $# -ge 2 ]] || usage; only=$2; shift 2 ;;
     --from) [[ $# -ge 2 ]] || usage; from=$2; shift 2 ;;
     --dry-run) dry_run=1; shift ;;
+    --affected) [[ $# -ge 2 ]] || usage; affected=$2; shift 2 ;;
     --list)
       for step in "${steps[@]}" "${site_steps[@]}" "${oldest_steps[@]}"; do
         printf '%s\t%s\n' "$step" "$(jobs_table | awk -F'\t' -v s="$step" '("," $3 ",") ~ ("," s ",") { printf "%s%s:%s", sep, $1, $2; sep = " " }')"
@@ -112,6 +124,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -z $only || -z $from ]] || { echo "error: --only and --from can't be used together" >&2; exit 2; }
+[[ -z $affected || -z "$only$from$site$oldest" ]] || { echo "error: --affected can't be used with --only, --from, --site or --oldest-os" >&2; exit 2; }
 all=("${steps[@]}" "${site_steps[@]}" "${oldest_steps[@]}")
 known() { local s; for s in "${all[@]}"; do [[ $s == "$1" ]] && return 0; done; return 1; }
 for named in $only $from; do
@@ -131,6 +144,31 @@ elif [[ -n $from ]]; then
   rest=() on=
   for s in "${plan[@]}"; do [[ $s == "$from" ]] && on=1; [[ -z $on ]] || rest+=("$s"); done
   plan=("${rest[@]}")
+fi
+
+# --affected: the UI steps follow scripts/affected_tests.py's choice.
+selected_ids=
+if [[ -n $affected ]]; then
+  git -C "$root" rev-parse --verify --quiet "$affected^{commit}" >/dev/null \
+    || { echo "error: --affected $affected is not a commit" >&2; exit 2; }
+  choice=$(cd "$root" && python3 -I scripts/affected_tests.py select "$affected") \
+    || { echo "error: scripts/affected_tests.py failed" >&2; exit 1; }
+  mode=$(sed -n 's/^mode=//p' <<<"$choice")
+  watch=$(sed -n 's/^watch=//p' <<<"$choice")
+  count=$(sed -n 's/^count=//p' <<<"$choice")
+  sed -n 's/^why /  /p' <<<"$choice"
+  case $mode in
+    full) echo "Affected since $affected: a shared path changed, so every UI test runs." ;;
+    none) plan=(repo-checks unit-tests file-compat docs)
+      echo "Affected since $affected: no UI test uses what changed; the UI steps are skipped." ;;
+    some) selected_ids=$(sed -n 's/^ids=//p' <<<"$choice")
+      plan=(repo-checks unit-tests file-compat)
+      [[ -z $selected_ids ]] || plan+=(ui-build ui-tests ui-tests-ipad)
+      [[ $watch != true ]] || plan+=(ui-tests-watch)
+      plan+=(docs)
+      echo "Affected since $affected: $count UI tests on iPhone and on iPad$([[ $watch == true ]] && echo ', and the watch tests')." ;;
+    *) echo "error: scripts/affected_tests.py gave no mode" >&2; exit 1 ;;
+  esac
 fi
 
 out=${NOPE_RUN_ALL_DIR:-$root/build/run-all-tests}
@@ -273,6 +311,11 @@ shards() { # shards <iPhone|iPad> <label>
   [[ $count =~ ^[1-9][0-9]*$ ]] || { echo "error: scripts/ui-test-shards.sh gave no $kind shard count" >&2; return 1; }
   if [[ $kind == iPad ]]; then
     while IFS= read -r arg; do [[ -n $arg ]] && skips+=("$arg"); done < <(ipad_skips)
+  fi
+  if [[ -n $selected_ids ]]; then
+    part "$label affected" "$out/$label-affected.xcresult" \
+      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$selected_ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
+    return
   fi
   for ((n = 1; n <= count; n++)); do
     part "$label $n/$count" "$out/$label-$n.xcresult" \
