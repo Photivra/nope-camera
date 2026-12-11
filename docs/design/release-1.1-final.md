@@ -2,7 +2,9 @@
 
 **Updated 2026-12-08: this is now part of release 1.1.0.** The owner moved every open 1.2.0 issue into 1.1.0 (issue 252); there is no separate 1.2.0 release. This file was `release-1.2.md` and its figures `release-1.2/`; they are renamed `release-1.1-final.md` and `release-1.1-final/` because `release-1.1.md` and `release-1.1/` already name the designs of the first part of 1.1.0 (branch `plan-1.1.0`). Sections 1 to 14 are as written on 2026-12-07 and still say "1.2.0" in places: read it as "the final build of 1.1.0". **Sections 15 to 28 were added on 2026-12-08** for the issues filed after the plan (issue 253): 234, 237 to 239, 241 to 245 and 247 to 250. They were written against `int-1.1.0` at `05b38c4a`. **Their decisions, 121 to 145, were answered by the owner on 2026-12-08** (plan, 9.6): (a) for each, except 136, where the owner decided that issues 245 and 248 are built and ship in 1.1.0. The sections show option (a), so they stand as drawn. **The owner approved every screen design and figure as drafted the same day.** Issue 240 was closed as merged into issue 220 and is covered by section 4.
 
-**Two sections change Quick Controls (Q): 22 and 23.** The owner decided on 2026-12-08 that both are built and ship in 1.1.0 (decision 136). Every other section leaves Q's tiles and behavior as they are.
+**Added 2026-12-11: sections 33 to 38, for issues 261 to 265,** written against `int-1.1.0` at `89c0422b` with the maintainer's decisions of 2026-12-11 on those issues. Decisions 146 to 149 (plan, 9.7) are open; the sections show option (a) of each. Section 36 changes section 25 (Q's panel is solid), section 35 changes section 6.3 (the words when a preview was let go), and section 37 changes section 8 (the delay and the speed are kept). Nothing here was built, run or measured.
+
+**Two sections change Quick Controls (Q): 22 and 23.** The owner decided on 2026-12-08 that both are built and ship in 1.1.0 (decision 136). Every other section leaves Q's tiles and behavior as they are. Section 36 (2026-12-11) makes Q's panel solid and changes nothing else in Q.
 
 **Corrections to earlier sections, from the review of 2026-12-08** (plan, section 13): in section 2B the tile and the sheet are named "Manual Tools", not "Pro Tools" (section 16); in section 2C `NopeSize.quietOutline` is not removed, because the Light Meter's outline uses it, and it is renamed `NopeSize.guideOutline`; in sections 5A and 5B "1.1" as an earlier version means the 1.1.0 test builds, since 1.1.0 was not released, and decision 143 (a) replaces decision 120: Shutter Sound is on for everyone on first launch, and a stored choice is kept (the note at the start of section 5B); where a section says the "?" or Done of a sheet is unchanged, section 19 now applies.
 
@@ -19,7 +21,7 @@ How this was made, and its limits:
 Rules every section follows:
 
 - **Shared parts, and a few forms chosen by need.** A form is chosen by what the person needs at that moment, not to make every case look alike. Where two cases have the same need they use the same form; where the needs differ, the forms differ and share their parts (type styles, marks, spacing, button styles, reading order).
-- **Quick Controls (Q) is not changed, except by sections 22 and 23,** which the owner decided to include in 1.1.0 (decision 136). No other section adds, removes, reorders or edits a tile, and nothing else new opens from Q.
+- **Quick Controls (Q) is not changed, except by sections 22 and 23,** which the owner decided to include in 1.1.0 (decision 136). Section 36 (added 2026-12-11, the maintainer's decision on issue 264) changes Q's background only. No other section adds, removes, reorders or edits a tile, and nothing else new opens from Q.
 - **No setting copies an iOS setting.**
 - **Night Mode** stays red on black for everything the app draws. A section says so where a new part needs more than the camera's night filter.
 - **Accessibility is part of each design:** contrast (4.5:1 text, 3:1 marks and controls, 3:1 disabled), no clipped or truncated text at any Dynamic Type size, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without Color, right-to-left layout. Each section lists only what is particular to it.
@@ -65,6 +67,12 @@ Rules every section follows:
 | 31 | none | Compare: the divider's track takes the dials' tint (a bug found in the build; added 2026-12-10) | none (one tint) |
 | 32 | 207 | Zebras and false color: the Help topic, search keywords and store line (added 2026-12-10) | none (words only) |
 | 28 | | The draft strings added on 2026-12-08 (500 to 516) | |
+| 33 | 261 | Settings: every switch on its title's first line (a bug; added 2026-12-11) | none (one rule; measured in tests) |
+| 34 | 262 | Manual Tools: Exposure Mode's row as tall as its neighbors (a bug; added 2026-12-11) | none |
+| 35 | 263 | What Last Photo opens; the viewer's words when the full photo is gone (added 2026-12-11) | none (one Settings row; words) |
+| 36 | 264 | Q's panel stays solid (changes section 25; added 2026-12-11) | none |
+| 37 | 265 | Timer and Burst remembered, and saved in presets (changes section 8; added 2026-12-11) | none |
+| 38 | | The draft strings added on 2026-12-11 (517 to 527) | |
 
 ## 1. App icon: the "n" centered in the frame (issue 218)
 
@@ -398,7 +406,7 @@ The same three parts in every arrangement, from the same components.
 | --- | --- | --- | --- |
 | Photo with a preview | The photo; pinch, double tap and pan as today | Both lines | All enabled |
 | Zoomed past the preview | The hint "A screen-size preview, not the full photo." (notices, form 3) on the photo's lower edge | Same | Same |
-| Preview Not Kept, No Preview, the Lock Screen version | One centered group, at most 480 points wide: thumbnail or symbol, title, sentence, then any note line | Same | Share… dimmed in place when the file is no longer held; its reason is the note line and the button's hint |
+| Preview Not Kept (changed by section 35.4: "Saved in Photos" and one sentence), No Preview, the Lock Screen version | One centered group, at most 480 points wide: thumbnail or symbol, title, sentence, then any note line | Same | Share… dimmed in place when the file is no longer held; its reason is the note line and the button's hint |
 | File no longer held, preview kept | The note line (notices, form 6) on the backing at the photo's lower edge, at most 480 points wide | Same | Share… dimmed |
 | "Photos couldn't be opened." | A banner without actions at the photo's top edge (notices, form 2) | Same | Same |
 | Photo Not Saved | The same banner form; a tap closes the viewer, as today | Hidden | Close only |
@@ -470,7 +478,7 @@ No mode keeps a pop-up menu (decision 95 (a), decided).
 
 **Accessibility.** The sheets are standard lists; each choice is a button with the selected trait. At the largest text size the card's lines wrap and the forward mark stays on the first line. Tests: each delay and each speed chosen through the card, on iPhone and iPad, at the default and largest sizes, with a check that the shutter uses the value (plan, group MC).
 
-**Out of scope.** New delays or speeds; storing the delay.
+**Out of scope.** New delays or speeds; storing the delay. (Changed 2026-12-11 by issue 265, section 37: the delay and the speed are stored, and string 446 is removed.)
 
 ## 9. Watch remote: one row structure (issue 226)
 
@@ -982,7 +990,7 @@ Added 2026-12-08. Decisions 138 to 140 were answered (a) by the owner on 2026-12
 | Dials and their menus (`ControlDial`) | Yes | `backing`, tiles inside | The shared token |
 | Mode cards, idle and running (Timer, Burst, Bracket, Focus Bracket, Interval, Astro) | Yes | `backing` | The shared token |
 | Mode row and lens row | Under the picture on most iPhones; over it on the smallest iPhones and on iPad | The row's own color; `rowOverlay` where over the picture | Over the picture: the shared token's share; under it: unchanged |
-| Q's panel and its tiles | Yes | `backing`, `tile` | The shared token (a change of color only, not of Q's tiles or behavior) |
+| Q's panel and its tiles | Yes | `backing`, `tile` | **Solid** (changed 2026-12-11 by issue 264, section 36): left out of the shared token; its tiles keep `tile` |
 | Histogram, live readout (`LiveAidsPanel`) | Yes | `backing` | The shared token |
 | False color legend, zebra line (section 12) | Yes | new | The shared token |
 | Hints: close-up, steady, the pinch label, Assistant Access' card | Yes | `backing` | The shared token |
@@ -1122,6 +1130,138 @@ Designed 2026-12-09 at the final integration, completing section 12 for the part
 
 **The store line, held** as claim C33 in `docs/store/README.md`'s pending table: the last bullet under ONE FRAME. UNPROCESSED RAW. will read "Zebras and false color show the brightness of the live preview while you frame. They measure the preview on the screen, not the RAW file, and change nothing in a saved photo." The site's raw section takes the same sentence from the description; no new `home.json` text. It goes into `description.txt`, and C33 into the claims table, in the commit that sets the gate to shipped, after the Honesty review of the sentence and of the Night Mode legend line.
 
+## 33. Settings: every switch on its title's first line (issue 261; a bug)
+
+Added 2026-12-11. Decision 146 (plan, 9.7) is open; this section shows (a).
+
+**The bug.** On Settings' root, Sign Each Photo's switch sits lower in its row than Mirror Front Camera's (reported on an iPhone 16 Pro Max with the 1.1 test build). Both rows are `ExplainedToggle`: a system `Toggle` whose label is the title over the explanation. The system centers the switch on the whole label (assumption; reproduced first, plan 3.33), so a long explanation moves the switch down: Sign Each Photo's four sentences put it about two lines below its title, Mirror Front Camera's one sentence keeps it near the title. Section 4 put every value and mark on the title's first line; switches were left to the system.
+
+**Design.**
+
+- **One rule for switch rows, as for value rows:** the switch is centered vertically on the title's first line, at the row's trailing edge. The title and the explanation keep their places, fonts and colors.
+- **The system's switch** is kept: its drawing, size, tint, haptics and disabled look (issue 142) are the system's. Only where it sits in the row changes.
+- **Where:** every switch on every Settings page and sheet (decision 146 (a)): one style, applied by the forms that every page and sheet already uses. A switch whose label is one line looks as it does today.
+- **Accessibility sizes:** unchanged. `ExplainedToggle` already stacks there: the switch with its title, then the explanation across the row, so the switch is on the title's line.
+- **Right to left:** the switch at the leading edge, centered on the title's first line, mirrored.
+
+**States.** Enabled, on and off; disabled (the name in the disabled color, the explanation secondary, as today); in Night Mode (red on black, as every row); with Increase Contrast; at the default and the largest standard text sizes, and at the accessibility sizes (stacked, unchanged).
+
+**Accessibility.** VoiceOver reads each switch as one element, as today: the title, the explanation, the value (On or Off), the switch trait; Voice Control answers to the title; Full Keyboard Access reaches the switch in the same order. The style must give the row the system switch's own element (its accessibility representation), not a drawn copy. Touch target: the whole row, as today; the switch itself stays the system's size, at least 44 points with the row.
+
+**Out of scope.** The wording of any explanation, the order of rows, moving explanations into footers (decision 146 (c)).
+
+## 34. Manual Tools: the Exposure Mode row as tall as its neighbors (issue 262; a bug)
+
+Added 2026-12-11. No decision.
+
+**The bug.** In Manual Tools the group Exposure Mode, Metering, Light Meter is taller than Manual Tools' other groups because Exposure Mode's row is taller than the two below it. Section 27's fix of issue 234 grew the Exposure Mode picker to 44 points inside its form row, and the row kept its own padding around it, so the row grew by the same amount (plan 3.34).
+
+**Design.**
+
+- **Every row of the group is the form's standard row height** at each text size, as section 27 meant ("a row at least 44 high, as the form's other rows").
+- **Each picker's target stays at least 44 points high**: Exposure Mode's (issue 234) and Metering's, which is drawn the same way.
+- **How:** first, the cell itself as the target, if a tap anywhere in the cell opens the menu; otherwise the 44-point frame on the picker with the cell's padding reduced by the same amount. The look is the system's in either case.
+- **A saved preset's row** (section 27) is checked against its list's other rows and fixed the same way if it is taller.
+
+**States.** Default and largest text sizes; iPhone and iPad; with Exposure Mode hidden (a lens with one exposure mode) the group is Metering and Light Meter, unchanged in height.
+
+**Accessibility.** No change to labels, values or order. The 44-point targets are kept and tested.
+
+## 35. What Last Photo opens; the viewer's words when the full photo is gone (issue 263)
+
+Added 2026-12-11, from the maintainer's decisions on the issue: new installs open Photos from Last Photo; people updating from 1.0 keep the in-app viewer; either can switch in Settings; the viewer's words are made clear once the full photo is no longer held. Decisions 147 and 148 (plan, 9.7) are open; this section shows (a) of each.
+
+**Need.** A person who taps the photo beside the shutter usually wants to see their photos, in Photos. A person who wants the app's own view of a photo (what's in it, a share without details) can have that. And when the viewer can't show a photo in full any more, it says in one plain sentence what happened and where the photo is.
+
+### 35.1 The setting
+
+- **Settings › Screen**, after Start in Clean View: a choice row (section 4's `SettingsChoiceRow`, a menu of two):
+  - Title: "Last Photo Opens" (string 517).
+  - Choices: "Photos" (518), "Viewer" (519). The row's value is the choice's name.
+  - Explanation under the title (520): "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…."
+- **Default:** Photos for a new install; Viewer for a device where 1.0 ran (plan 3.35, the 1.0 key). Decided once at the first launch of 1.1.0 and stored; the person's choice is kept after that.
+- **Factory Defaults** sets Photos. **Presets** don't hold it (as Shooting Modes). **Search** finds it by its title and the keywords of string 527.
+- **The Lock Screen camera** has no Photos to open: its Settings has no row, and its Last Photo opens its viewer, as today.
+
+### 35.2 Last Photo with Photos
+
+- **A tap opens the Photos app** (the system's Photos, at its own last place: iOS has no documented way to open Photos at one photo). Exactly as Open Photos does before the first photo, with its failure message on the camera ("Photos Couldn't Be Opened", existing).
+- **While a countdown or series runs, or a photo is being taken,** Last Photo shows the photo but is not a button: leaving the app would stop the camera. It returns to a button when that ends. VoiceOver's value adds string 523.
+- **The way to the viewer** (decision 148 (a)): touch and hold Last Photo opens the viewer, with the light haptic; no menu appears. VoiceOver and Voice Control offer "Open Viewer" (string 522) and Photo Details as actions.
+- **Look:** unchanged: the thumbnail, its ring and its badge. Nothing on the camera says which choice is set; the setting's name says what a tap does.
+
+### 35.3 Last Photo with Viewer
+
+As today: a tap opens the viewer; Open in Photos and Photo Details are VoiceOver actions.
+
+### 35.4 The viewer when the full photo is gone
+
+What the centered group shows when a saved photo's preview was let go (the 20 newest keep one; the app left the foreground; a memory warning):
+
+| Part | Before | Now |
+| --- | --- | --- |
+| Thumbnail | The photo's small thumbnail | Unchanged |
+| Title | "Preview Not Kept" | "Saved in Photos" (string 524, H) |
+| Sentence, when Share… is dimmed (the files are gone too) | "Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos." then, as a note line, string 106 | One sentence group, string 525 (H): "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there." No note line in the group. |
+| Sentence, when the files are still held | The same first sentence | String 526 (H): "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app." Share… works. |
+| Actions | Share… (dimmed or not), Open in Photos, Close | Unchanged |
+
+- **Why these words:** the title says where the photo is, which is what a person needs first; the sentence says why the app shows less, in words a person uses ("holds", "lets go", "leave the app"), and what to do, with the button beside it. "Open the Photos app" and not "open it in Photos": the app can open Photos but not that photo. The When Sharing clause is kept from string 106, because a share from Photos takes the whole file.
+- **Unchanged:** string 106 where it stands alone (the note at the photo's edge when only the files went; Share…'s VoiceOver hint); "No Preview" and its two sentences (the Lock Screen camera; a preview that couldn't be made); the zoom hint "A screen-size preview, not the full photo."; the old title and sentence's strings are removed from the catalog.
+- **Width and wrapping:** the group's 480-point limit and its layout in each arrangement (section 6.2) are unchanged; the sentence is a little longer than the two it replaces together are shorter, so the group is shorter by the note line.
+
+**States.** Photos chosen: idle (a button); a countdown, series or capture (not a button); before the first photo (Open Photos, unchanged); Photos fails to open (the camera's message). Viewer chosen: unchanged. Viewer: preview let go with the files held, and without; No Preview; Lock Screen camera. Settings: the row on iPhone and iPad, at the largest size, disabled never (it applies at once).
+
+**Accessibility.** The row: one element, title, value, explanation, the menu's hint "Opens the choices." (string 421). Last Photo with Photos: label "Last Photo" (unchanged), hint string 521, actions Open Viewer and Photo Details; with Viewer, as today. The viewer's group reads the title, then the sentence, as one element, as today. Voice Control: "Tap Last Photo" does what a tap does. Night Mode: the row and the viewer as today. No new color or target.
+
+**Honesty.** Strings 524 to 526 are H. They claim only what the code does: previews are kept for the newest photos (20) and files for the newest within the memory limit, and both are let go when the app leaves the foreground. They don't say how many, and don't promise the photo is still in Photos beyond "saved" (the person may delete it there).
+
+**Manual.** `last-photo.md`: the first steps say what a tap does with each choice, a new part "Choose what Last Photo opens" (`settings.lastPhotoOpens`), touch and hold for the viewer, and the good-to-know line about previews quotes string 524; `presets.md`: Last Photo Opens joins the settings a preset doesn't hold; a fact `lastPhoto.opensDefault`.
+
+**Out of scope.** Opening Photos at the photo just taken (no documented API); a third choice; any change to Photo Details or the share flow.
+
+## 36. Q's panel stays solid (issue 264; changes section 25)
+
+Added 2026-12-11, by the maintainer's decision on the issue. No decision is open.
+
+**Need.** Q's panel covers both the camera's controls and the picture, so a see-through panel shows two different things through it and reads as neither.
+
+**Design.**
+
+- **Q's panel is solid:** `NopeMaterial.solid` (the panel color, black with Standard, the theme's panel color in a theme) in place of the backing. Nothing of the picture or the controls shows through. Today it is the backing at 90%, so the change is small to the eye but complete.
+- **Its tiles** keep their `tile` fill; on a solid panel it shows nothing behind it either.
+- **Night Mode:** solid black with red, as every overlay (decision 140).
+- **Section 25's inventory row** for Q is changed to "Solid"; Q is not part of the shared token, and the two text colors section 25 may change over the picture are not changed on Q.
+- **Nothing else in Q changes:** size, place, tiles, order, behavior, the foot's space (section 23).
+
+**Accessibility.** Contrast on Q is then the page colors' contrast, measured by group TR as a solid panel in every theme and in Night Mode. With Reduce Transparency and Increase Contrast it was already solid.
+
+## 37. Timer and Burst remembered, and saved in presets (issue 265; changes section 8)
+
+Added 2026-12-11, from the maintainer's decisions on the issue: the Timer's and the Burst's options are remembered across launches and saved in presets; people updating from 1.0 start from the defaults (Timer Off, the default Burst speed). Decision 149 (plan, 9.7) is open; this section shows (a).
+
+**Need.** A person who sets the self-timer to 10 seconds for their tripod work, or Burst to Slow, finds it the same the next time they open the camera, and a preset for that work brings it back.
+
+**Design.**
+
+- **Kept across launches:** the Timer's delay (3 or 10 seconds) and the Burst speed (Fast or Slow), each from the moment it is chosen in its sheet.
+- **Timer as the selected mode** (decision 149 (a)): if the camera was on Timer when it was last closed, it opens on Timer, with the Timer word selected and its card showing "Photo after 10 seconds" (string 441 with the delay) before any press. On any other mode it opens on Single, as today. Burst, Bracket and Interval as modes are not remembered.
+- **Defaults:** 3 seconds, Fast, and not on Timer ("Timer Off"). A new install and an update from 1.0 both start there, since neither has a stored choice.
+- **Slow on a lens that can't use it:** the camera keeps the choice and uses Fast on that lens, as today; the Burst sheet there shows Fast only, as today.
+- **Presets** save the delay, the speed and (with (a)) whether Timer was selected, with every other setting, and applying one brings them back. A preset saved before this keeps working: its Timer mode gives its delay.
+- **Factory Defaults** gives 3 seconds, Fast and Single.
+- **The Self-Timer sheet** loses its footer (string 446): it described the old behavior, and a kept choice needs no note. The sheet's title, its "Delay" group and its two choices are unchanged.
+- **The Lock Screen camera** uses the same values.
+- **Siri, Shortcuts and the watch:** a timed photo with its own seconds and a counted burst (always Fast) are unchanged, and change nothing that is kept.
+
+**States.** First launch (defaults); a relaunch after choosing 10 seconds, Slow, and Timer; a relaunch after leaving the camera on Burst (opens on Single, the speed kept); a preset applied; Factory Defaults; a lens without Slow.
+
+**Accessibility.** No new element. With (a), the Timer word reads "Timer, 10 seconds", selected, at launch, and the card's VoiceOver value says the delay before the first press, as it does today when Timer is chosen. Nothing new is announced at launch.
+
+**Manual.** `self-timer.md`: "The camera keeps the delay you chose, and opens on the timer if you left it there. Presets save it."; `burst.md`: "The camera keeps the speed you chose. Presets save it."; `presets.md`: the delay and the speed are among what a preset holds. "The first time, it is …" stays in both.
+
+**Out of scope.** New delays or speeds; remembering other modes (decision 149 (c)).
+
 ## 28. Draft strings added on 2026-12-08
 
 Drafts for the Honesty review, numbered from 500. String 499 is unused.
@@ -1145,3 +1285,21 @@ Drafts for the Honesty review, numbered from 500. String 499 is unused.
 | 514 | Watch remote, button | Try Again | Asks the phone for its status again. | |
 | 515 | Watch remote, result | %1$lld of %2$lld photos saved. | Result on the watch when a bracket saved some of its photos and then failed: the photos saved, of the photos planned. Plural variants in the catalog. Never implies the others were lost. Must not claim more than the English. | H |
 | 516 | Watch remote, result, second line | Your iPhone shows why the others weren't. | Under string 515. iPhone is Apple's name. Must not say why. | H |
+
+## 38. Draft strings added on 2026-12-11
+
+Drafts for the Honesty review, continuing at 517. String 446 (the Self-Timer sheet's footer) is removed by section 37, and the strings "Preview Not Kept" and its sentence by section 35.4. Strings 522 and 523 depend on decision 148 (a) and section 35.2; if the maintainer chooses (b) for 148, string 522 is still used, by VoiceOver and Voice Control only.
+
+| # | Where | Text | Translator comment | H |
+| --- | --- | --- | --- | --- |
+| 517 | Settings › Screen, row title | Last Photo Opens | Name of the setting that chooses what a tap on Last Photo, the small picture beside the shutter, opens. "Last Photo" is that button's name; use its translation. | |
+| 518 | Settings, Last Photo Opens, choice | Photos | The Photos app, Apple's photo library. Use the name iOS gives Photos in the language. | |
+| 519 | Settings, Last Photo Opens, choice | Viewer | The app's own Last Photo viewer, which shows the photos taken since the app opened. | |
+| 520 | Settings, Last Photo Opens, explanation | Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…. | Under the Last Photo Opens row. Photos is the system photo library app. Keep "Photivra Nope Camera" unchanged. "Share…" is the viewer's button name; use its translation. | |
+| 521 | Camera, Last Photo, VoiceOver hint, with Photos chosen | Opens the Photos app. | Hint of Last Photo when Settings › Last Photo Opens is Photos. | |
+| 522 | Camera, Last Photo, VoiceOver and Voice Control action | Open Viewer | Action on Last Photo that opens the app's own viewer when a tap opens Photos. Also what touch and hold does. | |
+| 523 | Camera, Last Photo, VoiceOver value, with Photos chosen, while a series runs | Opens Photos when the camera is done. | Added to Last Photo's value while a countdown, series or capture is under way: a tap would leave the app and stop the camera, so it isn't a button then. | |
+| 524 | Viewer, title, when the preview was let go | Saved in Photos | Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces "Preview Not Kept". Must not claim more than the English. | H |
+| 525 | Viewer, sentence under 524, when Share… is dimmed | Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there. | Under "Saved in Photos" when the app holds neither the preview nor the files. Keep "Photivra Nope Camera" unchanged. "When Sharing" is the setting's name. Says "open the Photos app", not "open it in Photos": the app can't open Photos at this photo. Must not claim more than the English. | H |
+| 526 | Viewer, sentence under 524, when the files are still held | Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app. | Under "Saved in Photos" when the preview is gone but Share… still works. Keep "Photivra Nope Camera" unchanged. Must not claim more than the English. | H |
+| 527 | Settings search keywords: Last Photo Opens | viewer, photos app, thumbnail, review, camera roll, gallery | Comma-separated words that find the Last Photo Opens row in Settings search. | |
