@@ -2,7 +2,7 @@
 
 **Updated 2026-12-08: this is now part of release 1.1.0.** The owner moved every open 1.2.0 issue into 1.1.0 (issue 252); there is no separate 1.2.0 release. This file was `release-1.2.md` and its figures `release-1.2/`; they are renamed `release-1.1-final.md` and `release-1.1-final/` because `release-1.1.md` and `release-1.1/` already name the designs of the first part of 1.1.0 (branch `plan-1.1.0`). Sections 1 to 14 are as written on 2026-12-07 and still say "1.2.0" in places: read it as "the final build of 1.1.0". **Sections 15 to 28 were added on 2026-12-08** for the issues filed after the plan (issue 253): 234, 237 to 239, 241 to 245 and 247 to 250. They were written against `int-1.1.0` at `05b38c4a`. **Their decisions, 121 to 145, were answered by the owner on 2026-12-08** (plan, 9.6): (a) for each, except 136, where the owner decided that issues 245 and 248 are built and ship in 1.1.0. The sections show option (a), so they stand as drawn. **The owner approved every screen design and figure as drafted the same day.** Issue 240 was closed as merged into issue 220 and is covered by section 4.
 
-**Added 2026-12-11: sections 33 to 38, for issues 261 to 265,** written against `int-1.1.0` at `89c0422b` with the maintainer's decisions of 2026-12-11 on those issues. Decisions 146 to 149 (plan, 9.7) are open; the sections show option (a) of each. Section 36 changes section 25 (Q's panel is solid), section 35 changes section 6.3 (the words when a preview was let go), and section 37 changes section 8 (the delay and the speed are kept). Nothing here was built, run or measured.
+**Added 2026-12-11: sections 33 to 38, for issues 261 to 265,** written against `int-1.1.0` at `89c0422b` with the maintainer's decisions of 2026-12-11 on those issues. Decisions 146 to 149 (plan, 9.7) were answered (a) by the maintainer on 2026-12-11; the sections show option (a) of each. Section 36 changes section 25 (Q's panel is solid), section 35 changes section 6.3 (the words when a preview was let go), and section 37 changes section 8 (the delay and the speed are kept). Nothing here was built, run or measured.
 
 **Two sections change Quick Controls (Q): 22 and 23.** The owner decided on 2026-12-08 that both are built and ship in 1.1.0 (decision 136). Every other section leaves Q's tiles and behavior as they are. Section 36 (2026-12-11) makes Q's panel solid and changes nothing else in Q.
 
@@ -1132,7 +1132,7 @@ Designed 2026-12-09 at the final integration, completing section 12 for the part
 
 ## 33. Settings: every switch on its title's first line (issue 261; a bug)
 
-Added 2026-12-11. Decision 146 (plan, 9.7) is open; this section shows (a).
+Added 2026-12-11. Decision 146 (plan, 9.7) was answered (a) by the maintainer on 2026-12-11; this section shows it.
 
 **The bug.** On Settings' root, Sign Each Photo's switch sits lower in its row than Mirror Front Camera's (reported on an iPhone 16 Pro Max with the 1.1 test build). Both rows are `ExplainedToggle`: a system `Toggle` whose label is the title over the explanation. The system centers the switch on the whole label (assumption; reproduced first, plan 3.33), so a long explanation moves the switch down: Sign Each Photo's four sentences put it about two lines below its title, Mirror Front Camera's one sentence keeps it near the title. Section 4 put every value and mark on the title's first line; switches were left to the system.
 
@@ -1140,7 +1140,7 @@ Added 2026-12-11. Decision 146 (plan, 9.7) is open; this section shows (a).
 
 - **One rule for switch rows, as for value rows:** the switch is centered vertically on the title's first line, at the row's trailing edge. The title and the explanation keep their places, fonts and colors.
 - **The system's switch** is kept: its drawing, size, tint, haptics and disabled look (issue 142) are the system's. Only where it sits in the row changes.
-- **Where:** every switch on every Settings page and sheet (decision 146 (a)): one style, applied by the forms that every page and sheet already uses. A switch whose label is one line looks as it does today.
+- **Where:** every switch on every Settings page and sheet (decision 146 (a), decided): one style, applied by the forms that every page and sheet already uses. A switch whose label is one line looks as it does today.
 - **Accessibility sizes:** unchanged. `ExplainedToggle` already stacks there: the switch with its title, then the explanation across the row, so the switch is on the title's line.
 - **Right to left:** the switch at the leading edge, centered on the title's first line, mirrored.
 
@@ -1169,7 +1169,7 @@ Added 2026-12-11. No decision.
 
 ## 35. What Last Photo opens; the viewer's words when the full photo is gone (issue 263)
 
-Added 2026-12-11, from the maintainer's decisions on the issue: new installs open Photos from Last Photo; people updating from 1.0 keep the in-app viewer; either can switch in Settings; the viewer's words are made clear once the full photo is no longer held. Decisions 147 and 148 (plan, 9.7) are open; this section shows (a) of each.
+Added 2026-12-11, from the maintainer's decisions on the issue: new installs open Photos from Last Photo; people updating from 1.0 keep the in-app viewer; either can switch in Settings; the viewer's words are made clear once the full photo is no longer held. Decisions 147 and 148 (plan, 9.7) were answered (a) by the maintainer on 2026-12-11; this section shows them.
 
 **Need.** A person who taps the photo beside the shutter usually wants to see their photos, in Photos. A person who wants the app's own view of a photo (what's in it, a share without details) can have that. And when the viewer can't show a photo in full any more, it says in one plain sentence what happened and where the photo is.
 
@@ -1187,7 +1187,7 @@ Added 2026-12-11, from the maintainer's decisions on the issue: new installs ope
 
 - **A tap opens the Photos app** (the system's Photos, at its own last place: iOS has no documented way to open Photos at one photo). Exactly as Open Photos does before the first photo, with its failure message on the camera ("Photos Couldn't Be Opened", existing).
 - **While a countdown or series runs, or a photo is being taken,** Last Photo shows the photo but is not a button: leaving the app would stop the camera. It returns to a button when that ends. VoiceOver's value adds string 523.
-- **The way to the viewer** (decision 148 (a)): touch and hold Last Photo opens the viewer, with the light haptic; no menu appears. VoiceOver and Voice Control offer "Open Viewer" (string 522) and Photo Details as actions.
+- **The way to the viewer** (decision 148 (a), decided): touch and hold Last Photo opens the viewer, with the light haptic; no menu appears. VoiceOver and Voice Control offer "Open Viewer" (string 522) and Photo Details as actions.
 - **Look:** unchanged: the thumbnail, its ring and its badge. Nothing on the camera says which choice is set; the setting's name says what a tap does.
 
 ### 35.3 Last Photo with Viewer
@@ -1238,17 +1238,17 @@ Added 2026-12-11, by the maintainer's decision on the issue. No decision is open
 
 ## 37. Timer and Burst remembered, and saved in presets (issue 265; changes section 8)
 
-Added 2026-12-11, from the maintainer's decisions on the issue: the Timer's and the Burst's options are remembered across launches and saved in presets; people updating from 1.0 start from the defaults (Timer Off, the default Burst speed). Decision 149 (plan, 9.7) is open; this section shows (a).
+Added 2026-12-11, from the maintainer's decisions on the issue: the Timer's and the Burst's options are remembered across launches and saved in presets; people updating from 1.0 start from the defaults (Timer Off, the default Burst speed). Decision 149 (plan, 9.7) was answered (a) by the maintainer on 2026-12-11; this section shows it.
 
 **Need.** A person who sets the self-timer to 10 seconds for their tripod work, or Burst to Slow, finds it the same the next time they open the camera, and a preset for that work brings it back.
 
 **Design.**
 
 - **Kept across launches:** the Timer's delay (3 or 10 seconds) and the Burst speed (Fast or Slow), each from the moment it is chosen in its sheet.
-- **Timer as the selected mode** (decision 149 (a)): if the camera was on Timer when it was last closed, it opens on Timer, with the Timer word selected and its card showing "Photo after 10 seconds" (string 441 with the delay) before any press. On any other mode it opens on Single, as today. Burst, Bracket and Interval as modes are not remembered.
+- **Timer as the selected mode** (decision 149 (a), decided): if the camera was on Timer when it was last closed, it opens on Timer, with the Timer word selected and its card showing "Photo after 10 seconds" (string 441 with the delay) before any press. On any other mode it opens on Single, as today. Burst, Bracket and Interval as modes are not remembered.
 - **Defaults:** 3 seconds, Fast, and not on Timer ("Timer Off"). A new install and an update from 1.0 both start there, since neither has a stored choice.
 - **Slow on a lens that can't use it:** the camera keeps the choice and uses Fast on that lens, as today; the Burst sheet there shows Fast only, as today.
-- **Presets** save the delay, the speed and (with (a)) whether Timer was selected, with every other setting, and applying one brings them back. A preset saved before this keeps working: its Timer mode gives its delay.
+- **Presets** save the delay, the speed and whether Timer was selected, with every other setting, and applying one brings them back. A preset saved before this keeps working: its Timer mode gives its delay.
 - **Factory Defaults** gives 3 seconds, Fast and Single.
 - **The Self-Timer sheet** loses its footer (string 446): it described the old behavior, and a kept choice needs no note. The sheet's title, its "Delay" group and its two choices are unchanged.
 - **The Lock Screen camera** uses the same values.
@@ -1256,7 +1256,7 @@ Added 2026-12-11, from the maintainer's decisions on the issue: the Timer's and 
 
 **States.** First launch (defaults); a relaunch after choosing 10 seconds, Slow, and Timer; a relaunch after leaving the camera on Burst (opens on Single, the speed kept); a preset applied; Factory Defaults; a lens without Slow.
 
-**Accessibility.** No new element. With (a), the Timer word reads "Timer, 10 seconds", selected, at launch, and the card's VoiceOver value says the delay before the first press, as it does today when Timer is chosen. Nothing new is announced at launch.
+**Accessibility.** No new element. The Timer word reads "Timer, 10 seconds", selected, at launch, and the card's VoiceOver value says the delay before the first press, as it does today when Timer is chosen. Nothing new is announced at launch.
 
 **Manual.** `self-timer.md`: "The camera keeps the delay you chose, and opens on the timer if you left it there. Presets save it."; `burst.md`: "The camera keeps the speed you chose. Presets save it."; `presets.md`: the delay and the speed are among what a preset holds. "The first time, it is …" stays in both.
 
@@ -1288,7 +1288,7 @@ Drafts for the Honesty review, numbered from 500. String 499 is unused.
 
 ## 38. Draft strings added on 2026-12-11
 
-Drafts for the Honesty review, continuing at 517. String 446 (the Self-Timer sheet's footer) is removed by section 37, and the strings "Preview Not Kept" and its sentence by section 35.4. Strings 522 and 523 depend on decision 148 (a) and section 35.2; if the maintainer chooses (b) for 148, string 522 is still used, by VoiceOver and Voice Control only.
+Drafts for the Honesty review, continuing at 517. String 446 (the Self-Timer sheet's footer) is removed by section 37, and the strings "Preview Not Kept" and its sentence by section 35.4. Strings 522 and 523 are section 35.2's, with decision 148 (a).
 
 | # | Where | Text | Translator comment | H |
 | --- | --- | --- | --- | --- |
