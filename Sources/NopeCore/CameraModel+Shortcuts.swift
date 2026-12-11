@@ -138,7 +138,7 @@ extension CameraModel {
     private func prepareCamera(lens request: ShortcutLens?, inbox: ShortcutInbox) async -> ShortcutOutcome? {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
         guard let request else { return nil }
-        guard let lens = request.lens(in: capabilities?.lenses ?? []) else { return .lensUnavailable }
+        guard let lens = capabilities.flatMap({ request.lens(in: $0.lenses) }) else { return .lensUnavailable }
         guard selectedLensID != lens.id else { return nil }
         // Checked before switching: a switch would restart the camera under a photo or a series
         // that is already running, and the request is refused anyway (issue #96).
@@ -504,7 +504,7 @@ extension CameraModel {
     /// - Returns: How it ended.
     private func selectLens(_ request: ShortcutLens, inbox: ShortcutInbox) async -> ShortcutOutcome {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
-        guard let lens = request.lens(in: capabilities?.lenses ?? []) else { return .lensUnavailable }
+        guard let lens = capabilities.flatMap({ request.lens(in: $0.lenses) }) else { return .lensUnavailable }
         guard selectedLensID != lens.id else { return .lensSelected(request) }
         // Switching restarts the camera, which would end a burst or a series part-way (issue #96).
         guard canChangeLens else { return .lensBusy }
@@ -603,7 +603,7 @@ extension CameraModel {
         _ request: PhotoSizeShortcut, settings: NopeSettings?, inbox: ShortcutInbox
     ) async -> ShortcutOutcome {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
-        let chosen = request.lens.map { $0.lens(in: capabilities?.lenses ?? []) } ?? selectedLens
+        let chosen = request.lens.map { requested in capabilities.flatMap { requested.lens(in: $0.lenses) } } ?? selectedLens
         guard let lens = chosen else { return .lensUnavailable }
         guard let settings, let size = request.dimensions(on: lens) else { return .noPhotoSizeChoice }
         // A new size restarts the camera, which would end a burst or a series part-way.
