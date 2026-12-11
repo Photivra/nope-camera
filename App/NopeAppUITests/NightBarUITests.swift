@@ -293,6 +293,10 @@ extension NopeAppUITests {
         chooseDrive(app, "Interval Shooting")
         XCTAssertTrue(app.navigationBars["Interval Shooting"].appears(timeout: 5))
         findings += nightBarFindings(app, "Interval Shooting")
+        // Its choice pages: Stop After and Start Delay push pages of their own.
+        for (row, title) in [("IntervalStopAfter", "Stop After"), ("IntervalStartDelay", "Start Delay")] {
+            findings += nightBarsOnPushedPage(app, opening: app.buttons[row].firstMatch, title: title)
+        }
         app.navigationBars["Interval Shooting"].buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Interval Shooting"].waitForNonExistence(timeout: 5))
         // Bracket and its pushed page.
