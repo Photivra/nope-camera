@@ -53,7 +53,19 @@ public final class ManualControlsModel {
     public private(set) var isEnabled = false
 
     /// The person's settings. ``ManualSettings/automatic`` (full auto) by default.
+    ///
+    /// With manual controls off they stay automatic, except exposure compensation set with the
+    /// Exposure control, and the Light Meter's Metering while its page is open
+    /// (``lightMeterMetering``).
     public internal(set) var settings = ManualSettings.automatic
+
+    /// The Metering chosen on the Light Meter page with manual controls off (issue #245; design
+    /// 22, owner decision of 2026-12-09). The camera uses it only while the page is open: opening
+    /// the page sets ``settings``' Metering to it, where the lens offers it, and closing the page
+    /// returns the camera to Center, so full-auto photos are metered as before. The page keeps it
+    /// until the app closes; it is not stored, and presets and Factory Defaults don't hold it.
+    /// ``MeteringMode/center`` at first.
+    public private(set) var lightMeterMetering = MeteringMode.center
 
     /// What the camera is using now, or `nil` before the first reading, and while manual
     /// controls are off unless the Light Meter page is open: Q's Light Meter tile opens the page
@@ -411,7 +423,8 @@ public final class ManualControlsModel {
 
     /// Handles one intent. ``CameraModel/send(_:)`` calls it.
     ///
-    /// Settings intents have no effect while manual controls are off. Interval shooting and
+    /// Settings intents have no effect while manual controls are off, except Metering on the open
+    /// Light Meter page (``lightMeterMetering``). Interval shooting and
     /// bracketing work in full auto too (each photo is then a full-auto photo, and a bracket is
     /// planned around the camera's reading), so they always apply.
     ///
@@ -455,6 +468,10 @@ public final class ManualControlsModel {
         case .setExposureMode(let mode):
             if exposureModes.contains(mode) { setExposureMode(mode, in: &next) }
         case .setMetering(let mode):
+            if !isEnabled {
+                await setLightMeterMetering(mode)
+                return
+            }
             if capabilities.meteringModes.contains(mode) { next.metering = mode }
         case .setExposureLock(let locked):
             if !locked || canLockExposure { next.exposureLocked = locked }
@@ -477,6 +494,25 @@ public final class ManualControlsModel {
     }
 
     // MARK: - Rules
+
+    /// Sets Metering from the Light Meter page with manual controls off (``lightMeterMetering``).
+    /// Ignored while the page is closed and for a mode the lens doesn't offer. A preset never
+    /// sends it in full auto, so neither a preset nor a Shortcut can set it. The spot goes back to the middle when Metering changes (design 20,
+    /// decision 131). The choice is kept only when the camera takes it.
+    ///
+    /// - Parameter mode: The mode.
+    private func setLightMeterMetering(_ mode: MeteringMode) async {
+        guard isLightMeterOpen, capabilities.meteringModes.contains(mode) else { return }
+        guard mode != settings.metering else {
+            lightMeterMetering = mode
+            return
+        }
+        _ = dropMeteringSpot()
+        let previous = settings
+        settings.metering = mode
+        await apply(restoringOnFailure: previous)
+        lightMeterMetering = settings.metering
+    }
 
     /// Turns manual controls on or off. Either way every manual setting starts again from
     /// ``ManualSettings/automatic``: off returns everything to automatic, and on starts with every

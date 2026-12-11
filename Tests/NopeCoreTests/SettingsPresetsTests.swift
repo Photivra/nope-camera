@@ -615,6 +615,52 @@ struct CameraSetupTests {
         }
     }
 
+    /// The Light Meter's Metering in full auto is used only while its page is open (issue #245;
+    /// design 22, owner decision of 2026-12-09): a preset neither sets it nor holds it.
+    @Test func fullAutoMeteringOfTheLightMeterIsNotInAPreset() async {
+        let model = await Self.makeModel()
+        var setup = CameraSetup.factory
+        setup.lens = CameraSetup.LensChoice(ManualFixtures.wide)
+        setup.metering = MeteringMode.spot.rawValue
+        let notices = await model.applyCameraSetup(setup, manualControlsOn: false)
+        #expect(notices == [.cameraValuesAdjusted])
+        #expect(model.manual.settings.metering == .center)
+        #expect(model.cameraSetup.metering == MeteringMode.center.rawValue)
+        // Spot on the open page in full auto: a preset saved now holds Center.
+        await model.send(.setLightMeterOpen(true))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.settings.metering == .spot)
+        #expect(model.cameraSetup.metering == MeteringMode.center.rawValue)
+        // With Manual Controls on, Metering is the person's setting and is held.
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.cameraSetup.metering == MeteringMode.spot.rawValue)
+    }
+
+    /// A preset applied in full auto while the Light Meter page is open leaves the page's
+    /// Metering alone (issue #245): the Apply Preset Shortcut runs with any sheet open.
+    @Test func aFullAutoPresetLeavesTheOpenLightMetersMeteringAlone() async {
+        let model = await Self.makeModel()
+        await model.send(.setLightMeterOpen(true))
+        var spot = CameraSetup.factory
+        spot.lens = CameraSetup.LensChoice(ManualFixtures.wide)
+        spot.metering = MeteringMode.spot.rawValue
+        // Page open at Center: a full-auto preset holding Spot doesn't set Spot.
+        let notices = await model.applyCameraSetup(spot, manualControlsOn: false)
+        #expect(notices == [.cameraValuesAdjusted])
+        #expect(model.manual.settings.metering == .center)
+        #expect(model.manual.lightMeterMetering == .center)
+        // Page open at Spot: a full-auto preset holding Center doesn't set Center.
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.lightMeterMetering == .spot)
+        var center = spot
+        center.metering = MeteringMode.center.rawValue
+        _ = await model.applyCameraSetup(center, manualControlsOn: false)
+        #expect(model.manual.settings.metering == .spot)
+        #expect(model.manual.lightMeterMetering == .spot)
+        #expect(model.cameraSetup.metering == MeteringMode.center.rawValue)
+    }
+
     @Test func everyManualSettingIsInThePresetOrLeftOutOnPurpose() {
         let manual = Set(SettingsPresetsTests.storedProperties(of: ManualSettings.automatic))
         let covered: Set<String> = ["iso", "shutter", "aperture", "exposureCompensation", "focus", "whiteBalance", "metering"]

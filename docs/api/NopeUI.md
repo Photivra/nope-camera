@@ -16209,7 +16209,7 @@ picture takes no taps and the line is hidden.
 
 | State | What it shows |
 | --- | --- |
-| Manual Controls off (from Q) | The picture, the reading, Hold, the group for another camera, What This Measures; no Metering (full auto meters at the center) and no For This Photo |
+| Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera, What This Measures; no For This Photo |
 | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
 | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
@@ -16298,6 +16298,19 @@ internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
 
 Why there is no number out of range (string 182), the words of the out-of-range note
 line. Honesty wording.
+
+## `LightMeterText/meteringScope`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var meteringScope: Text { get }
+```
+
+Under Metering with Manual Controls off (issue #245; design 22, owner decision of
+2026-12-09): the choice applies only while the page is open, a photo taken meanwhile is
+exposed for it, and the camera meters at Center again when the page closes. Honesty
+wording, a draft for the Honesty review.
 
 ## `LightMeterText/now(_:)`
 

@@ -716,6 +716,10 @@
       "comment" : "Shown with a progress ring while the copy without optional details is made (issue #132, string 239).",
       "extractionState" : "manual"
     },
+    "Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at %@ again." : {
+      "comment" : "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245). Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "Manual Controls are on, so this choice is not used now." : {
       "comment" : "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"

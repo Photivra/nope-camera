@@ -31,8 +31,9 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// Spot, the camera meters the smallest region the lens allows at that point. Exposure
     /// metering only: focus doesn't move. The spot stays through a change of scene while the
     /// Light Meter is open, and goes back to the middle when Metering or the lens changes and when
-    /// the Light Meter closes. Does nothing outside Spot, while exposure is locked, or on a lens
-    /// without an exposure point (``ManualControlsModel/canMoveMeteringSpot``).
+    /// the Light Meter closes. It works with manual controls on or off: in full auto, Metering is
+    /// Spot only while the Light Meter is open. Does nothing outside Spot, while exposure is
+    /// locked, or on a lens without an exposure point (``ManualControlsModel/canMoveMeteringSpot``).
     ///
     /// - Parameter point: The point in the picture, 0 to 1 across and down as drawn; the same
     ///   coordinates as the viewfinder's.

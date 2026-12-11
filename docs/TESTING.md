@@ -2175,7 +2175,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Manual Tools › Light Meter | Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testATapInSpotMovesTheSpotAndTheReading` |
 | Manual Tools › Light Meter | Spot, spot moved to the top, scrolled to the line under the picture | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSpotInNightModeAndAtTheLargestTextSize` |
 | Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
-| Light Meter, opened from Q | live reading, full auto (Manual Controls off) | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterFromQuickMenuInFullAuto` |
+| Q › Light Meter | full auto | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterFromQuickMenuInFullAuto` |
+| Q › Light Meter | full auto, scrolled to the footer under Metering | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
+| Q › Light Meter | full auto, scrolled to the footer under Metering | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
+| Q › Light Meter | full auto, scrolled to the footer under Metering | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
+| Q › Light Meter | full auto, Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSpotInFullAutoFromQuickMenu` |
 | Notices and Trademarks | top of the text | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Notices and Trademarks | top of the text | largest | left to right | dark | both | all | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Notices and Trademarks | after ten swipes up | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
@@ -4931,6 +4935,22 @@ Meter with Metering set to Spot:
    back to continuous at the center (decision 130).
 4. With exposure and focus both set by hand, a spot moved from the camera's picture doesn't go
    back to the middle when the scene changes.
+
+### Metering on the Light Meter in full auto on a device (issue #245)
+
+With Manual Controls off, the Light Meter's Metering is used only while the page is open, and
+the camera meters at Center again when it closes (design 22, owner decision of 2026-12-09). The
+unit tests (`LightMeterTests`) check the controls sent to a scripted backend, and the UI tests
+(`testSpotInFullAutoFromQuickMenu`) a simulated reading; what the real camera exposes is checked
+on an iPhone, in full auto, with the Light Meter opened from Q:
+
+1. Spot on a bright window and then on a dark corner changes the EV, and the picture's
+   brightness follows.
+2. A photo taken with a volume button while the page is open in Spot is exposed for the spot.
+3. After Done, the picture returns to Center exposure. Note how long it takes, and whether a
+   photo taken right away matches one taken before the page was opened.
+4. The front camera shows only the metering modes it offers (no Metering row when it offers
+   Center alone).
 
 ### Settings choice rows with assistive technologies on a device (issue #220)
 

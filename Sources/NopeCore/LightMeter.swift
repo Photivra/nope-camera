@@ -521,12 +521,13 @@ extension ManualControlsModel {
     }
 
     /// Whether a tap on the Light Meter's picture moves the metering spot now (issue #243;
-    /// design 20): manual controls are on, Metering is Spot and the lens offers it with an
-    /// exposure point, and exposure isn't locked, by AE-L or by AE/AF lock at a point. An
-    /// interface takes taps on the picture, and offers the spot as an adjustable element, only
-    /// while this is `true` and no reading is held.
+    /// design 20): Metering is Spot and the lens offers it with an exposure point, and exposure
+    /// isn't locked, by AE-L or by AE/AF lock at a point. With manual controls on or off: in full
+    /// auto Metering is Spot only while the Light Meter is open (``lightMeterMetering``; issue
+    /// #245, owner decision of 2026-12-09). An interface takes taps on the picture, and offers
+    /// the spot as an adjustable element, only while this is `true` and no reading is held.
     public var canMoveMeteringSpot: Bool {
-        isEnabled && settings.metering == .spot && capabilities.meteringModes.contains(.spot)
+        settings.metering == .spot && capabilities.meteringModes.contains(.spot)
             && capabilities.supportsExposurePoint && !settings.exposureLocked && focusTarget?.isLocked != true
     }
 }
