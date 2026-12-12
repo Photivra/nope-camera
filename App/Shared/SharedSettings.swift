@@ -30,15 +30,18 @@ enum SharedSettings {
         groupIdentifier.flatMap(SharedSettingsStore.defaults(groupIdentifier:))
     }
 
-    /// The app's settings store: the shared one, with the settings of earlier versions copied in
-    /// once from the app's own `UserDefaults`; or the app's own if the App Group is missing.
+    /// The app's settings store: the shared one, with Last Photo Opens decided once from whether
+    /// 1.0.0 used it, then the settings of earlier versions copied in once from the app's own
+    /// `UserDefaults`; or the app's own if the App Group is missing, where Last Photo Opens reads
+    /// as its default, Photos.
     ///
-    /// Only the app calls this (see ``SharedSettingsStore/migrate(from:domainName:to:)``).
+    /// Only the app calls this (see ``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
     ///
     /// - Returns: The store for the app's `NopeSettings`.
     static func appStore() -> UserDefaults {
         guard let shared = store(), let domain = Bundle.main.bundleIdentifier else { return .standard }
-        SharedSettingsStore.migrate(from: .standard, domainName: domain, to: shared)
+        // Reads the 1.0.0 marker before the copy writes it (issue #263).
+        SharedSettingsStore.prepareAppStore(from: .standard, domainName: domain, to: shared)
         return shared
     }
 

@@ -585,8 +585,8 @@ Photo Viewer | Lock Screen camera, no preview, no Open in Photos | default | lef
 Photo Viewer | New Photo button, interval series running | default | left to right | dark | both | all
 Photo Viewer | Photo Not Saved chip, interval series running | default | left to right | dark | both | all
 Photo Viewer | Photos couldn't be opened message | default | left to right | dark | both | all
-Photo Viewer | Preview Not Kept fallback after the app was in the background | default | left to right | dark | both | all
-Photo Viewer | Preview Not Kept fallback after the app was in the background | default | left to right | dark | iPad | all
+Photo Viewer | Saved in Photos fallback after the app was in the background | default | left to right | dark | both | all
+Photo Viewer | Saved in Photos fallback after the app was in the background | default | left to right | dark | iPad | all
 Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPad | all but contrast (iPad)
 Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPhone | all
 Photo Viewer | after a photo | default | left to right | Hot Pink | both | all

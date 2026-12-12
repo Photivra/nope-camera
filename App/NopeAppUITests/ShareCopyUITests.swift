@@ -585,14 +585,14 @@ extension NopeAppUITests {
         let share = shareButton(app)
         XCTAssertTrue(share.exists, "Share… stays in place, dimmed")
         XCTAssertFalse(share.isEnabled)
-        let line = shareElement(app, "viewer.share.unavailable")
-        XCTAssertTrue(line.exists)
-        // A note line with the information mark (issue #221), which adds no word for VoiceOver.
-        XCTAssertEqual(
-            line.label,
-            "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.")
-        // On the backing, at most 480 points wide (release-1.1-final.md, 6.3).
-        XCTAssertLessThanOrEqual(line.frame.width, 480)
+        // The preview went too, so the fallback's one sentence says where to share from, and no
+        // note line repeats it (issue #263; release-1.1-final.md, 35.4).
+        let photo = app.descendants(matching: .any)["ViewerPhoto"]
+        XCTAssertTrue(
+            (photo.value as? String ?? "").contains(
+                "To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."),
+            photo.value as? String ?? "")
+        XCTAssertFalse(shareElement(app, "viewer.share.unavailable").exists)
         try audit(app, checksContrast: !isPad)
     }
 

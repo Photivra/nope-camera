@@ -121,7 +121,9 @@ environment values: `cameraUprightRotation` (which way up the iPhone is held),
 `openPhotosApp` (Open in Photos in the Last Photo viewer and among the thumbnail's VoiceOver
 actions, and Open Photos in the Last Photo spot before the first photo since the app opened;
 leave it `nil`, as the Lock Screen camera does, and both are hidden and the spot starts empty).
-A tap on the thumbnail opens the Last Photo viewer (`PhotoViewer.swift`), which shows
+A tap on the thumbnail opens the Photos app or the Last Photo viewer, as
+`NopeSettings.lastPhotoOpens` chooses (`LastPhotoSpot.tap`; touch and hold opens the viewer with
+Photos chosen; issue #263). The viewer (`PhotoViewer.swift`) shows
 `CameraModel.sessionPhotos` and tells the model it is open with `CameraIntent.setViewerOpen(_:)`.
 Each `SavedPhoto` carries its `thumbnail` and `details`, and each `SessionPhoto` its preview, for
 your own last-photo view.

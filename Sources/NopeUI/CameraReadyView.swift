@@ -1035,7 +1035,9 @@ struct CameraReadyView: View {
                 pending: model.pendingPhoto,
                 showsFailure: bannerError != nil,
                 isCapturing: model.captureStatus == .capturing && !runsFrames,
-                photosSaving: model.saveQueue.photoCount
+                photosSaving: model.saveQueue.photoCount,
+                // What a tap opens: Photos or the viewer (issue #263).
+                opens: settings.lastPhotoOpens
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()

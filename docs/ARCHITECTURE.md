@@ -968,9 +968,10 @@ never for offset tags), and `ImageIOReadBack` reports ImageIO's pixel size and b
 (`ImageProperties`). `PhotoDetails` turns these into plain facts; it estimates nothing, so a
 value the file doesn't hold is left out. `PhotoSaver` and `CameraModel` time each step with an
 injected monotonic clock (`ContinuousClock`), so tests use a scripted one. The camera screen
-shows the thumbnail in the last-photo slot: a tap opens the Last Photo viewer, and its
-accessibility actions offer Open in Photos (through `EnvironmentValues.openPhotosApp`) and Photo
-Details.
+shows the thumbnail in the last-photo slot: a tap opens the Photos app (through
+`EnvironmentValues.openPhotosApp`) or the Last Photo viewer, as `NopeSettings.lastPhotoOpens`
+chooses (issue #263). With Viewer, its accessibility actions offer Open in Photos and Photo
+Details; with Photos, touch and hold and the action Open Viewer open the viewer.
 
 **Last Photo viewer (docs/design/BUILD-SPEC.md, 3.14).** `PhotoViewer.swift` presents
 `PhotoViewerScreen` in a full-screen cover while `CameraModel.isViewerOpen` is true: the

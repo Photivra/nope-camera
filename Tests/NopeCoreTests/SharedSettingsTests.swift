@@ -184,6 +184,70 @@ struct SharedSettingsStoreTests {
         #expect(!NopeSettings(defaults: offShared.defaults).shutterSound)
     }
 
+    // MARK: - Last Photo Opens (issue #263)
+
+    @Test @MainActor func aNewInstallOpensPhotos() {
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(shared.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "photos")
+        #expect(NopeSettings(defaults: shared.defaults).lastPhotoOpens == .photos)
+        #expect(shared.defaults.object(forKey: SharedSettingsStore.migrationKey) != nil, "the copy still ran")
+    }
+
+    @Test @MainActor func aStoreWrittenBy100KeepsTheViewer() {
+        // The store as 1.0.0 left it: its marker, and settings, but no Last Photo Opens.
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        shared.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        shared.defaults.set(true, forKey: NopeSettings.Key.isNightModeOn)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(shared.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "viewer")
+        let settings = NopeSettings(defaults: shared.defaults)
+        #expect(settings.lastPhotoOpens == .viewer)
+        #expect(settings.isNightModeOn)
+    }
+
+    @Test @MainActor func theMarkerIsReadBeforeTheCopyWritesIt() {
+        // Had the copy run first, every store would hold the marker and look like 1.0.0's.
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        old.defaults.set(true, forKey: NopeSettings.Key.isNightModeOn)
+        #expect(shared.defaults.object(forKey: SharedSettingsStore.migrationKey) == nil)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(shared.defaults.bool(forKey: SharedSettingsStore.migrationKey))
+        #expect(shared.defaults.bool(forKey: NopeSettings.Key.isNightModeOn))
+        #expect(NopeSettings(defaults: shared.defaults).lastPhotoOpens == .photos)
+    }
+
+    @Test @MainActor func theDecisionIsWrittenOnceAndAStoredChoiceIsKept() {
+        // A new install: Photos, then the person chooses Viewer; later launches keep it.
+        let old = ScratchDefaults()
+        let fresh = ScratchDefaults()
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: fresh.defaults)
+        NopeSettings(defaults: fresh.defaults).setLastPhotoOpens(.viewer)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: fresh.defaults)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: fresh.defaults) == nil)
+        #expect(NopeSettings(defaults: fresh.defaults).lastPhotoOpens == .viewer)
+
+        // An update: Viewer, then the person chooses Photos; the marker never brings Viewer back.
+        let updated = ScratchDefaults()
+        updated.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: updated.defaults) == .viewer)
+        NopeSettings(defaults: updated.defaults).setLastPhotoOpens(.photos)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: updated.defaults)
+        #expect(NopeSettings(defaults: updated.defaults).lastPhotoOpens == .photos)
+    }
+
+    @Test func theDecisionReturnsWhatItStored() {
+        let fresh = ScratchDefaults()
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: fresh.defaults) == .photos)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: fresh.defaults) == nil, "once")
+        let updated = ScratchDefaults()
+        updated.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: updated.defaults) == .viewer)
+    }
+
     @Test func migrationOfAnEmptyStore() {
         let shared = ScratchDefaults()
         #expect(SharedSettingsStore.migrate(from: shared.defaults, domainName: "NopeSharedSettingsTests.none", to: shared.defaults))

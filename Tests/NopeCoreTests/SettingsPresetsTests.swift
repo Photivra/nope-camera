@@ -50,10 +50,11 @@ struct SettingsPresetsTests {
     /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
     /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
-    /// either (issue #172; `ShootingModesTests`).
+    /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
+    /// either (issue #263; `LastPhotoOpensPresetTests`).
     static let notSettings: Set<String> = [
         "defaults", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk", "shutterSound",
-        "whenSharing", "neutralFileNames", "hiddenDriveModes",
+        "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.
@@ -798,5 +799,74 @@ extension Lens {
             id: id, kind: kind, bayerRAWFormat: bayerRAWFormat, magnification: magnification, isoRange: isoRange,
             exposureDurationRange: exposureDurationRange, aperture: aperture,
             maxBracketedPhotoCount: maxBracketedPhotoCount, manualControls: controls)
+    }
+}
+
+/// Last Photo Opens and presets (issue #263; docs/plans/1.1.0-final.md, 3.35): Factory Defaults
+/// gives Photos and stores it, a saved preset never stores or changes it, and Undo puts back the
+/// choice Factory Defaults replaced.
+@MainActor
+struct LastPhotoOpensPresetTests {
+    @Test func factoryDefaultsGivesPhotosAndStoresItAndUndoPutsTheViewerBack() async {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        settings.setLastPhotoOpens(.viewer)
+        let presets = SettingsPresets(settings: settings)
+
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.lastPhotoOpens == .photos)
+        // Stored, so the next launch doesn't decide it again from the 1.0.0 marker.
+        scratch.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        #expect(scratch.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "photos")
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: scratch.defaults) == nil)
+        #expect(NopeSettings(defaults: scratch.defaults).lastPhotoOpens == .photos)
+
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.lastPhotoOpens == .viewer)
+    }
+
+    @Test func factoryDefaultsThroughAnAssistantGivesPhotosToo() async {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setLastPhotoOpens(.viewer)
+        let presets = SettingsPresets(settings: settings)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: true).isApplied)
+        #expect(settings.lastPhotoOpens == .photos)
+    }
+
+    @Test func aSavedPresetNeverStoresOrChangesIt() async throws {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        let presets = SettingsPresets(settings: settings)
+        settings.setLastPhotoOpens(.photos)
+        let preset = try presets.saveCurrent(named: "Photos", camera: nil)
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: preset.settings.values, format: nil) as? [String: Any])
+        #expect(values[NopeSettings.Key.lastPhotoOpens] == nil, "a preset never stores it")
+
+        settings.setLastPhotoOpens(.viewer)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.lastPhotoOpens == .viewer)
+        #expect(scratch.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "viewer", "still stored")
+        // Undo of a saved preset leaves it too.
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.lastPhotoOpens == .viewer)
+    }
+
+    @Test func aPresetThatHoldsItAnywayDoesNotChangeIt() async throws {
+        // A preset file edited by hand, or written by a later version, that holds the key.
+        let values: [String: Any] = [NopeSettings.Key.lastPhotoOpens: "photos", NopeSettings.Key.isNightModeOn: true]
+        let preset = SettingsPreset(
+            name: "Edited",
+            settings: NopeSettingsSnapshot(
+                values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)),
+            camera: .factory)
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(
+            try JSONEncoder().encode(SettingsPresets.Library(presets: [preset])), forKey: SettingsPresets.storageKey)
+        let settings = NopeSettings(defaults: scratch.defaults)
+        settings.setLastPhotoOpens(.viewer)
+        #expect(await SettingsPresets(settings: settings).apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.isNightModeOn)
+        #expect(settings.lastPhotoOpens == .viewer)
     }
 }
