@@ -3760,16 +3760,40 @@ The iPad menu bar's menus are drawn by another process: SpringBoard's element tr
 `RemotePlaceholder` windows and no menu or search field, so the Help menu's command,
 "Photivra Nope Camera Help", is the only sign that the menu is open (iPad Air 11-inch (M4)
 Simulator, iOS 27.2, 2026-12-11). After Command-? the command was readable at 1.6 seconds.
-`testCommandQuestionMarkOpensHelp` failed once in two runs with kAXErrorServerNotFound logged for
-the remote menu element for 3 seconds under a 5-second wait, which then allowed about two queries;
-that log wasn't kept, so the cause is inferred (item 46 of the 1.1 bug list). Both Help menu tests
-now wait with `openHelpMenu`: up to 20 queries half a second apart, so a query that blocks
-doesn't use up the wait. The key is pressed once: whether a second Command-? closes an open menu
-isn't known.
+In a newly started Simulator, Command-? opened the menu only after an earlier key of the same
+boot. Each `typeKey` attaches a keyboard for that key, and SpringBoard registers its key commands,
+Command-? among them, only when the first key of a boot arrives (in the Simulator's log, 40 ms
+after the key). So a first Command-? went to the app as plain keys and opened nothing:
+`testCommandQuestionMarkOpensHelp`, which runs first of the two, failed in three fresh boots of a
+new iPad Air 11-inch (M4) Simulator, iOS 27.2, and `testTheHelpMenuOpensNothingInTheLockScreenCamera`
+passed after it (2026-12-12; item 46 of the 1.1 bug list). An older Simulator passed 20 of 20:
+Xcode had attached a lasting hardware keyboard to it at boot, which CI doesn't have. The
+kAXErrorServerNotFound lines logged meanwhile name `pointeruid`, not the menu, and show in
+passing runs too.
 
-Open: on a real iPad with no hardware keyboard the command never appeared (about 20 queries in
-5.3 seconds, no accessibility error). The cause is unknown; it needs a device check with a
-hardware keyboard. No skip is added until that check shows the menu can't open there.
+`openHelpMenu` therefore presses Escape first, which the camera ignores while the Quick menu is
+closed, and makes no query for 3 seconds: SpringBoard starts its keyboard service 0.6 to 1.7
+seconds after the boot's first key, and with Shift sent first (which sent no key events but did
+register the commands) the tap on the command came during that start, got no idle reply, and
+every later SpringBoard idle wait in the boot timed out at 60 seconds. It then presses Command-?
+once and looks for the command up to 20 times half a second apart, returns it no sooner than
+2.5 seconds after the key, when the menu's search field has shown the keyboard's shortcut bar,
+and presses Escape when it didn't show. The tests fail a tap on the command that takes over 30
+seconds; it takes about 1.3. Whether a second Command-? closes an open menu isn't known, so the
+key is pressed once.
+
+On a real iPad without a hardware keyboard the command never appeared. First, about 20 queries in
+5.3 seconds with no accessibility error. Then on 2026-12-12, on an iPad Air (5th generation) at
+`4b4deec3`, both tests failed at the menu step: after Command-? the command didn't show in 20
+queries half a second apart, with kAXErrorServerNotFound logged for the remote element
+throughout. Whether the menu opened and couldn't be read, or didn't open, isn't known; no run
+with a hardware keyboard was made. The owner decided on 2026-12-12 to skip both tests on a real
+iPad, on the reading that iPadOS doesn't open the menu bar from a simulated Command-? key without
+a hardware keyboard. Both tests call `skipTheMenuBarOnARealIPad()`, which throws `XCTSkip` outside
+the Simulator (with or without a keyboard), so the Simulator still runs them. On a real iPad the
+Help menu is checked by hand instead, with a hardware keyboard: Command-? opens the Help menu with
+"Photivra Nope Camera Help", choosing it opens Help, and in the Lock Screen camera it opens
+nothing.
 
 #### Findings on an element that is gone
 
