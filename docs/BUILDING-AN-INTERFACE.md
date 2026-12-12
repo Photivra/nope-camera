@@ -91,7 +91,11 @@ also pass the on-screen shutter's touch to `model.shutter(.pressed, from: .onScr
 when it goes down and `.released` or `.cancelled`, with the same press number, when it comes up
 or the finger slides off, and skip that touch's `.capture`: holding takes a burst and a tap one
 photo. Call it with no `Task` in between, so a release can't overtake its press (issue #100). Offer `.drive(.startBurst)` as a button and an accessibility action, so no one has to hold
-the shutter, and the speeds in `burstSpeeds` with `.drive(.setBurstSpeed(_:))`. Offer only the
+the shutter, and the speeds in `burstSpeeds` with `.drive(.setBurstSpeed(_:))`. Choose Timer
+with `drive.timerDelay`, and change the delay with `.drive(.setTimerDelay(_:))`. To keep these
+across launches, as the app does (issue #265), send `model.restoreDrive(from: settings)` once the
+settings are read (after `settings.forgetTimerStartIfHidden()`) and store each change of `model.rememberedDrive` with
+`settings.storeRememberedDrive(_:changedFrom:)`. Offer only the
 modes the person shows (`DriveModeVisibility.shown(offered:hidden:current:)` with
 `NopeSettings.hiddenDriveModes` and `CameraModel.currentShootingMode`), and show "Hold it steady
 or use a tripod." while `showsSteadyHint` is `true`; it is `false` when the person turned the hint

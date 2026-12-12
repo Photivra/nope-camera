@@ -49,13 +49,12 @@ struct DriveCardsTests {
         #expect(try FactWords.english(ModeCardText.cancelTimer) == "Cancel Timer")
     }
 
-    /// The words of the Self-Timer and Burst sheets (strings 444 to 448).
+    /// The words of the Self-Timer and Burst sheets (strings 444, 445, 447 and 448; string 446 was
+    /// removed by issue #265).
     @MainActor
     @Test func modeOptionsWords() throws {
         #expect(try FactWords.english(ModeOptionsText.selfTimerTitle) == "Self-Timer")
         #expect(try FactWords.english(ModeOptionsText.delay) == "Delay")
-        #expect(
-            try FactWords.english(ModeOptionsText.delayFooter) == "The delay goes back to 3 seconds when the app is opened again.")
         #expect(try FactWords.english(ModeOptionsText.burstTitle) == "Burst")
         #expect(try FactWords.english(ModeOptionsText.speed) == "Speed")
     }

@@ -120,11 +120,11 @@ struct ManualFactsTests {
         "selfTimer.delays": .compare {
             FactWords.list(SelfTimerDelay.allCases.map { String($0.seconds) }, "or") + " seconds"
         },
-        "selfTimer.firstDelay": .compare { try FactWords.count(FactWords.cameraReadyFirstDelay().seconds, "second") },
+        "selfTimer.firstDelay": .compare { FactWords.count(FactWords.newSettings().timerDelay.seconds, "second") },
         "burst.maximum": .compare { String(DriveModel.maximumBurstFrames) },
         "burst.slowRate": .compare { BurstSpeed.slow.maximumPhotosPerSecond.map(String.init) ?? "no limit" },
         "burst.slowMinimum": .compare { FactWords.plain(DriveModel.slowBurstMinimumFastRate) },
-        "burst.speedDefault": .compare { try FactWords.english(BurstSpeedText.name(DriveModel(sleep: { _ in }).burstSpeed)) },
+        "burst.speedDefault": .compare { try FactWords.english(BurstSpeedText.name(FactWords.newSettings().burstSpeed)) },
         "bracket.default": .compare {
             let bracket = BracketSettings.standard
             return "\(FactWords.count(bracket.frameCount, "frame")), \(FactWords.plain(bracket.step)) EV apart, "
@@ -365,24 +365,6 @@ enum FactWords {
         let smallest = lens.photoDimensions.min { $0.pixelCount < $1.pixelCount }
         let isSmallest = lens.defaultPhotoSize == smallest && newSettings().photoSize(for: lens) == smallest
         return isSmallest ? "the smallest size" : "not the smallest size"
-    }
-
-    /// The camera's first self-timer delay, the initial value of `CameraReadyView`'s
-    /// `timerDelay`.
-    ///
-    /// That value is a private `@State` property, so it can't be read from a test; this reads its
-    /// declaration from the source file instead and looks the case up in ``SelfTimerDelay``.
-    ///
-    /// - Throws: When the declaration or its case can't be found.
-    static func cameraReadyFirstDelay() throws -> SelfTimerDelay {
-        let source = try String(
-            contentsOf: ManualFactsTests.repositoryRoot.appending(path: "Sources/NopeUI/CameraReadyView.swift"),
-            encoding: .utf8)
-        let match = try #require(
-            source.firstMatch(of: /var timerDelay = SelfTimerDelay\.(\w+)/),
-            "CameraReadyView.swift no longer declares timerDelay = SelfTimerDelay.<case>")
-        let caseName = String(match.output.1)
-        return try #require(SelfTimerDelay.allCases.first { "\($0)" == caseName }, "no SelfTimerDelay.\(caseName)")
     }
 
     /// The English words of a SwiftUI `Text` built from the app's strings.

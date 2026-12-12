@@ -117,7 +117,7 @@
   },
   "selfTimer.firstDelay": {
     "text": "3 seconds",
-    "compare": "The initial timerDelay of CameraReadyView, SelfTimerDelay.threeSeconds (Sources/NopeUI/CameraReadyView.swift)"
+    "compare": "The timerDelay of new settings, SelfTimerDelay.threeSeconds: a new install and an update from 1.0.0 (NopeSettings.timerDelay)"
   },
   "burst.maximum": {
     "text": "50",
@@ -133,7 +133,7 @@
   },
   "burst.speedDefault": {
     "text": "Fast",
-    "compare": "The name (BurstSpeedText.name) of a new DriveModel's burstSpeed, BurstSpeed.fast"
+    "compare": "The name (BurstSpeedText.name) of the burstSpeed of new settings, BurstSpeed.fast: a new install and an update from 1.0.0 (NopeSettings.burstSpeed)"
   },
   "bracket.default": {
     "text": "3 frames, 1 EV apart, darkest first",

@@ -206,9 +206,11 @@ struct DriveStrip: View {
     /// How the strip is drawn.
     let presentation: Presentation
 
-    /// The self-timer delay Timer chooses: the last one chosen in this session, 3 seconds at
-    /// first. It isn't stored (BUILD-SPEC.md, section 6, item 8); the Self-Timer sheet sets it.
-    let timerDelay: SelfTimerDelay
+    /// The self-timer delay Timer chooses: the camera's (`DriveModel.timerDelay`), which the
+    /// Self-Timer sheet sets and the app stores (issue #265).
+    private var timerDelay: SelfTimerDelay {
+        model.drive.timerDelay
+    }
 
     /// Opens the interval settings, which hold the Astro switch.
     let openIntervalSettings: () -> Void
@@ -238,20 +240,18 @@ struct DriveStrip: View {
     ///   - model: The camera model.
     ///   - settings: The person's settings.
     ///   - presentation: How the strip is drawn.
-    ///   - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
     ///   - openIntervalSettings: Opens the interval settings.
     ///   - openBracketSettings: Opens Bracket Settings.
     ///   - openTimerOptions: Opens the Self-Timer sheet.
     ///   - openBurstOptions: Opens the Burst sheet.
     init(
-        model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: SelfTimerDelay,
+        model: CameraModel, settings: NopeSettings, presentation: Presentation,
         openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {},
         openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.settings = settings
         self.presentation = presentation
-        self.timerDelay = timerDelay
         self.openIntervalSettings = openIntervalSettings
         self.openBracketSettings = openBracketSettings
         self.openTimerOptions = openTimerOptions

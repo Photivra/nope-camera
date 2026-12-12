@@ -42,9 +42,13 @@ public enum ShutterPhase: Equatable, Sendable {
 @available(*, deprecated, renamed: "ShutterPhase")
 public typealias HardwareButtonPhase = ShutterPhase
 
-/// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed is held for the
-/// session and not stored: each launch starts at ``fast``.
-public enum BurstSpeed: CaseIterable, Hashable, Sendable {
+/// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed chosen is stored
+/// (``NopeSettings/burstSpeed``, issue #265): a new install, and a device that ran 1.0.0, start at
+/// ``fast``.
+///
+/// The raw values are stored in the settings, presets and the Lock Screen camera's snapshot:
+/// never rename one.
+public enum BurstSpeed: String, CaseIterable, Hashable, Sendable {
     /// Each photo is requested as soon as the camera is ready for it. No rate is promised: the
     /// rate is the camera's and the saving's.
     case fast
@@ -121,10 +125,46 @@ public enum DriveIntent: Equatable, Sendable {
     /// helper on, while a photo can't be taken, and while a countdown or burst runs.
     case startBurst
 
-    /// Choose the burst speed for this session. Ignored while a countdown or burst runs.
+    /// Choose the burst speed (``DriveModel/burstSpeed``). Ignored while a countdown or burst
+    /// runs. The app stores the choice (``NopeSettings/burstSpeed``, issue #265).
     ///
     /// - Parameter speed: The speed.
     case setBurstSpeed(BurstSpeed)
+
+    /// Choose the self-timer's delay (``DriveModel/timerDelay``): the one Timer uses. In Timer mode,
+    /// outside a bracket, the mode takes the new delay at once. Ignored while a countdown or burst
+    /// runs. The app stores the choice (``NopeSettings/timerDelay``, issue #265).
+    ///
+    /// - Parameter delay: The delay.
+    case setTimerDelay(SelfTimerDelay)
+}
+
+/// The Timer and Burst choices that are remembered between launches and saved in presets (issue
+/// #265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
+/// and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
+/// stored ones are ``NopeSettings/rememberedDrive``.
+public struct RememberedDrive: Equatable, Sendable {
+    /// The self-timer's delay.
+    public var timerDelay: SelfTimerDelay
+
+    /// The burst speed chosen.
+    public var burstSpeed: BurstSpeed
+
+    /// Whether Timer is the chosen mode, so the camera opens on it.
+    public var startsOnTimer: Bool
+
+    /// Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
+    /// Timer.
+    ///
+    /// - Parameters:
+    ///   - timerDelay: The self-timer's delay.
+    ///   - burstSpeed: The burst speed.
+    ///   - startsOnTimer: Whether Timer is the chosen mode.
+    public init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false) {
+        self.timerDelay = timerDelay
+        self.burstSpeed = burstSpeed
+        self.startsOnTimer = startsOnTimer
+    }
 }
 
 /// The progress of a running burst, or of an astro run.
@@ -261,8 +301,11 @@ public struct BurstResult: Equatable, Sendable {
 ///
 /// ``CameraModel`` owns one as ``CameraModel/drive``. An interface reads it and sends
 /// ``DriveIntent`` values as ``CameraIntent/drive(_:)``; the shutter itself sends
-/// ``CameraIntent/capture``, and the model applies the mode. Single is the default, and the mode
-/// isn't stored: every launch starts in single (AGENTS.md, "Cognitive": no surprise modes).
+/// ``CameraIntent/capture``, and the model applies the mode. Single is the default. The model
+/// stores nothing itself: the app stores the delay, the speed and whether Timer was chosen in
+/// ``NopeSettings``, and gives them back at launch (``CameraModel/restoreDrive(from:)``, issue
+/// #265). Only Timer is opened again after a relaunch; every other mode starts in single
+/// (AGENTS.md, "Cognitive": no surprise modes; decision 149 (a)).
 @MainActor
 @Observable
 public final class DriveModel {
@@ -283,10 +326,16 @@ public final class DriveModel {
     /// How the last burst ended, or `nil` before the first one. Cleared when the next starts.
     public private(set) var lastBurst: BurstResult?
 
-    /// The burst speed chosen for this session: ``BurstSpeed/fast`` at launch, and never stored
-    /// (docs/design/BURST.md, decision 13). ``CameraModel/burstSpeed`` is the speed a burst on
-    /// the selected lens uses.
+    /// The burst speed chosen: ``BurstSpeed/fast`` until one is chosen or restored from the
+    /// settings (``CameraModel/restoreDrive(from:)``; issue #265, which replaces
+    /// docs/design/BURST.md, decision 13). ``CameraModel/burstSpeed`` is the speed a burst on the
+    /// selected lens uses: Slow chosen stays chosen on a lens that offers only Fast.
     public private(set) var burstSpeed = BurstSpeed.fast
+
+    /// The self-timer's delay: the one Timer uses (``DriveIntent/setTimerDelay(_:)``). 3 seconds
+    /// until one is chosen or restored from the settings (``CameraModel/restoreDrive(from:)``,
+    /// issue #265). A bracket's start delay is the bracket's own and doesn't change it.
+    public private(set) var timerDelay = SelfTimerDelay.threeSeconds
 
     /// The photos a second measured at Fast in this session's bursts, by lens: the last whole
     /// burst of three photos or more on each. Not stored. It decides whether Slow is offered
@@ -407,12 +456,21 @@ public final class DriveModel {
         self.mode = mode
     }
 
-    /// Chooses the burst speed for the session, unless a countdown or burst runs.
+    /// Chooses the burst speed, unless a countdown or burst runs.
     ///
     /// - Parameter speed: The speed.
     func setBurstSpeed(_ speed: BurstSpeed) {
         guard !isBusy else { return }
         burstSpeed = speed
+    }
+
+    /// Chooses the self-timer's delay, unless a countdown or burst runs. The mode is left as it is;
+    /// ``CameraModel`` moves a Timer mode to the new delay.
+    ///
+    /// - Parameter delay: The delay.
+    func setTimerDelay(_ delay: SelfTimerDelay) {
+        guard !isBusy else { return }
+        timerDelay = delay
     }
 
     /// Whether Slow is offered on a lens: unless a burst at Fast on it measured under

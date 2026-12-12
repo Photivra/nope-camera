@@ -374,13 +374,24 @@ A burst is single frames through `capturePhoto`, each saved through the same `Ph
 photo (allowlist, read-back, a signature per file); nothing is merged. Each frame is saved while
 the next one is taken, so at most two frames are in memory (no deeper saving buffer: BURST.md,
 decision 4, waits for a device measurement). The speed is `drive.burstSpeed`
-(`.drive(.setBurstSpeed(_:))`, for the session only, Fast at launch): Fast requests each frame as
+(`.drive(.setBurstSpeed(_:))`, Fast until the stored speed is restored): Fast requests each frame as
 soon as the camera is ready; Slow waits until at least `BurstSpeed.minimumFrameInterval` (0.5 s)
 after the previous frame's start, with the drive's injected sleep, and checks again whether to
 stop after the wait. A Siri or Shortcuts count (`BurstStart.counted`) always runs at Fast.
 `CameraModel.burstSpeeds` leaves Slow out on a lens where a Fast burst in this session measured
 under `DriveModel.slowBurstMinimumFastRate` (3 a second), and `CameraModel.burstSpeed` is the
 speed a burst on the selected lens uses.
+
+The self-timer's delay is `drive.timerDelay` (`.drive(.setTimerDelay(_:))`; a Timer mode chosen
+outside a bracket gives its delay too). The delay, the burst speed and whether Timer is the chosen
+mode (`CameraModel.rememberedDrive`) are remembered across launches and saved in presets (issue
+#265): the app stores each change with `NopeSettings.storeRememberedDrive(_:changedFrom:)`, and at
+launch, as the Lock Screen camera does from its settings copy, sends
+`CameraModel.restoreDrive(from:)`, which reopens Timer (from Single, unless Timer is hidden) but
+never Burst, Bracket or Interval; before it, the app forgets a Timer hidden since
+(`NopeSettings.forgetTimerStartIfHidden()`). A new install and an update from 1.0.0 store nothing and start at
+3 seconds, Fast and Single. `SettingsPresets` applies a preset's delay and speed after its camera
+setup; a preset from before 1.1.0 holds no delay, and its Timer mode gives it.
 
 `drive.burstProgress` carries the count, who began the burst, the rate measured over the last
 `DriveModel.rateWindow` photos from the third on (`rate`), and `isSaving` once the last photo is

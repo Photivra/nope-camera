@@ -10,7 +10,7 @@ controls: q.presets
 screens: settings.presets, sheet.presets
 since: 1.0.0
 related: find-a-setting, quick-menu, assistant-access
-tests: SettingsPresetsTests, PresetsUITests
+tests: SettingsPresetsTests, RememberedDriveTests, PresetsUITests
 ---
 
 {ui:A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.}
@@ -19,7 +19,7 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 
 ## Save a preset {#save}
 
-1. Set the camera and Settings the way you want them.
+1. Set the camera and Settings as you want them.
 2. In Presets, tap **{ui:Save Current Settings}**.
 3. Type a name, of up to {fact:presets.nameLength} characters. Tap **{ui:Save}**.
 
@@ -27,7 +27,7 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 
 1. In Presets, under **{ui:Apply a Preset}**, tap the preset's name.
 2. Presets shows that the preset was applied, with anything it couldn't apply as saved.
-   To go back to your settings from before, tap **{ui:Undo}**.
+   To go back, tap **{ui:Undo}**.
 
 **{ui:Factory Defaults}**: {ui:Every setting as on a fresh install. Saved presets are kept.}
 
@@ -42,7 +42,8 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 
 - {ui:Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.}
 - {ui:The camera is taking photos. Try again when it's done.} It shows when you apply a preset
-  during a countdown, a burst or a series.
+  during a countdown, burst or series.
+- Presets save the timer's delay and burst speed.
 - Presets don't hold six settings: [Assistant Access](topic:assistant-access),
   [Shutter Sound](topic:shutter-sound), **{ui:When Sharing}**, **{ui:Neutral File Names}**,
   [Shooting Modes](topic:shooting-modes) and [Last Photo Opens](topic:last-photo#choose).

@@ -940,10 +940,6 @@
       "comment" : "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons.",
       "extractionState" : "manual"
     },
-    "The delay goes back to 3 seconds when the app is opened again." : {
-      "comment" : "Footer in the Self-Timer sheet: the chosen delay is kept only until the app closes.",
-      "extractionState" : "manual"
-    },
     "Theme: Blue" : {
       "comment" : "Name of a color theme in the Appearance sheet: a deep blue background with white text.",
       "extractionState" : "manual",
