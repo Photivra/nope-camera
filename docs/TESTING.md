@@ -1175,6 +1175,15 @@ the device turned to another side during the audit; a device lying face up or fa
 alone, and one turned during three audits fails the test. Checked on the iPhone 18 Pro Simulator
 with the device set to landscape before the test; not yet on a real iPhone turned by hand.
 
+On iPad the format status sits on the picture, and the audit measures its 44-point frame, which
+takes in strips of the picture above and below the 28-point capsule. Over false color the audit
+reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
+Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
+Highlights clipped: neither reaches the 7:1 at which a finding is set aside. In
+`ExposureAidsUITests` such a finding on iPad is measured on the capsule alone instead, cut from a
+screenshot: at least 7:1, or 4.5:1 in Night Mode (measured 19.95:1 right to left and 5.20:1 in
+Night Mode).
+
 The Simulator has no camera, so `NopeAppUITests` launches Debug builds with
 `-NopeSimulatedCamera <scenario>` (`App/NopeApp/DebugTools/SimulatedCameraLaunch.swift`), which
 swaps in `SimulatedCaptureBackend` and simulated save steps (`SimulatedSaving.swift`; nothing
@@ -1664,16 +1673,16 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | exposure dial open at +0.3 | default | left to right | dark | both | all | `NopeAppUITests/testExposureCompensationInFullAuto` |
 | Camera | Far Focus pill, manual controls on | default | left to right | dark | both | all | `NopeAppUITests/testFarFocusNeedsManualControlsAndShowsAPill` |
 | Camera | Fast Shutter pill, low battery warning | default | left to right | dark | both | all | `NopeAppUITests/testStatusLineFormatLeadingPillsTrailing` |
-| Camera | false color on, legend | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
-| Camera | false color on, legend | default | left to right | dark | both | all | `ExposureAidsUITests/testFalseColor` |
-| Camera | false color on, legend under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | false color on, legend | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
+| Camera | false color on, legend | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColor` |
+| Camera | false color on, legend under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
 | Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
 | Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
-| Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
-| Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
+| Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
+| Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | first start (starting the camera) | default | left to right | Night Mode | both | all | `NopeAppUITests/testFirstStartIsRedInNightMode` |
 | Camera | first start (starting the camera) | largest | left to right | dark | both | all | `NopeAppUITests/testFirstStartAtTheLargestTextSizeAndRightToLeft` |
 | Camera | first start (starting the camera), system set to dark | default | right to left | dark | both | all | `NopeAppUITests/testFirstStartAtTheLargestTextSizeAndRightToLeft` |
@@ -1911,11 +1920,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | yellow picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPhone | all | `NopeAppUITests/testControlsOverWhiteAndYellowFrames` |
 | Camera | Astro card after a run that took all its frames | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheAstroCardSaysWhenTheFramesFinished` |
 | Camera | Astro card after a run the low battery stopped | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheAstroCardSaysWhyTheFramesStopped` |
-| Camera | zebras and false color on, false color drawn | default | left to right | dark | both | all | `ExposureAidsUITests/testBothOnDrawFalseColorOnly` |
-| Camera | zebras on at 70% | default | left to right | dark | both | all | `ExposureAidsUITests/testEachZebraLevel` |
-| Camera | zebras on at Clipping | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
-| Camera | zebras on at Clipping | default | left to right | dark | both | all | `ExposureAidsUITests/testZebrasAtClipping` |
-| Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | zebras and false color on, false color drawn | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testBothOnDrawFalseColorOnly` |
+| Camera | zebras on at 70% | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testEachZebraLevel` |
+| Camera | zebras on at Clipping | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
+| Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
+| Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -2035,7 +2044,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › Shoot RAW | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › Shoot RAW | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
 | Help › Shoot RAW | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
-| Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings clipped-text finding set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
+| Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings and Related header clipped-text findings set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testWarningExplanationLearnMore` |

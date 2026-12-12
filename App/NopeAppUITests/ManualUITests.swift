@@ -197,9 +197,13 @@ extension NopeAppUITests {
         // edge on iPad, where the audit enlarges it past the edge and reports it clipped although
         // the list scrolls. It is measured at the largest text size instead
         // (testHelpAtTheLargestTextSize: it grows and stays whole), so that one finding is set
-        // aside here.
+        // aside here. So is the Related header's: on iPhone, at the end of the list, the header
+        // is in the list's lowest third; the audit enlarges it past the lower edge and reports it
+        // clipped (iPhone 18 Pro Simulator, since the topic's pictures draw at their size; item
+        // 43 of the 1.1 bug list).
         XCTAssertTrue(helpElement(app, "help.related.processed-marker").exists)
-        try auditSettingAside(app, checksDynamicType: false, checksContrast: false, measured: ["help.openSetting.settings.formats"])
+        try auditSettingAside(
+            app, checksDynamicType: false, checksContrast: false, measured: ["help.openSetting.settings.formats", "help.related"])
         let open = helpElement(app, "help.openSetting.settings.formats")
         XCTAssertEqual(open.label, "Open Formats in Settings")
         open.tap()
@@ -449,22 +453,28 @@ extension NopeAppUITests {
         let topic = launchHelp("shoot-raw", extraArguments: Self.nightModeOn, title: "Shoot RAW")
         settle()
         XCTAssertEqual(nonRedPixelsOnPage(topic), 0, "the topic isn't all red")
-        // The bundled picture draws: 780 by 132 pixels, so far wider than tall. Undecoded, it was
-        // an empty black square (item 43 of the 1.1 bug list).
-        let picture = helpElement(topic, "help.figure.camera-format-status")
-        XCTAssertLessThan(picture.frame.height, picture.frame.width / 3, "the picture is drawn: \(picture.frame)")
-        XCTAssertGreaterThan(redPixels(topic, inside: picture.frame), 0, "the picture's RAW isn't drawn")
         try auditHelp(topic, checksContrast: !isPad)
         if isPad {
             assertThemeContrast(topic, helpElement(topic, "help.title"), atLeast: 4.5, "the topic's title in Night Mode")
             // The step's words, not the whole step: the step also holds its picture, whose black
             // was the most common color of the step's frame, so the measurement took the dimmed
             // text behind the sheet for the step's text (1.997:1; item 43 of the 1.1 bug list).
-            let words = helpElementMatching(topic, helpElement(topic, "help.step.1").staticTexts.firstMatch)
+            // Found by its words: the step's first text is its number, which VoiceOver skips
+            // and which is never hittable.
+            let step = helpElement(topic, "help.step.1")
+            let words = helpElementMatching(
+                topic, step.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Look at the top of the camera")).firstMatch)
             XCTAssertGreaterThanOrEqual(
                 words.frame.minY, topic.navigationBars["Shoot RAW"].frame.maxY, "the step's words are under the bar")
             assertThemeContrast(topic, words, atLeast: 4.5, "the topic's first step in Night Mode")
         }
+        // Checked last, because finding the picture scrolls the topic: the title then moves into
+        // the bar, over red content, and the audit above must measure the page unscrolled.
+        // The bundled picture draws: 780 by 132 pixels, so far wider than tall. Undecoded, it was
+        // an empty black square (item 43 of the 1.1 bug list).
+        let picture = helpElement(topic, "help.figure.camera-format-status")
+        XCTAssertLessThan(picture.frame.height, picture.frame.width / 3, "the picture is drawn: \(picture.frame)")
+        XCTAssertGreaterThan(redPixels(topic, inside: picture.frame), 0, "the picture's RAW isn't drawn")
     }
 
     @MainActor
@@ -480,6 +490,10 @@ extension NopeAppUITests {
         let open = helpElement(topic, "help.openSetting.settings.formats")
         XCTAssertGreaterThan(open.frame.height, 70, "Open Formats in Settings grows: \(open.frame)")
         XCTAssertTrue(topic.windows.firstMatch.frame.contains(open.frame), "Open Formats in Settings is whole on screen")
+        // The Related header grows too (about 22 points tall at the default size) and is whole.
+        let related = helpElement(topic, "help.related")
+        XCTAssertGreaterThan(related.frame.height, 30, "the Related header grows: \(related.frame)")
+        XCTAssertTrue(topic.windows.firstMatch.frame.contains(related.frame), "the Related header is whole on screen")
         let index = launchHelp("a-z", extraArguments: Self.largestTextSize, title: "A to Z")
         try auditSettingAside(index)
         let problem = launchHelp("photo-not-saved", extraArguments: Self.largestTextSize, title: "A photo was not saved")

@@ -44,6 +44,13 @@ final class ExposureAidsUITests: XCTestCase {
 
     /// Runs the accessibility audit; a finding on an element not wholly in the window, or under
     /// the pinned shutter row of the scrolling layout, is skipped, as in `OverlayUITests`.
+    ///
+    /// On iPad the format status sits on the picture, and its 44-point frame takes in strips of
+    /// the picture above and below its capsule. A contrast finding on it is measured on the
+    /// capsule alone instead (``assertFormatStatusContrast(_:at:file:line:)``): measured on the
+    /// whole frame, the false color under it counted as its background (5.63:1 over the red of
+    /// Highlights clipped, right to left), and Night Mode's red on black, at most about 5.25:1,
+    /// can't reach the 7:1 at which a finding is set aside.
     @MainActor
     private func audit(
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, visibleBottom: CGFloat? = nil,
@@ -86,8 +93,62 @@ final class ExposureAidsUITests: XCTestCase {
             if let element, belowTheFold.contains(element.label) { continue }
             if issue.auditType == .contrast, let element, element.frame.minY < barBottom { continue }
             if let visibleBottom, let element, element.frame.maxY > visibleBottom { continue }
+            if issue.auditType == .contrast, let element, Self.isPad, isFormatStatus(element.frame, in: app) {
+                assertFormatStatusContrast(app, at: element.frame, file: file, line: line)
+                continue
+            }
             XCTFail(issue.failureDescription, file: file, line: line)
         }
+    }
+
+    /// Whether the tests run on an iPad.
+    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Whether a frame is the format status's ("FormatStatus.raw" and the other presentations):
+    /// the audit reports its text, whose frame is the button's. `false` when the format status
+    /// isn't shown, as in the clean view.
+    @MainActor
+    private func isFormatStatus(_ frame: CGRect, in app: XCUIApplication) -> Bool {
+        let status = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "FormatStatus.")).firstMatch
+        return status.exists && status.frame == frame
+    }
+
+    /// Measures the format status's text on its capsule, cut from a screenshot without the
+    /// picture around it, at the frame the audit judged. The capsule is at least `NopeSize.pill`
+    /// (28 points) tall, in the middle of the button's frame (44 points at the default text
+    /// size), with round ends; the cut is a band 24 points tall at its middle, inside the round
+    /// ends. At least 7:1, as a finding set aside (``MeasuredContrast/setAsideMinimum``), or in
+    /// Night Mode 4.5:1, the floor for text: its red on black reaches about 5.25:1.
+    @MainActor
+    private func assertFormatStatusContrast(_ app: XCUIApplication, at frame: CGRect, file: StaticString, line: UInt) {
+        /// The capsule's least height, `NopeSize.pill`.
+        let capsuleHeight: CGFloat = 28
+        /// Kept clear of the capsule's top and bottom edges, which antialiasing blends with the picture.
+        let edgeMargin: CGFloat = 2
+        /// Kept clear of each round end: a 14-point radius reaches about 7 points in at 12 points
+        /// from the middle line.
+        let endInset: CGFloat = 8
+        let isNight = app.launchArguments.contains("-NopeSettings.isNightModeOn")
+        let minimum = isNight ? 4.5 : 7
+        let capsule = frame.insetBy(dx: endInset, dy: (frame.height - capsuleHeight) / 2 + edgeMargin)
+        let appFrame = app.frame
+        guard !capsule.isEmpty, let whole = app.screenshot().image.cgImage, appFrame.width > 0 else {
+            return XCTFail("The format status couldn't be measured: \(frame)", file: file, line: line)
+        }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let cut = CGRect(
+            x: (capsule.minX - appFrame.minX) * scale, y: (capsule.minY - appFrame.minY) * scale,
+            width: capsule.width * scale, height: capsule.height * scale
+        ).integral
+        guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else {
+            return XCTFail("The format status couldn't be measured: \(frame)", file: file, line: line)
+        }
+        let attachment = XCTAttachment(image: UIImage(cgImage: image))
+        attachment.name = String(format: "Format status on its capsule, %.2f to 1", measured)
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        NSLog("Measured the format status on its capsule: %.2f:1 (at least %.1f)", measured, minimum)
+        XCTAssertGreaterThanOrEqual(measured, minimum, "the format status's text on its capsule", file: file, line: line)
     }
 
     // MARK: Pixels
