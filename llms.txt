@@ -2,12 +2,12 @@
 
 > A free, open-source (GPL-3.0-only) camera app for iPhone and iPad, with Android planned. It captures a photo with as little processing as the device allows, can sign it with C2PA Content Credentials (off by default), and saves it to Photos. It makes no network calls, has no analytics, and removes private metadata by default. Status: release 1.0.0 in preparation.
 
-The rules for contributors and coding agents are in AGENTS.md. Read it before changing anything.
+The rules for the maintainer and coding agents are in AGENTS.md. Read it before changing anything.
 
 ## Project rules
 
-- [AGENTS.md](AGENTS.md): canonical rules for coding agents and contributors (evidence, full test coverage, honesty, no network, code style, documentation)
-- [CONTRIBUTING.md](CONTRIBUTING.md): pull requests, sign-off, contributor license agreement
+- [AGENTS.md](AGENTS.md): canonical rules for the maintainer and coding agents (evidence, full test coverage, honesty, no network, code style, documentation)
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute (issues, ideas, bug reports and security reports; outside pull requests are not merged), forks under the GPL
 - [SECURITY.md](SECURITY.md): private vulnerability reporting and scope
 
 ## Licensing

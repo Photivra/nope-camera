@@ -1,3 +1,6 @@
+<!-- Photivra Nope Camera does not merge pull requests from outside contributors (CONTRIBUTING.md).
+     A pull request from someone without write access is closed automatically. Please open an issue instead. -->
+
 ## Summary
 <!-- What changed and why. Link the issue. -->
 
