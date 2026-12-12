@@ -251,7 +251,7 @@ extension CameraModel {
         var plan = saver.plan(for: save.metadata)
         plan.location = location?.location(isOn: save.metadata.isOn(.location))
         // A focus bracket never fires the flash (docs/design/BRACKETING.md, section 5).
-        let request = CaptureRequest(lens: lens, metadata: plan, flashMode: .off, silent: !shutterSoundIsOn)
+        let request = captureRequest(for: lens, metadata: plan, flashMode: .off)
         let run = FocusBracketRun(
             settings: settings, lens: lens, request: request, save: save, saver: saver, backend: focusBackend,
             locked: lockedSettings(on: lens), bytesPerPhoto: PhotoSizeEstimate.bytes(for: lens, settings: save))

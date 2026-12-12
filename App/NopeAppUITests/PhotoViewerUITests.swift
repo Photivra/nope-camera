@@ -344,8 +344,27 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "photo library couldn't add").appears(timeout: 10))
     }
 
+    /// The fallback's words once the preview and the files were let go (issue #263, design 35.4):
+    /// "Saved in Photos" and one sentence that says Share… works only from Photos, and no
+    /// string 106 under it.
+    @MainActor
+    private func assertSavedInPhotosGroup(
+        _ app: XCUIApplication, _ photo: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let sentence =
+            "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. "
+            + "To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."
+        XCTAssertTrue(wait(photo, "value CONTAINS %@", sentence), photo.value as? String ?? "", file: file, line: line)
+        let value = photo.value as? String ?? ""
+        XCTAssertFalse(value.contains("Preview Not Kept"), value, file: file, line: line)
+        XCTAssertFalse(value.contains("no longer holds this photo's file"), value, file: file, line: line)
+        XCTAssertFalse(app.descendants(matching: .any)["viewer.share.unavailable"].exists, "string 106 shows", file: file, line: line)
+        XCTAssertFalse(app.staticTexts["Saved in Photos"].exists, "the fallback's words are part of the photo's value", file: file, line: line)
+    }
+
     /// Leaving the app closes the viewer and releases the previews (decision V7); the viewer then
-    /// shows the fallback, with the thumbnail no larger than 160 points.
+    /// shows the fallback, with the thumbnail no larger than 160 points, its title "Saved in
+    /// Photos" and one sentence (issue #263).
     @MainActor
     func testViewerFallbackWhenPreviewReleased() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn)
@@ -357,9 +376,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Last Photo"].appears(timeout: 15), "the viewer didn't close in the background")
         XCTAssertFalse(viewerPhoto(app).exists)
         let photo = openViewer(app)
-        XCTAssertTrue(wait(photo, "value CONTAINS 'Preview Not Kept.'"))
-        let title = app.staticTexts["Preview Not Kept"]
-        XCTAssertFalse(title.exists, "the fallback's words are part of the photo's value")
+        assertSavedInPhotosGroup(app, photo)
         // No zoom on the fallback.
         photo.doubleTap()
         XCTAssertFalse(wait(photo, "value CONTAINS 'Zoomed in.'", timeout: 2))
@@ -521,7 +538,7 @@ extension NopeAppUITests {
         _ = app.wait(for: .runningBackgroundSuspended, timeout: 10)
         app.activate()
         let photo = openViewer(app)
-        XCTAssertTrue(wait(photo, "value CONTAINS 'Preview Not Kept.'"))
+        assertSavedInPhotosGroup(app, photo)
         try audit(app)
     }
 

@@ -108,7 +108,9 @@ for any user-facing claim comes from
   to the background. It writes nothing to disk and logs nothing.
   The Lock Screen camera (the capture extension) makes no previews, so its viewer shows each
   photo's thumbnail with "No Preview" and says that it doesn't make previews on the Lock Screen.
-  Tapping the thumbnail opens the viewer; the viewer's
+  Tapping the thumbnail opens Photos or the viewer, as Settings › Screen › Last Photo Opens
+  chooses (touch and hold opens the viewer with Photos chosen; the Lock Screen camera always
+  opens the viewer); the viewer's
   Open in Photos opens the Photos app with its `photos-redirect://` URL, only when the person
   taps (not in the Lock Screen camera); it reads nothing from Photos and makes no network
   request.

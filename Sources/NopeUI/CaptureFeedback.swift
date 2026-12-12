@@ -382,8 +382,46 @@ enum LastPhotoSpot: Equatable {
     /// is none or the metadata check dropped it.
     case notSaved(hasPreview: Bool)
 
-    /// The last photo, which opens the Last Photo viewer.
+    /// The last photo, which opens what Last Photo Opens chooses (``tap(opens:canOpenPhotos:canOpenViewer:isSeriesRunning:isCapturing:)``).
     case lastPhoto
+
+    /// What a tap on the last photo does (issue #263; docs/design/release-1.1-final.md, 35.2 and
+    /// 35.3).
+    enum Tap: Equatable {
+        /// Opens the Photos app.
+        case photos
+        /// Opens the Last Photo viewer.
+        case viewer
+        /// Nothing: Photos is chosen, and leaving the app now would stop the camera. The spot
+        /// shows the photo and is not a button until the camera is done.
+        case waitsForCamera
+        /// Nothing: there is nothing to open.
+        case none
+    }
+
+    /// What a tap on the last photo does.
+    ///
+    /// With Photos chosen, a tap opens Photos, as Open Photos does before the first photo, with
+    /// its rule: while a countdown or series runs, or a photo is being taken, the spot is not a
+    /// button, because leaving the app would stop the camera. Where the app can't open Photos
+    /// (the Lock Screen camera), a tap opens the viewer whatever is chosen. With Viewer chosen, a
+    /// tap opens the viewer, as in 1.0.0.
+    ///
+    /// - Parameters:
+    ///   - opens: The Last Photo Opens choice (`NopeSettings.lastPhotoOpens`).
+    ///   - canOpenPhotos: Whether the app can open Photos (not in the Lock Screen camera).
+    ///   - canOpenViewer: Whether the viewer can be opened.
+    ///   - isSeriesRunning: Whether a countdown or series runs or is paused.
+    ///   - isCapturing: Whether the camera is taking a photo it hasn't returned yet.
+    /// - Returns: What the tap does.
+    static func tap(
+        opens: LastPhotoOpens, canOpenPhotos: Bool, canOpenViewer: Bool, isSeriesRunning: Bool, isCapturing: Bool
+    ) -> Tap {
+        if opens == .photos, canOpenPhotos {
+            return isSeriesRunning || isCapturing ? .waitsForCamera : .photos
+        }
+        return canOpenViewer ? .viewer : .none
+    }
 
     /// Whether the spot shows a saving state for a capture status: while a photo saves, and
     /// while a burst, focus bracket or astro run takes its frames, which have no preview (the
@@ -454,10 +492,20 @@ enum LastPhotoSpot: Equatable {
 /// Settings."
 ///
 /// With ``image``, it shows the photo itself (issue #36), made in memory from the saved file;
-/// without one, a photo symbol. With ``openViewer`` it is a button: a tap opens the Last Photo
-/// viewer (docs/design/BUILD-SPEC.md, 3.14). VoiceOver and Voice Control also offer Open in Photos
-/// and Photo Details as actions, so both are one action away without opening the viewer; there
-/// is no touch-and-hold menu (decision V3).
+/// without one, a photo symbol. A tap opens what Settings › Screen › Last Photo Opens chooses
+/// (issue #263; docs/design/release-1.1-final.md, 35.2 and 35.3; docs/design/BUILD-SPEC.md, 3.14):
+///
+/// - **Viewer:** a tap opens the Last Photo viewer. VoiceOver and Voice Control also offer Open
+///   in Photos and Photo Details as actions, so both are one action away without opening the
+///   viewer.
+/// - **Photos:** a tap opens the Photos app, as Open Photos does; touch and hold opens the viewer
+///   directly, with a light haptic and no menu (decision 148 (a)), and VoiceOver and Voice
+///   Control offer Open Viewer and Photo Details as actions. While a countdown or series runs, or
+///   a photo is being taken, the spot is not a button (leaving the app would stop the camera),
+///   and its VoiceOver value says Photos opens when the camera is done; touch and hold and the
+///   two actions, which stay in the app, still work.
+///
+/// There is no touch-and-hold menu (decision V3).
 ///
 /// Between the capture and the result it shows the photo as saving, and after a failed save as
 /// not saved, neither of them a button (``PendingPhotoTile``; release-1.1.md, 3.2 to 3.4).
@@ -496,6 +544,20 @@ struct ThumbnailSlot: View {
     /// How many single photos are still saving (`SaveQueue.photoCount`): from 2 the spot shows
     /// the count in its ring (issue #129, step 3).
     let photosSaving: Int
+
+    /// What a tap on the last photo opens, when the app can open both (issue #263).
+    let opens: LastPhotoOpens
+
+    /// Counts the touches and holds that opened the viewer, for the light haptic.
+    @State private var holds = 0
+
+    /// The haptic of a touch and hold that opens the viewer: light, as for a saved photo
+    /// (decision 148 (a)).
+    static let holdFeedback: SensoryFeedback = .impact(weight: .light)
+
+    /// How long a touch and hold lasts before it opens the viewer, in seconds: the system's
+    /// default for a long press (`LongPressGesture`, 0.5 s).
+    static let holdDuration: Double = 0.5
 
     /// The slot's side, in points: larger than the 44-point minimum, smaller than the shutter
     /// (``NopeSize/thumbnail``).
@@ -538,11 +600,14 @@ struct ThumbnailSlot: View {
     ///   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
     ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
     ///   - photosSaving: How many single photos are still saving. Defaults to 0.
+    ///   - opens: What a tap on the last photo opens. Defaults to the viewer.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
         openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
-        pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0
+        pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0,
+        opens: LastPhotoOpens = .viewer
     ) {
+        self.opens = opens
         self.photosSaving = photosSaving
         self.isCapturing = isCapturing
         self.pending = pending
@@ -593,28 +658,92 @@ struct ThumbnailSlot: View {
         }
     }
 
-    /// The last saved photo: a button that opens the viewer, or the picture alone.
+    /// What a tap on the last photo does now.
+    private var tap: LastPhotoSpot.Tap {
+        LastPhotoSpot.tap(
+            opens: opens, canOpenPhotos: openPhoto != nil, canOpenViewer: openViewer != nil,
+            isSeriesRunning: isSeriesRunning, isCapturing: isCapturing)
+    }
+
+    /// The last saved photo: a button that opens the viewer or Photos, or the picture alone.
     @ViewBuilder private var savedPhoto: some View {
         if let photos {
-            if let openViewer {
-                Button(action: openViewer) { thumbnail }
-                    .buttonStyle(.plain)
+            let value = Text(verbatim: CaptureMessages.message(forSaved: photos))
+            switch tap {
+            case .viewer:
+                if let openViewer {
+                    Button(action: openViewer) { thumbnail }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Self.label)
+                        .accessibilityValue(value)
+                        .accessibilityHint(PhotoViewerText.lastPhotoHint)
+                        .accessibilityAddTraits([.isButton, .isImage])
+                        .accessibilityActions { menuItems }
+                        // No Large Content Viewer: the thumbnail is the photo itself, not a label or
+                        // symbol the Large Content Viewer would enlarge.
+                }
+            case .photos:
+                if let openPhoto {
+                    // Not a `Button`: a button would also send its action when a touch and hold
+                    // lifts. The hold has precedence; a tap counts only when it fails, that is,
+                    // when the finger lifts sooner. VoiceOver's double tap and Voice Control's
+                    // "Tap Last Photo" run the default action, the tap's.
+                    thumbnail
+                        .contentShape(.rect)
+                        .gesture(holdToOpenViewer.exclusively(before: TapGesture().onEnded { openPhoto() }))
+                        .sensoryFeedback(Self.holdFeedback, trigger: holds)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Self.label)
+                        .accessibilityValue(value)
+                        .accessibilityHint(LastPhotoOpensText.photosHint)
+                        .accessibilityAddTraits([.isButton, .isImage])
+                        .accessibilityAction { openPhoto() }
+                        .accessibilityActions { viewerItems }
+                }
+            case .waitsForCamera:
+                thumbnail
+                    .contentShape(.rect)
+                    .gesture(holdToOpenViewer)
+                    .sensoryFeedback(Self.holdFeedback, trigger: holds)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Self.label)
-                    .accessibilityValue(Text(verbatim: CaptureMessages.message(forSaved: photos)))
-                    .accessibilityHint(PhotoViewerText.lastPhotoHint)
-                    .accessibilityAddTraits([.isButton, .isImage])
-                    .accessibilityActions { menuItems }
-                    // No Large Content Viewer: the thumbnail is the photo itself, not a label or
-                    // symbol the Large Content Viewer would enlarge.
-            } else {
+                    .accessibilityValue(
+                        Text(verbatim: CaptureMessages.message(forSaved: photos) + " " + LastPhotoOpensText.whenCameraIsDone))
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityActions { viewerItems }
+            case .none:
                 thumbnail
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Self.label)
-                    .accessibilityValue(Text(verbatim: CaptureMessages.message(forSaved: photos)))
+                    .accessibilityValue(value)
                     .accessibilityAddTraits(.isImage)
             }
         }
+    }
+
+    /// Touch and hold, with Photos chosen: opens the viewer directly, with the light haptic and
+    /// no menu (decision 148 (a)). Nothing where the viewer can't be opened.
+    private var holdToOpenViewer: some Gesture {
+        LongPressGesture(minimumDuration: Self.holdDuration).onEnded { _ in
+            guard let openViewer else { return }
+            holds += 1
+            openViewer()
+        }
+    }
+
+    /// Open Viewer and Photo Details, the accessibility actions with Photos chosen.
+    @ViewBuilder private var viewerItems: some View {
+        if let openViewer {
+            Button(action: openViewer) {
+                Label {
+                    LastPhotoOpensText.openViewer
+                } icon: {
+                    Image(systemName: "photo")
+                }
+            }
+        }
+        detailsItem
     }
 
     /// The slot's name for VoiceOver and Voice Control.
@@ -633,6 +762,11 @@ struct ThumbnailSlot: View {
                 }
             }
         }
+        detailsItem
+    }
+
+    /// Photo Details, an accessibility action.
+    @ViewBuilder private var detailsItem: some View {
         if let showDetails {
             Button(action: showDetails) {
                 Label {
@@ -673,6 +807,56 @@ struct ThumbnailSlot: View {
             }
         }
         .accessibilityIgnoresInvertColors()
+    }
+}
+
+/// The words of Last Photo Opens (issue #263; docs/design/release-1.1-final.md, section 35 and
+/// strings 518 to 523): the Settings row's choices and explanation, and Last Photo's VoiceOver
+/// hint, action and value with Photos chosen. The row's title is ``SettingsText/lastPhotoOpens``.
+enum LastPhotoOpensText {
+    /// A choice's name, as the menu and the row's value show it: "Photos" (string 518) or
+    /// "Viewer" (string 519).
+    ///
+    /// - Parameter choice: The choice.
+    /// - Returns: Its name, localized.
+    static func string(_ choice: LastPhotoOpens) -> String {
+        switch choice {
+        case .photos:
+            String(
+                localized: LocalizedStringResource(
+                    "Last Photo Opens: Photos", defaultValue: "Photos", bundle: SettingsText.bundle,
+                    comment: "Choice of Settings › Screen › Last Photo Opens: a tap on Last Photo opens the Photos app, Apple's photo library. Use the name iOS gives Photos in the language."))
+        case .viewer:
+            String(
+                localized: LocalizedStringResource(
+                    "Last Photo Opens: Viewer", defaultValue: "Viewer", bundle: SettingsText.bundle,
+                    comment: "Choice of Settings › Screen › Last Photo Opens: a tap on Last Photo opens the app's own Last Photo viewer, which shows the photos taken since the app opened."))
+        }
+    }
+
+    /// The explanation under the row (string 520).
+    static let explanation = LocalizedStringResource(
+        "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….",
+        bundle: SettingsText.bundle,
+        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.")
+
+    /// Last Photo's VoiceOver hint with Photos chosen (string 521).
+    static var photosHint: Text {
+        Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review.")
+    }
+
+    /// The action that opens the viewer with Photos chosen, also what touch and hold does
+    /// (string 522).
+    static var openViewer: Text {
+        Text("Open Viewer", bundle: .module, comment: "VoiceOver and Voice Control action on Last Photo that opens the app's own viewer when a tap opens Photos (Settings › Last Photo Opens). Also what touch and hold does.")
+    }
+
+    /// Added to Last Photo's VoiceOver value with Photos chosen while a countdown, series or
+    /// capture is under way (string 523).
+    static var whenCameraIsDone: String {
+        String(
+            localized: "Opens Photos when the camera is done.", bundle: .module,
+            comment: "Added to the VoiceOver value of Last Photo while a countdown, series or capture is under way and Settings › Last Photo Opens is Photos: a tap would leave the app and stop the camera, so it isn't a button then.")
     }
 }
 
@@ -939,7 +1123,7 @@ struct OpenPhotosButton: View {
             Text(String(localized: "Open Photos: second name", defaultValue: "Photos", bundle: .module, comment: "Second Voice Control name of the Open Photos button beside the shutter. Photos is the system photo library app.")),
         ])
         .accessibilityHint(
-            Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter. Photos is the system photo library app. Draft for the Honesty review."))
+            Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review."))
         .accessibilityShowsLargeContentViewer {
             Label {
                 Self.label

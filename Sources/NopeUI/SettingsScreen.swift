@@ -18,8 +18,8 @@ extension EnvironmentValues {
 ///   (issue #82), last in the group;
 /// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
 ///   rear lenses), Shutter Sound;
-/// - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Show Steady Hint
-///   (issue #178), Night Mode, Keep
+/// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
+///   Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
 /// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
@@ -117,6 +117,10 @@ public struct SettingsScreen: View {
     /// Whether Help is offered: not in the Lock Screen camera.
     @Environment(\.offersHelp) private var offersHelp
 
+    /// Opens the Photos app, or `nil` in the Lock Screen camera, which can't: Last Photo Opens is
+    /// offered only where it can (issue #263).
+    @Environment(\.openPhotosApp) private var openPhotosApp
+
     /// The manual, or `nil` when its file can't be read: Help's row, "?" and Learn More are then
     /// not drawn.
     private var manual: Manual? { ManualLibrary.bundled }
@@ -193,7 +197,8 @@ public struct SettingsScreen: View {
             offersAssistantAccessPage: assistantSession != nil,
             offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil,
             offersHelp: offersHelp && manual != nil,
-            offersShutterSoundRow: allowsSilentCapture)
+            offersShutterSoundRow: allowsSilentCapture,
+            offersLastPhotoOpens: openPhotosApp != nil)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -438,10 +443,10 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// What the camera screen shows: clean view, overlays, the Processed marker, night mode,
-    /// whether night mode stays on after Astro, Red Viewfinder, Keep Screen On with Dim After, and
-    /// the Live Activity. Red
-    /// Viewfinder is always shown, so it can be set before going out in the dark.
+    /// What the camera screen shows: clean view, what Last Photo opens, overlays, the Processed
+    /// marker, night mode, whether night mode stays on after Astro, Red Viewfinder, Keep Screen On
+    /// with Dim After, and the Live Activity. Red Viewfinder is always shown, so it can be set
+    /// before going out in the dark.
     private var screenSection: some View {
         Section {
             ExplainedToggle(
@@ -451,6 +456,9 @@ public struct SettingsScreen: View {
                     "The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.",
                     bundle: .module, comment: "Explains the clean view switch."))
             .settingsRow(.startInCleanView, learnMore: nil)
+            if availability.offersLastPhotoOpens {
+                LastPhotoOpensSettingRow(settings: settings)
+            }
             pageRow(.overlays, value: OverlaySettingsView.summary(of: settings.overlays))
             if availability.offersProcessedMarker {
                 ExplainedToggle(
@@ -617,5 +625,31 @@ struct SettingsValueLabel: View {
     /// The row, without a mark.
     var body: some View {
         SettingsValueRow(title: title, value: value, mark: .none, details: note.map { [$0] } ?? [])
+    }
+}
+
+/// The Last Photo Opens menu in Settings › Screen, after Start in Clean View (issue #263;
+/// docs/design/release-1.1-final.md, 35.1; decision 147 (a)): Photos or Viewer, with the
+/// explanation under the title. It applies at once. Laid out by the one rule of Settings rows
+/// (``SettingsChoiceRow``, issues #173 and #220). The Lock Screen camera has no row.
+struct LastPhotoOpensSettingRow: View {
+    /// The settings.
+    let settings: NopeSettings
+
+    /// Creates the row.
+    ///
+    /// - Parameter settings: The settings.
+    init(settings: NopeSettings) {
+        self.settings = settings
+    }
+
+    /// The menu with its label and explanation.
+    var body: some View {
+        SettingsChoiceRow(
+            title: SettingsText.lastPhotoOpens,
+            selection: Binding(get: { settings.lastPhotoOpens }, set: { settings.setLastPhotoOpens($0) }),
+            choices: [LastPhotoOpens.allCases], details: [LastPhotoOpensText.explanation],
+            menuName: LastPhotoOpensText.string)
+        .settingsContainerRow(.lastPhotoOpens)
     }
 }

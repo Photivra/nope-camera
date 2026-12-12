@@ -391,7 +391,7 @@ extension CameraModel {
         let settings = saveSettings
         var plan = saver.plan(for: settings.metadata)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
-        let request = CaptureRequest(lens: lens, metadata: plan, silent: !shutterSoundIsOn)
+        let request = captureRequest(for: lens, metadata: plan)
         let bytesPerPhoto = PhotoSizeEstimate.bytes(for: lens, settings: settings)
         tracker.beginRun()
         lastPressPhotos = []
