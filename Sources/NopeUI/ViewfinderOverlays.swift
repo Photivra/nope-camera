@@ -38,8 +38,9 @@ struct ViewfinderOverlays: View {
     /// Whether a sheet is over the camera, which holds the level's tap back.
     @Environment(\.cameraIsCovered) private var isCovered
 
-    /// Whether the app is active, which the level's tap needs.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether the app is active, which the level's tap needs
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``; the Lock Screen camera counts as active).
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// The level.
     @State private var level = LevelModel()
@@ -77,7 +78,7 @@ struct ViewfinderOverlays: View {
     /// a sheet over the camera, or the app not being active (docs/design/level-haptic.md,
     /// section 4).
     private var holdsBackLevelTap: Bool {
-        model.holdsBackLevelTap || isCovered || scenePhase != .active
+        model.holdsBackLevelTap || isCovered || sceneActivity != .active
     }
 
     /// The overlays.

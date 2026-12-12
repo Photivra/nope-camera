@@ -131,8 +131,9 @@ struct ShareButton<Content: View>: View {
     /// The share session.
     let session: ShareSession
 
-    /// The scene's state, to end the share when the app goes to the background.
-    @Environment(\.scenePhase) private var scenePhase
+    /// The scene's state, to end the share when the app goes to the background
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``).
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// Whether the photo shown can be shared now.
     let isAvailable: Bool
@@ -175,7 +176,7 @@ struct ShareButton<Content: View>: View {
             // cover shows (AGENTS.md, "Photos never linger"; issue #236). A brief inactive state
             // (Control Center, a system alert, a share extension's own prompt) leaves the share
             // as it is (owner decisions, 2026-12-07).
-            .onChange(of: scenePhase == .background) { _, isInBackground in
+            .onChange(of: sceneActivity == .background) { _, isInBackground in
                 if isInBackground { session.leaveForeground() }
             }
             .confirmationDialog(

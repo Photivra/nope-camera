@@ -215,6 +215,9 @@ struct NopeApp: App {
         // Help's "?" and Learn More (docs/design/manual-1.1.md, 20.4). The Lock Screen camera has
         // no Help, as the capture extension leaves this off.
         .environment(\.offersHelp, !Self.simulatesLockScreenCamera)
+        // The Lock Screen camera counts as active while it runs, so it is never covered (issue
+        // #136), as the capture extension sets.
+        .environment(\.sceneActivitySource, Self.simulatesLockScreenCamera ? .shownWhileRunning : .system)
         // Help's pictures, decoded here: NopeUI can only find their files (item 43 of the 1.1
         // bug list).
         .environment(\.manualImages, .app)

@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// Which way up the person holds an iPhone whose camera layout stays in portrait, so icons and
@@ -113,6 +114,19 @@ extension EnvironmentValues {
     /// ``systemColorScheme``. `nil` (the default) makes the camera screen ask with
     /// `preferredColorScheme(_:)`.
     @Entry public var windowAppearance: WindowAppearanceAction?
+
+    /// Where the screens learn whether their scene is active (issue #136):
+    /// `SceneActivitySource.system` by default, the app's scene phase. The Lock Screen camera
+    /// sets `SceneActivitySource.shownWhileRunning`, because the scene phase it is given stays
+    /// `background` while it is on screen, which would keep the privacy cover over its camera.
+    @Entry public var sceneActivitySource: SceneActivitySource = .system
+
+    /// Whether the scene is active, in the background, or in between, as the screens act on it:
+    /// the system's scene phase read through ``sceneActivitySource``. The screens read this and
+    /// never `scenePhase` itself.
+    var sceneActivity: PrivacyCoverRule.ScenePhase {
+        sceneActivitySource.phase(reported: PrivacyCoverModifier.phase(of: scenePhase))
+    }
 }
 
 /// An action the app target supplies to the camera screen, such as opening Settings. Call it

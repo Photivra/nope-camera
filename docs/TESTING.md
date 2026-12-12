@@ -4401,7 +4401,7 @@ and one on 27, the oldest and newest supported versions (issue #78):
   Simulator `testHardwareShutterClosesPhotoDetailsAndTheViewer` covers it with a simulated press,
   `-NopeSimulatedHardwareButton`); a photo from Apple Watch while the viewer is open gives New Photo; the app switcher's
   snapshot shows no photo, for the viewer, for Photo Details opened from the camera and for
-  Photo Details opened over the viewer (they rely on `scenePhase` inside a full-screen cover and
+  Photo Details opened over the viewer (they rely on `sceneActivity` inside a full-screen cover and
   inside a sheet, which no UI test can see; a privacy claim in `docs/PRIVACY.md`, so record the
   device, iOS version and date here before each release); Reduce Motion fades the viewer and crossfades pages; night mode draws
   the photo red; VoiceOver (the photo's value, the adjustable paging, the actions, Escape, focus
@@ -4536,7 +4536,10 @@ the device is locked (if it can't, photos are saved unsigned and the "Not Signed
   default), signed, and passes the read-back; the thumbnail opens the photo's details, not
   Photos; Settings changes made there don't change the app's settings; the volume buttons take a
   photo; first use before the app was ever opened (camera and Photos prompts) behaves sensibly.
-  Settings: see "Shared settings" below.
+  Settings: see "Shared settings" below. The live picture shows within about 2 seconds, with no
+  privacy cover (black with the launch mark) over the camera, the Last Photo viewer, Photo
+  Details or the Light Meter, and the level's tap plays; after closing it and unlocking, the app
+  switcher shows no picture from it (issue #136).
 - Siri on the iPhone: "Take a photo with nope." takes a photo and Siri says "Photo saved and
   signed."; "Take a photo in 10 seconds with nope." shows and speaks the countdown; with camera
   access off, Siri says how to turn it on. From an Apple Watch through Siri, the same phrases.
