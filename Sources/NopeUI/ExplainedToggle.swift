@@ -71,9 +71,9 @@ struct ExplainedToggle: View {
 /// ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
 /// follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
 /// switch, or the drawn one of ``NightModeSwitchStyle`` in night mode and in a theme, with its
-/// label hidden. The row keeps one accessibility element, the system's switch with the same
-/// label (`accessibilityRepresentation`), so VoiceOver, Voice Control and Full Keyboard Access
-/// meet the same switch as before.
+/// label hidden. The row is one accessibility element, the switch with the same label (the label
+/// beside it is hidden), so VoiceOver, Voice Control and Full Keyboard Access meet the same
+/// switch as before.
 ///
 /// Unchanged: a switch whose label is hidden (it is placed by its own view), and every switch at
 /// the accessibility sizes, where ``ExplainedToggle`` stacks its explanation under the switch and
@@ -117,6 +117,10 @@ struct NopeSwitchRowStyle: ToggleStyle {
 extension VerticalAlignment {
     /// The center of a switch row's first line (``NopeSwitchRowStyle``).
     private enum NopeSwitchLine: AlignmentID {
+        /// A view's center, for a view that doesn't set the alignment.
+        ///
+        /// - Parameter context: The view's dimensions.
+        /// - Returns: The view's vertical center.
         static func defaultValue(in context: ViewDimensions) -> CGFloat {
             context[VerticalAlignment.center]
         }
@@ -158,46 +162,66 @@ struct NopeSwitchRow: View {
             labelsHidden: labelsVisibility == .hidden, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
         {
             let lineHeight = lineHeight
-            HStack(alignment: .nopeSwitchLine, spacing: NopeSpace.s) {
+            // The drawn switch of night mode and a theme keeps its own space before its track
+            // (NightModeSwitch), so the row adds none.
+            HStack(alignment: .nopeSwitchLine, spacing: isDrawnSwitch ? 0 : NopeSpace.s) {
                 label
                     .alignmentGuide(.nopeSwitchLine) { dimensions in
                         NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
                     }
-                // The style under this one draws the switch alone: the system's, or night
-                // mode's and a theme's (NightModeSwitchStyle).
-                Toggle(configuration)
-                    .labelsHidden()
-                    .fixedSize()
+                switchControl
                     .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
             }
-            .accessibilityRepresentation {
-                Toggle(isOn: configuration.$isOn) { configuration.label }
-                    .toggleStyle(.switch)
-            }
+            // One element, the switch itself, named by its label as before: the label beside it
+            // is hidden, so VoiceOver, Voice Control and the UI tests meet the system switch and
+            // its own element inside it, not a copy (an `accessibilityRepresentation` gave the
+            // inner switch an empty frame).
+            .accessibilityElement(children: .combine)
         } else {
             Toggle(configuration)
         }
     }
 
-    /// The label at the row's leading edge, with one line of text measured behind it. In night
-    /// mode and in a theme, where the switch is drawn by the app, a tap on the label turns the
-    /// switch, as a tap anywhere on the drawn switch's row did (``NightModeSwitch``).
-    @ViewBuilder private var label: some View {
-        let measured = configuration.label
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(alignment: .topLeading) { lineMeasure }
-        if NightModeSwitch.colors(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme) != nil {
-            Button {
-                configuration.isOn.toggle()
-            } label: {
-                measured
-                    .nopeRowLabel()
-                    .contentShape(.rect)
-            }
-            .buttonStyle(NopeRowButtonStyle())
+    /// The switch alone, drawn by the style under this one with its label hidden: the system's,
+    /// or night mode's and a theme's (``NightModeSwitchStyle``). The drawn switch keeps its hidden
+    /// label's size, so it is given its track's frame and the space before it.
+    @ViewBuilder private var switchControl: some View {
+        let control = Toggle(configuration).labelsHidden()
+        if isDrawnSwitch {
+            control.frame(
+                width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height,
+                alignment: .trailing)
         } else {
-            measured
+            control.fixedSize()
         }
+    }
+
+    /// Whether the switch is drawn by the app (``NightModeSwitch``): in night mode and in a theme
+    /// other than Standard.
+    private var isDrawnSwitch: Bool {
+        NightModeSwitch.colors(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme) != nil
+    }
+
+    /// The label at the row's leading edge, with one line of text measured behind it. A tap on
+    /// it turns the switch, so the whole row is the switch's target (design section 33, "Touch
+    /// target: the whole row"), as the drawn switch's row was (``NightModeSwitch``). It is not
+    /// an accessibility element of its own: the switch carries the same label.
+    private var label: some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(alignment: .topLeading) { lineMeasure }
+                // With the system's switch the label's colors are the caller's, as in the
+                // system's row; the drawn switch's row draws its name in the disabled color
+                // itself, as NightModeSwitch does.
+                .modifier(DrawnSwitchRowLabel(isDrawnSwitch: isDrawnSwitch))
+                .contentShape(.rect)
+        }
+        // Not `.plain`, which fades a disabled button: the disabled colors replace that.
+        .buttonStyle(NopeRowButtonStyle())
+        .accessibilityHidden(true)
     }
 
     /// One line of text in the label's font, unseen: its height is ``lineHeight``.
@@ -209,6 +233,24 @@ struct NopeSwitchRow: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                 lineHeight = height
             }
+    }
+}
+
+/// The name of a switch row in the disabled color while disabled, only where the switch is drawn
+/// by the app (``NopeSwitchRow``), as ``NightModeSwitch`` draws its row.
+private struct DrawnSwitchRowLabel: ViewModifier {
+    /// Whether the switch is drawn by the app.
+    let isDrawnSwitch: Bool
+
+    /// The label, with ``NopeRowLabel`` where the switch is drawn by the app.
+    ///
+    /// - Parameter content: The label.
+    func body(content: Content) -> some View {
+        if isDrawnSwitch {
+            content.nopeRowLabel()
+        } else {
+            content
+        }
     }
 }
 

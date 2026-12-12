@@ -191,8 +191,9 @@ struct PresetRow: View {
     /// Whether the delete confirmation is shown.
     @State private var confirmsDelete = false
 
-    /// The height of the preset's name as drawn, in points.
-    @State private var nameHeight: CGFloat = 0
+    /// The height of the preset's name as drawn, in points: 44 until it is measured, so the
+    /// first layout reaches into nothing.
+    @State private var nameHeight: CGFloat = NopeSize.minTarget
 
     /// Creates the row.
     ///
@@ -258,7 +259,9 @@ struct PresetRow: View {
         }
         // The 44-point targets reach into the row's own padding instead of adding to it, so
         // the row is as tall as the list's other rows; it was 22 points taller (issue #262;
-        // docs/design/release-1.1-final.md, 34).
+        // docs/design/release-1.1-final.md, 34). The reach stays inside the list's own padding
+        // around a row's content: with it the row measured 52 points, as Save Current
+        // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
         .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {

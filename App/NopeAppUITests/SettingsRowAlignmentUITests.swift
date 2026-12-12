@@ -258,7 +258,10 @@ extension NopeAppUITests {
             let key = UInt32(ink.bytes[index]) << 16 | UInt32(ink.bytes[index + 1]) << 8 | UInt32(ink.bytes[index + 2])
             counts[key, default: 0] += 1
         }
-        guard let background = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        guard let background = counts.max(by: { $0.value < $1.value })?.key else {
+            XCTFail("\(row.identifier): no background", file: file, line: line)
+            return nil
+        }
         let backgroundRGB = [Int(background >> 16 & 0xFF), Int(background >> 8 & 0xFF), Int(background & 0xFF)]
         func distance(_ x: Int, _ y: Int) -> Int {
             let i = (y * width + x) * 4
@@ -284,9 +287,26 @@ extension NopeAppUITests {
         let span = Int(40 * scale)
         let switchColumns = mirrored ? edge..<min(width, edge + span) : max(0, edge - span)..<(edge + 1)
         let switchRows = (0..<height).filter { y in switchColumns.contains { isDrawn($0, y) } }
-        guard let switchTop = switchRows.first, let switchBottom = switchRows.last else { return nil }
-        // The label: everything at least 60 points from the switch's outer edge.
-        let labelColumns = mirrored ? min(width, edge + Int(60 * scale))..<width : 0..<max(0, edge - Int(60 * scale))
+        guard let switchTop = switchRows.first, let switchBottom = switchRows.last else {
+            XCTFail("\(row.identifier): no switch", file: file, line: line)
+            return nil
+        }
+        // The switch's inner edge: from the outer edge inward, the last drawn column before a
+        // gap of 6 points (the label keeps 12 from the switch). A column is drawn when any of
+        // the switch's rows is, so the knob's white inside, framed by the track, is no gap.
+        let inward = mirrored ? Array(edge..<width) : Array((0...edge).reversed())
+        var inner = edge, gap = 0
+        for x in inward {
+            if (switchTop...switchBottom).contains(where: { isDrawn(x, $0) }) {
+                inner = x
+                gap = 0
+            } else {
+                gap += 1
+                if gap > Int(6 * scale) { break }
+            }
+        }
+        // The label: everything beyond that gap.
+        let labelColumns = mirrored ? min(width, inner + Int(6 * scale))..<width : 0..<max(0, inner - Int(6 * scale))
         let quarter = max(1, width / 4)
         let leading = mirrored ? max(labelColumns.lowerBound, width - quarter)..<width : 0..<min(quarter, labelColumns.upperBound)
         guard let titleLine = ink.firstLine(in: leading, gap: Int(3 * scale)) else {
@@ -297,11 +317,15 @@ extension NopeAppUITests {
         // right in both layouts), 4 points wide.
         let lineRows = titleLine.lowerBound...titleLine.upperBound
         guard let letterStart = labelColumns.first(where: { x in lineRows.contains { distance(x, $0) > 150 } }) else {
+            XCTFail("\(row.identifier): no first letter", file: file, line: line)
             return nil
         }
         let letterColumns = letterStart..<min(labelColumns.upperBound, letterStart + Int(4 * scale))
         let letterRows = lineRows.filter { y in letterColumns.contains { distance($0, y) > 150 } }
-        guard let letterTop = letterRows.first, let letterBottom = letterRows.last else { return nil }
+        guard let letterTop = letterRows.first, let letterBottom = letterRows.last else {
+            XCTFail("\(row.identifier): no first letter", file: file, line: line)
+            return nil
+        }
         let switchCenter = CGFloat(switchTop + switchBottom + 1) / 2
         let lineCenter = CGFloat(letterTop + letterBottom + 1) / 2
         let trailing = row.frame.minX + CGFloat(mirrored ? edge : edge + 1) / scale
@@ -330,8 +354,8 @@ extension NopeAppUITests {
     ) {
         var edges: [String: CGFloat] = [:]
         for (identifier, title) in rows {
-            if optional.contains(identifier), !app.switches[identifier].exists { continue }
             let row = settingsElement(app, identifier)
+            if optional.contains(identifier), !row.exists { continue }
             XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
             // One element, the system's switch, named by its title, as before (design 33).
             XCTAssertEqual(row.elementType, .switch, "\(identifier) is a switch", file: file, line: line)
@@ -341,6 +365,10 @@ extension NopeAppUITests {
                 abs(measured.offset), Self.switchCenterTolerance,
                 "\(identifier): the switch is \(measured.offset) points from the center of the title's first line", file: file,
                 line: line)
+            // One switch, not a switch with its label drawn again beside it: the system's
+            // switch is 28 points high (iPhone 18 Pro Max Simulator, iOS 27.2), the drawn one 31.
+            XCTAssertLessThanOrEqual(
+                measured.switchHeight, 36, "\(identifier): the switch is \(measured.switchHeight) points high", file: file, line: line)
             edges[identifier] = measured.trailing
         }
         // A switch that is on ends 2 points farther out than one that is off: its knob's shadow
@@ -388,9 +416,50 @@ extension NopeAppUITests {
     /// its title's first line, on Settings' root and the Privacy page (issue #261).
     @MainActor
     func testSettingsSwitchesAlignAtTheLargestStandardTextSize() throws {
-        let app = launch("denied", extraArguments: Self.largestStandardTextSize)
+        // Light, then dark in the same run on iPhone.
+        inLightAndDark(navigationBar: "Settings", {
+            let app = launch("denied", extraArguments: Self.largestStandardTextSize)
+            openSettingsScreen(app)
+            return app
+        }) { app in
+            assertSettingsSwitchesOnTheTitlesFirstLine(app)
+        }
+    }
+
+    /// In Night Mode, where the app draws the switch (NightModeSwitch), every switch is on its
+    /// title's first line too, drawn once, and a tap on the row's title turns it: the whole row
+    /// is the switch's target (design section 33). The switch is turned back.
+    @MainActor
+    func testSettingsSwitchesAlignInNightMode() throws {
+        let app = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(app)
         assertSettingsSwitchesOnTheTitlesFirstLine(app)
+        assertATapOnTheTitleTurnsTheSwitch(app, "settings.mirrorFrontCamera")
+    }
+
+    /// A tap on a switch row's title, away from the switch, turns the switch, and a second tap
+    /// turns it back (design section 33, "Touch target: the whole row").
+    ///
+    /// - Parameters:
+    ///   - app: The app, with the row's page open.
+    ///   - identifier: The switch row.
+    @MainActor
+    func assertATapOnTheTitleTurnsTheSwitch(
+        _ app: XCUIApplication, _ identifier: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let row = settingsElement(app, identifier)
+        let before = row.value as? String
+        // On the title, a fifth of the way across from the leading edge, on its first line.
+        let frame = row.frame
+        let across: CGFloat = isRightToLeft(app) ? 0.8 : 0.2
+        let title = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.minX + frame.width * across, dy: frame.minY + 20))
+        for expected in [before == "1" ? "0" : "1", before ?? ""] {
+            title.tap()
+            let turned = XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: row)], timeout: 5)
+            XCTAssertEqual(turned, .completed, "\(identifier): a tap on the title didn't turn the switch to \(expected)", file: file, line: line)
+        }
     }
 
     /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on
@@ -411,6 +480,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         assertSettingsRowsAligned(app, mirrored: true)
         assertSettingsSwitchesOnTheTitlesFirstLine(app, mirrored: true)
+        assertATapOnTheTitleTurnsTheSwitch(app, "settings.mirrorFrontCamera")
     }
 
     /// At the largest text size the value moves under the title and the mark stays on the

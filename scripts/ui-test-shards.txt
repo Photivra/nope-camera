@@ -175,6 +175,7 @@
 5 4 NopeAppUITests/testLockScreenCameraTakesTheTheme 20e 21e
 4 1 NopeAppUITests/testLockScreenCopyCardScrollsWithTheList 200e 232e
 1 4 NopeAppUITests/testLockScreenCopyCardLeavesThePresetNamePages 120e 140e
+6 1 NopeAppUITests/testManualToolsPickerRowsAtTheLargestStandardTextSize 72e 72e
 6 3 NopeAppUITests/testModeCardSharesTheSwitchsEdges 60e 60e
 4 1 NopeAppUITests/testModeOptionsAtTheLargestTextSize 150e 150e
 2 4 NopeAppUITests/testNightModeOverAThemeEqualsNightModeOverStandard 61e 65e
@@ -208,6 +209,8 @@
 2 3 NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize 458e 2e
 6 3 NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize 932e 2e
 5 3 NopeAppUITests/testSettingsSearchFieldScrollsAwaySidewaysAtTheLargestSize 114e 2e
+6 5 NopeAppUITests/testSettingsSwitchesAlignAtTheLargestStandardTextSize 140e 140e
+6 1 NopeAppUITests/testSettingsSwitchesAlignInNightMode 60e 60e
 1 3 NopeAppUITests/testShortOrSidewaysDragBelowThePictureDoesNothing 22e 22e
 2 1 NopeAppUITests/testShowControlsIsReadableInEveryTheme 104e 110e
 5 1 NopeAppUITests/testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns 56e 56e
