@@ -100,6 +100,15 @@ extension NopeAppUITests {
         }
     }
 
+    /// The most of the picture the exposure bracket's idle card may cover. BRACKETING.md,
+    /// section 7, criterion 10 set an eighth (67 of the 536 points of the 402-point iPhone's
+    /// picture) for the card of 1.0.0, with 4 points above and below a 44-point row. The idle
+    /// card of docs/design/release-1.1-final.md, section 7 (figure mode-cards.html, "Idle") has
+    /// 16 points on every side of its two lines: at most 20 points more (lines of 20 and 18
+    /// points, as drawn), 87 points, 0.162 of the picture, rounded down. Measured on the
+    /// iPhone 18 Pro Simulator: 0.141, the card and the 8 points under it.
+    private static let idleCardCoverage: CGFloat = 0.16
+
     /// The share of the picture from a point down to its lower edge.
     @MainActor
     private func pictureShare(_ app: XCUIApplication, from top: CGFloat) -> CGFloat {
@@ -108,8 +117,8 @@ extension NopeAppUITests {
     }
 
     /// Bracket is one tap from the default screen in full auto; one press saves three separate
-    /// photos; the idle card names the type, frames, step and offsets and covers no more than an
-    /// eighth of the picture; choosing Single turns the bracket off.
+    /// photos; the idle card names the type, frames, step and offsets and covers no more than
+    /// ``idleCardCoverage`` of the picture; choosing Single turns the bracket off.
     @MainActor
     func testBracketFromStripInFullAuto() throws {
         let app = launch("manual", extraArguments: Self.signingOn)
@@ -121,7 +130,7 @@ extension NopeAppUITests {
         XCTAssertTrue(bracketWord(app).isSelected)
         XCTAssertTrue(waitForValue(app.buttons["Take Photo"], containing: "Bracket, exposure, 3 frames"))
         if !isPad {
-            XCTAssertLessThanOrEqual(pictureShare(app, from: card.frame.minY), 1.0 / 8.0)
+            XCTAssertLessThanOrEqual(pictureShare(app, from: card.frame.minY), Self.idleCardCoverage)
         }
         try audit(app)
         app.buttons["Take Photo"].tap()
