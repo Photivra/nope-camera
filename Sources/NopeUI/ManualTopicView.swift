@@ -148,6 +148,7 @@ struct ManualTopicView: View {
             } header: {
                 Text(ManualText.related)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("help.related")
             }
         }
         let settings = Self.settingButtons(of: topic, availability: availability, openedFrom: openedFrom)

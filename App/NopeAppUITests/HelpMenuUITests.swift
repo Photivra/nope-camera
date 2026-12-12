@@ -16,9 +16,7 @@ extension NopeAppUITests {
         try XCTSkipUnless(isPad, "the menu bar is iPad's")
         let app = launch("manual")
         waitForTheShutter(app)
-        let command = helpMenuCommand
-        app.typeKey("?", modifierFlags: .command)
-        XCTAssertTrue(command.appears(timeout: 5), "Command-? didn't show the Help menu's command")
+        let command = try XCTUnwrap(openHelpMenu(app), "Command-? didn't show the Help menu's command")
         command.tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "the Help menu's command didn't open Help")
         try audit(app)
@@ -33,12 +31,35 @@ extension NopeAppUITests {
         try XCTSkipUnless(isPad, "the menu bar is iPad's")
         let app = launch("manual", extraArguments: ["-NopeSimulatedLockScreenCamera"])
         waitForTheShutter(app)
-        app.typeKey("?", modifierFlags: .command)
-        let command = helpMenuCommand
-        XCTAssertTrue(command.appears(timeout: 5), "Command-? didn't show the Help menu's command")
+        let command = try XCTUnwrap(openHelpMenu(app), "Command-? didn't show the Help menu's command")
         command.tap()
         XCTAssertFalse(app.navigationBars["Help"].appears(timeout: 3), "Help opened in the Lock Screen camera")
         XCTAssertFalse(app.navigationBars["Settings"].exists)
+    }
+
+    /// How many times the Help menu's command is looked for after Command-?. The menu is drawn by
+    /// another process than SpringBoard (a remote element in SpringBoard's tree), and a query for
+    /// it can block for seconds on kAXErrorServerNotFound before answering, so the wait is counted
+    /// in queries, not in seconds: a slow query doesn't use up the wait (item 46 of the 1.1 bug
+    /// list). The command was there at the third query, 1.6 seconds after the key (iPad Air
+    /// 11-inch (M4) Simulator, iOS 27.2).
+    static let helpMenuQueries = 20
+
+    /// Presses Command-? and waits for the Help menu's command, which is the only element that
+    /// shows the menu is open: SpringBoard's tree holds no menu or search field for it. The key
+    /// is pressed once; whether a second Command-? closes an open menu isn't known.
+    ///
+    /// - Parameter app: The app.
+    /// - Returns: The command, or `nil` when it didn't show.
+    @MainActor
+    func openHelpMenu(_ app: XCUIApplication) -> XCUIElement? {
+        let command = helpMenuCommand
+        app.typeKey("?", modifierFlags: .command)
+        for query in 1...Self.helpMenuQueries {
+            if command.exists { return command }
+            if query < Self.helpMenuQueries { Thread.sleep(forTimeInterval: 0.5) }
+        }
+        return nil
     }
 
     /// The Help menu's command, "Photivra Nope Camera Help". The menu bar's menus are drawn by

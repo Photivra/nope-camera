@@ -69,14 +69,22 @@ extension NopeAppUITests {
     }
 
     /// Scrolls Settings back to its first row, Presets, and opens it.
+    ///
+    /// In short drags inside the iPad's popover, not swipes across the app: a swipe flung the
+    /// list, which was still moving when the row was tapped, and Presets didn't open (iPad Air
+    /// 11-inch (M4) Simulator, iOS 27.2).
     @MainActor
     func openPresetsRow(_ app: XCUIApplication) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch
-        var swipes = 0
-        while !(row.exists && row.isHittable) && swipes < 8 {
-            app.swipeDown()
-            swipes += 1
+        let popover = app.popovers.firstMatch
+        let page: XCUIElement = popover.exists ? popover : app
+        var drags = 0
+        while !(row.exists && row.isHittable) && drags < 40 {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)))
+            drags += 1
         }
+        settle()
         row.tap()
         XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
     }

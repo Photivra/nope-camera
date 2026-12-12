@@ -26,8 +26,10 @@ extension EnvironmentValues {
     /// and no button for the setting it was opened from.
     @Entry var manualOpenedFrom: String?
 
-    /// How Help draws a picture of the manual (``ManualImageProvider``).
-    @Entry public var manualImages = ManualImageProvider.bundled
+    /// How Help draws a picture of the manual (``ManualImageProvider``). Without a provider from
+    /// the host, which decodes the bundled files (``ManualImageProvider/bundled(decode:)``), each
+    /// picture draws its alternative text.
+    @Entry public var manualImages = ManualImageProvider.none
 }
 
 extension SettingsSearch.Availability {
@@ -81,14 +83,35 @@ public struct ManualImageProvider: Sendable {
         self.image = image
     }
 
-    /// The pictures bundled with the app: a file of the module's resources, or `nil` when the
-    /// file is missing, so its alternative text is drawn instead (20.1).
-    public static let bundled = ManualImageProvider { name in
-        let bundle = Bundle.module
-        guard bundle.url(forResource: name, withExtension: nil) != nil
-            || bundle.url(forResource: name, withExtension: nil, subdirectory: "images") != nil
-        else { return nil }
-        return Image(name, bundle: bundle)
+    /// No pictures: each figure draws its alternative text in their place (20.1).
+    public static let none = ManualImageProvider { _ in nil }
+
+    /// The pictures bundled with the app: a file of the module's resources, drawn as `decode`
+    /// makes it, or `nil` when the file is missing or `decode` can't read it, so its alternative
+    /// text is drawn instead (20.1).
+    ///
+    /// The host decodes the file. `Image(_:bundle:)` didn't find the loose HEIC files of
+    /// `Manual/images/`, and the figure drew as an empty black square (item 43 of the 1.1 bug
+    /// list), while `UIImage` read the same file (780 by 132 pixels for
+    /// `camera-format-status.heic`, iOS 27.2 Simulator). This module imports SwiftUI
+    /// only, so the app gives the decoder, for example
+    /// `ManualImageProvider.bundled { url in UIImage(contentsOfFile: url.path)?.cgImage.map { Image(decorative: $0, scale: 2) } }`.
+    ///
+    /// - Parameter decode: Returns the picture of a bundled file's URL, or `nil` when it can't be
+    ///   read; called on the main actor.
+    /// - Returns: The provider.
+    public static func bundled(decode: @escaping @MainActor @Sendable (URL) -> Image?) -> ManualImageProvider {
+        ManualImageProvider { name in bundledFile(named: name).flatMap(decode) }
+    }
+
+    /// The URL of a picture of the manual in the module's resources, at their root (as the build
+    /// copies them) or in `images/`, or `nil` when there is no such file.
+    ///
+    /// - Parameter name: The file name, such as `camera-lens-row.heic`.
+    /// - Returns: The file's URL, or `nil`.
+    public static func bundledFile(named name: String) -> URL? {
+        Bundle.module.url(forResource: name, withExtension: nil)
+            ?? Bundle.module.url(forResource: name, withExtension: nil, subdirectory: "images")
     }
 }
 
