@@ -3,3 +3,6 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/Photivra/nope-camera/security/advisories/new
     about: Report vulnerabilities privately. Do not open a public issue.
+  - name: How to contribute
+    url: https://github.com/Photivra/nope-camera/blob/main/CONTRIBUTING.md
+    about: Issues, ideas and bug reports are welcome. Pull requests from outside contributors are not merged.
