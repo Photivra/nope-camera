@@ -12,7 +12,9 @@ extension NopeAppUITests {
     /// The Front lens's size row on the Photo Size page.
     @MainActor
     private func frontSizeRow(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Front")).firstMatch
+        // By identifier: at the largest text size another "Front" row, on the Settings list
+        // under this page, can come first.
+        app.buttons["settings.photoSize.simulated-front-no-raw"]
     }
 
     /// The reason shown above the dimmed sizes.
@@ -51,25 +53,38 @@ extension NopeAppUITests {
         let front = frontSizeRow(app)
         XCTAssertTrue(front.appears(timeout: 5), file: file, line: line)
         XCTAssertFalse(front.isEnabled, "Front's size can be changed during the series", file: file, line: line)
-        let shown = "\(front.label) \(front.value as? String ?? "")"
-        XCTAssertTrue(shown.contains("12 MP"), shown, file: file, line: line)
+        // At the largest text size the size is an element of its own inside the row.
+        XCTAssertTrue(
+            row(front, shows: "12 MP") || (front.value as? String ?? "").contains("12 MP"), front.debugDescription,
+            file: file, line: line)
     }
 
     /// During a self-timer countdown the sizes are dimmed with the reason: at the default and the
     /// largest text size, in Night Mode and right to left, each with the accessibility audit.
     /// After Cancel Timer they can be changed again. The countdown is the 60-second one a
     /// simulated Take Photo request starts (as `LensWhileBusyUITests`), so the checks and the
-    /// audit end long before it does.
+    /// audit end long before it does. The default variant opens the page by tapping; the others
+    /// open it at launch, since the quick menu at the largest text size needs scrolling to reach
+    /// Settings.
     @MainActor
     func testPhotoSizeIsDimmedWithItsReasonDuringACountdown() throws {
         let countdown = [
             "-NopeSimulatedShortcut", "60", "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "never",
         ]
         for arguments in [[], Self.largestTextSize, Self.nightModeOn, Self.rightToLeft] {
-            let app = launch("noRAW", extraArguments: countdown + arguments)
-            let cancel = app.buttons["Cancel Timer"]
-            XCTAssertTrue(cancel.appears(timeout: 20))
-            openPhotoSizePage(app)
+            let cancel: XCUIElement
+            let app: XCUIApplication
+            if arguments.isEmpty {
+                // Tapped in once; the other variants open the page at launch.
+                app = launch("noRAW", extraArguments: countdown)
+                cancel = app.buttons["Cancel Timer"]
+                XCTAssertTrue(cancel.appears(timeout: 20))
+                openPhotoSizePage(app)
+            } else {
+                app = launch("noRAW", extraArguments: countdown + arguments + Self.settingsPageArguments("settings.photoSize"))
+                cancel = app.buttons["Cancel Timer"]
+                XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 20))
+            }
             assertPhotoSizesAreBusy(app)
             let largest = arguments == Self.largestTextSize
             try audit(app, checksDynamicType: largest, checksContrast: !isPad)
@@ -113,7 +128,6 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
         let row = frontSizeRow(app)
         XCTAssertTrue(row.appears(timeout: 5))
-        let shown = "\(row.label) \(row.value as? String ?? "")"
-        XCTAssertTrue(shown.contains("48 MP"), shown)
+        XCTAssertTrue(self.row(row, shows: "48 MP") || (row.value as? String ?? "").contains("48 MP"), row.debugDescription)
     }
 }
