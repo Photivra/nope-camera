@@ -863,15 +863,19 @@ in Night Mode each pushed page draws its own red back button (`nightBarBack()`),
 system's identifier, a tap anywhere in its 44-point target, and a swipe from the leading edge.
 The walks cover every Settings page and the pages pushed from them, Help, Settings search, the
 camera's sheets and their pushed pages, Burst, the viewer's share step, and Formats and Light
-Meter right to left and at the largest text size (Compare's bar is measured by
-`testCompareBarButtonsAreReadable`). The Self-Timer and Burst sheets open at the medium
+Meter right to left and at the largest text size, and Compare and its Details page
+(`testNightBarsInCompare`; `testCompareBarButtonsAreReadable` measures their contrast only). The Self-Timer and Burst sheets open at the medium
 height, which the system draws scaled down: their 44-point bar buttons measure 42.4 points
 there, so their targets are not checked by this test (`nightBarScaledSheets`). The "?" is drawn
 red on the Simulator either way; only a run of `testNightBarsInSettings` on a device shows item
 30.
-`testNightModeSwitchedOnAPushedPageKeepsItsState` (iPhone) switches Night Mode on and off with
+`testNightModeSwitchedOnAPushedPageKeepsItsState` switches Night Mode on and off with
 `-NopeSimulatedNightModeSwitch` while Save Preset shows with a name typed: the page and the name
 stay after each switch, the bar is all red while it is on, and the back button goes back after.
+On iPad, Night Mode turned on moves Settings from its popover to a sheet, which is built anew;
+the page stays because Save Preset and Rename Preset are values of Settings' navigation stack
+(`PresetNamePage`), and the name because it is kept in `SettingsNavigation` too (item 42 of the
+1.1 bug list: before, the sheet opened on Presets and the name was gone).
 The other Night Mode checks no longer leave the back button out.
 
 Every test runs in the system's light setting, the Simulator's default, unless it sets dark
@@ -1160,6 +1164,16 @@ other finding fails the test:
   check although its pixels are white text on a 20% gray capsule (12.6:1, measured in the
   failing screenshot); the same chip passed turned over a black and over a white picture, and
   unturned over the same gray on iPad. Every other finding on a turned element still fails.
+
+On a real iPhone the phone may be turned by hand while a portrait test runs (picked up to unlock
+it, put down on its side). The camera follows the device's own orientation and turns its overlay,
+so the audit then measured the sideways layout: on an iPhone 16 Pro Max, iOS 27.2.1, the false
+color legend's "Highlights clipped", red on black at 5.25:1, turned to a 13 by 95 point strip and
+failed `testFalseColorAndZebrasInNightMode` (item 52 of the 1.1 bug list). `ExposureAidsUITests`'s
+audit now sets portrait again before it audits (`XCUIDevice.restore(_:)`), and audits again when
+the device turned to another side during the audit; a device lying face up or face down is left
+alone, and one turned during three audits fails the test. Checked on the iPhone 18 Pro Simulator
+with the device set to landscape before the test; not yet on a real iPhone turned by hand.
 
 The Simulator has no camera, so `NopeAppUITests` launches Debug builds with
 `-NopeSimulatedCamera <scenario>` (`App/NopeApp/DebugTools/SimulatedCameraLaunch.swift`), which
@@ -3693,6 +3707,23 @@ is the audit's, not the layout's. The audit no longer fails on a Dynamic Type fi
 two texts (by label, `measuredDynamicTypeLabels`), and `testChooseDetailsTextGrowsAtEveryTextSize`
 checks what the audit was asked instead, on iPhone and iPad: both texts and the master switch's
 title are larger at every text size than at the size before.
+
+#### Menu bar tests
+
+The iPad menu bar's menus are drawn by another process: SpringBoard's element tree shows
+`RemotePlaceholder` windows and no menu or search field, so the Help menu's command,
+"Photivra Nope Camera Help", is the only sign that the menu is open (iPad Air 11-inch (M4)
+Simulator, iOS 27.2, 2026-12-11). After Command-? the command was readable at 1.6 seconds.
+`testCommandQuestionMarkOpensHelp` failed once in two runs with kAXErrorServerNotFound logged for
+the remote menu element for 3 seconds under a 5-second wait, which then allowed about two queries;
+that log wasn't kept, so the cause is inferred (item 46 of the 1.1 bug list). Both Help menu tests
+now wait with `openHelpMenu`: up to 20 queries half a second apart, so a query that blocks
+doesn't use up the wait. The key is pressed once: whether a second Command-? closes an open menu
+isn't known.
+
+Open: on a real iPad with no hardware keyboard the command never appeared (about 20 queries in
+5.3 seconds, no accessibility error). The cause is unknown; it needs a device check with a
+hardware keyboard. No skip is added until that check shows the menu can't open there.
 
 #### Findings on an element that is gone
 

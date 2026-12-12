@@ -49,16 +49,28 @@ final class ExposureAidsUITests: XCTestCase {
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, visibleBottom: CGFloat? = nil,
         file: StaticString = #filePath, line: UInt = #line
     ) throws {
+        XCUIDevice.shared.restore(.portrait)
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 2)
-        // The text below the fold before the audit: the audit scrolls such text into view itself
-        // and measures it while the scroll view moves, as `OverlayUITests` found.
-        let windowBeforeAudit = app.windows.firstMatch.frame
-        let belowTheFold = Set(
-            app.staticTexts.allElementsBoundByIndex.filter { !windowBeforeAudit.contains($0.frame) }.map(\.label))
+        var belowTheFold: Set<String> = []
         var issues: [XCUIAccessibilityAuditIssue] = []
-        try app.performCompleteAccessibilityAudit { issue in
-            issues.append(issue)
-            return true
+        // A real iPhone turned by hand during the audit: its findings are of the sideways layout,
+        // so portrait is set again and the screen is audited again; a third turn fails the test.
+        for attempt in 1...3 {
+            // The text below the fold before the audit: the audit scrolls such text into view
+            // itself and measures it while the scroll view moves, as `OverlayUITests` found.
+            let windowBeforeAudit = app.windows.firstMatch.frame
+            belowTheFold = Set(
+                app.staticTexts.allElementsBoundByIndex.filter { !windowBeforeAudit.contains($0.frame) }.map(\.label))
+            issues = []
+            try app.performCompleteAccessibilityAudit { issue in
+                issues.append(issue)
+                return true
+            }
+            guard XCUIDevice.shared.restore(.portrait) else { break }
+            if attempt == 3 {
+                XCTFail("The device was turned during each of three audits; keep it still, in portrait or lying flat", file: file, line: line)
+                return
+            }
         }
         let window = app.windows.firstMatch.frame
         let navigationBar = app.navigationBars.firstMatch

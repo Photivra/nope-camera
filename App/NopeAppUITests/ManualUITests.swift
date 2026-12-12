@@ -449,10 +449,21 @@ extension NopeAppUITests {
         let topic = launchHelp("shoot-raw", extraArguments: Self.nightModeOn, title: "Shoot RAW")
         settle()
         XCTAssertEqual(nonRedPixelsOnPage(topic), 0, "the topic isn't all red")
+        // The bundled picture draws: 780 by 132 pixels, so far wider than tall. Undecoded, it was
+        // an empty black square (item 43 of the 1.1 bug list).
+        let picture = helpElement(topic, "help.figure.camera-format-status")
+        XCTAssertLessThan(picture.frame.height, picture.frame.width / 3, "the picture is drawn: \(picture.frame)")
+        XCTAssertGreaterThan(redPixels(topic, inside: picture.frame), 0, "the picture's RAW isn't drawn")
         try auditHelp(topic, checksContrast: !isPad)
         if isPad {
             assertThemeContrast(topic, helpElement(topic, "help.title"), atLeast: 4.5, "the topic's title in Night Mode")
-            assertThemeContrast(topic, helpElement(topic, "help.step.1"), atLeast: 4.5, "the topic's first step in Night Mode")
+            // The step's words, not the whole step: the step also holds its picture, whose black
+            // was the most common color of the step's frame, so the measurement took the dimmed
+            // text behind the sheet for the step's text (1.997:1; item 43 of the 1.1 bug list).
+            let words = helpElementMatching(topic, helpElement(topic, "help.step.1").staticTexts.firstMatch)
+            XCTAssertGreaterThanOrEqual(
+                words.frame.minY, topic.navigationBars["Shoot RAW"].frame.maxY, "the step's words are under the bar")
+            assertThemeContrast(topic, words, atLeast: 4.5, "the topic's first step in Night Mode")
         }
     }
 

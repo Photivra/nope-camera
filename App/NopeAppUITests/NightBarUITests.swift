@@ -365,9 +365,8 @@ extension NopeAppUITests {
         assertNoNightBarFindings(findings)
     }
 
-    /// Compare and its Details page are measured with group CD's Compare bar
-    /// (`testCompareBarButtonsAreReadable`), which brings its own night back button; at
-    /// integration it takes ``SwiftUICore/View/nightBarBack()`` and this walk takes Compare.
+    /// Compare and its Details page are walked by `testNightBarsInCompare`, beside the
+    /// comparison tests' helpers.
     @MainActor
     func testNightBarsInTheViewerAndShare() throws {
         var findings: [String] = []
@@ -443,12 +442,11 @@ extension NopeAppUITests {
     /// Night Mode switched from outside (Siri, Shortcuts, the Night Mode control) while a pushed
     /// page shows keeps the page and what it holds: a preset name being typed stays in the field
     /// after the switch on and after the switch off, the bar is all red while Night Mode is on,
-    /// and the back button goes back afterwards. On the iPad the switch pops the page in the
-    /// Settings popover, before this change too (a separate item of the 1.1 bug list), so this
-    /// runs on the iPhone.
+    /// and the back button goes back afterwards. On the iPad, Night Mode turned on moves Settings
+    /// from its popover to a sheet, which is built anew: the page and the name stay because both
+    /// are kept in Settings' navigation (item 42 of the 1.1 bug list).
     @MainActor
     func testNightModeSwitchedOnAPushedPageKeepsItsState() throws {
-        try XCTSkipIf(isPad, "the iPad's Settings popover pops the page at the switch, a separate bug list item")
         // On 30 seconds after launch, off 30 seconds later: time for a slow runner to open Save
         // Preset and type the name first, and to check the page between the switches.
         let app = launchOnSettingsPage(
