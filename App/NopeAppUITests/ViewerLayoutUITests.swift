@@ -366,10 +366,9 @@ extension NopeAppUITests {
 
     // MARK: - The released preview (issue #217)
 
-    /// The released-preview state in every arrangement of the device: the fallback and the note
-    /// in the photo area, the note 280 to 480 points wide (iPad) and never in the column or the
-    /// action bar, Share… dimmed in place, the audit; on iPad in landscape and portrait, on iPhone
-    /// upright and sideways.
+    /// The released-preview state in every arrangement of the device: the fallback in the photo
+    /// area with its one sentence and no note line (issue #263), Share… dimmed in place, the
+    /// audit; on iPad in landscape and portrait, on iPhone upright and sideways.
     @MainActor
     func testViewerReleasedPreviewLayout() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn)
@@ -387,23 +386,15 @@ extension NopeAppUITests {
             }
             let parts = ViewerParts(app)
             XCTAssertTrue(
-                waitUntil(timeout: .seconds(10)) { (parts.photo.value as? String ?? "").contains("Preview Not Kept.") },
+                waitUntil(timeout: .seconds(10)) { (parts.photo.value as? String ?? "").contains("Saved in Photos.") },
                 "\(context): no fallback")
             XCTAssertTrue(parts.share.exists, "\(context): Share… isn't in place")
             XCTAssertFalse(parts.share.isEnabled, "\(context): Share… isn't dimmed")
-            let note = app.descendants(matching: .any)["viewer.share.unavailable"]
-            XCTAssertTrue(note.appears(timeout: 5), "\(context): no note")
-            XCTAssertTrue(note.label.contains("Share it from Photos; When Sharing does not apply there."), note.label)
-            // In the photo area, never among the actions.
-            XCTAssertTrue(parts.photo.frame.insetBy(dx: -0.5, dy: -0.5).contains(note.frame), "\(context): the note isn't in the photo area: \(note.frame)")
-            XCTAssertLessThanOrEqual(note.frame.width, 480.5, "\(context): the note is wider than 480 points")
-            if isPad || orientation == .portrait {
-                XCTAssertGreaterThanOrEqual(note.frame.width, 280, "\(context): the note is narrower than 280 points")
-            }
-            // Under the fallback's words, in the middle of the photo area, not at an edge.
-            XCTAssertGreaterThan(note.frame.minY, parts.photo.frame.midY - 0.5, "\(context): the note is above the fallback")
-            XCTAssertLessThan(note.frame.maxY, parts.photo.frame.maxY - 8, "\(context): the note is at the photo's edge")
-            assertApart(app, [note, parts.facts, parts.share, parts.openInPhotos, parts.close], context)
+            // The fallback's one sentence says why (issue #263): no note line, in the photo area
+            // or among the actions.
+            XCTAssertTrue((parts.photo.value as? String ?? "").contains("When Sharing doesn't apply there."), "\(context)")
+            XCTAssertFalse(app.descendants(matching: .any)["viewer.share.unavailable"].exists, "\(context): a note shows")
+            assertApart(app, [parts.facts, parts.share, parts.openInPhotos, parts.close], context)
             try audit(app)
             if !isPad, orientation.isLandscape { rotate(app, to: .portrait) }
             layoutCloseViewer(app)
@@ -415,7 +406,7 @@ extension NopeAppUITests {
 
     /// At accessibility text sizes: the photo at least 280 points high, then the facts as a
     /// full-width Photo Details row, then one full-width button for Share…, Open in Photos and
-    /// Close, in that order, with the audit; and the released-preview state with its note.
+    /// Close, in that order, with the audit; and the released-preview state, with no note line.
     @MainActor
     func testViewerScrollingLayoutAtTheLargestTextSize() throws {
         let app = launch("noRAW", extraArguments: Self.signingOn + Self.largestTextSize)
@@ -439,11 +430,12 @@ extension NopeAppUITests {
         layoutCloseViewer(app)
         releasePreviews(app)
         layoutOpenViewer(app)
-        let note = app.descendants(matching: .any)["viewer.share.unavailable"]
-        XCTAssertTrue(note.appears(timeout: 5), "no note at the largest size")
-        // The photo area grows to hold the fallback and its note; the rows follow it.
-        XCTAssertTrue(parts.photo.frame.insetBy(dx: -0.5, dy: -0.5).contains(note.frame), "the note isn't in the photo area: \(note.frame), \(parts.photo.frame)")
-        XCTAssertLessThanOrEqual(note.frame.maxY, parts.facts.frame.minY + 0.5, "the note isn't above the facts")
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) { (parts.photo.value as? String ?? "").contains("Saved in Photos.") },
+            "no fallback at the largest size")
+        XCTAssertFalse(app.descendants(matching: .any)["viewer.share.unavailable"].exists, "a note shows at the largest size")
+        // The photo area grows to hold the fallback's words; the rows follow it.
+        XCTAssertGreaterThanOrEqual(parts.facts.frame.minY, parts.photo.frame.maxY - 0.5, "the facts aren't under the photo area")
         try audit(app)
     }
 }

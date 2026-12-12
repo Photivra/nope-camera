@@ -75,9 +75,9 @@ struct ShutterSoundTests {
         #expect(SharedSettingsStore.isSettingsKey(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.contains(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.isSuperset(of: NopeSettings.Key.assistantKeys))
-        // Shutter Sound, When Sharing, Neutral File Names and Shooting Modes (issues #128, #132,
-        // #133 and #172).
-        #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 4)
+        // Shutter Sound, When Sharing, Neutral File Names, Shooting Modes and Last Photo Opens
+        // (issues #128, #132, #133, #172 and #263).
+        #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 5)
     }
 
     // MARK: - The Lock Screen camera's snapshot

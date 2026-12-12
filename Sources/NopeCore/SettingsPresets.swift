@@ -332,7 +332,9 @@ public final class SettingsPresets {
     /// Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
     /// Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved preset never
     /// changes which controls exist; Factory Defaults shows every mode again
-    /// (docs/design/release-1.1.md, section 27). A preset saved by 1.0.0 may hold a burst count,
+    /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
+    /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
+    /// (docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
     ///
     /// The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
@@ -414,8 +416,8 @@ public final class SettingsPresets {
         guard let before = beforeLastApply, camera?.isBusyForPresets != true, !isApplying else { return false }
         beforeLastApply = nil
         // Undo never changes Assistant Access: it changes on its own page only. Shutter Sound,
-        // Shooting Modes and When Sharing come back only from Factory Defaults, the one apply that
-        // changed them.
+        // Shooting Modes, Last Photo Opens and When Sharing come back only from Factory Defaults,
+        // the one apply that changed them.
         guard
             await replaceSettings(
                 with: before, camera: camera, location: location, keepsPrivacySettings: false, keepsAssistantAccess: true,
@@ -455,7 +457,8 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
-    ///   - keepsShutterSound: Whether Shutter Sound and Shooting Modes stay as they are.
+    ///   - keepsShutterSound: Whether Shutter Sound, Shooting Modes and Last Photo Opens stay as
+    ///     they are.
     ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
     ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
     ///     always returns the look it held.
@@ -474,13 +477,14 @@ public final class SettingsPresets {
         let whenSharing = settings.whenSharing
         let neutralFileNames = settings.neutralFileNames
         let hiddenDriveModes = settings.hiddenDriveModes
+        let lastPhotoOpens = settings.lastPhotoOpens
         let look = (appearance: settings.appearance, colors: settings.customColors)
         guard settings.apply(preset.settings) else { return nil }
         settings.restore(
             metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
             shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
             neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
-            look: keepsLook ? look : nil)
+            lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

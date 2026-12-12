@@ -128,6 +128,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     /// The Start in Clean View switch.
     case startInCleanView = "settings.startInCleanView"
+    /// The Last Photo Opens menu (issue #263), after Start in Clean View: what a tap on Last
+    /// Photo opens. Not in the Lock Screen camera, which can't open Photos.
+    case lastPhotoOpens = "settings.lastPhotoOpens"
     /// The Viewfinder Overlays row and page.
     case overlays = "settings.overlays"
     /// Grid, on Viewfinder Overlays.
@@ -231,8 +234,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
             .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
-            .startInCleanView, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
-            .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
+            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
+            .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
         case .honestyCloseUpFocus, .honestyShutterSound: .honesty
@@ -271,7 +274,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound: .camera
-        case .screen, .startInCleanView, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
+        case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
@@ -621,6 +624,8 @@ enum SettingsText {
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Start in Clean View".
     static let startInCleanView = LocalizedStringResource("Start in Clean View", bundle: bundle, comment: "Switch: the camera opens with only the viewfinder and the shutter.")
+    /// "Last Photo Opens" (issue #263, string 517).
+    static let lastPhotoOpens = LocalizedStringResource("Last Photo Opens", bundle: bundle, comment: "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.")
     /// "Viewfinder Overlays".
     static let overlays = LocalizedStringResource("Viewfinder Overlays", bundle: bundle, comment: "Settings row and screen title: the grid, level, focus peaking, histogram and live readout drawn over the viewfinder.")
     /// "Grid".
@@ -730,6 +735,7 @@ enum SettingsText {
         case .pinch: pinch
         case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
+        case .lastPhotoOpens: lastPhotoOpens
         case .overlays: overlays
         case .overlaysGrid: grid
         case .overlaysGridStyle: gridStyle
@@ -817,6 +823,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Night Mode", defaultValue: "red, dark", bundle: bundle, comment: "Settings search keywords for Night Mode and Red Viewfinder, separated by commas. Not shown on screen.")
         case .keepNightModeAfterAstro:
             LocalizedStringResource("Search keywords: Keep Night Mode After Astro", defaultValue: "red, dark, night sky, stars", bundle: bundle, comment: "Settings search keywords for Keep Night Mode After Astro, separated by commas. Not shown on screen.")
+        case .lastPhotoOpens:
+            LocalizedStringResource("Search keywords: Last Photo Opens", defaultValue: "viewer, photos app, thumbnail, review, camera roll, gallery", bundle: bundle, comment: "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).")
         case .startInCleanView:
             LocalizedStringResource("Search keywords: Start in Clean View", defaultValue: "hide controls, minimal", bundle: bundle, comment: "Settings search keywords for Start in Clean View, separated by commas. Not shown on screen.")
         case .keepScreenOn:
@@ -1073,6 +1081,10 @@ enum SettingsSearch {
         /// (`DeviceCapabilities.allowsSilentCapture`). Where iOS always plays the sound there is
         /// no row (issue #233), so search doesn't list one.
         var offersShutterSoundRow = true
+        /// Whether Settings › Screen has the Last Photo Opens menu: where the app can open Photos
+        /// (``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
+        /// (issue #263).
+        var offersLastPhotoOpens = true
 
         /// Creates the availability.
         ///
@@ -1091,12 +1103,13 @@ enum SettingsSearch {
         ///   - offersHelp: Whether Settings shows the Help row.
         ///   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
         ///     switch exists; `true` when not known.
+        ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
-            offersHelp: Bool = false, offersShutterSoundRow: Bool = true
+            offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1111,6 +1124,7 @@ enum SettingsSearch {
             self.offersRateOrReview = offersRateOrReview
             self.offersHelp = offersHelp
             self.offersShutterSoundRow = offersShutterSoundRow
+            self.offersLastPhotoOpens = offersLastPhotoOpens
         }
 
         /// Whether the item exists here.
@@ -1132,6 +1146,7 @@ enum SettingsSearch {
             case .rateOrReview: offersRateOrReview
             case .help: offersHelp
             case .shutterSound: offersShutterSoundRow
+            case .lastPhotoOpens: offersLastPhotoOpens
             default: true
             }
         }

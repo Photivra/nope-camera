@@ -35,6 +35,19 @@ public final class NopeSettings {
     /// and honesty warnings. Off by default.
     public private(set) var startsInCleanView: Bool
 
+    /// What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue
+    /// #263; docs/design/release-1.1-final.md, section 35): the Photos app or the app's own viewer.
+    ///
+    /// A missing value reads as ``LastPhotoOpens/photos``, the default of a new install and of
+    /// Factory Defaults. People who update from 1.0.0 keep the viewer: at the app's first launch
+    /// of 1.1.0, ``SharedSettingsStore/prepareAppStore(from:domainName:to:)`` stores Viewer on a
+    /// store 1.0.0 wrote and Photos on any other, once; after that the stored choice is kept.
+    ///
+    /// It is how the camera screen behaves, not how a photo is taken, so no saved preset stores
+    /// or changes it (``Key/presetExcludedKeys``), as Shooting Modes. Factory Defaults sets
+    /// Photos. The Lock Screen camera, which can't open Photos, opens its viewer whatever it is.
+    public private(set) var lastPhotoOpens: LastPhotoOpens
+
     /// The viewfinder overlays: grid, level, focus peaking, histogram and live camera readout.
     /// Every overlay is off by default. Change them with the setters in `OverlayOptions.swift`
     /// or ``setOverlays(_:)``.
@@ -222,6 +235,9 @@ public final class NopeSettings {
         // string, which `bool(forKey:)` reads; a missing value is the default, off.
         showsManualControls = defaults.bool(forKey: Key.showsManualControls)
         startsInCleanView = defaults.bool(forKey: Key.startsInCleanView)
+        // A missing value (a fresh install before the app's first launch decided it, a control's
+        // store, a preset) or an unknown one is the default, Photos.
+        lastPhotoOpens = defaults.string(forKey: Key.lastPhotoOpens).flatMap(LastPhotoOpens.init(rawValue:)) ?? .photos
         overlays = OverlayOptions(defaults: defaults)
         // An unknown stored value, for example from a later version, falls back to the default.
         fastShutter = defaults.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
@@ -478,6 +494,15 @@ public final class NopeSettings {
         defaults.set(isOn, forKey: Key.startsInCleanView)
     }
 
+    /// Sets what a tap on Last Photo opens, and saves the change. Only the Settings row, Factory
+    /// Defaults and the app's first launch of 1.1.0 change it.
+    ///
+    /// - Parameter choice: The Photos app or the app's own viewer.
+    public func setLastPhotoOpens(_ choice: LastPhotoOpens) {
+        lastPhotoOpens = choice
+        defaults.set(choice.rawValue, forKey: Key.lastPhotoOpens)
+    }
+
     /// Replaces the viewfinder overlay options, and saves the change.
     ///
     /// - Parameter options: The new options.
@@ -612,6 +637,7 @@ public final class NopeSettings {
             update(\.save, from: stored),
             update(\.showsManualControls, from: stored),
             update(\.startsInCleanView, from: stored),
+            update(\.lastPhotoOpens, from: stored),
             update(\.overlays, from: stored),
             update(\.fastShutter, from: stored),
             update(\.flashMode, from: stored),
@@ -842,8 +868,9 @@ public final class NopeSettings {
     }
 
     /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-    /// Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing and
-    /// Neutral File Names, after a preset replaced the other settings. Privacy rule
+    /// Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing,
+    /// Neutral File Names, Shooting Modes and Last Photo Opens, after a preset replaced the other
+    /// settings. Privacy rule
     /// (`docs/design/assistant-access.md`, 7.4): a preset applied through an assistant never
     /// changes a Privacy setting, and no preset changes Assistant Access. No saved preset changes
     /// Shutter Sound (docs/plans/1.1.0.md, decision 5), When Sharing or Neutral File Names
@@ -857,12 +884,16 @@ public final class NopeSettings {
     ///   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
     ///     preset's.
     ///   - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
+    ///   - lastPhotoOpens: The Last Photo Opens choice to keep, or `nil` for the preset's, which
+    ///     holds none unless it is the settings from before an apply (Undo): Photos, the
+    ///     default, for Factory Defaults. Either way the choice is stored, so a later launch
+    ///     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
     ///   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     ///     when a preset from before 1.1.0, which holds no look, is applied.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
-        look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil
+        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -884,6 +915,7 @@ public final class NopeSettings {
         if let hiddenDriveModes {
             setHiddenDriveModes(hiddenDriveModes)
         }
+        setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
         if let look {
             storeCustomColors(look.colors)
             setAppearance(look.appearance)
@@ -934,6 +966,9 @@ public final class NopeSettings {
         static let legacyManualControls = "manualControlsEnabled"
         /// Whether the camera starts in clean view, a Boolean.
         static let startsInCleanView = "NopeSettings.startsInCleanView"
+        /// What a tap on Last Photo opens, a ``LastPhotoOpens`` raw value. Inside
+        /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
+        static let lastPhotoOpens = "NopeSettings.lastPhotoOpens"
         /// How fast a shutter full auto prefers, a ``FastShutter`` raw value.
         static let fastShutter = "NopeSettings.fastShutter"
         /// When the flash fires, a ``FlashMode`` raw value.
@@ -1003,12 +1038,27 @@ public final class NopeSettings {
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
         /// applying a preset should never make the phone start or stop making a sound
         /// (docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
-        /// holds (3.9); Neutral File Names (3.10); and Shooting Modes, so applying a preset never
-        /// changes which controls exist (docs/design/release-1.1.md, section 27).
+        /// holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
+        /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
+        /// Opens, which is how the camera screen behaves, not how a photo is taken
+        /// (docs/design/release-1.1-final.md, 35.1).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
-            shutterSound, whenSharing, neutralFileNames, hiddenDriveModes,
+            shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens,
         ])
     }
+}
+
+/// What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue #263;
+/// docs/design/release-1.1-final.md, section 35).
+///
+/// The raw values are stored in the settings and the Lock Screen camera's snapshot: never rename
+/// one.
+public enum LastPhotoOpens: String, CaseIterable, Sendable {
+    /// The Photos app, at its own last place: iOS has no documented way to open Photos at one
+    /// photo. The default for a new install and Factory Defaults.
+    case photos
+    /// The app's own Last Photo viewer, as in 1.0.0: kept for people who update from it.
+    case viewer
 }
 
 /// What Share… in the app shares (When Sharing, issue #132; docs/design/release-1.1.md, 7.2).

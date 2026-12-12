@@ -834,12 +834,16 @@
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app." : {
-      "comment" : "Sentence under \"Photo Not Saved\": the person hasn't allowed the app to add photos to their photo library (issue #221, design string 409). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+    "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there." : {
+      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files. Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos." : {
-      "comment" : "Sentence under Preview Not Kept in the Last Photo viewer. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
+    "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app." : {
+      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the preview is gone but Share… still works. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app." : {
+      "comment" : "Sentence under \"Photo Not Saved\": the person hasn't allowed the app to add photos to their photo library (issue #221, design string 409). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet and collects nothing about you." : {
@@ -1216,10 +1220,6 @@
       "comment" : "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
     },
-    "Preview Not Kept" : {
-      "comment" : "Title in the Last Photo viewer when the preview of the photo shown was released from memory, so only its small thumbnail is left. Honesty wording. Draft for the Honesty review.",
-      "extractionState" : "manual"
-    },
     "Private by design" : {
       "comment" : "Title of page 3 of the Quick Start guide: the app's privacy. A heading. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1342,6 +1342,10 @@
     },
     "Saved and signed." : {
       "comment" : "Shown after a photo was added to the photo library with a Content Credentials signature in every file. Honesty wording: says only that it was saved and signed.",
+      "extractionState" : "manual"
+    },
+    "Saved in Photos" : {
+      "comment" : "Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces \"Preview Not Kept\". Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Saved. Not signed: signing is off in Settings." : {

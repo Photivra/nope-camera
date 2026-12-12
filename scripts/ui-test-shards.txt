@@ -170,11 +170,17 @@
 4 5 NopeAppUITests/testIntervalOptionsRowsAndEstimate 85e 92e
 4 5 NopeAppUITests/testIntervalStartDelayCountsDownBeforeTheFirstPhoto 63e 65e
 2 1 NopeAppUITests/testIPadSettingsPanelTakesThePageSizingAtTheLargestSize 2e 14e
+6 1 NopeAppUITests/testLastPhotoKeepsTheViewerAfterAnUpdate 25e 25e
+6 1 NopeAppUITests/testLastPhotoOpensAtTheLargestTextSize 60e 60e
+6 1 NopeAppUITests/testLastPhotoOpensPhotosOnANewInstall 40e 40e
+6 5 NopeAppUITests/testLastPhotoOpensRowChangesTheTapAtOnce 70e 70e
+6 5 NopeAppUITests/testLastPhotoTapBringsPhotosToTheFront 30e 30e
 4 3 NopeAppUITests/testLightMeterFromQuickMenuInFullAuto 41e 41e
 1 2 NopeAppUITests/testLightMeterTileOpensTheLightMeter 57e 101e
 5 4 NopeAppUITests/testLockScreenCameraTakesTheTheme 20e 21e
 4 1 NopeAppUITests/testLockScreenCopyCardScrollsWithTheList 200e 232e
 1 4 NopeAppUITests/testLockScreenCopyCardLeavesThePresetNamePages 120e 140e
+6 5 NopeAppUITests/testLockScreenLastPhotoOpensTheViewer 30e 30e
 6 3 NopeAppUITests/testModeCardSharesTheSwitchsEdges 60e 60e
 4 1 NopeAppUITests/testModeOptionsAtTheLargestTextSize 150e 150e
 2 4 NopeAppUITests/testNightModeOverAThemeEqualsNightModeOverStandard 61e 65e

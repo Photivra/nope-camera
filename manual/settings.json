@@ -251,6 +251,10 @@
     "title": "Start in Clean View",
     "place": "Screen"
   },
+  "settings.lastPhotoOpens": {
+    "title": "Last Photo Opens",
+    "place": "Screen"
+  },
   "settings.accessibility": {
     "title": "Accessibility",
     "place": "More"
