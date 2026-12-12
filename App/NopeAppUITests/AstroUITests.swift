@@ -112,7 +112,7 @@ extension NopeAppUITests {
 
         let viewfinderFrame = app.otherElements["Viewfinder"].frame
         app.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(app, containing: "doesn't stack, merge or process them").appears(timeout: 10))
+        XCTAssertTrue(element(app, containing: "never stacks or merges them").appears(timeout: 10))
         XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         // Below the Astro switch the estimate may start below the window (issue #214).
         let storage = element(app, containing: "Storage, at Most")
