@@ -91,7 +91,7 @@ New, except where marked. A tap that is held back is dropped, never played later
 | Astro running (`astro.isRunning`) | No tap | Long exposures on a support |
 | The camera is not running (`sessionStatus` is not `.running`: paused, interrupted, starting) | No tap | The picture is not live, so there is nothing to level |
 | A sheet, popover or full-screen cover is over the camera (Settings, Formats, What's in This Photo, Compare, Presets) | No tap | The level is not what the person is looking at |
-| The app is not active (`scenePhase` is not `.active`) | No tap | Same |
+| The app is not active (`sceneActivity` is not `.active`: the system's scene phase in the app; the Lock Screen camera counts as active while it runs) | No tap | Same |
 | Level is off | No tap, no motion updates | Existing: the overlay and its readings do not exist |
 | Device without motion sensors | No level, no tap | Existing |
 | Clean view | The level stays, and so does the tap | Existing: guides stay in clean view |

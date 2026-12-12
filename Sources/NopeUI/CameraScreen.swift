@@ -91,8 +91,9 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// Tells the app that a sheet opened or closed, so it can rotate.
     @Environment(\.cameraPresentsSheet) private var presentsSheet
 
-    /// Whether the app is in the foreground, to turn the light off when it leaves.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether the app is in the foreground, to turn the light off when it leaves
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``).
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// What assistants did since the app opened; its Open Assistant Access request opens
     /// Settings at that page (issue #82).
@@ -270,7 +271,7 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The light turns off when nope. leaves the foreground (AGENTS.md, "Battery"). The model
         // hears of leaving and coming back: the self-timer is cancelled, and astro frames pause
         // and continue (issue #64).
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: sceneActivity) { _, phase in
             // A shutter held down as the app stops being active (Control Center, a call, the
             // background) may never report coming up, so its burst ends here (issue #101).
             if phase != .active { model.cancelShutterHolds() }
@@ -304,7 +305,8 @@ public struct CameraScreen<Viewfinder: View>: View {
         // the picture, the Last Photo spot or anything over them (issue #136). Last, so it is
         // above everything the camera draws, the series screen's dimming included; the camera
         // behind Settings and the camera's other sheets is covered here too. The Lock Screen
-        // camera shows this screen, so it gets the same cover. Only in the camera's own states
+        // camera shows this screen but is never covered: it counts as active while it runs
+        // (`SceneActivitySource.shownWhileRunning`). Only in the camera's own states
         // (starting and ready): first run, camera access declined and no camera show no photo
         // and are not covered.
         .privacyCover(PrivacyCoverRule.screen(for: model.state), isNightMode: settings.isNightModeOn)

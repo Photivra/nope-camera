@@ -213,6 +213,9 @@ struct NopeApp: App {
         // Help's "?" and Learn More (docs/design/manual-1.1.md, 20.4). The Lock Screen camera has
         // no Help, as the capture extension leaves this off.
         .environment(\.offersHelp, !Self.simulatesLockScreenCamera)
+        // The Lock Screen camera counts as active while it runs, so it is never covered (issue
+        // #136), as the capture extension sets.
+        .environment(\.sceneActivitySource, Self.simulatesLockScreenCamera ? .shownWhileRunning : .system)
         .modifier(FollowsWindowSizeClasses())
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())

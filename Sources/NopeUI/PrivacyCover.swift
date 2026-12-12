@@ -54,7 +54,8 @@ struct PrivacyCover: View {
 }
 
 /// Draws `PrivacyCover` over its content whenever `PrivacyCoverRule` says the screen is
-/// covered: while the scene is not active (`EnvironmentValues.scenePhase`), or
+/// covered: while the scene is not active (``SwiftUICore/EnvironmentValues/sceneActivity``, the
+/// system's scene phase in the app; never in the Lock Screen camera, issue #136), or
 /// while the UI tests simulate that (``SwiftUICore/EnvironmentValues/simulatesInactiveScene``).
 ///
 /// The cover appears and goes with no animation, whatever animation is running around it, so
@@ -67,10 +68,14 @@ struct PrivacyCoverModifier: ViewModifier {
     let isNightMode: Bool
 
     /// The scene's state.
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// Whether the UI tests simulate a scene that isn't active.
     @Environment(\.simulatesInactiveScene) private var simulatesInactiveScene
+
+    /// Where the scene's activity comes from, so a simulated inactive scene reads as the host
+    /// would: the Lock Screen camera stays active.
+    @Environment(\.sceneActivitySource) private var sceneActivitySource
 
     /// Creates the modifier.
     ///
@@ -84,8 +89,8 @@ struct PrivacyCoverModifier: ViewModifier {
 
     /// The scene's state for the rule.
     private var phase: PrivacyCoverRule.ScenePhase {
-        if simulatesInactiveScene { return .inactive }
-        return Self.phase(of: scenePhase)
+        if simulatesInactiveScene { return sceneActivitySource.phase(reported: .inactive) }
+        return sceneActivity
     }
 
     /// The content, with the cover over it while the rule says so.

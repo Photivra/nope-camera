@@ -38,8 +38,9 @@ struct PhotoDetailsSheet: View {
     /// closes or another frame is chosen.
     @State private var revealed: Set<String> = []
 
-    /// Whether the app is the active app: revealed values are forgotten in the background.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether the app is the active app: revealed values are forgotten in the background
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``; the Lock Screen camera counts as active).
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// Whether night mode is on, so the privacy cover's mark is red.
     @Environment(\.isNightMode) private var isNightMode
@@ -147,7 +148,7 @@ struct PhotoDetailsSheet: View {
         // Privacy: no value in the app switcher's snapshot while the scene isn't active (issue #136).
         .privacyCover(.photoDetails, isNightMode: isNightMode)
         .onChange(of: selection) { revealed = [] }
-        .onChange(of: scenePhase) { if scenePhase == .background { revealed = [] } }
+        .onChange(of: sceneActivity) { if sceneActivity == .background { revealed = [] } }
         .onDisappear { revealed = [] }
         .accessibilityIdentifier("PhotoDetails")
     }

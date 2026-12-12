@@ -21,4 +21,29 @@ struct PrivacyCoverModifierTests {
         let covered = PrivacyCoverRule.showsCover(on: PrivacyCoverRule.screen(for: state), phase: .inactive)
         #expect(covered == (ScreenAppearance.of(state) == .camera))
     }
+
+    /// The screens act on the system's scene phase in the app, and count the Lock Screen camera
+    /// as active whatever it reports: there it stays background on screen (issue #136).
+    @Test func theSceneActivityFollowsItsSource() {
+        var values = EnvironmentValues()
+        for (phase, expected) in [(ScenePhase.active, PrivacyCoverRule.ScenePhase.active), (.inactive, .inactive), (.background, .background)] {
+            values.scenePhase = phase
+            values.sceneActivitySource = .system
+            #expect(values.sceneActivity == expected)
+            values.sceneActivitySource = .shownWhileRunning
+            #expect(values.sceneActivity == .active)
+        }
+    }
+
+    /// The Lock Screen camera's running camera is never covered, though its reported scene phase
+    /// is background (issue #136).
+    @Test func theLockScreenCamerasRunningCameraIsNotCovered() {
+        var values = EnvironmentValues()
+        values.scenePhase = .background
+        values.sceneActivitySource = .shownWhileRunning
+        let ready = CameraState.ready(DeviceCapabilities(lenses: []))
+        #expect(!PrivacyCoverRule.showsCover(on: PrivacyCoverRule.screen(for: ready), phase: values.sceneActivity))
+        values.sceneActivitySource = .system
+        #expect(PrivacyCoverRule.showsCover(on: PrivacyCoverRule.screen(for: ready), phase: values.sceneActivity))
+    }
 }

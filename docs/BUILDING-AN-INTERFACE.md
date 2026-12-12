@@ -125,6 +125,9 @@ environment values: `cameraUprightRotation` (which way up the iPhone is held),
 `openPhotosApp` (Open in Photos in the Last Photo viewer and among the thumbnail's VoiceOver
 actions, and Open Photos in the Last Photo spot before the first photo since the app opened;
 leave it `nil`, as the Lock Screen camera does, and both are hidden and the spot starts empty).
+A host whose scene phase isn't reliable sets a fifth, `sceneActivitySource`, to
+`.shownWhileRunning`: its screens then count as active while they run, and the privacy cover is
+never drawn. The Lock Screen camera does this; the app leaves the default, `.system`.
 A tap on the thumbnail opens the Photos app or the Last Photo viewer, as
 `NopeSettings.lastPhotoOpens` chooses (`LastPhotoSpot.tap`; touch and hold opens the viewer with
 Photos chosen; issue #263). The viewer (`PhotoViewer.swift`) shows

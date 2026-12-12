@@ -55,8 +55,9 @@ struct SeriesScreen: ViewModifier {
     /// The keeper the app gives, or `nil`.
     @Environment(\.seriesScreenKeeper) private var keeper
 
-    /// Whether the app is in the foreground, and active.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether the app is in the foreground, and active
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``; the Lock Screen camera counts as active).
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// Whether the ready camera has a sheet of its own open.
     @State private var isCoveredByCamera = false
@@ -82,7 +83,7 @@ struct SeriesScreen: ViewModifier {
     /// Keep Screen On's conditions now.
     private var keepScreenOn: KeepScreenOnConditions {
         KeepScreenOnConditions(
-            isSwitchOn: settings.keepsScreenOn, isActive: scenePhase == .active,
+            isSwitchOn: settings.keepsScreenOn, isActive: sceneActivity == .active,
             isCameraInFront: !showsSettings && !isCoveredByCamera, isCameraRunning: model.sessionStatus == .running,
             isBatteryLow: model.deviceStatus.batteryWarning != nil,
             isLowPowerMode: model.deviceStatus.battery?.isLowPowerMode == true, dimAfter: settings.dimAfter,
@@ -109,7 +110,7 @@ struct SeriesScreen: ViewModifier {
             }
             .animation(NopeMotion.fade, value: keeper?.isDimmed)
             .onChange(of: isSeriesRunning, initial: true) { update() }
-            .onChange(of: scenePhase) { update() }
+            .onChange(of: sceneActivity) { update() }
             .onChange(of: keepScreenOn) { update() }
             .onChange(of: model.activityCount) { keeper?.noteActivity() }
             .onChange(of: keeper?.isDimmed) { _, isDimmed in
@@ -133,7 +134,7 @@ struct SeriesScreen: ViewModifier {
     /// conditions.
     private func update() {
         keeper?.update(
-            isSeriesRunning: isSeriesRunning, isInForeground: scenePhase != .background, keepScreenOn: keepScreenOn)
+            isSeriesRunning: isSeriesRunning, isInForeground: sceneActivity != .background, keepScreenOn: keepScreenOn)
     }
 
     /// Posts a VoiceOver announcement.
