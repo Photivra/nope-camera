@@ -172,11 +172,7 @@ struct NopeSwitchRow: View {
                 switchControl
                     .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
             }
-            // One element, the switch itself, named by its label as before: the label beside it
-            // is hidden, so VoiceOver, Voice Control and the UI tests meet the system switch and
-            // its own element inside it, not a copy (an `accessibilityRepresentation` gave the
-            // inner switch an empty frame).
-            .accessibilityElement(children: .combine)
+            .modifier(SwitchRowElement(isDrawnSwitch: isDrawnSwitch, configuration: configuration))
         } else {
             Toggle(configuration)
         }
@@ -233,6 +229,35 @@ struct NopeSwitchRow: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                 lineHeight = height
             }
+    }
+}
+
+/// The accessibility element of a switch row (``NopeSwitchRow``), the same as before the row's
+/// layout changed. With the system's switch, the row is that switch, named by its label (the label
+/// beside it is hidden), so VoiceOver, Voice Control and the UI tests meet the system switch and
+/// its own element inside it; an `accessibilityRepresentation` there gave the inner switch an
+/// empty frame. With the switch the app draws, the row is the system switch the drawn one stands
+/// for, as ``NightModeSwitch``'s row was; combining the drawn switch's own representation gave
+/// the row a frame far taller than the row.
+private struct SwitchRowElement: ViewModifier {
+    /// Whether the switch is drawn by the app.
+    let isDrawnSwitch: Bool
+
+    /// The toggle's label and state.
+    let configuration: ToggleStyleConfiguration
+
+    /// The row as one switch element.
+    ///
+    /// - Parameter content: The row.
+    func body(content: Content) -> some View {
+        if isDrawnSwitch {
+            content.accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .toggleStyle(.switch)
+            }
+        } else {
+            content.accessibilityElement(children: .combine)
+        }
     }
 }
 
