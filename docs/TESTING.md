@@ -1395,7 +1395,9 @@ xcodebuild test-without-building -project App/NopeCamera.xcodeproj -scheme NopeA
 
 The matrix presses Lock near the picture's corners (`pressLockNearTheCorners`) in portrait and
 landscapeLeft only; Lock on its side in landscapeRight is covered by the unit tests of its
-position and of the turned middle (`PictureOverlayTests`), not by a UI test.
+position and of the turned middle (`PictureOverlayTests`), not by a UI test. Each press must lock
+(Lock reads Unlock after it) on the iPhone; on the iPad Simulator, where the press arrives as a tap
+(#146), Lock is let fade before each press and must show after it.
 
 While Lock shows, the middle keeps Lock's 44-point height, as it keeps the countdown's, so the
 aids and the bottom stack make room for it; an aid that no longer fits steps aside until Lock
