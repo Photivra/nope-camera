@@ -8495,7 +8495,9 @@ public, declared in `Sources/NopeUI/ManualHomeView.swift`
 var manualImages: ManualImageProvider { get set }
 ```
 
-How Help draws a picture of the manual (``ManualImageProvider``).
+How Help draws a picture of the manual (``ManualImageProvider``). Without a provider from
+the host, which decodes the bundled files (``ManualImageProvider/bundled(decode:)``), each
+picture draws its alternative text.
 
 ## `EnvironmentValues/manualOpenedFrom`
 
@@ -18631,16 +18633,42 @@ The app's pictures are in the module's `Manual/images/` folder, written by group
 script (`docs/design/manual-1.1.md`, 11.2). A Debug launch argument can give pictures of its
 own (``ManualReader``), so the picture states can be tested before any picture is captured.
 
-## `ManualImageProvider/bundled`
+## `ManualImageProvider/bundled(decode:)`
 
 public, declared in `Sources/NopeUI/ManualHomeView.swift`
 
 ```swift
-static let bundled: ManualImageProvider
+static func bundled(decode: @escaping @MainActor @Sendable (URL) -> Image?) -> ManualImageProvider
 ```
 
-The pictures bundled with the app: a file of the module's resources, or `nil` when the
-file is missing, so its alternative text is drawn instead (20.1).
+The pictures bundled with the app: a file of the module's resources, drawn as `decode`
+makes it, or `nil` when the file is missing or `decode` can't read it, so its alternative
+text is drawn instead (20.1).
+
+The host decodes the file. `Image(_:bundle:)` didn't find the loose HEIC files of
+`Manual/images/`, and the figure drew as an empty black square (item 43 of the 1.1 bug
+list), while `UIImage` read the same file (780 by 132 pixels for
+`camera-format-status.heic`, iOS 27.2 Simulator). This module imports SwiftUI
+only, so the app gives the decoder, for example
+`ManualImageProvider.bundled { url in UIImage(contentsOfFile: url.path)?.cgImage.map { Image(decorative: $0, scale: 2) } }`.
+
+- Parameter decode: Returns the picture of a bundled file's URL, or `nil` when it can't be
+  read; called on the main actor.
+- Returns: The provider.
+
+## `ManualImageProvider/bundledFile(named:)`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+static func bundledFile(named name: String) -> URL?
+```
+
+The URL of a picture of the manual in the module's resources, at their root (as the build
+copies them) or in `images/`, or `nil` when there is no such file.
+
+- Parameter name: The file name, such as `camera-lens-row.heic`.
+- Returns: The file's URL, or `nil`.
 
 ## `ManualImageProvider/image`
 
@@ -18664,6 +18692,16 @@ Creates a provider.
 
 - Parameter image: Returns the picture for a file name, such as `camera-lens-row.heic`, or
   `nil` when it can't be shown; called on the main actor.
+
+## `ManualImageProvider/none`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+static let none: ManualImageProvider
+```
+
+No pictures: each figure draws its alternative text in their place (20.1).
 
 ## `ManualIndexView`
 
@@ -23128,6 +23166,11 @@ internal, declared in `Sources/NopeUI/NightBarChrome.swift`
 A bar button's mark in Night Mode, where its glass is hidden: the night red, in the icon only,
 with a 44 by 44 point target, as ``NightBackButton``. Outside Night Mode the mark is left to
 the system.
+
+On a device the system draws a default-style bar button's mark outside Night Mode's multiply
+and takes only the button's own tint, so the button must also carry `.tint(NopeColor.night)`
+in Night Mode: with this modifier alone the Quick Start guide's close X was white on an iPad
+Air (5th generation).
 
 ## `NightBarMark/body(content:)`
 
@@ -32885,6 +32928,42 @@ Creates the action.
 
 - Parameter handler: Presents the topic, on the main actor.
 
+## `PresetNamePage`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+struct PresetNamePage
+```
+
+The page that names a new preset or renames a saved one, pushed above Presets in Settings.
+
+It is a value in Settings' navigation stack, not a link's own destination, so it stays when
+Settings changes its presentation: on iPad, Night Mode turned on moves Settings from its
+popover to a sheet, which is built anew (item 42 of the 1.1 bug list).
+
+## `PresetNamePage/editing`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+let editing: UUID?
+```
+
+The preset being renamed, or `nil` for a new one.
+
+## `PresetNamePage/init(editing:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+init(editing: UUID?)
+```
+
+Creates the page's value.
+
+- Parameter editing: The preset to rename, or `nil` to name a new one.
+
 ## `PresetNameScreen`
 
 internal, declared in `Sources/NopeUI/PresetsScreen.swift`
@@ -32925,12 +33004,12 @@ internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 
 The preset being renamed, or `nil` for a new one.
 
-## `PresetNameScreen/init(presets:camera:editing:)`
+## `PresetNameScreen/init(presets:camera:editing:draft:)`
 
 internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 
 ```swift
-@MainActor init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?)
+@MainActor init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?, draft: Binding<String?>? = nil)
 ```
 
 Creates the screen.
@@ -32939,6 +33018,8 @@ Creates the screen.
   - presets: The presets.
   - camera: The camera, or `nil`.
   - editing: The preset to rename, or `nil` for a new one.
+  - draft: Where the typed name is also kept, and read back when the page is built again,
+    or `nil` for none.
 
 ## `PresetNameScreen/presets`
 
@@ -40069,6 +40150,17 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 The Settings pages pushed above the Settings list. Setting it shows those pages and closes
 any page of Help above them.
 
+## `SettingsNavigation/presetNameDraft`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor var presetNameDraft: String? { get set }
+```
+
+The name being typed on Save Preset or Rename Preset (``PresetNamePage``), kept here so
+it stays when Settings changes its presentation, or `nil` while neither page has one.
+
 ## `SettingsNavigation/pushHelpHome(search:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -40096,6 +40188,19 @@ page.
 - Parameters:
   - topic: The topic.
   - screen: The identifier of the page or row whose control opened it.
+
+## `SettingsNavigation/pushPresetName(editing:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func pushPresetName(editing id: UUID?)
+```
+
+Pushes the preset name page above Presets: Save Preset, or Rename Preset for a saved
+preset. It starts with no typed name.
+
+- Parameter id: The preset to rename, or `nil` to name a new one.
 
 ## `SettingsNavigation/reset()`
 
@@ -40136,7 +40241,7 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 ```
 
 What the navigation stack shows above the Settings list: the Settings pages, then the
-pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
+preset name page (``PresetNamePage``) or the pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
 pages, which Help's links push themselves; `docs/design/manual-1.1.md`, 5.2).
 
 ## `SettingsNavigation/stackChanged(to:)`
@@ -40148,8 +40253,11 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 ```
 
 Takes the stack as the navigation stack changed it: Back, or a link that pushed a page of
-Help. Settings pages are pushed only through ``path``, so the stack grows only by Help's
-pages, and a Settings page leaves it only from the top.
+Help or the preset name page. Settings pages are pushed only through ``path``, so the
+stack grows only by those pages, and a Settings page leaves it only from the top. Any
+page pushed or closed ends a typed preset name: the name page starts empty, and a name
+written after the page closed isn't shown the next time. A new presentation of Settings
+gives a stack of the same length, which keeps the name.
 
 - Parameter newStack: The stack.
 

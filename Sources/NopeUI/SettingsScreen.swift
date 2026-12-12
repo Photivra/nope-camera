@@ -245,6 +245,18 @@ public struct SettingsScreen: View {
                     .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }
                     .lockScreenCopyNotice()
             }
+            // Save Preset and Rename Preset, as values in the stack, so they and the typed name
+            // stay when Settings moves from the iPad popover to the Night Mode sheet (item 42).
+            .navigationDestination(for: PresetNamePage.self) { page in
+                if let presets {
+                    let editing = page.editing.flatMap { id in presets.saved.first { $0.id == id } }
+                    if page.editing == nil || editing != nil {
+                        PresetNameScreen(presets: presets, camera: camera, editing: editing, draft: $navigation.presetNameDraft)
+                            .withoutLockScreenCopyCard()
+                            .nightBarBack()
+                    }
+                }
+            }
             .settingsHelpDestinations(manual)
         }
         .lockScreenCopyAnnouncements()

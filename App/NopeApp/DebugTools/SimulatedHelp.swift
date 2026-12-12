@@ -76,7 +76,7 @@ struct SimulatedHelp: ViewModifier {
     /// The picture of the `pictures` fixture that shows, drawn here (the bundle has no picture
     /// until they are captured); every other picture comes from the bundle.
     static let images = ManualImageProvider { name in
-        guard name == shownPicture else { return ManualImageProvider.bundled.image(name) }
+        guard name == shownPicture else { return ManualImageProvider.app.image(name) }
         return Image(uiImage: drawnPicture)
     }
 
