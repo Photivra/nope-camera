@@ -448,18 +448,40 @@ extension NopeAppUITests {
         _ app: XCUIApplication, _ identifier: String, file: StaticString = #filePath, line: UInt = #line
     ) {
         let row = settingsElement(app, identifier)
-        let before = row.value as? String
+        guard let before = try? XCTUnwrap(row.value as? String, "\(identifier) has no value", file: file, line: line) else {
+            return
+        }
         // On the title, a fifth of the way across from the leading edge, on its first line.
         let frame = row.frame
         let across: CGFloat = isRightToLeft(app) ? 0.8 : 0.2
         let title = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.minX + frame.width * across, dy: frame.minY + 20))
-        for expected in [before == "1" ? "0" : "1", before ?? ""] {
+        for expected in [before == "1" ? "0" : "1", before] {
             title.tap()
             let turned = XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: row)], timeout: 5)
             XCTAssertEqual(turned, .completed, "\(identifier): a tap on the title didn't turn the switch to \(expected)", file: file, line: line)
         }
+    }
+
+    /// Taps on a disabled switch row, on its title and on its switch, leave the switch as it was
+    /// (design section 33: the disabled look and behavior stay the system's).
+    ///
+    /// - Parameters:
+    ///   - app: The app, with the row's page open.
+    ///   - row: The disabled switch row.
+    @MainActor
+    func assertTapsLeaveADisabledSwitch(
+        _ app: XCUIApplication, _ row: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let frame = row.frame
+        let before = row.value as? String
+        let across: CGFloat = isRightToLeft(app) ? 0.8 : 0.2
+        for x in [frame.minX + frame.width * across, frame.minX + frame.width * (1 - across)] {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: frame.minY + 20)).tap()
+            XCTAssertEqual(row.value as? String, before, "a tap turned the disabled switch", file: file, line: line)
+        }
+        XCTAssertFalse(row.isEnabled, "the switch row stays disabled", file: file, line: line)
     }
 
     /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on

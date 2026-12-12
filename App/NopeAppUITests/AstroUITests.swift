@@ -87,6 +87,7 @@ extension NopeAppUITests {
         driveStripWord(app, "Interval").tap()
         let row = astroSwitch(app)
         XCTAssertFalse(row.isEnabled)
+        assertTapsLeaveADisabledSwitch(app, row)
         XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
         try auditVisibleElements(app, skipDynamicType: true)
         app.swipeDown(velocity: .fast)
