@@ -187,7 +187,9 @@ for any user-facing claim comes from
   (`PrivacyCoverRule`, `PrivacyCover`): the cover is the app's black with the launch screen's
   mark, so the picture shows no photo or detail. Settings, the camera's sheets that show no photo
   (Q, Manual Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
-  them is. A share ends when the app goes to the background, at whatever step it is (the choice,
+  them is. The Lock Screen camera is not covered: it has no picture in the app switcher, and it
+  is suspended when dismissed, so it counts as active while it runs (`SceneActivitySource`).
+  A share ends when the app goes to the background, at whatever step it is (the choice,
   the location question, "Making the copy…", the summary or the system share sheet): the sheet
   closes, its staged files are removed and the bytes it held in memory are released, so the
   snapshot shows the cover and not the sheet (issue #236). A brief inactive moment (Control

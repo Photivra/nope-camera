@@ -65,7 +65,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Interval Shooting"].exists)
     }
 
-    /// While the frames run, the switch is disabled, with its reason under it.
+    /// While the frames run, the switch is disabled, with its reason under it. On iPad the drive
+    /// strip is drawn over the picture and is set aside while the frames run, with the running
+    /// card in its place (decision 107 (a)), so no word opens the sheet there.
     @MainActor
     func testTheAstroSwitchIsDisabledWhileTheFramesRun() throws {
         let app = launch("astro")
@@ -83,15 +85,26 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.appears(timeout: 20))
         let brighten = app.buttons["Brighten Screen"]
         if brighten.appears(timeout: 2) { brighten.tap() }
-        // The card is the running one; the selected Interval word still opens the sheet.
-        driveStripWord(app, "Interval").tap()
-        let row = astroSwitch(app)
-        XCTAssertFalse(row.isEnabled)
-        assertTapsLeaveADisabledSwitch(app, row)
-        XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
-        try auditVisibleElements(app, skipDynamicType: true)
-        app.swipeDown(velocity: .fast)
-        if brighten.appears(timeout: 2) { brighten.tap() }
+        if isPad {
+            // The running card has taken the strip's place (decision 107 (a)). The sheet, open
+            // before the frames start, could still show the disabled switch if the Space bar
+            // started them, but on the iPad Simulator Space doesn't reach the Camera menu's
+            // command (testSpaceTakesAPhoto, issue #145).
+            XCTAssertTrue(
+                app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
+            XCTAssertTrue(stop.isHittable)
+            try audit(app)
+        } else {
+            // The card is the running one; the selected Interval word still opens the sheet.
+            driveStripWord(app, "Interval").tap()
+            let row = astroSwitch(app)
+            XCTAssertFalse(row.isEnabled)
+            assertTapsLeaveADisabledSwitch(app, row)
+            XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
+            try auditVisibleElements(app, skipDynamicType: true)
+            app.swipeDown(velocity: .fast)
+            if brighten.appears(timeout: 2) { brighten.tap() }
+        }
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
     }
@@ -113,7 +126,7 @@ extension NopeAppUITests {
 
         let viewfinderFrame = app.otherElements["Viewfinder"].frame
         app.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(app, containing: "doesn't stack, merge or process them").appears(timeout: 10))
+        XCTAssertTrue(element(app, containing: "never stacks or merges them").appears(timeout: 10))
         XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         // Below the Astro switch the estimate may start below the window (issue #214).
         let storage = element(app, containing: "Storage, at Most")

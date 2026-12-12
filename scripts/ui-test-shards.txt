@@ -449,7 +449,7 @@
 3 2 NopeAppUITests/testPrivacyCoverHidesTheCameraAndTheLastPhoto 36e 32e
 2 1 NopeAppUITests/testPrivacyCoverHidesTheCameraBehindSettings 29e 24e
 2 2 NopeAppUITests/testPrivacyCoverHidesTheComparison 58e 58e
-3 3 NopeAppUITests/testPrivacyCoverHidesTheLockScreenCamera 29e 32e
+3 3 NopeAppUITests/testPrivacyCoverLeavesTheLockScreenCameraUncovered 29e 32e
 4 4 NopeAppUITests/testPrivacyCoverHidesTheViewer 53e 55e
 6 3 NopeAppUITests/testPrivacyCoverInNightModeIsOnlyBlackAndRed 16e 18e
 3 4 NopeAppUITests/testPrivacyCoverLeavesFirstRunUncovered 14e 17e

@@ -25,11 +25,11 @@ There is nothing to set: it is always used.
 - The camera, with the live picture and the last photo beside the shutter. The camera
   behind Settings and the camera's other sheets is covered too.
 - The Last Photo viewer, Photo Details and the compare view.
-- The Lock Screen camera.
 
 ## Good to know {#notes}
 
 - Settings itself isn't covered: it shows no photo.
+- The Lock Screen camera isn't covered: it isn't in the app switcher.
 - The cover is only drawn. It doesn't stop the camera.
 - In Night Mode the mark is red.
 - VoiceOver doesn't read the cover. When you are back in the app, the screen is as you left
