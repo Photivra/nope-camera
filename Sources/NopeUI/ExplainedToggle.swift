@@ -61,6 +61,30 @@ struct ExplainedToggle: View {
     }
 }
 
+/// Every switch of a form or list on its title's first line (``NopeSwitchRowStyle``; issue #261),
+/// below the accessibility text sizes. At those sizes the forms keep the system's switch rows
+/// untouched, as before (design section 33): a style there, even one that only hands the
+/// toggle on to the system's, left a plain switch's title reported as clipped by the
+/// accessibility audit's Dynamic Type check.
+struct NopeSwitchRows: ViewModifier {
+    /// The text size, for whether it is an accessibility size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the modifier. It holds no state.
+    init() {}
+
+    /// The content with the style, or as it is at the accessibility sizes.
+    ///
+    /// - Parameter content: A form or list.
+    func body(content: Content) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            content
+        } else {
+            content.toggleStyle(NopeSwitchRowStyle())
+        }
+    }
+}
+
 /// The one layout of a switch row in a settings page or sheet (issue #261;
 /// docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
 /// centered on the first line of its label's title, as a value row's value and mark are (issue
@@ -68,7 +92,7 @@ struct ExplainedToggle: View {
 /// title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
 /// Front Camera's.
 ///
-/// ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
+/// ``NopeForm`` and ``NopeList`` apply it below the accessibility sizes (``NopeSwitchRows``), so every switch of every settings page and sheet
 /// follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
 /// switch, or the drawn one of ``NightModeSwitchStyle`` in night mode and in a theme, with its
 /// label hidden. The row is one accessibility element, the switch with the same label (the label
