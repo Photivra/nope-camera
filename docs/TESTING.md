@@ -468,6 +468,33 @@ and `AVFoundationCaptureBackend` is tested against a fake `CaptureHardware`. For
 decisions are in `PhotoKitMapping` (resource types and access), and `RAWDeveloper` and
 `PhotoEncoder` are tested with a fake renderer.
 
+### Settings in the unit tests
+
+Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
+each test a fresh `MemoryDefaults`, a `UserDefaults` subclass that holds its values in a
+dictionary (`Tests/NopeCoreTests/MemoryDefaults.swift`, and a copy in `Tests/NopeUITests`;
+`makeSecondHandle()` stands in for another process or a relaunch). `scripts/check-repo.sh`
+fails on `UserDefaults(suiteName:` or `UserDefaults.standard` anywhere else under `Tests/`.
+
+Why (item 48 of the 1.1.0 release bugs): `SettingsPresetsTests.undoRestoresTheSettingsAndCamera`
+failed once and passed on the rerun (`Expectation failed: !settings.isNightModeOn` after Factory
+Defaults). The unit tests made about 270 real suites per run, in parallel, on one Simulator,
+whose preferences daemon (`cfprefsd`) keeps a file descriptor per loaded suite. The Simulator's
+log from that run shows the daemon out of descriptors ("Too many open files", 164 times in two
+seconds) and rejecting writes, among them `NopeSettings.isNightModeOn` ("Path not accessible");
+the read that followed brought the earlier value back. With 150 suites preloaded into a private
+Simulator's daemon, the ten settings suites run 30 times failed in two of three runs
+(each a different settings test) with tens of thousands of rejected writes. On the in-memory
+store the same recipe ran 50 times, 10,100 test runs, with no failure and no rejected write
+(2026-12-11). A device app uses one or two stores, so this is a test-only problem.
+
+The same failure came back once on 1.1.0 before this change (still on real suites), while two
+Simulator UI runs were going. Another reading was that Apply refused because the camera still
+counted as busy. That can't happen here: the test's camera has started and has no photo, series
+or Compare view, and nothing in its scripted backend runs on a clock. The test now checks that
+the camera has no blocker and that Apply reports itself applied with no notice. A busy refusal
+would fail those checks with its notice. A lost write fails only the settings check after them.
+
 ### Metadata tests
 
 - `MetadataPlanTests` asserts the exact tags each format may carry for all 8,192 switch
@@ -1169,7 +1196,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 
 | Scenario | Test |
 |---|---|
-| `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW + HEIF") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
+| `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
 | `allow`, `signingFails`, `noRAW` | The last photo (issues #36, #53): after a save the thumbnail is a button named "Last Photo" with a simulated picture; a tap opens the Last Photo viewer (the UI test store holds Last Photo Opens: Viewer unless `-NopeSimulatedLastPhotoInstall` is given; `LastPhotoOpensUITests.swift` covers Photos), whose Photo Details opens "What's in This Photo", which lists the files, signature (signed, or "Not signed" with the reason), processing (the fallback's "processed by the phone's camera"), the details left out with "Off in Settings", and the timings, at the default and largest text sizes and right-to-left; tapping the thumbnail opens the viewer and not another app, and its Open in Photos brings the Photos app to the front; with `manual` and a bracket, each frame is its own page of the viewer |
 | `manual`, `noRAW`, `signingFails` with `-NopeSimulatedSaveSettings` and `-NopeSimulatedFileTags` | What's in This Photo in the 1.0.0 design (`PhotoDetailsUITests.swift`, `docs/design/BUILD-SPEC.md` 3.15; the summary card of issue #118): the summary's head and its four rows, each one element with exact words, in order, a warning row beginning with "Warning"; with the default settings the simulated camera's 1/60 s and ISO 100 and the lens marked "Not in the files"; the group headings in order; Files with "lossless", Display P3 and "One photo: the RAW with its HEIF"; each disclosure row opens and closes (In the Files open at first); the processed fallback's warning, distortion and "didn't change this file's picture" lines and no RAW Sensor Data; the three signature states; the location "Hidden" until Show Value, hidden again after reopening, "nothing to write" and "Off in Settings"; the Every Tag page (groups, a tag's value and setting, search, Show Hidden Values); the value hidden again after the app leaves the screen and returns; audits at the default and largest text sizes, right to left, in night mode (no non-red pixel), sideways and on iPad. `-NopeSimulatedSaveSettings <base64>` (debug builds) writes the save settings JSON, Base64-encoded so the arguments domain still reads the launch's other arguments, into the emptied UI test settings store; `-NopeSimulatedFileTags full` (or `fullNoLocation`) makes the simulated read-back return realistic tags, each only where the current settings' allowlist allows it |
 | `noRAW` | A device without RAW (wide and front, no Bayer RAW): the "Processed" marker ("Processed: no RAW on this lens, HEIF" for VoiceOver) and the HEIF fallback in the viewfinder description, portrait and landscape, default and largest text sizes; Space takes a photo |
@@ -2679,6 +2706,14 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Honesty | scrolled to Lenses Never Switch on Their Own (from the close-up hint) | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testAboutCloseUpFocusOpensTheHonestyEntry` |
 | Settings › Honesty | scrolled to The Shutter Sound entry (from search for "silent") | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testSettingsSearchFindsShutterSoundAndItsHonestyEntry` |
 | Settings › Honesty | scrolled to What No App Can Remove, below The Shutter Sound entry | default | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShutterSoundHonestyEntryIsLastInWhatIOSMayStillDo` |
+| Settings › Photo Size | dimmed during a countdown | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
+| Settings › Photo Size | dimmed during a countdown | largest | left to right | light | iPhone | all | `NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown` |
 | Settings › Photo Size | lenses without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPhotoSizeOfALensWithoutRAW` |
 | Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeOfALensWithoutRAW` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
@@ -5729,10 +5764,35 @@ presets in `FrontLensTests`; the lens group with the simulated `twoFront` backen
   `FocalLength` and pixel size: the result for the iPad Air (5th generation) is below;
 - Switch Camera, the 0.5× and 1× buttons and the VoiceOver names on the device.
 
-**Result for the iPad Air (5th generation): not measured yet.** The two-photo check (one photo
-per front lens at its largest size, read in Photo Details) was attempted on 2026-12-10 and could
-not start: the iPad was locked. Until it is measured, the manual says the 1× camera takes a
-narrower view and a smaller photo, and never that it is a crop of the 0.5× camera.
+**Result for the iPad Air (5th generation), 2026-12-11: 1× shows a smaller part of the same
+camera's view, which the manual calls a crop of the wider front camera's picture.** The two-photo check was attempted on 2026-12-10 and could not start (the iPad was
+locked); it ran on 2026-12-11 (the size of each photo, read in Photo Details):
+
+| Front lens | `FocalLength` | `FocalLengthIn35mmFilm` | Default size | Largest size |
+|---|---|---|---|---|
+| 1× ('Front Camera') | 1.65 mm | 28 mm | 2016 × 1512 | 3088 × 2316 |
+| 0.5× ('Front Ultra Wide Camera') | 1.65 mm | 19 mm | 2736 × 2052 | 4032 × 3024 |
+
+The same focal length with a longer 35 mm equivalent at 1× means a smaller part of the view.
+That it is the same camera rests on Apple's technical specifications, which list one front
+camera (12 MP Ultra Wide); the metadata alone can't tell one sensor from two. At the largest
+sizes 1× is 3088 / 4032 = 0.766 of 0.5×'s width, the value the plan expected (about 0.77;
+docs/plans/notes-1.1/FL.md, "Crop check"). The fields of view give a smaller ratio: 0.69 from the
+tangents of the half angles (63° and 83°), 0.68 from the 35 mm equivalents (19 / 28). That 1×
+has a few more pixels across than its share of the 0.5× picture suggests the system scales the
+crop up slightly; this is an inference, not measured further, and the manual doesn't say it. The manual's Two front cameras topic says 1× is a
+crop of the wider front camera's picture, for this iPad only; other devices are not measured.
+Largest-size photos needed the Photo Size capture fix of 1.1.0 (item 49 of the release bugs):
+before it, a front lens at a size other than its default took no photo.
+
+### Photo Size during a series on a device (item 51 of the 1.1.0 release bugs, open)
+
+Unit-tested (`PhotoSizeWhileBusyTests`) and UI-tested on the Simulator
+(`PhotoSizeWhileBusyUITests`); not yet checked on a device. On the iPad Air (5th generation),
+on a front lens at its default size: start a burst, a 10-second self-timer and, where the lens
+offers one, a focus bracket, and during each open Settings › Photo Size. Expected: the sizes are dimmed with the
+reason, every photo of the series is saved at the default size, and once it ends the sizes can be
+changed and the next photo is taken at the new size.
 
 ### Device checks 14, 16 and 17 of the 1.1.0 plan: results
 

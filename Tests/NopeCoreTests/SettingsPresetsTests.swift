@@ -389,7 +389,12 @@ struct SettingsPresetsTests {
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setValue(.iso, 800)))
 
-        await presets.apply(.factoryDefaults, camera: model, location: nil)
+        // Nothing holds the camera here, so Apply can't be refused as busy. If it were, these two
+        // checks fail and name the notice; a lost settings write fails only the checks after them
+        // (docs/TESTING.md, "Settings in the unit tests").
+        #expect(model.lensChangeBlocker == nil)
+        let result = await presets.apply(.factoryDefaults, camera: model, location: nil)
+        #expect(result.isApplied && result.notices.isEmpty, "\(result.notices)")
         #expect(!settings.isNightModeOn)
         #expect(model.manual.settings.iso == nil)
         #expect(presets.canUndo)

@@ -61,7 +61,10 @@ public enum CameraIntent: Equatable, Sendable {
     /// Use the person's photo size for each lens (``NopeSettings/photoSizes``, issue #57). Send
     /// it when the camera screen appears and whenever the choice changes. When the selected
     /// lens's size changes, the camera is reconfigured; a size a lens doesn't offer
-    /// (``Lens/photoSizeChoices``) is ignored.
+    /// (``Lens/photoSizeChoices``) is ignored. While a photo or a series is being taken
+    /// (``CameraModel/photoSizeChangeBlocker``), a change that would reconfigure the camera
+    /// waits and is applied once the camera is free, so the photos already asked for are not
+    /// lost.
     ///
     /// - Parameter sizes: The chosen size for each lens.
     case setPhotoSizes([Lens.ID: PhotoDimensions])

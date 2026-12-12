@@ -286,6 +286,7 @@
 4 4 NopeAppUITests/testFocusRangeSetOnThePicture 39e 39e
 3 3 NopeAppUITests/testFormatChipExplainsTheFormat 24e 23e
 3 5 NopeAppUITests/testFormatSheetOpensSettings 60e 60e
+1 1 NopeAppUITests/testFormatNamesTheSavedFileWithRAWOff 39e 48e
 4 2 NopeAppUITests/testFormatsAndPrivacySwitchesFollowTheRules 24e 25e
 4 4 NopeAppUITests/testFullAutoShowsOnlyTheDefaultControls 18e 19e
 6 4 NopeAppUITests/testGuideAtTheLargestTextSize 74e 87e
@@ -414,6 +415,8 @@
 3 2 NopeAppUITests/testPermissionCaptureAndFallbackPassAccessibilityAudits 37e 37e
 2 3 NopeAppUITests/testPhotoSizeAtTheLargestTextSize 40e 38e
 3 1 NopeAppUITests/testPhotoSizeOfALensWithoutRAW 28e 28e
+4 5 NopeAppUITests/testPhotoSizeIsDimmedWithItsReasonDuringACountdown 117e 125e
+6 1 NopeAppUITests/testTheSizePageClosesWhenASeriesStartsAndReturnsAfterIt 82e 65e
 3 3 NopeAppUITests/testPhotosAccessDeniedIsExplained 18e 19e
 4 3 NopeAppUITests/testPinchAtTheLargestTextSizeChangesNothing 37e 30e
 6 1 NopeAppUITests/testPinchDoesNothingDuringACountdownBurstOrIntervalSeries 72e 72e

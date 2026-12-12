@@ -421,7 +421,7 @@ struct KeepScreenOnTests {
     // MARK: - The setting
 
     @Test func theSettingIsOffByDefaultAndStored() {
-        let defaults = UserDefaults(suiteName: "KeepScreenOnTests.\(UUID().uuidString)")!
+        let defaults = ScratchDefaults().defaults
         let settings = NopeSettings(defaults: defaults)
         #expect(!settings.keepsScreenOn)
         settings.setKeepsScreenOn(true)
@@ -587,7 +587,7 @@ struct KeepScreenOnTests {
     }
 
     @Test func dimAfterIsTwoMinutesByDefaultAndStoredByName() {
-        let defaults = UserDefaults(suiteName: "KeepScreenOnTests.\(UUID().uuidString)")!
+        let defaults = ScratchDefaults().defaults
         let settings = NopeSettings(defaults: defaults)
         #expect(settings.dimAfter == .twoMinutes)
         for choice in DimAfter.allCases {
@@ -608,7 +608,7 @@ struct KeepScreenOnTests {
     }
 
     @Test func dimAfterIsInPresetsAndFactoryDefaultsResetsIt() async throws {
-        let defaults = UserDefaults(suiteName: "KeepScreenOnTests.\(UUID().uuidString)")!
+        let defaults = ScratchDefaults().defaults
         let settings = NopeSettings(defaults: defaults)
         settings.setDimAfter(.never)
         let presets = SettingsPresets(settings: settings)
