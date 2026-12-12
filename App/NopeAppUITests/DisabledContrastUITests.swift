@@ -14,8 +14,10 @@ import XCTest
 /// - every custom button type (capsule, icon, tile on and off, destructive, drive words, lens,
 ///   shutter, the switch the app draws), and the Increase Contrast look of each: the gallery,
 ///   normal, at the largest text size and in Night Mode;
-/// - the other lenses, Switch Camera and the drive words that aren't selected during a countdown:
-///   the camera, normal and Night Mode;
+/// - the other lenses and Switch Camera during a countdown: the camera, normal and Night Mode;
+/// - the drive words that aren't selected during a countdown: the camera on iPhone, normal and
+///   Night Mode. On iPad the switch is set aside while a countdown runs and the running card takes
+///   its place (decision 107 (a)), so the test checks that instead;
 /// - a format that can't be turned off, and RAW on a device without it, on the Formats page
 ///   (`FormatsSettingsView`, also the format sheet's list on a lens with RAW): normal and Night
 ///   Mode;
@@ -151,7 +153,8 @@ extension NopeAppUITests {
         let bytes = try XCTUnwrap(disabledPixels(image), file: file, line: line)
         let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes), "\(element.label) has a foreground", file: file, line: line)
         NSLog(
-            "Disabled \"%@\"%@: measured %.2f:1 (floor %@)", element.label, isNightMode ? ", night" : "", measured,
+            "%@ \"%@\"%@: measured %.2f:1 (floor %@)", checksEnabled ? "Disabled" : "Measured", element.label,
+            isNightMode ? ", night" : "", measured,
             floor.map { String(format: "%.1f:1", $0) } ?? "not held")
         if let floor {
             XCTAssertGreaterThanOrEqual(measured, floor, "\(element.label)", file: file, line: line)
@@ -207,8 +210,11 @@ extension NopeAppUITests {
         }
     }
 
-    /// During a countdown the other lenses, Switch Camera and the drive words that aren't selected
-    /// are disabled: measured at 3:1 or more, normal and in Night Mode, still with their trait. The
+    /// During a countdown the other lenses, Switch Camera and, on iPhone, the drive words that
+    /// aren't selected are disabled: measured at 3:1 or more, normal and in Night Mode, still with
+    /// their trait. On iPad the switch is set aside while the countdown runs (decision 107 (a)):
+    /// the test checks that it is gone, that the countdown's card takes its place with an enabled
+    /// Cancel at 4.5:1 or more, and in Night Mode that Cancel is drawn in red and black only. The
     /// countdown is 60 seconds long, started by a simulated Take Photo request, as in
     /// `testLensControlsAreDisabledInPlaceDuringTheCountdown`.
     @MainActor
@@ -228,17 +234,38 @@ extension NopeAppUITests {
             for lens in lenses {
                 try assertDisabledMeetsTheFloor(app, lens, floor: Self.disabledFloor, isNightMode: isNight)
             }
-            // The drive words that aren't selected are disabled too, in the disabled color
-            // without a fill (`DriveWordStyle`). Only the word's capsule, 32 points high in its
-            // 44-point target, is measured: on iPad the strip lies over the picture, and the
-            // target's top and bottom reach past the strip onto it, and so do the last 2 points
-            // of the last word.
-            let words = app.otherElements["Drive"].buttons.allElementsBoundByIndex.filter { !$0.isSelected }
-            XCTAssertEqual(words.count, 3, "the drive words that aren't selected")
-            for word in words {
-                let measured = try assertDisabledMeetsTheFloor(
-                    app, word, floor: Self.disabledFloor, isNightMode: isNight, verticalInset: 6, horizontalInset: 4)
-                XCTAssertLessThan(measured, isNight ? 5.0 : 7.0, "\(word.label) is dimmer than an enabled word")
+            let strip = app.descendants(matching: .any)["driveStrip"]
+            if isPad {
+                // Over the picture the switch is set aside while the countdown runs, and the
+                // running card takes its place, 8 points above the picture's lower edge
+                // (decision 107 (a); `CameraReadyView`): no drive word is left to draw disabled.
+                XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "the switch is set aside during a countdown")
+                let card = app.descendants(matching: .any).matching(identifier: "ModeCard").firstMatch
+                XCTAssertTrue(card.exists, "the countdown's card is shown")
+                XCTAssertEqual(
+                    app.otherElements["Viewfinder"].frame.maxY - card.frame.maxY, 8, accuracy: 1.5, "the card takes the switch's place")
+                XCTAssertTrue(
+                    card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Photo in")).firstMatch.exists,
+                    "the card counts down")
+                let cancel = app.buttons["Cancel Timer"]
+                XCTAssertTrue(cancel.isEnabled && cancel.isHittable, "the countdown can be canceled")
+                XCTAssertTrue(card.frame.contains(cancel.frame), "Cancel is on the card")
+                // Enabled, so it is held to the text floor, 4.5:1 (measured on a real iPad Air:
+                // 13.76:1, and 5.10:1 in Night Mode), and in Night Mode to red and black only.
+                try assertDisabledMeetsTheFloor(app, cancel, floor: 4.5, isNightMode: isNight, checksEnabled: false)
+            } else {
+                // The drive words that aren't selected are disabled too, in the disabled color
+                // without a fill (`DriveWordStyle`). Only the word's capsule, 32 points high in
+                // its 44-point target, is measured: the target's top and bottom, and the last 2
+                // points of the last word, reach past the capsule.
+                XCTAssertTrue(strip.exists, "on iPhone the switch stays in its row")
+                let words = app.otherElements["Drive"].buttons.allElementsBoundByIndex.filter { !$0.isSelected }
+                XCTAssertEqual(words.count, 3, "the drive words that aren't selected")
+                for word in words {
+                    let measured = try assertDisabledMeetsTheFloor(
+                        app, word, floor: Self.disabledFloor, isNightMode: isNight, verticalInset: 6, horizontalInset: 4)
+                    XCTAssertLessThan(measured, isNight ? 5.0 : 7.0, "\(word.label) is dimmer than an enabled word")
+                }
             }
             XCTAssertTrue(app.buttons["Cancel Timer"].exists, "measured during the countdown")
             app.terminate()
