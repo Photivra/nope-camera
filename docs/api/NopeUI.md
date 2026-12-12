@@ -32848,10 +32848,11 @@ static func heights(in height: CGFloat, gap: CGFloat, middle: CGFloat = 0, measu
 
 The heights of the top rows, the aids and the bottom stack in a given height, and the
 room the aids and the bottom stack have: the top rows first, then the middle's content
-(the countdown, a message) keeps its height, then the bottom stack in what is left, and
-the aids get the rest; each row has a gap after it only when it has height. The middle
-takes what remains. The middle is kept before the bottom stack so that a bottom stack that
-scrolls (``ScrollingWhenTaller``) doesn't leave the countdown no room and draw under it.
+(the countdown, a message, Lock's height while Lock shows) keeps its height, then the
+bottom stack in what is left, and the aids get the rest; each row has a gap after it only
+when it has height. The middle takes what remains. The middle is kept before the bottom
+stack so that a bottom stack that scrolls (``ScrollingWhenTaller``) doesn't leave the
+countdown or Lock no room and draw under it.
 
 - Parameters:
   - height: The height to share, in points.
