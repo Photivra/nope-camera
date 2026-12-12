@@ -41012,6 +41012,9 @@ system alert. "Not active" is the widest of the signals the design names (the pl
 R10), so the cover is drawn before the system takes its snapshot; device check 17 reads the
 snapshot itself.
 
+The Lock Screen camera has no picture in the app switcher and is never covered: its scene
+counts as active while it runs (``SceneActivitySource/shownWhileRunning``).
+
 The rule only decides whether the cover is drawn. Capture is not affected by it: the camera
 keeps running under the cover, and a running series continues.
 
@@ -42815,6 +42818,67 @@ let thumbnail: PhotoThumbnail?
 
 A small picture of the photo for the last-photo thumbnail (issue #36), or `nil` when
 there is no thumbnailer or the file couldn't be read. In memory only.
+
+## `SceneActivitySource`
+
+public, declared in `Sources/NopeCore/SceneActivitySource.swift`
+
+```swift
+enum SceneActivitySource
+```
+
+Where an interface learns whether its scene is active (issue #136): from the system's scene
+phase, or, in a host that shows the interface for as long as it runs, from that fact alone.
+
+The Lock Screen camera is such a host. Measured on an iPhone 16 Pro Max with iOS 27.2.1, the
+scene phase SwiftUI reports inside the LockedCameraCapture extension is `background` from the
+first frame and never changes, while the camera runs on screen; the privacy cover, drawn
+whenever the scene isn't active, then hid the running camera. Apple's LockedCameraCapture
+documentation ("Creating a camera experience for the Lock Screen") says the extension is
+suspended when it is dismissed, so while its code runs its interface is the one on screen, and
+it has no picture in the app switcher for the cover to protect.
+
+```swift
+SceneActivitySource.system.phase(reported: .background)  // .background
+SceneActivitySource.shownWhileRunning.phase(reported: .background)  // .active
+```
+
+## `SceneActivitySource/phase(reported:)`
+
+public, declared in `Sources/NopeCore/SceneActivitySource.swift`
+
+```swift
+func phase(reported: PrivacyCoverRule.ScenePhase) -> PrivacyCoverRule.ScenePhase
+```
+
+The scene state an interface acts on: the reported one for ``system``, and
+``PrivacyCoverRule/ScenePhase/active`` for ``shownWhileRunning``.
+
+- Parameter reported: The scene phase the system reports.
+- Returns: The scene state to act on.
+
+## `SceneActivitySource/shownWhileRunning`
+
+public, declared in `Sources/NopeCore/SceneActivitySource.swift`
+
+```swift
+case shownWhileRunning
+```
+
+The host shows the interface for as long as it runs and reports no usable scene phase:
+the Lock Screen camera. Its scene counts as active, so nothing the screens do on leaving
+the foreground (the light off, a held shutter ended) is started by the scene there; the
+camera session's interruptions still are.
+
+## `SceneActivitySource/system`
+
+public, declared in `Sources/NopeCore/SceneActivitySource.swift`
+
+```swift
+case system
+```
+
+The system's scene phase, as reported: the app.
 
 ## `ScreenControlling`
 

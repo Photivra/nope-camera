@@ -4,7 +4,7 @@ import notify
 /// UI tests for the privacy cover (issue #136; docs/design/release-1.1.md, section 10): while the
 /// scene isn't active, the camera, the Last Photo viewer, Photo Details and the compare view are
 /// covered by the app's black with the launch mark, in normal and in Night Mode, behind an open
-/// Settings sheet too and in the Lock Screen camera; first run, which shows no photo, is not;
+/// Settings sheet too; first run, which shows no photo, and the Lock Screen camera are not;
 /// nothing under the cover takes a tap, and the cover leaves the screen as it was when the scene
 /// is active again.
 ///
@@ -329,19 +329,20 @@ extension NopeAppUITests {
         }
     }
 
-    /// The Lock Screen camera shows the same camera screen, so it gets the same cover, in normal
-    /// and in Night Mode.
+    /// The Lock Screen camera has no picture in the app switcher and counts as active while it
+    /// runs, so it is never covered: the picture still shows with the scene simulated inactive.
+    /// On a device its scene phase stays background while the camera is on screen, which covered
+    /// the camera the whole time (`SceneActivitySource`).
     @MainActor
-    func testPrivacyCoverHidesTheLockScreenCamera() throws {
-        for arguments in [[], Self.nightModeOn] {
-            let app = launch("manual", extraArguments: Self.coverArguments + ["-NopeSimulatedLockScreenCamera"] + arguments)
-            takeCoverPhoto(app)
-            let mark = [Self.markSquare(centeredOn: windowCenter(app))]
-            makeSceneInactive { showsCover(app, marks: mark) }
-            assertCovered(app, marks: mark, isNightMode: !arguments.isEmpty)
-            makeSceneActive { showsPicture(app) }
-            app.terminate()
-        }
+    func testPrivacyCoverLeavesTheLockScreenCameraUncovered() throws {
+        let app = launch("manual", extraArguments: Self.coverArguments + ["-NopeSimulatedLockScreenCamera"])
+        takeCoverPhoto(app)
+        notify_post(Self.sceneInactive)
+        XCTAssertFalse(
+            waitUntil(timeout: .seconds(3), poll: .milliseconds(300)) { !showsPicture(app) },
+            "the Lock Screen camera was covered")
+        notify_post(Self.sceneActive)
+        app.terminate()
     }
 
     /// First run shows no photo, so it isn't covered (owner decision on the review of #136): its

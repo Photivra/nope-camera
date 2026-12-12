@@ -10,6 +10,9 @@ import Foundation
 /// R10), so the cover is drawn before the system takes its snapshot; device check 17 reads the
 /// snapshot itself.
 ///
+/// The Lock Screen camera has no picture in the app switcher and is never covered: its scene
+/// counts as active while it runs (``SceneActivitySource/shownWhileRunning``).
+///
 /// The rule only decides whether the cover is drawn. Capture is not affected by it: the camera
 /// keeps running under the cover, and a running series continues.
 ///
