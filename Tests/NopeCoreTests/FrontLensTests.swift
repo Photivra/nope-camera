@@ -193,7 +193,7 @@ struct FrontLensTests {
             photoDimensions: [PhotoDimensions(width: 2016, height: 1512), PhotoDimensions(width: 3088, height: 2316)])
         let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: [Self.wide, frontUltraWide, front]))
         let model = await makeModel(backend)
-        let settings = NopeSettings(defaults: UserDefaults(suiteName: "FrontLensTests-\(UUID().uuidString)")!)
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)
         let server = Task { await model.serveShortcuts(from: inbox, settings: settings) }
         defer { server.cancel() }

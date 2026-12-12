@@ -834,7 +834,7 @@ struct ShortcutTests {
         let capabilities = DeviceCapabilities(lenses: [CameraModelTests.wideRAW, front])
         let model = CameraModel(backend: ScriptedBackend(capabilities: capabilities), saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
-        let store = UserDefaults(suiteName: "ShortcutTests.photoSize.\(UUID().uuidString)")!
+        let store = ScratchDefaults().defaults
         return (model, NopeSettings(defaults: store))
     }
 

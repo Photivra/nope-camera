@@ -96,7 +96,7 @@ struct NightModeViewfinderTests {
         let backend = CountingBackend()
 
         init(suite: String) async {
-            let store = UserDefaults(suiteName: suite)!
+            let store = MemoryDefaults(name: suite)
             store.removePersistentDomain(forName: suite)
             settings = NopeSettings(defaults: store)
             model = CameraModel(backend: backend)
