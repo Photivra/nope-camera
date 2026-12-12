@@ -61,7 +61,7 @@ The measured figures go in `docs/TESTING.md`, "Burst rate", before any wording h
 | Fast (default) | The next photo is requested as soon as the camera is ready | "As fast as the camera is ready" |
 | Slow | The same, and at least 0.5 s between the starts of two photos | "Up to 2 photos a second" |
 
-- The speed is chosen in the Burst sheet, opened from the Burst card or the selected Burst word, as Timer's delay is in the Self-Timer sheet (issue #225; replaces the Burst Speed menu). It is held for the session and not stored: each launch starts at Fast, as each launch starts in Single.
+- The speed is chosen in the Burst sheet, opened from the Burst card or the selected Burst word, as Timer's delay is in the Self-Timer sheet (issue #225; replaces the Burst Speed menu). Since issue #265 ([release-1.1-final.md](release-1.1-final.md), section 37), the speed chosen is stored (`NopeSettings.burstSpeed`), kept across launches and saved in presets; a new install and an update from 1.0 start at Fast. Burst as a mode is still not reopened after a launch.
 - "Up to" is the only claim a paced speed makes. If the camera needs longer than half a second, Slow and Fast run the same, and the card shows the same measured rate.
 - Siri and Shortcuts bursts always run at Fast, so "as fast as the camera allows" in the action's description stays true.
 
@@ -201,7 +201,7 @@ Parts A to C can ship without D and E. The figures marked for the buffer apply o
 - `DriveIntent`: add `.shutter(ShutterPhase)` for the on-screen shutter in Burst, `.startBurst`, and `.setBurstSpeed(BurstSpeed)`. `.hardwareButton` stays and uses the same handler.
 - `BurstProgress`: add `start: BurstStart`, `rate: Double?` (section 3.3; `nil` before the third photo), `waitingCapacity: Int`, `isSaving: Bool` (no more photos will be taken; the waiting ones are being saved). Computed: `waiting = taken - saved`, `isSlowed = waitingCapacity > 1 && waiting >= waitingCapacity`.
 - `BurstResult`: add `taken: Int`, `duration: Duration` (first photo to last) and `rate: Double?` (whole burst; `nil` under three photos).
-- `DriveModel`: `burstSpeed` (session only, `.fast` at launch; `setBurstSpeed` ignored while busy); `recordTaken(at:)` keeps the times of the most recent five photos and the first.
+- `DriveModel`: `burstSpeed` (`.fast` until the app restores the stored speed, issue #265; `setBurstSpeed` ignored while busy); `recordTaken(at:)` keeps the times of the most recent five photos and the first.
 
 `CameraModel+Drive.swift`
 
@@ -263,7 +263,7 @@ Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `M
 | `testCancelledShutterStopsTheBurst` | `.cancelled` |
 | `testStartBurstRunsUntilStopped` | `.startBurst`, then `.capture`, `.stopBurst` and a hardware release each stop it; ignored outside Burst and while busy |
 | `testHardwareButtonsUnchangedOutsideBurst` | Existing tests keep passing under the renamed type |
-| `testBurstSpeedDefaultsToFastAndIsNotStored` | The session rule; ignored while busy |
+| `testBurstSpeedDefaultsToFastAndIsKeptWhileABurstRuns` | Fast for a new model; ignored while busy. Stored and restored since issue #265 (`RememberedDriveTests`) |
 | `testSlowBurstSpacesFrameStarts` | Injected clock: starts at least 0.5 s apart; a stop during the wait takes no further photo |
 | `testCountedBurstIgnoresSlow` | Siri count runs at Fast |
 | `testBurstRateUsesTheLastFivePhotos`, `testBurstRateIsNilBeforeThreePhotos`, `testBurstResultDurationAndRate` | Section 3.3, with fixed times |
@@ -365,7 +365,7 @@ All thirteen recommendations were accepted on 2026-11-18. Decision 3: Slow is hi
 | 10 | Should the Apple Watch remote start or hold a burst? | No in 1.0.0. One photo for each tap, as today | New capability if yes |
 | 11 | Siri and Shortcuts | No change. Number of Photos runs at Fast. A speed setting for the action is not recommended | Existing |
 | 12 | Do Interval and Astro share anything new? | Only what they share already: the mode card and the capture loop. The waiting buffer and the pacing are off for Astro. Giving Interval and Astro the same end summary is a separate, later change | Existing |
-| 13 | Is the speed remembered between launches? | No, as the drive mode and the timer's delay are not | Interface |
+| 13 | Is the speed remembered between launches? | No, as the drive mode and the timer's delay are not. **Superseded by issue #265** (2026-12-11): the speed and the delay are remembered and saved in presets, and the camera reopens on Timer, never on Burst ([release-1.1-final.md](release-1.1-final.md), section 37) | Interface |
 
 ## 8. When this is accepted
 

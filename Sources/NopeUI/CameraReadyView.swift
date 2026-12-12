@@ -217,10 +217,6 @@ struct CameraReadyView: View {
     /// lens offers more than one speed; issue #225).
     @State private var showsBurstOptions = false
 
-    /// The self-timer delay the Timer word chooses: the last one chosen in this session, 3
-    /// seconds at first (BUILD-SPEC.md, 3.5; not stored, section 6, item 8).
-    @State private var timerDelay = SelfTimerDelay.threeSeconds
-
     /// The viewfinder's size, to turn a touch into a point in the picture.
     @State private var viewfinderSize = CGSize.zero
 
@@ -456,7 +452,7 @@ struct CameraReadyView: View {
         // The Self-Timer and Burst sheets (issue #225; docs/design/release-1.1-final.md, section
         // 8): half height on iPhone, a form sheet on iPad, full height at accessibility sizes.
         .sheet(isPresented: $showsTimerOptions) {
-            SelfTimerSheet(model: model, delay: $timerDelay)
+            SelfTimerSheet(model: model)
                 .modeOptionsPresentation(
                     isNightMode: isNightMode,
                     isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
@@ -526,11 +522,6 @@ struct CameraReadyView: View {
         .onChange(of: model.isCleanView) {
             showsQuickMenu = false
             showsExposureDial = false
-        }
-        // A delay chosen elsewhere (Siri, a preset) becomes the one Timer chooses next; a
-        // bracket's start delay is the bracket's own.
-        .onChange(of: model.drive.mode, initial: true) { _, mode in
-            if !model.isBracketOn, case .timer(let delay) = mode { timerDelay = delay }
         }
         .onChange(of: model.manual.focusTarget?.isLocked) { wasLocked, isLocked in
             // Announced only when the lock itself changes, not on every tap.
@@ -906,7 +897,7 @@ struct CameraReadyView: View {
     /// - Parameter presentation: How it is drawn for its place.
     private func driveStrip(_ presentation: DriveStrip.Presentation) -> some View {
         DriveStrip(
-            model: model, settings: settings, presentation: presentation, timerDelay: timerDelay,
+            model: model, settings: settings, presentation: presentation,
             openIntervalSettings: { showsIntervalSettings = true },
             openBracketSettings: { showsBracketSettings = true }, openTimerOptions: { showsTimerOptions = true },
             openBurstOptions: { showsBurstOptions = true })

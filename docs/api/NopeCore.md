@@ -3846,8 +3846,12 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 enum BurstSpeed
 ```
 
-How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed is held for the
-session and not stored: each launch starts at ``fast``.
+How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed chosen is stored
+(``NopeSettings/burstSpeed``, issue #265): a new install, and a device that ran 1.0.0, start at
+``fast``.
+
+The raw values are stored in the settings, presets and the Lock Screen camera's snapshot:
+never rename one.
 
 ## `BurstSpeed/fast`
 
@@ -4368,6 +4372,23 @@ didn't (``PresetNotice/cameraNotReady``).
 - Returns: ``ShortcutOutcome/presetApplied(_:)``, ``ShortcutOutcome/busy`` while photos
   are being taken, or ``ShortcutOutcome/presetUnavailable`` when the preset doesn't exist
   or can't be read.
+
+## `CameraModel/applyRememberedDrive(of:remembered:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor func applyRememberedDrive(of preset: SettingsPreset, remembered: RememberedDrive) async
+```
+
+Applies a preset's Timer and Burst choices after its camera setup (issue #265): the burst
+speed, and the delay. A preset saved before 1.1.0 holds no delay: its self-timer mode
+(``CameraSetup/drive`` with no bracket, focus bracket or Astro, whose start delay is their
+own) gives its delay, and anything else the default, 3 seconds, as its missing value reads.
+
+- Parameters:
+  - preset: The preset applied.
+  - remembered: The preset's choices, read from the settings as soon as they were replaced.
 
 ## `CameraModel/astro`
 
@@ -5659,6 +5680,18 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 Whether the focus magnifier is shown: an enlarged part of the viewfinder for checking
 focus. Off by default. It changes only the preview, never the photo or the camera's zoom.
 
+## `CameraModel/isOnTimer`
+
+public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor var isOnTimer: Bool { get }
+```
+
+Whether Timer is the chosen mode: a timer mode that is the self-timer's own, not a
+bracket's start delay, with the astro helper off. The app stores it, so the camera opens on
+Timer again after a relaunch (``NopeSettings/startsOnTimer``, issue #265).
+
 ## `CameraModel/isRunningSeries`
 
 internal, declared in `Sources/NopeCore/CameraModel+Lens.swift`
@@ -6398,6 +6431,38 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The handle the app turns into the live viewfinder, or `nil` when there is no video.
+
+## `CameraModel/rememberedDrive`
+
+public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor var rememberedDrive: RememberedDrive { get }
+```
+
+The camera's Timer and Burst choices, which the app stores whenever they change
+(``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+
+## `CameraModel/restoreDrive(from:)`
+
+public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor func restoreDrive(from settings: NopeSettings) async
+```
+
+Gives the camera the stored Timer and Burst choices when it opens (issue #265; decision 149
+(a)): the delay and the burst speed, and Timer as the mode when the camera was on Timer when
+it was last closed. With no stored choice (a new install, or an update from 1.0.0) the
+camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, with no
+bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
+Bracket and Interval as modes are never opened again.
+
+The app and the Lock Screen camera call it once their settings are read. It isn't the
+person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
+through its intent, so nothing changes while a countdown or burst runs.
+
+- Parameter settings: The person's settings.
 
 ## `CameraModel/resumeFromIdlePause(by:)`
 
@@ -12533,7 +12598,8 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 case setBurstSpeed(BurstSpeed)
 ```
 
-Choose the burst speed for this session. Ignored while a countdown or burst runs.
+Choose the burst speed (``DriveModel/burstSpeed``). Ignored while a countdown or burst
+runs. The app stores the choice (``NopeSettings/burstSpeed``, issue #265).
 
 - Parameter speed: The speed.
 
@@ -12546,6 +12612,20 @@ case setMode(DriveMode)
 ```
 
 Choose what the shutter does. Ignored while a countdown or burst runs.
+
+## `DriveIntent/setTimerDelay(_:)`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+case setTimerDelay(SelfTimerDelay)
+```
+
+Choose the self-timer's delay (``DriveModel/timerDelay``): the one Timer uses. In Timer mode,
+outside a bracket, the mode takes the new delay at once. Ignored while a countdown or burst
+runs. The app stores the choice (``NopeSettings/timerDelay``, issue #265).
+
+- Parameter delay: The delay.
 
 ## `DriveIntent/shutter(_:)`
 
@@ -12755,8 +12835,11 @@ The drive mode and the state of the self-timer and of a burst.
 
 ``CameraModel`` owns one as ``CameraModel/drive``. An interface reads it and sends
 ``DriveIntent`` values as ``CameraIntent/drive(_:)``; the shutter itself sends
-``CameraIntent/capture``, and the model applies the mode. Single is the default, and the mode
-isn't stored: every launch starts in single (AGENTS.md, "Cognitive": no surprise modes).
+``CameraIntent/capture``, and the model applies the mode. Single is the default. The model
+stores nothing itself: the app stores the delay, the speed and whether Timer was chosen in
+``NopeSettings``, and gives them back at launch (``CameraModel/restoreDrive(from:)``, issue
+#265). Only Timer is opened again after a relaunch; every other mode starts in single
+(AGENTS.md, "Cognitive": no surprise modes; decision 149 (a)).
 
 ## `DriveModel/abandonPreparedBurst()`
 
@@ -12816,9 +12899,10 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 @MainActor var burstSpeed: BurstSpeed { get set }
 ```
 
-The burst speed chosen for this session: ``BurstSpeed/fast`` at launch, and never stored
-(docs/design/BURST.md, decision 13). ``CameraModel/burstSpeed`` is the speed a burst on
-the selected lens uses.
+The burst speed chosen: ``BurstSpeed/fast`` until one is chosen or restored from the
+settings (``CameraModel/restoreDrive(from:)``; issue #265, which replaces
+docs/design/BURST.md, decision 13). ``CameraModel/burstSpeed`` is the speed a burst on the
+selected lens uses: Slow chosen stays chosen on a lens that offers only Fast.
 
 ## `DriveModel/countdown`
 
@@ -13136,7 +13220,7 @@ internal, declared in `Sources/NopeCore/DriveMode.swift`
 @MainActor func setBurstSpeed(_ speed: BurstSpeed)
 ```
 
-Chooses the burst speed for the session, unless a countdown or burst runs.
+Chooses the burst speed, unless a countdown or burst runs.
 
 - Parameter speed: The speed.
 
@@ -13151,6 +13235,19 @@ internal, declared in `Sources/NopeCore/DriveMode.swift`
 Changes the mode, unless a countdown or burst runs.
 
 - Parameter mode: The new mode.
+
+## `DriveModel/setTimerDelay(_:)`
+
+internal, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+@MainActor func setTimerDelay(_ delay: SelfTimerDelay)
+```
+
+Chooses the self-timer's delay, unless a countdown or burst runs. The mode is left as it is;
+``CameraModel`` moves a Timer mode to the new delay.
+
+- Parameter delay: The delay.
 
 ## `DriveModel/sleep`
 
@@ -13188,6 +13285,18 @@ Whether the running burst stops after the frame in flight, before that frame has
 returned: the person asked it to stop, or it is held and no shutter is down any more. A
 held burst whose shutter came up before its first photo still takes that one photo
 (``isBurstStopRequested``), and starts no second request beside it (``CaptureQueue``).
+
+## `DriveModel/timerDelay`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+@MainActor var timerDelay: SelfTimerDelay { get set }
+```
+
+The self-timer's delay: the one Timer uses (``DriveIntent/setTimerDelay(_:)``). 3 seconds
+until one is chosen or restored from the settings (``CameraModel/restoreDrive(from:)``,
+issue #265). A bracket's start delay is the bracket's own and doesn't change it.
 
 ## `ExportFileName`
 
@@ -32017,6 +32126,16 @@ static let assistantKeys: Set<String>
 
 The Assistant Access keys, which no preset stores or applies.
 
+## `NopeSettings/Key/burstSpeed`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let burstSpeed: String
+```
+
+The burst speed, a ``BurstSpeed`` raw value (issue #265). In the snapshot and in presets.
+
 ## `NopeSettings/Key/customBackground`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32292,6 +32411,27 @@ static let startsInCleanView: String
 
 Whether the camera starts in clean view, a Boolean.
 
+## `NopeSettings/Key/startsOnTimer`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let startsOnTimer: String
+```
+
+Whether the camera opens on Timer, a Boolean (issue #265). In the snapshot and in presets.
+
+## `NopeSettings/Key/timerDelay`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let timerDelay: String
+```
+
+The self-timer's delay, a ``SelfTimerDelay`` raw value in seconds (issue #265). In the
+snapshot and in presets.
+
 ## `NopeSettings/Key/tintsViewfinderInNightMode`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32431,6 +32571,22 @@ When the app asks before an assistant action runs. ``AssistantAskLevel/everyActi
 default; kept while ``assistantAccess`` is off and used when it is turned on. Changed
 only as ``assistantAccess`` is.
 
+## `NopeSettings/burstSpeed`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var burstSpeed: BurstSpeed { get set }
+```
+
+The burst speed, remembered between launches (issue #265, which replaces
+docs/design/BURST.md, decision 13). ``BurstSpeed/fast`` by default, for new installs and for
+people who update from 1.0.0: a missing or unknown value reads as the default. Slow stays
+stored on a lens that offers only Fast, whose bursts use Fast (``CameraModel/burstSpeed``).
+Stored, restored, in presets and in the snapshot as ``timerDelay`` is; Factory Defaults
+returns to Fast. A counted burst from Siri, Shortcuts or the watch, always Fast, doesn't
+change it.
+
 ## `NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32542,6 +32698,19 @@ Whether faces the camera detects steer autofocus and auto exposure (Face Detecti
 #57). Off by default (owner decision, issue #80); on gives the system's own behavior. The
 app passes it to ``CameraModel/manual`` with ``AutoControlIntent/setFollowsFaces(_:)``.
 
+## `NopeSettings/forgetTimerStartIfHidden()`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func forgetTimerStartIfHidden()
+```
+
+Forgets that the camera was left on Timer when the person has hidden Timer since
+(``hiddenDriveModes``), so the camera doesn't reopen on Timer once it is shown again
+(issue #265). The app calls it at launch, before ``CameraModel/restoreDrive(from:)``; the
+Lock Screen camera stores nothing.
+
 ## `NopeSettings/formats`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32583,6 +32752,21 @@ does not, and an unreadable one is treated as holding none.
 
 - Parameter snapshot: A snapshot or a preset's settings.
 - Returns: `true` when it stores ``appearance``.
+
+## `NopeSettings/holdsTimerDelay(_:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor static func holdsTimerDelay(_ snapshot: NopeSettingsSnapshot) -> Bool
+```
+
+Whether a preset's settings hold a self-timer delay: every preset saved by 1.1.0 or later
+does (``storeTimerDelay()``), and one saved before 1.1.0 doesn't (``SettingsPresets``,
+issue #265).
+
+- Parameter snapshot: The preset's settings.
+- Returns: `true` when the snapshot stores a delay.
 
 ## `NopeSettings/init(defaults:)`
 
@@ -32891,6 +33075,16 @@ Only values that differ are assigned, so the interface redraws only for what cha
 setting added to this type needs a line here.
 
 - Returns: `true` when any setting changed.
+
+## `NopeSettings/rememberedDrive`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var rememberedDrive: RememberedDrive { get }
+```
+
+The Timer and Burst choices as stored (issue #265).
 
 ## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)`
 
@@ -33650,6 +33844,21 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Whether the camera screen starts in clean view, with only the viewfinder, the shutter
 and honesty warnings. Off by default.
 
+## `NopeSettings/startsOnTimer`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var startsOnTimer: Bool { get set }
+```
+
+Whether the camera opens on Timer: it was on Timer when it was last closed (issue #265,
+decision 149 (a)). Off by default ("Timer Off"), for new installs and for people who
+update from 1.0.0. The camera opens on Timer, with the stored delay, only while this is on;
+after Burst, Bracket, Interval or Single it opens on Single, as before. Stored as
+``timerDelay`` is, and in presets, though a preset's own drive mode
+(``CameraSetup/drive``) decides the mode it applies; Factory Defaults turns it off.
+
 ## `NopeSettings/storeLook()`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -33662,6 +33871,35 @@ Writes the look (``appearance`` and ``customColors``) to the store even where it
 the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
 which leaves the look as it is (``SettingsPresets``).
 
+## `NopeSettings/storeRememberedDrive(_:changedFrom:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil)
+```
+
+Stores the camera's Timer and Burst choices (``CameraModel/rememberedDrive``) when they
+changed (issue #265). Only a value that changed on the camera, and differs from the stored
+one, is written: a value that stays at its default is never written, and a value the camera
+didn't change keeps what a preset stored.
+
+- Parameters:
+  - choices: The camera's choices now.
+  - old: The camera's choices before the change, or `nil` to store every value that differs.
+
+## `NopeSettings/storeTimerDelay()`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func storeTimerDelay()
+```
+
+Writes the self-timer's delay even while it is the default, so a snapshot made now holds
+it and isn't taken for a preset from before 1.1.0 (``holdsTimerDelay(_:)``, issue #265), as
+``storeLook()`` does for the look.
+
 ## `NopeSettings/theme`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -33673,6 +33911,25 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 The theme the person chose, with its colors: a provided theme, or Custom with
 ``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
 (``NopeThemeState/draw(_:isNightMode:)``).
+
+## `NopeSettings/timerDelay`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var timerDelay: SelfTimerDelay { get set }
+```
+
+The self-timer's delay, remembered between launches (issue #265;
+docs/design/release-1.1-final.md, section 37). ``SelfTimerDelay/threeSeconds`` by default,
+for new installs and for people who update from 1.0.0, which stored no value: a missing or
+unknown value reads as the default, and nothing is written at launch.
+
+The app stores the delay chosen on the camera (``DriveModel/timerDelay``) with
+``storeRememberedDrive(_:changedFrom:)``, and gives it back at launch with
+``CameraModel/restoreDrive(from:)``. It is in presets and in the Lock Screen camera's
+snapshot; Factory Defaults returns to 3 seconds. A Siri, Shortcuts or Apple Watch request
+with its own delay doesn't change it.
 
 ## `NopeSettings/tintsViewfinderInNightMode`
 
@@ -41468,6 +41725,65 @@ Whether an event at a time should be let through, and records it if so.
 - Returns: `true` for the first event and for each one at least `interval` after the
   last one let through.
 
+## `RememberedDrive`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+struct RememberedDrive
+```
+
+The Timer and Burst choices that are remembered between launches and saved in presets (issue
+#265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
+and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
+stored ones are ``NopeSettings/rememberedDrive``.
+
+## `RememberedDrive/burstSpeed`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+var burstSpeed: BurstSpeed
+```
+
+The burst speed chosen.
+
+## `RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:)`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false)
+```
+
+Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
+Timer.
+
+- Parameters:
+  - timerDelay: The self-timer's delay.
+  - burstSpeed: The burst speed.
+  - startsOnTimer: Whether Timer is the chosen mode.
+
+## `RememberedDrive/startsOnTimer`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+var startsOnTimer: Bool
+```
+
+Whether Timer is the chosen mode, so the camera opens on it.
+
+## `RememberedDrive/timerDelay`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+var timerDelay: SelfTimerDelay
+```
+
+The self-timer's delay.
+
 ## `SaveBufferPolicy`
 
 public, declared in `Sources/NopeCore/SaveQueue.swift`
@@ -43787,6 +44103,12 @@ The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stor
 presets and applied with them, also through an assistant. A preset saved before 1.1.0
 holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
 two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+
+The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
+presets and applied with them, after the camera's own setup, also through an assistant
+(issue #265; docs/design/release-1.1-final.md, section 37). A preset saved before 1.1.0
+holds no delay: its Timer mode gives the delay, and any other mode leaves 3 seconds.
+Factory Defaults gives 3 seconds, Fast and Single.
 
 Assistant Access is never stored in a preset and never changed by one; Factory Defaults
 applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and

@@ -9,7 +9,7 @@ controls: camera.selfTimer, drive.timer, drive.single
 screens: sheet.selfTimer
 since: 1.0.0
 related: burst, bracketing, watch-remote
-tests: DriveTests, DriveCardsUITests/testTimerCardCountsDown, DriveCardsTests
+tests: DriveTests, RememberedDriveTests, DriveCardsUITests/testTimerCardCountsDown, ModeOptionsUITests/testTimerAndBurstAreRememberedAfterARelaunch, DriveCardsTests
 ---
 
 The self-timer waits {fact:selfTimer.delays} after you press the shutter, then takes one
@@ -20,7 +20,8 @@ photo.
 1. In the row of modes above the shutter, tap **{ui:Drive strip: Timer}**.
 2. To change the delay, tap the card, or **{ui:Drive strip: Timer}** again, to open
    **{ui:Self-Timer sheet: title}**. Choose one, then tap **{ui:Done}**. The first time, it is
-   {fact:selfTimer.firstDelay}.
+   {fact:selfTimer.firstDelay}. The camera keeps the delay you chose, and opens on the timer if
+   you left it there. [Presets](topic:presets) save it.
 3. Frame the photo and press the shutter. A large number counts down in the middle of the
    picture, and a card shows the time left.
 4. At zero, the camera takes the photo.

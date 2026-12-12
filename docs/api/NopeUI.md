@@ -2922,7 +2922,8 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 The Burst sheet (issue #225; design 8, string 447), opened from the Burst card or a second tap
 on the selected Burst word where the lens offers more than one speed: one choice group headed
 "Speed" with each speed and its explanation. Choosing keeps the sheet open; Done closes it. The
-speed is the session's (`DriveIntent.setBurstSpeed(_:)`).
+speed is the camera's (`DriveIntent.setBurstSpeed(_:)`); the app stores it, so it is kept across
+launches (issue #265).
 
 ## `BurstSheet/body`
 
@@ -7396,12 +7397,12 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The strip.
 
-## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openBracketSettings:openTimerOptions:openBurstOptions:)`
+## `DriveStrip/init(model:settings:presentation:openIntervalSettings:openBracketSettings:openTimerOptions:openBurstOptions:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: SelfTimerDelay, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {})
 ```
 
 Creates the strip.
@@ -7410,7 +7411,6 @@ Creates the strip.
   - model: The camera model.
   - settings: The person's settings.
   - presentation: How the strip is drawn.
-  - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
   - openIntervalSettings: Opens the interval settings.
   - openBracketSettings: Opens Bracket Settings.
   - openTimerOptions: Opens the Self-Timer sheet.
@@ -7486,17 +7486,6 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The person's settings: leaving Astro returns night mode to what it was, and Shooting
 Modes decides which words show.
-
-## `DriveStrip/timerDelay`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@MainActor let timerDelay: SelfTimerDelay
-```
-
-The self-timer delay Timer chooses: the last one chosen in this session, 3 seconds at
-first. It isn't stored (BUILD-SPEC.md, section 6, item 8); the Self-Timer sheet sets it.
 
 ## `DriveText`
 
@@ -22746,8 +22735,8 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 @MainActor enum ModeOptionsText
 ```
 
-The words of the Self-Timer and Burst sheets (design 8, strings 444 to 448). The choices'
-names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
+The words of the Self-Timer and Burst sheets (design 8, strings 444, 445, 447 and 448; string 446
+was removed by section 37). The choices' names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
 
 ## `ModeOptionsText/burstTitle`
 
@@ -22768,16 +22757,6 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 ```
 
 "Delay" (string 445), the header of the delay choices.
-
-## `ModeOptionsText/delayFooter`
-
-internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
-
-```swift
-@MainActor static var delayFooter: Text { get }
-```
-
-"The delay goes back to 3 seconds when the app is opened again." (string 446).
 
 ## `ModeOptionsText/selfTimerTitle`
 
@@ -37973,11 +37952,11 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 
 The Self-Timer sheet (issue #225; docs/design/release-1.1-final.md, section 8, string 444),
 opened from the Timer card or a second tap on the selected Timer word: one choice group headed
-"Delay" with 3 and 10 seconds, and a footer that says the delay goes back to 3 seconds when the
-app is opened again. Choosing a delay keeps the sheet open; Done closes it.
+"Delay" with 3 and 10 seconds. Choosing a delay keeps the sheet open; Done closes it.
 
-The delay is sent to `NopeCore` as the drive mode (`DriveMode.timer(_:)`), and kept by the
-camera for the session only (BUILD-SPEC.md, section 6, item 8): nothing is stored.
+The delay is the camera's (`DriveModel.timerDelay`), sent with `DriveIntent.setTimerDelay(_:)`;
+the app stores it, so it is kept across launches (issue #265; section 37, which removed the
+footer that said it went back to 3 seconds).
 
 ## `SelfTimerSheet/body`
 
@@ -37989,29 +37968,17 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 
 The form.
 
-## `SelfTimerSheet/delay`
+## `SelfTimerSheet/init(model:)`
 
 internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 
 ```swift
-@Binding @MainActor var delay: SelfTimerDelay { get nonmutating set }
-```
-
-The delay Timer chooses, kept by the camera for the session.
-
-## `SelfTimerSheet/init(model:delay:)`
-
-internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
-
-```swift
-@MainActor init(model: CameraModel, delay: Binding<SelfTimerDelay>)
+@MainActor init(model: CameraModel)
 ```
 
 Creates the sheet.
 
-- Parameters:
-  - model: The camera model.
-  - delay: The delay Timer chooses.
+- Parameter model: The camera model.
 
 ## `SelfTimerSheet/model`
 
