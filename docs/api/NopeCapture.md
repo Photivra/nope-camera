@@ -2096,8 +2096,23 @@ Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
   lenses have no name (docs/plans/notes-1.1/FL.md);
 - lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front lenses
   (by magnification);
-- the iPhone Duo's outer and inner ultra wide cameras are front lenses;
+- the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
+  display it sits beside;
 - the front camera gets no flash modes: the app uses no screen flash (issue #38).
+
+## `LensCatalog/display(of:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func display(of device: CameraDeviceDescription) -> Lens.Display?
+```
+
+The display a front camera sits beside on the iPhone Duo: the outer ultra wide camera
+beside the outer display and the inner one beside the inner display (`AVCaptureDevice.h`,
+iOS 27.1); `nil` for every other camera.
+
+- Parameter device: A physical camera.
 
 ## `LensCatalog/equivalentFocalLength(fieldOfView:photoSize:)`
 

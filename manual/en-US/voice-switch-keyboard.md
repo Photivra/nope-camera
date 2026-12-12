@@ -4,11 +4,11 @@ title: Voice Control, Switch Control and a keyboard
 summary: The names to say with Voice Control, what changes with Switch Control, and the keys that work on the camera.
 kind: reference
 keywords: voice control, switch control, full keyboard access, keyboard, escape, arrow keys, spoken commands, names
-index: Voice Control; Switch Control; Full Keyboard Access; Escape key; Arrow keys, in the last photo
+index: Voice Control; Switch Control; Full Keyboard Access; Escape key; Arrow keys, in the last photo; Command and left bracket, in Night Mode > #keyboard
 since: 1.0.0
 gate: accessibility-pass
 related: voiceover, buttons, accessibility-settings
-tests: CameraShellUITests, PhotoViewerUITests/testViewerEscapeAndHardwareShutterClose, NopeAppUITests/testSpaceTakesAPhoto, QuickMenuUITests
+tests: CameraShellUITests, PhotoViewerUITests/testViewerEscapeAndHardwareShutterClose, NopeAppUITests/testSpaceTakesAPhoto, QuickMenuUITests, NightBarUITests/testNightBackCommandBracket
 ---
 
 ## Voice Control {#voice}
@@ -31,6 +31,8 @@ scene changes, so you have time to reach them.
 - Space takes a photo, from the keyboard's **{ui:Camera}** menu.
 - Escape closes Q and the last photo.
 - In the last photo, the left and right arrow keys show the photo before or after.
+- In Night Mode, Command and the left bracket key go back to the page before, as the back
+  button at the top does.
 
 ## Good to know {#notes}
 

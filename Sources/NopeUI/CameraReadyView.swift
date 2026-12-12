@@ -523,6 +523,12 @@ struct CameraReadyView: View {
         .onChange(of: showsQuickMenu) { _, isOpen in
             if !isOpen, showsControls { isQuickButtonFocused = true }
         }
+        // Q's frame is forgotten when Q closes, not when one of its three placements (column,
+        // stacked, sideways) goes away: turning the device with Q open swaps the placement, and the
+        // old one's disappearance could land after the new one had reported its frame.
+        .onChange(of: isQuickMenuOpen) { _, isOpen in
+            if !isOpen { quickPanelFrame = nil }
+        }
         .onChange(of: model.isCleanView) {
             showsQuickMenu = false
             showsExposureDial = false
@@ -1486,11 +1492,13 @@ struct CameraReadyView: View {
     // MARK: - Lenses
 
     /// The lens Switch Camera switches to: the front lens last used (the default front lens at
-    /// first) from a rear lens, or the rear lens last used from a front lens. `nil` when the
-    /// device has no front or no rear camera.
+    /// first; on an iPhone Duo, the one beside the display the camera is shown on) from a rear
+    /// lens, or the rear lens last used from a front lens. `nil` when the device has no front or
+    /// no rear camera.
     private var flipTarget: Lens.ID? {
         CameraSwitch.target(
-            lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID)
+            lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID,
+            display: model.display)
     }
 
     /// Switches to a lens and closes the quick menu.
@@ -1992,15 +2000,21 @@ private final class LayoutHistory {
 }
 
 /// Reports Q's panel's frame in the camera's space
-/// (``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, and `nil` once it is gone,
-/// so the picture's overlay keeps clear of the part it covers (``PictureOverlay``).
+/// (``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, so the picture's overlay
+/// keeps clear of the part it covers (``PictureOverlay``).
+///
+/// It never clears the frame itself: Q has three placements, and when the device turns with Q
+/// open the old placement's reader goes away after the new one has reported. The camera clears
+/// the frame when Q closes, and ignores it while Q is closed. A frame the leaving panel reports
+/// during its closing transition can be written after that; the panel that opens next reports
+/// its own frame as it appears.
 struct QuickPanelFrameReader: ViewModifier {
-    /// Set to the panel's frame, or `nil` when it is gone.
+    /// Set to the panel's frame.
     @Binding var frame: CGRect?
 
     /// Creates the reader.
     ///
-    /// - Parameter frame: Set to the panel's frame, or `nil` when it is gone.
+    /// - Parameter frame: Set to the panel's frame.
     init(frame: Binding<CGRect?>) {
         _frame = frame
     }
@@ -2013,6 +2027,5 @@ struct QuickPanelFrameReader: ViewModifier {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
                 frame = $0
             }
-            .onDisappear { frame = nil }
     }
 }

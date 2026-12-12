@@ -1,6 +1,10 @@
 import NopeCore
 import SwiftUI
 
+/// The name of ``PictureOverlay``'s rows' own upright space, in which the middle row is
+/// measured.
+private let pictureRowsSpace = "PictureOverlay.rows"
+
 /// The one owner of the picture's space (docs/design/BUILD-SPEC.md, 3.1, "One owner of the
 /// picture's space"): everything the camera draws over the picture, laid out as a flow of rows,
 /// so no part lies on another.
@@ -69,6 +73,13 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// The height the top rows leave for the bottom stack, or `nil` before it is measured.
     @State private var bottomRoom: CGFloat?
 
+    /// The middle row's frame in the rows' own upright space, or `nil` before it is measured.
+    @State private var middleInRows: CGRect?
+
+    /// The uncovered region's frame in the camera's space, before the rows are turned, or `nil`
+    /// before it is measured.
+    @State private var regionFrame: CGRect?
+
     /// Creates the overlay.
     ///
     /// - Parameters:
@@ -104,12 +115,47 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
             rows
                 .padding(NopeSpace.xs)
                 .frame(width: upright.width, height: upright.height)
+                .coordinateSpace(.named(pictureRowsSpace))
                 // Turned once here, so its parts don't turn again.
                 .environment(\.cameraUprightRotation, .portrait)
                 .rotationEffect(rotation.angle)
                 .frame(width: region.width, height: region.height)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: { regionFrame = $0 }
                 .padding(insets)
         }
+        .onChange(of: MiddleInputs(middle: middleInRows, region: regionFrame, rotation: rotation), initial: true) { _, inputs in
+            guard let middle = inputs.middle, let region = inputs.region else { return }
+            middleFrameChanged(Self.cameraFrame(ofUpright: middle, in: region, rotation: inputs.rotation))
+        }
+    }
+
+    /// What the middle row's frame in the camera's space is made from.
+    private struct MiddleInputs: Equatable {
+        /// The middle row's frame in the rows' upright space.
+        let middle: CGRect?
+        /// The uncovered region's frame in the camera's space.
+        let region: CGRect?
+        /// Which way up the person holds the iPhone.
+        let rotation: UprightRotation
+    }
+
+    /// A frame in the rows' upright space, in the camera's space: turned with the rows about the
+    /// region's center. A frame read in the camera's space inside the turned rows is the unturned
+    /// one, as `rotationEffect` doesn't change layout; with the iPhone on its side that put Lock
+    /// on the false-color legend (`OverlapUITests.testMatrixLandscapeLeft`, iPhone 18 Pro
+    /// Simulator, iOS 27.2).
+    ///
+    /// - Parameters:
+    ///   - rect: The frame in the rows' upright space, whose size is the region's, turned.
+    ///   - region: The uncovered region's frame in the camera's space.
+    ///   - rotation: Which way up the person holds the iPhone.
+    /// - Returns: The frame in the camera's space.
+    static func cameraFrame(ofUpright rect: CGRect, in region: CGRect, rotation: UprightRotation) -> CGRect {
+        let upright = uprightSize(of: region.size, rotation: rotation)
+        let turn = CGAffineTransform(translationX: -upright.width / 2, y: -upright.height / 2)
+            .concatenating(CGAffineTransform(rotationAngle: rotation.angle.radians))
+            .concatenating(CGAffineTransform(translationX: region.midX, y: region.midY))
+        return rect.applying(turn)
     }
 
     /// The size of the picture less what covers its edges, never negative.
@@ -147,7 +193,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
             // for the countdown or a message; otherwise as tall as it is offered.
             ZStack { middle }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: { middleFrameChanged($0) }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(pictureRowsSpace)) } action: { middleInRows = $0 }
             ScrollingWhenTaller(room: bottomRoom) {
                 bottom
                     .frame(maxWidth: .infinity)

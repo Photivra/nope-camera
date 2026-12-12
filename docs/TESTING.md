@@ -863,8 +863,14 @@ in Night Mode each pushed page draws its own red back button (`nightBarBack()`),
 system's identifier, a tap anywhere in its 44-point target, and a swipe from the leading edge.
 The walks cover every Settings page and the pages pushed from them, Help, Settings search, the
 camera's sheets and their pushed pages, Burst, the viewer's share step, and Formats and Light
-Meter right to left and at the largest text size (Compare's bar is measured by
-`testCompareBarButtonsAreReadable`). The Self-Timer and Burst sheets open at the medium
+Meter right to left and at the largest text size, and Compare with its Details page
+(`testNightBarsInCompare`; Compare's glass, targets and back swipe are measured by
+`testCompareBarButtonsAreReadable`). Details in Compare's bar is drawn in the night red, as the
+back button and "?" are. The Simulator draws bar items inside Night Mode's red, so there the test
+passes with any color; like `testHelpMarksAreNightRedInNightMode`, it guards the color only on a
+device (the iPad device check below). `testNightBackCommandBracket` goes back from a pushed page with
+Command-[ on a hardware keyboard, which the night back button answers to; it passes on the
+iPhone and iPad Simulators (iOS 27.2). The Self-Timer and Burst sheets open at the medium
 height, which the system draws scaled down: their 44-point bar buttons measure 42.4 points
 there, so their targets are not checked by this test (`nightBarScaledSheets`). The "?" is drawn
 red on the Simulator either way; only a run of `testNightBarsInSettings` on a device shows item
@@ -1316,6 +1322,44 @@ Run them on the smallest iPhone (iPhone SE, 3rd generation: the rows overlay the
 the drive strip the targets touch, and within the lens group they are 4 points apart
 (`NopeSpace.xxs`), as the design specifies; the 8-point rule is between rows.
 
+### The 375-point overlap checks
+
+`OverlapUITests` checks that nothing the camera draws over the picture lies on anything else
+(docs/design/BUILD-SPEC.md, 3.1). Its tests that squeeze the picture run on CI's devices, the
+iPhone 18 Pro and iPad Air 11-inch (M4) Simulators; on a larger screen where every aid fits,
+such as a 13-inch iPad, the first one fails and needs a larger squeeze:
+`testAnAidLeavesForADialAndACardAndComesBack` (at the largest text size below the accessibility
+sizes, the White Balance dial and the Timer card take an aid's room; the iPhone 18 Pro Simulator
+removes the legend in portrait, the iPad Air 11-inch (M4) Simulator, where every aid fits in
+portrait, the readout in landscape; each comes back) and
+`testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`. Two more check the 375-point
+iPhone's own steps and skip on wider screens, so CI's devices never run them:
+`testAnAidThatDoesNotFitIsRemovedAndComesBack` and `testADialAndACardKeepTheShutterOnScreen`.
+There the bottom stack is taller than its room and scrolls (`ScrollingWhenTaller`). Run them on
+the iPhone 13 mini Simulator (iOS 27.2) before a release and after a change to the camera's
+layout:
+
+```sh
+xcodebuild test-without-building -project App/NopeCamera.xcodeproj -scheme NopeApp \
+  -destination 'platform=iOS Simulator,name=iPhone 13 mini,OS=27.2' -derivedDataPath <the ui-build's derived data> \
+  -only-testing:NopeAppUITests/OverlapUITests
+```
+
+The matrix presses Lock near the picture's corners (`pressLockNearTheCorners`) in portrait and
+landscapeLeft only; Lock on its side in landscapeRight is covered by the unit tests of its
+position and of the turned middle (`PictureOverlayTests`), not by a UI test.
+
+`testThePictureBesideTheBottomStackKeepsItsTaps` taps the picture beside the Quick Start card and
+expects Lock; it skips where the stack is as wide as the picture (an iPhone in portrait), so the
+iPad runs it. `ScrollingWhenTaller` still puts the stack into a scroll view only when it is
+taller than its room, so the stack is rebuilt as it starts or stops scrolling: a scroll view kept
+for both cases (with scrolling turned off, or with no scroll axis, while the stack fits) took the
+taps on the picture between the status chips, and without an axis it didn't size to its content
+(iPhone 18 Pro Simulator, iOS 27.2, `testMatrixPortrait` and `testFailureBannerOnThePicture`).
+Whether a card keeps its state across that point is not tested; check it on the iPhone 13 mini
+Simulator at the Extra Extra Extra Large text size: open the Interval card, change its count,
+then open and close the White Balance dial, and record whether the count stays.
+
 ### The watch tests at the largest text size (issue #198)
 
 Every watch UI test that claims the largest text size sets it with one launch argument,
@@ -1655,6 +1699,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
 | Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
+| Camera | inner front camera in use after a change of display, iPhone Duo cameras (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheFrontCameraFollowsTheDisplay` |
 | Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
 | Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
 | Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
@@ -4896,7 +4941,9 @@ night red as its tint. The Simulator draws the mark inside the multiply, so
 "?" of a pushed Settings page and of the Settings list) passes there either way; it guards the rule
 only on a device. On a real iPad, run it and
 `LockScreenCopyUITests.testLockScreenCopyNoticeInNightModeAndRightToLeft`, and look at the "?" of one
-camera sheet in Night Mode. The `NopeAppUITests` teardown switches a dark device to light: read the
+camera sheet in Night Mode. Run `NightBarUITests.testNightBarsInCompare` too, and look at Compare's
+bar in Night Mode: Details is drawn in the night red, as the "?" is, since the system draws bar
+items outside the multiply on a device. The `NopeAppUITests` teardown switches a dark device to light: read the
 appearance first and restore it afterwards.
 
 ### Formats chip after a relaunch (issue 31 of the 1.1 device findings, open)
@@ -5697,10 +5744,30 @@ has no camera, so these checks need a real iPhone Duo:
   whether the front camera changes when folding. From iOS 27.1 the app discovers the Duo's two
   physical front cameras, `builtInOuterUltraWideCamera` and `builtInInnerUltraWideCamera`, as
   front lenses; the wide angle and ultra wide types return the virtual front camera there, which
-  the app drops (Apple, "Choosing a camera by the direction it faces"). The app doesn't follow
-  which way each one faces (`AVCaptureDeviceDirectionCoordinator`; docs/plans/notes-1.1/FL.md):
+  the app drops (Apple, "Choosing a camera by the direction it faces"). The app doesn't use the
+  direction coordinator (`AVCaptureDeviceDirectionCoordinator`; backlog #268). It takes the front
+  camera beside the display it is shown on, read from the hinge (closed: the outer camera; partly
+  or fully open: the inner one; docs/plans/notes-1.1/FL.md). This is unverified on a real Duo:
   record each camera's `position` and `displayVideoZoomFactorMultiplier`, which one Switch Camera
-  opens on each display, folded and unfolded, and whether it faces the person;
+  opens on each display, closed, partly open and open, whether it faces the person, whether the
+  front camera changes to the other one when the device opens or closes with a front camera in
+  use, and what Siri's "Front" takes on each display. The rule is unit-tested with fake lenses
+  (`FrontLensTests`, `CameraDisplayTests`) and UI-tested with the simulated `duo` scenario and
+  `-NopeSimulatedDisplay` (`DuoFrontCameraUITests`). On the iPhone Duo Simulator, launched
+  closed, run `testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera` with
+  `TEST_RUNNER_NOPE_DUO_SIMULATOR=1` in the environment of `xcodebuild test-without-building`
+  (it skips elsewhere); in Device Hub, Open, then Switch Camera twice should give the inner
+  camera (the viewfinder names "HEIF with some device processing" in the `duo` scenario).
+  `testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera` passed on the iPhone Duo
+  Simulator (iOS 27.2, closed) on 2026-12-11, which shows the hinge is reported as the camera
+  screen appears there; the open and partly open states were not tried on the Simulator.
+  Known limits to record on a Duo: a fold or unfold while the lens can't change (a burst, a
+  bracket, an interval series, a countdown) leaves the front camera of the other display in use
+  until the next fold or unfold; the Lock Screen camera (`NopeCaptureExtension`) doesn't follow
+  the display, so its Switch Camera takes the first front camera the device lists; if the two
+  front cameras report different `displayVideoZoomFactorMultiplier` values, the lens buttons
+  offer both, and the one picked by hand stays until the next fold or unfold; quick folds one
+  after another each restart the camera;
 - the system camera handoff: the "Open nope." control and the Lock Screen camera
   (`NopeCaptureExtension`) on each display, and opening the app from the Lock Screen camera
   after unfolding.

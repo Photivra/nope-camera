@@ -94,6 +94,13 @@ struct FocusSquareLayer: View {
     /// fade, and `false` when that ends.
     let holdChanged: (Bool) -> Void
 
+    /// Which way up the person holds the iPhone: Lock turns upright with the other text over
+    /// the picture.
+    @Environment(\.cameraUprightRotation) private var rotation
+
+    /// Lock's own size, unturned, measured; a touch target until it is measured.
+    @State private var lockSize = CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget)
+
     /// The free middle of the picture in the camera's space
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), which Lock is kept inside so it never lies
     /// on the status, the aids or the bottom stack (``PictureOverlay``), or `nil` to keep it
@@ -164,10 +171,14 @@ struct FocusSquareLayer: View {
                         await model.send(.auto(target.isLocked ? .unlockFocusAndExposure : .lockFocusAndExposure(at: nil)))
                     }
                 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { lockSize = $0 }
+                // Upright with the status and the aids while the iPhone is on its side.
+                .rotationEffect(rotation.angle)
                 // Kept inside the free middle (or the picture), below the square, or above it
                 // near the lower edge.
                 .position(Self.lockPosition(
-                    square: CGPoint(x: x, y: y), area: area(in: proxy)))
+                    square: CGPoint(x: x, y: y), area: area(in: proxy),
+                    lockSize: rotation.isSideways ? CGSize(width: lockSize.height, height: lockSize.width) : lockSize))
                 .transition(.opacity)
             }
         }
@@ -187,19 +198,40 @@ struct FocusSquareLayer: View {
     }
 
     /// Where Lock goes for a square at a point: below the square, or above it when there is no
-    /// room below, with its center at least a square's side from the area's sides and half a
-    /// touch target from its top and bottom.
+    /// room below, clear of the square whatever Lock's height, with its center at least a square's side from the area's sides and Lock
+    /// inside the area's top and bottom. In an area too narrow for the square's side, Lock is
+    /// kept inside its sides, or centered when it is wider than the area.
     ///
     /// - Parameters:
     ///   - square: The square's center, in the layer's coordinates.
     ///   - area: The area Lock is kept inside, in the same coordinates.
+    ///   - lockSize: Lock's size on screen, turned with it. Defaults to a touch target's.
     /// - Returns: Lock's center.
-    static func lockPosition(square: CGPoint, area: CGRect) -> CGPoint {
-        let x = min(max(square.x, area.minX + side), max(area.maxX - side, area.minX + side))
-        let below = square.y + side
-        let y = below < area.maxY - NopeSize.minTarget ? below : square.y - side
-        let top = area.minY + NopeSize.minTarget / 2
-        return CGPoint(x: x, y: min(max(y, top), max(area.maxY - NopeSize.minTarget / 2, top)))
+    static func lockPosition(
+        square: CGPoint, area: CGRect, lockSize: CGSize = CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget)
+    ) -> CGPoint {
+        let halfWidth = lockSize.width / 2
+        let halfHeight = max(lockSize.height, NopeSize.minTarget) / 2
+        let margin = max(side, halfWidth)
+        let x =
+            clamped(square.x, area.minX + margin, area.maxX - margin)
+            ?? clamped(square.x, area.minX + halfWidth, area.maxX - halfWidth) ?? area.midX
+        // Clear of the square: a turned Lock is taller than the square's half side.
+        let offset = max(side, side / 2 + NopeSpace.xs + halfHeight)
+        let below = square.y + offset
+        let y = below < area.maxY - 2 * halfHeight ? below : square.y - offset
+        return CGPoint(x: x, y: clamped(y, area.minY + halfHeight, area.maxY - halfHeight) ?? area.minY + halfHeight)
+    }
+
+    /// A value kept between two bounds, or `nil` when the bounds cross.
+    ///
+    /// - Parameters:
+    ///   - value: The value.
+    ///   - low: The lower bound.
+    ///   - high: The upper bound.
+    /// - Returns: The value kept inside, or `nil`.
+    static func clamped(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat? {
+        low <= high ? min(max(value, low), high) : nil
     }
 
     /// The square: white with a dark edge on both sides.
