@@ -1397,6 +1397,13 @@ The matrix presses Lock near the picture's corners (`pressLockNearTheCorners`) i
 landscapeLeft only; Lock on its side in landscapeRight is covered by the unit tests of its
 position and of the turned middle (`PictureOverlayTests`), not by a UI test.
 
+While Lock shows, the middle keeps Lock's 44-point height, as it keeps the countdown's, so the
+aids and the bottom stack make room for it; an aid that no longer fits steps aside until Lock
+fades or the lock is released. Without it, `testMatrixLandscapeLeft` failed in its "manual, Timer
+card" step (every overlay, the readout row and the Timer card): the middle was less than 44
+points high in the rows' upright space, and Lock lay 12 points on the card and the false-color
+legend (iPhone 18 Pro Simulator, iOS 27.2).
+
 `testThePictureBesideTheBottomStackKeepsItsTaps` taps the picture beside the Quick Start card and
 expects Lock; it skips where the stack is as wide as the picture (an iPhone in portrait), so the
 iPad runs it. `ScrollingWhenTaller` still puts the stack into a scroll view only when it is

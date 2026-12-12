@@ -190,7 +190,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
             }
             aids
             // As tall as its content when asked for its natural size, so the layout keeps room
-            // for the countdown or a message; otherwise as tall as it is offered.
+            // for the countdown, a message or Lock; otherwise as tall as it is offered.
             ZStack { middle }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(pictureRowsSpace)) } action: { middleInRows = $0 }
@@ -349,10 +349,11 @@ struct PictureRowsLayout: Layout {
 
     /// The heights of the top rows, the aids and the bottom stack in a given height, and the
     /// room the aids and the bottom stack have: the top rows first, then the middle's content
-    /// (the countdown, a message) keeps its height, then the bottom stack in what is left, and
-    /// the aids get the rest; each row has a gap after it only when it has height. The middle
-    /// takes what remains. The middle is kept before the bottom stack so that a bottom stack that
-    /// scrolls (``ScrollingWhenTaller``) doesn't leave the countdown no room and draw under it.
+    /// (the countdown, a message, Lock's height while Lock shows) keeps its height, then the
+    /// bottom stack in what is left, and the aids get the rest; each row has a gap after it only
+    /// when it has height. The middle takes what remains. The middle is kept before the bottom
+    /// stack so that a bottom stack that scrolls (``ScrollingWhenTaller``) doesn't leave the
+    /// countdown or Lock no room and draw under it.
     ///
     /// - Parameters:
     ///   - height: The height to share, in points.

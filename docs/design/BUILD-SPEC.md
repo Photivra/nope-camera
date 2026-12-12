@@ -89,7 +89,7 @@ One owner of the picture's space (owner report, 2026-12-09: the RAW chip covered
 1. Status: format status leading; pills (and, sideways, the drive mode pill) trailing. When they don't fit on one line, the pills go under the format status.
 2. Notices, full width: warning chips (on lines of their own when they don't fit on one), the failure banner, the Photos banner.
 3. Aids: legend leading; histogram, readout and zebra line trailing; top aligned (the legend stays opposite the histogram).
-4. Middle, the free space: the countdown, the session's message and the pinch label center in it; the Lock button is kept inside it.
+4. Middle, the free space: the countdown, the session's message and the pinch label center in it; the Lock button is kept inside it, and while Lock shows the middle keeps Lock's height before the bottom stack and the aids get room.
 5. Bottom stack, on the lower edge.
 
 Rows 1 and 2 are measured first and are never removed (the Processed marker and the warnings always show); then the bottom stack, which scrolls inside the space left when it is taller (so the status line and the shutter row never move); then the aids. When the aids don't fit, in height or width, parts are removed, never covered, in this order: the readout, the histogram, the zebra line, the legend. A removed aid leaves the accessibility tree, its switch keeps its value, and it returns when there is room. Rows 1 and 2 go into a scroll view only when they alone are taller than the picture.

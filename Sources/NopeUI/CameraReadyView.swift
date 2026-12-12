@@ -1133,6 +1133,15 @@ struct CameraReadyView: View {
                     warningsAndBanner
                 } middle: {
                     ZStack {
+                        // Lock's height while it shows, so the aids and the bottom stack leave it
+                        // room in the free middle as they do for the countdown. With every overlay,
+                        // the readout row and the Timer card on the manual camera and the iPhone on
+                        // its side, the middle was less than Lock's 44 points high in the rows'
+                        // upright space, so Lock was centered on it and lay on the card and the
+                        // false-color legend (`OverlapUITests.testMatrixLandscapeLeft`, iPhone 18
+                        // Pro Simulator, iOS 27.2). An aid that no longer fits steps aside while
+                        // Lock shows and comes back when it fades or the lock is released.
+                        Color.clear.frame(height: showsLock ? NopeSize.minTarget : 0)
                         SessionStatusView(status: model.sessionStatus)
                         CountdownNumber(drive: model.drive)
                         pinchLabel
@@ -1444,6 +1453,11 @@ struct CameraReadyView: View {
     /// Whether the focus square and Lock show now.
     private var showsFocusAids: Bool {
         focusAidLinger.isShown(target: model.manual.focusTarget, at: focusAidTime, isHeld: holdsFocusAids)
+    }
+
+    /// Whether Lock shows now over the picture's free middle (``FocusSquareLayer``).
+    private var showsLock: Bool {
+        model.manual.focusTarget != nil && !model.isMagnifying && showsFocusAids && layout != .scrolling
     }
 
     /// Starts the focus aids' clock again: they show for ``NopeMotion/focusAidLinger`` from now.
