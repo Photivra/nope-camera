@@ -172,6 +172,7 @@ struct NopeSwitchRow: View {
                 switchControl
                     .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
             }
+            .background { rowTarget }
             .modifier(SwitchRowElement(isDrawnSwitch: isDrawnSwitch, configuration: configuration))
         } else {
             Toggle(configuration)
@@ -222,6 +223,19 @@ struct NopeSwitchRow: View {
         .accessibilityHidden(true)
     }
 
+    /// The rest of the row, behind the label and the switch: above and below the switch, where
+    /// the system's switch stood when it was centered on the whole label, a tap turns the switch
+    /// too. Not an accessibility element.
+    private var rowTarget: some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            Color.clear.contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHidden(true)
+    }
+
     /// One line of text in the label's font, unseen: its height is ``lineHeight``.
     private var lineMeasure: some View {
         Text(verbatim: "X")
@@ -253,9 +267,11 @@ private struct SwitchRowElement: ViewModifier {
     /// - Parameter content: The row.
     func body(content: Content) -> some View {
         if isDrawnSwitch {
+            // NightModeSwitch's own element, as its row had before: the system switch's style
+            // here put a second switch, with an empty frame, inside the row's element.
             content.accessibilityRepresentation {
                 Toggle(isOn: configuration.$isOn) { configuration.label }
-                    .toggleStyle(.switch)
+                    .toggleStyle(NightModeSwitchStyle())
             }
         } else {
             content.accessibilityElement(children: .combine)
