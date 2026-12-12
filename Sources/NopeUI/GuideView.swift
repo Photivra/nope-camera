@@ -253,12 +253,20 @@ struct GuideView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) {
+                    // In Night Mode without the close role, whose mark the system may draw itself
+                    // (an assumption: the role and the tint below were changed together, and
+                    // together they made the X red on the device).
+                    Button(role: isNightMode ? nil : .close) {
                         dismiss()
                     } label: {
                         Label { Text(GuideText.close) } icon: { Image(systemName: "xmark") }
                             .modifier(NightBarMark(isOn: isNightMode))
                     }
+                    // As HelpButton: on a device the system draws a bar button's mark outside
+                    // Night Mode's multiply and takes only the button's own tint; with the tint on
+                    // the label alone the X was white on an iPad Air (5th generation) (item 50 of
+                    // the 1.1 bug list).
+                    .tint(isNightMode ? NopeColor.night : nil)
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("guide.close")
                 }

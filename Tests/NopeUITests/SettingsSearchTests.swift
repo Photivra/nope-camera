@@ -454,6 +454,51 @@ struct SettingsSearchTests {
         #expect(navigation.stack.isEmpty)
     }
 
+    /// Item 42 of the 1.1 bug list: the preset name page is a value of Settings' stack, above
+    /// Presets, and its typed name is kept outside the page until the page closes.
+    @Test func thePresetNamePageAndItsTypedNameStayInTheStack() {
+        let navigation = SettingsNavigation()
+        navigation.path = [.presets]
+        navigation.presetNameDraft = "Old"
+        navigation.pushPresetName(editing: nil)
+        #expect(navigation.stack.count == 2)
+        #expect(navigation.path == [.presets])
+        #expect(navigation.presetNameDraft == nil, "a pushed name page starts empty")
+        navigation.presetNameDraft = "Astro"
+        // A new stack of the same length, as a new presentation reads it, keeps the name.
+        navigation.stackChanged(to: navigation.stack)
+        #expect(navigation.presetNameDraft == "Astro")
+        // Back to Presets closes the page and drops its name.
+        var popped = navigation.stack
+        popped.removeLast()
+        navigation.stackChanged(to: popped)
+        #expect(navigation.path == [.presets])
+        #expect(navigation.presetNameDraft == nil)
+        // A name written after the page closed, then Save Preset pushed by its link: the new page
+        // starts empty.
+        navigation.presetNameDraft = "Late"
+        var pushed = navigation.stack
+        pushed.append(PresetNamePage(editing: nil))
+        navigation.stackChanged(to: pushed)
+        #expect(navigation.presetNameDraft == nil)
+        // Rename Preset, then a setting opened elsewhere: the page and its name go.
+        let id = UUID()
+        navigation.pushPresetName(editing: id)
+        navigation.presetNameDraft = "Night"
+        navigation.open(.formats)
+        #expect(navigation.stack.count == 1)
+        #expect(navigation.presetNameDraft == nil)
+        // Settings closed: the same.
+        navigation.path = [.presets]
+        navigation.pushPresetName(editing: id)
+        navigation.presetNameDraft = "Night"
+        navigation.reset()
+        #expect(navigation.stack.isEmpty)
+        #expect(navigation.presetNameDraft == nil)
+        #expect(PresetNamePage(editing: id) == PresetNamePage(editing: id))
+        #expect(PresetNamePage(editing: nil) != PresetNamePage(editing: id))
+    }
+
     @Test func signatureRowIsInformationWhenSigningIsOff() {
         #expect(PhotoDetailsSections.signatureSymbol(.signed) == "checkmark.seal.fill")
         #expect(PhotoDetailsSections.signatureSymbol(.unsigned(.turnedOff)) == "info.circle")

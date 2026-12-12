@@ -29,7 +29,8 @@ struct PresetsScreen: View {
     /// The preset being renamed, whose Rename Preset page is pushed, or `nil`.
     @State private var renaming: UUID?
 
-    /// Where Settings is, to scroll to a row search opened, or `nil` outside Settings.
+    /// Where Settings is, to scroll to a row search opened and to push the preset name page, or
+    /// `nil` outside Settings.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
     /// What assistants did since the app opened, or `nil` in the Lock Screen camera: told when
@@ -63,7 +64,7 @@ struct PresetsScreen: View {
                     PresetRow(
                         preset: preset,
                         apply: { apply(.saved(preset.id)) },
-                        rename: { renaming = preset.id },
+                        rename: { rename(preset.id) },
                         delete: { presets.delete(preset.id) })
                 }
             } header: {
@@ -74,14 +75,8 @@ struct PresetsScreen: View {
                 }
             }
             Section {
-                NavigationLink {
-                    PresetNameScreen(presets: presets, camera: camera, editing: nil)
-                        .withoutLockScreenCopyCard()
-                        .nightBarBack()
-                } label: {
-                    Text(SettingsText.saveCurrentSettings)
-                }
-                .settingsRow(.saveCurrentSettings)
+                saveLink
+                    .settingsRow(.saveCurrentSettings)
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
@@ -101,6 +96,38 @@ struct PresetsScreen: View {
         .onChange(of: presets.lastResult) { _, result in
             guard let result else { return }
             AccessibilityNotification.Announcement(PresetText.summary(of: result)).post()
+        }
+    }
+
+    /// Save Current Settings. In Settings it pushes the name page as a value of Settings' stack
+    /// (``PresetNamePage``), so the page and its typed name stay when Settings changes its
+    /// presentation (item 42 of the 1.1 bug list); in the Presets sheet, which keeps its
+    /// presentation, the page is the link's own destination.
+    @ViewBuilder private var saveLink: some View {
+        if navigation != nil {
+            NavigationLink(value: PresetNamePage(editing: nil)) {
+                Text(SettingsText.saveCurrentSettings)
+            }
+        } else {
+            NavigationLink {
+                PresetNameScreen(presets: presets, camera: camera, editing: nil)
+                    .withoutLockScreenCopyCard()
+                    .nightBarBack()
+            } label: {
+                Text(SettingsText.saveCurrentSettings)
+            }
+        }
+    }
+
+    /// Pushes Rename Preset for a saved preset: in Settings on Settings' stack, as Save Preset
+    /// (``saveLink``), and in the Presets sheet on its own.
+    ///
+    /// - Parameter id: The preset.
+    private func rename(_ id: UUID) {
+        if let navigation {
+            navigation.pushPresetName(editing: id)
+        } else {
+            renaming = id
         }
     }
 
@@ -340,6 +367,11 @@ struct PresetNameScreen: View {
     /// The name as typed.
     @State private var name: String
 
+    /// Where the typed name is also kept outside the page, so it stays when Settings changes its
+    /// presentation and the page is built again (``SettingsNavigation/presetNameDraft``), or
+    /// `nil` in the Presets sheet, which keeps its presentation.
+    private let draft: Binding<String?>?
+
     /// Whether the name field has focus.
     @FocusState private var isNameFocused: Bool
 
@@ -352,11 +384,14 @@ struct PresetNameScreen: View {
     ///   - presets: The presets.
     ///   - camera: The camera, or `nil`.
     ///   - editing: The preset to rename, or `nil` for a new one.
-    init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?) {
+    ///   - draft: Where the typed name is also kept, and read back when the page is built again,
+    ///     or `nil` for none.
+    init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?, draft: Binding<String?>? = nil) {
         self.presets = presets
         self.camera = camera
         self.editing = editing
-        _name = State(initialValue: editing?.name ?? "")
+        self.draft = draft
+        _name = State(initialValue: draft?.wrappedValue ?? editing?.name ?? "")
     }
 
     /// The problem with the name, or `nil` when it can be saved.
@@ -376,6 +411,7 @@ struct PresetNameScreen: View {
                         get: { name },
                         set: { typed in
                             name = typed.replacingOccurrences(of: "\n", with: "")
+                            draft?.wrappedValue = name
                             if typed.contains("\n") { save() }
                         }),
                     prompt: Text("For example, Astro", bundle: .module, comment: "Placeholder of the preset name field."),

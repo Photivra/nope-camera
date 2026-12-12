@@ -346,6 +346,23 @@ enum SettingsPage: String, Hashable, CaseIterable {
     }
 }
 
+/// The page that names a new preset or renames a saved one, pushed above Presets in Settings.
+///
+/// It is a value in Settings' navigation stack, not a link's own destination, so it stays when
+/// Settings changes its presentation: on iPad, Night Mode turned on moves Settings from its
+/// popover to a sheet, which is built anew (item 42 of the 1.1 bug list).
+struct PresetNamePage: Hashable {
+    /// The preset being renamed, or `nil` for a new one.
+    let editing: UUID?
+
+    /// Creates the page's value.
+    ///
+    /// - Parameter editing: The preset to rename, or `nil` to name a new one.
+    init(editing: UUID?) {
+        self.editing = editing
+    }
+}
+
 /// Where Settings is and what it shows: the pushed pages, the search text and the row to scroll
 /// to.
 ///
@@ -359,7 +376,7 @@ final class SettingsNavigation {
     private var pages: [SettingsPage] = []
 
     /// What the navigation stack shows above the Settings list: the Settings pages, then the
-    /// pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
+    /// preset name page (``PresetNamePage``) or the pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
     /// pages, which Help's links push themselves; `docs/design/manual-1.1.md`, 5.2).
     private(set) var stack = NavigationPath()
 
@@ -370,17 +387,35 @@ final class SettingsNavigation {
         set {
             pages = newValue
             stack = NavigationPath(newValue)
+            presetNameDraft = nil
         }
     }
 
+    /// The name being typed on Save Preset or Rename Preset (``PresetNamePage``), kept here so
+    /// it stays when Settings changes its presentation, or `nil` while neither page has one.
+    var presetNameDraft: String?
+
     /// Takes the stack as the navigation stack changed it: Back, or a link that pushed a page of
-    /// Help. Settings pages are pushed only through ``path``, so the stack grows only by Help's
-    /// pages, and a Settings page leaves it only from the top.
+    /// Help or the preset name page. Settings pages are pushed only through ``path``, so the
+    /// stack grows only by those pages, and a Settings page leaves it only from the top. Any
+    /// page pushed or closed ends a typed preset name: the name page starts empty, and a name
+    /// written after the page closed isn't shown the next time. A new presentation of Settings
+    /// gives a stack of the same length, which keeps the name.
     ///
     /// - Parameter newStack: The stack.
     func stackChanged(to newStack: NavigationPath) {
+        if newStack.count != stack.count { presetNameDraft = nil }
         stack = newStack
         if newStack.count < pages.count { pages = Array(pages.prefix(newStack.count)) }
+    }
+
+    /// Pushes the preset name page above Presets: Save Preset, or Rename Preset for a saved
+    /// preset. It starts with no typed name.
+    ///
+    /// - Parameter id: The preset to rename, or `nil` to name a new one.
+    func pushPresetName(editing id: UUID?) {
+        presetNameDraft = nil
+        stack.append(PresetNamePage(editing: id))
     }
 
     /// Pushes a Help topic opened from a "?" or Learn More on a Settings page or row, above the
