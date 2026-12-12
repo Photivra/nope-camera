@@ -97,7 +97,9 @@ struct LiveAidsPanel: View {
                 HistogramView(histogram: histogram)
             }
             if parts.contains(.readout), model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(for: stats, lens: model.selectedLens, format: model.captureFormat))
+                LiveReadoutView(rows: LiveReadoutText.rows(
+                    for: stats, lens: model.selectedLens, format: model.captureFormat,
+                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
             }
             if parts.contains(.zebraLine), Self.showsZebraLine(model) {
                 ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
@@ -302,9 +304,11 @@ enum LiveReadoutText {
     ///   - reading: The hardware's values.
     ///   - lens: The lens in use, or `nil`.
     ///   - format: The format of the next photo, or `nil`; its name says whether it is Bayer RAW.
-    static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?) -> [Row] {
+    ///   - savedFormats: The selected formats, in display order; the name says which files the
+    ///     photo is saved as (``FormatChip/spokenName(for:savedFormats:)``).
+    static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?, savedFormats: [PhotoFormat]) -> [Row] {
         var rows = [exposureRow(reading), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
-        let lensValues = [lens.map { LensName.string(for: $0) }, zoom(reading.zoomFactor), format.map(FormatChip.spokenName(for:))]
+        let lensValues = [lens.map { LensName.string(for: $0) }, zoom(reading.zoomFactor), format.map { FormatChip.spokenName(for: $0, savedFormats: savedFormats) }]
         rows.append(Row(id: "lens", name: string("Lens", "Live readout line: the lens in use, the zoom factor and the format of the next photo."), value: joined(lensValues.compactMap { $0 })))
         rows.append(processingRow(reading))
         rows.append(Row(

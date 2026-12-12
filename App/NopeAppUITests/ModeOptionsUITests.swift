@@ -37,7 +37,6 @@ extension NopeAppUITests {
     /// `checkInThisSheetHeader` does.
     static let selfTimerTexts: [(String, UIFont.TextStyle)] = [
         ("Delay", .footnote), ("3 seconds", .body), ("10 seconds", .body),
-        ("The delay goes back to 3 seconds when the app is opened again.", .footnote),
     ]
 
     /// The Burst sheet's texts and the styles the app sets them in. Each choice is one text of
@@ -140,8 +139,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Self-Timer"].exists, "choosing doesn't close the sheet", file: file, line: line)
     }
 
-    /// Timer: the card opens the Self-Timer sheet (title, Delay, both delays, the footer, Done in
-    /// the bar); each delay is chosen through it, and the shutter's value and the countdown use
+    /// Timer: the card opens the Self-Timer sheet (title, Delay, both delays, no footer since issue
+    /// #265, Done in the bar); each delay is chosen through it, and the shutter's value and the countdown use
     /// it. A second tap on the selected word opens the same sheet.
     @MainActor
     func testSelfTimerDelaysAreChosenThroughTheCard() throws {
@@ -155,7 +154,7 @@ extension NopeAppUITests {
         card.tap()
         XCTAssertTrue(app.navigationBars["Self-Timer"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Delay").exists, "the group's header")
-        XCTAssertTrue(element(app, containing: "The delay goes back to 3 seconds when the app is opened again.").exists)
+        XCTAssertFalse(element(app, containing: "The delay goes back").exists, "the footer is gone (issue #265)")
         XCTAssertTrue(app.buttons["3 seconds"].firstMatch.isSelected, "3 seconds at first")
         XCTAssertTrue(app.navigationBars["Self-Timer"].buttons["Done"].exists, "Done is in the top bar")
         assertOptionsSheetPlacement(app, title: "Self-Timer")
@@ -290,5 +289,62 @@ extension NopeAppUITests {
         XCTAssertTrue(burstSheet.waitForNonExistence(timeout: 5), "the Burst sheet stayed open in Single")
         XCTAssertTrue(modeOptionWaitForSelection(driveStripWord(app, "Single"), true), "Single isn't the camera's mode")
         try audit(app)
+    }
+
+    /// Timer and Burst remembered (issue #265; docs/design/release-1.1-final.md, section 37;
+    /// decision 149 (a)): Slow and 10 seconds are chosen, the camera is left on Timer, and the app
+    /// is opened again on the same settings store. It opens on Timer, the word selected and reading
+    /// "10 seconds", the card saying "Photo after 10 seconds" before any press; the shutter uses
+    /// 10 seconds; Burst then shows Slow, chosen in the earlier launch. One relaunch.
+    @MainActor
+    func testTimerAndBurstAreRememberedAfterARelaunch() throws {
+        let first = launch("burst")
+        let shutter = first.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 20))
+        modeOptionChoose(first, "Burst")
+        let fastCard = first.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast burst")).firstMatch
+        XCTAssertTrue(fastCard.appears(timeout: 5))
+        fastCard.tap()
+        XCTAssertTrue(first.navigationBars["Burst"].appears(timeout: 5))
+        let slow = first.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Slow")).firstMatch
+        slow.tap()
+        XCTAssertTrue(modeOptionWaitForSelection(slow, true))
+        first.navigationBars["Burst"].buttons["Done"].tap()
+        XCTAssertTrue(first.navigationBars["Burst"].waitForNonExistence(timeout: 5))
+        modeOptionChoose(first, "Timer")
+        first.buttons["Timer Settings"].tap()
+        XCTAssertTrue(first.navigationBars["Self-Timer"].appears(timeout: 5))
+        chooseDelay(first, "10 seconds")
+        first.navigationBars["Self-Timer"].buttons["Done"].tap()
+        XCTAssertTrue(modeOptionWaitForValue(shutter, containing: "Self-timer: 10 seconds"))
+        settle()
+
+        let app = launch("burst", extraArguments: ["-NopeSimulatedKeepSettings"])
+        let next = app.buttons["Take Photo"]
+        XCTAssertTrue(next.appears(timeout: 20))
+        let timerWord = driveStripWord(app, "Timer")
+        XCTAssertTrue(modeOptionWaitForSelection(timerWord, true), "the camera opens on Timer")
+        XCTAssertEqual(timerWord.value as? String, "10 seconds", "the word reads Timer, 10 seconds")
+        let card = app.buttons["Timer Settings"]
+        XCTAssertTrue(card.appears(timeout: 5))
+        XCTAssertTrue(modeOptionWaitForValue(card, containing: "Photo after 10 seconds"), "the card names the delay before a press")
+        XCTAssertTrue(modeOptionWaitForValue(next, containing: "Self-timer: 10 seconds"))
+        try audit(app)
+        card.tap()
+        XCTAssertTrue(app.navigationBars["Self-Timer"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["10 seconds"].firstMatch.isSelected, "10 seconds is kept")
+        app.navigationBars["Self-Timer"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Self-Timer"].waitForNonExistence(timeout: 5))
+        // The shutter uses it: the countdown starts at 10 (or 9, a second having passed).
+        next.tap()
+        let countdown = element(app, containing: "Photo in")
+        XCTAssertTrue(countdown.appears(timeout: 5))
+        XCTAssertTrue(countdown.label.contains("10") || countdown.label.contains("9"), countdown.label)
+        app.buttons["Cancel Timer"].tap()
+        XCTAssertTrue(card.appears(timeout: 5))
+        // Burst keeps Slow.
+        modeOptionChoose(app, "Burst")
+        XCTAssertTrue(element(app, containing: "Slow burst: up to 2 a second").appears(timeout: 5))
+        XCTAssertTrue(modeOptionWaitForValue(next, containing: "Burst, slow."))
     }
 }

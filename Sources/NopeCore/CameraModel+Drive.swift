@@ -127,6 +127,7 @@ extension CameraModel {
         case .setMode(let mode):
             drive.setMode(mode)
             await driveModeDidChange()
+            keepTimerDelay()
         case .startTimer(let seconds): startTimer(seconds: seconds)
         case .cancelTimer: drive.countdown.cancel()
         case .stopBurst: drive.requestBurstStop()
@@ -134,7 +135,78 @@ extension CameraModel {
         case .shutter(let phase): await handleShutter(phase, from: .onScreen, press: nil)?.value
         case .startBurst: await startBurst()
         case .setBurstSpeed(let speed): drive.setBurstSpeed(speed)
+        case .setTimerDelay(let delay): await setTimerDelay(delay)
         }
+    }
+
+    /// Whether Timer is the chosen mode: a timer mode that is the self-timer's own, not a
+    /// bracket's start delay, with the astro helper off. The app stores it, so the camera opens on
+    /// Timer again after a relaunch (``NopeSettings/startsOnTimer``, issue #265).
+    public var isOnTimer: Bool {
+        currentShootingMode == .timer
+    }
+
+    /// The camera's Timer and Burst choices, which the app stores whenever they change
+    /// (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+    public var rememberedDrive: RememberedDrive {
+        RememberedDrive(timerDelay: drive.timerDelay, burstSpeed: drive.burstSpeed, startsOnTimer: isOnTimer)
+    }
+
+    /// Gives the camera the stored Timer and Burst choices when it opens (issue #265; decision 149
+    /// (a)): the delay and the burst speed, and Timer as the mode when the camera was on Timer when
+    /// it was last closed. With no stored choice (a new install, or an update from 1.0.0) the
+    /// camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, with no
+    /// bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
+    /// Bracket and Interval as modes are never opened again.
+    ///
+    /// The app and the Lock Screen camera call it once their settings are read. It isn't the
+    /// person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
+    /// through its intent, so nothing changes while a countdown or burst runs.
+    ///
+    /// - Parameter settings: The person's settings.
+    public func restoreDrive(from settings: NopeSettings) async {
+        await handle(.setBurstSpeed(settings.burstSpeed))
+        await handle(.setTimerDelay(settings.timerDelay))
+        guard settings.startsOnTimer, currentShootingMode == .single, !settings.hiddenDriveModes.contains(.timer) else {
+            return
+        }
+        await handle(.setMode(.timer(settings.timerDelay)))
+    }
+
+    /// Applies a preset's Timer and Burst choices after its camera setup (issue #265): the burst
+    /// speed, and the delay. A preset saved before 1.1.0 holds no delay: its self-timer mode
+    /// (``CameraSetup/drive`` with no bracket, focus bracket or Astro, whose start delay is their
+    /// own) gives its delay, and anything else the default, 3 seconds, as its missing value reads.
+    ///
+    /// - Parameters:
+    ///   - preset: The preset applied.
+    ///   - remembered: The preset's choices, read from the settings as soon as they were replaced.
+    func applyRememberedDrive(of preset: SettingsPreset, remembered: RememberedDrive) async {
+        await handle(.setBurstSpeed(remembered.burstSpeed))
+        var delay = remembered.timerDelay
+        let setup = preset.camera
+        if !NopeSettings.holdsTimerDelay(preset.settings), setup.bracket == nil, setup.focusBracket == nil,
+           !setup.astroIsOn, case .timer(let saved) = CameraSetup.driveMode(named: setup.drive) {
+            delay = saved
+        }
+        await handle(.setTimerDelay(delay))
+    }
+
+    /// Makes a self-timer mode's delay the one Timer uses next, as a delay chosen elsewhere (a
+    /// preset, a mode word) is. A bracket's start delay is the bracket's own and is not kept.
+    private func keepTimerDelay() {
+        guard case .timer(let delay) = drive.mode, isOnTimer else { return }
+        drive.setTimerDelay(delay)
+    }
+
+    /// Chooses the self-timer's delay, and in Timer mode the mode's delay with it, unless a
+    /// countdown or burst runs (``DriveIntent/setTimerDelay(_:)``).
+    ///
+    /// - Parameter delay: The delay.
+    private func setTimerDelay(_ delay: SelfTimerDelay) async {
+        guard !drive.isBusy else { return }
+        drive.setTimerDelay(delay)
+        if isOnTimer { await handle(.setMode(.timer(delay))) }
     }
 
     /// Starts a burst that needs no holding (docs/design/BURST.md, 3.1), in burst mode with the

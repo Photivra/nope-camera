@@ -34,7 +34,7 @@ struct LocalizationTests {
 struct CameraScreenTests {
     @Test func screenCanBeCreatedForAModel() {
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .notDetermined))
-        let store = UserDefaults(suiteName: "CameraScreenTests")!
+        let store = MemoryDefaults(name: "CameraScreenTests")
         _ = CameraScreen(model: model, settings: NopeSettings(defaults: store))
         #expect(model.state == .starting)
     }
@@ -191,7 +191,7 @@ struct AboutScreenTests {
 @MainActor
 struct SettingsTextTests {
     @Test func formatSummaryListsAvailableFormats() {
-        let store = UserDefaults(suiteName: "SettingsTextTests")!
+        let store = MemoryDefaults(name: "SettingsTextTests")
         store.removePersistentDomain(forName: "SettingsTextTests")
         let settings = NopeSettings(defaults: store)
         #expect(FormatsSettingsView.summary(of: settings, deviceSupportsBayerRAW: false) == "HEIF")
@@ -379,7 +379,7 @@ struct CaptureFeedbackTests {
 struct RegistryTests {
     /// A context with a manual-capable simulated camera and fresh settings.
     static func context(suite: String) -> CameraControlContext {
-        let store = UserDefaults(suiteName: suite)!
+        let store = MemoryDefaults(name: suite)
         store.removePersistentDomain(forName: suite)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
         return CameraControlContext(model: model, settings: NopeSettings(defaults: store))

@@ -380,6 +380,8 @@ struct NopeSettingsSnapshotTests {
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)
+        settings.storeRememberedDrive(
+            RememberedDrive(timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true))
         settings.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background)
         settings.setCustomColor(NopeRGB(hex: 0xFE_DC_BA), for: .foreground)
         settings.setAppearance(Self.longest(NopeTheme.Identifier.self))
@@ -462,7 +464,7 @@ struct SharedSettingsSyncTests {
     ) async {
         for round in rounds {
             let level = 0.1 + Double(round) / 100
-            NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!).setTorchLevel(level)
+            NopeSettings(defaults: scratch.makeSecondHandle()).setTorchLevel(level)
             signal.deliverFromAnotherProcess()
             #expect(await eventually { settings.torchLevel == level })
         }
@@ -498,7 +500,7 @@ struct SharedSettingsSyncTests {
 
         // Another process (here, another `UserDefaults` object for the same store) turns night
         // mode on; its write isn't this store object's change.
-        NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!).setNightMode(true)
+        NopeSettings(defaults: scratch.makeSecondHandle()).setNightMode(true)
         #expect(!settings.isNightModeOn)
         signal.deliverFromAnotherProcess()
         #expect(await eventually { settings.isNightModeOn })
@@ -549,7 +551,7 @@ struct SharedSettingsSyncTests {
         var settings: NopeSettings? = NopeSettings(defaults: scratch.defaults)
         let sync = SharedSettingsSync(settings: settings!, signal: signal) { changes += 1 }
         settings = nil
-        NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!).setNightMode(true)
+        NopeSettings(defaults: scratch.makeSecondHandle()).setNightMode(true)
         signal.deliverFromAnotherProcess()
         // The next signal finds the settings gone and ends the reload task.
         #expect(await eventually { signal.listenerEnded })

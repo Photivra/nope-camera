@@ -133,6 +133,35 @@ public final class NopeSettings {
     /// empties it. A stored mode this device doesn't offer is kept and has no effect.
     public private(set) var hiddenDriveModes: Set<ShootingMode>
 
+    /// The self-timer's delay, remembered between launches (issue #265;
+    /// docs/design/release-1.1-final.md, section 37). ``SelfTimerDelay/threeSeconds`` by default,
+    /// for new installs and for people who update from 1.0.0, which stored no value: a missing or
+    /// unknown value reads as the default, and nothing is written at launch.
+    ///
+    /// The app stores the delay chosen on the camera (``DriveModel/timerDelay``) with
+    /// ``storeRememberedDrive(_:changedFrom:)``, and gives it back at launch with
+    /// ``CameraModel/restoreDrive(from:)``. It is in presets and in the Lock Screen camera's
+    /// snapshot; Factory Defaults returns to 3 seconds. A Siri, Shortcuts or Apple Watch request
+    /// with its own delay doesn't change it.
+    public private(set) var timerDelay: SelfTimerDelay
+
+    /// The burst speed, remembered between launches (issue #265, which replaces
+    /// docs/design/BURST.md, decision 13). ``BurstSpeed/fast`` by default, for new installs and for
+    /// people who update from 1.0.0: a missing or unknown value reads as the default. Slow stays
+    /// stored on a lens that offers only Fast, whose bursts use Fast (``CameraModel/burstSpeed``).
+    /// Stored, restored, in presets and in the snapshot as ``timerDelay`` is; Factory Defaults
+    /// returns to Fast. A counted burst from Siri, Shortcuts or the watch, always Fast, doesn't
+    /// change it.
+    public private(set) var burstSpeed: BurstSpeed
+
+    /// Whether the camera opens on Timer: it was on Timer when it was last closed (issue #265,
+    /// decision 149 (a)). Off by default ("Timer Off"), for new installs and for people who
+    /// update from 1.0.0. The camera opens on Timer, with the stored delay, only while this is on;
+    /// after Burst, Bracket, Interval or Single it opens on Single, as before. Stored as
+    /// ``timerDelay`` is, and in presets, though a preset's own drive mode
+    /// (``CameraSetup/drive``) decides the mode it applies; Factory Defaults turns it off.
+    public private(set) var startsOnTimer: Bool
+
     /// Whether the camera shows "Hold it steady or use a tripod." when the shutter is slow for
     /// hand-holding (Show Steady Hint, issue #178; docs/design/release-1.1.md, section 29). On by
     /// default, for new installs and for people who update from 1.0.0, which stored no value.
@@ -264,6 +293,11 @@ public final class NopeSettings {
         // later version's mode) is dropped, and Single is never hidden.
         hiddenDriveModes = DriveModeVisibility.storable(
             Set((defaults.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
+        // A missing value (a fresh install, the settings of 1.0.0, a preset from before 1.1.0) or an
+        // unknown one is the default: 3 seconds, Fast, and not on Timer (issue #265).
+        timerDelay = SelfTimerDelay(rawValue: defaults.integer(forKey: Key.timerDelay)) ?? .threeSeconds
+        burstSpeed = defaults.string(forKey: Key.burstSpeed).flatMap(BurstSpeed.init(rawValue:)) ?? .fast
+        startsOnTimer = defaults.bool(forKey: Key.startsOnTimer)
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = defaults.object(forKey: Key.showsSteadyHint) == nil || defaults.bool(forKey: Key.showsSteadyHint)
@@ -652,6 +686,9 @@ public final class NopeSettings {
             update(\.followsFaces, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
+            update(\.timerDelay, from: stored),
+            update(\.burstSpeed, from: stored),
+            update(\.startsOnTimer, from: stored),
             update(\.showsSteadyHint, from: stored),
             update(\.appearance, from: stored),
             update(\.customColors, from: stored),
@@ -718,6 +755,62 @@ public final class NopeSettings {
         hiddenDriveModes = DriveModeVisibility.storable(hidden)
         // Sorted, so the same choice is always stored the same way.
         defaults.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+    }
+
+    /// The Timer and Burst choices as stored (issue #265).
+    public var rememberedDrive: RememberedDrive {
+        RememberedDrive(timerDelay: timerDelay, burstSpeed: burstSpeed, startsOnTimer: startsOnTimer)
+    }
+
+    /// Stores the camera's Timer and Burst choices (``CameraModel/rememberedDrive``) when they
+    /// changed (issue #265). Only a value that changed on the camera, and differs from the stored
+    /// one, is written: a value that stays at its default is never written, and a value the camera
+    /// didn't change keeps what a preset stored.
+    ///
+    /// - Parameters:
+    ///   - choices: The camera's choices now.
+    ///   - old: The camera's choices before the change, or `nil` to store every value that differs.
+    public func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil) {
+        if choices.timerDelay != timerDelay, old?.timerDelay != choices.timerDelay {
+            timerDelay = choices.timerDelay
+            defaults.set(timerDelay.rawValue, forKey: Key.timerDelay)
+        }
+        if choices.burstSpeed != burstSpeed, old?.burstSpeed != choices.burstSpeed {
+            burstSpeed = choices.burstSpeed
+            defaults.set(burstSpeed.rawValue, forKey: Key.burstSpeed)
+        }
+        if choices.startsOnTimer != startsOnTimer, old?.startsOnTimer != choices.startsOnTimer {
+            startsOnTimer = choices.startsOnTimer
+            defaults.set(startsOnTimer, forKey: Key.startsOnTimer)
+        }
+    }
+
+    /// Forgets that the camera was left on Timer when the person has hidden Timer since
+    /// (``hiddenDriveModes``), so the camera doesn't reopen on Timer once it is shown again
+    /// (issue #265). The app calls it at launch, before ``CameraModel/restoreDrive(from:)``; the
+    /// Lock Screen camera stores nothing.
+    public func forgetTimerStartIfHidden() {
+        guard startsOnTimer, hiddenDriveModes.contains(.timer) else { return }
+        defaults.removeObject(forKey: Key.startsOnTimer)
+        startsOnTimer = false
+    }
+
+    /// Writes the self-timer's delay even while it is the default, so a snapshot made now holds
+    /// it and isn't taken for a preset from before 1.1.0 (``holdsTimerDelay(_:)``, issue #265), as
+    /// ``storeLook()`` does for the look.
+    func storeTimerDelay() {
+        defaults.set(timerDelay.rawValue, forKey: Key.timerDelay)
+    }
+
+    /// Whether a preset's settings hold a self-timer delay: every preset saved by 1.1.0 or later
+    /// does (``storeTimerDelay()``), and one saved before 1.1.0 doesn't (``SettingsPresets``,
+    /// issue #265).
+    ///
+    /// - Parameter snapshot: The preset's settings.
+    /// - Returns: `true` when the snapshot stores a delay.
+    static func holdsTimerDelay(_ snapshot: NopeSettingsSnapshot) -> Bool {
+        let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        return values?[Key.timerDelay] != nil
     }
 
     /// Shows or hides the steady hint on the camera, and saves the change.
@@ -998,6 +1091,13 @@ public final class NopeSettings {
         /// Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
         /// it; presets leave it out (``presetExcludedKeys``).
         static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
+        /// The self-timer's delay, a ``SelfTimerDelay`` raw value in seconds (issue #265). In the
+        /// snapshot and in presets.
+        static let timerDelay = "NopeSettings.timerDelay"
+        /// The burst speed, a ``BurstSpeed`` raw value (issue #265). In the snapshot and in presets.
+        static let burstSpeed = "NopeSettings.burstSpeed"
+        /// Whether the camera opens on Timer, a Boolean (issue #265). In the snapshot and in presets.
+        static let startsOnTimer = "NopeSettings.startsOnTimer"
         /// Whether the steady hint is shown, a Boolean.
         static let showsSteadyHint = "NopeSettings.showsSteadyHint"
         /// The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.

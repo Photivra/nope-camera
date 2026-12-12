@@ -4,8 +4,8 @@ import Testing
 @testable import NopeCore
 
 /// A manual-capable backend that runs like `AVFoundationCaptureBackend`: a photo is refused
-/// unless the session runs with the request's lens, and a photo or bracket can be held in
-/// flight, so a test can act while it is taken.
+/// unless the session runs with the request's lens and photo size, and a photo or bracket can be
+/// held in flight, so a test can act while it is taken.
 actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     /// One photo: the lens asked for, and the lens the session ran with when the photo began and
     /// ended.
@@ -27,6 +27,12 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     /// `activeConfiguration`.
     private(set) var activeLensID: Lens.ID?
     private(set) var startRequests: [Lens.ID] = []
+    /// The size each start configured, as `CapturePolicy.sessionConfiguration(for:)` resolves it.
+    private(set) var startSizes: [PhotoDimensions?] = []
+    /// The size the session runs with.
+    private var activeSize: PhotoDimensions?
+    /// The size of each photo or bracket taken.
+    private(set) var shotSizes: [PhotoDimensions?] = []
     private(set) var shots: [Shot] = []
     private(set) var brackets = 0
     private var holdsCapture = false
@@ -57,32 +63,41 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
 
     func startSession(_ request: CaptureRequest) async throws(CaptureError) {
         startRequests.append(request.lens.id)
+        startSizes.append(SessionCheckingBackend.configuredSize(request))
         activeLensID = request.lens.id
+        activeSize = SessionCheckingBackend.configuredSize(request)
     }
 
     func stopSession() async { activeLensID = nil }
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {}
     func setExposureReadingsEnabled(_ enabled: Bool) async {}
+    func setFocus(lensPosition: Double) async throws(CaptureError) -> Double { lensPosition }
 
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         captureCount += 1
         await onCapture?(captureCount)
-        guard activeLensID == request.lens.id else { throw .notRunning }
+        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request) else {
+            throw .notRunning
+        }
         if let captureError { throw captureError }
         let atStart = activeLensID
         if holdsCapture { await withCheckedContinuation { heldCapture = $0 } }
         shots.append(Shot(requested: request.lens.id, activeAtStart: atStart, activeAtEnd: activeLensID))
+        shotSizes.append(SessionCheckingBackend.configuredSize(request))
         return ScriptedManualBackend.photo(for: request, exposureDuration: 0.01, iso: 100)
     }
 
     func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)
         -> [CapturedPhoto]
     {
-        guard activeLensID == request.lens.id else { throw .notRunning }
+        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request) else {
+            throw .notRunning
+        }
         brackets += 1
         let atStart = activeLensID
         if holdsCapture { await withCheckedContinuation { heldCapture = $0 } }
         shots.append(Shot(requested: request.lens.id, activeAtStart: atStart, activeAtEnd: activeLensID))
+        shotSizes.append(SessionCheckingBackend.configuredSize(request))
         return frames.map { ScriptedManualBackend.photo(for: request, exposureDuration: $0.exposureDuration, iso: $0.iso) }
     }
 
@@ -177,9 +192,19 @@ struct LensWhileBusyTests {
     /// the photo is saved, the countdown's photo taken, the series completed, the compare view
     /// closed.
     ///
+    /// - Parameters:
+    ///   - state: The busy state.
+    ///   - lenses: The camera's lenses, the first selected; ``lenses`` by default.
+    ///   - action: Runs while the camera is in `state`.
     /// - Returns: The camera, once the state has ended.
     @discardableResult
-    func whileBusy(_ state: Busy, _ action: @escaping @MainActor @Sendable (CameraModel) async -> Void) async -> Camera {
+    func whileBusy(
+        _ state: Busy, lenses: [Lens] = lenses,
+        _ action: @escaping @MainActor @Sendable (CameraModel) async -> Void
+    ) async -> Camera {
+        func makeCamera(library: HeldLibrary? = nil, ticks: Bool = false) async -> Camera {
+            await self.makeCamera(GatedLensBackend(lenses: lenses), library: library, ticks: ticks)
+        }
         switch state {
         case .capturing:
             let camera = await makeCamera()
