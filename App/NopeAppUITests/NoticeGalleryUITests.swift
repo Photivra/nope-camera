@@ -38,7 +38,8 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// Scrolls the gallery until an element is fully on screen.
+    /// Scrolls the gallery until an element is hittable: its hit point, the middle, is on
+    /// screen, but its edges may not be.
     @MainActor
     private func scrollNoticeGallery(_ app: XCUIApplication, to element: XCUIElement) {
         var swipes = 0
@@ -47,6 +48,56 @@ extension NopeAppUITests {
             swipes += 1
         }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) isn't on screen")
+    }
+
+    /// Scrolls the gallery until an element is wholly on screen: first until it is hittable, then
+    /// by held drags of what is missing, so the page doesn't coast on. The drags start at a third
+    /// of the height, away from the element, so a nested scroll view in it doesn't take them
+    /// (item 38 of the 1.1 device findings: on a real iPad the banner was hittable with its action
+    /// below the screen's edge).
+    @MainActor
+    private func scrollNoticeGalleryWhole(_ app: XCUIApplication, to element: XCUIElement) {
+        scrollNoticeGallery(app, to: element)
+        let window = app.windows.firstMatch.frame
+        // Aimed 24 points inside the window's edges, and 60 below its top, clear of the status
+        // bar's strip; the element is then asserted 8 points inside.
+        let margin: CGFloat = 24
+        let topMargin: CGFloat = 60
+        // The page's pan takes about 14 points of a drag before it moves (measured on a real iPad
+        // Air: drags of 14 to 16.5 points left the page where it was), so each drag adds that
+        // much, and none is shorter than 30 points, which a tap can't be taken for.
+        let slop: CGFloat = 16
+        let shortest: CGFloat = 30
+        var drags = 0
+        while element.exists, drags < 6 {
+            let frame = element.frame
+            let below = frame.maxY - (window.maxY - margin)
+            let above = (window.minY + topMargin) - frame.minY
+            guard below > 0 || above > 0 else { break }
+            let length = min(max((below > 0 ? below : above) + slop, shortest), window.height / 4)
+            // Positive drags up, bringing in what is below; negative drags down.
+            let distance = below > 0 ? length : -length
+            let start = CGVector(dx: window.midX, dy: window.minY + window.height * 0.35)
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(start)
+                .press(
+                    forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: start.dx, dy: start.dy - distance)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+            drags += 1
+            // A drag that moved nothing won't be helped by another.
+            if abs(element.frame.minY - frame.minY) < 1 { break }
+        }
+        // 8 points inside the window's top and bottom, and inside its sides.
+        let inside = window.insetBy(dx: 0, dy: 8)
+        XCTAssertTrue(
+            inside.minY <= element.frame.minY && element.frame.maxY <= inside.maxY && window.contains(element.frame),
+            "\(element) isn't wholly on screen: \(element.frame) in \(window)")
+    }
+
+    /// Whether a frame lies inside another, give or take half a point of rounding.
+    private func isFrame(_ inner: CGRect, inside outer: CGRect) -> Bool {
+        inner.minY >= outer.minY - 0.5 && inner.maxY <= outer.maxY + 0.5 && inner.minX >= outer.minX - 0.5
+            && inner.maxX <= outer.maxX + 0.5
     }
 
     /// Checks the camera page's forms and their layout, then audits it at the top and the end.
@@ -101,13 +152,40 @@ extension NopeAppUITests {
         // scrolling inside it at the largest text size, its action and Dismiss reachable.
         let scrolling = app.descendants(matching: .any)["noticeGallery.scrollingBanner"].firstMatch
         let scrollingTryAgain = app.buttons["noticeGallery.scrollingBanner.tryAgain"]
-        scrollNoticeGallery(app, to: scrolling)
+        scrollNoticeGalleryWhole(app, to: scrolling)
         XCTAssertLessThanOrEqual(scrolling.frame.height, Self.noticeScrollingHeight + 0.5, "the banner grew past its limit")
+        // Whether the words fit under the limit depends on the width as well as the text size: at
+        // the default size they fit on an iPad (820 points) and need about 133 points on an
+        // iPhone 18 Pro (402), where the banner fills its limit and its action is partly below the
+        // box until the words are scrolled (measured on the Simulators, iOS 27.2).
+        let fills = scrolling.frame.height >= Self.noticeScrollingHeight - 0.5
         if isLargest {
             XCTAssertEqual(scrolling.frame.height, Self.noticeScrollingHeight, accuracy: 1, "its words need more and scroll")
-        } else {
-            XCTAssertTrue(scrollingTryAgain.isHittable, "the action is in view when the words fit")
         }
+        XCTAssertTrue(scrollingTryAgain.exists, "the banner has its action")
+        if fills {
+            // The words scroll inside the banner: held drags between Try Again (leading) and
+            // Dismiss (trailing), until the action is wholly inside the box.
+            let before = scrolling.frame
+            var drags = 0
+            while !isFrame(scrollingTryAgain.frame, inside: scrolling.frame), drags < 12 {
+                let actionTop = scrollingTryAgain.frame.minY
+                scrolling.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.85))
+                    .press(
+                        forDuration: 0.05, thenDragTo: scrolling.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.15)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
+                drags += 1
+                // At the end of the words a drag moves nothing; the assertion below then says why.
+                if abs(scrollingTryAgain.frame.minY - actionTop) < 1 { break }
+            }
+            XCTAssertEqual(scrolling.frame.minY, before.minY, accuracy: 1, "scrolling the words didn't move the page")
+        }
+        // The banner is wholly on screen, so these check the layout: the action is inside the
+        // banner's box, under the words, and can be tapped.
+        XCTAssertTrue(
+            isFrame(scrollingTryAgain.frame, inside: scrolling.frame),
+            "the action is inside the banner: \(scrollingTryAgain.frame) in \(scrolling.frame)")
+        XCTAssertTrue(scrollingTryAgain.isHittable, fills ? "the action can be scrolled into view" : "the action is in view when the words fit")
         // Increase Contrast's look (design 3.5): the marks, a chip and a banner, outlined in the
         // text color; audited here.
         let increased = app.descendants(matching: .any)["noticeGallery.increasedContrastBanner"].firstMatch

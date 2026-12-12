@@ -115,20 +115,82 @@ extension NopeAppUITests {
         }
     }
 
+    /// A point of the app outside a sheet or popover whose top edge is at `corner.minY` and left
+    /// edge at `corner.minX`: above it, at the window's mid-width, where that is at least 60 points
+    /// below the window's top (the status bar's strip, about that tall on an iPhone with a Dynamic
+    /// Island, doesn't pass taps to the app); or else left of it, at the window's mid-height,
+    /// where at least 88 points (two targets) are free. `nil` when neither fits.
+    ///
+    /// A fixed point doesn't do: the share sheet's popover on iPad is centered on Share…, and with
+    /// the system's people row on a real iPad its top is at 22% of the height (item 37 of the 1.1
+    /// device findings).
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - corner: A frame whose top-left corner is the sheet's, or lies inside its top part.
+    ///   - clearance: How far above the sheet the point is, enough to clear an upward arrow.
+    /// - Returns: The point, in the app's coordinates, or `nil`.
+    @MainActor
+    func pointOutside(_ app: XCUIApplication, corner: CGRect, clearance: CGFloat = 44) -> CGPoint? {
+        let window = app.windows.firstMatch.frame
+        let above = CGPoint(x: window.midX, y: corner.minY - clearance)
+        if above.y >= window.minY + 60 { return above }
+        if corner.minX - window.minX >= 88 { return CGPoint(x: (window.minX + corner.minX) / 2, y: window.midY) }
+        return nil
+    }
+
+    /// Taps the app at a point in its own coordinates.
+    @MainActor
+    func tapApp(_ app: XCUIApplication, at point: CGPoint) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+    }
+
     /// Closes the share sheet without sharing, as a person does by tapping outside it, and waits
-    /// until it is gone.
+    /// until it is gone and the viewer is usable again.
+    ///
+    /// The sheet is a card over the lower part of the screen (a popover on iPad). The tap goes
+    /// above the sheet's own frame, read from its debug record, which sits at the top-left corner
+    /// of the sheet's view (`ShareSheetAnchor`); on a sheet too tall for that, beside it.
+    /// No drag (it could close the viewer) and no Escape key (a device has no hardware keyboard).
     @MainActor
     func closeShareSheet(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let record = shareElement(app, "share.sheet.record")
-        // The sheet is a card over the lower part of the screen (a popover on iPad): a tap on the
-        // photo above it closes it. The status bar's strip doesn't reach the app, and a drag
-        // could close the viewer, so neither is used.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+        guard record.exists else {
+            XCTFail("the share sheet isn't shown", file: file, line: line)
+            return
+        }
+        let window = app.windows.firstMatch.frame
+        let corner = record.frame
+        XCTAssertTrue(window.contains(corner.origin), "the sheet's corner \(corner) is in the window \(window)", file: file, line: line)
+        guard let point = pointOutside(app, corner: corner) else {
+            XCTFail("no point outside the sheet at \(corner) in \(window)", file: file, line: line)
+            return
+        }
+        NSLog("closeShareSheet: sheet corner %@, window %@, tap at %@", "\(corner)", "\(window)", "\(point)")
+        tapApp(app, at: point)
         if !waitUntil(timeout: .seconds(5), { !record.exists }) {
-            app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+            // The sheet may have moved (a card that changed detent): once more, from where it is
+            // now, and only while it is still shown, so the tap can't land on the viewer.
+            if record.exists {
+                let moved = record.frame
+                if window.contains(moved.origin), let again = pointOutside(app, corner: moved) {
+                    NSLog("closeShareSheet: still shown, sheet corner %@, tap at %@", "\(moved)", "\(again)")
+                    tapApp(app, at: again)
+                }
+            }
         }
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { !record.exists }, "the share sheet didn't close", file: file, line: line)
-        XCTAssertTrue(app.buttons["viewer.share"].appears(timeout: 10), "back in the viewer", file: file, line: line)
+        // On iPad the popover's dismiss region goes with it. (An iPhone has none; there the check
+        // that Share… is hittable again, below, is the one that shows nothing covers the viewer.)
+        let dismissRegion = app.otherElements["PopoverDismissRegion"].firstMatch
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { !dismissRegion.exists }, "no popover is left over the viewer", file: file, line: line)
+        // Share… was tapped where it is, so it is hittable again once nothing covers it.
+        let share = app.buttons["viewer.share"]
+        XCTAssertTrue(share.appears(timeout: 10), "back in the viewer", file: file, line: line)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { share.isHittable }, "nothing covers the viewer", file: file, line: line)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["ViewerPhoto"].exists, "the tap closed only the sheet, not the viewer", file: file, line: line)
     }
 
     /// A button of the location confirmation: by its identifier, or by its title where the
@@ -200,15 +262,23 @@ extension NopeAppUITests {
         // The dialog is the system's: not audited here (its text has no element of the app's).
         XCTAssertTrue(confirm.exists)
 
-        // Cancel shares nothing. On iPad the dialog is a popover without Cancel: a tap outside
-        // cancels it.
+        // Cancel shares nothing. On iOS 27.2 the dialog is a popover without Cancel on iPad and
+        // on iPhone too (iPhone 18 Pro Simulator: no Cancel button by identifier or title), so a
+        // tap outside cancels it; where the system does draw Cancel, Cancel is used. Either way
+        // the checks below show the dialog closed and nothing was shared.
         let cancel = locationButton(app, "share.location.cancel", title: "Cancel")
         if cancel.exists && cancel.isHittable {
             cancel.tap()
         } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+            // The title and Share lie inside the popover's top part, hence 60 points above them.
+            let dialog = title.frame.union(confirm.frame)
+            guard let point = pointOutside(app, corner: dialog, clearance: 60) else {
+                XCTFail("no point outside the confirmation at \(dialog)")
+                return
+            }
+            tapApp(app, at: point)
         }
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !title.exists })
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !title.exists }, "the confirmation closed")
         XCTAssertFalse(shareElement(app, "share.sheet.record").exists, "a canceled confirmation shares nothing")
 
         // Share shares the file as saved.
