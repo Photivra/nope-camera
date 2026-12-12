@@ -63,8 +63,11 @@ The nine tests that close the share sheet (eight in `ShareCopyUITests`, and
 `testNothingIsLeftAfterAShare`), both notice gallery tests and
 `testDisabledLensesMeetTheFloorDuringACountdown`:
 
-- **Real iPad Air (5th generation), iPadOS 27:** 11 passed. `testNothingIsLeftAfterAShare`
-  closed the sheet and then failed its container scan on a file, `tmp/dvprobe.log`, that an
-  earlier on-device probe left in the app's container on 2026-12-09, before this change; not
-  from this change. Cancel Timer measured 13.76:1, and 5.10:1 in Night Mode.
-- **iPad Air 11-inch (M4) and iPhone 18 Pro Simulators, iOS 27.2:** RESULTS_PENDING
+- **Real iPad Air (5th generation), iPadOS 27,** with this group's final test code before the
+  merge of `int-1.1.0` at `7082fc28` (the merge changes the viewer; not yet run on the device
+  after it): 11 passed. `testNothingIsLeftAfterAShare` closed the sheet and then failed its
+  container scan on a file, `tmp/dvprobe.log`, that an earlier on-device probe left in the app's
+  container on 2026-12-09, before this change. Cancel Timer measured 13.76:1, and 5.10:1 in
+  Night Mode.
+- **iPad Air 11-inch (M4) Simulator, iOS 27.2,** after the merge: 12 of 12 passed.
+- **iPhone 18 Pro Simulator, iOS 27.2,** after the merge: 12 of 12 passed.
