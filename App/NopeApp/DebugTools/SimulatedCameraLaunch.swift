@@ -211,11 +211,19 @@ enum SimulatedCameraLaunch {
     /// (issue #117).
     static let guideCardArgument = "-NopeSimulatedGuideCard"
 
+    /// The launch argument that lets the app decide Last Photo Opens on the emptied settings store
+    /// as at its first launch of 1.1.0 (issue #263): `-NopeSimulatedLastPhotoInstall new` for a
+    /// new install, `-NopeSimulatedLastPhotoInstall update` for a store 1.0.0 wrote (its marker,
+    /// ``SharedSettingsStore/migrationKey``, is put in first). Without it the store holds Viewer,
+    /// so the UI tests that open the viewer from Last Photo keep doing so.
+    static let lastPhotoInstallArgument = "-NopeSimulatedLastPhotoInstall"
+
     /// An emptied settings store for a UI test launch, or `nil` without a scenario, so UI tests
     /// always start from the default settings and never change the real ones. With
     /// ``signingArgument``, signing is turned on in it; with `-NopeSimulatedSaveSettings <base64 json>`
     /// (``SimulatedFileTags/saveSettingsArgument``), the save settings are that JSON. The guide's
-    /// invitation is answered unless ``guideCardArgument`` is given.
+    /// invitation is answered unless ``guideCardArgument`` is given. Last Photo Opens is Viewer
+    /// unless ``lastPhotoInstallArgument`` is given.
     @MainActor static func settingsStore() -> UserDefaults? {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains(argument), let store = UserDefaults(suiteName: settingsSuiteName) else { return nil }
@@ -227,6 +235,12 @@ enum SimulatedCameraLaunch {
         }
         if arguments.contains(signingArgument) { NopeSettings(defaults: store).setSignsPhotos(true) }
         if !arguments.contains(guideCardArgument) { GuideInvitation(defaults: store).dismiss() }
+        if let index = arguments.firstIndex(of: lastPhotoInstallArgument), index + 1 < arguments.count {
+            if arguments[index + 1] == "update" { store.set(true, forKey: SharedSettingsStore.migrationKey) }
+            SharedSettingsStore.decideLastPhotoOpens(in: store)
+        } else {
+            NopeSettings(defaults: store).setLastPhotoOpens(.viewer)
+        }
         return store
     }
 

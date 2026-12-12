@@ -213,6 +213,37 @@ struct SettingsSearchTests {
         #expect(!SettingsSearch.Availability(offersKeepScreenOn: false).offers(.keepScreenOn))
     }
 
+    /// Last Photo Opens (issue #263, string 527): found by its title and keywords in Settings ›
+    /// Screen, after Start in Clean View, and not in the Lock Screen camera, which can't open
+    /// Photos.
+    @Test func lastPhotoOpensIsFoundByItsTitleAndKeywords() {
+        for word in ["Last Photo Opens", "viewer", "photos app", "thumbnail", "review", "camera roll", "gallery"] {
+            #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.lastPhotoOpens), "\(word)")
+            #expect(
+                !SettingsSearch.settings(matching: word, availability: .init(offersLastPhotoOpens: false)).contains(.lastPhotoOpens),
+                "\(word)")
+        }
+        #expect(String(localized: SettingsText.lastPhotoOpens) == "Last Photo Opens")
+        #expect(SettingsID.lastPhotoOpens.rawValue == "settings.lastPhotoOpens")
+        #expect(SettingsID.lastPhotoOpens.group == .screen)
+        #expect(SettingsID.lastPhotoOpens.page == nil)
+        #expect(SettingsID.lastPhotoOpens.navigationPath.isEmpty)
+        #expect(SettingsID.lastPhotoOpens.scrollTarget == .lastPhotoOpens)
+        #expect(SettingsSearch.place(of: .lastPhotoOpens) == "Screen")
+        #expect(SettingsSearch.Availability().offers(.lastPhotoOpens))
+        #expect(!SettingsSearch.Availability(offersLastPhotoOpens: false).offers(.lastPhotoOpens))
+        // After Start in Clean View, as the row is in Settings › Screen.
+        let order = SettingsID.allCases
+        #expect(order.firstIndex(of: .lastPhotoOpens) == order.firstIndex(of: .startInCleanView).map { $0 + 1 })
+    }
+
+    @Test func lastPhotoOpensNamesItsChoices() {
+        #expect(LastPhotoOpens.allCases.map(LastPhotoOpensText.string) == ["Photos", "Viewer"])
+        #expect(
+            String(localized: LastPhotoOpensText.explanation)
+                == "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….")
+    }
+
     /// Rate or Review is found by its keywords on About, only where the app has an App Store ID
     /// (`docs/store/STORE-PAGE-PLAN.md`, 12.1).
     @Test func rateOrReviewIsFoundByItsKeywordsOnlyWithAnID() {

@@ -9437,8 +9437,8 @@ struct FallbackHeight
 
 The tallest height a fallback of the pages laid out needs, in points (``PhotoViewerFallback``):
 at accessibility text sizes its words can be taller than the photo's 280 points, and the
-scrolling arrangement makes the photo area that tall, so the fallback and its note stay in the
-photo area and scroll with the rows.
+scrolling arrangement makes the photo area that tall, so the fallback stays in the photo area
+and scrolls with the rows.
 
 ## `FallbackHeight/defaultValue`
 
@@ -9473,52 +9473,6 @@ The tallest of the fallbacks.
 - Parameters:
   - value: The height so far.
   - nextValue: The next fallback's height.
-
-## `FallbackNoteAnchor`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-struct FallbackNoteAnchor
-```
-
-Where the fallback reserves the viewer's note line under its sentence, so the viewer draws
-string 106 there as part of the fallback's centered group, outside the photo's accessibility
-element (docs/design/release-1.1-final.md, 6.3; issue #217). Only the page shown reserves it.
-
-## `FallbackNoteAnchor/defaultValue`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-static let defaultValue: Anchor<CGRect>?
-```
-
-No reserved space.
-
-## `FallbackNoteAnchor/init()`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-init()
-```
-
-Creates the key; SwiftUI reads it by type.
-
-## `FallbackNoteAnchor/reduce(value:nextValue:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?)
-```
-
-The first reserved space; only the page shown reserves one.
-
-- Parameters:
-  - value: The space so far.
-  - nextValue: The next view's space.
 
 ## `FalseColorImage`
 
@@ -15160,6 +15114,119 @@ internal, declared in `Sources/NopeUI/CameraLayout.swift`
 
 Creates a holder with no frame.
 
+## `LastPhotoOpensSettingRow`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor struct LastPhotoOpensSettingRow
+```
+
+The Last Photo Opens menu in Settings › Screen, after Start in Clean View (issue #263;
+docs/design/release-1.1-final.md, 35.1; decision 147 (a)): Photos or Viewer, with the
+explanation under the title. It applies at once. Laid out by the one rule of Settings rows
+(``SettingsChoiceRow``, issues #173 and #220). The Lock Screen camera has no row.
+
+## `LastPhotoOpensSettingRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The menu with its label and explanation.
+
+## `LastPhotoOpensSettingRow/init(settings:)`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the row.
+
+- Parameter settings: The settings.
+
+## `LastPhotoOpensSettingRow/settings`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The settings.
+
+## `LastPhotoOpensText`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+enum LastPhotoOpensText
+```
+
+The words of Last Photo Opens (issue #263; docs/design/release-1.1-final.md, section 35 and
+strings 518 to 523): the Settings row's choices and explanation, and Last Photo's VoiceOver
+hint, action and value with Photos chosen. The row's title is ``SettingsText/lastPhotoOpens``.
+
+## `LastPhotoOpensText/explanation`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static let explanation: LocalizedStringResource
+```
+
+The explanation under the row (string 520).
+
+## `LastPhotoOpensText/openViewer`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static var openViewer: Text { get }
+```
+
+The action that opens the viewer with Photos chosen, also what touch and hold does
+(string 522).
+
+## `LastPhotoOpensText/photosHint`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static var photosHint: Text { get }
+```
+
+Last Photo's VoiceOver hint with Photos chosen (string 521).
+
+## `LastPhotoOpensText/string(_:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func string(_ choice: LastPhotoOpens) -> String
+```
+
+A choice's name, as the menu and the row's value show it: "Photos" (string 518) or
+"Viewer" (string 519).
+
+- Parameter choice: The choice.
+- Returns: Its name, localized.
+
+## `LastPhotoOpensText/whenCameraIsDone`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static var whenCameraIsDone: String { get }
+```
+
+Added to Last Photo's VoiceOver value with Photos chosen while a countdown, series or
+capture is under way (string 523).
+
 ## `LastPhotoSpot`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -15173,6 +15240,58 @@ section 1; release-1.1.md, 3.2 to 3.4).
 
 Nothing the spot shows before a confirmed save looks like a saved photo: the saving and
 not-saved states are dimmed, have no seal, and are not buttons (issue #129).
+
+## `LastPhotoSpot/Tap`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+enum Tap
+```
+
+What a tap on the last photo does (issue #263; docs/design/release-1.1-final.md, 35.2 and
+35.3).
+
+## `LastPhotoSpot/Tap/none`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case none
+```
+
+Nothing: there is nothing to open.
+
+## `LastPhotoSpot/Tap/photos`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case photos
+```
+
+Opens the Photos app.
+
+## `LastPhotoSpot/Tap/viewer`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case viewer
+```
+
+Opens the Last Photo viewer.
+
+## `LastPhotoSpot/Tap/waitsForCamera`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case waitsForCamera
+```
+
+Nothing: Photos is chosen, and leaving the app now would stop the camera. The spot
+shows the photo and is not a button until the camera is done.
 
 ## `LastPhotoSpot/content(hasPhotos:isBusy:isSeriesRunning:isCleanView:canOpenPhotos:pending:showsFailure:)`
 
@@ -15205,7 +15324,7 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 case lastPhoto
 ```
 
-The last photo, which opens the Last Photo viewer.
+The last photo, which opens what Last Photo Opens chooses (``tap(opens:canOpenPhotos:canOpenViewer:isSeriesRunning:isCapturing:)``).
 
 ## `LastPhotoSpot/notSaved(hasPreview:)`
 
@@ -15296,6 +15415,30 @@ result (issue #129, step 3), the spot shows them saving: `photosSaving` is above
   - runsFrames: Whether a burst, focus bracket or astro run is taking its frames.
   - photosSaving: How many single photos are still saving (`SaveQueue.photoCount`).
 - Returns: Whether the spot shows saving.
+
+## `LastPhotoSpot/tap(opens:canOpenPhotos:canOpenViewer:isSeriesRunning:isCapturing:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func tap(opens: LastPhotoOpens, canOpenPhotos: Bool, canOpenViewer: Bool, isSeriesRunning: Bool, isCapturing: Bool) -> Tap
+```
+
+What a tap on the last photo does.
+
+With Photos chosen, a tap opens Photos, as Open Photos does before the first photo, with
+its rule: while a countdown or series runs, or a photo is being taken, the spot is not a
+button, because leaving the app would stop the camera. Where the app can't open Photos
+(the Lock Screen camera), a tap opens the viewer whatever is chosen. With Viewer chosen, a
+tap opens the viewer, as in 1.0.0.
+
+- Parameters:
+  - opens: The Last Photo Opens choice (`NopeSettings.lastPhotoOpens`).
+  - canOpenPhotos: Whether the app can open Photos (not in the Lock Screen camera).
+  - canOpenViewer: Whether the viewer can be opened.
+  - isSeriesRunning: Whether a countdown or series runs or is paused.
+  - isCapturing: Whether the camera is taking a photo it hasn't returned yet.
+- Returns: What the tap does.
 
 ## `LeadingTrailingRowLayout`
 
@@ -30610,37 +30753,6 @@ let maximumPixelSize: Int?
 
 The longest side to decode to, in pixels, or `nil` for the preview's own size.
 
-## `PhotoViewerFacts/ShareNotePlace`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-enum ShareNotePlace
-```
-
-Where string 106, "This photo is no longer held for sharing", goes
-(docs/design/release-1.1-final.md, 6.3).
-
-## `PhotoViewerFacts/ShareNotePlace/fallback`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-case fallback
-```
-
-A line of the fallback's centered group: the preview went too ("Preview Not Kept").
-
-## `PhotoViewerFacts/ShareNotePlace/photoEdge`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-case photoEdge
-```
-
-A note on the photo's lower edge: the files went, the preview is kept.
-
 ## `PhotoViewerFacts/Signature`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -31005,25 +31117,6 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
   - count: How many photos there are.
 - Returns: The text, or `nil` for a single photo.
 
-## `PhotoViewerFacts/shareNotePlace(of:canShare:holdsFiles:showsFailure:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor static func shareNotePlace(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> ShareNotePlace?
-```
-
-Where string 106 goes for the photo shown, or `nil` when it doesn't show: Share… is
-offered and the app holds the photo's files, the app can't share, or the photo isn't
-saved (Photo Not Saved, where Share… isn't offered).
-
-- Parameters:
-  - photo: The photo shown, or `nil`.
-  - canShare: Whether the app shares at all (not the Lock Screen camera).
-  - holdsFiles: Whether the app still holds the shown photo's files.
-  - showsFailure: Whether Photo Not Saved shows.
-- Returns: The note's place, or `nil`.
-
 ## `PhotoViewerFacts/shownID(_:in:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -31060,6 +31153,29 @@ arrived, and the newest isn't the one shown (decision V2).
   - lastSeenNewestID: The newest photo when the viewer opened, or the newest shown since.
 - Returns: Whether to offer New Photo.
 
+## `PhotoViewerFacts/showsShareNote(of:canShare:holdsFiles:showsFailure:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func showsShareNote(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> Bool
+```
+
+Whether string 106, "Photivra Nope Camera no longer holds this photo's file. Share it from
+Photos; When Sharing does not apply there.", shows as a note on the photo's lower edge
+(docs/design/release-1.1-final.md, 6.3 and 35.4): the files went and the preview is kept.
+
+Not when Share… works (the app holds the files), the app can't share, the photo isn't
+saved (Photo Not Saved, where Share… isn't offered), or the preview went too: the
+fallback's one sentence then says it (string 525), with no note line (issue #263).
+
+- Parameters:
+  - photo: The photo shown, or `nil`.
+  - canShare: Whether the app shares at all (not the Lock Screen camera).
+  - holdsFiles: Whether the app still holds the shown photo's files.
+  - showsFailure: Whether Photo Not Saved shows.
+- Returns: Whether the note shows.
+
 ## `PhotoViewerFacts/signature(of:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -31091,12 +31207,12 @@ section 4, "Viewer chip").
   - photos: The session's photos, oldest first.
 - Returns: The label.
 
-## `PhotoViewerFacts/spokenValue(of:isZoomed:makesPreviews:)`
+## `PhotoViewerFacts/spokenValue(of:isZoomed:makesPreviews:sharesFile:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true) -> String
+@MainActor static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true, sharesFile: Bool = false) -> String
 ```
 
 The photo's VoiceOver value: the save sentence, then, while zoomed, that it is zoomed and
@@ -31110,6 +31226,8 @@ the time are the facts block's value (``factsValue(of:)``), so they are read onc
   - isZoomed: Whether it is zoomed in.
   - makesPreviews: Whether this process makes previews (`SessionPhotos.makesPreviews`):
     `false` in the Lock Screen camera, which makes none.
+  - sharesFile: Whether Share… works for the photo: the app still holds its files
+    (`CameraModel.canShare(_:)`). For the fallback's sentence once the preview was let go.
 - Returns: The value, sentences joined with spaces.
 
 ## `PhotoViewerFacts/time(_:)`
@@ -31154,10 +31272,10 @@ A photo without a preview: the small thumbnail, never stretched to the screen, a
 (BUILD-SPEC.md, 3.14; the wording is an Honesty draft): its preview was released, or, in the
 Lock Screen camera, which makes none, that previews aren't made there. No zoom.
 
-One centered group at most 480 points wide (docs/design/release-1.1-final.md, 6.3): thumbnail
-or symbol, title, sentence, then the space of the viewer's note line when it has one. The
-note itself is drawn by the viewer at that space (``FallbackNoteAnchor``), outside the photo's
-accessibility element, so it stays an element of its own.
+One centered group at most 480 points wide (docs/design/release-1.1-final.md, 6.3 and 35.4):
+thumbnail or symbol, title, and one sentence. Once the preview was let go the title is "Saved
+in Photos" and the sentence says why and what to do, also when Share… is dimmed, so no note
+line repeats it (issue #263).
 
 ## `PhotoViewerFallback/body`
 
@@ -31169,12 +31287,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The fallback.
 
-## `PhotoViewerFallback/init(thumbnail:makesPreviews:wasReleased:noteHeight:)`
+## `PhotoViewerFallback/init(thumbnail:makesPreviews:wasReleased:sharesFile:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, noteHeight: CGFloat? = nil)
+@MainActor init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false)
 ```
 
 Creates the fallback.
@@ -31185,8 +31303,7 @@ Creates the fallback.
     camera.
   - wasReleased: Whether the photo's preview was made and released, rather than never
     made.
-  - noteHeight: The height to reserve for the viewer's note, in points, or `nil` for
-    none. Defaults to none.
+  - sharesFile: Whether Share… works for the photo. Defaults to `false`.
 
 ## `PhotoViewerFallback/makesPreviews`
 
@@ -31198,15 +31315,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Whether this process makes previews (`SessionPhotos.makesPreviews`).
 
-## `PhotoViewerFallback/noteHeight`
+## `PhotoViewerFallback/sharesFile`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor let noteHeight: CGFloat?
+@MainActor let sharesFile: Bool
 ```
 
-The height of the viewer's note under the sentence, or `nil` for no note.
+Whether Share… works for the photo, the app still holding its files: the sentence then
+leaves out sharing.
 
 ## `PhotoViewerFallback/thumbnail`
 
@@ -31250,22 +31368,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The page.
 
-## `PhotoViewerPage/fallbackNoteHeight`
+## `PhotoViewerPage/init(photo:picture:zoom:maximumZoom:makesPreviews:sharesFile:toggleControls:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor let fallbackNoteHeight: CGFloat?
-```
-
-The height the fallback reserves under its sentence for the viewer's note, or `nil`.
-
-## `PhotoViewerPage/init(photo:picture:zoom:maximumZoom:makesPreviews:fallbackNoteHeight:toggleControls:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor init(photo: SessionPhoto, picture: Image?, zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, makesPreviews: Bool = true, fallbackNoteHeight: CGFloat? = nil, toggleControls: @escaping () -> Void)
+@MainActor init(photo: SessionPhoto, picture: Image?, zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, makesPreviews: Bool = true, sharesFile: Bool = false, toggleControls: @escaping () -> Void)
 ```
 
 Creates a page.
@@ -31276,8 +31384,8 @@ Creates a page.
   - zoom: The zoom; a constant fit for pages not shown.
   - maximumZoom: The zoom limit.
   - makesPreviews: Whether this process makes previews, for the fallback's words.
-  - fallbackNoteHeight: The height the fallback reserves for the viewer's note, or `nil`.
-    Defaults to none.
+  - sharesFile: Whether Share… works for the photo, for the fallback's sentence. Defaults
+    to `false`.
   - toggleControls: Hides or shows the controls.
 
 ## `PhotoViewerPage/makesPreviews`
@@ -31320,6 +31428,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Its decoded picture, or `nil` while it is decoded or after its preview is released.
+
+## `PhotoViewerPage/sharesFile`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let sharesFile: Bool
+```
+
+Whether Share… works for the photo, for the fallback's sentence.
 
 ## `PhotoViewerPage/toggleControls`
 
@@ -31364,23 +31482,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The pages.
 
-## `PhotoViewerPager/fallbackNoteHeight`
+## `PhotoViewerPager/init(photos:shownID:pictures:zoom:maximumZoom:pageSize:makesPreviews:sharesFile:toggleControls:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor let fallbackNoteHeight: CGFloat?
-```
-
-The height the page shown reserves under its fallback's sentence for the viewer's note,
-or `nil` for none (``FallbackNoteAnchor``).
-
-## `PhotoViewerPager/init(photos:shownID:pictures:zoom:maximumZoom:pageSize:makesPreviews:fallbackNoteHeight:toggleControls:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor init(photos: [SessionPhoto], shownID: Binding<Int?>, pictures: [Int : Image], zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, fallbackNoteHeight: CGFloat? = nil, toggleControls: @escaping () -> Void)
+@MainActor init(photos: [SessionPhoto], shownID: Binding<Int?>, pictures: [Int : Image], zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, sharesFile: @escaping (Int) -> Bool = { _ in false }, toggleControls: @escaping () -> Void)
 ```
 
 Creates the pages.
@@ -31393,8 +31500,7 @@ Creates the pages.
   - maximumZoom: The zoom limit of the photo shown.
   - pageSize: The page's size, in points.
   - makesPreviews: Whether this process makes previews.
-  - fallbackNoteHeight: The height the page shown reserves for the viewer's note under its
-    fallback, or `nil`. Defaults to none.
+  - sharesFile: Whether Share… works for a photo, by its identifier. Defaults to never.
   - toggleControls: Hides or shows the controls.
 
 ## `PhotoViewerPager/makesPreviews`
@@ -31446,6 +31552,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 The decoded pictures.
+
+## `PhotoViewerPager/sharesFile`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let sharesFile: (Int) -> Bool
+```
+
+Whether Share… works for a photo, by its identifier: the app still holds its files. For
+the fallback's sentence.
 
 ## `PhotoViewerPager/shownID`
 
@@ -31698,21 +31815,23 @@ static var newPhoto: Text { get }
 
 "New Photo".
 
-## `PhotoViewerText/noPreviewSentence(makesPreviews:wasReleased:)`
+## `PhotoViewerText/noPreviewSentence(makesPreviews:wasReleased:sharesFile:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-static func noPreviewSentence(makesPreviews: Bool, wasReleased: Bool) -> String
+static func noPreviewSentence(makesPreviews: Bool, wasReleased: Bool, sharesFile: Bool) -> String
 ```
 
-The sentence for a photo without a preview: ``lockScreenNoPreviewSentence`` where none
-are made, ``previewNotKeptSentence`` where this one was released, and
-``previewNotMadeSentence`` where it couldn't be made.
+The one sentence for a photo without a preview: ``lockScreenNoPreviewSentence`` where none
+are made, ``previewNotMadeSentence`` where this one couldn't be made, and where it was let
+go, ``savedInPhotosSentence`` while Share… works or ``savedInPhotosShareSentence`` once it
+is dimmed (docs/design/release-1.1-final.md, 35.4).
 
 - Parameters:
   - makesPreviews: Whether this process makes previews.
   - wasReleased: Whether this photo's preview was made and released.
+  - sharesFile: Whether Share… works for the photo, the app still holding its files.
 
 ## `PhotoViewerText/noPreviewTitle`
 
@@ -31733,8 +31852,8 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static func noPreviewTitle(makesPreviews: Bool, wasReleased: Bool) -> String
 ```
 
-The title for a photo without a preview: ``previewNotKeptTitle`` where previews are made
-and this one was released, ``noPreviewTitle`` where none are made or this one couldn't be.
+The title for a photo without a preview: ``savedInPhotosTitle`` where previews are made
+and this one was let go, ``noPreviewTitle`` where none are made or this one couldn't be.
 
 - Parameters:
   - makesPreviews: Whether this process makes previews.
@@ -31812,27 +31931,6 @@ static var previewHint: String { get }
 
 "A screen-size preview, not the full photo."
 
-## `PhotoViewerText/previewNotKeptSentence`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-static var previewNotKeptSentence: String { get }
-```
-
-"nope. keeps previews in memory only and has released this one. The photo is saved in
-Photos."
-
-## `PhotoViewerText/previewNotKeptTitle`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-static var previewNotKeptTitle: String { get }
-```
-
-"Preview Not Kept".
-
 ## `PhotoViewerText/previewNotMadeSentence`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -31862,6 +31960,39 @@ static var processedSpoken: String { get }
 ```
 
 "Processed: no RAW on this lens", as the format status says it to VoiceOver.
+
+## `PhotoViewerText/savedInPhotosSentence`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var savedInPhotosSentence: String { get }
+```
+
+The sentence under ``savedInPhotosTitle`` when the files are still held and Share… works
+(string 526).
+
+## `PhotoViewerText/savedInPhotosShareSentence`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var savedInPhotosShareSentence: String { get }
+```
+
+The sentence under ``savedInPhotosTitle`` when Share… is dimmed, the files gone too
+(string 525). It replaces string 106 in the group, so no note line is under it.
+
+## `PhotoViewerText/savedInPhotosTitle`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var savedInPhotosTitle: String { get }
+```
+
+"Saved in Photos" (string 524), the title once the photo's preview was let go (issue
+#263; docs/design/release-1.1-final.md, 35.4).
 
 ## `PhotoViewerText/showControls`
 
@@ -39161,6 +39292,17 @@ case keepScreenOn
 
 The Keep Screen On switch.
 
+## `SettingsID/lastPhotoOpens`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case lastPhotoOpens
+```
+
+The Last Photo Opens menu (issue #263), after Start in Clean View: what a tap on Last
+Photo opens. Not in the Lock Screen camera, which can't open Photos.
+
 ## `SettingsID/license`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -40297,8 +40439,8 @@ navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
   (issue #82), last in the group;
 - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
   rear lenses), Shutter Sound;
-- Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Show Steady Hint
-  (issue #178), Night Mode, Keep
+- Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
+  Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
   Dim After (not in the Lock Screen camera), Live Activity;
 - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
@@ -40540,12 +40682,12 @@ var hasPresets: Bool
 
 Whether presets exist (not in the Lock Screen camera).
 
-## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:offersHelp:offersShutterSoundRow:)`
+## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:offersHelp:offersShutterSoundRow:offersLastPhotoOpens:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 
 ```swift
-init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false, offersHelp: Bool = false, offersShutterSoundRow: Bool = true)
+init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false, offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true)
 ```
 
 Creates the availability.
@@ -40565,6 +40707,7 @@ Creates the availability.
   - offersHelp: Whether Settings shows the Help row.
   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
     switch exists; `true` when not known.
+  - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
 
 ## `SettingsSearch/Availability/lacking(in:)`
 
@@ -40650,6 +40793,18 @@ var offersKeepScreenOn: Bool
 
 Whether Keep Screen On is offered: not in the Lock Screen camera, which leaves the
 screen to iOS (``SwiftUICore/EnvironmentValues/offersKeepScreenOn``).
+
+## `SettingsSearch/Availability/offersLastPhotoOpens`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+var offersLastPhotoOpens: Bool
+```
+
+Whether Settings › Screen has the Last Photo Opens menu: where the app can open Photos
+(``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
+(issue #263).
 
 ## `SettingsSearch/Availability/offersLiveActivity`
 
@@ -41305,6 +41460,16 @@ Not shown on screen; translators list the words people use in their language.
 
 - Parameter id: The item.
 - Returns: The keywords, or `nil` when the item has none beyond its name.
+
+## `SettingsText/lastPhotoOpens`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let lastPhotoOpens: LocalizedStringResource
+```
+
+"Last Photo Opens" (issue #263, string 517).
 
 ## `SettingsText/level`
 
@@ -45856,10 +46021,20 @@ and 3.7): that isn't a warning, and its value still says "Saved. Not signed: sig
 Settings."
 
 With ``image``, it shows the photo itself (issue #36), made in memory from the saved file;
-without one, a photo symbol. With ``openViewer`` it is a button: a tap opens the Last Photo
-viewer (docs/design/BUILD-SPEC.md, 3.14). VoiceOver and Voice Control also offer Open in Photos
-and Photo Details as actions, so both are one action away without opening the viewer; there
-is no touch-and-hold menu (decision V3).
+without one, a photo symbol. A tap opens what Settings › Screen › Last Photo Opens chooses
+(issue #263; docs/design/release-1.1-final.md, 35.2 and 35.3; docs/design/BUILD-SPEC.md, 3.14):
+
+- **Viewer:** a tap opens the Last Photo viewer. VoiceOver and Voice Control also offer Open
+  in Photos and Photo Details as actions, so both are one action away without opening the
+  viewer.
+- **Photos:** a tap opens the Photos app, as Open Photos does; touch and hold opens the viewer
+  directly, with a light haptic and no menu (decision 148 (a)), and VoiceOver and Voice
+  Control offer Open Viewer and Photo Details as actions. While a countdown or series runs, or
+  a photo is being taken, the spot is not a button (leaving the app would stop the camera),
+  and its VoiceOver value says Photos opens when the camera is done; touch and hold and the
+  two actions, which stay in the app, still work.
+
+There is no touch-and-hold menu (decision V3).
 
 Between the capture and the result it shows the photo as saving, and after a failed save as
 not saved, neither of them a button (``PendingPhotoTile``; release-1.1.md, 3.2 to 3.4).
@@ -45919,6 +46094,28 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 The slot, with its frame for the viewer's Close (issue #143).
 
+## `ThumbnailSlot/holdDuration`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let holdDuration: Double
+```
+
+How long a touch and hold lasts before it opens the viewer, in seconds: the system's
+default for a long press (`LongPressGesture`, 0.5 s).
+
+## `ThumbnailSlot/holdFeedback`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let holdFeedback: SensoryFeedback
+```
+
+The haptic of a touch and hold that opens the viewer: light, as for a saved photo
+(decision 148 (a)).
+
 ## `ThumbnailSlot/image`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -45929,12 +46126,12 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 The photo's thumbnail, or `nil` to show a photo symbol.
 
-## `ThumbnailSlot/init(photos:image:isBusy:openViewer:openPhoto:showDetails:isSeriesRunning:pending:showsFailure:isCapturing:photosSaving:)`
+## `ThumbnailSlot/init(photos:image:isBusy:openViewer:openPhoto:showDetails:isSeriesRunning:pending:showsFailure:isCapturing:photosSaving:opens:)`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-@MainActor init(photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil, openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false, pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0)
+@MainActor init(photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil, openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false, pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0, opens: LastPhotoOpens = .viewer)
 ```
 
 Creates the slot.
@@ -45951,6 +46148,7 @@ Creates the slot.
   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
   - photosSaving: How many single photos are still saving. Defaults to 0.
+  - opens: What a tap on the last photo opens. Defaults to the viewer.
 
 ## `ThumbnailSlot/isBusy`
 
@@ -46012,6 +46210,16 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 ```
 
 Opens the Last Photo viewer, or `nil` for none.
+
+## `ThumbnailSlot/opens`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let opens: LastPhotoOpens
+```
+
+What a tap on the last photo opens, when the app can open both (issue #263).
 
 ## `ThumbnailSlot/pending`
 
@@ -47725,7 +47933,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 @MainActor var frames: [String : CGRect] { get }
 ```
 
-The last frame of each part shown, by name: `photo`, `note.photoEdge`, `note.fallback`.
+The last frame of each part shown, by name: `photo` and `note.photoEdge`.
 
 ## `ViewerFrameProbe/init()`
 

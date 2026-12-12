@@ -19,7 +19,7 @@ import Foundation
 /// ```swift
 /// let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 /// if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
-///     SharedSettingsStore.migrate(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
+///     SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
 ///     let settings = NopeSettings(defaults: store)
 /// }
 /// ```
@@ -32,6 +32,10 @@ public enum SharedSettingsStore {
     public static let keyPrefix = "NopeSettings."
 
     /// The key that records, in the shared store, that the app's own settings were copied into it.
+    ///
+    /// Version 1.0.0 writes it the first time it opens the store (`SharedSettings.appStore()`,
+    /// read at the `v1.0.0` tag), so a store that holds it before 1.1.0 first runs is one 1.0.0
+    /// used: ``decideLastPhotoOpens(in:)`` reads it for that.
     public static let migrationKey = "NopeSharedSettings.migratedFromAppDefaults"
 
     /// The App Group's identifier from a target's Info.plist.
@@ -92,6 +96,45 @@ public enum SharedSettingsStore {
         }
         shared.set(true, forKey: migrationKey)
         return true
+    }
+
+    /// Prepares the shared store for the app, before it creates its ``NopeSettings``: decides
+    /// Last Photo Opens once (``decideLastPhotoOpens(in:)``), then copies the settings of earlier
+    /// versions (``migrate(from:domainName:to:)``). The order matters: the decision reads the
+    /// marker that the copy writes.
+    ///
+    /// Only the app calls it, for the reason ``migrate(from:domainName:to:)`` gives.
+    ///
+    /// - Parameters:
+    ///   - old: The app's own store, normally `UserDefaults.standard`.
+    ///   - domainName: The old store's persistent domain, as for
+    ///     ``migrate(from:domainName:to:)``.
+    ///   - shared: The shared store.
+    public static func prepareAppStore(from old: UserDefaults, domainName: String, to shared: UserDefaults) {
+        decideLastPhotoOpens(in: shared)
+        migrate(from: old, domainName: domainName, to: shared)
+    }
+
+    /// Stores what a tap on Last Photo opens, once, when the store holds no choice
+    /// (``NopeSettings/lastPhotoOpens``, issue #263): Viewer when the store holds
+    /// ``migrationKey``, which 1.0.0 wrote, so a person who updates keeps the viewer they had;
+    /// Photos otherwise, a new install. After that the stored choice is the person's, and this
+    /// changes nothing.
+    ///
+    /// Call it before ``migrate(from:domainName:to:)``, which writes the marker on every store.
+    /// Test builds of 1.1.0 wrote the marker too, so their devices get Viewer. That the marker is
+    /// in the store after a real update from the store's 1.0.0, and gone after the app is
+    /// deleted, is an assumption until device check "Last Photo after a real update" (plan
+    /// 1.1.0-final, section 8).
+    ///
+    /// - Parameter shared: The shared store.
+    /// - Returns: The choice stored now, or `nil` when the store already held one.
+    @discardableResult
+    public static func decideLastPhotoOpens(in shared: UserDefaults) -> LastPhotoOpens? {
+        guard shared.object(forKey: NopeSettings.Key.lastPhotoOpens) == nil else { return nil }
+        let choice: LastPhotoOpens = shared.object(forKey: migrationKey) != nil ? .viewer : .photos
+        shared.set(choice.rawValue, forKey: NopeSettings.Key.lastPhotoOpens)
+        return choice
     }
 
     /// The name of the system-wide notification that tells the app and its extensions the shared

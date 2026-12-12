@@ -70,7 +70,36 @@ struct PhotoViewerTests {
         #expect(PhotoViewerFacts.spokenValue(of: processed, isZoomed: false) == "Saved. Not signed: signing is off in Settings.")
         let released = Self.photo(1, preview: nil, released: true)
         #expect(PhotoViewerFacts.spokenValue(of: released, isZoomed: true).hasSuffix(
-            "Preview Not Kept. Photivra Nope Camera keeps previews in memory only and has released this one. The photo is saved in Photos."))
+            "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."))
+        #expect(PhotoViewerFacts.spokenValue(of: released, isZoomed: false, sharesFile: true).hasSuffix(
+            "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app."))
+    }
+
+    @Test func aReleasedPreviewSaysSavedInPhotosAndOneSentence() {
+        // Issue #263 (design 35.4): the title says where the photo is, and one sentence replaces
+        // both the old sentence and string 106; which one depends on whether Share… works.
+        #expect(PhotoViewerText.noPreviewTitle(makesPreviews: true, wasReleased: true) == "Saved in Photos")
+        let dimmed = PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: true, sharesFile: false)
+        #expect(dimmed == PhotoViewerText.savedInPhotosShareSentence)
+        #expect(dimmed.hasSuffix("To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."))
+        let held = PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: true, sharesFile: true)
+        #expect(held == PhotoViewerText.savedInPhotosSentence)
+        #expect(held.hasSuffix("To see this one in full, open the Photos app."))
+        // Neither repeats string 106, nor the words of the old title.
+        for sentence in [dimmed, held] {
+            #expect(!sentence.contains(ShareText.unavailableSentence))
+            #expect(!sentence.contains("released"))
+            #expect(!sentence.contains("Preview Not Kept"))
+        }
+        // Not made, and the Lock Screen camera: unchanged, whatever Share… does.
+        for sharesFile in [false, true] {
+            #expect(
+                PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: false, sharesFile: sharesFile)
+                    == PhotoViewerText.previewNotMadeSentence)
+            #expect(
+                PhotoViewerText.noPreviewSentence(makesPreviews: false, wasReleased: true, sharesFile: sharesFile)
+                    == PhotoViewerText.lockScreenNoPreviewSentence)
+        }
     }
 
     @Test func factsValueReadsTheFormatsTheSignatureTheLensAndTheTime() {
@@ -107,7 +136,9 @@ struct PhotoViewerTests {
         #expect(value.hasSuffix("No Preview. Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos."))
         #expect(!value.contains("released"))
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: true, wasReleased: false) == "No Preview")
-        #expect(PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: false) == PhotoViewerText.previewNotMadeSentence)
+        #expect(
+            PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: false, sharesFile: false)
+                == PhotoViewerText.previewNotMadeSentence)
     }
 
     @Test func theLockScreenCameraSaysItMakesNoPreviews() {
@@ -118,11 +149,9 @@ struct PhotoViewerTests {
         #expect(!value.contains("released"))
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: false, wasReleased: false) == "No Preview")
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: false, wasReleased: true) == "No Preview")
-        #expect(PhotoViewerText.noPreviewTitle(makesPreviews: true, wasReleased: true) == "Preview Not Kept")
+        #expect(PhotoViewerText.noPreviewTitle(makesPreviews: true, wasReleased: true) == "Saved in Photos")
         #expect(
-            PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: true) == PhotoViewerText.previewNotKeptSentence)
-        #expect(
-            PhotoViewerText.noPreviewSentence(makesPreviews: false, wasReleased: false)
+            PhotoViewerText.noPreviewSentence(makesPreviews: false, wasReleased: false, sharesFile: false)
                 == "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos.")
     }
 
@@ -402,13 +431,14 @@ struct PhotoViewerTests {
     @Test func theNoteGoesOnThePhotoOnlyWhileThePreviewIsKept() {
         let kept = Self.photo(1)
         let released = Self.photo(2, preview: nil, released: true)
-        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: true, holdsFiles: false, showsFailure: false) == .photoEdge)
-        #expect(PhotoViewerFacts.shareNotePlace(of: released, canShare: true, holdsFiles: false, showsFailure: false) == .fallback)
+        #expect(PhotoViewerFacts.showsShareNote(of: kept, canShare: true, holdsFiles: false, showsFailure: false))
+        // Issue #263: once the preview went too, the fallback's sentence says it; no note line.
+        #expect(!PhotoViewerFacts.showsShareNote(of: released, canShare: true, holdsFiles: false, showsFailure: false))
         // The files held, the Lock Screen camera, and Photo Not Saved show no note.
-        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: true, holdsFiles: true, showsFailure: false) == nil)
-        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: false, holdsFiles: false, showsFailure: false) == nil)
-        #expect(PhotoViewerFacts.shareNotePlace(of: kept, canShare: true, holdsFiles: false, showsFailure: true) == nil)
-        #expect(PhotoViewerFacts.shareNotePlace(of: nil, canShare: true, holdsFiles: false, showsFailure: false) == nil)
+        #expect(!PhotoViewerFacts.showsShareNote(of: kept, canShare: true, holdsFiles: true, showsFailure: false))
+        #expect(!PhotoViewerFacts.showsShareNote(of: kept, canShare: false, holdsFiles: false, showsFailure: false))
+        #expect(!PhotoViewerFacts.showsShareNote(of: kept, canShare: true, holdsFiles: false, showsFailure: true))
+        #expect(!PhotoViewerFacts.showsShareNote(of: nil, canShare: true, holdsFiles: false, showsFailure: false))
     }
 
     /// iPhone upright, iPhone sideways, and iPad in landscape.
@@ -440,16 +470,16 @@ struct PhotoViewerTests {
 
         let photo = try #require(probe.frames["photo"], "\(size): no photo")
         let note = try #require(probe.frames["note.photoEdge"], "\(size): no note on the photo")
-        #expect(probe.frames["note.fallback"] == nil, "\(size): the fallback's note shows")
         #expect(note.width > 0 && note.width <= NopeSize.noticeLineMaxWidth + 0.5, "\(size): \(note)")
         #expect(photo.insetBy(dx: -0.5, dy: -0.5).contains(note), "\(size): \(note) outside \(photo)")
         // On the lower edge, not the fallback's centered group.
         #expect(note.midY > photo.midY, "\(size): \(note) in \(photo)")
     }
 
-    @Test func aPhotoWithoutAPreviewShowsTheNoteInTheFallbackInstead() async throws {
-        // The contrast case: backgrounding releases the preview and the files, and the note is the
-        // fallback's line, not a note on the photo's edge.
+    @Test func aPhotoWithoutAPreviewShowsNoNoteLine() async throws {
+        // The contrast case: backgrounding releases the preview and the files. The fallback's one
+        // sentence says Share… is dimmed (issue #263), so no note line shows, on the photo's edge
+        // or under the fallback.
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0",
             shareStaging: NoStaging())
@@ -459,8 +489,9 @@ struct PhotoViewerTests {
         model.sessionPhotos.releasePreviews()
         let (probe, window) = await Self.hostViewer(model, in: CGSize(width: 402, height: 874))
         defer { window.isHidden = true }
-        #expect(probe.frames["note.fallback"] != nil)
+        #expect(probe.frames["photo"] != nil)
         #expect(probe.frames["note.photoEdge"] == nil)
+        #expect(probe.frames.keys.filter { $0.hasPrefix("note.") }.isEmpty, "\(probe.frames.keys.sorted())")
     }
 
     /// Hosts the viewer in a window of a size with a frame probe, and lays it out.
