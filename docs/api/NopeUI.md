@@ -8670,6 +8670,31 @@ Resumes a camera paused for being idle: the action of the paused message's butto
 ``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
 shows without an action.
 
+## `EnvironmentValues/sceneActivity`
+
+internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
+
+```swift
+var sceneActivity: PrivacyCoverRule.ScenePhase { get }
+```
+
+Whether the scene is active, in the background, or in between, as the screens act on it:
+the system's scene phase read through ``sceneActivitySource``. The screens read this and
+never `scenePhase` itself.
+
+## `EnvironmentValues/sceneActivitySource`
+
+public, declared in `Sources/NopeUI/CameraEnvironment.swift`
+
+```swift
+var sceneActivitySource: SceneActivitySource { get set }
+```
+
+Where the screens learn whether their scene is active (issue #136):
+`SceneActivitySource.system` by default, the app's scene phase. The Lock Screen camera
+sets `SceneActivitySource.shownWhileRunning`, because the scene phase it is given stays
+`background` while it is on screen, which would keep the privacy cover over its camera.
+
 ## `EnvironmentValues/selectionSlideContext`
 
 internal, declared in `Sources/NopeUI/SelectionSlide.swift`
@@ -33460,7 +33485,8 @@ internal, declared in `Sources/NopeUI/PrivacyCover.swift`
 ```
 
 Draws `PrivacyCover` over its content whenever `PrivacyCoverRule` says the screen is
-covered: while the scene is not active (`EnvironmentValues.scenePhase`), or
+covered: while the scene is not active (``SwiftUICore/EnvironmentValues/sceneActivity``, the
+system's scene phase in the app; never in the Lock Screen camera, issue #136), or
 while the UI tests simulate that (``SwiftUICore/EnvironmentValues/simulatesInactiveScene``).
 
 The cover appears and goes with no animation, whatever animation is running around it, so
@@ -33508,10 +33534,13 @@ Whether night mode is on.
 internal, declared in `Sources/NopeUI/PrivacyCover.swift`
 
 ```swift
-@MainActor static func phase(of phase: ScenePhase) -> PrivacyCoverRule.ScenePhase
+nonisolated static func phase(of phase: ScenePhase) -> PrivacyCoverRule.ScenePhase
 ```
 
 The rule's scene state for SwiftUI's.
+
+Not isolated to the main actor: it only maps one value to another, and
+``SwiftUICore/EnvironmentValues/sceneActivity`` calls it outside the main actor.
 
 - Parameter phase: SwiftUI's scene phase.
 - Returns: The same state; a phase a later SDK adds counts as not active, so the cover

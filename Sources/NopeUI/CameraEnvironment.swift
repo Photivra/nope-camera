@@ -116,8 +116,8 @@ extension EnvironmentValues {
     @Entry public var windowAppearance: WindowAppearanceAction?
 
     /// Where the screens learn whether their scene is active (issue #136):
-    /// ``SceneActivitySource/system`` by default, the app's scene phase. The Lock Screen camera
-    /// sets ``SceneActivitySource/shownWhileRunning``, because the scene phase it is given stays
+    /// `SceneActivitySource.system` by default, the app's scene phase. The Lock Screen camera
+    /// sets `SceneActivitySource.shownWhileRunning`, because the scene phase it is given stays
     /// `background` while it is on screen, which would keep the privacy cover over its camera.
     @Entry public var sceneActivitySource: SceneActivitySource = .system
 

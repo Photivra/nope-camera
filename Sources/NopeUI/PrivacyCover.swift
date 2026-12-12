@@ -115,10 +115,13 @@ struct PrivacyCoverModifier: ViewModifier {
 
     /// The rule's scene state for SwiftUI's.
     ///
+    /// Not isolated to the main actor: it only maps one value to another, and
+    /// ``SwiftUICore/EnvironmentValues/sceneActivity`` calls it outside the main actor.
+    ///
     /// - Parameter phase: SwiftUI's scene phase.
     /// - Returns: The same state; a phase a later SDK adds counts as not active, so the cover
     ///   fails closed.
-    static func phase(of phase: ScenePhase) -> PrivacyCoverRule.ScenePhase {
+    nonisolated static func phase(of phase: ScenePhase) -> PrivacyCoverRule.ScenePhase {
         switch phase {
         case .active: .active
         case .background: .background
