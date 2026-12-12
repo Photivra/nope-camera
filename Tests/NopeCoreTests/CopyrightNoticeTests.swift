@@ -5,9 +5,10 @@ import Testing
 
 /// The copyright years and holder read from the notice's line (issue #209;
 /// `docs/design/release-1.1.md`, section 43): "© 2026" while the last year is 2026, "© 2026–2027"
-/// after it, and a line in any other form shown as written. The repository's `NOTICE` (which the
-/// app bundles unchanged, by `AboutScreenTests`) must be in the expected form, so a notice the app
-/// can't read can't ship.
+/// after it, and a line in any other form shown as written. What an interface shows runs to the
+/// current year, from a clock the tests pass in, so no test depends on the real date. The
+/// repository's `NOTICE` (which the app bundles unchanged, by `AboutScreenTests`) must be in the
+/// expected form, so a notice the app can't read can't ship.
 struct CopyrightNoticeTests {
     /// The repository's root, three folders above this file.
     static let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -69,19 +70,53 @@ struct CopyrightNoticeTests {
         let notice = try #require(CopyrightNotice(notice: text))
         #expect(notice.lastYear == 2027)
         #expect(notice.holder == "Holder")
-        #expect(CopyrightNotice.displayLine(forNotice: text) == "© 2026–2027 Holder")
+        #expect(CopyrightNotice.displayLine(forNotice: text, inYear: 2027) == "© 2026–2027 Holder")
     }
 
     @Test func aNoticeLineThatCantBeReadIsShownAsWritten() {
         let text = "Photivra Nope Camera\nCopyright (C) 2026, 2027 Holder\n"
         #expect(CopyrightNotice(notice: text) == nil)
-        #expect(CopyrightNotice.displayLine(forNotice: text) == "Copyright (C) 2026, 2027 Holder")
+        #expect(CopyrightNotice.displayLine(forNotice: text, inYear: 2028) == "Copyright (C) 2026, 2027 Holder")
     }
 
     @Test func aNoticeWithoutACopyrightLine() {
         #expect(CopyrightNotice.copyrightLine(in: "Photivra Nope Camera\n\nNo line here.") == nil)
         #expect(CopyrightNotice(notice: "Photivra Nope Camera") == nil)
-        #expect(CopyrightNotice.displayLine(forNotice: "") == nil)
+        #expect(CopyrightNotice.displayLine(forNotice: "", inYear: 2027) == nil)
+    }
+
+    /// The shown years run from the first year to the clock's year, whatever the notice's last
+    /// year (the release's): "© 2026" in 2026, "© 2026–<year>" after it, and "© 2026" on a clock
+    /// set before 2026.
+    @Test(arguments: [
+        (2026, "© 2026 Holder"),
+        (2027, "© 2026\u{2013}2027 Holder"),
+        (2031, "© 2026\u{2013}2031 Holder"),
+        (2025, "© 2026 Holder"),
+        (1970, "© 2026 Holder"),
+    ])
+    func theShownYearsRunToTheClocksYear(year: Int, line: String) throws {
+        for text in ["Copyright (C) 2026 Holder\n", "Copyright (C) 2026-2027 Holder\n"] {
+            #expect(CopyrightNotice.displayLine(forNotice: text, inYear: year) == line)
+            let notice = try #require(CopyrightNotice(notice: text)).through(year: year)
+            #expect(notice.firstYear == 2026)
+            #expect(notice.lastYear == max(2026, year))
+            #expect(notice.holder == "Holder")
+        }
+    }
+
+    /// The year is the Gregorian year in the given time zone, so it turns at local midnight.
+    @Test func theYearOfADate() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let berlin = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let losAngeles = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        // 2026-12-31 23:30 UTC: still 2026 in UTC and Los Angeles, already 2027 in Berlin.
+        let newYearsEve = Date(timeIntervalSince1970: 1_798_759_800)
+        #expect(CopyrightNotice.year(of: newYearsEve, in: utc) == 2026)
+        #expect(CopyrightNotice.year(of: newYearsEve, in: losAngeles) == 2026)
+        #expect(CopyrightNotice.year(of: newYearsEve, in: berlin) == 2027)
+        #expect(CopyrightNotice.year(of: Date(timeIntervalSince1970: 0), in: utc) == 1970)
+        #expect(CopyrightNotice.year(of: newYearsEve) == CopyrightNotice.year(of: newYearsEve, in: .current))
     }
 
     /// The repository's notice is in the expected form and starts in 2026. Its last year is the
