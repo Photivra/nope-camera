@@ -87,7 +87,13 @@ is measured.
 
 ## Crop check (decision 3)
 
-Not measured yet. A local probe (a UI test, never committed) takes one photo with each front lens
+Measured on 2026-12-11 on the iPad Air (5th generation), meeting the conditions above: both front
+lenses report a 1.65 mm focal length, 1× is 28 mm and 0.5× 19 mm in 35 mm terms, and at the
+largest sizes 1× is 3088 / 4032 = 0.766 of 0.5×'s width (docs/TESTING.md, "Two front cameras on a
+device"). The Two front cameras topic now says 1× is a crop of the wider front camera's picture,
+for this iPad. The plan before the measurement follows.
+
+Not measured yet (2026-12-10). A local probe (a UI test, never committed) takes one photo with each front lens
 at its largest size on the iPad Air (5th generation) and reads `FocalLength`,
 `FocalLengthIn35mmFilm` and the pixel size from Photo Details. Its run on 2026-12-10 couldn't
 start because the iPad was locked (Xcode: "Unlock … to Continue"). So, following decision 3, the

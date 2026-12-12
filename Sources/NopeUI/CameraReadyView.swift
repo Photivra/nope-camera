@@ -1466,14 +1466,16 @@ struct CameraReadyView: View {
         Task { await model.send(.auto(locks ? .lockFocusAndExposure(at: target) : .focusAndExpose(at: target))) }
     }
 
-    /// "Lens: Wide. Format: single-frame RAW." for VoiceOver.
+    /// "Lens: Wide. Format: HEIF from one RAW frame." for VoiceOver: the files of the next photo
+    /// and how they are made (``FormatChip/spokenName(for:savedFormats:)``).
     private var viewfinderDescription: Text {
         guard let lens = model.selectedLens, let format = model.captureFormat else { return Text(verbatim: "") }
         let lensName = LensName.string(for: lens)
-        let formatName = FormatChip.spokenName(for: format)
+        let formatName = FormatChip.spokenName(
+            for: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW))
         return Text(
             "Lens: \(lensName). Format: \(formatName).", bundle: .module,
-            comment: "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is a format such as single-frame RAW.")
+            comment: "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is the format name of the next photo, from the Honesty table, such as single-frame RAW or HEIF from one RAW frame.")
     }
 
     // MARK: - Lenses

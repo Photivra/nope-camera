@@ -95,6 +95,18 @@ expect fail "a Swift package pinned at a version the notices don't name" "$d" "T
 d=$(new_tree notices-gone 2026-12-20 2026); rm "$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
 expect fail "the bundled THIRD-PARTY-NOTICES.txt is missing" "$d" "missing or empty: Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
 
+# Unit tests keep settings in memory: a real UserDefaults store in Tests/ fails, the in-memory
+# store's own file may name one.
+d=$(new_tree memory-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeCoreTests"
+printf 'let store = UserDefaults(suiteName: "x")!\n' >"$d/Tests/NopeCoreTests/MemoryDefaults.swift"; git -C "$d" add -A
+expect pass "the in-memory store's file names a real suite" "$d"
+d=$(new_tree real-suite 2026-12-20 2026); mkdir -p "$d/Tests/NopeCoreTests"
+printf 'let store = UserDefaults(suiteName: "x")!\n' >"$d/Tests/NopeCoreTests/SomeTests.swift"; git -C "$d" add -A
+expect fail "a unit test with a real UserDefaults suite" "$d" "a unit test uses a real UserDefaults store"
+d=$(new_tree standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeUITests"
+printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeUITests/SomeTests.swift"; git -C "$d" add -A
+expect fail "a unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
+
 # scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
 d=$(new_tree set 2027-01-15 2026)
 "$set_year" --root "$d" >"$work/set.out" 2>&1 || { echo "FAIL set-copyright-year.sh failed"; cat "$work/set.out"; failures=$((failures + 1)); }

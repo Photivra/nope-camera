@@ -234,7 +234,7 @@ enum FactWords {
     @MainActor
     static func newSettings() -> NopeSettings {
         let suite = "ManualFactsTests.\(UUID().uuidString)"
-        let store = UserDefaults(suiteName: suite)!
+        let store = MemoryDefaults(name: suite)
         store.removePersistentDomain(forName: suite)
         return NopeSettings(defaults: store)
     }

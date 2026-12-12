@@ -4232,7 +4232,10 @@ case setPhotoSizes([Lens.ID : PhotoDimensions])
 Use the person's photo size for each lens (``NopeSettings/photoSizes``, issue #57). Send
 it when the camera screen appears and whenever the choice changes. When the selected
 lens's size changes, the camera is reconfigured; a size a lens doesn't offer
-(``Lens/photoSizeChoices``) is ignored.
+(``Lens/photoSizeChoices``) is ignored. While a photo or a series is being taken
+(``CameraModel/photoSizeChangeBlocker``), a change that would reconfigure the camera
+waits and is applied once the camera is free, so the photos already asked for are not
+lost.
 
 - Parameter sizes: The chosen size for each lens.
 
@@ -4666,6 +4669,17 @@ burst, interval series or astro run is in progress, and the compare view isn't o
 The one rule for every way of changing the lens: ``CameraIntent/selectLens(_:)`` does
 nothing while it is false, Siri and Shortcuts refuse a lens change, and presets aren't
 applied (``isBusyForPresets``). An interface disables its lens controls while it is false.
+
+## `CameraModel/canChangePhotoSize`
+
+public, declared in `Sources/NopeCore/CameraModel+PhotoSize.swift`
+
+```swift
+@MainActor var canChangePhotoSize: Bool { get }
+```
+
+Whether a photo size change may restart the camera now: no photo is being taken or saved,
+and no series is in progress.
 
 ## `CameraModel/canExposureBracket`
 
@@ -6199,6 +6213,27 @@ photos at once (``saveFailures``) shows the newest of them that was not saved.
 It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
 photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
 
+## `CameraModel/pendingPhotoSizeWait`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pendingPhotoSizeWait: Task<Void, Never>?
+```
+
+The wait that applies ``pendingPhotoSizes`` once ``canChangePhotoSize`` is true, or `nil`.
+
+## `CameraModel/pendingPhotoSizes`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pendingPhotoSizes: [Lens.ID : PhotoDimensions]? { get set }
+```
+
+Photo sizes that arrived while the camera was busy and would have restarted it, applied
+when it is free (``setPhotoSizes(_:)``); `nil` when none wait. The newest wins.
+
 ## `CameraModel/perform(_:)`
 
 public, declared in `Sources/NopeCore/CameraModel+Share.swift`
@@ -6247,6 +6282,20 @@ Live Activity waits for (``liveActivityNextChange(at:)``, issue #150). Provision
 press-to-saved time it measures, rounded up to a whole second, recorded here with its
 source.
 
+## `CameraModel/photoSizeChangeBlocker`
+
+public, declared in `Sources/NopeCore/CameraModel+PhotoSize.swift`
+
+```swift
+@MainActor var photoSizeChangeBlocker: PhotoSizeChangeBlocker? { get }
+```
+
+Why the photo size can't be changed now, or `nil` when it can (``canChangePhotoSize``).
+
+A series wins over its own photos, so the reason stays
+``PhotoSizeChangeBlocker/runningSeries`` for the whole series, as
+``lensChangeBlocker`` does.
+
 ## `CameraModel/photoSizes`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -6257,6 +6306,11 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The person's photo size for each lens (``CameraIntent/setPhotoSizes(_:)``), applied when
 the camera starts with a lens. Empty by default: every lens at its default size.
+
+It is always the sizes the camera was last started with for the selected lens: a change
+that would restart the camera while it is busy waits in ``pendingPhotoSizes`` instead
+(``photoSizeChangeBlocker``, item 51 of the 1.1.0 release bugs), so a restart for heat or
+an error during a series starts the camera as the series' photos ask for.
 
 ## `CameraModel/physicalMemory`
 
@@ -6792,6 +6846,28 @@ automatic and turns the astro helper off.
 - Parameters:
   - isOn: Whether manual controls are on.
   - settings: The person's settings, where the option is stored.
+
+## `CameraModel/setPhotoSizes(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+PhotoSize.swift`
+
+```swift
+@MainActor func setPhotoSizes(_ sizes: [Lens.ID : PhotoDimensions]) async
+```
+
+Keeps the person's photo sizes, and restarts the camera when the selected lens's size
+changed while it was started.
+
+While ``canChangePhotoSize`` is false, a change that would restart the camera is kept in
+``pendingPhotoSizes`` instead, and one wait applies the newest when the camera is free and
+the app is in the foreground (``isInForeground``; the camera never starts from the
+background). A series that begins before the wait ends keeps it waiting. A change that doesn't touch
+the selected lens's size is stored at once, and clears any waiting change, which it
+replaces.
+
+- Parameter sizes: The chosen size for each lens.
+
+Side effects: may restart the camera, or start the wait (a task on the main actor).
 
 ## `CameraModel/shortcutDeadline`
 
@@ -39952,6 +40028,48 @@ Signs one file.
 - Parameter file: The file to sign.
 - Returns: The same file with a Content Credentials manifest.
 - Throws: Any error; the file is then saved unsigned, and the status says signing failed.
+
+## `PhotoSizeChangeBlocker`
+
+public, declared in `Sources/NopeCore/CameraModel+PhotoSize.swift`
+
+```swift
+enum PhotoSizeChangeBlocker
+```
+
+Why the photo size can't be changed now (item 51 of the 1.1.0 release bugs).
+
+A new size for the selected lens restarts the camera (`CapturePolicy.sessionConfiguration`
+includes it). A photo or a series asks for the size the camera was started with, and the
+backend refuses a photo whose request doesn't match the running configuration
+(``CaptureError/notRunning``), so a restart during a burst, an astro run or a focus bracket
+failed every frame it had left. Every way of changing the size follows
+``CameraModel/photoSizeChangeBlocker``: Settings dims its sizes with the reason during a
+series, Siri and Shortcuts answer that the camera is busy, and ``CameraIntent/setPhotoSizes(_:)``
+waits until the camera is free.
+
+## `PhotoSizeChangeBlocker/runningSeries`
+
+public, declared in `Sources/NopeCore/CameraModel+PhotoSize.swift`
+
+```swift
+case runningSeries
+```
+
+A self-timer countdown, a burst, an interval series, an astro run or a focus bracket is in
+progress, including the waits between its photos and the saving of its last one. Settings
+dims the sizes and says why.
+
+## `PhotoSizeChangeBlocker/takingPhoto`
+
+public, declared in `Sources/NopeCore/CameraModel+PhotoSize.swift`
+
+```swift
+case takingPhoto
+```
+
+One photo or one exposure bracket is being taken or saved. Settings stays enabled: the
+change is applied once every photo waiting to be saved is saved.
 
 ## `PhotoSizeEstimate`
 
