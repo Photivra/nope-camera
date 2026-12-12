@@ -18,9 +18,7 @@ These are the devices that run iOS, iPadOS and watchOS 26, as Apple lists them. 
 
 ## Languages
 
-Version 1.1.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), and other languages are welcome in later releases.
-
-**Translators wanted.** Translations and native-speaker reviews are welcome for later releases, including Spanish (issue #87). See [Translations](CONTRIBUTING.md#translations) in CONTRIBUTING.md and the [help wanted issue](https://github.com/Photivra/nope-camera/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22+translations).
+Version 1.1.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), so other languages can be added in later releases.
 
 ## Website
 
@@ -34,6 +32,6 @@ The source code is licensed under the GNU General Public License, version 3 only
 
 The Photivra and Nope Camera names, the app icon, the logo and the wordmark are not covered by the license; see [`TRADEMARKS.md`](TRADEMARKS.md).
 
-Third-party material is listed in [`THIRD_PARTY.md`](THIRD_PARTY.md). To contribute, see [`CONTRIBUTING.md`](CONTRIBUTING.md). Coding agents start with [`AGENTS.md`](AGENTS.md); language models can use [`llms.txt`](llms.txt).
+Third-party material is listed in [`THIRD_PARTY.md`](THIRD_PARTY.md). Photivra Nope Camera does not merge code from outside contributors; bug reports, ideas and security reports are welcome as described in [`CONTRIBUTING.md`](CONTRIBUTING.md). Coding agents start with [`AGENTS.md`](AGENTS.md); language models can use [`llms.txt`](llms.txt).
 
 This product includes DNG technology under license by Adobe.

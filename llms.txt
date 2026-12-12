@@ -2,12 +2,12 @@
 
 > A free, open-source (GPL-3.0-only) camera app for iPhone and iPad, with Android planned. It captures a photo with as little processing as the device allows, can sign it with C2PA Content Credentials (off by default), and saves it to Photos. It makes no network calls, has no analytics, and removes private metadata by default. Status: release 1.0.0 in preparation.
 
-The rules for contributors and coding agents are in AGENTS.md. Read it before changing anything.
+The rules for the maintainer and coding agents are in AGENTS.md. Read it before changing anything.
 
 ## Project rules
 
-- [AGENTS.md](AGENTS.md): canonical rules for coding agents and contributors (evidence, full test coverage, honesty, no network, code style, documentation)
-- [CONTRIBUTING.md](CONTRIBUTING.md): pull requests, sign-off, contributor license agreement
+- [AGENTS.md](AGENTS.md): canonical rules for the maintainer and coding agents (evidence, full test coverage, honesty, no network, code style, documentation)
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute (issues, ideas, bug reports and security reports; outside pull requests are not merged), forks under the GPL
 - [SECURITY.md](SECURITY.md): private vulnerability reporting and scope
 
 ## Licensing
@@ -96,6 +96,7 @@ The rules for contributors and coding agents are in AGENTS.md. Read it before ch
 - [docs/plans/notes-1.1/Z.md](docs/plans/notes-1.1/Z.md): group Z of release 1.1.0, the bars and Night Mode (#175, #176, #177): what was built, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/FX1.md](docs/plans/notes-1.1/FX1.md): group FX1 of release 1.1.0, the code fixes from the pre-release review and the owner decisions of 2026-12-07: what was changed, its tests and the documentation hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/FX3.md](docs/plans/notes-1.1/FX3.md): group FX3 of release 1.1.0, the last fixes after FX1 and FX2: the reading order of Take Photo, one control named Settings with Q open, the removed picture tests, the share ending only in the background and exact shortcut waits; removed before the release pull request
+- [docs/plans/notes-1.1/FXD.md](docs/plans/notes-1.1/FXD.md): group FX-D of release 1.1.0, three UI tests that failed on a real iPad (closing the share sheet, the height-limited banner's action, the drive switch set aside during a countdown): causes, test fixes and results; removed before the release pull request
 - [docs/plans/notes-1.1/HB.md](docs/plans/notes-1.1/HB.md): group HB of the final 1.1.0 build, the Help "?" button and the sheets' top bar (#242) and Appearance's Done (#234): what was built, the measurements, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/CD.md](docs/plans/notes-1.1/CD.md): group CD of the final 1.1.0 build, Details in the Compare bar and the Details page's bar (#242, decision 128): what was built, the measurements, its tests and its hand-offs; removed before the release pull request
 - [docs/plans/notes-1.1/INT-W0.md](docs/plans/notes-1.1/INT-W0.md): the integration of wave 0 of the final 1.1.0 build: the groups merged, the conflicts and how they were settled, the hand-offs applied, the second integration of groups SR and WR, and what is owed to later waves; removed before the release pull request
