@@ -342,6 +342,31 @@ extension NopeAppUITests {
         }
     }
 
+    /// With RAW off, the format names the file the person gets and how it is made (item 53 of
+    /// the 1.1.0 release checks): "HEIF from one RAW frame", "HEIF and JPEG from one RAW frame", then "JPEG from one RAW frame", in
+    /// the format status's and the viewfinder's VoiceOver values; RAW + HEIF names the copy.
+    @MainActor
+    func testFormatNamesTheSavedFileWithRAWOff() throws {
+        let app = launch("aids")
+        let status = formatStatus(app)
+        let viewfinder = app.otherElements["Viewfinder"]
+        openFormatSheet(app)
+        app.buttons["HEIF"].tap()
+        XCTAssertTrue(waitForStatusValue(status, "single-frame RAW with a HEIF copy, RAW + HEIF"))
+        app.buttons["RAW (DNG)"].tap()
+        XCTAssertTrue(waitForStatusValue(status, "HEIF from one RAW frame, HEIF"))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(waitForStatusValue(viewfinder, "Lens: Wide. Format: HEIF from one RAW frame."))
+
+        openFormatSheet(app)
+        app.buttons["JPEG"].tap()
+        XCTAssertTrue(waitForStatusValue(status, "HEIF and JPEG from one RAW frame, HEIF + JPEG"))
+        app.buttons["HEIF"].tap()
+        XCTAssertTrue(waitForStatusValue(status, "JPEG from one RAW frame, JPEG"))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(waitForStatusValue(viewfinder, "Lens: Wide. Format: JPEG from one RAW frame."))
+    }
+
     /// Look and All Photo Settings close the sheet and open Settings at HEIF and JPEG Copies and
     /// at the Photos group; on a lens without RAW, Formats for Other Lenses opens Formats.
     @MainActor

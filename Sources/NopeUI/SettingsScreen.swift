@@ -316,7 +316,7 @@ public struct SettingsScreen: View {
         case .copies:
             CopiesSettingsView(settings: settings)
         case .photoSize:
-            PhotoSizeSettingsView(settings: settings, lenses: lenses)
+            PhotoSizeSettingsView(settings: settings, lenses: lenses, camera: camera)
         case .details:
             PrivacySettingsView(settings: settings, location: location)
         case .whenSharing:

@@ -2815,7 +2815,7 @@
       "extractionState" : "manual"
     },
     "Lens: %@. Format: %@." : {
-      "comment" : "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is a format such as single-frame RAW.",
+      "comment" : "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is the format name of the next photo, from the Honesty table, such as single-frame RAW or HEIF from one RAW frame.",
       "extractionState" : "manual"
     },
     "Level" : {
@@ -4028,6 +4028,10 @@
     },
     "The camera is taking photos. Try again when it's done." : {
       "comment" : "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.",
+      "extractionState" : "manual"
+    },
+    "The camera is taking photos. You can change the photo size when it's done." : {
+      "comment" : "Shown at the top of Settings › Photo Size, and VoiceOver hint of its dimmed rows, while a self-timer countdown, burst, interval series, Astro run or focus bracket is in progress: a new size would restart the camera, so it can't be changed until the series ends.",
       "extractionState" : "manual"
     },
     "The camera isn't on, so the lens and camera values didn't change." : {

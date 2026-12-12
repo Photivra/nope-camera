@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ from one RAW frame" : {
+      "comment" : "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW is off and one format is saved. The placeholder is the saved file's format, HEIF or JPEG; it is not translated. The saved file is a HEIF or JPEG the app develops from one RAW frame; the RAW itself is not saved. Must not claim more than the English: name the saved file first; one frame, never merged; don't say the saved file is RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "%@, of which preview %@" : {
       "comment" : "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
@@ -509,6 +513,10 @@
           }
         }
       }
+    },
+    "HEIF and JPEG from one RAW frame" : {
+      "comment" : "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW is off and both HEIF and JPEG are saved. Both files are developed by the app from the same single RAW frame; the RAW itself is not saved. HEIF, JPEG and RAW are file format names. Must not claim more than the English: one frame, never merged; don't say the saved files are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
     },
     "HEIF with some device processing" : {
       "comment" : "Spoken format name for the no-RAW fallback. HEIF is a file format name.",
@@ -1441,7 +1449,15 @@
       "extractionState" : "manual"
     },
     "single-frame RAW" : {
-      "comment" : "Spoken format name in the viewfinder description. RAW is a file format name.",
+      "comment" : "Spoken and shown format name of the next photo, in the viewfinder's VoiceOver value, the Photo Format chip's VoiceOver value and the live readout's Lens line, while only RAW is saved. RAW is a file format name. Must not claim more than the English: one frame, nothing about processing. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "single-frame RAW with a %@ copy" : {
+      "comment" : "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and one copy are saved. The placeholder is the copy's file format, HEIF or JPEG; it is not translated. The copy is a HEIF or JPEG the app develops from the same RAW frame; use the word for 'copy' used elsewhere in this table. RAW is a file format name. Must not claim more than the English: one frame; don't say the copy is RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "single-frame RAW with HEIF and JPEG copies" : {
+      "comment" : "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and both copies are saved. RAW, HEIF and JPEG are file format names. The copies are developed by the app from the same RAW frame. Must not claim more than the English: one frame; don't say the copies are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture." : {
