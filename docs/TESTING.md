@@ -483,7 +483,7 @@ whose preferences daemon (`cfprefsd`) keeps a file descriptor per loaded suite. 
 log from that run shows the daemon out of descriptors ("Too many open files", 164 times in two
 seconds) and rejecting writes, among them `NopeSettings.isNightModeOn` ("Path not accessible");
 the read that followed brought the earlier value back. With 150 suites preloaded into a private
-Simulator's daemon, the ten settings suites (179 tests) run 30 times failed in two of three runs
+Simulator's daemon, the ten settings suites run 30 times failed in two of three runs
 (each a different settings test) with tens of thousands of rejected writes. On the in-memory
 store the same recipe ran 50 times, 10,100 test runs, with no failure and no rejected write
 (2026-12-11). A device app uses one or two stores, so this is a test-only problem.

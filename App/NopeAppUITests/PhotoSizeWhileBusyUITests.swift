@@ -72,18 +72,14 @@ extension NopeAppUITests {
             "-NopeSimulatedShortcut", "60", "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "never",
         ]
         for arguments in [[], Self.largestTextSize, Self.nightModeOn, Self.rightToLeft] {
-            let cancel: XCUIElement
             let app: XCUIApplication
             if arguments.isEmpty {
                 // Tapped in once; the other variants open the page at launch.
                 app = launch("noRAW", extraArguments: countdown)
-                cancel = app.buttons["Cancel Timer"]
-                XCTAssertTrue(cancel.appears(timeout: 20))
+                XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 20))
                 openPhotoSizePage(app)
             } else {
-                app = launch("noRAW", extraArguments: countdown + arguments + Self.settingsPageArguments("settings.photoSize"))
-                cancel = app.buttons["Cancel Timer"]
-                XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 20))
+                app = launchOnSettingsPage("noRAW", page: "settings.photoSize", title: "Photo Size", extraArguments: countdown + arguments)
             }
             assertPhotoSizesAreBusy(app)
             let largest = arguments == Self.largestTextSize
@@ -91,6 +87,7 @@ extension NopeAppUITests {
             // The audit ran on the dimmed page: the countdown hadn't ended.
             XCTAssertTrue(photoSizeBusyReason(app).exists, "the countdown ended during the audit")
             guard arguments.isEmpty else { continue }
+            let cancel = app.buttons["Cancel Timer"]
             closeSettingsSheet(app)
             XCTAssertTrue(cancel.exists, "the countdown ended")
             cancel.tap()
@@ -126,8 +123,8 @@ extension NopeAppUITests {
         large.tap()
         // Choosing a size goes back to the Photo Size page by itself.
         XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
-        let row = frontSizeRow(app)
-        XCTAssertTrue(row.appears(timeout: 5))
-        XCTAssertTrue(self.row(row, shows: "48 MP") || (row.value as? String ?? "").contains("48 MP"), row.debugDescription)
+        let chosen = frontSizeRow(app)
+        XCTAssertTrue(chosen.appears(timeout: 5))
+        XCTAssertTrue(row(chosen, shows: "48 MP") || (chosen.value as? String ?? "").contains("48 MP"), chosen.debugDescription)
     }
 }

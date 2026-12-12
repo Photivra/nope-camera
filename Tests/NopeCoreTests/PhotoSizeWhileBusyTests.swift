@@ -243,7 +243,7 @@ struct PhotoSizeWhileBusyTests {
         model.drive.countdown.cancel()
         model.startTimer(seconds: 3)
         #expect(model.photoSizeChangeBlocker == .runningSeries)
-        // The cancelled countdown can leave a sleep on the ticker, so tick until this one ends.
+        // The canceled countdown can leave a sleep on the ticker, so tick until this one ends.
         for _ in 0..<20 where model.drive.countdown.isRunning {
             await tick(camera.ticker)
             for _ in 0..<50 { await Task.yield() }
