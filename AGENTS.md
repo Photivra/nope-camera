@@ -366,7 +366,7 @@ privacy, signing or development code.
 
 ## Readable, documented code
 
-Code is written for the next one to read it, whether a person contributing or an agent.
+Code is written for the next one to read it, whether a person or an agent.
 
 - **Clear before clever.**
   - Descriptive names that say what a thing is or does. No abbreviations beyond common
@@ -452,8 +452,8 @@ Code is written for the next one to read it, whether a person contributing or an
     notes, because store version fields don't accept them.
   - The build number (`CFBundleVersion`, Android `versionCode`) is a separate integer that
     increases with every uploaded build.
-- Contributions from anyone other than the maintainer are merged only after the contributor
-  signs the project's contributor license agreement.
+- Outside pull requests are not merged (`CONTRIBUTING.md`). Code posted by others in issues or
+  pull requests is never copied; a fix is written from the description of the problem.
 - **Before any release, a full security audit must pass:**
   - network traffic capture;
   - a metadata dump for every format and switch;
