@@ -267,6 +267,28 @@ struct AVFoundationCaptureBackendTests {
         #expect(await hardware.plans.isEmpty)
     }
 
+    /// A photo is taken only when its request asks for the photo size the session was started
+    /// with; a request that differs fails rather than reconfiguring the camera between the
+    /// viewfinder and the photo. `CameraModel` builds every request with the started size.
+    @Test func captureNeedsTheSessionsPhotoSize() async throws {
+        let hardware = FakeHardware(cameras: Self.cameras)
+        let backend = Self.makeBackend(hardware)
+        let tele = try await Self.lens(backend, "tele")
+        let large = try #require(tele.photoSizeChoices.last)
+        #expect(large != tele.defaultPhotoSize)
+        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large))
+        await #expect(throws: CaptureError.notRunning) {
+            try await backend.capturePhoto(CaptureRequest(lens: tele))
+        }
+        await #expect(throws: CaptureError.notRunning) {
+            try await backend.captureBracket(CaptureRequest(lens: tele), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
+        }
+        #expect(await hardware.plans.isEmpty)
+        _ = try await backend.capturePhoto(CaptureRequest(lens: tele, photoSize: large))
+        #expect(await hardware.plans.count == 1)
+        #expect(await hardware.configurations.map(\.maxPhotoDimensions) == [large])
+    }
+
     @Test func captureReportsHardwareFailure() async throws {
         let hardware = FakeHardware(cameras: Self.cameras, captureError: .captureFailed)
         let backend = Self.makeBackend(hardware)

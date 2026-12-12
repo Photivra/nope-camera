@@ -4823,6 +4823,32 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 The format the next photo will have: Bayer RAW, or the labeled processed fallback.
 `nil` before the camera is ready.
 
+## `CameraModel/captureRequest(for:metadata:flashMode:)`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off) -> CaptureRequest
+```
+
+The request for `lens`: the one place the camera's start and every photo build their
+request, so a photo always asks for the photo size the camera was started with.
+
+The size is the person's choice for the lens (``photoSizes``, through
+``Lens/photoSize(for:)``). The backend takes a photo only when its request configures the
+camera as the last start did (`AVFoundationCaptureBackend.capturePhoto(_:)` compares
+`CapturePolicy.sessionConfiguration(for:)`, which includes the size, and throws
+``CaptureError/notRunning`` otherwise) rather than reconfiguring the camera between the
+viewfinder and the photo.
+
+- Parameters:
+  - lens: The lens; the selected one.
+  - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
+    camera uses: the session is not configured by it.
+  - flashMode: When the flash fires. Defaults to off.
+- Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
+  session is not configured by the silence or the flash either; they apply per photo.
+
 ## `CameraModel/captureStatus`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`

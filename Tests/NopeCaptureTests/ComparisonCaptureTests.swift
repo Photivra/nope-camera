@@ -90,6 +90,20 @@ struct ComparisonCaptureTests {
         #expect(await hardware.comparisons.isEmpty)
     }
 
+    /// The second photo also needs the photo size the session was started with.
+    @Test func theSecondPhotoNeedsTheSessionsPhotoSize() async throws {
+        let hardware = FakeComparisonHardware(cameras: Self.cameras)
+        let backend = Self.makeBackend(hardware)
+        let tele = try await AVFoundationCaptureBackendTests.lens(backend, "tele")
+        let large = try #require(tele.photoSizeChoices.last)
+        #expect(large != tele.defaultPhotoSize)
+        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large))
+        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele)) }
+        #expect(await hardware.comparisons.isEmpty)
+        _ = try await backend.captureComparison(CaptureRequest(lens: tele, photoSize: large))
+        #expect(await hardware.comparisons.count == 1)
+    }
+
     @Test func hardwareWithoutTheSecondPhotoFails() async throws {
         let backend = Self.makeBackend(FakeHardware(cameras: Self.cameras))
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
