@@ -22,7 +22,9 @@ no commit recorded (a build started from Xcode) the row is plain text, "Not reco
 footer says what the value is, and that it is not proof that the app on the device matches
 that source (AGENTS.md, "Honesty": the wording never claims more than is true). The
 section ends with the copyright line, "© 2026–2027" and the holder (issue #209; design,
-section 43), built from the bundled notice's own line, so the app holds the year in one place.
+section 43): the holder from the bundled notice's own line, and the years from 2026 to the
+current year on the device's clock when the screen is shown, so the line needs no new build in
+a new year.
 
 The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -125,16 +127,19 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The copyright line's accessibility identifier.
 
-## `AboutScreen/copyrightLine`
+## `AboutScreen/copyrightLine(inYear:)`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 ```swift
-@MainActor static let copyrightLine: String?
+@MainActor static func copyrightLine(inYear year: Int) -> String?
 ```
 
-The copyright line (string 306): "© 2026–2027" and the holder, or the notice's line as
-written when it can't be read in the expected form; `nil` without a copyright line.
+The copyright line (string 306) in a year: "© 2026–2027" and the holder, or the notice's
+line as written when it can't be read in the expected form; `nil` without a copyright line.
+
+- Parameter year: The current year, from the device's clock.
+- Returns: The line.
 
 ## `AboutScreen/copyrightNotice`
 
@@ -145,7 +150,7 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 ```
 
 The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
-in the expected form.
+in the expected form. Its last year is the release's; the screen shows the current year's.
 
 ## `AboutScreen/copyrightSpokenLabel(_:)`
 
@@ -294,6 +299,16 @@ nonisolated static let mainBuildInfo: BuildInfo
 ```
 
 The build of the running app, read once from its Info.plist.
+
+## `AboutScreen/noticeText`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let noticeText: String
+```
+
+The bundled notice's text.
 
 ## `AboutScreen/privacyPolicyAddress`
 

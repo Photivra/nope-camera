@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The workflow rules for the App Store Connect API key (issues #160 and #161), and their tests.
+# The workflow rules for the App Store Connect API key (issues #160 and #161) and for
+# pull_request_target (issue #270), and their tests.
 # Runs on every pull request in repo-checks.
 # Usage: scripts/test-workflows.sh            the tests, then every file in .github/workflows/
 #        scripts/test-workflows.sh --check <workflow.yml>...   only the rules, on those files
@@ -18,6 +19,17 @@
 #   - no command tracing (`set -x`, `set -o xtrace`, `bash -x`) and no step debug switches;
 #   - in each `app-store` job: only GitHub's own checkout and download-artifact actions, and every
 #     checkout of `main` (`ref: main`) without stored credentials.
+# A workflow started by `pull_request_target` (which runs with the base repository's token, also
+# for a pull request from a fork) is checked for:
+#   - `pull_request_target` as its only trigger, with `types: [opened]` only;
+#   - top-level permissions of exactly `pull-requests: write`, and no job that sets its own;
+#   - no action at all, and no `run:` script that fetches code (git clone, fetch, pull, checkout or
+#     switch, gh pr checkout or diff, gh repo clone, refs/pull/, a .patch or .diff file), so the
+#     pull request's code is never fetched or run;
+#   - no `${{ ... }}` expression inside a `run:` script, comment lines included, so the pull
+#     request's title, branch or author reach scripts only as environment variables.
+# The rules apply when `pull_request_target` appears anywhere outside a comment, so a trigger in a
+# form the reader doesn't parse fails the trigger rule.
 # The files are read line by line by indentation, which is enough for the plain block style these
 # workflows use; a form the reader doesn't understand fails rather than passes.
 #
@@ -39,6 +51,7 @@ RELEASE_NAMES = {"testflight.yml", "store-page.yml"}
 ENVIRONMENT = "app-store"
 PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}(\s+#.*)?$")
 ALLOWED_WITH_KEY = {"actions/checkout", "actions/download-artifact"}
+FETCHES_CODE = re.compile(r"\bgit\s+(clone|fetch|pull|checkout|switch)\b|\bgh\s+pr\s+(checkout|diff)\b|\bgh\s+repo\s+clone\b|refs/pull/|\.patch\b|\.diff\b")
 TRACING = re.compile(r"\bset\s+-[a-wyz]*x|\bset\s+-o\s+xtrace|\bbash\s+-[a-wyz]*x\b|ACTIONS_STEP_DEBUG|ACTIONS_RUNNER_DEBUG")
 
 
@@ -163,6 +176,55 @@ def run_scripts(rows):
     return found
 
 
+def raw_run_lines(lines):
+    """(number, text) of every raw line inside a run: script, comment lines included: GitHub
+    expands ${{ }} before the shell sees the script, so a comment can carry an expression too.
+    A line belongs to the script while it is blank or indented deeper than the `run:` key."""
+    found, column = [], None
+    for n, line in enumerate(lines, 1):
+        text = line.rstrip("\n")
+        if column is not None:
+            if not text.strip() or indent(text) > column:
+                found.append((n, text))
+                continue
+            column = None
+        match = re.match(r"^(\s*(?:-\s+)?)run:(.*)$", text)
+        if match:
+            column = len(match.group(1))
+            found.append((n, match.group(2)))
+    return found
+
+
+def target_problems(lines, rows, found, all_jobs):
+    """(line, message) for each rule a pull_request_target workflow breaks."""
+    problems = []
+    found = found or []
+    if found != ["pull_request_target"]:
+        problems.append((1, f"a pull_request_target workflow must have no other trigger, found: {', '.join(found)}"))
+    for i, (n, text) in enumerate(rows):
+        if indent(text) == 0 and key_of(text) in ("on", "true"):
+            types = [value_of(t) for _, t in block(rows, i) if key_of(t) == "types"]
+            if types != ["[opened]"]:
+                problems.append((n, f"pull_request_target must run for `types: [opened]` only, found: {', '.join(types) or 'every type'}"))
+    perms = permissions(rows)
+    if perms != "pull-requests: write":
+        problems.append((1, f"top-level permissions must be exactly `pull-requests: write`, found: {perms or 'none'}"))
+    for job, job_rows in all_jobs:
+        for n, text in job_rows:
+            if key_of(text) == "permissions":
+                problems.append((n, f"job {job} sets its own permissions in a pull_request_target workflow"))
+    for n, text in rows:
+        if key_of(text) == "uses":
+            action = value_of(text).split("@", 1)[0]
+            problems.append((n, f"{action} in a pull_request_target workflow; no action is allowed there"))
+    for n, text in raw_run_lines(lines):
+        if "${{" in text:
+            problems.append((n, "a ${{ }} expression inside a run: script; pass it through env:"))
+        if FETCHES_CODE.search(text):
+            problems.append((n, "a pull_request_target workflow fetches code; the pull request's code is never fetched"))
+    return problems
+
+
 def check(path):
     with open(path, encoding="utf-8") as handle:
         lines = handle.readlines()
@@ -192,6 +254,12 @@ def check(path):
     for n, text in rows:
         if re.search(r"\bsecrets\b", text.split(" #", 1)[0]) and job_lines.get(n) not in key_jobs:
             problem(n, "a secret named outside a job in the app-store environment")
+
+    # Any mention of pull_request_target outside a comment applies the rules, so a trigger written
+    # in a form the reader doesn't parse (a flow mapping, a sequence) fails rather than passes.
+    if any("pull_request_target" in text.split(" #", 1)[0] for _, text in rows):
+        found = triggers(rows)
+        problems.extend(f"{path}:{line}: {message}" for line, message in target_problems(lines, rows, found, all_jobs))
 
     if not release:
         return problems
@@ -356,8 +424,58 @@ expect pass "a pull request workflow without secrets" "$work/plain.yml"
 sed 's/runs-on: ubuntu-latest/runs-on: ubuntu-latest\n    env:\n      TOKEN: ${{ secrets.ASC_KEY_P8 }}/' "$work/plain.yml" >"$work/plain-secret.yml"
 expect fail "a pull request workflow naming a secret" "$work/plain-secret.yml"
 
+# A pull_request_target workflow, and one change to it per rule.
+cat >"$work/target.yml" <<YAML
+name: outside
+on:
+  pull_request_target:
+    types: [opened]
+permissions:
+  pull-requests: write
+jobs:
+  close:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close
+        env:
+          AUTHOR: \${{ github.event.pull_request.user.login }}
+        run: |
+          echo "\$AUTHOR"
+YAML
+target_case() { # target_case <name> <python expression on s, the file's text>
+  python3 -I -c "import sys; s = open(sys.argv[1]).read(); sys.stdout.write($2)" "$work/target.yml" >"$work/$1.yml"
+  echo "$work/$1.yml"
+}
+expect pass "a pull_request_target workflow that follows every rule" "$work/target.yml"
+expect fail "github-script in a pull_request_target workflow" "$(target_case script 's.replace("      - name: Close\n", "      - uses: actions/github-script@'$sha'\n      - name: Close\n")')"
+expect fail "pull_request_target written as a flow mapping" "$(target_case flow 's.replace("on:\n  pull_request_target:\n    types: [opened]\n", "on: {pull_request_target: {types: [opened, synchronize]}}\n")')"
+expect fail "pull_request_target written as a sequence" "$(target_case seq 's.replace("  pull_request_target:\n    types: [opened]\n", "  - pull_request_target\n")')"
+expect fail "an expression in a comment inside a run script" "$(target_case runcomment 's.replace("echo \"$AUTHOR\"", "# ${{ github.event.pull_request.body }}\n          echo \"$AUTHOR\"")')"
+expect fail "a run script that fetches the pull request" "$(target_case fetch 's.replace("echo \"$AUTHOR\"", "git fetch origin \"pull/$NUMBER/head\"")')"
+expect fail "a run script that checks out the pull request" "$(target_case prcheckout 's.replace("echo \"$AUTHOR\"", "gh pr checkout \"$NUMBER\"")')"
+expect pass "env after run in the same step" "$(target_case envafter 's.replace("        env:\n          AUTHOR: ${{ github.event.pull_request.user.login }}\n        run: |\n          echo \"$AUTHOR\"\n", "        run: |\n          echo \"$AUTHOR\"\n        env:\n          AUTHOR: ${{ github.event.pull_request.user.login }}\n")')"
+expect fail "a checkout in a pull_request_target workflow" "$(target_case checkout 's.replace("      - name: Close\n", "      - uses: actions/checkout@'$sha'\n      - name: Close\n")')"
+expect fail "a third-party action in a pull_request_target workflow" "$(target_case targetthird 's.replace("      - name: Close\n", "      - uses: someone/action@'$sha'\n      - name: Close\n")')"
+expect fail "pull_request_target for every type" "$(target_case types 's.replace("    types: [opened]\n", "")')"
+expect fail "pull_request_target for synchronize" "$(target_case sync 's.replace("[opened]", "[opened, synchronize]")')"
+expect fail "pull_request_target with another trigger" "$(target_case other 's.replace("on:\n", "on:\n  workflow_dispatch:\n")')"
+expect fail "pull_request_target with contents: write" "$(target_case targetperms 's.replace("pull-requests: write", "pull-requests: write\n  contents: write")')"
+expect fail "pull_request_target with no permissions block" "$(target_case targetnoperms 's.replace("permissions:\n  pull-requests: write\n", "")')"
+expect fail "pull_request_target with a job's own permissions" "$(target_case jobperms 's.replace("    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n")')"
+expect fail "the pull request's values spliced into a run script" "$(target_case targetsplice 's.replace("echo \"$AUTHOR\"", "echo \"${{ github.event.pull_request.title }}\"")')"
+expect fail "a secret in a pull_request_target workflow" "$(target_case targetsecret 's.replace("AUTHOR: ${{", "TOKEN: ${{ secrets.ASC_KEY_P8 }}\n          AUTHOR: ${{")')"
+
 # 2. The repository's workflows.
 if rules "$here"/.github/workflows/*.yml >"$work/out" 2>&1; then pass "the repository's workflows"; else fail "the repository's workflows"; fi
+# The outside pull request workflow (issue #270): Dependabot is skipped, people with write access
+# are skipped, and the reply links CONTRIBUTING.md before the pull request is closed.
+outside="$here/.github/workflows/outside-pull-requests.yml"
+if grep -qF "if: github.event.pull_request.user.login != 'dependabot[bot]'" "$outside"; then pass "outside-pull-requests.yml skips Dependabot"; else fail "outside-pull-requests.yml skips Dependabot"; fi
+if grep -qF 'collaborators/$AUTHOR/permission' "$outside" && grep -qE '^ +admin\|maintain\|write\)$' "$outside"; then
+  pass "outside-pull-requests.yml skips people with write access"
+else fail "outside-pull-requests.yml skips people with write access"; fi
+if grep -qE 'gh pr close "\$NUMBER" --comment ".*/blob/main/CONTRIBUTING\.md' "$outside"; then pass "outside-pull-requests.yml replies with CONTRIBUTING.md and closes"; else fail "outside-pull-requests.yml replies with CONTRIBUTING.md and closes"; fi
 for name in testflight.yml store-page.yml; do
   if grep -q 'environment: app-store' "$here/.github/workflows/$name"; then pass "$name runs its key job in app-store"; else fail "$name has no app-store job"; fi
 done
