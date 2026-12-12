@@ -39,6 +39,31 @@ extension Duration {
     }
 }
 
+extension XCUIDevice {
+    /// Sets the orientation a test needs again when the device no longer reports it, and says
+    /// whether it had changed. A real iPhone reports its own turns while a test runs (picked up
+    /// to unlock it, put down on its side), and the camera turns its overlay with them
+    /// (`DeviceOrientation`), so a portrait test would audit the sideways layout, whose turned
+    /// text the audit measures unturned (docs/TESTING.md, item 52 of the 1.1 bug list). A
+    /// Simulator turns only when a test turns it.
+    ///
+    /// Only a turn to another side counts: a device lying face up or face down, or one whose
+    /// orientation is unknown, keeps its layout and is left alone.
+    ///
+    /// - Parameter wanted: The orientation the test needs.
+    /// - Returns: Whether the orientation had changed and was set again.
+    @MainActor
+    @discardableResult
+    func restore(_ wanted: UIDeviceOrientation) -> Bool {
+        let found = orientation
+        guard found.isLandscape || found.isPortrait, found != wanted else { return false }
+        NSLog("Device orientation is %ld, the test needs %ld: setting it again", found.rawValue, wanted.rawValue)
+        orientation = wanted
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "The layout turns back")], timeout: 1)
+        return true
+    }
+}
+
 extension XCUIElement {
     /// Waits until the element exists, and says whether it did: the UI tests' wait in place of
     /// `waitForExistence(timeout:)`, with the same timeout (issue #157; docs/TESTING.md, "Shorter

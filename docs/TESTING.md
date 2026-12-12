@@ -890,21 +890,21 @@ in Night Mode each pushed page draws its own red back button (`nightBarBack()`),
 system's identifier, a tap anywhere in its 44-point target, and a swipe from the leading edge.
 The walks cover every Settings page and the pages pushed from them, Help, Settings search, the
 camera's sheets and their pushed pages, Burst, the viewer's share step, and Formats and Light
-Meter right to left and at the largest text size, and Compare with its Details page
-(`testNightBarsInCompare`; Compare's glass, targets and back swipe are measured by
-`testCompareBarButtonsAreReadable`). Details in Compare's bar is drawn in the night red, as the
-back button and "?" are. The Simulator draws bar items inside Night Mode's red, so there the test
-passes with any color; like `testHelpMarksAreNightRedInNightMode`, it guards the color only on a
-device (the iPad device check below). `testNightBackCommandBracket` goes back from a pushed page with
+Meter right to left and at the largest text size, and Compare and its Details page
+(`testNightBarsInCompare`; `testCompareBarButtonsAreReadable` measures their contrast only). `testNightBackCommandBracket` goes back from a pushed page with
 Command-[ on a hardware keyboard, which the night back button answers to; it passes on the
 iPhone and iPad Simulators (iOS 27.2). The Self-Timer and Burst sheets open at the medium
 height, which the system draws scaled down: their 44-point bar buttons measure 42.4 points
 there, so their targets are not checked by this test (`nightBarScaledSheets`). The "?" is drawn
 red on the Simulator either way; only a run of `testNightBarsInSettings` on a device shows item
 30.
-`testNightModeSwitchedOnAPushedPageKeepsItsState` (iPhone) switches Night Mode on and off with
+`testNightModeSwitchedOnAPushedPageKeepsItsState` switches Night Mode on and off with
 `-NopeSimulatedNightModeSwitch` while Save Preset shows with a name typed: the page and the name
 stay after each switch, the bar is all red while it is on, and the back button goes back after.
+On iPad, Night Mode turned on moves Settings from its popover to a sheet, which is built anew;
+the page stays because Save Preset and Rename Preset are values of Settings' navigation stack
+(`PresetNamePage`), and the name because it is kept in `SettingsNavigation` too (item 42 of the
+1.1 bug list: before, the sheet opened on Presets and the name was gone).
 The other Night Mode checks no longer leave the back button out.
 
 Every test runs in the system's light setting, the Simulator's default, unless it sets dark
@@ -1193,6 +1193,25 @@ other finding fails the test:
   check although its pixels are white text on a 20% gray capsule (12.6:1, measured in the
   failing screenshot); the same chip passed turned over a black and over a white picture, and
   unturned over the same gray on iPad. Every other finding on a turned element still fails.
+
+On a real iPhone the phone may be turned by hand while a portrait test runs (picked up to unlock
+it, put down on its side). The camera follows the device's own orientation and turns its overlay,
+so the audit then measured the sideways layout: on an iPhone 16 Pro Max, iOS 27.2.1, the false
+color legend's "Highlights clipped", red on black at 5.25:1, turned to a 13 by 95 point strip and
+failed `testFalseColorAndZebrasInNightMode` (item 52 of the 1.1 bug list). `ExposureAidsUITests`'s
+audit now sets portrait again before it audits (`XCUIDevice.restore(_:)`), and audits again when
+the device turned to another side during the audit; a device lying face up or face down is left
+alone, and one turned during three audits fails the test. Checked on the iPhone 18 Pro Simulator
+with the device set to landscape before the test; not yet on a real iPhone turned by hand.
+
+On iPad the format status sits on the picture, and the audit measures its 44-point frame, which
+takes in strips of the picture above and below the 28-point capsule. Over false color the audit
+reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
+Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
+Highlights clipped: neither reaches the 7:1 at which a finding is set aside. In
+`ExposureAidsUITests` such a finding on iPad is measured on the capsule alone instead, cut from a
+screenshot: at least 7:1, or 4.5:1 in Night Mode (measured 19.95:1 right to left and 5.20:1 in
+Night Mode).
 
 The Simulator has no camera, so `NopeAppUITests` launches Debug builds with
 `-NopeSimulatedCamera <scenario>` (`App/NopeApp/DebugTools/SimulatedCameraLaunch.swift`), which
@@ -1722,17 +1741,17 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | exposure dial open at +0.3 | default | left to right | dark | both | all | `NopeAppUITests/testExposureCompensationInFullAuto` |
 | Camera | Far Focus pill, manual controls on | default | left to right | dark | both | all | `NopeAppUITests/testFarFocusNeedsManualControlsAndShowsAPill` |
 | Camera | Fast Shutter pill, low battery warning | default | left to right | dark | both | all | `NopeAppUITests/testStatusLineFormatLeadingPillsTrailing` |
-| Camera | false color on, legend | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
-| Camera | false color on, legend | default | left to right | dark | both | all | `ExposureAidsUITests/testFalseColor` |
-| Camera | false color on, legend under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | false color on, legend | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
+| Camera | false color on, legend | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColor` |
+| Camera | false color on, legend under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
 | Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | inner front camera in use after a change of display, iPhone Duo cameras (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheFrontCameraFollowsTheDisplay` |
 | Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
 | Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
-| Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
-| Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
+| Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
+| Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | first start (starting the camera) | default | left to right | Night Mode | both | all | `NopeAppUITests/testFirstStartIsRedInNightMode` |
 | Camera | first start (starting the camera) | largest | left to right | dark | both | all | `NopeAppUITests/testFirstStartAtTheLargestTextSizeAndRightToLeft` |
 | Camera | first start (starting the camera), system set to dark | default | right to left | dark | both | all | `NopeAppUITests/testFirstStartAtTheLargestTextSizeAndRightToLeft` |
@@ -1971,11 +1990,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | yellow picture, manual controls on, photo saved, ISO dial open | default | left to right | dark | iPhone | all | `NopeAppUITests/testControlsOverWhiteAndYellowFrames` |
 | Camera | Astro card after a run that took all its frames | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheAstroCardSaysWhenTheFramesFinished` |
 | Camera | Astro card after a run the low battery stopped | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheAstroCardSaysWhyTheFramesStopped` |
-| Camera | zebras and false color on, false color drawn | default | left to right | dark | both | all | `ExposureAidsUITests/testBothOnDrawFalseColorOnly` |
-| Camera | zebras on at 70% | default | left to right | dark | both | all | `ExposureAidsUITests/testEachZebraLevel` |
-| Camera | zebras on at Clipping | default | left to right | Night Mode | both | all | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
-| Camera | zebras on at Clipping | default | left to right | dark | both | all | `ExposureAidsUITests/testZebrasAtClipping` |
-| Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | zebras and false color on, false color drawn | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testBothOnDrawFalseColorOnly` |
+| Camera | zebras on at 70% | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testEachZebraLevel` |
+| Camera | zebras on at Clipping | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
+| Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
+| Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -2095,7 +2114,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › Shoot RAW | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › Shoot RAW | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
 | Help › Shoot RAW | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
-| Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings clipped-text finding set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
+| Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings and Related header clipped-text findings set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › What a warning means | opened from the Storage Low warning's Learn more | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testWarningExplanationLearnMore` |
@@ -3776,6 +3795,23 @@ two texts (by label, `measuredDynamicTypeLabels`), and `testChooseDetailsTextGro
 checks what the audit was asked instead, on iPhone and iPad: both texts and the master switch's
 title are larger at every text size than at the size before.
 
+#### Menu bar tests
+
+The iPad menu bar's menus are drawn by another process: SpringBoard's element tree shows
+`RemotePlaceholder` windows and no menu or search field, so the Help menu's command,
+"Photivra Nope Camera Help", is the only sign that the menu is open (iPad Air 11-inch (M4)
+Simulator, iOS 27.2, 2026-12-11). After Command-? the command was readable at 1.6 seconds.
+`testCommandQuestionMarkOpensHelp` failed once in two runs with kAXErrorServerNotFound logged for
+the remote menu element for 3 seconds under a 5-second wait, which then allowed about two queries;
+that log wasn't kept, so the cause is inferred (item 46 of the 1.1 bug list). Both Help menu tests
+now wait with `openHelpMenu`: up to 20 queries half a second apart, so a query that blocks
+doesn't use up the wait. The key is pressed once: whether a second Command-? closes an open menu
+isn't known.
+
+Open: on a real iPad with no hardware keyboard the command never appeared (about 20 queries in
+5.3 seconds, no accessibility error). The cause is unknown; it needs a device check with a
+hardware keyboard. No skip is added until that check shows the menu can't open there.
+
 #### Findings on an element that is gone
 
 An audit finding's element is bound to the accessibility element the audit found, and the
@@ -4986,7 +5022,7 @@ night red as its tint. The Simulator draws the mark inside the multiply, so
 "?" of a pushed Settings page and of the Settings list) passes there either way; it guards the rule
 only on a device. On a real iPad, run it and
 `LockScreenCopyUITests.testLockScreenCopyNoticeInNightModeAndRightToLeft`, and look at the "?" of one
-camera sheet in Night Mode. Run `NightBarUITests.testNightBarsInCompare` too, and look at Compare's
+camera sheet in Night Mode. Run `ComparisonUITests.testNightBarsInCompare` too, and look at Compare's
 bar in Night Mode: Details is drawn in the night red, as the "?" is, since the system draws bar
 items outside the multiply on a device. The `NopeAppUITests` teardown switches a dark device to light: read the
 appearance first and restore it afterwards.

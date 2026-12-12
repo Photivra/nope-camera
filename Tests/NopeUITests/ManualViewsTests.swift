@@ -57,7 +57,44 @@ struct ManualViewsTests {
         let shown = ManualFigure(figure: figure).environment(\.manualImages, ManualImageProvider { _ in Image(systemName: "photo") })
         #expect(draws(shown))
         #expect(draws(ManualPictureViewer(figure: figure, image: Image(systemName: "photo"))))
-        #expect(ManualImageProvider.bundled.image("missing.heic") == nil)
+        #expect(ManualImageProvider.none.image("camera-format-status.heic") == nil)
+    }
+
+    /// Item 43 of the 1.1 bug list: every picture a topic names is a bundled file, and the
+    /// bundled provider gives the decoder that file, or nothing when the file is missing.
+    @Test func everyFigureIsABundledFileForTheDecoder() throws {
+        let names = Set(try Self.manual().topics.flatMap { Self.figures(in: $0.blocks) }.map(\.image))
+        #expect(!names.isEmpty)
+        let decoded = DecodedFiles()
+        let provider = ManualImageProvider.bundled { url in
+            decoded.urls.append(url)
+            return Image(systemName: "photo")
+        }
+        for name in names.sorted() {
+            let url = try #require(ManualImageProvider.bundledFile(named: name), "\(name) isn't bundled")
+            #expect(FileManager.default.fileExists(atPath: url.path))
+            #expect(provider.image(name) != nil)
+        }
+        #expect(decoded.urls.map(\.lastPathComponent).sorted() == names.sorted())
+        #expect(ManualImageProvider.bundledFile(named: "missing.heic") == nil)
+        #expect(provider.image("missing.heic") == nil)
+        #expect(decoded.urls.count == names.count, "a missing file isn't given to the decoder")
+        // A file the decoder can't read draws the alternative text.
+        #expect(ManualImageProvider.bundled { _ in nil }.image(names.sorted()[0]) == nil)
+    }
+
+    /// The figures among blocks, in steps too.
+    ///
+    /// - Parameter blocks: The blocks.
+    /// - Returns: Their figures.
+    static func figures(in blocks: [Manual.Block]) -> [Manual.Figure] {
+        blocks.flatMap { block -> [Manual.Figure] in
+            switch block {
+            case .figure(let figure): [figure]
+            case .steps(let steps): steps.flatMap { figures(in: $0) }
+            default: []
+            }
+        }
     }
 
     @Test func linksCarryTheirTopicOrSetting() throws {
@@ -195,4 +232,11 @@ struct ManualViewsTests {
         #expect(ManualPictureViewer.clamped(2.5) == 2.5)
         #expect(ManualPictureViewer.clamped(9) == 4)
     }
+}
+
+/// The files a test's decoder was given.
+@MainActor
+final class DecodedFiles {
+    /// The files, in order.
+    var urls: [URL] = []
 }

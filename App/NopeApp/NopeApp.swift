@@ -215,6 +215,9 @@ struct NopeApp: App {
         // Help's "?" and Learn More (docs/design/manual-1.1.md, 20.4). The Lock Screen camera has
         // no Help, as the capture extension leaves this off.
         .environment(\.offersHelp, !Self.simulatesLockScreenCamera)
+        // Help's pictures, decoded here: NopeUI can only find their files (item 43 of the 1.1
+        // bug list).
+        .environment(\.manualImages, .app)
         .modifier(FollowsWindowSizeClasses())
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())
@@ -579,5 +582,15 @@ struct NopeApp: App {
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
         return AVFoundationCaptureBackend()
+    }
+}
+
+extension ManualImageProvider {
+    /// The manual's bundled pictures, decoded with UIKit, which reads the HEIC files that
+    /// `Image(_:bundle:)` couldn't find (``ManualImageProvider/bundled(decode:)``). Each file is
+    /// 780 pixels wide and drawn at two pixels a point, its natural size of 390 points
+    /// (`ManualFigure.naturalWidth`).
+    static let app = ManualImageProvider.bundled { url in
+        UIImage(contentsOfFile: url.path)?.cgImage.map { Image(decorative: $0, scale: 2) }
     }
 }

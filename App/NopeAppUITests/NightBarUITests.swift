@@ -394,28 +394,6 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Command-[ didn't return to Settings")
     }
 
-    /// Compare's bar, with Details in the night red, and its Details page, whose back button
-    /// returns to Compare. Compare's own tests (`testCompareBarButtonsAreReadable`) measure the
-    /// glass, targets and back swipe; this walk counts every bar's pixels as the other screens'.
-    /// The Simulator draws bar items inside Night Mode's red, so the color of Details is guarded
-    /// only on a device (docs/TESTING.md, the iPad's Help "?" in Night Mode).
-    @MainActor
-    func testNightBarsInCompare() throws {
-        var findings: [String] = []
-        let app = launch("allow", extraArguments: Self.nightModeOn)
-        allowCamera(app)
-        takeComparisonShot(app)
-        _ = waitForPictures(app)
-        findings += nightBarFindings(app, "Compare")
-        let details = app.navigationBars["Compare"].buttons["Details"]
-        if details.exists {
-            findings += nightBarsOnPushedPage(app, opening: details, title: "Details")
-        } else {
-            findings.append("Compare: no Details button")
-        }
-        assertNoNightBarFindings(findings)
-    }
-
     @MainActor
     func testNightBarsRightToLeftAndLargestText() throws {
         var findings: [String] = []
@@ -474,14 +452,11 @@ extension NopeAppUITests {
     /// Night Mode switched from outside (Siri, Shortcuts, the Night Mode control) while a pushed
     /// page shows keeps the page and what it holds: a preset name being typed stays in the field
     /// after the switch on and after the switch off, the bar is all red while Night Mode is on,
-    /// and the back button goes back afterwards. On the iPad the switch pops the page in the
-    /// Settings popover, before this change too (item 42 of the 1.1 bug list, still open), so
-    /// this runs on the iPhone.
+    /// and the back button goes back afterwards. On the iPad, Night Mode turned on moves Settings
+    /// from its popover to a sheet, which is built anew: the page and the name stay because both
+    /// are kept in Settings' navigation (item 42 of the 1.1 bug list).
     @MainActor
     func testNightModeSwitchedOnAPushedPageKeepsItsState() throws {
-        try XCTSkipIf(
-            isPad,
-            "item 42 of the 1.1 bug list, still open: on the iPad, Night Mode switched while a page pushed in the Settings popover shows pops that page")
         // On 30 seconds after launch, off 30 seconds later: time for a slow runner to open Save
         // Preset and type the name first, and to check the page between the switches.
         let app = launchOnSettingsPage(

@@ -130,6 +130,11 @@ struct NightBackButton: View {
 /// A bar button's mark in Night Mode, where its glass is hidden: the night red, in the icon only,
 /// with a 44 by 44 point target, as ``NightBackButton``. Outside Night Mode the mark is left to
 /// the system.
+///
+/// On a device the system draws a default-style bar button's mark outside Night Mode's multiply
+/// and takes only the button's own tint, so the button must also carry `.tint(NopeColor.night)`
+/// in Night Mode: with this modifier alone the Quick Start guide's close X was white on an iPad
+/// Air (5th generation).
 struct NightBarMark: ViewModifier {
     /// Whether Night Mode is on.
     let isOn: Bool

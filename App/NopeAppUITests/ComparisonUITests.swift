@@ -441,6 +441,21 @@ extension NopeAppUITests {
         XCTAssertEqual(problems, [], problems.joined(separator: "\n"))
     }
 
+    /// Compare and its Details page in Night Mode, by the rule of the other night bar walks
+    /// (`NightBarUITests`): no pixel of either bar other than red or black, and every bar button
+    /// with a red mark and a 44-point target. `testCompareBarButtonsAreReadable` measures their
+    /// contrast only, which a white mark passes (item 50 of the 1.1 bug list).
+    @MainActor
+    func testNightBarsInCompare() throws {
+        let app = launch("allow", extraArguments: Self.nightModeOn)
+        allowCamera(app)
+        takeComparisonShot(app)
+        _ = waitForPictures(app)
+        var findings = nightBarFindings(app, "Compare")
+        findings += nightBarsOnPushedPage(app, opening: app.navigationBars["Compare"].buttons["Details"], title: "Details")
+        assertNoNightBarFindings(findings)
+    }
+
     /// The most common color in a small square of the screen, as red, green and blue.
     @MainActor
     private func commonColor(_ app: XCUIApplication, at point: CGPoint, side: CGFloat = 2) -> [UInt8]? {

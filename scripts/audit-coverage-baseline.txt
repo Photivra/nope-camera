@@ -474,7 +474,7 @@ Help › Shoot RAW | default | default | left to right | dark | both | all but D
 Help › Shoot RAW | default | default | left to right | light | both | all but Dynamic Type (default size)
 Help › Shoot RAW | default | default | right to left | light | both | all but Dynamic Type (default size)
 Help › Shoot RAW | default | largest | left to right | light | both | all
-Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings clipped-text finding set aside (measured at largest)
+Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings and Related header clipped-text findings set aside (measured at largest)
 Help › When a lens says Processed | feature the device lacks (no camera access, no lenses) | default | left to right | light | both | all but Dynamic Type (default size)
 Interval Shooting | Astro on | default | left to right | Night Mode | both | all but Dynamic Type (test choice)
 Interval Shooting | Astro on | default | right to left | Night Mode | both | all but Dynamic Type (test choice)

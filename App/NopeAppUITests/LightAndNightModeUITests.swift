@@ -165,12 +165,18 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
         let tint = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Red Viewfinder")).firstMatch
-        var swipes = 0
-        while !tint.isHittable && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
+        // Short drags inside Settings, not swipes across the app: on iPad the Night Mode sheet
+        // shows about 390 points of the list, and a swipe flung the lazy list past the row.
+        // Each drag moves the list 150 points, from 300 to 150 points under Settings' bar.
+        let bar = app.navigationBars["Settings"].frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        var drags = 0
+        while !(tint.exists && tint.isHittable) && drags < 40 {
+            origin.withOffset(CGVector(dx: bar.midX, dy: bar.maxY + 300))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: bar.midX, dy: bar.maxY + 150)))
+            drags += 1
         }
-        XCTAssertTrue(tint.exists, "the Red Viewfinder option shows while night mode is on")
+        XCTAssertTrue(tint.exists && tint.isHittable, "the Red Viewfinder option shows while night mode is on")
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "white, blue or other colors remain in Settings")
         app.buttons["Done"].tap()
         // As in testSettingsScreensPassAccessibilityAudits: Dynamic Type is checked at the
