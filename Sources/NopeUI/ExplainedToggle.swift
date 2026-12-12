@@ -150,6 +150,9 @@ struct NopeSwitchRow: View {
     /// The height of one line of the label's text in the label's font, measured.
     @State private var lineHeight: CGFloat?
 
+    /// The switch's size, measured: the system switch's on iOS 27 until then.
+    @State private var switchSize = CGSize(width: 63, height: 28)
+
     /// Creates the row.
     ///
     /// - Parameter configuration: The toggle's label and state.
@@ -167,17 +170,26 @@ struct NopeSwitchRow: View {
                 NopeSwitchRowStyle.placesSwitchOnFirstLine(
                     labelsHidden: false, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
                 ? self.lineHeight : nil
-            // The drawn switch of night mode and a theme keeps its own space before its track
-            // (NightModeSwitch), so the row adds none.
-            HStack(alignment: .nopeSwitchLine, spacing: isDrawnSwitch ? 0 : NopeSpace.s) {
-                label
-                    .alignmentGuide(.nopeSwitchLine) { dimensions in
-                        NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
-                    }
-                switchControl
-                    .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
-            }
-            .background { rowTarget }
+            // The label keeps the system's width: the switch's width and the system's 8 points
+            // before it (the drawn switch of night mode and a theme keeps its own space before
+            // its track, NightModeSwitch). It is at least as tall as the switch, centered there
+            // as in the system's row, and the switch lies over its trailing end, so the switch
+            // never makes the row taller than the system's: centered on a first line shorter
+            // than itself it reaches a few points above the label, into the row's inset.
+            label
+                .alignmentGuide(.nopeSwitchLine) { dimensions in
+                    NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
+                }
+                .padding(.trailing, switchSize.width + (isDrawnSwitch ? 0 : NopeSpace.xs))
+                .frame(minHeight: switchSize.height, alignment: .leading)
+                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .nopeSwitchLine)) {
+                    switchControl
+                        .onGeometryChange(for: CGSize.self, of: \.size) { size in
+                            switchSize = size
+                        }
+                        .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
+                }
+                .background { rowTarget }
             .modifier(SwitchRowElement(isDrawnSwitch: isDrawnSwitch, configuration: configuration))
         } else {
             Toggle(configuration)
