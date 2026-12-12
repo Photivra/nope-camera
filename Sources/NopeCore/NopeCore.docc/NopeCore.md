@@ -43,6 +43,7 @@ Related documentation in the repository:
 - ``CaptureStatus``
 - ``CaptureError``
 - ``LensChangeBlocker``
+- ``PhotoSizeChangeBlocker``
 
 ### Capabilities
 

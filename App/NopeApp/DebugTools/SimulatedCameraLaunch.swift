@@ -218,8 +218,14 @@ enum SimulatedCameraLaunch {
     /// so the UI tests that open the viewer from Last Photo keep doing so.
     static let lastPhotoInstallArgument = "-NopeSimulatedLastPhotoInstall"
 
+    /// The launch argument that keeps the UI test settings store as the previous launch left it,
+    /// instead of emptying it: `-NopeSimulatedKeepSettings`. A test that relaunches the app to
+    /// check what is remembered passes it to the second launch (issue #265).
+    static let keepSettingsArgument = "-NopeSimulatedKeepSettings"
+
     /// An emptied settings store for a UI test launch, or `nil` without a scenario, so UI tests
     /// always start from the default settings and never change the real ones. With
+    /// ``keepSettingsArgument``, the store is kept as the previous launch left it. With
     /// ``signingArgument``, signing is turned on in it; with `-NopeSimulatedSaveSettings <base64 json>`
     /// (``SimulatedFileTags/saveSettingsArgument``), the save settings are that JSON. The guide's
     /// invitation is answered unless ``guideCardArgument`` is given. Last Photo Opens is Viewer
@@ -227,7 +233,7 @@ enum SimulatedCameraLaunch {
     @MainActor static func settingsStore() -> UserDefaults? {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains(argument), let store = UserDefaults(suiteName: settingsSuiteName) else { return nil }
-        store.removePersistentDomain(forName: settingsSuiteName)
+        if !arguments.contains(keepSettingsArgument) { store.removePersistentDomain(forName: settingsSuiteName) }
         if let index = arguments.firstIndex(of: SimulatedFileTags.saveSettingsArgument), index + 1 < arguments.count {
             // Base64, so the arguments domain reads it as a plain string: JSON text there made it
             // ignore the other arguments of the launch, such as the text size.

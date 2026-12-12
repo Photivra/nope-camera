@@ -88,7 +88,7 @@ struct CameraNoticeTests {
 
     /// Every warning chip is a warning: a condition that may matter for the coming photos.
     @Test func everyWarningChipIsAWarning() {
-        let store = UserDefaults(suiteName: "CameraNoticeTests.chips")!
+        let store = MemoryDefaults(name: "CameraNoticeTests.chips")
         store.removePersistentDomain(forName: "CameraNoticeTests.chips")
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
         let settings = NopeSettings(defaults: store)

@@ -3,23 +3,6 @@ import Testing
 
 @testable import NopeCore
 
-/// A fresh, empty `UserDefaults` suite for one test, removed when the test ends.
-final class ScratchDefaults {
-    /// The suite's name.
-    let name = "NopeSettingsTests.\(UUID().uuidString)"
-
-    /// The store.
-    let defaults: UserDefaults
-
-    init() {
-        defaults = UserDefaults(suiteName: name)!
-    }
-
-    deinit {
-        defaults.removePersistentDomain(forName: name)
-    }
-}
-
 struct MetadataPresentationTests {
     @Test func locationIsOfferedAndNameIsNotYet() {
         #expect(MetadataItem.location.isOfferedInSettings)

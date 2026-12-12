@@ -172,9 +172,10 @@ struct FormatChip: View {
         }
     }
 
-    /// The format status's VoiceOver value: "single-frame RAW, RAW + HEIF", or "Processed: no RAW
-    /// on this lens, HEIF" for a lens without RAW, whether the marker shows or not
-    /// (docs/design/ACCESSIBILITY.md, "VoiceOver order").
+    /// The format status's VoiceOver value: the format name, then the files, such as
+    /// "single-frame RAW with a HEIF copy, RAW + HEIF", or "Processed: no RAW on this lens, HEIF"
+    /// for a lens without RAW, whether the marker shows or not (docs/design/ACCESSIBILITY.md,
+    /// "VoiceOver order").
     ///
     /// - Parameters:
     ///   - format: The format of the next photo.
@@ -182,7 +183,7 @@ struct FormatChip: View {
     /// - Returns: The value.
     static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         let files = names(of: files(for: format, savedFormats: savedFormats))
-        guard !format.isBayerRAW else { return "\(spokenName(for: format)), \(files)" }
+        guard !format.isBayerRAW else { return "\(spokenName(for: format, savedFormats: savedFormats)), \(files)" }
         let processed = String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
             bundle: .module,
@@ -216,18 +217,46 @@ struct FormatChip: View {
         .joined(separator: " + ")
     }
 
-    /// The format's name for VoiceOver, as a sentence fragment.
+    /// The next photo's format name, as a sentence fragment that names the files the person
+    /// gets and how they are made (item 53 of the 1.1.0 release checks, owner decision of
+    /// 2026-12-11): for a lens that gives Bayer RAW, "single-frame RAW", "single-frame RAW with
+    /// a HEIF copy", "single-frame RAW with HEIF and JPEG copies", or with RAW off "HEIF from one
+    /// RAW frame" or "HEIF and JPEG from one RAW frame"; for a lens without RAW, "HEIF with some
+    /// device processing". Spoken in the viewfinder's and the format status's VoiceOver values,
+    /// and shown in the live readout's Lens line.
     ///
-    /// - Parameter format: A capture format.
-    /// - Returns: For example "single-frame RAW" or "HEIF with some device processing".
-    static func spokenName(for format: CaptureFormat) -> String {
+    /// With RAW off the copies are still developed from one RAW frame that isn't saved
+    /// (`PhotoSaver`), so the saved file is named first and RAW only as the frame it came from.
+    ///
+    /// - Parameters:
+    ///   - format: A capture format.
+    ///   - savedFormats: The selected formats, in display order. Used only for a lens that gives
+    ///     Bayer RAW; none counts as RAW only.
+    /// - Returns: The name.
+    static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         switch format {
         case .bayerRAW:
-            String(localized: "single-frame RAW", table: "Honesty", bundle: .module, comment: "Spoken format name in the viewfinder description. RAW is a file format name.")
+            let copies = savedFormats.filter { $0 != .raw }
+            guard !copies.isEmpty else {
+                return String(localized: "single-frame RAW", table: "Honesty", bundle: .module, comment: "Spoken and shown format name of the next photo, in the viewfinder's VoiceOver value, the Photo Format chip's VoiceOver value and the live readout's Lens line, while only RAW is saved. RAW is a file format name. Must not claim more than the English: one frame, nothing about processing. Honesty wording: a fluent speaker must review every translation before release.")
+            }
+            let keepsRAW = savedFormats.contains(.raw)
+            switch (keepsRAW, copies.count) {
+            case (true, 1):
+                let copy = names(of: copies)
+                return String(localized: "single-frame RAW with a \(copy) copy", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and one copy are saved. The placeholder is the copy's file format, HEIF or JPEG; it is not translated. The copy is a HEIF or JPEG the app develops from the same RAW frame; use the word for 'copy' used elsewhere in this table. RAW is a file format name. Must not claim more than the English: one frame; don't say the copy is RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            case (true, _):
+                return String(localized: "single-frame RAW with HEIF and JPEG copies", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and both copies are saved. RAW, HEIF and JPEG are file format names. The copies are developed by the app from the same RAW frame. Must not claim more than the English: one frame; don't say the copies are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            case (false, 1):
+                let file = names(of: copies)
+                return String(localized: "\(file) from one RAW frame", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW is off and one format is saved. The placeholder is the saved file's format, HEIF or JPEG; it is not translated. The saved file is a HEIF or JPEG the app develops from one RAW frame; the RAW itself is not saved. Must not claim more than the English: name the saved file first; one frame, never merged; don't say the saved file is RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            case (false, _):
+                return String(localized: "HEIF and JPEG from one RAW frame", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW is off and both HEIF and JPEG are saved. Both files are developed by the app from the same single RAW frame; the RAW itself is not saved. HEIF, JPEG and RAW are file format names. Must not claim more than the English: one frame, never merged; don't say the saved files are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            }
         case .processedFallback(.heif):
-            String(localized: "HEIF with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. HEIF is a file format name.")
+            return String(localized: "HEIF with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. HEIF is a file format name.")
         case .processedFallback(.jpeg):
-            String(localized: "JPEG with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. JPEG is a file format name.")
+            return String(localized: "JPEG with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. JPEG is a file format name.")
         }
     }
 }

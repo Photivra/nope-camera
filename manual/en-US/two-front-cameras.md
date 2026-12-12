@@ -36,7 +36,8 @@ size, and the app shows each one the system reports.
 On iPad Air (5th generation):
 
 - **0.5×** sees wider, about 83° across, and takes photos up to 4032 × 3024 pixels.
-- **1×** sees a narrower part of the scene, about 63° across, and takes photos up to
-  3088 × 2316 pixels.
+- **1×** sees narrower, about 63° across, and takes photos up to 3088 × 2316 pixels. It's a
+  crop of the wider front camera's picture: both report a 1.65 mm focal length; 1× is 28 mm
+  in 35 mm terms, 0.5× 19 mm.
 - Neither can save RAW, so both are marked **{ui:No RAW}**. Each has its own
   [Photo Size](topic:photo-size); the smaller size is the default.

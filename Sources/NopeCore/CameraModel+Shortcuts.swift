@@ -606,8 +606,9 @@ extension CameraModel {
         let chosen = request.lens.map { requested in capabilities.flatMap { requested.lens(in: $0.lenses) } } ?? selectedLens
         guard let lens = chosen else { return .lensUnavailable }
         guard let settings, let size = request.dimensions(on: lens) else { return .noPhotoSizeChoice }
-        // A new size restarts the camera, which would end a burst or a series part-way.
-        guard !isTakingPhoto, !isRunningSeries else { return .busy }
+        // A new size restarts the camera, which would end a burst or a series part-way
+        // (``photoSizeChangeBlocker``).
+        guard canChangePhotoSize else { return .busy }
         settings.setPhotoSize(size, for: lens)
         return .photoSizeSet
     }

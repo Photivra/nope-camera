@@ -31,7 +31,7 @@ struct SettingScopeViewTests {
 
     /// A started camera with the wide lens and fresh settings.
     static func context(suite: String) async -> CameraControlContext {
-        let store = UserDefaults(suiteName: suite)!
+        let store = MemoryDefaults(name: suite)
         store.removePersistentDomain(forName: suite)
         // A status reader, which the astro helper needs before it turns on.
         let model = CameraModel(

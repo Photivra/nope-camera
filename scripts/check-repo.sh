@@ -147,5 +147,12 @@ if hits=$(git grep -n -I -i -F "burst limit" -- . ':!CHANGELOG.md' ':!docs/plans
   echo "the removed setting's name is still used outside CHANGELOG.md and docs/plans (issue #180):"; echo "$hits"; fail=1
 fi
 
+# Unit tests keep settings in memory (Tests/*/MemoryDefaults.swift; docs/TESTING.md, "Settings
+# in the unit tests"): hundreds of real suites run in parallel made the Simulator's preferences
+# daemon drop writes, and a test failed by chance (item 48 of the 1.1.0 release bugs).
+if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 'Tests/' ':!Tests/*/MemoryDefaults.swift' 2>/dev/null) && [[ -n "$hits" ]]; then
+  echo "a unit test uses a real UserDefaults store; use ScratchDefaults or MemoryDefaults:"; echo "$hits"; fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"

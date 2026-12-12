@@ -631,7 +631,7 @@ struct BurstTests {
 
     // MARK: - Speed
 
-    @Test func burstSpeedDefaultsToFastAndIsNotStored() async {
+    @Test func burstSpeedDefaultsToFastAndIsKeptWhileABurstRuns() async {
         let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
         let model = await makeModel(backend: hooked)
         #expect(model.drive.burstSpeed == .fast)
@@ -645,7 +645,7 @@ struct BurstTests {
             await model.send(.drive(.stopBurst))
         }
         await model.send(.drive(.startBurst))
-        // A new model, as at the next launch, starts at Fast.
+        // A new model starts at Fast; the app gives it the stored speed (RememberedDriveTests).
         let next = await makeModel()
         #expect(next.burstSpeed == .fast)
     }

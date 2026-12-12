@@ -8,7 +8,7 @@ index: HEIF; JPEG; HEIC (see); JPG (see); RAW plus JPEG (see); Save Each Photo A
 since: 1.0.0
 claims: C3
 related: open-raw-files
-tests: CaptureSettingsTests, CaptureSettingsUITests, FileOptionsTests, EncodingSettingsTests, SettingsUITests/testCopiesPageWithRAWOnly
+tests: StatusLineTests, StatusLineUITests/testFormatNamesTheSavedFileWithRAWOff, CaptureSettingsTests, CaptureSettingsUITests, FileOptionsTests, EncodingSettingsTests, SettingsUITests/testCopiesPageWithRAWOnly
 ---
 
 A HEIF or JPEG copy is a finished picture that you can view and send right away. On a lens
@@ -33,5 +33,7 @@ sharpening and local tone mapping turned off.
   [File options for HEIF and JPEG copies](topic:copy-file-options).
 - With RAW and a copy, Photos keeps the two as one photo. See
   [Paired with RAW](topic:paired-with-raw).
+- With VoiceOver, and in the live readout, the camera names the files of the next photo, such as
+  **{ui:HEIF and JPEG from one RAW frame}**.
 - On a lens that can't save RAW, the Formats sheet says:
   {ui:Photo Format sheet: choices are for the other lenses}

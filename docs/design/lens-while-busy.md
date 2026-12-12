@@ -123,3 +123,43 @@ Each with the recommendation. Outcome, 2026-11-18: all eight accepted as recomme
 6. **VoiceOver hint.** Recommended: reuse "The camera is taking photos. Try again when it's done." on dimmed lens controls during a countdown, burst, interval series or Astro run; no hint for a single photo. Alternative: no hint, "dimmed" only.
 7. **Siri answer for Switch Lens.** Recommended: the new sentence "nope. is busy. The lens didn't change." Alternative: keep "nope. is already taking a photo." and add no string.
 8. **Take Photo and Take Bracket with a lens.** Recommended: no wording change.
+
+## 9. Photo Size while the camera is busy (1.1.0)
+
+A new size for the selected lens restarts the camera, as a lens change does, and the backend
+refuses a photo whose size isn't the one the camera was started with. Changing Photo Size in
+Settings during a burst or a focus bracket therefore failed the frames it had left (item 51 of
+the 1.1.0 release bugs). The same rule now covers the size, with one difference for a single
+photo.
+
+- **The rule** is `CameraModel.photoSizeChangeBlocker`: `runningSeries` during a countdown, burst,
+  interval series, Astro run or focus bracket, the waits and the last save included;
+  `takingPhoto` while one photo or exposure bracket is taken or saved; otherwise `nil`. Siri and
+  Shortcuts' Set Photo Size answers busy whenever it isn't `nil`, as before.
+- **Settings › Photo Size** dims every size row during a series and shows, above them, "The camera
+  is taking photos. You can change the photo size when it's done.", which is also the rows'
+  VoiceOver hint. A size page open when a series starts closes back to the Photo Size page. For a
+  single photo nothing is dimmed, so a normal photo doesn't make the rows blink.
+- **The model never restarts the camera while it is busy.** A size that arrives then (a choice made
+  during a single photo, or a settings reload) waits, the newest replacing an older one, and is
+  applied once the camera is free and the app is in the foreground (the camera never starts from
+  the background); a series that begins first keeps it waiting, and a size set back to the one
+  in use cancels it. `photoSizes`
+  stays the size the camera runs with, so a restart for heat or an error during a series still
+  matches the series' photos.
+- **Contrast.** The dimmed rows are the shared settings row, whose disabled color is measured
+  against the 3:1 floor (`testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns`); the audit
+  sets disabled controls aside, so the Photo Size rows aren't measured on their own.
+- **Astro** needs a Bayer RAW lens, which offers no size choice, so the selected lens's size
+  can't change during an Astro run; another lens's size is kept at once and restarts nothing.
+- **Other settings.** The session's configuration is the lens, the size and the format, and the
+  format follows the lens (`CapturePolicy.sessionConfiguration(for:)`, `CaptureFormat(for:)`).
+  The other settings the camera screen applies (manual controls, Fast Shutter, Focus on Faces,
+  clean view, flash, light, Shutter Sound, the save settings) don't restart the camera; presets
+  are refused while busy (`isBusyForPresets`).
+
+Tests: `PhotoSizeWhileBusyTests` (each busy state, the waiting size, the newest wins, a change
+set back, another lens, a stopped series, a restart during a series), `PhotoSizeBusyTests`, and
+`PhotoSizeWhileBusyUITests` (dimmed with the reason during a countdown at the default and largest
+text sizes, in Night Mode and right to left, with the audit; a size page that closes when a series
+starts, and the sizes enabled again when it ends).
