@@ -9,7 +9,7 @@ controls: camera.burst, drive.burst
 screens: sheet.burst
 since: 1.0.0
 related: self-timer, fast-shutter, bracketing
-tests: BurstTests, BurstUITests, DriveCardsUITests/testBurstCardShowsCountAndStops
+tests: BurstTests, RememberedDriveTests, BurstUITests, DriveCardsUITests/testBurstCardShowsCountAndStops, ModeOptionsUITests/testTimerAndBurstAreRememberedAfterARelaunch
 ---
 
 In Burst, each photo is a separate single-frame photo, saved on its own.
@@ -34,7 +34,8 @@ Where the lens offers two speeds, tap the card, or **{ui:Burst}** again, to open
 - **{ui:Burst speed: Fast}**: {ui:As fast as the camera is ready}.
 - **{ui:Burst speed: Slow}**: up to {fact:burst.slowRate} photos a second.
 
-The first time, it is {fact:burst.speedDefault}. Slow isn't offered on a lens where a Fast
+The first time, it is {fact:burst.speedDefault}. The camera keeps the speed you chose.
+[Presets](topic:presets) save it. Slow isn't offered on a lens where a Fast
 burst took fewer than {fact:burst.slowMinimum} photos a second.
 
 ## Good to know {#notes}

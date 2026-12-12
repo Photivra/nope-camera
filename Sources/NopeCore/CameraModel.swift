@@ -237,7 +237,19 @@ public final class CameraModel {
 
     /// The person's photo size for each lens (``CameraIntent/setPhotoSizes(_:)``), applied when
     /// the camera starts with a lens. Empty by default: every lens at its default size.
-    public private(set) var photoSizes: [Lens.ID: PhotoDimensions] = [:]
+    ///
+    /// It is always the sizes the camera was last started with for the selected lens: a change
+    /// that would restart the camera while it is busy waits in ``pendingPhotoSizes`` instead
+    /// (``photoSizeChangeBlocker``, item 51 of the 1.1.0 release bugs), so a restart for heat or
+    /// an error during a series starts the camera as the series' photos ask for.
+    public internal(set) var photoSizes: [Lens.ID: PhotoDimensions] = [:]
+
+    /// Photo sizes that arrived while the camera was busy and would have restarted it, applied
+    /// when it is free (``setPhotoSizes(_:)``); `nil` when none wait. The newest wins.
+    var pendingPhotoSizes: [Lens.ID: PhotoDimensions]?
+
+    /// The wait that applies ``pendingPhotoSizes`` once ``canChangePhotoSize`` is true, or `nil`.
+    @ObservationIgnored var pendingPhotoSizeWait: Task<Void, Never>?
 
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
@@ -564,19 +576,6 @@ public final class CameraModel {
     func countAction() {
         activityCount += 1
         actionCount += 1
-    }
-
-    /// Keeps the person's photo sizes, and reconfigures the camera when the selected lens's size
-    /// changed while it was started.
-    ///
-    /// - Parameter sizes: The chosen size for each lens.
-    private func setPhotoSizes(_ sizes: [Lens.ID: PhotoDimensions]) async {
-        let previous = selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) }
-        photoSizes = sizes
-        guard let lens = selectedLens, lens.photoSize(for: sizes[lens.id]) != previous, sessionStatus != .stopped else {
-            return
-        }
-        await startSession()
     }
 
     /// Applies the backend's events until its stream ends. Run it for as long as the camera

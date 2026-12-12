@@ -3,29 +3,23 @@ import SwiftUI
 
 /// The Self-Timer sheet (issue #225; docs/design/release-1.1-final.md, section 8, string 444),
 /// opened from the Timer card or a second tap on the selected Timer word: one choice group headed
-/// "Delay" with 3 and 10 seconds, and a footer that says the delay goes back to 3 seconds when the
-/// app is opened again. Choosing a delay keeps the sheet open; Done closes it.
+/// "Delay" with 3 and 10 seconds. Choosing a delay keeps the sheet open; Done closes it.
 ///
-/// The delay is sent to `NopeCore` as the drive mode (`DriveMode.timer(_:)`), and kept by the
-/// camera for the session only (BUILD-SPEC.md, section 6, item 8): nothing is stored.
+/// The delay is the camera's (`DriveModel.timerDelay`), sent with `DriveIntent.setTimerDelay(_:)`;
+/// the app stores it, so it is kept across launches (issue #265; section 37, which removed the
+/// footer that said it went back to 3 seconds).
 struct SelfTimerSheet: View {
     /// The camera model.
     let model: CameraModel
-
-    /// The delay Timer chooses, kept by the camera for the session.
-    @Binding var delay: SelfTimerDelay
 
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
     /// Creates the sheet.
     ///
-    /// - Parameters:
-    ///   - model: The camera model.
-    ///   - delay: The delay Timer chooses.
-    init(model: CameraModel, delay: Binding<SelfTimerDelay>) {
+    /// - Parameter model: The camera model.
+    init(model: CameraModel) {
         self.model = model
-        self._delay = delay
     }
 
     /// The form.
@@ -34,7 +28,7 @@ struct SelfTimerSheet: View {
             NopeForm {
                 Section {
                     SettingsChoiceGroup(
-                        title: ModeOptionsText.delay, selection: Binding(get: { delay }, set: choose),
+                        title: ModeOptionsText.delay, selection: Binding(get: { model.drive.timerDelay }, set: choose),
                         choices: SelfTimerDelay.allCases
                     ) { delay in
                         Text(verbatim: DriveText.spokenSeconds(delay.seconds))
@@ -42,8 +36,6 @@ struct SelfTimerSheet: View {
                     .accessibilityIdentifier("selfTimer.delay")
                 } header: {
                     ModeOptionsText.delay
-                } footer: {
-                    ModeOptionsText.delayFooter
                 }
             }
             .navigationTitle(ModeOptionsText.selfTimerTitle)
@@ -57,23 +49,21 @@ struct SelfTimerSheet: View {
         }
     }
 
-    /// Chooses a delay: Timer keeps it for the session, and the camera's mode takes it.
+    /// Chooses a delay: the camera keeps it, and its Timer mode takes it.
     ///
     /// - Parameter newDelay: The delay.
     private func choose(_ newDelay: SelfTimerDelay) {
-        // The camera keeps its mode while a countdown or a photo is going, so the delay shown
-        // must not change then either.
         guard !model.drive.isBusy else { return }
-        delay = newDelay
         let model = model
-        Task { await model.send(.drive(.setMode(.timer(newDelay)))) }
+        Task { await model.send(.drive(.setTimerDelay(newDelay))) }
     }
 }
 
 /// The Burst sheet (issue #225; design 8, string 447), opened from the Burst card or a second tap
 /// on the selected Burst word where the lens offers more than one speed: one choice group headed
 /// "Speed" with each speed and its explanation. Choosing keeps the sheet open; Done closes it. The
-/// speed is the session's (`DriveIntent.setBurstSpeed(_:)`).
+/// speed is the camera's (`DriveIntent.setBurstSpeed(_:)`); the app stores it, so it is kept across
+/// launches (issue #265).
 struct BurstSheet: View {
     /// The camera model.
     let model: CameraModel
@@ -122,7 +112,7 @@ struct BurstSheet: View {
         }
     }
 
-    /// Chooses the speed for this session.
+    /// Chooses the speed.
     ///
     /// - Parameter speed: The speed.
     private func choose(_ speed: BurstSpeed) {
@@ -132,8 +122,8 @@ struct BurstSheet: View {
     }
 }
 
-/// The words of the Self-Timer and Burst sheets (design 8, strings 444 to 448). The choices'
-/// names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
+/// The words of the Self-Timer and Burst sheets (design 8, strings 444, 445, 447 and 448; string 446
+/// was removed by section 37). The choices' names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
 @MainActor
 enum ModeOptionsText {
     /// "Self-Timer" (string 444), the sheet's title.
@@ -145,11 +135,6 @@ enum ModeOptionsText {
     /// "Delay" (string 445), the header of the delay choices.
     static var delay: Text {
         Text(String(localized: "Self-Timer sheet: Delay", defaultValue: "Delay", bundle: .module, comment: "Header of the delay choices in the Self-Timer sheet: 3 or 10 seconds."))
-    }
-
-    /// "The delay goes back to 3 seconds when the app is opened again." (string 446).
-    static var delayFooter: Text {
-        Text("The delay goes back to 3 seconds when the app is opened again.", bundle: .module, comment: "Footer in the Self-Timer sheet: the chosen delay is kept only until the app closes.")
     }
 
     /// "Burst" (string 447), the sheet's title.

@@ -11,7 +11,8 @@ struct LiveReadoutTextTests {
 
     @Test func readoutListsTheHardwaresValues() {
         let rows = LiveReadoutText.rows(
-            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens))
+            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens),
+            savedFormats: [.raw])
         let values = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.value) })
         #expect(rows.map(\.id) == ["exposure", "bias", "focus", "whiteBalance", "gains", "lens", "processingOff", "status"])
         #expect(values["exposure"] == "1/120 · ISO 100 · f/1.8 · Auto")
@@ -22,6 +23,10 @@ struct LiveReadoutTextTests {
         #expect(values["lens"] == "Wide · 1.0× · single-frame RAW")
         #expect(values["processingOff"] == "All")
         #expect(values["status"] == "Ready · Nominal")
+        let heifOnly = LiveReadoutText.rows(
+            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens),
+            savedFormats: [.heif])
+        #expect(heifOnly.first { $0.id == "lens" }?.value == "Wide · 1.0× · HEIF from one RAW frame")
     }
 
     @Test func optionalLinesAndOtherStates() {
@@ -36,7 +41,7 @@ struct LiveReadoutTextTests {
         stats.systemPressure = .serious
         stats.isLowPowerMode = true
         stats.torchLevel = 0.5
-        let rows = LiveReadoutText.rows(for: stats, lens: nil, format: nil)
+        let rows = LiveReadoutText.rows(for: stats, lens: nil, format: nil, savedFormats: [.raw])
         let values = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.value) })
         #expect(values["exposure"]?.hasSuffix("Custom") == true)
         #expect(values["focus"] == "0.50 · Locked · Near Limit")
@@ -49,7 +54,7 @@ struct LiveReadoutTextTests {
         stats.torchLevel = 0
         stats.processingOn = Set(ProcessingFeature.allCases)
         stats.isAdjustingFocus = true
-        let more = Dictionary(uniqueKeysWithValues: LiveReadoutText.rows(for: stats, lens: nil, format: nil).map { ($0.id, $0.value) })
+        let more = Dictionary(uniqueKeysWithValues: LiveReadoutText.rows(for: stats, lens: nil, format: nil, savedFormats: [.raw]).map { ($0.id, $0.value) })
         #expect(more["torch"] == "Off")
         #expect(more["processingOff"] == "None")
         #expect(more["focus"]?.contains("Moving") == true)

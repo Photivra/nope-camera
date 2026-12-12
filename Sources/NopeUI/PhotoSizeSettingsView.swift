@@ -9,12 +9,20 @@ import SwiftUI
 /// (`Lens.photoSizeChoices`), which is a lens without Bayer RAW; a Bayer RAW lens always takes
 /// the sensor's binned RAW. The default is the smallest size, as before this option existed.
 /// The rules are in `Lens` and `NopeSettings`; this view only shows them.
+///
+/// While the camera takes a series (`CameraModel.photoSizeChangeBlocker`, item 51 of the 1.1.0
+/// release bugs), every size row is dimmed and the page says why (``PhotoSizeBusyState``): a new
+/// size restarts the camera, which would fail the photos the series has left. A size page open
+/// when a series starts closes back to this page, which shows the reason.
 struct PhotoSizeSettingsView: View {
     /// The settings to show and change.
     let settings: NopeSettings
 
     /// The lenses that offer a choice, in the order the camera lists them.
     let lenses: [Lens]
+
+    /// The camera, whose series dims the sizes, or `nil` (nothing is dimmed).
+    let camera: CameraModel?
 
     /// The lens whose sizes are shown, or `nil`.
     @State private var openLensID: Lens.ID?
@@ -24,14 +32,31 @@ struct PhotoSizeSettingsView: View {
     /// - Parameters:
     ///   - settings: The settings to show and change.
     ///   - lenses: The device's lenses; only those with a choice are shown.
-    init(settings: NopeSettings, lenses: [Lens]) {
+    ///   - camera: The camera, or `nil`.
+    init(settings: NopeSettings, lenses: [Lens], camera: CameraModel?) {
         self.settings = settings
         self.lenses = Self.lensesWithChoices(lenses)
+        self.camera = camera
     }
 
-    /// The form: one picker per lens, then the explanation.
+    /// Whether the sizes can be changed now.
+    private var busy: PhotoSizeBusyState {
+        PhotoSizeBusyState(blocker: camera?.photoSizeChangeBlocker)
+    }
+
+    /// The form: the reason while the sizes are dimmed, one picker per lens, then the
+    /// explanation.
     var body: some View {
+        let busy = busy
         NopeForm {
+            if let reason = busy.reason {
+                // A row rather than a section header, so it follows Dynamic Type (see below).
+                Section {
+                    reason
+                        .font(.footnote)
+                        .accessibilityIdentifier("settings.photoSize.busy")
+                }
+            }
             ForEach(lenses) { lens in
                 Section {
                     // A page, as Paired with RAW: a menu's value was reported clipped at large
@@ -41,6 +66,8 @@ struct PhotoSizeSettingsView: View {
                         choices: [Self.displayOrder(of: lens)],
                         page: .pushedByForm(isPresented: isOpen(lens)), name: Self.title(of:)
                     )
+                    .disabled(busy.isDisabled)
+                    .accessibilityHint(busy.reason ?? Text(verbatim: ""))
                     .accessibilityIdentifier("settings.photoSize.\(lens.id)")
                 }
             }
@@ -61,6 +88,10 @@ struct PhotoSizeSettingsView: View {
                     title: Text(verbatim: LensName.string(for: lens)), selection: size(of: lens),
                     choices: [Self.displayOrder(of: lens)], name: Self.title(of:), notes: [])
                 .nightBarBack()
+                // A size page can be open when a series starts (from Siri, Shortcuts, the watch
+                // or a hardware button): it closes to the Photo Size page, which says why the
+                // sizes are dimmed. On the page itself, the view that is on screen.
+                .modifier(ClosesWhenASeriesStarts(camera: camera, openLensID: $openLensID))
             }
         }
     }
@@ -72,7 +103,11 @@ struct PhotoSizeSettingsView: View {
     private func size(of lens: Lens) -> Binding<PhotoDimensions> {
         Binding(
             get: { settings.photoSize(for: lens) ?? lens.photoSizeChoices[0] },
-            set: { settings.setPhotoSize($0, for: lens) })
+            set: { size in
+                // The rows are disabled then; this guards a choice made as the series began.
+                guard !busy.isDisabled else { return }
+                settings.setPhotoSize(size, for: lens)
+            })
     }
 
     /// Whether a lens's sizes are shown.
@@ -130,5 +165,59 @@ struct PhotoSizeSettingsView: View {
         return Text(
             "\(megapixels) MP (\(size.width) × \(size.height))", bundle: .module,
             comment: "A photo size choice: megapixels (MP), then the width and height in pixels.")
+    }
+}
+
+/// Closes a lens's size page when a series starts (``PhotoSizeBusyState``).
+private struct ClosesWhenASeriesStarts: ViewModifier {
+    /// The camera, or `nil` (nothing closes).
+    let camera: CameraModel?
+
+    /// The lens whose sizes are shown; set to `nil` to close the page.
+    @Binding var openLensID: Lens.ID?
+
+    /// The page, watching the camera.
+    func body(content: Content) -> some View {
+        let isDisabled = PhotoSizeBusyState(blocker: camera?.photoSizeChangeBlocker).isDisabled
+        content.onChange(of: isDisabled, initial: true) { _, isDisabled in
+            if isDisabled { openLensID = nil }
+        }
+    }
+}
+
+/// Whether Settings › Photo Size can change a size now (item 51 of the 1.1.0 release bugs).
+///
+/// During a countdown, burst, interval series, astro run or focus bracket
+/// (`PhotoSizeChangeBlocker.runningSeries`) every size row is disabled and the page shows the
+/// reason, which is also the rows' VoiceOver hint. While one photo is taken or saved
+/// (`PhotoSizeChangeBlocker.takingPhoto`) nothing is dimmed, so a normal photo doesn't make the
+/// rows blink: a size chosen then is applied once the photo is saved (`CameraModel.setPhotoSizes`).
+struct PhotoSizeBusyState: Equatable {
+    /// Why the size can't be changed (`CameraModel.photoSizeChangeBlocker`), or `nil`.
+    let blocker: PhotoSizeChangeBlocker?
+
+    /// Creates the state.
+    ///
+    /// - Parameter blocker: Why the size can't be changed, or `nil` when it can.
+    init(blocker: PhotoSizeChangeBlocker?) {
+        self.blocker = blocker
+    }
+
+    /// Whether the size rows are disabled.
+    var isDisabled: Bool {
+        blocker == .runningSeries
+    }
+
+    /// The reason shown above the dimmed rows and read as their hint, or `nil` when they are
+    /// enabled.
+    var reason: Text? {
+        isDisabled ? Self.seriesReason : nil
+    }
+
+    /// "The camera is taking photos. You can change the photo size when it's done."
+    static var seriesReason: Text {
+        Text(
+            "The camera is taking photos. You can change the photo size when it's done.", bundle: .module,
+            comment: "Shown at the top of Settings › Photo Size, and VoiceOver hint of its dimmed rows, while a self-timer countdown, burst, interval series, Astro run or focus bracket is in progress: a new size would restart the camera, so it can't be changed until the series ends.")
     }
 }

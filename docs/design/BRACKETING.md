@@ -223,7 +223,7 @@ Tokens: the card and sheet use the tokens of the other mode cards and sheets; no
 7. Every frame is a single-frame RAW photo with the allowlist, the read-back and the signature state of any photo; the flash never fires.
 8. A bracket that fails while saving says how many photos were saved.
 9. Choosing Burst, Interval, Timer, Single or Astro turns the bracket off; choosing a lens that can't bracket selects Single.
-10. An idle card covers no more than an eighth of the picture on a 402 × 874 pt screen; the strip never truncates a word.
+10. An idle card covers no more than 0.16 of the picture on a 402 × 874 pt screen (an eighth in 1.0.0; raised in 1.1.0 by the mode card's approved 16-point padding, issue #224; release-1.1-final.md, section 7; `BracketUITests`); the strip never truncates a word.
 11. Presets saved by earlier versions with a bracket apply and show Bracket selected.
 12. VoiceOver, Voice Control, Switch Control and a keyboard can do all of the above; the accessibility audit passes on every state.
 

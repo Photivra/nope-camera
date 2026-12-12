@@ -279,6 +279,18 @@ struct NopeApp: App {
         // the app does this, never the Lock Screen camera, whose camera screen must leave the
         // app's record alone (issue #108); the simulated Lock Screen camera skips it too.
         .task { if !Self.simulatesLockScreenCamera { model.forgetNightModeFromAstroAtLaunch(settings: settings) } }
+        // The Timer and Burst choices (issue #265): the stored delay and burst speed, and Timer
+        // when the camera was on it when last closed; each change on the camera is stored. Only the
+        // app stores them, never the Lock Screen camera, as for night mode above.
+        .task {
+            // A Timer the person hid since is not where the camera opens, now or once it is
+            // shown again (issue #265).
+            if !Self.simulatesLockScreenCamera { settings.forgetTimerStartIfHidden() }
+            await model.restoreDrive(from: settings)
+        }
+        .onChange(of: model.rememberedDrive) { old, choices in
+            if !Self.simulatesLockScreenCamera { settings.storeRememberedDrive(choices, changedFrom: old) }
+        }
         .environment(\.seriesScreenKeeper, screenKeeper)
         // Keep Screen On (issue #97): offered here, where the app has a keeper, and told about
         // touches and VoiceOver focus changes.

@@ -35,6 +35,9 @@ struct SettingsPresetsTests {
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
+        "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },
+        "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
+        "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(
@@ -389,7 +392,12 @@ struct SettingsPresetsTests {
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setValue(.iso, 800)))
 
-        await presets.apply(.factoryDefaults, camera: model, location: nil)
+        // Nothing holds the camera here, so Apply can't be refused as busy. If it were, these two
+        // checks fail and name the notice; a lost settings write fails only the checks after them
+        // (docs/TESTING.md, "Settings in the unit tests").
+        #expect(model.lensChangeBlocker == nil)
+        let result = await presets.apply(.factoryDefaults, camera: model, location: nil)
+        #expect(result.isApplied && result.notices.isEmpty, "\(result.notices)")
         #expect(!settings.isNightModeOn)
         #expect(model.manual.settings.iso == nil)
         #expect(presets.canUndo)

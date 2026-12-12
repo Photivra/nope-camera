@@ -106,6 +106,14 @@ Take Bracket with a lens answers `.busy` before switching. `NopeUI` disables eve
 but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, drawn dimmed at
 once for a series and after `NopeMotion.busyDimDelay` (0.5 s) for a single photo.
 
+The photo size follows the same rule (`CameraModel+PhotoSize.swift`; docs/design/lens-while-busy.md,
+section 9), because a new size restarts the camera too. `photoSizeChangeBlocker`
+(`PhotoSizeChangeBlocker`) is `.runningSeries` during a series (a focus bracket included) and
+`.takingPhoto` while a photo is taken or saved. `.setPhotoSizes` never restarts the camera then:
+the newest size waits and is applied once the camera is free and the app is in the foreground.
+Siri's Set Photo Size answers `.busy`, and Settings › Photo Size dims its sizes with the reason
+during a series.
+
 The capture backend checks too: each `PhotoSettingsPlan` names the camera it was made for
 (`deviceID`), and `SystemCaptureHardware` starts a capture only while that camera is attached
 (`CapturePolicy.camera(_:matches:)`), failing with `.notRunning` otherwise. The backend is an
@@ -226,7 +234,8 @@ when the camera opens and when the option changes.
   #57) sets `.far`, and the two replace each other. **Focus on Faces** (Settings, off by default, issue
   #80) leaves face-driven autofocus and auto exposure to the system, or turns both off
   (`DeviceControls.followsFaces`). The **photo size** of a lens without Bayer RAW
-  (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts.
+  (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts;
+  a new size while a photo or series is taken waits until the camera is free (`CameraModel.photoSizeChangeBlocker`).
 - The **close-up hint** suggests the ultra
   wide lens when the lens stays at its nearest position while autofocus searches; the app never
   switches lenses itself. The **magnifier** scales the preview view only.
@@ -374,13 +383,24 @@ A burst is single frames through `capturePhoto`, each saved through the same `Ph
 photo (allowlist, read-back, a signature per file); nothing is merged. Each frame is saved while
 the next one is taken, so at most two frames are in memory (no deeper saving buffer: BURST.md,
 decision 4, waits for a device measurement). The speed is `drive.burstSpeed`
-(`.drive(.setBurstSpeed(_:))`, for the session only, Fast at launch): Fast requests each frame as
+(`.drive(.setBurstSpeed(_:))`, Fast until the stored speed is restored): Fast requests each frame as
 soon as the camera is ready; Slow waits until at least `BurstSpeed.minimumFrameInterval` (0.5 s)
 after the previous frame's start, with the drive's injected sleep, and checks again whether to
 stop after the wait. A Siri or Shortcuts count (`BurstStart.counted`) always runs at Fast.
 `CameraModel.burstSpeeds` leaves Slow out on a lens where a Fast burst in this session measured
 under `DriveModel.slowBurstMinimumFastRate` (3 a second), and `CameraModel.burstSpeed` is the
 speed a burst on the selected lens uses.
+
+The self-timer's delay is `drive.timerDelay` (`.drive(.setTimerDelay(_:))`; a Timer mode chosen
+outside a bracket gives its delay too). The delay, the burst speed and whether Timer is the chosen
+mode (`CameraModel.rememberedDrive`) are remembered across launches and saved in presets (issue
+#265): the app stores each change with `NopeSettings.storeRememberedDrive(_:changedFrom:)`, and at
+launch, as the Lock Screen camera does from its settings copy, sends
+`CameraModel.restoreDrive(from:)`, which reopens Timer (from Single, unless Timer is hidden) but
+never Burst, Bracket or Interval; before it, the app forgets a Timer hidden since
+(`NopeSettings.forgetTimerStartIfHidden()`). A new install and an update from 1.0.0 store nothing and start at
+3 seconds, Fast and Single. `SettingsPresets` applies a preset's delay and speed after its camera
+setup; a preset from before 1.1.0 holds no delay, and its Timer mode gives it.
 
 `drive.burstProgress` carries the count, who began the burst, the rate measured over the last
 `DriveModel.rateWindow` photos from the third on (`rate`), and `isSaving` once the last photo is

@@ -2922,7 +2922,8 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 The Burst sheet (issue #225; design 8, string 447), opened from the Burst card or a second tap
 on the selected Burst word where the lens offers more than one speed: one choice group headed
 "Speed" with each speed and its explanation. Choosing keeps the sheet open; Done closes it. The
-speed is the session's (`DriveIntent.setBurstSpeed(_:)`).
+speed is the camera's (`DriveIntent.setBurstSpeed(_:)`); the app stores it, so it is kept across
+launches (issue #265).
 
 ## `BurstSheet/body`
 
@@ -7396,12 +7397,12 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The strip.
 
-## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openBracketSettings:openTimerOptions:openBurstOptions:)`
+## `DriveStrip/init(model:settings:presentation:openIntervalSettings:openBracketSettings:openTimerOptions:openBurstOptions:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: SelfTimerDelay, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {})
 ```
 
 Creates the strip.
@@ -7410,7 +7411,6 @@ Creates the strip.
   - model: The camera model.
   - settings: The person's settings.
   - presentation: How the strip is drawn.
-  - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
   - openIntervalSettings: Opens the interval settings.
   - openBracketSettings: Opens Bracket Settings.
   - openTimerOptions: Opens the Self-Timer sheet.
@@ -7486,17 +7486,6 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The person's settings: leaving Astro returns night mode to what it was, and Shooting
 Modes decides which words show.
-
-## `DriveStrip/timerDelay`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@MainActor let timerDelay: SelfTimerDelay
-```
-
-The self-timer delay Timer chooses: the last one chosen in this session, 3 seconds at
-first. It isn't stored (BUILD-SPEC.md, section 6, item 8); the Self-Timer sheet sets it.
 
 ## `DriveText`
 
@@ -11731,18 +11720,30 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 
 Whether the "Processed" marker shows on a lens without RAW.
 
-## `FormatChip/spokenName(for:)`
+## `FormatChip/spokenName(for:savedFormats:)`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
 
 ```swift
-@MainActor static func spokenName(for format: CaptureFormat) -> String
+@MainActor static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String
 ```
 
-The format's name for VoiceOver, as a sentence fragment.
+The next photo's format name, as a sentence fragment that names the files the person
+gets and how they are made (item 53 of the 1.1.0 release checks, owner decision of
+2026-12-11): for a lens that gives Bayer RAW, "single-frame RAW", "single-frame RAW with
+a HEIF copy", "single-frame RAW with HEIF and JPEG copies", or with RAW off "HEIF from one
+RAW frame" or "HEIF and JPEG from one RAW frame"; for a lens without RAW, "HEIF with some
+device processing". Spoken in the viewfinder's and the format status's VoiceOver values,
+and shown in the live readout's Lens line.
 
-- Parameter format: A capture format.
-- Returns: For example "single-frame RAW" or "HEIF with some device processing".
+With RAW off the copies are still developed from one RAW frame that isn't saved
+(`PhotoSaver`), so the saved file is named first and RAW only as the frame it came from.
+
+- Parameters:
+  - format: A capture format.
+  - savedFormats: The selected formats, in display order. Used only for a lens that gives
+    Bayer RAW; none counts as RAW only.
+- Returns: The name.
 
 ## `FormatChip/spokenValue(for:savedFormats:)`
 
@@ -11752,9 +11753,10 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 @MainActor static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String
 ```
 
-The format status's VoiceOver value: "single-frame RAW, RAW + HEIF", or "Processed: no RAW
-on this lens, HEIF" for a lens without RAW, whether the marker shows or not
-(docs/design/ACCESSIBILITY.md, "VoiceOver order").
+The format status's VoiceOver value: the format name, then the files, such as
+"single-frame RAW with a HEIF copy, RAW + HEIF", or "Processed: no RAW on this lens, HEIF"
+for a lens without RAW, whether the marker shows or not (docs/design/ACCESSIBILITY.md,
+"VoiceOver order").
 
 - Parameters:
   - format: The format of the next photo.
@@ -17433,12 +17435,12 @@ The processing features that are off: "All", or their names.
 
 - Parameter reading: The hardware's values.
 
-## `LiveReadoutText/rows(for:lens:format:)`
+## `LiveReadoutText/rows(for:lens:format:savedFormats:)`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 ```swift
-@MainActor static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?) -> [Row]
+@MainActor static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?, savedFormats: [PhotoFormat]) -> [Row]
 ```
 
 The readout's lines for a reading: several values share a line, separated by " · ", so
@@ -17448,6 +17450,8 @@ the readout stays small over the picture.
   - reading: The hardware's values.
   - lens: The lens in use, or `nil`.
   - format: The format of the next photo, or `nil`; its name says whether it is Bayer RAW.
+  - savedFormats: The selected formats, in display order; the name says which files the
+    photo is saved as (``FormatChip/spokenName(for:savedFormats:)``).
 
 ## `LiveReadoutText/shortTitle`
 
@@ -22731,8 +22735,8 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 @MainActor enum ModeOptionsText
 ```
 
-The words of the Self-Timer and Burst sheets (design 8, strings 444 to 448). The choices'
-names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
+The words of the Self-Timer and Burst sheets (design 8, strings 444, 445, 447 and 448; string 446
+was removed by section 37). The choices' names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
 
 ## `ModeOptionsText/burstTitle`
 
@@ -22753,16 +22757,6 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 ```
 
 "Delay" (string 445), the header of the delay choices.
-
-## `ModeOptionsText/delayFooter`
-
-internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
-
-```swift
-@MainActor static var delayFooter: Text { get }
-```
-
-"The delay goes back to 3 seconds when the app is opened again." (string 446).
 
 ## `ModeOptionsText/selfTimerTitle`
 
@@ -30264,6 +30258,75 @@ static var showValue: Text { get }
 
 "Show Value" (the Compare string).
 
+## `PhotoSizeBusyState`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+struct PhotoSizeBusyState
+```
+
+Whether Settings › Photo Size can change a size now (item 51 of the 1.1.0 release bugs).
+
+During a countdown, burst, interval series, astro run or focus bracket
+(`PhotoSizeChangeBlocker.runningSeries`) every size row is disabled and the page shows the
+reason, which is also the rows' VoiceOver hint. While one photo is taken or saved
+(`PhotoSizeChangeBlocker.takingPhoto`) nothing is dimmed, so a normal photo doesn't make the
+rows blink: a size chosen then is applied once the photo is saved (`CameraModel.setPhotoSizes`).
+
+## `PhotoSizeBusyState/blocker`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+let blocker: PhotoSizeChangeBlocker?
+```
+
+Why the size can't be changed (`CameraModel.photoSizeChangeBlocker`), or `nil`.
+
+## `PhotoSizeBusyState/init(blocker:)`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+init(blocker: PhotoSizeChangeBlocker?)
+```
+
+Creates the state.
+
+- Parameter blocker: Why the size can't be changed, or `nil` when it can.
+
+## `PhotoSizeBusyState/isDisabled`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+var isDisabled: Bool { get }
+```
+
+Whether the size rows are disabled.
+
+## `PhotoSizeBusyState/reason`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+var reason: Text? { get }
+```
+
+The reason shown above the dimmed rows and read as their hint, or `nil` when they are
+enabled.
+
+## `PhotoSizeBusyState/seriesReason`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+static var seriesReason: Text { get }
+```
+
+"The camera is taking photos. You can change the photo size when it's done."
+
 ## `PhotoSizeSettingsView`
 
 internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
@@ -30281,6 +30344,11 @@ Advanced option: Settings shows its row only when a lens offers a choice
 the sensor's binned RAW. The default is the smallest size, as before this option existed.
 The rules are in `Lens` and `NopeSettings`; this view only shows them.
 
+While the camera takes a series (`CameraModel.photoSizeChangeBlocker`, item 51 of the 1.1.0
+release bugs), every size row is dimmed and the page says why (``PhotoSizeBusyState``): a new
+size restarts the camera, which would fail the photos the series has left. A size page open
+when a series starts closes back to this page, which shows the reason.
+
 ## `PhotoSizeSettingsView/body`
 
 internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
@@ -30289,7 +30357,18 @@ internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 @MainActor var body: some View { get }
 ```
 
-The form: one picker per lens, then the explanation.
+The form: the reason while the sizes are dimmed, one picker per lens, then the
+explanation.
+
+## `PhotoSizeSettingsView/camera`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+@MainActor let camera: CameraModel?
+```
+
+The camera, whose series dims the sizes, or `nil` (nothing is dimmed).
 
 ## `PhotoSizeSettingsView/displayOrder(of:)`
 
@@ -30306,12 +30385,12 @@ the shortcut read its first item as the default, and the default stays the small
 - Parameter lens: The lens.
 - Returns: Its sizes, the most pixels first.
 
-## `PhotoSizeSettingsView/init(settings:lenses:)`
+## `PhotoSizeSettingsView/init(settings:lenses:camera:)`
 
 internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 
 ```swift
-@MainActor init(settings: NopeSettings, lenses: [Lens])
+@MainActor init(settings: NopeSettings, lenses: [Lens], camera: CameraModel?)
 ```
 
 Creates the screen.
@@ -30319,6 +30398,7 @@ Creates the screen.
 - Parameters:
   - settings: The settings to show and change.
   - lenses: The device's lenses; only those with a choice are shown.
+  - camera: The camera, or `nil`.
 
 ## `PhotoSizeSettingsView/lenses`
 
@@ -38015,11 +38095,11 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 
 The Self-Timer sheet (issue #225; docs/design/release-1.1-final.md, section 8, string 444),
 opened from the Timer card or a second tap on the selected Timer word: one choice group headed
-"Delay" with 3 and 10 seconds, and a footer that says the delay goes back to 3 seconds when the
-app is opened again. Choosing a delay keeps the sheet open; Done closes it.
+"Delay" with 3 and 10 seconds. Choosing a delay keeps the sheet open; Done closes it.
 
-The delay is sent to `NopeCore` as the drive mode (`DriveMode.timer(_:)`), and kept by the
-camera for the session only (BUILD-SPEC.md, section 6, item 8): nothing is stored.
+The delay is the camera's (`DriveModel.timerDelay`), sent with `DriveIntent.setTimerDelay(_:)`;
+the app stores it, so it is kept across launches (issue #265; section 37, which removed the
+footer that said it went back to 3 seconds).
 
 ## `SelfTimerSheet/body`
 
@@ -38031,29 +38111,17 @@ internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 
 The form.
 
-## `SelfTimerSheet/delay`
+## `SelfTimerSheet/init(model:)`
 
 internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
 
 ```swift
-@Binding @MainActor var delay: SelfTimerDelay { get nonmutating set }
-```
-
-The delay Timer chooses, kept by the camera for the session.
-
-## `SelfTimerSheet/init(model:delay:)`
-
-internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
-
-```swift
-@MainActor init(model: CameraModel, delay: Binding<SelfTimerDelay>)
+@MainActor init(model: CameraModel)
 ```
 
 Creates the sheet.
 
-- Parameters:
-  - model: The camera model.
-  - delay: The delay Timer chooses.
+- Parameter model: The camera model.
 
 ## `SelfTimerSheet/model`
 
