@@ -162,12 +162,14 @@ struct AboutScreenTests {
     }
 
     /// The copyright line is built from the bundled notice's own line (issue #209; design,
-    /// section 43). A bundled line the app can't read fails here, so it can't ship.
+    /// section 43), with the years up to the year passed in, the clock's on screen. A bundled line
+    /// the app can't read fails here, so it can't ship.
     @Test func copyrightLineComesFromTheBundledNotice() throws {
         let notice = try #require(AboutScreen.copyrightNotice)
         #expect(notice.firstYear == CopyrightNotice.projectFirstYear)
-        #expect(AboutScreen.copyrightLine == notice.displayLine)
-        #expect(AboutScreen.copyrightLine?.hasPrefix("© \(notice.years) ") == true)
+        #expect(AboutScreen.copyrightLine(inYear: 2026) == "© 2026 \(notice.holder)")
+        #expect(AboutScreen.copyrightLine(inYear: 2029) == "© 2026\u{2013}2029 \(notice.holder)")
+        #expect(AboutScreen.copyrightLine(inYear: 2024) == "© 2026 \(notice.holder)")
         #expect(AboutScreen.copyrightSpokenLabel(notice) != nil)
         #expect(AboutScreen.copyrightSpokenLabel(nil) == nil)
     }

@@ -28,7 +28,9 @@ extension EnvironmentValues {
 /// footer says what the value is, and that it is not proof that the app on the device matches
 /// that source (AGENTS.md, "Honesty": the wording never claims more than is true). The
 /// section ends with the copyright line, "© 2026–2027" and the holder (issue #209; design,
-/// section 43), built from the bundled notice's own line, so the app holds the year in one place.
+/// section 43): the holder from the bundled notice's own line, and the years from 2026 to the
+/// current year on the device's clock when the screen is shown, so the line needs no new build in
+/// a new year.
 ///
 /// The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 /// (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -416,13 +418,21 @@ struct AboutScreen: View {
     /// The copyright line's accessibility identifier.
     static let copyrightID = "settings.about.copyright"
 
-    /// The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
-    /// in the expected form.
-    static let copyrightNotice = CopyrightNotice(notice: LegalTextView.text(named: "NOTICE"))
+    /// The bundled notice's text.
+    static let noticeText = LegalTextView.text(named: "NOTICE")
 
-    /// The copyright line (string 306): "© 2026–2027" and the holder, or the notice's line as
-    /// written when it can't be read in the expected form; `nil` without a copyright line.
-    static let copyrightLine = CopyrightNotice.displayLine(forNotice: LegalTextView.text(named: "NOTICE"))
+    /// The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
+    /// in the expected form. Its last year is the release's; the screen shows the current year's.
+    static let copyrightNotice = CopyrightNotice(notice: noticeText)
+
+    /// The copyright line (string 306) in a year: "© 2026–2027" and the holder, or the notice's
+    /// line as written when it can't be read in the expected form; `nil` without a copyright line.
+    ///
+    /// - Parameter year: The current year, from the device's clock.
+    /// - Returns: The line.
+    static func copyrightLine(inYear year: Int) -> String? {
+        CopyrightNotice.displayLine(forNotice: noticeText, inYear: year)
+    }
 
     /// The copyright line at the foot of the first section (string 306), shown as written and not
     /// translated, as the notice is. VoiceOver reads "Copyright 2026 to 2027" and the holder, since
@@ -430,13 +440,16 @@ struct AboutScreen: View {
     /// form is read as written. The words label the row's element, not the drawn text itself, so
     /// the audit doesn't take the longer words for clipped text.
     @ViewBuilder private var copyrightRow: some View {
-        if let line = Self.copyrightLine {
+        // The device's clock when the screen is drawn (issue #209), not the build's year.
+        let year = CopyrightNotice.year(of: Date())
+        if let line = Self.copyrightLine(inYear: year) {
             HStack(spacing: 0) {
                 Text(verbatim: line)
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Self.copyrightSpokenLabel(Self.copyrightNotice) ?? Text(verbatim: line))
+            .accessibilityLabel(
+                Self.copyrightSpokenLabel(Self.copyrightNotice?.through(year: year)) ?? Text(verbatim: line))
             .accessibilityAddTraits(.isStaticText)
             .accessibilityIdentifier(Self.copyrightID)
         }

@@ -10632,18 +10632,20 @@ public, declared in `Sources/NopeCore/CopyrightNotice.swift`
 struct CopyrightNotice
 ```
 
-The copyright years and holder, read from the line of the project's `NOTICE` (issue #209;
-`docs/design/release-1.1.md`, section 43).
+The copyright years and holder (issue #209; `docs/design/release-1.1.md`, section 43).
 
 `NOTICE` and its bundled copy hold one line in plain text, with a plain hyphen:
 "Copyright (C) 2026 <holder>" while the last year is the first, and
-"Copyright (C) 2026-2027 <holder>" after it. The last year is the year of the release, a
-committed value that `scripts/set-copyright-year.sh` writes and `scripts/check-repo.sh` holds,
-so one commit always builds the same text. The display form has the sign and an en dash with
-no spaces: "© 2026" or "© 2026–2027", then the holder.
+"Copyright (C) 2026-2027 <holder>" after it. That last year is the year of the release, a
+committed value that `scripts/set-copyright-year.sh` writes and `scripts/check-repo.sh` holds.
+An interface shows the years up to the current year instead, from the device's clock when the
+text is shown: ``through(year:)`` with ``year(of:in:)``, or ``displayLine(forNotice:inYear:)``.
+The display form has the sign and an en dash with no spaces: "© 2026" or "© 2026–2027", then
+the holder.
 
 ```swift
-if let notice = CopyrightNotice(notice: text) { notice.displayLine } // "© 2026–2027 Holder"
+let year = CopyrightNotice.year(of: Date())
+CopyrightNotice.displayLine(forNotice: text, inYear: year) // "© 2026–2027 Holder" in 2027
 ```
 
 ## `CopyrightNotice/copyrightLine(in:)`
@@ -10669,20 +10671,22 @@ var displayLine: String { get }
 
 The display line: "© 2026–2027" and the holder.
 
-## `CopyrightNotice/displayLine(forNotice:)`
+## `CopyrightNotice/displayLine(forNotice:inYear:)`
 
 public, declared in `Sources/NopeCore/CopyrightNotice.swift`
 
 ```swift
-static func displayLine(forNotice notice: String) -> String?
+static func displayLine(forNotice notice: String, inYear year: Int) -> String?
 ```
 
-The line an interface shows for a notice: the display line when the notice's copyright
-line is in the expected form, otherwise that line as written, so a notice that can't be
-read is still shown truthfully (a unit test over the bundled file keeps that from
-shipping).
+The line an interface shows for a notice in a given year: the display line up to that year
+(``through(year:)``) when the notice's copyright line is in the expected form, otherwise
+that line as written, so a notice that can't be read is still shown truthfully (a unit test
+over the bundled file keeps that from shipping).
 
-- Parameter notice: The notice's text.
+- Parameters:
+  - notice: The notice's text.
+  - year: The current year, usually ``year(of:in:)`` of the device's clock.
 - Returns: The line, or `nil` when the notice has no copyright line.
 
 ## `CopyrightNotice/firstYear`
@@ -10791,6 +10795,37 @@ static let projectFirstYear: Int
 ```
 
 The year the project's copyright starts. It never changes.
+
+## `CopyrightNotice/through(year:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+func through(year: Int) -> CopyrightNotice
+```
+
+The notice as shown in a given year: the same first year and holder, and `year` as the last
+year, or the first year alone when `year` is not after it: for the project's notice, a
+clock set before 2026 shows "© 2026".
+
+- Parameter year: The current year, usually ``year(of:in:)`` of the device's clock.
+- Returns: The notice up to that year.
+
+## `CopyrightNotice/year(of:in:)`
+
+public, declared in `Sources/NopeCore/CopyrightNotice.swift`
+
+```swift
+static func year(of date: Date, in timeZone: TimeZone = .current) -> Int
+```
+
+The year of a date in the Gregorian calendar, in a time zone, so a device set to another
+calendar still shows the year the notice's years are counted in.
+
+- Parameters:
+  - date: The date, usually the device's clock when the text is shown.
+  - timeZone: The time zone; the device's by default, so the year turns at local midnight.
+- Returns: The year.
 
 ## `CopyrightNotice/years`
 

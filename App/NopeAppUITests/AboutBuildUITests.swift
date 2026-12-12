@@ -12,8 +12,9 @@ import XCTest
 /// so the hint ("Opens in your browser.") and the spelled-out hash are checked on the manual
 /// VoiceOver pass (`docs/TESTING.md`).
 ///
-/// The first section ends with the copyright line (issue #209; design, section 43), built from the
-/// bundled notice; its years and holder are unit-tested (`CopyrightNoticeTests`, `AboutScreenTests`).
+/// The first section ends with the copyright line (issue #209; design, section 43): the holder from
+/// the bundled notice, the years to the current year on the device's clock. Its years and holder are
+/// unit-tested with fixed years (`CopyrightNoticeTests`, `AboutScreenTests`).
 extension NopeAppUITests {
     /// The commit the clean-tree tests simulate.
     static let simulatedCommit = "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d"
@@ -107,14 +108,17 @@ extension NopeAppUITests {
     }
 
     /// The copyright line: one text element at the foot of the first section, under Help, read as
-    /// words ("Copyright 2026" and the holder), not as the sign and the dash.
+    /// words ("Copyright 2026" and the holder, or "Copyright 2026 to 2027" and the holder), not as
+    /// the sign and the dash. Its last year is the Simulator's clock's, the same clock the test
+    /// reads, so the test passes in any year.
     @MainActor
     func testTheCopyrightLineEndsTheFirstSection() throws {
         let app = openAbout(Self.cleanCommit)
         let line = settingsElement(app, "settings.about.copyright")
         XCTAssertTrue(line.exists)
         XCTAssertEqual(line.elementType, .staticText, "\(line.elementType.rawValue)")
-        XCTAssertTrue(line.label.hasPrefix("Copyright 2026 "), line.label)
+        let year = Calendar(identifier: .gregorian).component(.year, from: Date())
+        XCTAssertTrue(line.label.hasPrefix(year <= 2026 ? "Copyright 2026 " : "Copyright 2026 to \(year) "), line.label)
         XCTAssertFalse(line.label.contains("\u{00A9}"), line.label)
         let help = settingsElement(app, "settings.about.help")
         if help.exists { XCTAssertLessThan(help.frame.minY, line.frame.minY) }
