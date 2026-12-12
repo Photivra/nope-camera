@@ -178,17 +178,19 @@ struct NopeSwitchRow: View {
         }
     }
 
-    /// The switch alone, drawn by the style under this one with its label hidden: the system's,
-    /// or night mode's and a theme's (``NightModeSwitchStyle``). The drawn switch keeps its hidden
-    /// label's size, so it is given its track's frame and the space before it.
+    /// The switch alone: the system's, drawn by the style under this one with its label hidden,
+    /// or night mode's and a theme's (``NightModeSwitchStyle``) with no label. The drawn switch
+    /// draws its label even when hidden, and at the switch's width that label runs far below the
+    /// row, so it gets none; it is given its track's frame and the space before it.
     @ViewBuilder private var switchControl: some View {
-        let control = Toggle(configuration).labelsHidden()
         if isDrawnSwitch {
-            control.frame(
-                width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height,
-                alignment: .trailing)
+            Toggle(isOn: configuration.$isOn) { EmptyView() }
+                .toggleStyle(NightModeSwitchStyle())
+                .frame(
+                    width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height,
+                    alignment: .trailing)
         } else {
-            control.fixedSize()
+            Toggle(configuration).labelsHidden().fixedSize()
         }
     }
 
