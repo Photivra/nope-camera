@@ -1,0 +1,40 @@
+name: outside pull requests
+
+# Photivra Nope Camera does not merge code from outside contributors (CONTRIBUTING.md). A pull
+# request opened by someone without write access gets a short reply that links to CONTRIBUTING.md
+# and is closed. Dependabot's pull requests and those of people with write access are left alone;
+# a pull request opened by any other app is closed too. If the permission lookup fails, the step
+# fails and the pull request stays open, so a maintainer's pull request is never closed by mistake.
+#
+# pull_request_target runs in the context of the base repository, so the pull request's code is
+# never checked out or run here: the job has no checkout and no actions, only `gh`, which is
+# installed on GitHub's runners. The token can only write pull requests (comment and close), and
+# no secret is used. The pull request's values reach the script only as environment variables.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Close a pull request from someone without write access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          permission=$(gh api "repos/$GH_REPO/collaborators/$AUTHOR/permission" --jq .permission)
+          case "$permission" in
+            admin|maintain|write)
+              echo "The author has $permission access; the pull request stays open."
+              exit 0
+              ;;
+          esac
+          gh pr close "$NUMBER" --comment "Thank you for your interest. Photivra Nope Camera does not merge pull requests from outside contributors, so this pull request is closed. Bug reports, ideas and security reports are welcome: see https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md."
