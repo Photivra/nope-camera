@@ -759,6 +759,31 @@ public final class CameraModel {
         await astroLensDidChange()
     }
 
+    /// The request for `lens`: the one place the camera's start and every photo build their
+    /// request, so a photo always asks for the photo size the camera was started with.
+    ///
+    /// The size is the person's choice for the lens (``photoSizes``, through
+    /// ``Lens/photoSize(for:)``). The backend takes a photo only when its request configures the
+    /// camera as the last start did (`AVFoundationCaptureBackend.capturePhoto(_:)` compares
+    /// `CapturePolicy.sessionConfiguration(for:)`, which includes the size, and throws
+    /// ``CaptureError/notRunning`` otherwise) rather than reconfiguring the camera between the
+    /// viewfinder and the photo.
+    ///
+    /// - Parameters:
+    ///   - lens: The lens; the selected one.
+    ///   - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
+    ///     camera uses: the session is not configured by it.
+    ///   - flashMode: When the flash fires. Defaults to off.
+    /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
+    ///   session is not configured by the silence or the flash either; they apply per photo.
+    func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off)
+        -> CaptureRequest
+    {
+        CaptureRequest(
+            lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
+            silent: !shutterSoundIsOn)
+    }
+
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
     func startSession() async {
         // An idle pause still stopping the camera ends first; left out, its stop could arrive
@@ -775,7 +800,7 @@ public final class CameraModel {
         manual.lensWillStart(lens)
         light.lensWillStart(lens)
         do {
-            try await backend.startSession(CaptureRequest(lens: lens, photoSize: lens.photoSize(for: photoSizes[lens.id])))
+            try await backend.startSession(captureRequest(for: lens))
             // An interruption or heat event may have arrived while starting; it wins.
             if sessionStatus == .starting { sessionStatus = .running }
             // Starting the camera returns its controls to automatic; apply the manual ones again.
@@ -828,8 +853,7 @@ public final class CameraModel {
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
         let usesFlash = bracket == nil && manual.bracket == nil
-        let request = CaptureRequest(
-            lens: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off, silent: !shutterSoundIsOn)
+        let request = captureRequest(for: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
         if let bracket {
             guard let bracketBackend = backend as? any ManualCaptureBackend, let frames = await bracketPlanWhenReady(bracket)
             else {
