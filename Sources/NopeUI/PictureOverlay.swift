@@ -120,23 +120,35 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 .environment(\.cameraUprightRotation, .portrait)
                 .rotationEffect(rotation.angle)
                 .frame(width: region.width, height: region.height)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: { regionFrame = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
+                    regionFrame = $0
+                    reportMiddleFrame(middle: middleInRows, region: $0, rotation: rotation)
+                }
                 .padding(insets)
         }
-        .onChange(of: MiddleInputs(middle: middleInRows, region: regionFrame, rotation: rotation), initial: true) { _, inputs in
-            guard let middle = inputs.middle, let region = inputs.region else { return }
-            middleFrameChanged(Self.cameraFrame(ofUpright: middle, in: region, rotation: inputs.rotation))
+        .onChange(of: rotation) { _, new in
+            reportMiddleFrame(middle: middleInRows, region: regionFrame, rotation: new)
         }
     }
 
-    /// What the middle row's frame in the camera's space is made from.
-    private struct MiddleInputs: Equatable {
-        /// The middle row's frame in the rows' upright space.
-        let middle: CGRect?
-        /// The uncovered region's frame in the camera's space.
-        let region: CGRect?
-        /// Which way up the person holds the iPhone.
-        let rotation: UprightRotation
+    /// Passes the middle row's frame in the camera's space to ``middleFrameChanged``, from the
+    /// measurement that just changed. Reported straight from each measurement rather than
+    /// through `onChange(of:)` of their combination: when the legend and the other rows settle,
+    /// several measurements change in one frame, SwiftUI then runs such an action once and
+    /// drops the rest ("onChange(of: MiddleInputs) action tried to update multiple times per
+    /// frame"), and Lock was kept inside a middle row measured before the legend showed, on the
+    /// legend (`OverlapUITests.testMatrixPortrait`, iPhone SE (3rd generation) Simulator, iOS
+    /// 27.2).
+    ///
+    /// - Parameters:
+    ///   - middle: The middle row's frame in the rows' upright space, or `nil` before it is
+    ///     measured.
+    ///   - region: The uncovered region's frame in the camera's space, or `nil` before it is
+    ///     measured.
+    ///   - rotation: Which way up the person holds the iPhone.
+    private func reportMiddleFrame(middle: CGRect?, region: CGRect?, rotation: UprightRotation) {
+        guard let middle, let region else { return }
+        middleFrameChanged(Self.cameraFrame(ofUpright: middle, in: region, rotation: rotation))
     }
 
     /// A frame in the rows' upright space, in the camera's space: turned with the rows about the
@@ -193,7 +205,10 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
             // for the countdown, a message or Lock; otherwise as tall as it is offered.
             ZStack { middle }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(pictureRowsSpace)) } action: { middleInRows = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(pictureRowsSpace)) } action: {
+                    middleInRows = $0
+                    reportMiddleFrame(middle: $0, region: regionFrame, rotation: rotation)
+                }
             ScrollingWhenTaller(room: bottomRoom) {
                 bottom
                     .frame(maxWidth: .infinity)

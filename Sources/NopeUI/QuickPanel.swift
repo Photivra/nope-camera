@@ -38,6 +38,9 @@ struct QuickPanel: View {
     /// Opens Settings.
     let openSettings: () -> Void
 
+    /// Where the foot sits: under the tiles, or beside them on an iPhone held sideways.
+    let footForm: QuickPanelFootForm
+
     /// The tile VoiceOver focuses, by identifier.
     @AccessibilityFocusState private var focusedTile: String?
 
@@ -48,14 +51,16 @@ struct QuickPanel: View {
     ///   - close: Closes the panel.
     ///   - hideControls: Turns on clean view.
     ///   - openSettings: Opens Settings.
+    ///   - footForm: Where the foot sits; under the tiles by default.
     init(
         items: [QuickControlItem], close: @escaping () -> Void, hideControls: @escaping () -> Void,
-        openSettings: @escaping () -> Void
+        openSettings: @escaping () -> Void, footForm: QuickPanelFootForm = .under
     ) {
         self.items = items
         self.close = close
         self.hideControls = hideControls
         self.openSettings = openSettings
+        self.footForm = footForm
     }
 
     /// Creates the panel for the camera: the tiles of ``QuickControls`` for the context, with
@@ -65,7 +70,11 @@ struct QuickPanel: View {
     ///   - context: The model and settings.
     ///   - isPresented: Whether Q is open; the panel sets it to `false` to close.
     ///   - openSettings: Opens Settings.
-    init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void) {
+    ///   - footForm: Where the foot sits; under the tiles by default.
+    init(
+        context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void,
+        footForm: QuickPanelFootForm = .under
+    ) {
         let hide = QuickControls.hideControls(context)
         self.init(
             items: QuickControls.current(context),
@@ -73,19 +82,13 @@ struct QuickPanel: View {
             hideControls: {
                 if case .button(let action) = hide.kind { action() }
             },
-            openSettings: openSettings)
+            openSettings: openSettings,
+            footForm: footForm)
     }
 
     /// The panel, scrolling when it doesn't fit.
     var body: some View {
-        // One scroll view, as tall as its content up to the space it is given, rather than a
-        // choice between the content and a scroll view.
-        HuggingHeight {
-            ScrollView {
-                content
-            }
-            .scrollBounceBehavior(.basedOnSize)
-        }
+        panel
         // Solid, not the shared backing over the picture: the panel covers both the controls
         // and the picture, so a see-through panel would show two different things through it
         // (issue #264; docs/design/release-1.1-final.md, section 36).
@@ -101,21 +104,87 @@ struct QuickPanel: View {
         .onAppear { focusedTile = items.first?.id }
     }
 
-    /// The tiles and the foot, ``QuickPanelMetrics/footGap`` under the last row of tiles.
-    private var content: some View {
-        VStack(spacing: QuickPanelMetrics.footGap) {
-            QuickTiles(items: items, close: close, focusedTile: $focusedTile)
-            QuickPanelFoot(
-                hideControls: {
-                    close()
-                    hideControls()
-                },
-                openSettings: {
-                    close()
-                    openSettings()
-                })
+    /// The tiles and the foot, ``QuickPanelMetrics/footGap`` under the last row of tiles or,
+    /// on an iPhone held sideways, beside it (docs/design/release-1.1-final.md, section 23).
+    ///
+    /// Each form is one scroll view as tall as its content up to the space it is given, rather
+    /// than a choice between the content and a scroll view. Beside the tiles only the tiles
+    /// scroll, so the foot stays in view.
+    @ViewBuilder private var panel: some View {
+        let tiles = QuickTiles(items: items, close: close, focusedTile: $focusedTile, maxColumns: footForm.columns)
+        let padding = QuickPanelMetrics.padding(footForm)
+        switch footForm {
+        case .under:
+            HuggingHeight {
+                ScrollView {
+                    VStack(spacing: QuickPanelMetrics.footGap) {
+                        tiles
+                        foot(.row)
+                    }
+                    .padding(padding)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        case .beside(let columns, let tileWidth):
+            // Beside the tiles, level with the last row while all of them show. The tiles come
+            // first in the view tree, so VoiceOver and Full Keyboard Access still reach them
+            // before the foot.
+            HStack(alignment: .bottom, spacing: 0) {
+                HuggingHeight {
+                    ScrollView {
+                        tiles
+                            .frame(width: QuickPanelMetrics.tilesWidth(columns: columns, tileWidth: tileWidth))
+                            .padding([.top, .bottom, .leading], padding)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+                foot(.symbols)
+                    .padding(.leading, QuickPanelMetrics.footGap)
+                    .padding([.bottom, .trailing], padding)
+            }
         }
-        .padding(NopeSpace.m)
+    }
+
+    /// The foot in a form, each button closing the panel first.
+    ///
+    /// - Parameter form: How the foot lays out its buttons.
+    private func foot(_ form: QuickPanelFoot.Form) -> some View {
+        QuickPanelFoot(
+            form: form,
+            hideControls: {
+                close()
+                hideControls()
+            },
+            openSettings: {
+                close()
+                openSettings()
+            })
+    }
+}
+
+/// Where Q's foot (Hide Controls and Settings) sits in its panel.
+enum QuickPanelFootForm: Equatable {
+    /// Under the tiles: upright, in the column layout and on iPad.
+    case under
+
+    /// Beside the tiles, its two buttons one above the other showing their symbols only: an
+    /// iPhone held sideways, where the panel's height runs across the window (owner decisions
+    /// of 2026-12-12; docs/design/release-1.1-final.md, section 23). The tiles keep the width
+    /// they have with the foot under them, in rows of `columns`: three, or fewer where the
+    /// picture is too short for three and the status beside the panel (the iPhone SE size),
+    /// and then the tiles scroll.
+    ///
+    /// - Parameters:
+    ///   - columns: The tiles in each row, 1 to 3.
+    ///   - tileWidth: Each tile's width, in points.
+    case beside(columns: Int, tileWidth: CGFloat)
+
+    /// The most tiles in a row: three under the tiles, the form's own beside them.
+    var columns: Int {
+        switch self {
+        case .under: QuickTileMetrics.maxColumns
+        case .beside(let columns, _): columns
+        }
     }
 }
 
@@ -131,6 +200,9 @@ struct QuickTiles: View {
     /// The tile VoiceOver focuses, if the panel tracks it.
     let focusedTile: AccessibilityFocusState<String?>.Binding?
 
+    /// The most tiles in a row.
+    let maxColumns: Int
+
     /// The language, for whether a name may break between any two characters.
     @Environment(\.locale) private var locale
 
@@ -140,15 +212,23 @@ struct QuickTiles: View {
     ///   - items: The tiles, in display order.
     ///   - close: Closes the panel, after a button tile.
     ///   - focusedTile: The tile VoiceOver focuses, if the panel tracks it.
-    init(items: [QuickControlItem], close: @escaping () -> Void, focusedTile: AccessibilityFocusState<String?>.Binding? = nil) {
+    ///   - maxColumns: The most tiles in a row; three by default.
+    init(
+        items: [QuickControlItem], close: @escaping () -> Void, focusedTile: AccessibilityFocusState<String?>.Binding? = nil,
+        maxColumns: Int = QuickTileMetrics.maxColumns
+    ) {
         self.items = items
         self.close = close
         self.focusedTile = focusedTile
+        self.maxColumns = maxColumns
     }
 
     /// The tiles.
     var body: some View {
-        QuickTileGrid(spacing: QuickPanelMetrics.tileGap, breaksAnywhere: QuickTileMetrics.breaksAnywhere(languageCode: locale.language.languageCode?.identifier)) {
+        QuickTileGrid(
+            spacing: QuickPanelMetrics.tileGap, breaksAnywhere: QuickTileMetrics.breaksAnywhere(languageCode: locale.language.languageCode?.identifier),
+            maxColumns: maxColumns
+        ) {
             ForEach(items) { item in
                 tile(item)
                 // Measured by the grid, never shown: the name on one line and the value, at
@@ -416,9 +496,24 @@ struct SymbolAndValueLayout: Layout {
     }
 }
 
-/// The panel's foot: Hide Controls and Settings, side by side when both fit at their natural
-/// widths, otherwise one above the other (``SideBySideOrStacked``).
+/// The panel's foot: Hide Controls and Settings. Under the tiles they are side by side when both
+/// fit at their natural widths, otherwise one above the other (``SideBySideOrStacked``); beside
+/// the tiles they are a column of symbols (``Form``).
 struct QuickPanelFoot: View {
+    /// How the foot lays out its two buttons.
+    enum Form: Equatable {
+        /// Side by side, or one above the other where they don't fit: under the tiles.
+        case row
+
+        /// One above the other, ``NopeSpace/xs`` apart, each a 44-point round button with its
+        /// symbol only, keeping its name for VoiceOver, Voice Control and the Large Content
+        /// Viewer: beside the tiles on an iPhone held sideways.
+        case symbols
+    }
+
+    /// How the buttons are laid out.
+    let form: Form
+
     /// Turns on clean view.
     let hideControls: () -> Void
 
@@ -428,30 +523,65 @@ struct QuickPanelFoot: View {
     /// Creates the foot.
     ///
     /// - Parameters:
+    ///   - form: How the buttons are laid out; side by side or stacked by default.
     ///   - hideControls: Turns on clean view.
     ///   - openSettings: Opens Settings.
-    init(hideControls: @escaping () -> Void, openSettings: @escaping () -> Void) {
+    init(form: Form = .row, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void) {
+        self.form = form
         self.hideControls = hideControls
         self.openSettings = openSettings
     }
 
     /// The two buttons.
-    var body: some View {
-        SideBySideOrStacked(spacing: NopeSpace.xs) {
-            Button(action: hideControls) {
-                Label { QuickControlsText.hideControls } icon: { Image(systemName: "eye.slash") }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("quick.hideControls")
-            Button(action: openSettings) {
-                Label { QuickControlsText.settings } icon: { Image(systemName: "gearshape") }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("quick.settings")
+    @ViewBuilder var body: some View {
+        switch form {
+        case .row:
+            SideBySideOrStacked(spacing: NopeSpace.xs) { buttons }
+                .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, idleFill: .tile))
+        case .symbols:
+            VStack(spacing: NopeSpace.xs) { buttons }
+                .labelStyle(.iconOnly)
+                .buttonStyle(NopeIconButtonStyle(size: NopeSize.iconButton, idleFill: .tile))
         }
-        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, idleFill: .tile))
+    }
+
+    /// Hide Controls, then Settings.
+    @ViewBuilder private var buttons: some View {
+        largeContentWhenSymbolsOnly(
+            Button(action: hideControls) { Self.hideControlsLabel.frame(maxWidth: form == .symbols ? nil : .infinity) },
+            content: Self.hideControlsLabel)
+            .accessibilityIdentifier("quick.hideControls")
+        largeContentWhenSymbolsOnly(
+            Button(action: openSettings) { Self.settingsLabel.frame(maxWidth: form == .symbols ? nil : .infinity) },
+            content: Self.settingsLabel)
+            .accessibilityIdentifier("quick.settings")
+    }
+
+    /// Hide Controls' name and symbol.
+    private static var hideControlsLabel: some View {
+        Label { QuickControlsText.hideControls } icon: { Image(systemName: "eye.slash") }
+            .multilineTextAlignment(.center)
+    }
+
+    /// Settings' name and symbol.
+    private static var settingsLabel: some View {
+        Label { QuickControlsText.settings } icon: { Image(systemName: "gearshape") }
+            .multilineTextAlignment(.center)
+    }
+
+    /// A button that shows its symbol only, with the Large Content Viewer showing its symbol
+    /// and name to someone using a large text size (AGENTS.md, "Larger Text"); a worded button
+    /// grows with the text instead, so it is left as it is.
+    ///
+    /// - Parameters:
+    ///   - button: The button.
+    ///   - content: The button's name and symbol, for the Large Content Viewer.
+    @ViewBuilder private func largeContentWhenSymbolsOnly(_ button: some View, content: some View) -> some View {
+        if form == .symbols {
+            button.accessibilityShowsLargeContentViewer { content.labelStyle(.titleAndIcon) }
+        } else {
+            button
+        }
     }
 }
 
@@ -491,7 +621,7 @@ struct QuickMenuList: View {
         self.openSettings = openSettings
     }
 
-    /// Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:)``.
+    /// Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:footForm:)``.
     ///
     /// - Parameters:
     ///   - context: The model and settings.
@@ -701,6 +831,58 @@ enum QuickPanelMetrics {
     /// the two groups are ``footGap`` apart.
     static let listFootTopInset = footGap - listRowInset
 
+    /// The space between the panel's edge and its tiles and foot: ``NopeSpace/m``, 16 points,
+    /// with the foot under the tiles; ``NopeSpace/s``, 12 points, with the foot beside them, so
+    /// the five rows of the fullest set fit across a 375-point-wide iPhone held sideways
+    /// (owner decision of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+    ///
+    /// - Parameter form: Where the foot sits.
+    /// - Returns: The padding, in points.
+    static func padding(_ form: QuickPanelFootForm) -> CGFloat {
+        form == .under ? NopeSpace.m : NopeSpace.s
+    }
+
+    /// The room the turned status keeps beside Q's panel along the picture while the iPhone is
+    /// sideways, in points: enough for the format status, a warning chip and the pills on one
+    /// line or two (owner decision of 2026-12-12, "about 120 points"; with less, on the iPhone SE
+    /// (3rd generation) Simulator, iOS 27.2, "Processed" wrapped a letter or two to a line).
+    static let sidewaysStatusRoom: CGFloat = 120
+
+    /// The width of the tiles in rows of a column count, each tile `tileWidth` wide and
+    /// ``tileGap`` apart.
+    ///
+    /// - Parameters:
+    ///   - columns: The tiles in each row.
+    ///   - tileWidth: Each tile's width, in points.
+    /// - Returns: The width, in points.
+    static func tilesWidth(columns: Int, tileWidth: CGFloat) -> CGFloat {
+        let count = CGFloat(max(columns, 1))
+        return count * tileWidth + (count - 1) * tileGap
+    }
+
+    /// The foot beside the tiles on an iPhone held sideways, and the panel's width before
+    /// turning (owner decisions of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+    ///
+    /// The tiles keep the width they have with the foot under them, three to a row, and the
+    /// foot's 44-point symbol buttons are ``footGap`` from them, all inside ``padding(_:)``.
+    /// Where that is longer than `maxLength` (the iPhone SE size), the rows hold fewer tiles of
+    /// the same width, and the tiles scroll.
+    ///
+    /// - Parameters:
+    ///   - underWidth: The panel's width with the foot under the tiles, in points.
+    ///   - maxLength: The longest the panel may be along the picture, in points.
+    /// - Returns: The form and the panel's width, in points.
+    static func beside(underWidth: CGFloat, maxLength: CGFloat) -> (form: QuickPanelFootForm, width: CGFloat) {
+        let tileWidth = QuickTileMetrics.columnWidth(
+            columns: QuickTileMetrics.maxColumns, width: underWidth - 2 * padding(.under), spacing: tileGap)
+        let around = 2 * NopeSpace.s + footGap + NopeSize.iconButton
+        var columns = QuickTileMetrics.maxColumns
+        while columns > 1, around + tilesWidth(columns: columns, tileWidth: tileWidth) > maxLength {
+            columns -= 1
+        }
+        return (.beside(columns: columns, tileWidth: tileWidth), around + tilesWidth(columns: columns, tileWidth: tileWidth))
+    }
+
     /// The space the panel keeps from the picture area's edges in the column layout:
     /// ``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
     static let columnInset = NopeSpace.xs
@@ -868,17 +1050,18 @@ enum QuickTileMetrics {
         return max((width - spacing * (count - 1)) / count, 0)
     }
 
-    /// The most columns, up to ``maxColumns``, at which every tile fits; one when even one
-    /// column is too narrow.
+    /// The most columns, up to `limit` (``maxColumns`` by default), at which every tile fits;
+    /// one when even one column is too narrow.
     ///
     /// - Parameters:
     ///   - requiredWidths: Each tile's narrowest width, in points.
     ///   - width: The grid's width, in points.
     ///   - spacing: The space between columns, in points.
+    ///   - limit: The most columns allowed.
     /// - Returns: The column count.
-    static func columnCount(requiredWidths: [CGFloat], width: CGFloat, spacing: CGFloat) -> Int {
+    static func columnCount(requiredWidths: [CGFloat], width: CGFloat, spacing: CGFloat, maxColumns limit: Int = maxColumns) -> Int {
         let widest = requiredWidths.max() ?? 0
-        for columns in stride(from: maxColumns, to: 1, by: -1)
+        for columns in stride(from: min(limit, maxColumns), to: 1, by: -1)
         where columnWidth(columns: columns, width: width, spacing: spacing) >= widest {
             return columns
         }
@@ -911,14 +1094,19 @@ struct QuickTileGrid: Layout {
     /// Whether names may break between any two characters (Japanese and Chinese).
     let breaksAnywhere: Bool
 
+    /// The most tiles in a row.
+    let maxColumns: Int
+
     /// Creates the grid.
     ///
     /// - Parameters:
     ///   - spacing: The space between tiles, across and down, in points.
     ///   - breaksAnywhere: Whether names may break between any two characters.
-    init(spacing: CGFloat, breaksAnywhere: Bool) {
+    ///   - maxColumns: The most tiles in a row; three by default (``QuickTileMetrics/maxColumns``).
+    init(spacing: CGFloat, breaksAnywhere: Bool, maxColumns: Int = QuickTileMetrics.maxColumns) {
         self.spacing = spacing
         self.breaksAnywhere = breaksAnywhere
+        self.maxColumns = maxColumns
     }
 
     /// Each tile's narrowest width, worked out once per set of subviews.
@@ -962,7 +1150,7 @@ struct QuickTileGrid: Layout {
         let tiles = tileViews(subviews)
         guard !tiles.isEmpty else { return .zero }
         let width = proposal.width ?? idealWidth(cache)
-        let columns = QuickTileMetrics.columnCount(requiredWidths: cache.requiredWidths, width: width, spacing: spacing)
+        let columns = QuickTileMetrics.columnCount(requiredWidths: cache.requiredWidths, width: width, spacing: spacing, maxColumns: maxColumns)
         let heights = rowHeights(tiles, columns: columns, width: width)
         return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0)))
     }
@@ -980,7 +1168,7 @@ struct QuickTileGrid: Layout {
             subviews[index].place(at: bounds.origin, proposal: .unspecified)
         }
         let tiles = tileViews(subviews)
-        let columns = QuickTileMetrics.columnCount(requiredWidths: cache.requiredWidths, width: bounds.width, spacing: spacing)
+        let columns = QuickTileMetrics.columnCount(requiredWidths: cache.requiredWidths, width: bounds.width, spacing: spacing, maxColumns: maxColumns)
         let columnWidth = QuickTileMetrics.columnWidth(columns: columns, width: bounds.width, spacing: spacing)
         let rows = QuickTileMetrics.rows(count: tiles.count, columns: columns)
         let heights = rowHeights(tiles, columns: columns, width: bounds.width)
@@ -1007,7 +1195,7 @@ struct QuickTileGrid: Layout {
     /// - Parameter cache: The tiles' narrowest widths.
     /// - Returns: The width, in points.
     private func idealWidth(_ cache: Cache) -> CGFloat {
-        let columns = CGFloat(QuickTileMetrics.maxColumns)
+        let columns = CGFloat(min(maxColumns, QuickTileMetrics.maxColumns))
         return (cache.requiredWidths.max() ?? 0) * columns + spacing * (columns - 1)
     }
 

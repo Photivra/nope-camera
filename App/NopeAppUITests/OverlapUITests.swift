@@ -547,10 +547,20 @@ final class OverlapUITests: XCTestCase {
         }
         // Lock itself moves with each press; a unit as large as half the picture is the layer
         // that holds the others, not something drawn over the picture.
-        let blocked = units.filter {
+        var blocked = units.filter {
             $0.identifier != "focusLock" && $0.frame.intersects(picture)
                 && $0.frame.width * $0.frame.height < picture.width * picture.height / 2
         }.map { $0.frame.insetBy(dx: -12, dy: -12) }
+        // Where the lens row and drive strip overlay the picture (a 667-point-high iPhone SE),
+        // they lie on a solid backing across the picture's width that has no element of its
+        // own: a press between two lenses landed on it and didn't reach the picture (iPhone SE
+        // (3rd generation) Simulator, iOS 27.2). The camera keeps that part clear as well
+        // (`rowsOverPicture`).
+        let bands = ["ManualControlsButton", "driveStrip"].map { app.descendants(matching: .any)[$0] }
+            .filter(\.exists).map(\.frame).filter { $0.intersects(picture) }
+        if let bandsTop = bands.map(\.minY).min() {
+            blocked.append(CGRect(x: picture.minX, y: bandsTop, width: picture.width, height: picture.maxY - bandsTop).insetBy(dx: -12, dy: -12))
+        }
         let inset: CGFloat = 30
         let step: CGFloat = 4
         var free: [CGPoint] = []
