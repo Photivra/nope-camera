@@ -1166,6 +1166,22 @@ other finding fails the test:
   them, which are built the same way (`SettingLabel`), is not known. Only that check, on those
   two texts, in that test is skipped; every other finding still fails;
 - a finding from the 1.1.0 final build, set aside after it was measured
+  (`isMeasuredShutterSoundRowFinding` in `NopeAppUITests.swift`; the owner accepted this
+  exception on 2026-12-13): in `testTheAccessibilityPageExplainsTheFade`, on the iPad Air 11-inch
+  (M4) Simulator with iOS 27.2, "Dynamic Type font sizes are partially unsupported" on the
+  Accessibility page's Shutter Sound row, on its title "Shutter Sound" and its value "On", in each
+  of the audit's three rounds, so the test failed every time on that Simulator; it passed on the
+  iPhone 18 Pro Simulator, and on a real iPad the audit reported "On" in the first round only. The
+  finding came back with the row scrolled to the middle of the popover, and the audit's frames
+  for the two texts were up to 355 points from the row's. Launched at each size from Extra Small
+  to the largest, the audit also reported the two texts as "unsupported" at most of the standard
+  sizes. `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` measures both texts at each size
+  from Large to the largest: the title 109.5 × 20.5, 122 × 23, 131.5 × 25.5, 143 × 27.5,
+  173.5 × 33.5, 203.5 × 39.5, 245 × 48, 287 × 56.5 and 322.5 × 63.5 points, the value 22.5 × 20.5,
+  25 × 23, 27 × 25.5, 29.5 × 27.5, 36 × 33.5, 42.5 × 39.5, 51.5 × 48, 60 × 56.5 and 67.5 × 63.5
+  (iPad popover), larger at every step. Only the Dynamic Type check, on those two texts, while the
+  Accessibility page shows the row, is skipped; every other finding still fails;
+- a finding from the 1.1.0 final build, set aside after it was measured
   (`isCompareBarTextFinding` in `NopeAppUITests.swift`): "Dynamic Type font sizes are partially
   unsupported" on Details in the Compare bar, the word that replaced a dim icon (issue #242). A
   navigation bar's text grows only within the bar's limit, and the button shows its name in the
