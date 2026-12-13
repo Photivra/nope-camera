@@ -746,10 +746,14 @@ final class NopeAppUITests: XCTestCase {
     /// - Parameter measuredTexts: Texts whose "Text clipped" findings are skipped because the
     ///   test measures them instead (their frames hold whole lines at the text size). Every other
     ///   finding on them still fails.
+    /// - Parameter alsoIgnoring: One more finding the calling test sets aside, with its reason
+    ///   given there; none by default. It is asked after the audit, not from inside its handler.
     @MainActor
     func audit(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = true,
-        checksContrast: Bool = true, measuredTexts: [String] = [], file: StaticString = #filePath, line: UInt = #line
+        checksContrast: Bool = true, measuredTexts: [String] = [],
+        alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false }, file: StaticString = #filePath,
+        line: UInt = #line
     ) throws {
         settle()
         // Issues are collected during the audit and judged after it, because querying the app from inside
@@ -778,6 +782,7 @@ final class NopeAppUITests: XCTestCase {
                 || Self.isIgnored(issue, in: app, afterScrolling: afterScrolling)
                 || Self.isGuidePictureText(issue, in: app)
                 || (sideways && Self.isTurnedTextFinding(issue))
+                || alsoIgnoring(issue)
         }
         // A check whose every finding is ignored isn't run: the contrast check after a scroll and
         // where the test skips it, and the Dynamic Type check where the test skips it. The

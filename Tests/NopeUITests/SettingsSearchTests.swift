@@ -180,6 +180,26 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.results(for: "zqxj", availability: .init()).settings.isEmpty)
     }
 
+    /// The results list is built anew when its results change, and kept while they don't
+    /// (``SettingsSearchResults/listIdentity(pointers:settings:topics:)``).
+    @Test func resultsListIdentityFollowsTheResults() {
+        func identity(_ query: String, topics: [ManualSearch.Result] = []) -> [[String]] {
+            let found = SettingsSearch.results(for: query, availability: .init())
+            return SettingsSearchResults.listIdentity(pointers: found.pointers, settings: found.settings, topics: topics)
+        }
+        // "ma" finds many settings and "mail" one: two lists.
+        #expect(identity("mail") == [[], [SettingsID.sendFeedback.rawValue], []])
+        #expect(identity("ma") != identity("mail"))
+        #expect(identity("mail") == identity("mail"))
+        // The camera's controls, the settings and the Help topics each count, by section.
+        let mixed = identity("shutter flash manual")
+        #expect(mixed[0].contains("manualControls"))
+        #expect(mixed[1].contains(SettingsID.fastShutter.rawValue))
+        let topic = ManualSearch.Result(topic: "report-a-problem", match: .title, line: "", anchor: nil, lacksFeature: false)
+        #expect(identity("mail", topics: [topic]) == [[], [SettingsID.sendFeedback.rawValue], ["report-a-problem"]])
+        #expect(identity("mail", topics: [topic]) != identity("mail"))
+    }
+
     @Test func everyPointerHasAPlace() {
         let ids = CameraPointer.all.map(\.id)
         #expect(Set(ids).count == ids.count)

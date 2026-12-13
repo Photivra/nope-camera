@@ -1546,6 +1546,71 @@ Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators 
 - **The repeats of #158 and #182** (20 of 20 on the Mac): not run, because the Mac was not idle;
   they are left to the final local run (plan 1.1.0, 5.6).
 
+### UI test repairs from the 1.1.0 Mac proof
+
+The Mac proof of 2026-12-13 (`scripts/owner-mac-ui-proof.sh`, iPhone 18 Pro and iPad Air 11-inch
+(M4) Simulators, iOS 27.2, no retry) failed six tests. Each was run again on Simulators of the
+same types, and its cause found there or in the proof's recording. By the owner's decision of
+2026-12-13 the proof wasn't run in full again: the `ui-tests (owner Mac)` status for 1.1.0 was
+posted by hand on the strength of that full run and a targeted rerun with no retry, which passed:
+the six tests on both Simulators, the 45 tests that use Settings search or the changed code, the
+watch UI tests (the proof's watch step had found no watch Simulator), the unit tests, repo-checks
+and docs. This is a one-time exception (AGENTS.md):
+
+- **Settings search on iPad: a result not drawn (app).**
+  `testSettingsSearchFindsTheFeedbackRows` searches for "feedback", "email" and then "mail". On
+  the iPad, after "mail" the results showed an empty space where Send Feedback belongs, above
+  Help, and the row was not in the accessibility tree: 9 searches for "mail" of 10 in a run
+  that repeated the test's searches. The results list was one `Form`, changed in place from one
+  set of results to the next. It now takes its identity from its results
+  (`SettingsSearchResults.listIdentity(pointers:settings:topics:)`), so each set of results gets
+  a list of its own; with that, "mail" found the row in the same run, and the test passes. Why
+  the list changed in place left the row out isn't known. The iPhone showed the row either way.
+- **Start Delay while a series runs, on iPad (test).**
+  `testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns` opened Interval Shooting again from
+  the drive strip's Interval word after starting the series. On iPad the drive strip is set
+  aside while a series runs and the running card stands in its place (decision 107 (a)), so
+  there was no word to tap. On iPad the test now starts the series with a hardware shutter
+  press, simulated (`-NopeSimulatedHardwareButton`), while Interval Shooting is open; the sheet
+  stays open and its Start becomes Stop. The iPhone steps are unchanged, and the row's checks
+  are the same on both.
+- **The aperture dial's audit on iPad (test).** `testManualDialForEachControl` audited the
+  aperture dial with a rule of its own, for the f-numbers, and the other four dials with
+  `audit(_:)`. On iPad the audit reports "Contrast failed" with no element on every open dial,
+  in every audit of four in a row (ISO three findings, Focus two, Aperture two), which
+  `audit(_:)` sets aside as it does everywhere (above: a contrast finding with no element can't
+  be placed or measured; the dials' contrast is measured by `OverlayContrastUITests`). The
+  aperture dial's audit didn't, and failed. It now goes through `audit(_:)` too, which takes
+  the f-number rule as one more finding to set aside (`alsoIgnoring:`); no other audit passes
+  one.
+- **Keep Readout in Clean View's text sizes on iPad (test).**
+  `testKeepReadoutTextGrowsAtEveryTextSize` scrolled until both of the row's texts were
+  hittable. Since the switch rows became one accessibility element (issue #261), a text inside
+  one is never hittable by itself, so the test made all twelve of its drags at every text size
+  and measured the row wherever the list had stopped. At the largest size the list had removed
+  the row by then, and the test failed, in the proof and when run again. The test now places
+  the texts by their frames, wholly inside the list below the navigation bar, moves a row that
+  is partly in view to the middle with a slow drag that ends held, and fails if the texts don't
+  come into view.
+  The heights it measures are unchanged (125.5 and 157 points at the largest size).
+- **Show Processed Marker after its audit, on iPhone (test).**
+  `testProcessedMarkerSwitchHidesOnlyTheMarker` audits Settings scrolled to the switch, then
+  taps the switch. The audit changes the text size and back, which can leave the list scrolled
+  to other rows ("an audit's text size changes can leave it scrolled anywhere",
+  `settingsElement(_:_:)`): in the proof's recording the list stands two rows further down after
+  the audit, the switch's row is gone, and the tap found no switch. In three more runs on the
+  iPhone the list kept its place and the test passed. The test now scrolls to the switch again
+  after the audit, as `testFastShutterNoteLargestTextAndRightToLeft` does for its row.
+- **The largest Live Activity row on iPhone (limit changed by decision).**
+  `testTheLargestLiveActivityRowIsNoTallerThanBefore` measured 780 points where the limit was
+  722, every time on the iPhone 18 Pro Simulator; on the iPad the row is wider and passed. The
+  paused line reads "Paused: 42 of 120 photos taken. Open the app to continue." since the Live
+  Activity lines say "the app" (decision 109); before, it ended "Open nope. to continue." At
+  the largest text size the line's column is 180 points wide, where "nope. to" fit on one line
+  and "the app to" takes two: ten lines instead of nine, 58 points more. The owner accepted the
+  taller row on 2026-12-13: the wording and the layout stay, and the test's limit is 780 points,
+  the height measured, so a row that grows again still fails.
+
 ### Audit coverage
 
 Every accessibility audit the UI tests run is one row of the table below: the screen or sheet,

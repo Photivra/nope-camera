@@ -1,5 +1,6 @@
 import CoreGraphics
 import XCTest
+import notify
 
 /// The one alignment rule of Settings rows (issue #173; docs/design/release-1.1.md, section 28),
 /// measured in the pixels of each row's screenshot: the chevron or the menu's mark is centered on
@@ -755,30 +756,48 @@ extension NopeAppUITests {
     /// the row is not enabled, and its title, and its value with the chevron, each measure 3:1 or
     /// more on the row with ``MeasuredContrast``, in normal colors and in Night Mode, where the row
     /// shows only red and black. The title is also dimmer than an enabled title, so the disabled
-    /// color is drawn and not the form's own. The series is started from the shutter in the
-    /// Interval drive mode, and Interval Shooting opened again from the selected Interval word.
+    /// color is drawn and not the form's own. On iPhone the series is started from the shutter in
+    /// the Interval drive mode, and Interval Shooting opened again from the selected Interval
+    /// word. On iPad the drive strip is drawn over the picture and is set aside while a series
+    /// runs, with the running card in its place (decision 107 (a)), so no word opens the sheet
+    /// then: there the series is started by a hardware shutter press, simulated
+    /// (`-NopeSimulatedHardwareButton`), while Interval Shooting is open, which is how the row is
+    /// reached on an iPad.
     @MainActor
     func testStartDelayRowMeetsTheDisabledFloorWhileASeriesRuns() throws {
         for (arguments, isNight) in [([String](), false), (Self.nightModeOn, true)] {
-            let app = launch("noRAW", extraArguments: arguments)
+            let app = launch("noRAW", extraArguments: arguments + (isPad ? ["-NopeSimulatedHardwareButton"] : []))
+            // The cover of the dimmed screen, where a tap reaches it: on iPad it lies under the
+            // open sheet, where a tap at its place would land on the sheet's rows instead.
             let brighten = app.buttons["Brighten Screen"]
+            let brightens = { brighten.exists && brighten.isHittable }
             chooseDrive(app, "Interval Shooting")
             XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
-            closeIntervalOptions(app)
-            app.buttons["Take Photo"].tap()
-            if brighten.appears(timeout: 3) { brighten.tap() }
-            XCTAssertTrue(app.buttons["Stop"].appears(timeout: 20), "the series runs")
-            if brighten.exists { brighten.tap() }
-            driveStripWord(app, "Interval").tap()
+            if isPad {
+                // The sheet stays open; the press starts the series under it, and the sheet's
+                // Start becomes Stop.
+                notify_post("com.photivra.nope.debug.simulatedHardwareButton")
+                XCTAssertTrue(app.buttons["Start"].waitForNonExistence(timeout: 20), "the series runs")
+                XCTAssertTrue(app.navigationBars["Interval Shooting"].exists, "Interval Shooting stays open")
+                // The sheet's Stop, and the running card's under it.
+                XCTAssertTrue(app.buttons["Stop"].firstMatch.appears(timeout: 20), "the series runs")
+            } else {
+                closeIntervalOptions(app)
+                app.buttons["Take Photo"].tap()
+                if brighten.appears(timeout: 3) { brighten.tap() }
+                XCTAssertTrue(app.buttons["Stop"].appears(timeout: 20), "the series runs")
+                if brightens() { brighten.tap() }
+                driveStripWord(app, "Interval").tap()
+            }
             let row = app.descendants(matching: .any)["IntervalStartDelay"].firstMatch
             for _ in 0..<12 where !row.exists || !row.isHittable {
-                if brighten.exists { brighten.tap() }
+                if brightens() { brighten.tap() }
                 app.collectionViews.firstMatch.swipeUp()
             }
             XCTAssertTrue(row.appears(timeout: 10), "Start Delay in Interval Shooting while the series runs")
             XCTAssertFalse(row.isEnabled, "Start Delay is disabled while the series runs")
             settle()
-            if brighten.exists { brighten.tap(); settle() }
+            if brightens() { brighten.tap(); settle() }
             let shot = app.screenshot()
             let attachment = XCTAttachment(screenshot: shot)
             attachment.name = "Start Delay disabled\(isNight ? ", night" : "")"
