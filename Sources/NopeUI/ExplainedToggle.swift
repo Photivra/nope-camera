@@ -280,12 +280,15 @@ struct NopeSwitchRow: View {
     }
 }
 
-/// The button style of a switch row's label (``NopeSwitchRow``): the label as it is, pressed or
-/// not. The system's switch rows don't fade their label while it is pressed, so this row doesn't
-/// either; the switch's own animation shows the change. A disabled label keeps the caller's
-/// colors, as with ``NopeRowButtonStyle``, which fades a pressed label and is kept for rows that
-/// act.
-private struct SwitchRowLabelButtonStyle: ButtonStyle {
+/// The button style of a switch row's label (``NopeSwitchRow``) and of the switch the app draws
+/// (``NightModeSwitch``): the label as it is, pressed or not. The system's switch rows don't fade
+/// while pressed, so these don't either; the switch's own animation shows the change. A disabled
+/// label keeps the caller's colors, as with ``NopeRowButtonStyle``, which fades a pressed label
+/// and is kept for rows that act.
+struct SwitchRowLabelButtonStyle: ButtonStyle {
+    /// Creates the style. It holds no state.
+    init() {}
+
     /// The label, unchanged.
     ///
     /// - Parameter configuration: The button's label and press state.

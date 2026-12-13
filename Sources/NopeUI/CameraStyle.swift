@@ -522,8 +522,9 @@ struct NightModeSwitch: View {
                 }
                 .contentShape(.rect)
             }
-            // Not `.plain`, which fades a disabled button: the disabled colors replace that.
-            .buttonStyle(NopeRowButtonStyle())
+            // Not `.plain`, which fades a disabled button: the disabled colors replace that. No
+            // fade while pressed either, as the system's switch rows.
+            .buttonStyle(SwitchRowLabelButtonStyle())
             .accessibilityRepresentation {
                 Toggle(isOn: configuration.$isOn) { configuration.label }
             }
