@@ -13,17 +13,17 @@ tests: ExposureAidsUITests, ExposureBandsTests, ManualFactsTests
 ---
 
 Zebras and False Color show how bright the parts of the live preview are while you frame. Both
-measure the same preview as the Histogram. Both are {fact:overlays.default} until you turn them
-on. Neither needs Manual Controls. Both are in [Viewfinder Overlays](settings:settings.overlays.zebras)
+measure the preview the Histogram uses, are {fact:overlays.default} until you turn them on, and
+don't need Manual Controls. Both are in [Viewfinder Overlays](settings:settings.overlays.zebras)
 and **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
 ## Zebras {#zebras}
 
-{ui:Stripes over the parts of the preview at or above the Zebra Level.} The stripes don't move.
+{ui:Stripes over the parts of the preview at or above the Zebra Level.}
 
 While **{ui:Zebras}** is on, [Zebra Level](settings:settings.overlays.zebraLevel) shows below
-it: {fact:zebraLevel.choices}, **{fact:zebraLevel.default}** until you change it. While Zebras is
-on, the camera shows the level in use, such as **{ui:Zebras: Clipping}**.
+it: {fact:zebraLevel.choices}, **{fact:zebraLevel.default}** at first. The camera
+shows the level in use, such as **{ui:Zebras: Clipping}**.
 
 ## False Color {#false-color}
 
@@ -32,14 +32,12 @@ first: **{ui:Highlights clipped}**, **{ui:Near clipping}**, **{ui:Bright}**,
 **{ui:Middle gray}**, **{ui:Deep shadows}** and **{ui:Shadows clipped}**. It ends with
 **{ui:Preview · other areas in gray}**: brightness outside the bands is gray.
 
-The legend sits at the top of the picture, on the side opposite the histogram, under the
-status and any warnings. When an open dial or card leaves no room for it, it steps aside
-after the readout, the histogram and the zebra line, and comes back when there is room.
+The legend sits at the top of the picture, opposite the histogram. It steps aside while an open
+dial or card needs the room.
 
-While False Color is on, zebras aren't drawn. In Night Mode every band is red, so each band also
+While False Color is on, zebras aren't drawn. In Night Mode every band is red, so each band
 has its own pattern, and the legend ends with **{ui:Preview · other areas plain}**. Differentiate
-Without Color, in iOS Settings, also shows the patterns. At the largest text sizes the legend is
-below the picture.
+Without Color, in iOS Settings, also shows the patterns.
 
 ## Good to know {#notes}
 
