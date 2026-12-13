@@ -3125,7 +3125,9 @@ run, that each says "Ran and passed"; and that the `main` ruleset still sees `un
 The full UI suite runs once on a release's final commit, on the owner's Mac, and GitHub doesn't run
 it again on the same inputs. `scripts/owner-mac-ui-proof.sh` runs every iPhone and iPad shard and
 the watch tests in a clean checkout of the pushed commit, and posts the `ui-tests (owner Mac)`
-status only when all of them passed (how to run it is in the next section).
+status only when all of them passed (how to run it is in the next section). The iPhone and iPad
+shards run at the same time, on two Simulators; a failing shard doesn't stop the run, so its end
+lists every failed shard at once.
 
 When a pull request's CI run starts, the `scope` job runs `scripts/mac-proof-probe.sh`. It looks
 for a valid proof (the same check as below) on the pull request's head, then on its earlier
