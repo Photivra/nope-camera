@@ -1377,7 +1377,24 @@ struct SettingsSearchResults: View {
                     helpSection(topics, in: manual)
                 }
             }
+            // A new list for each set of results, not the last one changed in place. On iPad,
+            // "mail" typed after another search left the one setting it finds, Send Feedback,
+            // undrawn and not offered to VoiceOver: its section was an empty space above Help
+            // (iPad Air 11-inch (M4) Simulator, iOS 27.2, 9 times of 10; docs/TESTING.md, "UI test
+            // repairs from the 1.1.0 Mac proof"); with a list of its own it is drawn.
+            .id(Self.listIdentity(pointers: pointers, settings: settings, topics: topics))
         }
+    }
+
+    /// What names one set of results: every result's identifier, in order, by section.
+    ///
+    /// - Parameters:
+    ///   - pointers: The camera controls found.
+    ///   - settings: The settings found.
+    ///   - topics: The Help topics found.
+    /// - Returns: The identity of the list that shows them.
+    static func listIdentity(pointers: [CameraPointer], settings: [SettingsID], topics: [ManualSearch.Result]) -> [[String]] {
+        [pointers.map(\.id), settings.map(\.rawValue), topics.map(\.topic.rawValue)]
     }
 
     /// The first Help topics the same search finds (`docs/design/manual-1.1.md`, 20.3, decision

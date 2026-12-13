@@ -41988,6 +41988,22 @@ Creates the results.
   - availability: What this device and screen offer.
   - open: Opens an item.
 
+## `SettingsSearchResults/listIdentity(pointers:settings:topics:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor static func listIdentity(pointers: [CameraPointer], settings: [SettingsID], topics: [ManualSearch.Result]) -> [[String]]
+```
+
+What names one set of results: every result's identifier, in order, by section.
+
+- Parameters:
+  - pointers: The camera controls found.
+  - settings: The settings found.
+  - topics: The Help topics found.
+- Returns: The identity of the list that shows them.
+
 ## `SettingsSearchResults/open`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
