@@ -1550,7 +1550,12 @@ Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators 
 
 The Mac proof of 2026-12-13 (`scripts/owner-mac-ui-proof.sh`, iPhone 18 Pro and iPad Air 11-inch
 (M4) Simulators, iOS 27.2, no retry) failed six tests. Each was run again on Simulators of the
-same types, and its cause found there or in the proof's recording:
+same types, and its cause found there or in the proof's recording. By the owner's decision of
+2026-12-13 the proof wasn't run in full again: the `ui-tests (owner Mac)` status for 1.1.0 was
+posted by hand on the strength of that full run and a targeted rerun with no retry, which passed:
+the six tests on both Simulators, the 45 tests that use Settings search or the changed code, the
+watch UI tests (the proof's watch step had found no watch Simulator), the unit tests, repo-checks
+and docs. This is a one-time exception (AGENTS.md):
 
 - **Settings search on iPad: a result not drawn (app).**
   `testSettingsSearchFindsTheFeedbackRows` searches for "feedback", "email" and then "mail". On

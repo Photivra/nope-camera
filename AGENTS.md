@@ -468,7 +468,10 @@ Code is written for the next one to read it, whether a person or an agent.
     (docs/TESTING.md, "The Mac proof and the smoke tests"). The same proof also stands in when
     GitHub's macOS runners fail the UI shards.
     The `ui-tests (owner Mac)` status is posted only by `scripts/owner-mac-ui-proof.sh` after its
-    full run passed, never by hand and never by an agent on its own.
+    full run passed, never by hand and never by an agent on its own. One exception, by the owner's
+    decision of 2026-12-13: the 1.1.0 release's status was posted by hand after the full run on
+    202b447f and a targeted rerun of the fixed and affected tests (docs/TESTING.md, "UI test
+    repairs from the 1.1.0 Mac proof").
 - The name, icon, logo and wordmark are trademarks and are not covered by the GPL.
 
 ## Writing in this repository
