@@ -23697,8 +23697,9 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 @MainActor static let trackSize: CGSize
 ```
 
-The track's size, the system switch's size (UIKit `UISwitch`, 51 × 31 points), so a
-row's height doesn't change when night mode turns on.
+The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
+on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
+``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
 
 ## `NightModeSwitchStyle`
 
