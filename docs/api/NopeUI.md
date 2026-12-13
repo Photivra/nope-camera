@@ -27986,14 +27986,15 @@ Front Camera's.
 
 ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
 follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
-switch, or the drawn one of ``NightModeSwitchStyle`` in night mode and in a theme, with its
-label hidden. The row is one accessibility element, the switch with the same label (the label
-beside it is hidden), so VoiceOver, Voice Control and Full Keyboard Access meet the same
-switch as before.
+switch with its label hidden, or the drawn one of ``NightModeSwitchStyle`` in night mode and
+in a theme, with an empty label. The row is one accessibility element, the switch with the
+same label (the label beside it is hidden), so VoiceOver, Voice Control and Full Keyboard
+Access meet the same switch as before.
 
-Unchanged: a switch whose label is hidden (it is placed by its own view), and every switch at
-the accessibility sizes, where ``ExplainedToggle`` stacks its explanation under the switch and
-the switch is already on its title's line (design section 33).
+At the accessibility sizes the row keeps its structure and centers the switch on the whole
+label, where the system puts it (design section 33: unchanged there); ``ExplainedToggle``
+stacks its explanation under the switch there, so the switch is on its title's line. A switch
+whose label is hidden is drawn by the style under this one, placed by its own view.
 
 ## `NopeSwitchRowStyle/init()`
 

@@ -70,14 +70,15 @@ struct ExplainedToggle: View {
 ///
 /// ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
 /// follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
-/// switch, or the drawn one of ``NightModeSwitchStyle`` in night mode and in a theme, with its
-/// label hidden. The row is one accessibility element, the switch with the same label (the label
-/// beside it is hidden), so VoiceOver, Voice Control and Full Keyboard Access meet the same
-/// switch as before.
+/// switch with its label hidden, or the drawn one of ``NightModeSwitchStyle`` in night mode and
+/// in a theme, with an empty label. The row is one accessibility element, the switch with the
+/// same label (the label beside it is hidden), so VoiceOver, Voice Control and Full Keyboard
+/// Access meet the same switch as before.
 ///
-/// Unchanged: a switch whose label is hidden (it is placed by its own view), and every switch at
-/// the accessibility sizes, where ``ExplainedToggle`` stacks its explanation under the switch and
-/// the switch is already on its title's line (design section 33).
+/// At the accessibility sizes the row keeps its structure and centers the switch on the whole
+/// label, where the system puts it (design section 33: unchanged there); ``ExplainedToggle``
+/// stacks its explanation under the switch there, so the switch is on its title's line. A switch
+/// whose label is hidden is drawn by the style under this one, placed by its own view.
 struct NopeSwitchRowStyle: ToggleStyle {
     /// Creates the style. It holds no state.
     init() {}
@@ -150,8 +151,21 @@ struct NopeSwitchRow: View {
     /// The height of one line of the label's text in the label's font, measured.
     @State private var lineHeight: CGFloat?
 
-    /// The switch's size, measured: the system switch's on iOS 27 until then.
-    @State private var switchSize = CGSize(width: 63, height: 28)
+    /// The switch's size, measured, or `nil` before it is.
+    @State private var measuredSwitchSize: CGSize?
+
+    /// The system switch's frame on iOS 27, measured (iPhone 18 Pro Max Simulator, iOS 27.2):
+    /// the switch's size until it is measured.
+    private static let systemSwitchSize = CGSize(width: 63, height: 28)
+
+    /// The switch's size: measured, or until then the system switch's or the drawn switch's
+    /// frame (``switchControl``).
+    private var switchSize: CGSize {
+        measuredSwitchSize
+            ?? (isDrawnSwitch
+                ? CGSize(width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height)
+                : Self.systemSwitchSize)
+    }
 
     /// Creates the row.
     ///
@@ -175,7 +189,8 @@ struct NopeSwitchRow: View {
             // its track, NightModeSwitch). It is at least as tall as the switch, centered there
             // as in the system's row, and the switch lies over its trailing end, so the switch
             // never makes the row taller than the system's: centered on a first line shorter
-            // than itself it reaches a few points above the label, into the row's inset.
+            // than itself it reaches a few points above the label, into the row's inset (a view
+            // stacked right above a switch row would be overlapped by as much; none is).
             label
                 .alignmentGuide(.nopeSwitchLine) { dimensions in
                     NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
@@ -185,12 +200,12 @@ struct NopeSwitchRow: View {
                 .overlay(alignment: Alignment(horizontal: .trailing, vertical: .nopeSwitchLine)) {
                     switchControl
                         .onGeometryChange(for: CGSize.self, of: \.size) { size in
-                            switchSize = size
+                            measuredSwitchSize = size
                         }
                         .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
                 }
                 .background { rowTarget }
-            .modifier(SwitchRowElement(isDrawnSwitch: isDrawnSwitch, configuration: configuration))
+                .modifier(SwitchRowElement(isDrawnSwitch: isDrawnSwitch, configuration: configuration))
         } else {
             Toggle(configuration)
         }
