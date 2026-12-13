@@ -73,7 +73,18 @@ extension NopeAppUITests {
     @MainActor
     func testNothingIsLeftAfterAFailedSave() throws {
         let app = launch("metadataRejected", extraArguments: Self.detailsSettings(formats: ["raw", "heif"], items: [], signs: false))
-        takeAPhotoAndWait(app, for: "Not saved")
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 10))
+        waitForTheShutter(app)
+        shutter.tap()
+        // The failure banner (issue #221) and the spot marked not saved, as in
+        // testAMetadataFailureKeepsNoPreview.
+        XCTAssertTrue(
+            failureBanner(
+                app, "Photo Not Saved",
+                saying: "Photivra Nope Camera couldn't confirm that the photo holds only the details you chose."
+            ).appears(timeout: 15), "the save didn't end with the Photo Not Saved banner")
+        XCTAssertTrue(spot(app, "Last photo, not saved").appears(timeout: 5), "the spot isn't marked not saved")
         XCTAssertEqual(scanTheContainer(), [])
     }
 
