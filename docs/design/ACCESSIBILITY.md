@@ -55,7 +55,7 @@ Unchanged sentences, spoken at these moments: the lens on change; the drive mode
 
 ### Text size
 
-- Up to the largest non-accessibility size the stacked layout holds. The drive strip uses 12 pt word padding, then 8 pt, then scrolls sideways and keeps the selected word visible. Tile names wrap to two lines and the row grows. The Q foot buttons stack when they do not fit.
+- Up to the largest non-accessibility size the stacked layout holds. The drive strip uses 12 pt word padding, then 8 pt, then scrolls sideways and keeps the selected word visible. Tile names wrap to two lines and the row grows. The Q foot buttons stack when they do not fit. On an iPhone held sideways they are a column beside the tiles that shows their symbols only; they keep their names for VoiceOver and Voice Control, and show the Large Content Viewer.
 - At accessibility sizes the camera uses the scrolling layout: status, warnings, a 280 pt picture, then full-width rows for Manual Controls, each lens, each drive mode and the manual controls list; the shutter row is pinned. Q and Last Photo grow to 64 pt.
 - The shutter, lens labels, readouts and the letter Q cannot grow further, so each has a Large Content Viewer label.
 

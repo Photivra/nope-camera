@@ -38,6 +38,9 @@ struct QuickPanel: View {
     /// Opens Settings.
     let openSettings: () -> Void
 
+    /// Where the foot sits: under the tiles, or beside them on an iPhone held sideways.
+    let footForm: QuickPanelFootForm
+
     /// The tile VoiceOver focuses, by identifier.
     @AccessibilityFocusState private var focusedTile: String?
 
@@ -48,14 +51,16 @@ struct QuickPanel: View {
     ///   - close: Closes the panel.
     ///   - hideControls: Turns on clean view.
     ///   - openSettings: Opens Settings.
+    ///   - footForm: Where the foot sits; under the tiles by default.
     init(
         items: [QuickControlItem], close: @escaping () -> Void, hideControls: @escaping () -> Void,
-        openSettings: @escaping () -> Void
+        openSettings: @escaping () -> Void, footForm: QuickPanelFootForm = .under
     ) {
         self.items = items
         self.close = close
         self.hideControls = hideControls
         self.openSettings = openSettings
+        self.footForm = footForm
     }
 
     /// Creates the panel for the camera: the tiles of ``QuickControls`` for the context, with
@@ -65,7 +70,11 @@ struct QuickPanel: View {
     ///   - context: The model and settings.
     ///   - isPresented: Whether Q is open; the panel sets it to `false` to close.
     ///   - openSettings: Opens Settings.
-    init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void) {
+    ///   - footForm: Where the foot sits; under the tiles by default.
+    init(
+        context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void,
+        footForm: QuickPanelFootForm = .under
+    ) {
         let hide = QuickControls.hideControls(context)
         self.init(
             items: QuickControls.current(context),
@@ -73,7 +82,8 @@ struct QuickPanel: View {
             hideControls: {
                 if case .button(let action) = hide.kind { action() }
             },
-            openSettings: openSettings)
+            openSettings: openSettings,
+            footForm: footForm)
     }
 
     /// The panel, scrolling when it doesn't fit.
@@ -101,22 +111,54 @@ struct QuickPanel: View {
         .onAppear { focusedTile = items.first?.id }
     }
 
-    /// The tiles and the foot, ``QuickPanelMetrics/footGap`` under the last row of tiles.
-    private var content: some View {
-        VStack(spacing: QuickPanelMetrics.footGap) {
-            QuickTiles(items: items, close: close, focusedTile: $focusedTile)
-            QuickPanelFoot(
-                hideControls: {
-                    close()
-                    hideControls()
-                },
-                openSettings: {
-                    close()
-                    openSettings()
-                })
+    /// The tiles and the foot, ``QuickPanelMetrics/footGap`` under the last row of tiles or,
+    /// on an iPhone held sideways, beside it (docs/design/release-1.1-final.md, section 23).
+    @ViewBuilder private var content: some View {
+        let tiles = QuickTiles(items: items, close: close, focusedTile: $focusedTile)
+        switch footForm {
+        case .under:
+            VStack(spacing: QuickPanelMetrics.footGap) {
+                tiles
+                foot(.row)
+            }
+            .padding(QuickPanelMetrics.padding(footForm))
+        case .beside:
+            // Beside the tiles, level with the last row. The tiles come first in the view tree,
+            // so VoiceOver and Full Keyboard Access still reach them before the foot.
+            HStack(alignment: .bottom, spacing: QuickPanelMetrics.footGap) {
+                tiles
+                foot(.symbols)
+            }
+            .padding(QuickPanelMetrics.padding(footForm))
         }
-        .padding(NopeSpace.m)
     }
+
+    /// The foot in a form, each button closing the panel first.
+    ///
+    /// - Parameter form: How the foot lays out its buttons.
+    private func foot(_ form: QuickPanelFoot.Form) -> some View {
+        QuickPanelFoot(
+            form: form,
+            hideControls: {
+                close()
+                hideControls()
+            },
+            openSettings: {
+                close()
+                openSettings()
+            })
+    }
+}
+
+/// Where Q's foot (Hide Controls and Settings) sits in its panel.
+enum QuickPanelFootForm: Equatable {
+    /// Under the tiles: upright, in the column layout and on iPad.
+    case under
+
+    /// Beside the tiles, its two buttons one above the other showing their symbols only: an
+    /// iPhone held sideways, where the panel's height runs across the window (owner decision
+    /// of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+    case beside
 }
 
 /// The tiles in rows of up to three (``QuickTileGrid``), each tile with its two hidden
@@ -416,9 +458,24 @@ struct SymbolAndValueLayout: Layout {
     }
 }
 
-/// The panel's foot: Hide Controls and Settings, side by side when both fit at their natural
-/// widths, otherwise one above the other (``SideBySideOrStacked``).
+/// The panel's foot: Hide Controls and Settings. Under the tiles they are side by side when both
+/// fit at their natural widths, otherwise one above the other (``SideBySideOrStacked``); beside
+/// the tiles they are a column of symbols (``Form``).
 struct QuickPanelFoot: View {
+    /// How the foot lays out its two buttons.
+    enum Form: Equatable {
+        /// Side by side, or one above the other where they don't fit: under the tiles.
+        case row
+
+        /// One above the other, ``NopeSpace/xs`` apart, each a 44-point round button with its
+        /// symbol only, keeping its name for VoiceOver, Voice Control and the Large Content
+        /// Viewer: beside the tiles on an iPhone held sideways.
+        case symbols
+    }
+
+    /// How the buttons are laid out.
+    let form: Form
+
     /// Turns on clean view.
     let hideControls: () -> Void
 
@@ -428,30 +485,65 @@ struct QuickPanelFoot: View {
     /// Creates the foot.
     ///
     /// - Parameters:
+    ///   - form: How the buttons are laid out; side by side or stacked by default.
     ///   - hideControls: Turns on clean view.
     ///   - openSettings: Opens Settings.
-    init(hideControls: @escaping () -> Void, openSettings: @escaping () -> Void) {
+    init(form: Form = .row, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void) {
+        self.form = form
         self.hideControls = hideControls
         self.openSettings = openSettings
     }
 
     /// The two buttons.
-    var body: some View {
-        SideBySideOrStacked(spacing: NopeSpace.xs) {
-            Button(action: hideControls) {
-                Label { QuickControlsText.hideControls } icon: { Image(systemName: "eye.slash") }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("quick.hideControls")
-            Button(action: openSettings) {
-                Label { QuickControlsText.settings } icon: { Image(systemName: "gearshape") }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("quick.settings")
+    @ViewBuilder var body: some View {
+        switch form {
+        case .row:
+            SideBySideOrStacked(spacing: NopeSpace.xs) { buttons }
+                .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, idleFill: .tile))
+        case .symbols:
+            VStack(spacing: NopeSpace.xs) { buttons }
+                .labelStyle(.iconOnly)
+                .buttonStyle(NopeIconButtonStyle(size: NopeSize.iconButton, idleFill: .tile))
         }
-        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, idleFill: .tile))
+    }
+
+    /// Hide Controls, then Settings.
+    @ViewBuilder private var buttons: some View {
+        largeContentWhenSymbolsOnly(
+            Button(action: hideControls) { Self.hideControlsLabel.frame(maxWidth: form == .symbols ? nil : .infinity) },
+            content: Self.hideControlsLabel)
+            .accessibilityIdentifier("quick.hideControls")
+        largeContentWhenSymbolsOnly(
+            Button(action: openSettings) { Self.settingsLabel.frame(maxWidth: form == .symbols ? nil : .infinity) },
+            content: Self.settingsLabel)
+            .accessibilityIdentifier("quick.settings")
+    }
+
+    /// Hide Controls' name and symbol.
+    private static var hideControlsLabel: some View {
+        Label { QuickControlsText.hideControls } icon: { Image(systemName: "eye.slash") }
+            .multilineTextAlignment(.center)
+    }
+
+    /// Settings' name and symbol.
+    private static var settingsLabel: some View {
+        Label { QuickControlsText.settings } icon: { Image(systemName: "gearshape") }
+            .multilineTextAlignment(.center)
+    }
+
+    /// A button that shows its symbol only, with the Large Content Viewer showing its symbol
+    /// and name to someone using a large text size (AGENTS.md, "Larger Text"); a worded button
+    /// grows with the text instead, so it is left as it is.
+    ///
+    /// - Parameters:
+    ///   - button: The button.
+    ///   - content: The button's name and symbol, for the Large Content Viewer.
+    @ViewBuilder private func largeContentWhenSymbolsOnly(_ button: some View, content: some View) -> some View {
+        if form == .symbols {
+            button.accessibilityShowsLargeContentViewer { content.labelStyle(.titleAndIcon) }
+        } else {
+            button
+        }
     }
 }
 
@@ -491,7 +583,7 @@ struct QuickMenuList: View {
         self.openSettings = openSettings
     }
 
-    /// Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:)``.
+    /// Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:footForm:)``.
     ///
     /// - Parameters:
     ///   - context: The model and settings.
@@ -700,6 +792,27 @@ enum QuickPanelMetrics {
     /// The space above Hide Controls in the list: with the last tile row's own inset below it,
     /// the two groups are ``footGap`` apart.
     static let listFootTopInset = footGap - listRowInset
+
+    /// The space between the panel's edge and its tiles and foot: ``NopeSpace/m``, 16 points,
+    /// with the foot under the tiles; ``NopeSpace/s``, 12 points, with the foot beside them, so
+    /// the five rows of the fullest set fit across a 375-point-wide iPhone held sideways
+    /// (owner decision of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+    ///
+    /// - Parameter form: Where the foot sits.
+    /// - Returns: The padding, in points.
+    static func padding(_ form: QuickPanelFootForm) -> CGFloat {
+        form == .under ? NopeSpace.m : NopeSpace.s
+    }
+
+    /// The panel's width, before turning, with the foot beside the tiles on an iPhone held
+    /// sideways: the tiles keep the width they have with the foot under them, so they keep
+    /// their size, and the foot's 44-point symbol buttons are ``footGap`` from them.
+    ///
+    /// - Parameter underWidth: The panel's width with the foot under the tiles, in points.
+    /// - Returns: The panel's width, in points.
+    static func besideWidth(underWidth: CGFloat) -> CGFloat {
+        underWidth - 2 * padding(.under) + footGap + NopeSize.iconButton + 2 * padding(.beside)
+    }
 
     /// The space the panel keeps from the picture area's edges in the column layout:
     /// ``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.

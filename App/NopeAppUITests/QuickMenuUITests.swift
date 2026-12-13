@@ -390,30 +390,39 @@ extension NopeAppUITests {
     /// between them, and the panel shows everything without scrolling: upright and sideways, on
     /// iPhone and iPad (design 23). The `aids` scenario has 13 tiles in five rows of three, as
     /// many rows as the fullest set of 15.
+    ///
+    /// On an iPhone held sideways the foot is beside the tiles instead, 16 points away, its two
+    /// buttons one above the other 8 points apart, symbols only, 44 points round, within the
+    /// tiles' extent and level with the last row (owner decisions of 2026-12-12).
     @MainActor
     func testQuickMenuFootIsSixteenPointsUnderTheTiles() throws {
         let app = launch("aids")
         defer { XCUIDevice.shared.orientation = .portrait }
-        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .landscapeRight] {
             if orientation != .portrait { rotate(app, to: orientation) }
             let panel = openQuickMenu(app)
             let shown = shownQuickTiles(app)
-            let context = "\(orientation.isLandscape ? "sideways" : "upright"), \(shown.count) tiles"
+            let context = "\(orientation.isLandscape ? "sideways \(orientation.rawValue)" : "upright"), \(shown.count) tiles"
             XCTAssertTrue(shown.contains("lightMeter"), context)
             let frames = shown.map { quickTile(app, $0).frame }
             let tiles = frames.dropFirst().reduce(frames[0]) { $0.union($1) }
             XCTAssertEqual(separation(frames[0], frames[1]), 8, accuracy: 0.5, "\(context): the gap between tiles")
             let hide = app.buttons["quick.hideControls"].frame, settings = app.buttons["quick.settings"].frame
-            XCTAssertEqual(separation(tiles, hide), 16, accuracy: 0.5, "\(context): the foot's gap")
-            // Settings is beside Hide Controls, or under it where both don't fit side by side (375
-            // points wide), 8 points apart as the foot's buttons are.
-            let besideOrUnder = abs(settings.minY - hide.minY) < 0.5 ? separation(tiles, settings) - 8 : separation(hide, settings)
-            XCTAssertEqual(besideOrUnder, 8, accuracy: 0.5, "\(context): Settings isn't with Hide Controls")
+            let measured = "panel \(panel.frame), tiles \(tiles), Hide Controls \(hide), Settings \(settings)"
+            XCTAssertEqual(separation(tiles, hide), 16, accuracy: 0.5, "\(context): the foot's gap: \(measured)")
+            if !isPad, orientation.isLandscape {
+                checkTheFootBesideTheTiles(app, tiles: tiles, hide: hide, settings: settings, context: "\(context): \(measured)")
+            } else {
+                // Settings is beside Hide Controls, or under it where both don't fit side by side
+                // (375 points wide), 8 points apart as the foot's buttons are.
+                let besideOrUnder = abs(settings.minY - hide.minY) < 0.5 ? separation(tiles, settings) - 8 : separation(hide, settings)
+                XCTAssertEqual(besideOrUnder, 8, accuracy: 0.5, "\(context): Settings isn't with Hide Controls")
+            }
             // Nothing is cut off, and a swipe in the panel moves nothing: it doesn't scroll.
             let inside = panel.frame.insetBy(dx: -0.5, dy: -0.5)
-            let measured = "panel \(panel.frame), tiles \(tiles), Hide Controls \(hide), Settings \(settings)"
             XCTAssertTrue(inside.contains(tiles), "\(context): a tile is cut off: \(measured)")
             XCTAssertTrue(inside.contains(hide) && inside.contains(settings), "\(context): the foot is cut off: \(measured)")
+            XCTAssertTrue(app.windows.firstMatch.frame.contains(panel.frame), "\(context): the panel leaves the window: \(measured)")
             panel.swipeUp()
             XCTAssertEqual(quickTile(app, shown[0]).frame, frames[0], "\(context): the panel scrolls: \(measured)")
             // On iPad upright the panel fits above Q's line, so its bottom is level with Q's.
@@ -425,6 +434,39 @@ extension NopeAppUITests {
             quickMenuButton(app).tap()
             XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         }
+    }
+
+    /// Checks Q's foot beside the tiles on an iPhone held sideways: both buttons 16 points from
+    /// the tiles, 8 apart, 44 points round with their symbols only and still named for
+    /// VoiceOver, within the tiles' extent and level with the last row.
+    @MainActor
+    private func checkTheFootBesideTheTiles(
+        _ app: XCUIApplication, tiles: CGRect, hide: CGRect, settings: CGRect, context: String
+    ) {
+        XCTAssertEqual(separation(tiles, settings), 16, accuracy: 0.5, "\(context): Settings isn't beside the tiles")
+        XCTAssertEqual(separation(hide, settings), 8, accuracy: 0.5, "\(context): the foot's buttons aren't 8 apart")
+        XCTAssertEqual(hide.width, settings.width, accuracy: 0.5, "\(context): the foot's buttons differ in size")
+        XCTAssertEqual(hide.height, settings.height, accuracy: 0.5, "\(context): the foot's buttons differ in size")
+        // The axis the foot is beside the tiles along, and the one its buttons share with them.
+        let besideAlongX = hide.minX >= tiles.maxX - 0.5 || hide.maxX <= tiles.minX + 0.5
+        let foot = hide.union(settings)
+        // Within the tiles' extent, and level with the last row: Settings' far edge is the
+        // tiles' far edge, beyond Hide Controls.
+        if besideAlongX {
+            XCTAssertTrue(foot.minY >= tiles.minY - 0.5 && foot.maxY <= tiles.maxY + 0.5, "\(context): the foot passes the tiles")
+            let level = settings.minY > hide.minY ? abs(settings.maxY - tiles.maxY) : abs(settings.minY - tiles.minY)
+            XCTAssertEqual(level, 0, accuracy: 0.5, "\(context): the foot isn't level with the last row")
+        } else {
+            XCTAssertTrue(foot.minX >= tiles.minX - 0.5 && foot.maxX <= tiles.maxX + 0.5, "\(context): the foot passes the tiles")
+            let level = settings.minX > hide.minX ? abs(settings.maxX - tiles.maxX) : abs(settings.minX - tiles.minX)
+            XCTAssertEqual(level, 0, accuracy: 0.5, "\(context): the foot isn't level with the last row")
+        }
+        for (name, frame) in [("Hide Controls", hide), ("Settings", settings)] {
+            XCTAssertEqual(frame.width, 44, accuracy: 0.5, "\(context): \(name) isn't a 44-point symbol button")
+            XCTAssertEqual(frame.height, 44, accuracy: 0.5, "\(context): \(name) isn't a 44-point symbol button")
+        }
+        XCTAssertEqual(app.buttons["quick.hideControls"].label, "Hide Controls", context)
+        XCTAssertEqual(app.buttons["quick.settings"].label, "Settings", context)
     }
 
     /// The lengths, in points, of the runs of near-black pixels (the list's background, darker

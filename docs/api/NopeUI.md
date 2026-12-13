@@ -35241,7 +35241,7 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 @MainActor init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void)
 ```
 
-Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:)``.
+Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:footForm:)``.
 
 - Parameters:
   - context: The model and settings.
@@ -35421,6 +35421,16 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Closes the panel.
 
+## `QuickPanel/footForm`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+@MainActor let footForm: QuickPanelFootForm
+```
+
+Where the foot sits: under the tiles, or beside them on an iPhone held sideways.
+
 ## `QuickPanel/hideControls`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
@@ -35431,12 +35441,12 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Turns on clean view.
 
-## `QuickPanel/init(context:isPresented:openSettings:)`
+## `QuickPanel/init(context:isPresented:openSettings:footForm:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void)
+@MainActor init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void, footForm: QuickPanelFootForm = .under)
 ```
 
 Creates the panel for the camera: the tiles of ``QuickControls`` for the context, with
@@ -35446,13 +35456,14 @@ Hide Controls sending clean view to its model.
   - context: The model and settings.
   - isPresented: Whether Q is open; the panel sets it to `false` to close.
   - openSettings: Opens Settings.
+  - footForm: Where the foot sits; under the tiles by default.
 
-## `QuickPanel/init(items:close:hideControls:openSettings:)`
+## `QuickPanel/init(items:close:hideControls:openSettings:footForm:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(items: [QuickControlItem], close: @escaping () -> Void, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void)
+@MainActor init(items: [QuickControlItem], close: @escaping () -> Void, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void, footForm: QuickPanelFootForm = .under)
 ```
 
 Creates the panel from its parts.
@@ -35462,6 +35473,7 @@ Creates the panel from its parts.
   - close: Closes the panel.
   - hideControls: Turns on clean view.
   - openSettings: Opens Settings.
+  - footForm: Where the foot sits; under the tiles by default.
 
 ## `QuickPanel/items`
 
@@ -35603,18 +35615,61 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 @MainActor struct QuickPanelFoot
 ```
 
-The panel's foot: Hide Controls and Settings, side by side when both fit at their natural
-widths, otherwise one above the other (``SideBySideOrStacked``).
+The panel's foot: Hide Controls and Settings. Under the tiles they are side by side when both
+fit at their natural widths, otherwise one above the other (``SideBySideOrStacked``); beside
+the tiles they are a column of symbols (``Form``).
+
+## `QuickPanelFoot/Form`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+enum Form
+```
+
+How the foot lays out its two buttons.
+
+## `QuickPanelFoot/Form/row`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case row
+```
+
+Side by side, or one above the other where they don't fit: under the tiles.
+
+## `QuickPanelFoot/Form/symbols`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case symbols
+```
+
+One above the other, ``NopeSpace/xs`` apart, each a 44-point round button with its
+symbol only, keeping its name for VoiceOver, Voice Control and the Large Content
+Viewer: beside the tiles on an iPhone held sideways.
 
 ## `QuickPanelFoot/body`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor var body: some View { get }
+@ViewBuilder @MainActor var body: some View { get }
 ```
 
 The two buttons.
+
+## `QuickPanelFoot/form`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+@MainActor let form: Form
+```
+
+How the buttons are laid out.
 
 ## `QuickPanelFoot/hideControls`
 
@@ -35626,17 +35681,18 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Turns on clean view.
 
-## `QuickPanelFoot/init(hideControls:openSettings:)`
+## `QuickPanelFoot/init(form:hideControls:openSettings:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(hideControls: @escaping () -> Void, openSettings: @escaping () -> Void)
+@MainActor init(form: Form = .row, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void)
 ```
 
 Creates the foot.
 
 - Parameters:
+  - form: How the buttons are laid out; side by side or stacked by default.
   - hideControls: Turns on clean view.
   - openSettings: Opens Settings.
 
@@ -35649,6 +35705,38 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 ```
 
 Opens Settings.
+
+## `QuickPanelFootForm`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+enum QuickPanelFootForm
+```
+
+Where Q's foot (Hide Controls and Settings) sits in its panel.
+
+## `QuickPanelFootForm/beside`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case beside
+```
+
+Beside the tiles, its two buttons one above the other showing their symbols only: an
+iPhone held sideways, where the panel's height runs across the window (owner decision
+of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+
+## `QuickPanelFootForm/under`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case under
+```
+
+Under the tiles: upright, in the column layout and on iPad.
 
 ## `QuickPanelFrameReader`
 
@@ -35714,6 +35802,21 @@ enum QuickPanelMetrics
 The vertical gaps of Q (docs/design/release-1.1-final.md, section 23; decision 135): the tiles
 keep 8 points between them, and Hide Controls and Settings sit 16 points under the tiles, twice
 that, so they read as a group of their own rather than as more tiles.
+
+## `QuickPanelMetrics/besideWidth(underWidth:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func besideWidth(underWidth: CGFloat) -> CGFloat
+```
+
+The panel's width, before turning, with the foot beside the tiles on an iPhone held
+sideways: the tiles keep the width they have with the foot under them, so they keep
+their size, and the foot's 44-point symbol buttons are ``footGap`` from them.
+
+- Parameter underWidth: The panel's width with the foot under the tiles, in points.
+- Returns: The panel's width, in points.
 
 ## `QuickPanelMetrics/columnInset`
 
@@ -35781,6 +35884,22 @@ static let listRowInset: CGFloat
 
 The space above and below each row of the list at the accessibility text sizes:
 ``NopeSpace/xxs``, 4 points, so two rows are 8 points apart, as tiles are.
+
+## `QuickPanelMetrics/padding(_:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func padding(_ form: QuickPanelFootForm) -> CGFloat
+```
+
+The space between the panel's edge and its tiles and foot: ``NopeSpace/m``, 16 points,
+with the foot under the tiles; ``NopeSpace/s``, 12 points, with the foot beside them, so
+the five rows of the fullest set fit across a 375-point-wide iPhone held sideways
+(owner decision of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+
+- Parameter form: Where the foot sits.
+- Returns: The padding, in points.
 
 ## `QuickPanelMetrics/tileGap`
 

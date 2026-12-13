@@ -259,6 +259,20 @@ struct QuickPanelTests {
         #expect(QuickPanelMetrics.listRowInset + QuickPanelMetrics.listFootTopInset == QuickPanelMetrics.footGap)
     }
 
+    /// Sideways on an iPhone the foot is beside the tiles and the panel's padding is 12 points;
+    /// under the tiles it stays 16 (owner decisions of 2026-12-12, design 23).
+    @Test func paddingFollowsTheFootsForm() {
+        #expect(QuickPanelMetrics.padding(.under) == NopeSpace.m)
+        #expect(QuickPanelMetrics.padding(.beside) == NopeSpace.s)
+    }
+
+    /// Beside the tiles the panel is 12 + the tiles + 16 + the 44-point symbol buttons + 12, and
+    /// the tiles keep the 340 points they have under a 372-point panel: 424 points.
+    @Test func besideWidthKeepsTheTilesWidth() {
+        #expect(QuickPanelMetrics.besideWidth(underWidth: 372) == 12 + 340 + 16 + 44 + 12)
+        #expect(QuickPanelMetrics.besideWidth(underWidth: 300) == 12 + 268 + 16 + 44 + 12)
+    }
+
     /// In the column layout a panel that fits above Q's line keeps its bottom level with Q's
     /// (design 23). The numbers are an iPad Air 11-inch held upright: an area 1180 points high
     /// with Q's bottom 504 points down, worked out, not measured.

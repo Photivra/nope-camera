@@ -39,7 +39,7 @@ value under its name.
 
 ## The foot {#foot}
 
-Below the tiles, set a little apart from them:
+Below the tiles; sideways, beside them as symbols:
 
 - **{ui:Hide Controls}** turns on clean view. See [Hide the controls](topic:clean-view).
 - **{ui:Settings}** opens Settings.

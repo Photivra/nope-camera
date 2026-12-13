@@ -1093,11 +1093,16 @@ struct CameraReadyView: View {
                     .padding(.bottom, NopeSpace.xs)
                     .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
             case .sideways:
-                panel
-                    // Turned, the panel's height runs across the window: it scrolls within the
-                    // window's width, less the padding on both sides.
+                // Turned, the panel's height runs across the window, so the foot goes beside the
+                // tiles, as symbols, and the panel fits without scrolling; its width runs along
+                // the picture and the rows, which it covers (docs/design/release-1.1-final.md,
+                // section 23).
+                QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings, footForm: .beside)
+                    // Within the window's width, less the padding on both sides; it scrolls
+                    // only if larger text makes the tiles taller than that.
                     .uprightUnit(
-                        sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth),
+                        sidewaysWidth: QuickPanelMetrics.besideWidth(
+                            underWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth)),
                         sidewaysMaxHeight: max(size.width - 2 * NopeSpace.xs, NopeSize.minTarget))
                     .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(NopeSpace.xs)
