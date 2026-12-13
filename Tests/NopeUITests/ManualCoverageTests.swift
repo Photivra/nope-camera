@@ -31,9 +31,7 @@ struct ManualCoverageTests {
     /// zebras-and-false-color, which the gate exposure-aids (`manual/gates.json`) leaves out of
     /// the app's file until their device check has passed; when the gate ships, this test fails
     /// until they are removed here.
-    static let awaitingTopics: Set<String> = [
-        "settings.overlays.zebras", "settings.overlays.zebraLevel", "settings.overlays.falseColor",
-    ]
+    static let awaitingTopics: Set<String> = []
 
     /// The Help screens no topic claims yet in its `screens:` (the namespace is new with the
     /// reader). Group MW claims each, then removes it here.
