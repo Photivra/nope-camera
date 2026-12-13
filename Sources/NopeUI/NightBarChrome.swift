@@ -94,7 +94,7 @@ struct NightBarBack: ViewModifier {
 
 /// The night back button: `chevron.backward` in the night red, named "Back", with a 44 by 44
 /// point target. Its identifier is the system back button's, `BackButton`, so the UI tests find
-/// either.
+/// either. Command-[ on a hardware keyboard goes back too, as Back does in Safari and the Finder.
 struct NightBackButton: View {
     /// Goes back.
     let action: () -> Void
@@ -121,6 +121,7 @@ struct NightBackButton: View {
         }
         .buttonStyle(.plain)
         .tint(NopeColor.night)
+        .keyboardShortcut("[", modifiers: .command)
         .accessibilityShowsLargeContentViewer()
         .accessibilityIdentifier("BackButton")
     }

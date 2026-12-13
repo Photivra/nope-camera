@@ -171,7 +171,7 @@ public enum ShortcutLens: Equatable, Sendable, CaseIterable {
     case wide
     /// A rear telephoto camera.
     case telephoto
-    /// The default front lens (``Lens/defaultFront(in:)``): the front camera, or on a device with
+    /// The default front lens (``Lens/defaultFront(in:display:)``): the front camera, or on a device with
     /// two front cameras the one named 1×. Shortcuts made before the front ultra wide choice
     /// existed keep this meaning.
     case front
@@ -190,14 +190,18 @@ public enum ShortcutLens: Equatable, Sendable, CaseIterable {
     }
 
     /// The device's lens this request means: the first rear lens of the kind, the default front
-    /// lens, or the front ultra wide lens.
+    /// lens (on a device with two displays, the one beside the display the camera is shown on),
+    /// or the front ultra wide lens.
     ///
-    /// - Parameter lenses: The device's lenses, in display order.
+    /// - Parameters:
+    ///   - lenses: The device's lenses, in display order.
+    ///   - display: The display the camera is shown on, or `nil` when it isn't known or the
+    ///     device has one display.
     /// - Returns: The lens, or `nil` when the device has none.
-    public func lens(in lenses: [Lens]) -> Lens? {
+    public func lens(in lenses: [Lens], display: Lens.Display? = nil) -> Lens? {
         switch self {
         case .ultraWide, .wide, .telephoto: lenses.first { $0.kind == kind }
-        case .front: Lens.defaultFront(in: lenses)
+        case .front: Lens.defaultFront(in: lenses, display: display)
         case .frontUltraWide: Lens.frontUltraWide(in: lenses)
         }
     }

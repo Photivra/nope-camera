@@ -160,6 +160,14 @@ enum SimulatedCameraLaunch {
         /// (docs/plans/notes-1.1/FL.md): a rear ultra wide and wide with Bayer RAW, and a front
         /// ultra wide (0.5×) and front (1×) camera, neither with Bayer RAW.
         case twoFront
+        /// Access already allowed; the cameras of a foldable iPhone: a rear wide lens with Bayer
+        /// RAW, and the inner and outer front cameras
+        /// ('builtInOuterUltraWideCamera', 'builtInInnerUltraWideCamera') with no name, so no
+        /// choice of front lens (docs/plans/notes-1.1/FL.md). The outer one has Bayer RAW and the
+        /// inner one doesn't, only so that the UI tests can tell them apart by the format the
+        /// viewfinder names: what the Duo's front cameras offer is not known. Pair it with
+        /// `-NopeSimulatedDisplay` (``SimulatedDisplay``) on a Simulator with one display.
+        case duo
         /// Access declined.
         case denied
         /// Access allowed, but no camera.
@@ -195,6 +203,15 @@ enum SimulatedCameraLaunch {
         Lens(id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1),
         Lens(id: "simulated-front-ultra-wide", kind: .front, bayerRAWFormat: nil, magnification: 0.5),
         Lens(id: "simulated-front", kind: .front, bayerRAWFormat: nil, magnification: 1),
+    ]
+
+    /// The `duo` scenario's lenses: a rear wide lens, then the inner and outer front cameras,
+    /// each marked with its display. The inner one is first, so that without a display Switch
+    /// Camera takes it, and only the display makes it take the outer one.
+    static let duoLenses: [Lens] = [
+        Lens(id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1),
+        Lens(id: "simulated-front-inner", kind: .front, bayerRAWFormat: nil, display: .inner),
+        Lens(id: "simulated-front-outer", kind: .front, bayerRAWFormat: "bgg4", display: .outer),
     ]
 
     /// The `UserDefaults` suite that holds settings during UI tests.
@@ -320,19 +337,23 @@ enum SimulatedCameraLaunch {
     private static var isLockScreenCamera: Bool {
         ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera")
     }
-    /// Every manual control, as on a recent rear wide camera with iOS 27.
+    /// Every manual control, as on a recent rear wide camera with iOS 27, including a focus and
+    /// an exposure point (`isFocusPointOfInterestSupported`, `isExposurePointOfInterestSupported`),
+    /// as the `aids` scenario's rear lenses have, so a tap or a press on the picture shows the
+    /// focus square and Lock.
     static let fullManual = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
         supportsAperturePriority: true, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center, .spot, .wholeFrame])
+        meteringModes: [.center, .spot, .wholeFrame], supportsFocusPoint: true, supportsExposurePoint: true)
 
-    /// Manual exposure without priority modes, as before iOS 27.
+    /// Manual exposure without priority modes, as before iOS 27, with a focus and an exposure
+    /// point, as on a rear camera with autofocus.
     static let basicManual = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: false, supportsISOPriority: false,
         supportsAperturePriority: false, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center])
+        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true)
 
     /// The lenses of the `manual` scenario.
     static let manualLenses: [Lens] = [
@@ -492,6 +513,8 @@ enum SimulatedCameraLaunch {
         case .twoFront:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: twoFrontLenses))
+        case .duo:
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: duoLenses))
         case .lightUnavailable:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, torchAvailable: false)
         case .comparisonFails:

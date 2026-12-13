@@ -57,10 +57,16 @@ struct ComparisonScreen: View {
                                 // sheet-compare.png) and the manual names it ("Tap Details"), in
                                 // the screen's text color, not the tint: the tint, with Standard,
                                 // drew the icon that was here at 1.39:1 on the dark glass
-                                // (`testCompareBarButtonsAreReadable`; the "?" in HB.md). Bar text
-                                // doesn't grow with Dynamic Type; the Large Content Viewer shows it.
+                                // (`testCompareBarButtonsAreReadable`; the "?" in HB.md). In Night
+                                // Mode, in the night red, as the night back button and "?": on a
+                                // real iPad the system drew the "?" outside Night Mode's red
+                                // multiply (issue 30 of the 1.1 device findings; the Simulator
+                                // draws it inside, so `testNightBarsInCompare` guards this only
+                                // on a device). Bar text doesn't
+                                // grow with Dynamic Type; the Large Content Viewer shows it.
                                 ComparisonText.details
-                                    .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle)
+                                    .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.night) : NopeColor.primaryStyle)
+                                    .tint(isNightMode ? NopeColor.night : nil)
                                     .fixedSize()
                                     // On the glass, an inset a side, as the default button style
                                     // gives: the plain style has none, and the word sat 4.7 to 6

@@ -519,6 +519,12 @@ struct CameraReadyView: View {
         .onChange(of: showsQuickMenu) { _, isOpen in
             if !isOpen, showsControls { isQuickButtonFocused = true }
         }
+        // Q's frame is forgotten when Q closes, not when one of its three placements (column,
+        // stacked, sideways) goes away: turning the device with Q open swaps the placement, and the
+        // old one's disappearance could land after the new one had reported its frame.
+        .onChange(of: isQuickMenuOpen) { _, isOpen in
+            if !isOpen { quickPanelFrame = nil }
+        }
         .onChange(of: model.isCleanView) {
             showsQuickMenu = false
             showsExposureDial = false
@@ -1127,6 +1133,15 @@ struct CameraReadyView: View {
                     warningsAndBanner
                 } middle: {
                     ZStack {
+                        // Lock's height while it shows, so the aids and the bottom stack leave it
+                        // room in the free middle as they do for the countdown. With every overlay,
+                        // the readout row and the Timer card on the manual camera and the iPhone on
+                        // its side, the middle was less than Lock's 44 points high in the rows'
+                        // upright space, so Lock was centered on it and lay on the card and the
+                        // false-color legend (`OverlapUITests.testMatrixLandscapeLeft`, iPhone 18
+                        // Pro Simulator, iOS 27.2). An aid that no longer fits steps aside while
+                        // Lock shows and comes back when it fades or the lock is released.
+                        Color.clear.frame(height: showsLock ? NopeSize.minTarget : 0)
                         SessionStatusView(status: model.sessionStatus)
                         CountdownNumber(drive: model.drive)
                         pinchLabel
@@ -1440,6 +1455,11 @@ struct CameraReadyView: View {
         focusAidLinger.isShown(target: model.manual.focusTarget, at: focusAidTime, isHeld: holdsFocusAids)
     }
 
+    /// Whether Lock shows now over the picture's free middle (``FocusSquareLayer``).
+    private var showsLock: Bool {
+        model.manual.focusTarget != nil && !model.isMagnifying && showsFocusAids && layout != .scrolling
+    }
+
     /// Starts the focus aids' clock again: they show for ``NopeMotion/focusAidLinger`` from now.
     private func restartFocusAidClock() {
         let now = ContinuousClock.now
@@ -1481,11 +1501,13 @@ struct CameraReadyView: View {
     // MARK: - Lenses
 
     /// The lens Switch Camera switches to: the front lens last used (the default front lens at
-    /// first) from a rear lens, or the rear lens last used from a front lens. `nil` when the
-    /// device has no front or no rear camera.
+    /// first; on an iPhone Duo, the one beside the display the camera is shown on) from a rear
+    /// lens, or the rear lens last used from a front lens. `nil` when the device has no front or
+    /// no rear camera.
     private var flipTarget: Lens.ID? {
         CameraSwitch.target(
-            lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID)
+            lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID,
+            display: model.display)
     }
 
     /// Switches to a lens and closes the quick menu.
@@ -1987,15 +2009,21 @@ private final class LayoutHistory {
 }
 
 /// Reports Q's panel's frame in the camera's space
-/// (``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, and `nil` once it is gone,
-/// so the picture's overlay keeps clear of the part it covers (``PictureOverlay``).
+/// (``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, so the picture's overlay
+/// keeps clear of the part it covers (``PictureOverlay``).
+///
+/// It never clears the frame itself: Q has three placements, and when the device turns with Q
+/// open the old placement's reader goes away after the new one has reported. The camera clears
+/// the frame when Q closes, and ignores it while Q is closed. A frame the leaving panel reports
+/// during its closing transition can be written after that; the panel that opens next reports
+/// its own frame as it appears.
 struct QuickPanelFrameReader: ViewModifier {
-    /// Set to the panel's frame, or `nil` when it is gone.
+    /// Set to the panel's frame.
     @Binding var frame: CGRect?
 
     /// Creates the reader.
     ///
-    /// - Parameter frame: Set to the panel's frame, or `nil` when it is gone.
+    /// - Parameter frame: Set to the panel's frame.
     init(frame: Binding<CGRect?>) {
         _frame = frame
     }
@@ -2008,6 +2036,5 @@ struct QuickPanelFrameReader: ViewModifier {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
                 frame = $0
             }
-            .onDisappear { frame = nil }
     }
 }

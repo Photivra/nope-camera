@@ -49,7 +49,7 @@ public struct DeviceCapabilities: Equatable, Sendable {
     }
 
     /// The lens the camera starts with: the rear wide camera when there is one, otherwise the
-    /// first rear lens, otherwise the default front lens (``Lens/defaultFront(in:)``). `nil` when
+    /// first rear lens, otherwise the default front lens (``Lens/defaultFront(in:display:)``). `nil` when
     /// there are no lenses.
     public var defaultLens: Lens? {
         lenses.first { $0.kind == .wide } ?? lenses.first { $0.kind != .front } ?? Lens.defaultFront(in: lenses)

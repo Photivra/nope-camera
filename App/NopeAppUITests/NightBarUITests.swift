@@ -365,8 +365,7 @@ extension NopeAppUITests {
         assertNoNightBarFindings(findings)
     }
 
-    /// Compare and its Details page are walked by `testNightBarsInCompare`, beside the
-    /// comparison tests' helpers.
+    /// The photo viewer's bar and Share a Copy's.
     @MainActor
     func testNightBarsInTheViewerAndShare() throws {
         var findings: [String] = []
@@ -382,6 +381,17 @@ extension NopeAppUITests {
             findings.append("Share a Copy didn't open")
         }
         assertNoNightBarFindings(findings)
+    }
+
+    /// Command-[ on a hardware keyboard goes back from a pushed page in Night Mode, as the night
+    /// back button does (`NightBackButton`).
+    @MainActor
+    func testNightBackCommandBracket() throws {
+        let app = launchOnSettingsPage("manual", page: "settings.formats", title: "Formats", extraArguments: Self.nightModeOn)
+        XCTAssertTrue(app.navigationBars["Formats"].buttons["BackButton"].exists, "no night back button on Formats")
+        app.typeKey("[", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Formats"].waitForNonExistence(timeout: 5), "Command-[ didn't go back from Formats")
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Command-[ didn't return to Settings")
     }
 
     @MainActor
