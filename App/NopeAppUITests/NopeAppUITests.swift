@@ -771,6 +771,7 @@ final class NopeAppUITests: XCTestCase {
                 || Self.isCompareBarTextFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
                 || Self.isMeasuredDynamicTypeFinding(issue)
+                || Self.isMeasuredShutterSoundRowFinding(issue, in: app)
                 || Self.isTextCutByAPopover(issue, in: app)
                 || Self.isLiveActivityClippedText(issue, in: app)
                 || Self.isEnlargedPastTheLowerEdge(issue, of: scrollFrame)
@@ -928,6 +929,27 @@ final class NopeAppUITests: XCTestCase {
     /// The identifiers of the Type row's two texts, so the skip applies to that row only and not
     /// to every text that reads "Type", "Exposure" or "Focus" elsewhere in the app.
     static let measuredTypeRowIdentifiers: Set<String> = ["bracketSettings.type.title", "bracketSettings.type.value"]
+
+    /// The texts of the Accessibility page's Shutter Sound row the audit reported: its title and
+    /// its value when on. `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` measures them.
+    static let measuredShutterSoundRowLabels = ["Shutter Sound", "On"]
+
+    /// Whether an issue is a Dynamic Type finding on a text of the Shutter Sound row
+    /// (``measuredShutterSoundRowLabels``) while the Accessibility page shows the row. On the
+    /// iPad Air 11-inch (M4) Simulator with iOS 27.2 the audit reported "Dynamic Type font sizes
+    /// are partially unsupported" on the row's title and value in each of its three rounds, with
+    /// the row scrolled to the middle of the popover too, while both texts are larger at every
+    /// text size (docs/TESTING.md; the owner accepted this exception on 2026-12-13). The audit's
+    /// frame for a text can be far from the row's (over 300 points apart in one run), so the
+    /// finding is matched by its text and the page, not by its place. Only the Dynamic Type check,
+    /// on those texts, with that row on screen, is skipped; every other finding still fails.
+    @MainActor
+    private static func isMeasuredShutterSoundRowFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .dynamicType, let element = issue.currentElement,
+            element.elementType == .staticText, measuredShutterSoundRowLabels.contains(element.label)
+        else { return false }
+        return app.navigationBars["Accessibility"].exists && app.buttons["settings.accessibility.shutterSound"].exists
+    }
 
     /// Whether an issue is a Dynamic Type finding on one of ``measuredDynamicTypeLabels``, or a
     /// Dynamic Type or Text clipped finding on a text of ``measuredTypeRowLabels`` in Bracket

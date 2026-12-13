@@ -199,6 +199,60 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 
+    /// The Accessibility page's Shutter Sound row grows at every text size, the measurement behind
+    /// `isMeasuredShutterSoundRowFinding`: the title's and the value's sizes at each text size from
+    /// Large to the largest, attached to the result, each larger than at the size before.
+    @MainActor
+    func testShutterSoundAccessibilityRowGrowsAtEveryTextSize() throws {
+        let categories = [
+            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
+            "AccessibilityXXXL",
+        ]
+        let labels = Self.measuredShutterSoundRowLabels
+        var previous: [String: CGFloat] = [:]
+        var measured: [String] = []
+        for category in categories {
+            let app = launch("denied", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            openSettings(app)
+            open(app, row: "Accessibility")
+            XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5), category)
+            let pointer = app.buttons["settings.accessibility.shutterSound"]
+            var swipes = 0
+            while !(pointer.exists && pointer.isHittable) && swipes < 30 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(pointer.exists && pointer.isHittable, "the row at \(category)")
+            for label in labels {
+                let text = pointer.staticTexts[label]
+                guard text.exists else {
+                    XCTFail("\(label) at \(category) isn't in the row")
+                    continue
+                }
+                let frame = text.frame
+                measured.append("\(category), \(label): \(frame.width) × \(frame.height)")
+                // The text's area: a line that wraps gets narrower and taller.
+                let area = frame.width * frame.height
+                if let before = previous[label] {
+                    XCTAssertGreaterThan(area, before, "\(label) isn't larger at \(category) than at the size before")
+                }
+                previous[label] = area
+            }
+            if category == categories.last {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Shutter Sound row at the largest text size"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            app.terminate()
+        }
+        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
+        attachment.name = "Shutter Sound row sizes"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        NSLog("Shutter Sound row sizes:\n%@", measured.joined(separator: "\n"))
+    }
+
     /// The Accessibility page's row: its value in each state the person can choose, its hint,
     /// and that choosing it shows the switch in Settings › Camera. The second launch is over a
     /// store with Off stored, which stays off (issue #233). Where the system requires the sound

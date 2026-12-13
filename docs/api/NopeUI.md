@@ -23697,8 +23697,9 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 @MainActor static let trackSize: CGSize
 ```
 
-The track's size, the system switch's size (UIKit `UISwitch`, 51 × 31 points), so a
-row's height doesn't change when night mode turns on.
+The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
+on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
+``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
 
 ## `NightModeSwitchStyle`
 
@@ -46226,6 +46227,43 @@ var shownSince: ContinuousClock.Instant? { get }
 ```
 
 When the hint appeared, or `nil` while it isn't shown.
+
+## `SwitchRowLabelButtonStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct SwitchRowLabelButtonStyle
+```
+
+The button style of a switch row's label (``NopeSwitchRow``) and of the switch the app draws
+(``NightModeSwitch``): the label as it is, pressed or not. The system's switch rows don't fade
+while pressed, so these don't either; the switch's own animation shows the change. A disabled
+label keeps the caller's colors, as with ``NopeRowButtonStyle``, which fades a pressed label
+and is kept for rows that act.
+
+## `SwitchRowLabelButtonStyle/init()`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `SwitchRowLabelButtonStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The label, unchanged.
+
+- Parameter configuration: The button's label and press state.
 
 ## `SymbolAndValueLayout`
 

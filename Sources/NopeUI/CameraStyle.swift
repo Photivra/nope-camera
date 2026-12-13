@@ -413,8 +413,9 @@ struct NightModeSwitch: View {
     /// Whether Reduce Motion is on: the knob then moves without animation.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The track's size, the system switch's size (UIKit `UISwitch`, 51 × 31 points), so a
-    /// row's height doesn't change when night mode turns on.
+    /// The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
+    /// on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
+    /// ``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
     static let trackSize = CGSize(width: 51, height: 31)
 
     /// The space between the knob and the track's edge.
@@ -521,8 +522,9 @@ struct NightModeSwitch: View {
                 }
                 .contentShape(.rect)
             }
-            // Not `.plain`, which fades a disabled button: the disabled colors replace that.
-            .buttonStyle(NopeRowButtonStyle())
+            // Not `.plain`, which fades a disabled button: the disabled colors replace that. No
+            // fade while pressed either, as the system's switch rows.
+            .buttonStyle(SwitchRowLabelButtonStyle())
             .accessibilityRepresentation {
                 Toggle(isOn: configuration.$isOn) { configuration.label }
             }

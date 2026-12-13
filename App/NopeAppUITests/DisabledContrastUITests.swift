@@ -171,6 +171,16 @@ extension NopeAppUITests {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
     }
 
+    /// The labels of the disabled buttons in a snapshot, in screen order: one reading of the
+    /// screen, so a list that lays its rows out again can't change it while it is read.
+    ///
+    /// - Parameter snapshot: The snapshot of the screen.
+    /// - Returns: The labels.
+    private func disabledButtonLabels(in snapshot: any XCUIElementSnapshot) -> [String] {
+        let own = snapshot.elementType == .button && !snapshot.isEnabled ? [snapshot.label] : []
+        return own + snapshot.children.flatMap { disabledButtonLabels(in: $0) }
+    }
+
     /// Every custom button type, disabled, in the gallery: at 3:1 or more in normal colors, at the
     /// largest text size and in Night Mode; the samples of the Increase Contrast look at 4.5:1 or
     /// more (3:1 in Night Mode). A disabled control stays dimmer than an enabled one.
@@ -321,12 +331,20 @@ extension NopeAppUITests {
             XCTAssertFalse(raw.isEnabled, "RAW can't be chosen on this device")
             XCTAssertTrue(
                 element(app, containing: "Not available on this device").exists, "the reason is still shown")
-            let disabledRows = app.buttons.allElementsBoundByIndex.filter { row in
-                !row.isEnabled && ["RAW (DNG)", "HEIF", "JPEG"].contains { row.label.hasPrefix($0) }
+            // The disabled format rows, read from one snapshot of the screen and found again by
+            // their whole label. Bound by index (`allElementsBoundByIndex`), each row was looked up
+            // again by its place among every button on the screen, and when the list laid its
+            // rows out again during the loop the last places were gone ("No matches found for
+            // Element at index 16").
+            let names = ["RAW (DNG)", "HEIF", "JPEG"]
+            let disabledLabels = disabledButtonLabels(in: try app.snapshot()).filter { label in
+                names.contains { label.hasPrefix($0) }
             }
-            XCTAssertGreaterThanOrEqual(disabledRows.count, 2, "RAW and the format that can't be turned off")
-            for row in disabledRows {
-                let name = try XCTUnwrap(["RAW (DNG)", "HEIF", "JPEG"].first { row.label.hasPrefix($0) })
+            XCTAssertGreaterThanOrEqual(disabledLabels.count, 2, "RAW and the format that can't be turned off")
+            for label in disabledLabels {
+                let row = app.buttons.matching(NSPredicate(format: "label == %@ AND enabled == false", label)).firstMatch
+                XCTAssertTrue(row.exists, "\(label) is still shown, disabled")
+                let name = try XCTUnwrap(names.first { label.hasPrefix($0) })
                 let text = row.staticTexts[name]
                 try assertDisabledMeetsTheFloor(
                     app, text.exists ? text : row, floor: Self.disabledFloor, isNightMode: isNight, checksEnabled: false)
