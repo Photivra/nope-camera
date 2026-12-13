@@ -1596,15 +1596,15 @@ same types, and its cause found there or in the proof's recording:
   the audit, the switch's row is gone, and the tap found no switch. In three more runs on the
   iPhone the list kept its place and the test passed. The test now scrolls to the switch again
   after the audit, as `testFastShutterNoteLargestTextAndRightToLeft` does for its row.
-- **The largest Live Activity row on iPhone (open).**
-  `testTheLargestLiveActivityRowIsNoTallerThanBefore` measures 780 points where the limit is
-  722, every time on the iPhone 18 Pro Simulator; on the iPad the row is wider and passes. The
+- **The largest Live Activity row on iPhone (limit changed by decision).**
+  `testTheLargestLiveActivityRowIsNoTallerThanBefore` measured 780 points where the limit was
+  722, every time on the iPhone 18 Pro Simulator; on the iPad the row is wider and passed. The
   paused line reads "Paused: 42 of 120 photos taken. Open the app to continue." since the Live
   Activity lines say "the app" (decision 109); before, it ended "Open nope. to continue." At
   the largest text size the line's column is 180 points wide, where "nope. to" fit on one line
-  and "the app to" takes two: ten lines instead of nine, 58 points more. Neither the test's
-  limit nor the layout was changed; which of the two gives way, or the wording, is a design
-  decision that is still open.
+  and "the app to" takes two: ten lines instead of nine, 58 points more. The owner accepted the
+  taller row on 2026-12-13: the wording and the layout stay, and the test's limit is 780 points,
+  the height measured, so a row that grows again still fails.
 
 ### Audit coverage
 
