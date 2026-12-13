@@ -70,7 +70,9 @@ of an iPad Air (5th generation), 2026-12-09, and the crop check below.
 
 ## Direction tracking on the iPhone Duo (decision 4)
 
-Ruling, proposed by the builder for Fable's sign-off at review: **out of 1.1.** Reasons:
+Ruling, proposed by the builder for Fable's sign-off at review: **out of 1.1** (backlog #268);
+the front camera follows the display without it, as described below under "The front camera
+follows the display". Reasons:
 
 - `AVCaptureDeviceDirectionCoordinator` is in AVKit and reports directions relative to a
   `UIView`; it belongs in the app or interface layer and would need a new path into `NopeCore`'s
@@ -79,11 +81,49 @@ Ruling, proposed by the builder for Fable's sign-off at review: **out of 1.1.** 
   with one display the coordinator calls its handler once and never again (Apple's article), so no
   other device exercises it.
 
-What 1.1 does without it: the Duo's two physical front cameras are discovered as front lenses.
-Whether their multipliers differ (and so whether the lens group offers both) and which one
-Switch Camera opens on each display, and whether it faces the person, are recorded as a device
-check (`docs/TESTING.md`, "iPhone Duo (foldable) on a device"). This is an assumption until a Duo
-is measured.
+What 1.1 does without it: the Duo's two physical front cameras are discovered as front lenses,
+and the one beside the display the app is shown on is used. Whether their multipliers differ
+(and so whether the lens group offers both), which one Switch Camera opens on each display, and
+whether it faces the person, are recorded as a device check (`docs/TESTING.md`, "iPhone Duo
+(foldable) on a device"). This is an assumption until a Duo is measured.
+
+## The front camera follows the display (owner decision, 2026-12-11)
+
+In 1.1 the front camera matches the display the app is shown on: the outer front camera
+(`builtInOuterUltraWideCamera`) on the outer display, the inner one on the inner display. The
+direction coordinator stays out of 1.1 (backlog #268); the app reads its own view hierarchy
+instead.
+
+- **Which display:** `NopeUI`'s `CameraDisplay` reads the hinge of the camera screen's view
+  hierarchy (SwiftUI `onHingeChange`, iOS 27.1): closed means the outer display, partly or fully
+  open the inner display, no hinge a device with one display. The evidence is Apple's
+  documentation: "Choosing a camera by the direction it faces" says opening or closing the
+  device moves the app to the other display, and "Preparing your app for iPhone Duo" describes
+  "the outer display, fully open or folded inner display". On iOS 26 to 27.0 there is no hinge
+  and nothing changes. The app target applies it (`FollowsDisplay`); in Debug builds
+  `-NopeSimulatedDisplay outer|inner|outer,inner` stands in for it. The Lock Screen camera
+  (`NopeCaptureExtension`) doesn't follow the display.
+- **The rule, in `NopeCore`:** the catalog marks the outer and inner cameras with
+  `Lens.display` (`NopeCapture` passes no UIKit value). The interface sends
+  `CameraIntent.setDisplay(_:)`; `CameraModel.display` holds it. `Lens.defaultFront(in:display:)`
+  and `CameraSwitch.target(…display:)` take the front camera beside the display, ahead of the
+  front lens used last; `CameraSwitch.lensFollowing(display:lenses:selected:)` changes a front
+  lens beside the other display to the one beside this display when the display changes, when
+  the lens can be changed; Siri and Shortcuts' Front uses the same rule.
+- **Tests:** `FrontLensTests` (the rule, the model and Siri with fake lenses), `LensCatalogTests`
+  (the display marks), `CameraDisplayTests` in `NopeUITests` (the hinge reading), and
+  `DuoFrontCameraUITests` with the simulated `duo` scenario (Switch Camera on each display, and
+  the front camera following a change of display). On the iPhone Duo Simulator (iOS 27.2),
+  launched closed, `testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera` checks that the
+  real hinge picks the outer camera; opening it there needs the Simulator's posture control.
+- **Limits:** a display change while the lens can't change (`CameraModel.canChangeLens`: a
+  burst, a bracket, a series, a countdown) is recorded but not followed until the next change;
+  the Lock Screen camera doesn't follow the display; if the two front cameras' multipliers
+  differ, the lens buttons offer both, and a front camera picked by hand stays until the next
+  change of display.
+- **Unverified on a real Duo:** that the hinge status matches the display the app is on in every
+  pose, that the outer and inner cameras face the person using each display, and what the camera
+  does while it changes. These are part of `docs/TESTING.md`, "iPhone Duo (foldable) on a device".
 
 ## Crop check (decision 3)
 

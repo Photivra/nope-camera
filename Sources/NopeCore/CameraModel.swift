@@ -22,6 +22,11 @@ public final class CameraModel {
     /// The identifier of the lens in use, once the camera is ready.
     public private(set) var selectedLensID: Lens.ID?
 
+    /// The display the camera screen is shown on, on a device with two displays, as the
+    /// interface last said (``CameraIntent/setDisplay(_:)``); `nil` when it isn't known or the
+    /// device has one display. Siri, Shortcuts and Switch Camera take the front lens beside it.
+    public private(set) var display: Lens.Display?
+
     /// Whether the camera is running, and if not, why. Meaningful while ``state`` is
     /// ``CameraState/ready(_:)``.
     public internal(set) var sessionStatus: SessionStatus = .stopped {
@@ -567,6 +572,12 @@ public final class CameraModel {
         case .setLightMeterOpen(let isOpen):
             isLightMeterOpen = isOpen
             await manual.setLightMeterOpen(isOpen)
+        case .setDisplay(let display):
+            self.display = display
+            let lenses = capabilities?.lenses ?? []
+            if let id = CameraSwitch.lensFollowing(display: display, lenses: lenses, selected: selectedLens) {
+                await selectLens(id)
+            }
         }
         await endStaleRangeEditing()
     }

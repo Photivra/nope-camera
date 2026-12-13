@@ -4187,6 +4187,23 @@ case setCleanView(Bool)
 Turn clean view on or off. Clean view hides every control that isn't essential, leaving
 the viewfinder and the shutter; it never changes a setting.
 
+## `CameraIntent/setDisplay(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setDisplay(Lens.Display?)
+```
+
+Say which display the camera screen is shown on, on a device with two displays (the
+iPhone Duo), so the front camera is the one beside it (``Lens/Display``,
+``CameraSwitch``). Send it as the camera screen appears and whenever the screen moves to
+the other display; `nil` when it isn't known or the device has one display. While a front
+lens beside the other display is in use, the front lens beside this one replaces it, when
+the lens can be changed (``CameraModel/canChangeLens``).
+
+- Parameter display: The display, or `nil`.
+
 ## `CameraIntent/setInForeground(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -5029,6 +5046,18 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The dimming rule's record of the last dimming.
+
+## `CameraModel/display`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var display: Lens.Display? { get set }
+```
+
+The display the camera screen is shown on, on a device with two displays, as the
+interface last said (``CameraIntent/setDisplay(_:)``); `nil` when it isn't known or the
+device has one display. Siri, Shortcuts and Switch Camera take the front lens beside it.
 
 ## `CameraModel/distortionCorrection(of:)`
 
@@ -8548,13 +8577,39 @@ What Switch Camera switches to, and which lenses the lens buttons show
 (issue #68; docs/plans/notes-1.1/FL.md).
 
 Switch Camera goes from a rear lens to the front lens last used (the default front lens,
-``Lens/defaultFront(in:)``, until the person chooses another), and from a front lens to the
+``Lens/defaultFront(in:display:)``, until the person chooses another), and from a front lens to the
 rear lens last used (the rear wide camera until then). The lens buttons show the rear lenses,
 or, while a front lens is in use on a device that offers a choice of front lens
 (``Lens/frontChoices(in:)``), the front lenses in their place.
 
+On a device with two displays (the iPhone Duo), the front camera is the one beside the
+display the camera is shown on (``Lens/Display``): Switch Camera goes to it, and when the camera
+moves to the other display while a front lens is in use, the front lens follows
+(``lensFollowing(display:lenses:selected:)``). That the outer and inner cameras face the
+person using each display is Apple's description of them; it is not yet checked on a device
+(docs/TESTING.md, "iPhone Duo (foldable) on a device").
+
 The interface remembers the last lens used on each side for as long as the camera screen is
 open, as before; these rules only decide.
+
+## `CameraSwitch/lensFollowing(display:lenses:selected:)`
+
+public, declared in `Sources/NopeCore/CameraSwitch.swift`
+
+```swift
+static func lensFollowing(display: Lens.Display?, lenses: [Lens], selected: Lens?) -> Lens.ID?
+```
+
+The lens to change to when the camera moves to another display: the front lens beside
+the new display, while a front lens beside the other display is in use. `nil` to keep the
+lens in use: a rear lens, a front lens of a device with one display, a front lens already
+beside this display, or an unknown display.
+
+- Parameters:
+  - display: The display the camera is shown on now, or `nil`.
+  - lenses: The device's lenses, in display order.
+  - selected: The lens in use, or `nil` before the camera is ready.
+- Returns: The lens's identifier, or `nil`.
 
 ## `CameraSwitch/lensGroup(lenses:selected:)`
 
@@ -8573,12 +8628,12 @@ offers a choice of them, otherwise the rear lenses. Pinch to change lens stays r
   - selected: The lens in use, or `nil` before the camera is ready.
 - Returns: The lenses to show, in display order.
 
-## `CameraSwitch/target(lenses:selected:lastRearID:lastFrontID:)`
+## `CameraSwitch/target(lenses:selected:lastRearID:lastFrontID:display:)`
 
 public, declared in `Sources/NopeCore/CameraSwitch.swift`
 
 ```swift
-static func target(lenses: [Lens], selected: Lens?, lastRearID: Lens.ID?, lastFrontID: Lens.ID?) -> Lens.ID?
+static func target(lenses: [Lens], selected: Lens?, lastRearID: Lens.ID?, lastFrontID: Lens.ID?, display: Lens.Display? = nil) -> Lens.ID?
 ```
 
 The lens Switch Camera switches to.
@@ -8588,6 +8643,8 @@ The lens Switch Camera switches to.
   - selected: The lens in use, or `nil` before the camera is ready.
   - lastRearID: The rear lens last used, or `nil`.
   - lastFrontID: The front lens last used, or `nil`.
+  - display: The display the camera is shown on, or `nil` when it isn't known or the
+    device has one display. The front lens beside it wins over the one last used.
 - Returns: The lens's identifier, or `nil` when the device has no front or no rear camera.
 
 ## `CameraUnavailability`
@@ -11736,7 +11793,7 @@ var defaultLens: Lens? { get }
 ```
 
 The lens the camera starts with: the rear wide camera when there is one, otherwise the
-first rear lens, otherwise the default front lens (``Lens/defaultFront(in:)``). `nil` when
+first rear lens, otherwise the default front lens (``Lens/defaultFront(in:display:)``). `nil` when
 there are no lenses.
 
 ## `DeviceCapabilities/hasCamera`
@@ -20240,6 +20297,40 @@ Lenses are discovered at run time by a ``CaptureBackend``; an interface renders 
 knowing the hardware (AGENTS.md, "Capabilities are data"). Every range is what the camera
 reported for the format the app uses, so it can differ between devices and iOS versions.
 
+## `Lens/Display`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+enum Display
+```
+
+Which of a foldable iPhone's two displays a front camera sits beside: on the iPhone Duo,
+'builtInOuterUltraWideCamera' faces the person using the outer display and
+'builtInInnerUltraWideCamera' the person using the inner one (`AVCaptureDevice.h`, iOS
+27.1; docs/plans/notes-1.1/FL.md). An interface passes the display its camera screen is
+shown on (``CameraIntent/setDisplay(_:)``) so the front camera matches it.
+
+## `Lens/Display/inner`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+case inner
+```
+
+The inner display, used while the device is open.
+
+## `Lens/Display/outer`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+case outer
+```
+
+The outer display, used while the device is closed.
+
 ## `Lens/Kind`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -20314,21 +20405,26 @@ The four-character code of the lens's single-frame Bayer RAW pixel format, such 
 When it's `nil`, the lens can only give ``processedFallback``, which has some device
 processing, and the interface must say so (issue #1, "No-RAW fallback").
 
-## `Lens/defaultFront(in:)`
+## `Lens/defaultFront(in:display:)`
 
 public, declared in `Sources/NopeCore/Lens.swift`
 
 ```swift
-static func defaultFront(in lenses: [Lens]) -> Lens?
+static func defaultFront(in lenses: [Lens], display: Display? = nil) -> Lens?
 ```
 
-The front lens the camera uses unless the person chose another: the front lens named 1×
-(docs/plans/notes-1.1/FL.md: the default front lens stays 1×), else the first front lens
-without a magnification below 1, else the first front lens. `nil` without a front lens.
+The front lens the camera uses unless the person chose another: on a device with two
+displays, the front camera beside the display the camera is shown on
+(``frontBeside(_:in:)``); otherwise the front lens named 1× (docs/plans/notes-1.1/FL.md:
+the default front lens stays 1×), else the first front lens without a magnification below
+1, else the first front lens. `nil` without a front lens.
 
 On a device with one front camera this is that camera, as before.
 
-- Parameter lenses: The device's lenses, in display order.
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - display: The display the camera is shown on, or `nil` when it isn't known or the
+    device has one display.
 - Returns: The default front lens.
 
 ## `Lens/defaultPhotoSize`
@@ -20353,6 +20449,17 @@ static let deferredOnlySize: PhotoDimensions
 The 24 MP size AVFoundation delivers only through deferred photo delivery, which the app
 turns off: "The maxPhotoDimensions setting for 24MP (5712, 4284), when supported, is only
 serviced as 24MP via deferred photo delivery" (`AVCapturePhotoOutput.h`).
+
+## `Lens/display`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+let display: Display?
+```
+
+The display this front camera sits beside on a device with two displays (``Display``), or
+`nil` for every other camera, including the front camera of a device with one display.
 
 ## `Lens/distortionCorrection`
 
@@ -20400,6 +20507,22 @@ let flashModes: [FlashMode]
 The flash modes the lens supports, as the photo output reported them for this camera.
 Empty, or only ``FlashMode/off``, when the lens has no flash. Always empty for the front
 camera: the app uses no screen flash (issue #38).
+
+## `Lens/frontBeside(_:in:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func frontBeside(_ display: Display?, in lenses: [Lens]) -> Lens?
+```
+
+The front lens beside a display (``display``), or `nil` when the display isn't known or
+no front lens sits beside it.
+
+- Parameters:
+  - display: The display the camera is shown on, or `nil`.
+  - lenses: The device's lenses, in display order.
+- Returns: The front lens beside that display.
 
 ## `Lens/frontChoices(in:)`
 
@@ -20452,12 +20575,12 @@ A stable identifier for this lens on this device, supplied by the backend.
 
 It identifies the lens only within the app and is never written to a photo.
 
-## `Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:)`
+## `Lens/init(id:kind:bayerRAWFormat:processedFallback:magnification:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:manualControls:equivalentFocalLength:flashModes:hasTorch:distortionCorrection:minimumFocusDistance:reportsStabilization:display:)`
 
 public, declared in `Sources/NopeCore/Lens.swift`
 
 ```swift
-init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false)
+init(id: String, kind: Kind, bayerRAWFormat: String?, processedFallback: ProcessedFallback = .heif, magnification: Double? = nil, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, aperture: ApertureRange? = nil, maxBracketedPhotoCount: Int = 0, photoDimensions: [PhotoDimensions] = [], manualControls: ManualCapabilities = .none, equivalentFocalLength: Double? = nil, flashModes: [FlashMode] = [], hasTorch: Bool = false, distortionCorrection: DistortionCorrection = .notSwitchable, minimumFocusDistance: Double? = nil, reportsStabilization: Bool = false, display: Display? = nil)
 ```
 
 Creates a lens description.
@@ -20485,6 +20608,8 @@ Creates a lens description.
     unknown. Defaults to `nil`.
   - reportsStabilization: Whether the camera reports lens stabilization for the lens.
     Defaults to `false`, which claims least.
+  - display: The display a front camera sits beside on a device with two displays, or
+    `nil`. Defaults to `nil`.
 
 ## `Lens/isFrontUltraWide`
 
@@ -45781,7 +45906,7 @@ public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 case front
 ```
 
-The default front lens (``Lens/defaultFront(in:)``): the front camera, or on a device with
+The default front lens (``Lens/defaultFront(in:display:)``): the front camera, or on a device with
 two front cameras the one named 1×. Shortcuts made before the front ultra wide choice
 existed keep this meaning.
 
@@ -45806,18 +45931,22 @@ var kind: Lens.Kind { get }
 
 The lens kind in `NopeCore`.
 
-## `ShortcutLens/lens(in:)`
+## `ShortcutLens/lens(in:display:)`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 
 ```swift
-func lens(in lenses: [Lens]) -> Lens?
+func lens(in lenses: [Lens], display: Lens.Display? = nil) -> Lens?
 ```
 
 The device's lens this request means: the first rear lens of the kind, the default front
-lens, or the front ultra wide lens.
+lens (on a device with two displays, the one beside the display the camera is shown on),
+or the front ultra wide lens.
 
-- Parameter lenses: The device's lenses, in display order.
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - display: The display the camera is shown on, or `nil` when it isn't known or the
+    device has one display.
 - Returns: The lens, or `nil` when the device has none.
 
 ## `ShortcutLens/telephoto`

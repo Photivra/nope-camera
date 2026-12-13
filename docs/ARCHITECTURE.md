@@ -143,13 +143,18 @@ target after 0.25 s without change or when the fingers lift, and keeps the lens 
 `displayVideoZoomFactorMultiplier` values differ (0.5 and 1 on the iPad Air (5th generation)),
 and sorts them after the rear lenses; with one front camera, or a missing or equal multiplier, a
 front lens has no name, as before. The iPhone Duo's outer and inner ultra wide cameras (iOS 27.1)
-are discovered as front lenses. `NopeCore` holds the rules: `Lens.frontChoices(in:)` (the front
-lenses offered as a choice), `Lens.defaultFront(in:)` (the 1× front lens),
-`Lens.frontUltraWide(in:)`, `CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:)` (Switch
-Camera returns to the front lens and the rear lens last used) and
-`CameraSwitch.lensGroup(lenses:selected:)` (the lens buttons show the front lenses while one is
-in use). Siri and Shortcuts name lenses with `ShortcutLens`, where `.front` is the default front
-lens and `.frontUltraWide` the wider one. Pinch stays rear-only.
+are discovered as front lenses, each marked with the display it sits beside (`Lens.display`).
+`NopeCore` holds the rules: `Lens.frontChoices(in:)` (the front lenses offered as a choice),
+`Lens.defaultFront(in:display:)` (the front lens beside the display the camera is shown on,
+otherwise the 1× front lens), `Lens.frontUltraWide(in:)`,
+`CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:display:)` (Switch Camera returns to
+the front lens and the rear lens last used; on a foldable iPhone, to the front camera beside the
+display), `CameraSwitch.lensFollowing(display:lenses:selected:)` (the front camera follows a
+change of display) and `CameraSwitch.lensGroup(lenses:selected:)` (the lens buttons show the
+front lenses while one is in use). The interface says which display it is on with
+`CameraIntent.setDisplay(_:)`; `NopeUI`'s `CameraDisplay` reads it from the hinge
+(docs/plans/notes-1.1/FL.md). Siri and Shortcuts name lenses with `ShortcutLens`, where `.front`
+is the default front lens and `.frontUltraWide` the wider one. Pinch stays rear-only.
 
 ### The AVFoundation backend
 

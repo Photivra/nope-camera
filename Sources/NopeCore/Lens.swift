@@ -18,6 +18,18 @@ public struct Lens: Identifiable, Equatable, Sendable {
         case front
     }
 
+    /// Which of a foldable iPhone's two displays a front camera sits beside: on the iPhone Duo,
+    /// 'builtInOuterUltraWideCamera' faces the person using the outer display and
+    /// 'builtInInnerUltraWideCamera' the person using the inner one (`AVCaptureDevice.h`, iOS
+    /// 27.1; docs/plans/notes-1.1/FL.md). An interface passes the display its camera screen is
+    /// shown on (``CameraIntent/setDisplay(_:)``) so the front camera matches it.
+    public enum Display: Equatable, Sendable, CaseIterable {
+        /// The outer display, used while the device is closed.
+        case outer
+        /// The inner display, used while the device is open.
+        case inner
+    }
+
     /// A stable identifier for this lens on this device, supplied by the backend.
     ///
     /// It identifies the lens only within the app and is never written to a photo.
@@ -103,6 +115,10 @@ public struct Lens: Identifiable, Equatable, Sendable {
     /// moves the steady hint's limit (``AutoShutter/steadyLimit(for:)``).
     public let reportsStabilization: Bool
 
+    /// The display this front camera sits beside on a device with two displays (``Display``), or
+    /// `nil` for every other camera, including the front camera of a device with one display.
+    public let display: Display?
+
     /// Creates a lens description.
     ///
     /// - Parameters:
@@ -128,6 +144,8 @@ public struct Lens: Identifiable, Equatable, Sendable {
     ///     unknown. Defaults to `nil`.
     ///   - reportsStabilization: Whether the camera reports lens stabilization for the lens.
     ///     Defaults to `false`, which claims least.
+    ///   - display: The display a front camera sits beside on a device with two displays, or
+    ///     `nil`. Defaults to `nil`.
     public init(
         id: String,
         kind: Kind,
@@ -145,7 +163,8 @@ public struct Lens: Identifiable, Equatable, Sendable {
         hasTorch: Bool = false,
         distortionCorrection: DistortionCorrection = .notSwitchable,
         minimumFocusDistance: Double? = nil,
-        reportsStabilization: Bool = false
+        reportsStabilization: Bool = false,
+        display: Display? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -164,6 +183,7 @@ public struct Lens: Identifiable, Equatable, Sendable {
         self.distortionCorrection = distortionCorrection
         self.minimumFocusDistance = minimumFocusDistance
         self.reportsStabilization = reportsStabilization
+        self.display = display
     }
 
     /// Whether this lens delivers single-frame Bayer RAW.
@@ -217,17 +237,35 @@ public struct Lens: Identifiable, Equatable, Sendable {
         return fronts
     }
 
-    /// The front lens the camera uses unless the person chose another: the front lens named 1×
-    /// (docs/plans/notes-1.1/FL.md: the default front lens stays 1×), else the first front lens
-    /// without a magnification below 1, else the first front lens. `nil` without a front lens.
+    /// The front lens the camera uses unless the person chose another: on a device with two
+    /// displays, the front camera beside the display the camera is shown on
+    /// (``frontBeside(_:in:)``); otherwise the front lens named 1× (docs/plans/notes-1.1/FL.md:
+    /// the default front lens stays 1×), else the first front lens without a magnification below
+    /// 1, else the first front lens. `nil` without a front lens.
     ///
     /// On a device with one front camera this is that camera, as before.
     ///
-    /// - Parameter lenses: The device's lenses, in display order.
+    /// - Parameters:
+    ///   - lenses: The device's lenses, in display order.
+    ///   - display: The display the camera is shown on, or `nil` when it isn't known or the
+    ///     device has one display.
     /// - Returns: The default front lens.
-    public static func defaultFront(in lenses: [Lens]) -> Lens? {
+    public static func defaultFront(in lenses: [Lens], display: Display? = nil) -> Lens? {
+        if let beside = frontBeside(display, in: lenses) { return beside }
         let fronts = lenses.filter { $0.kind == .front }
         return fronts.first { $0.magnification == 1 } ?? fronts.first { !$0.isFrontUltraWide } ?? fronts.first
+    }
+
+    /// The front lens beside a display (``display``), or `nil` when the display isn't known or
+    /// no front lens sits beside it.
+    ///
+    /// - Parameters:
+    ///   - display: The display the camera is shown on, or `nil`.
+    ///   - lenses: The device's lenses, in display order.
+    /// - Returns: The front lens beside that display.
+    public static func frontBeside(_ display: Display?, in lenses: [Lens]) -> Lens? {
+        guard let display else { return nil }
+        return lenses.first { $0.kind == .front && $0.display == display }
     }
 
     /// The front ultra wide lens (``isFrontUltraWide``), the widest when there are several, or

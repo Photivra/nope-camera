@@ -384,5 +384,11 @@ struct FrontLensCatalogTests {
         // The same multiplier: no choice of front lens; they keep the reported order.
         #expect(lenses.map(\.id) == ["back", "outer", "inner"])
         #expect(lenses.filter { $0.kind == .front }.allSatisfy { $0.magnification == nil })
+        // Each is marked with the display it sits beside; no other camera is.
+        #expect(lenses.map(\.display) == [nil, .outer, .inner])
+        #expect(LensCatalog.display(of: Self.front("front", .wideAngle, multiplier: 1.0, position: .front)) == nil)
+        #expect(LensCatalog.display(of: camera("ultra", .ultraWide)) == nil)
+        #expect(LensCatalog.display(of: camera("tele", .telephoto)) == nil)
+        #expect(LensCatalog.display(of: camera("other", .other)) == nil)
     }
 }
