@@ -571,17 +571,13 @@ final class OverlapUITests: XCTestCase {
         NSLog("Lock %@: picture %@, %d units over it, %d free points", state, NSCoder.string(for: picture), blocked.count, free.count)
         // A press locks at its point and Lock stays, so Lock is unlocked before each press and
         // must read Unlock after it: a press that landed on something else wouldn't lock. On the
-        // iPad Simulator the test's press and hold arrives as a tap (docs/TESTING.md, issue #146),
-        // which shows Lock unlocked; there Lock is let fade before each press and must show after
-        // it, which a press that landed on something else wouldn't do either.
+        // iPad Simulator a 1.2-second press arrives as a tap and a 2-second one locks
+        // (docs/TESTING.md, issue #146), as in testTapToFocusLocksWithTheButtonAndUnlocksWithThePill.
         let lock = app.descendants(matching: .any)["focusLock"]
         for corner in corners {
             if lock.exists, lock.label == "Unlock Focus and Exposure" {
                 lock.tap()
                 Thread.sleep(forTimeInterval: 0.5)
-            }
-            if isPad, lock.exists {
-                XCTAssertTrue(lock.waitForNonExistence(timeout: 8), "\(state): Lock didn't fade before the press near \(corner)")
             }
             // Not on Lock itself, which lingers after the unlock: a press there would lock
             // without reaching the picture.
@@ -591,12 +587,10 @@ final class OverlapUITests: XCTestCase {
                 XCTFail("\(state): no free picture to press")
                 return
             }
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: 1.2)
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
             Thread.sleep(forTimeInterval: 0.8)
             XCTAssertTrue(lock.exists, "\(state): Lock at \(point), near \(corner), didn't show")
-            if !isPad {
-                XCTAssertEqual(lock.label, "Unlock Focus and Exposure", "\(state): the press at \(point), near \(corner), didn't lock")
-            }
+            XCTAssertEqual(lock.label, "Unlock Focus and Exposure", "\(state): the press at \(point), near \(corner), didn't lock")
             check(app, "\(state) Lock near \(corner)", expects: ["warningChip.battery"])
         }
     }
