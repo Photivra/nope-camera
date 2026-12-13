@@ -73,7 +73,7 @@ extension EnvironmentValues {
     @Entry var lensBusy = LensBusyState.free
 
     /// Whether a disabled custom button is drawn with the disabled look: the disabled color on
-    /// the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``),
+    /// the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``),
     /// never an opacity. `true` by default; the lens controls set it `false` while a photo is
     /// still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
     /// drawn as before (``NopeDrawnEnabled``).

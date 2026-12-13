@@ -487,8 +487,20 @@ struct NoticeLine: View {
     enum Placement: Sendable {
         /// Under a control in a Settings row or a sheet.
         case page
-        /// On the picture or a dark screen, on the backing.
+        /// On the live picture or a dark screen, on the backing (``NopeMaterial/backing``).
         case picture
+        /// On a saved photo in the Last Photo viewer, on the backing as it was before issue #250
+        /// (``NopeMaterial/photoBacking``).
+        case photo
+
+        /// The material behind the line, or `nil` on a page.
+        var material: NopeMaterial? {
+            switch self {
+            case .page: nil
+            case .picture: .backing
+            case .photo: .photoBacking
+            }
+        }
     }
 
     /// The severity, or `nil` for a plain note.
@@ -514,17 +526,16 @@ struct NoticeLine: View {
 
     /// The line.
     var body: some View {
-        switch placement {
-        case .page:
-            line
-                .foregroundStyle(CameraStyle.secondaryText)
-        case .picture:
+        if let material = placement.material {
             line
                 .foregroundStyle(NopeColor.label)
                 .padding(.horizontal, NopeSpace.s)
                 .padding(.vertical, NopeSpace.xs)
                 .frame(maxWidth: NopeSize.noticeLineMaxWidth, alignment: .leading)
-                .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+                .nopeBackground(material, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        } else {
+            line
+                .foregroundStyle(CameraStyle.secondaryText)
         }
     }
 

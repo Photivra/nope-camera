@@ -12,8 +12,8 @@
       "quality": 70
     },
     "camera-focus-lock": {
-      "png": "e097e34758f475f5ccd9e2afcff7e038e26d0b663f7173e00d8f63240d2f06b8",
-      "heic": "abd7484d3719806cecb3e95cb7a575222768b3bdba6c13699a22e677d6b63643",
+      "png": "d113a52e3fac27aa670268627d4f607e8b9f1d358f78be5a26cdcad0331987fc",
+      "heic": "e48b8b01e5512f17e5e3ac747d0f1e9295376bf649263c58f9a1eb7424051ffa",
       "crop": {
         "x": 0,
         "y": 816,
@@ -67,13 +67,13 @@
       "quality": 70
     },
     "quick-menu-panel": {
-      "png": "9ddc64e56cce65b282a4792345044ea590f668d3c4846746d99b5384b50253f1",
-      "heic": "8ab4c8c92c73fe1a618e10ec8fc81147f2e6bd09d934d5289b5efb9bb960d879",
+      "png": "b6bbc9d65ca7db9c4d73ba37b12890c63ad1fe7ab47087374302c5e27d8ec6cf",
+      "heic": "3c2f1474baaf207a081c2a7e5a5720d0dfbeeb9877af56609c902f61ca3d3062",
       "crop": {
         "x": 0,
-        "y": 1122,
+        "y": 906,
         "width": 1206,
-        "height": 1128
+        "height": 1344
       },
       "quality": 70
     },

@@ -35,6 +35,10 @@ enum NopeIdleFill: Equatable, Sendable {
     /// ``NopeMaterial/backing``: a pill or chip drawn over the picture.
     case backing
 
+    /// ``NopeMaterial/photoBacking``: a capsule drawn over a saved photo in the Last Photo
+    /// viewer, which keeps the backing as it was before issue #250.
+    case photoBacking
+
     /// No fill: the unselected drive words, which sit on the black strip.
     case none
 
@@ -97,7 +101,7 @@ struct NopeControlAppearance: Equatable {
     /// The outline's width, in points: ``NopeSize/outline`` (1).
     let outlineWidth: CGFloat
 
-    /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
+    /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
     /// to get the one the design gives a state.
     ///
     /// - Parameters:
@@ -124,17 +128,22 @@ struct NopeControlAppearance: Equatable {
     ///     ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is for the
     ///     Controls button in clean view (``prominent(isNightMode:increaseContrast:drawing:)``).
     ///   - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
-    ///     the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
+    ///     the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
     ///   - isNightMode: Whether night mode is on.
     ///   - increaseContrast: Whether Increase Contrast is on.
+    ///   - isOverPicture: Whether the control is drawn on a material over the live picture
+    ///     (``NopeSurface/picture``). Defaults to `false`; only the disabled look of words without
+    ///     a fill reads it (``disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
     /// - Returns: The fill, label colors and outline.
     static func resolve(
         isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false,
-        prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool
+        prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool,
+        isOverPicture: Bool = false
     ) -> NopeControlAppearance {
         if !isEnabled {
             return disabled(
-                isSelected: isSelected, idleFill: idleFill, isNightMode: isNightMode, increaseContrast: increaseContrast)
+                isSelected: isSelected, idleFill: idleFill, isNightMode: isNightMode, increaseContrast: increaseContrast,
+                isOverPicture: isOverPicture)
         }
         if isSelected {
             return filled(isNightMode: isNightMode)
@@ -156,6 +165,7 @@ struct NopeControlAppearance: Equatable {
             case .control: .color(NopeColor.controlFill)
             case .tile: .material(.tile)
             case .backing: .material(.backing)
+            case .photoBacking: .material(.photoBacking)
             case .none, .group: .none
             }
         // A theme other than Standard draws Stop and Delete as a filled mark (13.11).
@@ -175,7 +185,7 @@ struct NopeControlAppearance: Equatable {
     /// | --- | --- | --- | --- |
     /// | Not selected (capsule, icon, lens, tile, pill) | ``NopeColor/disabledFill`` | the disabled color | none; 1 pt in the disabled color with Increase Contrast |
     /// | Selected or on | the disabled color | ``NopeColor/selectedLabel`` (the background) | as above |
-    /// | Words without a fill (``NopeIdleFill/none``) | none | the disabled color | none |
+    /// | Words without a fill (``NopeIdleFill/none``) | none | the disabled color; over the live picture outside night mode ``NopeColor/disabledLabelHighContrast`` | none |
     /// | A lens in the lens group (``NopeIdleFill/group``) | ``NopeColor/disabledFill`` | the disabled color | as not selected |
     /// | Destructive (Stop) | as not selected | the disabled color, not red | as not selected |
     ///
@@ -189,11 +199,17 @@ struct NopeControlAppearance: Equatable {
     ///     changes the disabled look, which then has no fill.
     ///   - isNightMode: Whether night mode is on.
     ///   - increaseContrast: Whether Increase Contrast is on.
+    ///   - isOverPicture: Whether the control is drawn on a material over the live picture.
+    ///     Words without a fill there take the lighter disabled color that Increase Contrast uses,
+    ///     outside night mode: the shared backing lets more of a bright scene through, and the
+    ///     usual disabled color would fall under 3:1 on it (issue #250; decision 138). Every other
+    ///     disabled control has its own opaque fill and is unchanged.
     /// - Returns: The disabled appearance.
     static func disabled(
-        isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool
+        isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool, isOverPicture: Bool = false
     ) -> NopeControlAppearance {
-        let color = NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
+        let isWordOverPicture = isOverPicture && idleFill == .none && !isSelected
+        let color = NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast || isWordOverPicture)
         let outline = increaseContrast ? color : nil
         if isSelected {
             return NopeControlAppearance(
@@ -302,7 +318,7 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
 
 /// The press state every custom button shares: 70% opacity and 97% scale while pressed (opacity
 /// only with Reduce Motion). A disabled button isn't faded: each style draws it in the disabled
-/// colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
+/// colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
 struct NopePressEffect: ViewModifier {
     /// Whether the button is pressed.
     let isPressed: Bool
@@ -331,7 +347,7 @@ struct NopePressEffect: ViewModifier {
 /// while ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the
 /// first moment of a photo, docs/design/lens-while-busy.md), when it keeps its look although it
 /// can't be pressed. Each button style reads it and passes it to
-/// ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``.
+/// ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``.
 @propertyWrapper
 struct NopeDrawnEnabled: DynamicProperty {
     /// Whether the button is enabled.
@@ -990,7 +1006,7 @@ public struct NopeButtonGallery: View {
 }
 
 /// The Controls button as Increase Contrast draws it, in the gallery: the word in a
-/// ``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
+/// ``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
 /// gives the filled prominence with Increase Contrast (white with a black label; the night red
 /// in night mode), drawn by ``NopeControlBackground`` as ``NopeCapsuleStyle`` draws it. No ring
 /// is added.
@@ -1022,7 +1038,7 @@ struct FilledIncreasedContrastSample: View {
 }
 
 /// A disabled control as Increase Contrast draws it, in the gallery (issue #142): the appearance
-/// ``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`` gives
+/// ``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)`` gives
 /// with Increase Contrast, drawn by ``NopeControlBackground`` as the styles draw it. A disabled
 /// button each, so the UI tests measure it as a disabled control.
 struct DisabledIncreasedContrastSample: View {

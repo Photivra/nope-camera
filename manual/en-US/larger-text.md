@@ -25,8 +25,9 @@ Accessibility and Display & Brightness. It has no text size of its own.
 
 ## Contrast, transparency and motion {#display}
 
-- With Increase Contrast or Reduce Transparency on, the dark backing behind the
-  controls over the picture is solid black in most places.
+- The backgrounds of the controls over the picture let a little of it show through. With
+  Increase Contrast or Reduce Transparency on, or in [Night Mode](topic:night-mode), they are
+  solid. [Q](topic:quick-menu) is always solid.
 - With Reduce Motion on, panels on the camera and the last photo fade in and out instead of moving.
 
 ## Light and dark {#appearance}

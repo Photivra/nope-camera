@@ -86,17 +86,10 @@ enum EdgeFadeRule {
         return min(beyond / NopeSize.edgeFade, 1)
     }
 
-    #if DEBUG
-    /// Debug builds only: `-NopeSimulatedReduceTransparency YES` draws every edge fade as with
-    /// Reduce Transparency, for the UI tests, which can't turn the system setting on (it has no
-    /// launch argument). It simulates the setting; it turns no feature on or off.
-    static var simulatesReduceTransparency: Bool {
-        UserDefaults.standard.bool(forKey: "NopeSimulatedReduceTransparency")
-    }
-    #else
-    /// Release builds: always the system's Reduce Transparency.
-    static let simulatesReduceTransparency = false
-    #endif
+    /// Whether `-NopeSimulatedReduceTransparency YES` asks for Reduce Transparency (Debug builds
+    /// only; ``NopeMaterial/simulatesReduceTransparency``): every edge fade is then drawn as with
+    /// the setting, for the UI tests, which can't turn the system setting on.
+    static var simulatesReduceTransparency: Bool { NopeMaterial.simulatesReduceTransparency }
 }
 
 extension View {

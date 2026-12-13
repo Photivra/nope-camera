@@ -473,7 +473,7 @@ struct ShareUnavailableLine: View {
 
     /// The line.
     var body: some View {
-        NoticeLine(severity: .information, sentence: ShareNoticeText.unavailable, placement: .picture)
+        NoticeLine(severity: .information, sentence: ShareNoticeText.unavailable, placement: .photo)
             .accessibilityIdentifier("viewer.share.unavailable")
     }
 }

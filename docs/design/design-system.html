@@ -259,10 +259,11 @@ code{font:13px ui-monospace,Menlo,monospace}
 <p>Text needs 4.5:1 and symbols and control outlines 3:1 (WCAG 2.2 AA). Pure red on black is 5.3:1, and black on pure red is 5.3:1. Settings, Presets, first run and the permission states follow the system appearance, where secondary text is <code>#66666B</code> in light (5.1:1 on the grouped background #F2F2F7, 5.7:1 on white).</p>
 <h2>Materials over the picture</h2>
 <div class="tw"><table><thead><tr><th>Token</th><th>Definition</th><th>Used for</th></tr></thead><tbody>
-<tr><td><code>NopeMaterial.backing</code></td><td><code>.ultraThinMaterial</code> under 86% black. Solid black with Reduce Transparency or Increase Contrast.</td><td>Everything that sits on the picture: cards, the readout row, dials, hints, the Q panel, the status on iPad.</td></tr>
-<tr><td><code>NopeMaterial.solid</code></td><td>Black.</td><td>The failure banner and pause messages, which must be readable over any scene.</td></tr>
-<tr><td><code>NopeMaterial.tile</code></td><td>30% system gray fill over the backing.</td><td>Tiles and buttons inside the Q panel and dials.</td></tr>
-<tr><td><code>NopeMaterial.rowOverlay</code></td><td>72% black.</td><td>The lens row and drive strip where they overlay the picture on the smallest iPhone.</td></tr>
+<tr><td><code>NopeMaterial.backing</code></td><td><code>.ultraThinMaterial</code> under the panel color at <code>backingDimming</code>: 80% with Standard, 88% with Blue and White, 90% with the other themes and Custom. Solid with Reduce Transparency, Increase Contrast or in Night Mode (issue #250).</td><td>Everything that sits on the live picture: cards, the meter scale, dials, hints, notices, the live aids, the false color legend, the status on iPad.</td></tr>
+<tr><td><code>NopeMaterial.solid</code></td><td>The panel color.</td><td>Q's panel (issue #264); the notice banner and pause messages, which must be readable over any scene.</td></tr>
+<tr><td><code>NopeMaterial.tile</code></td><td>30% system gray fill over the backing; over the solid panel inside Q.</td><td>The readout tiles, and tiles and buttons inside Q and dials.</td></tr>
+<tr><td><code>NopeMaterial.rowOverlay</code></td><td>The background at <code>backingDimming</code>; solid in the same cases as the backing.</td><td>The lens row and drive strip where they overlay the picture on the smallest iPhone.</td></tr>
+<tr><td><code>NopeMaterial.photoBacking</code></td><td><code>.ultraThinMaterial</code> under 90% black, as before issue #250. Solid with Reduce Transparency or Increase Contrast.</td><td>The capsules and note over a saved photo in the Last Photo viewer, and Compare's labels.</td></tr>
 </tbody></table></div>
 <h2>Button types</h2><p>Seven types cover every button in the app. Each is a <code>ButtonStyle</code>; each has normal, pressed (0.7 opacity, 0.97 scale; opacity only with Reduce Motion), selected, disabled (0.4 opacity) and night-mode states, and a 44 pt target.</p>
 <div class="tw"><table><thead><tr><th>Type</th><th>Swift</th><th>Looks like</th><th>Used for</th></tr></thead><tbody>

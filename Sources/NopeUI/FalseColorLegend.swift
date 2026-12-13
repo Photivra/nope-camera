@@ -58,10 +58,11 @@ struct FalseColorLegend: View {
         .font(.caption2)
         .padding(NopeSpace.xs)
         .frame(maxWidth: isFullWidth ? .infinity : nil, alignment: .leading)
-        // Solid, not the usual backing: the legend sits over the false-color map, which is
-        // saturated and patterned, and in Night Mode the audit once measured its red text on the
-        // translucent backing as low contrast (iPhone 18 Pro Simulator, iOS 27.2).
-        .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        // The shared backing over the picture (issue #250). Any false-color map behind it lies
+        // between the black and the white scene the backing is measured over
+        // (`OverlayContrastUITests`), and in Night Mode the backing is solid black, which is
+        // where the audit once measured the red text on the translucent backing as low contrast.
+        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(FalseColorText.title))
         .accessibilityValue(Text(verbatim: FalseColorText.spokenValue(of: map)))
@@ -247,10 +248,10 @@ struct ZebraLine: View {
             .font(.caption2)
             .foregroundStyle(NopeColor.label)
             .padding(NopeSpace.xs)
-            // Solid, as the legend's: the line can sit over the stripes, and in Night Mode the
-            // audit measured its red text on the translucent backing over them as low contrast
-            // (iPhone 18 Pro Simulator, iOS 27.2).
-            .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+            // The shared backing, as the legend's: the stripes behind it lie between the
+            // black and the white scene it is measured over, and in Night Mode the backing is solid black
+            // (issue #250).
+            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: FalseColorText.spokenLine(for: level, map: map)))
             .accessibilityIdentifier("zebraLine")

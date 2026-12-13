@@ -1309,7 +1309,7 @@ struct PhotoViewerScreen: View {
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
     /// one element with the words as its label.
     private var shareUnavailableNote: some View {
-        NoticeLine(severity: .information, sentence: ShareText.unavailableSentence, placement: .picture)
+        NoticeLine(severity: .information, sentence: ShareText.unavailableSentence, placement: .photo)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("viewer.share.unavailable")
             .accessibilitySortPriority(5.5)
@@ -1395,7 +1395,7 @@ struct PhotoViewerScreen: View {
                             }
                             .labelStyle(TitleTrailingIconLabelStyle())
                         }
-                        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .backing))
+                        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .photoBacking))
                         .accessibilitySortPriority(5)
                         .controlsVisibility(!isBesideDetails)
                     }
