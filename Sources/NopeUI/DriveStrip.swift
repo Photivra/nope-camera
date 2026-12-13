@@ -621,6 +621,11 @@ struct DriveWordStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// What the word is drawn on: over the live picture (the backed words on iPad, the rows over
+    /// the picture on the smallest iPhones) a disabled word takes the lighter disabled color
+    /// (issue #250).
+    @Environment(\.nopeSurface) private var surface
+
     /// Whether the word is drawn with the enabled look (``NopeDrawnEnabled``): the words that
     /// aren't selected take the disabled color while the drive is busy (issue #142).
     @NopeDrawnEnabled private var isDrawnEnabled
@@ -641,7 +646,7 @@ struct DriveWordStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
-            increaseContrast: contrast == .increased)
+            increaseContrast: contrast == .increased, isOverPicture: surface == .picture)
         configuration.label
             // While the slide's outline is on the word, the label color (issue #239).
             .selectionSlideLabel(isSelected: isSelected)

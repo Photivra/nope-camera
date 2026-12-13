@@ -47,7 +47,8 @@ struct MeterScale: View {
         .padding(.horizontal, NopeSpace.s)
         .padding(.vertical, NopeSpace.xxs)
         .frame(maxWidth: .infinity)
-        .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        // The shared backing over the picture, as the readouts above it (issue #250).
+        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: MeterText.spoken(offset)))
         .accessibilityIdentifier("meterScale")

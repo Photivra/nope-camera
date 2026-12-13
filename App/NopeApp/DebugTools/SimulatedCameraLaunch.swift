@@ -260,14 +260,17 @@ enum SimulatedCameraLaunch {
     /// The launch argument that colors the simulated viewfinder: `-NopeSimulatedViewfinder`.
     static let viewfinderArgument = "-NopeSimulatedViewfinder"
 
-    /// The simulated viewfinder's color from the launch arguments (`white` or `yellow`), or
-    /// `nil` for the default dark gray.
+    /// The simulated viewfinder's color from the launch arguments (`white`, `yellow` or
+    /// `black`), or `nil` for the default dark gray. White and black are the two uniform scenes
+    /// that bound every scene behind a background over the picture (`OverlayContrastUITests`,
+    /// issue #250).
     static var viewfinderColor: Color? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: viewfinderArgument), index + 1 < arguments.count else { return nil }
         switch arguments[index + 1] {
         case "white": return .white
         case "yellow": return Color(red: 1, green: 1, blue: 0)
+        case "black": return .black
         default: return nil
         }
     }

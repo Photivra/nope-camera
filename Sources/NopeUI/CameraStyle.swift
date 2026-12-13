@@ -586,10 +586,6 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// Whether night mode is on, for views that need a different color in it
-    /// (``CameraColor``). Set by ``NightModeStyle``.
-    @Entry var isNightMode = false
-
     /// Whether the view is inside a shape filled as a warning (``WarningFilled``), so a warning
     /// symbol in it is black with no square of its own (``WarningMark``).
     @Entry var isInWarningFill = false
