@@ -3189,12 +3189,22 @@ scripts/owner-mac-ui-proof.sh             # several hours; posts the status only
 ```
 
 In a new worktree of the commit (so ignored local files such as `Config/Local.xcconfig` take no
-part) it builds the app and its UI tests and runs, one after another, every iPhone shard on the
-iPhone 18 Pro Simulator and every iPad shard on the iPad Air 11-inch (M4) Simulator
-(`scripts/run-ui-test-shard.sh`), then builds the watch
-app and runs its UI tests (`scripts/run-watch-ui-tests.sh`). It refuses a tree with changes or
-untracked files, a gh login that isn't listed and a commit GitHub doesn't have. It stops at the
-first failure and then posts nothing, leaving the worktree and its result bundles.
+part) it builds the app and its UI tests, then runs two lanes at the same time: every iPhone shard
+on the iPhone 18 Pro Simulator and every iPad shard on the iPad Air 11-inch (M4) Simulator
+(`scripts/run-ui-test-shard.sh`), the iPad lane starting 60 seconds after the iPhone lane
+(`NOPE_PROOF_LANE_STAGGER` changes the wait). Each lane writes its output to
+`results/lane-iphone.log` or `results/lane-ipad.log` and records each shard it ran in
+`results/passed-<lane>.txt` or `results/failed-<lane>.txt`. When both lanes have finished, it
+builds the watch app and runs its UI tests (`scripts/run-watch-ui-tests.sh`). It refuses a tree
+with changes or untracked files, a gh login that isn't listed and a commit GitHub doesn't have.
+A failure in the checks or the app build stops it. A failing shard doesn't: both lanes run every
+shard and the watch tests still run, and the end lists every failure at once: each failed shard,
+a lane that stopped early, a shard with no recorded result and the watch tests. It posts the
+status only when every shard of both lanes is recorded as passed and the watch tests passed;
+otherwise it posts nothing and leaves the worktree, the lane logs and the result bundles. If the
+script stops early or gets Ctrl-C, Ctrl-\, TERM or HUP, it stops both lanes with every process
+they started and posts nothing (only `kill -9` can't be handled this way). A signal sent to the
+script alone during a build or the watch tests takes effect when that command ends.
 
 Two differences from the GitHub shards:
 

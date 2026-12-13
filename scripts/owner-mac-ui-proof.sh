@@ -20,8 +20,11 @@
 #   3. the NopeWatch build and its UI tests on the Apple Watch Series 12 (46mm) Simulator
 #      (scripts/run-watch-ui-tests.sh).
 # A failure in the checks or the build stops it. A failing shard doesn't: both lanes run all their
-# shards, and the end lists every failed shard and leaves the worktree, the lane logs and the
-# result bundles for inspection, posting nothing.
+# shards, the watch tests still run, and the end lists every failed shard (and a lane that stopped
+# early, or a shard with no recorded result) and leaves the worktree, the lane logs and the result
+# bundles for inspection, posting nothing. It posts only when every shard of both lanes is
+# recorded as passed and the watch tests passed. If it stops early, or gets Ctrl-C or TERM, it
+# stops both lanes with every process they started and posts nothing.
 # Unlike build.yml it builds against the published C2PA library that Package.swift pins by
 # checksum, not one built from source (the c2pa-lib job checks that they are the same).
 # When all pass it posts the status on the commit, with the content key of its UI test inputs
@@ -31,7 +34,9 @@
 # no build or test and posts nothing.
 #
 # Environment: NOPE_PROOF_REPO (default Photivra/nope-camera), NOPE_PROOF_DIR (the worktree,
-# default a new directory under TMPDIR), NOPE_GH (the gh command, default gh).
+# default a new directory under TMPDIR), NOPE_GH (the gh command, default gh),
+# NOPE_PROOF_LANE_STAGGER (seconds between the start of the iPhone lane and the iPad lane,
+# default 60).
 set -euo pipefail
 
 dry_run=
@@ -44,6 +49,8 @@ esac
 
 repo=${NOPE_PROOF_REPO:-Photivra/nope-camera}
 gh=${NOPE_GH:-gh}
+stagger=${NOPE_PROOF_LANE_STAGGER:-60}
+[[ $stagger =~ ^[0-9]+$ ]] || { echo "error: NOPE_PROOF_LANE_STAGGER must be a whole number of seconds" >&2; exit 2; }
 context="ui-tests (owner Mac)"
 iphone="iPhone 18 Pro"
 ipad="iPad Air 11-inch (M4)"
@@ -91,7 +98,47 @@ version=$(xcodebuild -version | sed -n 1p)
 [[ ! -e $work ]] || { echo "error: $work exists; remove it (git worktree remove --force) or set NOPE_PROOF_DIR" >&2; exit 1; }
 git worktree add --detach "$work" "$sha"
 cd "$work"
-trap 'echo "error: the proof stopped at a failure; nothing was posted. The worktree is $work" >&2' ERR
+# From here on, any exit before the status is posted says that nothing was posted (unless the
+# error it stops at already said so) and stops the shard lanes with every process they started
+# (xcodebuild and the test scripts), so no shard keeps running after the proof ended. Ctrl-C,
+# Ctrl-\, TERM, HUP and a broken output pipe end the proof the same way; only kill -9 can't be
+# handled. A signal sent to the script alone during a foreground build or the watch tests takes
+# effect when that command ends (Ctrl-C in the terminal reaches the command too).
+lane_groups=
+stagger_pid=
+reported=
+posted=
+stop_lanes() { # stops each running lane's process group: TERM, then KILL after 10 seconds
+  local group alive i
+  [[ -n $lane_groups ]] || return 0
+  for group in $lane_groups; do kill -TERM -- "-$group" 2>/dev/null || true; done
+  for (( i = 0; i < 20; i++ )); do
+    alive=
+    for group in $lane_groups; do
+      if kill -0 -- "-$group" 2>/dev/null; then alive=1; fi
+    done
+    [[ -n $alive ]] || break
+    sleep 0.5 || true
+  done
+  for group in $lane_groups; do kill -KILL -- "-$group" 2>/dev/null || true; done
+  lane_groups=
+}
+on_exit() {
+  local status=$?
+  # A second signal must not cut the cleanup short.
+  trap '' INT TERM HUP QUIT PIPE
+  stop_lanes
+  [[ -z $stagger_pid ]] || kill "$stagger_pid" 2>/dev/null || true
+  if [[ $status -ne 0 && -z $posted && -z $reported ]]; then
+    echo "error: the proof stopped (exit $status); nothing was posted. The worktree is $work" >&2
+  fi
+}
+trap on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 131' QUIT
+trap 'exit 129' HUP
+trap 'exit 141' PIPE
 export NOPE_HEAD_SHA=$sha
 # The shards run as build.yml runs them: on iOS 27.2, with the published C2PA library (pinned by
 # checksum in Package.swift) and the default result files.
@@ -113,7 +160,7 @@ step scripts/ui-test-shards.sh check
 iphone_shards=$(scripts/ui-test-shards.sh count iphone) || iphone_shards=
 ipad_shards=$(scripts/ui-test-shards.sh count ipad) || ipad_shards=
 if [[ ! $iphone_shards =~ ^[1-9][0-9]*$ || ! $ipad_shards =~ ^[1-9][0-9]*$ ]]; then
-  trap - ERR
+  reported=1
   echo "error: the shard counts couldn't be read; nothing was posted. The worktree is $work" >&2
   exit 1
 fi
@@ -125,49 +172,99 @@ step scripts/check-launch-screen.sh DerivedData/Build/Products/Debug-iphonesimul
 # The iPhone and iPad shards run at the same time, one lane per device (two Simulators, the
 # owner's limit of two UI runs at once), and each lane runs every one of its shards even after a
 # failure, so one run lists every failing shard. Each lane writes its output to its own log in
-# results/ and the shards it failed to results/failed-<lane>.txt. Nothing is posted unless every
-# shard of both lanes and the watch tests passed.
-trap - ERR
-lane() { # lane <name> <device> <shard count> <result prefix>
-  local name=$1 device=$2 count=$3 prefix=$4 shard
-  : >"results/failed-$name.txt"
+# results/, and each shard it ran to results/passed-<lane>.txt or results/failed-<lane>.txt. A
+# shard counts as passed only when it is listed in passed-<lane>.txt, so a lane that stops early
+# (or can't record a pass) fails the proof. Nothing is posted unless every shard of both lanes and
+# the watch tests passed.
+lane() { # lane <name> <device> <shard count> <result prefix>; runs in the background
+  # No set -e here: a failed write must not end the lane quietly. Each step's status is handled,
+  # and the lane exits non-zero when it couldn't record a result.
+  set +e
+  local name=$1 device=$2 count=$3 prefix=$4 shard status=0
   for (( shard = 1; shard <= count; shard++ )); do
     echo; echo "==> $name shard $shard of $count"
-    scripts/run-ui-test-shard.sh "$shard" "$device" DerivedData/Build/Products "results/$prefix-$shard.xcresult" \
-      || echo "$name shard $shard" >>"results/failed-$name.txt"
+    if scripts/run-ui-test-shard.sh "$shard" "$device" DerivedData/Build/Products "results/$prefix-$shard.xcresult"; then
+      echo "$name shard $shard" >>"results/passed-$name.txt" || status=1
+    else
+      echo "$name shard $shard" >>"results/failed-$name.txt" || status=1
+    fi
   done
+  return $status
 }
+for name in iphone ipad; do : >"results/passed-$name.txt"; : >"results/failed-$name.txt"; done
 echo; echo "==> iPhone and iPad shards at the same time (logs: $work/results/lane-iphone.log, lane-ipad.log)"
-lane iphone "$iphone" "$iphone_shards" ui-tests >results/lane-iphone.log 2>&1 &
+# Each lane runs in its own process group (job control on while it starts), so stop_lanes can end
+# it with every shard and xcodebuild it started.
+set -m
+lane iphone "$iphone" "$iphone_shards" ui-tests </dev/null >results/lane-iphone.log 2>&1 &
 iphone_lane=$!
+set +m
+lane_groups="$iphone_lane"
 # The second lane starts a little later, so the two Simulators don't boot at the same moment.
-sleep 60
-lane ipad "$ipad" "$ipad_shards" ui-tests-ipad >results/lane-ipad.log 2>&1 &
+# (sleep runs in the background so INT and TERM are handled at once.)
+sleep "$stagger" &
+stagger_pid=$!
+wait "$stagger_pid"
+stagger_pid=
+set -m
+lane ipad "$ipad" "$ipad_shards" ui-tests-ipad </dev/null >results/lane-ipad.log 2>&1 &
 ipad_lane=$!
-wait "$iphone_lane" || true
-wait "$ipad_lane" || true
+set +m
+lane_groups="$iphone_lane $ipad_lane"
+: >results/failures.txt
+wait "$iphone_lane" 2>/dev/null || echo "the iphone lane stopped with status $?; see results/lane-iphone.log" >>results/failures.txt
+# The iPhone lane has been reaped: its process group id may be reused, so stop_lanes leaves it out.
+lane_groups="$ipad_lane"
+wait "$ipad_lane" 2>/dev/null || echo "the ipad lane stopped with status $?; see results/lane-ipad.log" >>results/failures.txt
+lane_groups=
+cat results/failed-iphone.txt results/failed-ipad.txt >>results/failures.txt
+for name in iphone ipad; do
+  if [[ $name == iphone ]]; then count=$iphone_shards; else count=$ipad_shards; fi
+  for (( shard = 1; shard <= count; shard++ )); do
+    if ! grep -qxF "$name shard $shard" "results/passed-$name.txt" 2>/dev/null \
+        && ! grep -qxF "$name shard $shard" "results/failed-$name.txt" 2>/dev/null; then
+      echo "$name shard $shard: no result (the lane didn't run it or couldn't record it)" >>results/failures.txt
+    fi
+  done
+done
 
-watch_failed=
-udid=$(scripts/prepare-simulator.sh --find "$watch" | sed -n 's/^udid=//p' | sed -n 1p)
+# The lookup's failure is listed with the others: with pipefail, a failing --find would otherwise
+# end the script here.
+udid=$(scripts/prepare-simulator.sh --find "$watch" | sed -n 's/^udid=//p' | sed -n 1p) || udid=
 if [[ -z $udid ]]; then
-  echo "error: no watch Simulator for $watch" >&2; watch_failed=1
+  echo "error: no watch Simulator for $watch" >&2
+  echo "the watch tests: no watch Simulator for $watch" >>results/failures.txt
 elif ! step xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch \
-    -destination "id=$udid" -derivedDataPath DerivedData-watch CODE_SIGNING_ALLOWED=NO \
-  || ! step scripts/run-watch-ui-tests.sh "$watch" DerivedData-watch results/ui-tests-watch.xcresult; then
-  watch_failed=1
+    -destination "id=$udid" -derivedDataPath DerivedData-watch CODE_SIGNING_ALLOWED=NO; then
+  echo "the watch tests: the NopeWatch build failed" >>results/failures.txt
+elif ! step scripts/run-watch-ui-tests.sh "$watch" DerivedData-watch results/ui-tests-watch.xcresult; then
+  echo "the watch tests" >>results/failures.txt
 fi
 
-failed=$(cat results/failed-iphone.txt results/failed-ipad.txt)
-if [[ -n $failed || -n $watch_failed ]]; then
+# Positive evidence: every shard of both lanes is listed as passed, and nothing failed.
+passed_iphone=$(grep -c . results/passed-iphone.txt 2>/dev/null) || passed_iphone=0
+passed_ipad=$(grep -c . results/passed-ipad.txt 2>/dev/null) || passed_ipad=0
+if [[ -s results/failures.txt || $passed_iphone -ne $iphone_shards || $passed_ipad -ne $ipad_shards ]]; then
+  reported=1
   echo >&2
   echo "error: these failed; nothing was posted. The worktree, its lane logs and result bundles are in $work/results" >&2
-  [[ -z $failed ]] || printf '  %s\n' $failed | paste -d' ' - - - >&2
-  [[ -z $watch_failed ]] || echo "  the watch tests" >&2
+  sed 's/^/  /' results/failures.txt >&2
+  echo "  (passed: $passed_iphone of $iphone_shards iPhone shards, $passed_ipad of $ipad_shards iPad shards)" >&2
   exit 1
 fi
-[[ $(scripts/ui-content-key.sh HEAD) == "$key" ]] || { echo "error: the worktree's content key changed; nothing was posted" >&2; exit 1; }
-"$gh" api "repos/$repo/statuses/$sha" -f state=success -f context="$context" -f description="$description" --silent \
-  || { echo "error: every test passed but the status couldn't be posted; nothing was posted. The worktree is $work" >&2; exit 1; }
+if [[ $(scripts/ui-content-key.sh HEAD) != "$key" ]]; then
+  reported=1
+  echo "error: the worktree's content key changed; nothing was posted. The worktree is $work" >&2
+  exit 1
+fi
+# No signal may end the script between a successful post and posted=1.
+trap '' INT TERM HUP QUIT PIPE
+if ! "$gh" api "repos/$repo/statuses/$sha" -f state=success -f context="$context" -f description="$description" --silent; then
+  reported=1
+  echo "error: every test passed but the status couldn't be posted; nothing was posted. The worktree is $work" >&2
+  exit 1
+fi
+posted=1
 echo
 echo "Posted \"$context\" (success) on $sha with content key $key."
 cd "$root"
