@@ -251,7 +251,7 @@ struct NopeSwitchRow: View {
                 .contentShape(.rect)
         }
         // Not `.plain`, which fades a disabled button: the disabled colors replace that.
-        .buttonStyle(NopeRowButtonStyle())
+        .buttonStyle(SwitchRowLabelButtonStyle())
         .accessibilityHidden(true)
     }
 
@@ -277,6 +277,20 @@ struct NopeSwitchRow: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                 lineHeight = height
             }
+    }
+}
+
+/// The button style of a switch row's label (``NopeSwitchRow``): the label as it is, pressed or
+/// not. The system's switch rows don't fade their label while it is pressed, so this row doesn't
+/// either; the switch's own animation shows the change. A disabled label keeps the caller's
+/// colors, as with ``NopeRowButtonStyle``, which fades a pressed label and is kept for rows that
+/// act.
+private struct SwitchRowLabelButtonStyle: ButtonStyle {
+    /// The label, unchanged.
+    ///
+    /// - Parameter configuration: The button's label and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }
 
