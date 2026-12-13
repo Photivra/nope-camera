@@ -108,6 +108,11 @@ extension NopeAppUITests {
         XCTAssertFalse(marker.label.contains("On by default."))
         // The audit runs before the tap, on the switch as Settings opened it (issue #177).
         try audit(app, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)
+        // The audit's text size changes can leave the list scrolled to other rows, and the list
+        // then removes the switch's row: the switch is scrolled to again before the tap
+        // (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
+        scrollSettings(app, to: marker)
+        XCTAssertTrue(marker.exists, "Show Processed Marker is in view again after the audit")
         marker.switches.firstMatch.tap()
         XCTAssertEqual(marker.value as? String, "0")
         app.buttons["Done"].tap()

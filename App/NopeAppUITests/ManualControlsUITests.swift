@@ -130,12 +130,18 @@ extension NopeAppUITests {
     /// Audits the open aperture dial. The audit reports the f-numbers of the aperture's segmented
     /// picker ("f/1.48") as labels that aren't human-readable; they are the f-numbers as the
     /// lens and every camera write them, and VoiceOver reads them as such. That finding is left
-    /// out and listed for review; every other check runs.
+    /// out and listed for review; every other check runs, by the rules of the other dials' audits
+    /// (``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``).
+    /// Before, this audit had only the f-number rule: on iPad every dial's audit reports
+    /// contrast findings that name no element, which the shared rules set aside and this one
+    /// didn't (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
     @MainActor
-    private func auditApertureDial(_ app: XCUIApplication) throws {
-        try app.performCompleteAccessibilityAudit { issue in
-            issue.auditType == .sufficientElementDescription && (issue.currentElement?.label.hasPrefix("f/") ?? false)
-        }
+    private func auditApertureDial(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        try audit(
+            app,
+            alsoIgnoring: { issue in
+                issue.auditType == .sufficientElementDescription && (issue.currentElement?.label.hasPrefix("f/") ?? false)
+            }, file: file, line: line)
     }
 
     /// A lens with a fixed aperture says so in words instead of a slider.
