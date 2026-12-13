@@ -125,6 +125,16 @@ public enum CameraIntent: Equatable, Sendable {
     ///
     /// - Parameter isOpen: Whether the page is open now.
     case setLightMeterOpen(Bool)
+
+    /// Say which display the camera screen is shown on, on a device with two displays (the
+    /// iPhone Duo), so the front camera is the one beside it (``Lens/Display``,
+    /// ``CameraSwitch``). Send it as the camera screen appears and whenever the screen moves to
+    /// the other display; `nil` when it isn't known or the device has one display. While a front
+    /// lens beside the other display is in use, the front lens beside this one replaces it, when
+    /// the lens can be changed (``CameraModel/canChangeLens``).
+    ///
+    /// - Parameter display: The display, or `nil`.
+    case setDisplay(Lens.Display?)
 }
 
 extension CameraIntent {
@@ -135,7 +145,7 @@ extension CameraIntent {
     public var isActivity: Bool {
         switch self {
         case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews,
-            .setAssistiveTechnologyRunning, .setLightMeterOpen:
+            .setAssistiveTechnologyRunning, .setLightMeterOpen, .setDisplay:
             false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
             .setViewerOpen, .dismissFailure, .resumeCamera:

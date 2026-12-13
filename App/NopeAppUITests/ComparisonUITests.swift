@@ -12,7 +12,7 @@ extension NopeAppUITests {
 
     /// Allows the camera in the `allow` scenario and waits for the shutter.
     @MainActor
-    private func allowCamera(_ app: XCUIApplication) {
+    func allowCamera(_ app: XCUIApplication) {
         let allow = app.buttons["Continue"]
         if allow.appears(timeout: 10) { allow.tap() }
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
@@ -21,7 +21,7 @@ extension NopeAppUITests {
     /// Turns Compare on from Q, closes Q (its panel covers the hints on the picture's lower
     /// edge), checks the hint, and takes the photos.
     @MainActor
-    private func takeComparisonShot(_ app: XCUIApplication) {
+    func takeComparisonShot(_ app: XCUIApplication) {
         quickControl(app, "Compare")
         closeTray(app)
         XCTAssertTrue(
@@ -31,7 +31,7 @@ extension NopeAppUITests {
 
     /// Waits for the compare view's Pictures tab.
     @MainActor
-    private func waitForPictures(_ app: XCUIApplication) -> XCUIElement {
+    func waitForPictures(_ app: XCUIApplication) -> XCUIElement {
         let picture = app.descendants(matching: .any)["ComparisonPicture"]
         XCTAssertTrue(picture.appears(timeout: 20))
         return picture

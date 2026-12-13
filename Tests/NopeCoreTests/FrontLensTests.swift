@@ -149,6 +149,101 @@ struct FrontLensTests {
         return await inbox.submit(request)
     }
 
+    // MARK: - iPhone Duo: the front camera beside the display in use
+
+    /// The iPhone Duo's outer front camera ('builtInOuterUltraWideCamera').
+    static let outerFront = Lens(id: "outer", kind: .front, bayerRAWFormat: nil, display: .outer)
+    /// The iPhone Duo's inner front camera ('builtInInnerUltraWideCamera').
+    static let innerFront = Lens(id: "inner", kind: .front, bayerRAWFormat: nil, display: .inner)
+    /// The lenses of a foldable iPhone, as the catalog lists them: a rear lens, then the outer
+    /// and inner front cameras with the same multiplier, so no choice of front lens.
+    static let duo = [wide, outerFront, innerFront]
+
+    @Test func theDefaultFrontLensIsTheOneBesideTheDisplayInUse() {
+        #expect(Lens.defaultFront(in: Self.duo, display: .outer)?.id == "outer")
+        #expect(Lens.defaultFront(in: Self.duo, display: .inner)?.id == "inner")
+        // An unknown display keeps the rule for one display: the first front lens.
+        #expect(Lens.defaultFront(in: Self.duo, display: nil)?.id == "outer")
+        // A device with one display has no front lens beside a display.
+        #expect(Lens.frontBeside(.inner, in: Self.iPadAir) == nil)
+        #expect(Lens.defaultFront(in: Self.iPadAir, display: .inner)?.id == "front")
+        #expect(Lens.frontBeside(nil, in: Self.duo) == nil)
+    }
+
+    @Test func switchCameraTakesTheFrontCameraBesideTheDisplay() {
+        // From the rear lens, the front camera beside the display, even when the other was last.
+        #expect(CameraSwitch.target(lenses: Self.duo, selected: Self.wide, lastRearID: nil, lastFrontID: "outer", display: .inner) == "inner")
+        #expect(CameraSwitch.target(lenses: Self.duo, selected: Self.wide, lastRearID: nil, lastFrontID: "inner", display: .outer) == "outer")
+        // An unknown display: the last front lens, as on any device.
+        #expect(CameraSwitch.target(lenses: Self.duo, selected: Self.wide, lastRearID: nil, lastFrontID: "inner", display: nil) == "inner")
+        // From a front lens, back to the rear lens.
+        #expect(CameraSwitch.target(lenses: Self.duo, selected: Self.innerFront, lastRearID: nil, lastFrontID: "inner", display: .inner) == "wide")
+        // On a device with one display, the display changes nothing.
+        #expect(CameraSwitch.target(lenses: Self.iPadAir, selected: Self.wide, lastRearID: nil, lastFrontID: nil, display: .outer) == "front")
+    }
+
+    @Test func theFrontLensFollowsTheDisplay() {
+        // A front lens beside the other display gives way to the one beside this display.
+        #expect(CameraSwitch.lensFollowing(display: .inner, lenses: Self.duo, selected: Self.outerFront) == "inner")
+        #expect(CameraSwitch.lensFollowing(display: .outer, lenses: Self.duo, selected: Self.innerFront) == "outer")
+        // Already beside it, a rear lens, no lens yet, an unknown display, or a front lens of a
+        // device with one display: no change.
+        #expect(CameraSwitch.lensFollowing(display: .inner, lenses: Self.duo, selected: Self.innerFront) == nil)
+        #expect(CameraSwitch.lensFollowing(display: .inner, lenses: Self.duo, selected: Self.wide) == nil)
+        #expect(CameraSwitch.lensFollowing(display: .inner, lenses: Self.duo, selected: nil) == nil)
+        #expect(CameraSwitch.lensFollowing(display: nil, lenses: Self.duo, selected: Self.outerFront) == nil)
+        #expect(CameraSwitch.lensFollowing(display: .inner, lenses: Self.iPadAir, selected: Self.front) == nil)
+        // No front lens beside the new display: no change.
+        #expect(CameraSwitch.lensFollowing(display: .inner, lenses: [Self.wide, Self.outerFront], selected: Self.outerFront) == nil)
+    }
+
+    @Test func theModelFollowsTheDisplayItIsTold() async {
+        let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: Self.duo))
+        let model = await makeModel(backend)
+        #expect(model.display == nil)
+        // On a rear lens the display only is recorded.
+        await model.send(.setDisplay(.outer))
+        #expect(model.display == .outer)
+        #expect(model.selectedLensID == "wide")
+        await model.send(.selectLens("outer"))
+        // Unfolded: the inner front camera.
+        await model.send(.setDisplay(.inner))
+        #expect(model.selectedLensID == "inner")
+        #expect(await backend.startRequests.last?.lens.id == "inner")
+        // Folded again: the outer one.
+        await model.send(.setDisplay(.outer))
+        #expect(model.selectedLensID == "outer")
+        // Unknown: the lens stays.
+        await model.send(.setDisplay(nil))
+        #expect(model.selectedLensID == "outer")
+        #expect(!CameraIntent.setDisplay(.inner).isActivity)
+    }
+
+    @Test func aDisplayToldBeforeTheCameraIsReadyIsKept() async {
+        let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: Self.duo))
+        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        // The hinge can report before the camera starts: nothing to follow yet, the display is kept.
+        await model.send(.setDisplay(.inner))
+        #expect(model.display == .inner)
+        #expect(model.selectedLensID == nil)
+        await model.send(.start)
+        #expect(model.selectedLensID == "wide")
+        let lenses = model.capabilities?.lenses ?? []
+        #expect(CameraSwitch.target(lenses: lenses, selected: model.selectedLens, lastRearID: nil, lastFrontID: nil, display: model.display) == "inner")
+        #expect(await run(.selectLens(.front), on: model) == .lensSelected(.front))
+        #expect(model.selectedLensID == "inner")
+    }
+
+    @Test func siriFrontMeansTheFrontCameraBesideTheDisplay() async {
+        let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: Self.duo))
+        let model = await makeModel(backend)
+        await model.send(.setDisplay(.inner))
+        #expect(await run(.selectLens(.front), on: model) == .lensSelected(.front))
+        #expect(model.selectedLensID == "inner")
+        #expect(ShortcutLens.front.lens(in: Self.duo, display: .outer)?.id == "outer")
+        #expect(ShortcutLens.front.lens(in: Self.duo)?.id == "outer")
+    }
+
     @Test func frontMeansTheDefaultFrontLensAndFrontUltraWideTheWiderOne() async {
         let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: Self.fourLenses))
         let model = await makeModel(backend)

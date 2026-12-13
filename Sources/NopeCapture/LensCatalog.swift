@@ -14,7 +14,8 @@ import NopeCore
 ///   lenses have no name (docs/plans/notes-1.1/FL.md);
 /// - lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front lenses
 ///   (by magnification);
-/// - the iPhone Duo's outer and inner ultra wide cameras are front lenses;
+/// - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
+///   display it sits beside;
 /// - the front camera gets no flash modes: the app uses no screen flash (issue #38).
 enum LensCatalog {
     /// Builds the lens list.
@@ -105,8 +106,22 @@ enum LensCatalog {
             distortionCorrection: device.canTurnOffDistortionCorrection ? .turnedOff : .notSwitchable,
             // −1 means unknown (`AVCaptureDevice.minimumFocusDistance`).
             minimumFocusDistance: device.minimumFocusDistance >= 0 ? Double(device.minimumFocusDistance) : nil,
-            reportsStabilization: device.reportsStabilization
+            reportsStabilization: device.reportsStabilization,
+            display: display(of: device)
         )
+    }
+
+    /// The display a front camera sits beside on the iPhone Duo: the outer ultra wide camera
+    /// beside the outer display and the inner one beside the inner display (`AVCaptureDevice.h`,
+    /// iOS 27.1); `nil` for every other camera.
+    ///
+    /// - Parameter device: A physical camera.
+    static func display(of device: CameraDeviceDescription) -> Lens.Display? {
+        switch device.deviceType {
+        case .outerUltraWide: .outer
+        case .innerUltraWide: .inner
+        case .wideAngle, .ultraWide, .telephoto, .other: nil
+        }
     }
 
     /// The diagonal of a 35 mm film frame (36 × 24 mm), in millimeters: the reference for a

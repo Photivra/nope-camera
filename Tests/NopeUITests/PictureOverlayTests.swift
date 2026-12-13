@@ -106,6 +106,25 @@ struct PictureOverlayTests {
         #expect(!ScrollingWhenTaller<EmptyView>.scrolls(contentHeight: 40, room: 100))
     }
 
+    @Test func theMiddleRowsFrameTurnsWithTheRows() {
+        let region = CGRect(x: 10, y: 20, width: 50, height: 100)
+        let topStrip = CGRect(x: 0, y: 0, width: 100, height: 10)
+        // Upright, the frame only moves to the region.
+        let upright = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.cameraFrame(
+            ofUpright: CGRect(x: 0, y: 0, width: 50, height: 10), in: region, rotation: .portrait)
+        #expect(upright.equalTo(CGRect(x: 10, y: 20, width: 50, height: 10)))
+        // Turned a quarter clockwise, the rows' top is along the region's trailing side ...
+        let left = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.cameraFrame(
+            ofUpright: topStrip, in: region, rotation: .landscapeLeft)
+        #expect(abs(left.minX - 50) < 0.001 && abs(left.maxX - 60) < 0.001)
+        #expect(abs(left.minY - 20) < 0.001 && abs(left.maxY - 120) < 0.001)
+        // ... and a quarter counterclockwise, along its leading side.
+        let right = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.cameraFrame(
+            ofUpright: topStrip, in: region, rotation: .landscapeRight)
+        #expect(abs(right.minX - 10) < 0.001 && abs(right.maxX - 20) < 0.001)
+        #expect(abs(right.minY - 20) < 0.001 && abs(right.maxY - 120) < 0.001)
+    }
+
     @Test func theCoveredEdgesAreTakenOffAndTheSizeTurnsSideways() {
         let region = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.uncoveredSize(
             of: CGSize(width: 375, height: 500), insets: EdgeInsets(top: 0, leading: 0, bottom: 52, trailing: 0))
@@ -132,5 +151,25 @@ struct PictureOverlayTests {
         // A tap in the middle: Lock is below the square.
         let middle = FocusSquareLayer.lockPosition(square: CGPoint(x: 200, y: 200), area: area)
         #expect(middle == CGPoint(x: 200, y: 200 + side))
+    }
+
+    @Test func lockStaysInsideANarrowMiddle() {
+        // With the iPhone on its side the free middle can be narrower than two squares: Lock,
+        // turned upright (44 by 78 points on screen), stays inside its sides, top and bottom.
+        let area = CGRect(x: 26, y: 120, width: 90, height: 400)
+        let turned = CGSize(width: 44, height: 78)
+        let lock = FocusSquareLayer.lockPosition(square: CGPoint(x: 30, y: 136), area: area, lockSize: turned)
+        #expect(lock.x - 22 >= area.minX && lock.x + 22 <= area.maxX)
+        #expect(lock.y - 39 >= area.minY && lock.y + 39 <= area.maxY)
+        // Turned, Lock still clears the square.
+        let clear = FocusSquareLayer.lockPosition(square: CGPoint(x: 70, y: 200), area: area, lockSize: turned)
+        #expect(abs(clear.y - 200) - 39 >= FocusSquareLayer.side / 2)
+        // Wider than the area: centered.
+        let wide = FocusSquareLayer.lockPosition(square: CGPoint(x: 30, y: 300), area: area, lockSize: CGSize(width: 120, height: 44))
+        #expect(wide.x == area.midX)
+        // Taller than the area: at its top.
+        let flat = CGRect(x: 0, y: 100, width: 400, height: 30)
+        #expect(FocusSquareLayer.lockPosition(square: CGPoint(x: 200, y: 110), area: flat).y == flat.minY + 22)
+        #expect(FocusSquareLayer.clamped(5, 10, 0) == nil)
     }
 }

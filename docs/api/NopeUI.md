@@ -3319,6 +3319,91 @@ Any cover.
   - value: The value so far.
   - nextValue: The next view's value.
 
+## `CameraDisplay`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+enum CameraDisplay
+```
+
+Which display of a foldable iPhone the camera screen is shown on, read from the hinge of the
+screen's own view hierarchy (`View.onHingeChange(isEnabled:_:)`, iOS 27.1), for the front
+camera beside it (`Lens.Display`; docs/plans/notes-1.1/FL.md).
+
+Apple's article "Choosing a camera by the direction it faces" says that opening or closing an
+iPhone Duo moves the app to the other display, and "Preparing your app for iPhone Duo" that a
+partly folded device shows the app on the inner display, around the fold. So a closed hinge
+means the outer display, and a partly or fully open one the inner display; no hinge means a
+device with one display. That this matches the display the app is on is not yet checked on a
+Duo; the Simulator checks the closed state only (docs/TESTING.md, "iPhone Duo (foldable) on a
+device").
+
+## `CameraDisplay/display(forHingeStatus:)`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+static func display(forHingeStatus status: DeviceHinge.Status?) -> Lens.Display?
+```
+
+The display for a hinge's status.
+
+- Parameter status: The status of the device's hinge, or `nil` when the view hierarchy
+  reports no hinge.
+- Returns: The outer display when the hinge is closed, the inner one when it is partly or
+  fully open, and `nil` without a hinge or for a status this version doesn't know.
+
+## `CameraDisplayFollower`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor struct CameraDisplayFollower
+```
+
+Tells the camera which display it is shown on (``CameraDisplay``), with
+`CameraIntent.setDisplay(_:)`, whenever the hinge reports its state. On the iPhone Duo
+Simulator (iOS 27.2) it reports as the screen appears, closed
+(`testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera`). Before iOS 27.1, which has
+no hinge, it does nothing, as on a device with one display. Apply it to the camera screen
+with `.modifier(CameraDisplayFollower(model:))`.
+
+## `CameraDisplayFollower/body(content:)`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, following the hinge where there is one.
+
+- Parameter content: The camera screen.
+
+## `CameraDisplayFollower/init(model:)`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the follower.
+
+- Parameter model: The camera model.
+
+## `CameraDisplayFollower/model`
+
+internal, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
 ## `CameraFlipButton`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -11312,6 +11397,22 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The square or the button, or nothing.
 
+## `FocusSquareLayer/clamped(_:_:_:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static func clamped(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat?
+```
+
+A value kept between two bounds, or `nil` when the bounds cross.
+
+- Parameters:
+  - value: The value.
+  - low: The lower bound.
+  - high: The upper bound.
+- Returns: The value kept inside, or `nil`.
+
 ## `FocusSquareLayer/holdChanged`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -11365,21 +11466,23 @@ The free middle of the picture in the camera's space
 on the status, the aids or the bottom stack (``PictureOverlay``), or `nil` to keep it
 inside the picture only.
 
-## `FocusSquareLayer/lockPosition(square:area:)`
+## `FocusSquareLayer/lockPosition(square:area:lockSize:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor static func lockPosition(square: CGPoint, area: CGRect) -> CGPoint
+@MainActor static func lockPosition(square: CGPoint, area: CGRect, lockSize: CGSize = CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget)) -> CGPoint
 ```
 
 Where Lock goes for a square at a point: below the square, or above it when there is no
-room below, with its center at least a square's side from the area's sides and half a
-touch target from its top and bottom.
+room below, clear of the square whatever Lock's height, with its center at least a square's side from the area's sides and Lock
+inside the area's top and bottom. In an area too narrow for the square's side, Lock is
+kept inside its sides, or centered when it is wider than the area.
 
 - Parameters:
   - square: The square's center, in the layer's coordinates.
   - area: The area Lock is kept inside, in the same coordinates.
+  - lockSize: Lock's size on screen, turned with it. Defaults to a touch target's.
 - Returns: Lock's center.
 
 ## `FocusSquareLayer/model`
@@ -23061,7 +23164,7 @@ internal, declared in `Sources/NopeUI/NightBarChrome.swift`
 
 The night back button: `chevron.backward` in the night red, named "Back", with a 44 by 44
 point target. Its identifier is the system back button's, `BackButton`, so the UI tests find
-either.
+either. Command-[ on a hardware keyboard goes back too, as Back does in Safari and the Finder.
 
 ## `NightBackButton/action`
 
@@ -32869,6 +32972,26 @@ internal, declared in `Sources/NopeUI/PictureOverlay.swift`
 
 Row 5, the bottom stack.
 
+## `PictureOverlay/cameraFrame(ofUpright:in:rotation:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func cameraFrame(ofUpright rect: CGRect, in region: CGRect, rotation: UprightRotation) -> CGRect
+```
+
+A frame in the rows' upright space, in the camera's space: turned with the rows about the
+region's center. A frame read in the camera's space inside the turned rows is the unturned
+one, as `rotationEffect` doesn't change layout; with the iPhone on its side that put Lock
+on the false-color legend (`OverlapUITests.testMatrixLandscapeLeft`, iPhone 18 Pro
+Simulator, iOS 27.2).
+
+- Parameters:
+  - rect: The frame in the rows' upright space, whose size is the region's, turned.
+  - region: The uncovered region's frame in the camera's space.
+  - rotation: Which way up the person holds the iPhone.
+- Returns: The frame in the camera's space.
+
 ## `PictureOverlay/init(model:settings:insets:middleFrameChanged:status:notices:middle:bottom:)`
 
 internal, declared in `Sources/NopeUI/PictureOverlay.swift`
@@ -33028,10 +33151,11 @@ static func heights(in height: CGFloat, gap: CGFloat, middle: CGFloat = 0, measu
 
 The heights of the top rows, the aids and the bottom stack in a given height, and the
 room the aids and the bottom stack have: the top rows first, then the middle's content
-(the countdown, a message) keeps its height, then the bottom stack in what is left, and
-the aids get the rest; each row has a gap after it only when it has height. The middle
-takes what remains. The middle is kept before the bottom stack so that a bottom stack that
-scrolls (``ScrollingWhenTaller``) doesn't leave the countdown no room and draw under it.
+(the countdown, a message, Lock's height while Lock shows) keeps its height, then the
+bottom stack in what is left, and the aids get the rest; each row has a gap after it only
+when it has height. The middle takes what remains. The middle is kept before the bottom
+stack so that a bottom stack that scrolls (``ScrollingWhenTaller``) doesn't leave the
+countdown or Lock no room and draw under it.
 
 - Parameters:
   - height: The height to share, in points.
@@ -35678,8 +35802,14 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 ```
 
 Reports Q's panel's frame in the camera's space
-(``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, and `nil` once it is gone,
-so the picture's overlay keeps clear of the part it covers (``PictureOverlay``).
+(``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, so the picture's overlay
+keeps clear of the part it covers (``PictureOverlay``).
+
+It never clears the frame itself: Q has three placements, and when the device turns with Q
+open the old placement's reader goes away after the new one has reported. The camera clears
+the frame when Q closes, and ignores it while Q is closed. A frame the leaving panel reports
+during its closing transition can be written after that; the panel that opens next reports
+its own frame as it appears.
 
 ## `QuickPanelFrameReader/body(content:)`
 
@@ -35702,7 +35832,7 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 @Binding @MainActor var frame: CGRect? { get nonmutating set }
 ```
 
-Set to the panel's frame, or `nil` when it is gone.
+Set to the panel's frame.
 
 ## `QuickPanelFrameReader/init(frame:)`
 
@@ -35714,7 +35844,7 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 Creates the reader.
 
-- Parameter frame: Set to the panel's frame, or `nil` when it is gone.
+- Parameter frame: Set to the panel's frame.
 
 ## `QuickPanelMetrics`
 

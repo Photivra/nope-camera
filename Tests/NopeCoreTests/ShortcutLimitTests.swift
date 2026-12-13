@@ -4,9 +4,16 @@ import Testing
 @testable import NopeCore
 
 /// The waits of a Siri, Shortcuts or Apple Watch request: what each records, and which end at
-/// once. A wait of a length in `ending` ends at once, as if its limit passed; any other waits an
-/// hour, so it never passes during a test.
+/// once. A wait of an accepted length ends at once, as if its limit passed. Any other wait lasts
+/// until it is canceled, as a request that ends by its result cancels it; one that is still
+/// waiting after ``unlistedWaitBound`` records a failure and ends, so a test whose expected wait
+/// was never asked for fails instead of hanging.
 actor WaitLog {
+    /// How long a wait of a length the test didn't accept may run before it records a failure
+    /// and ends, in seconds of real time. No test here waits this long for a request that ends
+    /// by its result; the waits it bounds would otherwise last until the test run is killed.
+    static let unlistedWaitBound: Double = 60
+
     /// The lengths waited for, in seconds, in order.
     private(set) var seconds: [Double] = []
 
@@ -24,7 +31,19 @@ actor WaitLog {
     ///   - ending: The lengths that end at once.
     /// - Returns: The sleep.
     static func sleep(_ log: WaitLog, ending: Set<Double>) -> @Sendable (Double) async throws -> Void {
-        sleep(log) { ending.contains($0) }
+        sleep(log, ends: { ending.contains($0) }, failsAfter: unlistedWaitBound)
+    }
+
+    /// An inbox sleep that records each wait in `log` and ends at once those whose length lies
+    /// in `accepted`, for a wait whose exact length depends on how the model's tasks were
+    /// scheduled; any other wait fails after ``unlistedWaitBound``.
+    ///
+    /// - Parameters:
+    ///   - log: Where the waits are recorded.
+    ///   - accepted: The lengths that end at once, in seconds.
+    /// - Returns: The sleep.
+    static func sleep(_ log: WaitLog, endingWithin accepted: ClosedRange<Double>) -> @Sendable (Double) async throws -> Void {
+        sleep(log, ends: { accepted.contains($0) }, failsAfter: unlistedWaitBound)
     }
 
     /// An inbox sleep that records each wait in `log` and ends those `ends` says.
@@ -32,12 +51,21 @@ actor WaitLog {
     /// - Parameters:
     ///   - log: Where the waits are recorded.
     ///   - ends: Whether a wait of this length ends at once.
+    ///   - bound: After how many seconds any other wait records a failure and ends, or `nil` for
+    ///     a test whose waits are all meant to last until the request cancels them.
     /// - Returns: The sleep.
-    static func sleep(_ log: WaitLog, ends: @escaping @Sendable (Double) -> Bool) -> @Sendable (Double) async throws -> Void {
+    static func sleep(
+        _ log: WaitLog, ends: @escaping @Sendable (Double) -> Bool, failsAfter bound: Double? = nil
+    ) -> @Sendable (Double) async throws -> Void {
         { seconds in
             await log.record(seconds)
             if ends(seconds) { return }
-            try await Task.sleep(for: .seconds(3600))
+            guard let bound else {
+                try await Task.sleep(for: .seconds(3600))
+                return
+            }
+            try await Task.sleep(for: .seconds(bound))
+            Issue.record("A wait of \(seconds) s that the test didn't accept was still waiting after \(bound) s")
         }
     }
 
@@ -247,6 +275,18 @@ struct ShortcutLimitTests {
         #expect(model.captureStatus.isSaved)
     }
 
+    /// The test sleep itself: an accepted wait ends at once, and one the test didn't accept
+    /// records a failure after its bound and ends, instead of hanging.
+    @Test func aWaitTheTestDidNotAcceptFailsInsteadOfHanging() async throws {
+        let log = WaitLog()
+        try await WaitLog.sleep(log, endingWithin: 18...20)(19)
+        let unlisted = WaitLog.sleep(log, ends: { _ in false }, failsAfter: 0.05)
+        await withKnownIssue {
+            try await unlisted(7)
+        }
+        #expect(await log.seconds == [19, 7])
+    }
+
     @Test func theWaitForTheCountdownEndsAtTheDelayPlusTheMargin() async {
         // A countdown that never moves on: its wait ends at 2 s plus the 10 s margin.
         let model = await ShortcutTests().makeModel(sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
@@ -282,13 +322,11 @@ struct ShortcutLimitTests {
         // countdown moved the model's clock 2 s by its sleeps before the wait. Its two sleeps run
         // in separate tasks, so on a busy Mac the wait can start after only one of them: 19 s
         // (seen in the 13th of 60 runs of this suite with six cores kept busy; the wait never ended
-        // and the test hung). Both are the whole wait's cap.
+        // and the test hung). Any of 18 to 20 s is the whole wait's cap, and any other wait fails
+        // after ``WaitLog/unlistedWaitBound`` instead of hanging.
         let inbox = ShortcutInbox(
             sleep: WaitLog.sleep(
-                WaitLog(),
-                ending: [
-                    WaitLog.cappedByTheWholeWait(), WaitLog.cappedByTheWholeWait(after: 1), WaitLog.cappedByTheWholeWait(after: 2),
-                ]))
+                WaitLog(), endingWithin: WaitLog.cappedByTheWholeWait(after: 2)...WaitLog.cappedByTheWholeWait()))
         let server = await serve(model, inbox)
         defer { server.cancel() }
         #expect(await inbox.submit(.takeBracket(BracketShortcut(frameCount: 3, step: 1))) == .photoNotConfirmed)
