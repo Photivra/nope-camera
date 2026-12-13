@@ -362,9 +362,15 @@ extension NopeAppUITests {
         quickMenuButton(app).tap()
         let shutter = app.buttons["Take Photo"].frame
         let window = app.windows.firstMatch.frame
+        // The shutter row's own background: under the shutter above the home indicator, or,
+        // where the shutter sits within 48 points of the window's foot (the 375-point-wide
+        // iPhones: SE and 13 mini), level with the shutter in the row's leading margin.
+        let below = window.maxY - shutter.maxY - 40
         let band = isPad
             ? CGRect(x: shutter.minX - 8, y: window.minY + 80, width: shutter.width + 16, height: 80)
-            : CGRect(x: window.minX, y: shutter.maxY + 4, width: window.width, height: max(0, window.maxY - shutter.maxY - 40))
+            : below >= 8
+                ? CGRect(x: window.minX, y: shutter.maxY + 4, width: window.width, height: below)
+                : CGRect(x: window.minX + 2, y: shutter.midY - 10, width: 12, height: 20)
         XCTAssertTrue(
             waitUntil(timeout: .seconds(5)) { self.share(app, of: (255, 255, 255), in: band) > 0.5 },
             "White shows once Night Mode is off")
