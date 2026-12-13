@@ -1,0 +1,61 @@
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// The switch row's layout (issue #261; docs/design/release-1.1-final.md, section 33): where the
+/// switch's center goes in its label, and which switches take the layout. The pixels of the
+/// drawn rows are measured by `SettingsRowAlignmentUITests`.
+@MainActor
+struct SwitchRowStyleTests {
+    /// The switch's center is the center of the label's first line, however many lines the
+    /// label has: a title over a five-line explanation puts it as high as a title alone does.
+    @Test(arguments: [22.0, 26.0, 30.0])
+    func theSwitchIsCenteredOnTheFirstLine(lineHeight: Double) {
+        let line = CGFloat(lineHeight)
+        for lines in 1...6 {
+            let label = line * CGFloat(lines) + 4
+            #expect(NopeSwitchRowStyle.switchCenter(lineHeight: line, labelHeight: label) == line / 2)
+        }
+    }
+
+    /// A label of one line, the line's own height, keeps the switch where the system puts it:
+    /// on the label's center.
+    @Test func aOneLineLabelKeepsTheSystemsPlace() {
+        #expect(NopeSwitchRowStyle.switchCenter(lineHeight: 22, labelHeight: 22) == 11)
+    }
+
+    /// Before a line is measured, or with a label shorter than a line, the switch is centered on
+    /// the label, as the system centers it.
+    @Test func withoutAMeasuredLineTheSwitchIsOnTheLabelsCenter() {
+        #expect(NopeSwitchRowStyle.switchCenter(lineHeight: nil, labelHeight: 90) == 45)
+        #expect(NopeSwitchRowStyle.switchCenter(lineHeight: 0, labelHeight: 90) == 45)
+        #expect(NopeSwitchRowStyle.switchCenter(lineHeight: 30, labelHeight: 20) == 10)
+    }
+
+    /// Only a switch with a visible label below the accessibility sizes takes the layout: a
+    /// switch whose label is hidden is placed by its own view, and at the accessibility sizes the
+    /// rows stack and are unchanged (design section 33).
+    @Test func whichSwitchesTakeTheLayout() {
+        #expect(NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: false, isAccessibilitySize: false))
+        #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: true, isAccessibilitySize: false))
+        #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: false, isAccessibilitySize: true))
+        #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: true, isAccessibilitySize: true))
+    }
+}
+
+/// A saved preset's row keeps its 44-point targets without growing taller than the list's other
+/// rows (issue #262; docs/design/release-1.1-final.md, 34).
+struct PresetRowTargetTests {
+    /// The targets reach into the row's padding by half of what they are taller than the name.
+    @Test func theTargetsReachIntoThePadding() {
+        #expect(PresetRow.targetOverhang(nameHeight: 22) == 11)
+        #expect(PresetRow.targetOverhang(nameHeight: 30) == 7)
+    }
+
+    /// A name 44 points high or more, at large text or on two lines, needs no reach.
+    @Test func aTallNameNeedsNoReach() {
+        #expect(PresetRow.targetOverhang(nameHeight: 44) == 0)
+        #expect(PresetRow.targetOverhang(nameHeight: 60) == 0)
+    }
+}
