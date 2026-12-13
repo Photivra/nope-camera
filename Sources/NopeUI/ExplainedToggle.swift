@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// A Settings switch with a long explanation (``SettingLabel``).
@@ -56,6 +57,274 @@ struct ExplainedToggle: View {
                 SettingLabel(title: title, explanation: explanation)
                     .nopeRowLabel()
             }
+        }
+    }
+}
+
+/// The one layout of a switch row in a settings page or sheet (issue #261;
+/// docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
+/// centered on the first line of its label's title, as a value row's value and mark are (issue
+/// #220). The system centers its switch on the whole label, so a long explanation under the
+/// title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
+/// Front Camera's.
+///
+/// ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
+/// follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
+/// switch with its label hidden, or the drawn one of ``NightModeSwitchStyle`` in night mode and
+/// in a theme, with an empty label. The row is one accessibility element, the switch with the
+/// same label (the label beside it is hidden), so VoiceOver, Voice Control and Full Keyboard
+/// Access meet the same switch as before.
+///
+/// At the accessibility sizes the row keeps its structure and centers the switch on the whole
+/// label, where the system puts it (design section 33: unchanged there); ``ExplainedToggle``
+/// stacks its explanation under the switch there, so the switch is on its title's line. A switch
+/// whose label is hidden is drawn by the style under this one, placed by its own view.
+struct NopeSwitchRowStyle: ToggleStyle {
+    /// Creates the style. It holds no state.
+    init() {}
+
+    /// The row: the label, and the switch on its first line.
+    ///
+    /// - Parameter configuration: The toggle's label and state.
+    func makeBody(configuration: Configuration) -> some View {
+        NopeSwitchRow(configuration: configuration)
+    }
+
+    /// Whether the switch is centered on the label's first line, or on the whole label as the
+    /// system centers it: at the accessibility sizes (design section 33, unchanged there) and for
+    /// a toggle whose label is hidden.
+    ///
+    /// - Parameters:
+    ///   - labelsHidden: Whether the toggle's label is hidden.
+    ///   - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
+    /// - Returns: `true` for the switch on the label's first line.
+    static func placesSwitchOnFirstLine(labelsHidden: Bool, isAccessibilitySize: Bool) -> Bool {
+        !labelsHidden && !isAccessibilitySize
+    }
+
+    /// Where the switch's center goes, in points below the top of its label: the center of the
+    /// label's first line.
+    ///
+    /// - Parameters:
+    ///   - lineHeight: The height of one line of the label's text, or `nil` before it is
+    ///     measured.
+    ///   - labelHeight: The label's height.
+    /// - Returns: Half a line, or half the label (the system's place) before a line is measured
+    ///   or when the label is shorter than a line.
+    nonisolated static func switchCenter(lineHeight: CGFloat?, labelHeight: CGFloat) -> CGFloat {
+        guard let lineHeight, lineHeight > 0 else { return labelHeight / 2 }
+        return min(lineHeight, labelHeight) / 2
+    }
+}
+
+extension VerticalAlignment {
+    /// The center of a switch row's first line (``NopeSwitchRowStyle``).
+    private enum NopeSwitchLine: AlignmentID {
+        /// A view's center, for a view that doesn't set the alignment.
+        ///
+        /// - Parameter context: The view's dimensions.
+        /// - Returns: The view's vertical center.
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context[VerticalAlignment.center]
+        }
+    }
+
+    /// The center of a switch row's first line, which the switch's center is put on
+    /// (``NopeSwitchRowStyle``).
+    static let nopeSwitchLine = VerticalAlignment(NopeSwitchLine.self)
+}
+
+/// The drawing of ``NopeSwitchRowStyle``.
+struct NopeSwitchRow: View {
+    /// The toggle's label and state.
+    let configuration: ToggleStyleConfiguration
+
+    /// Whether the toggle's label is hidden (`labelsHidden()`).
+    @Environment(\.labelsVisibility) private var labelsVisibility
+
+    /// The current text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The height of one line of the label's text in the label's font, measured.
+    @State private var lineHeight: CGFloat?
+
+    /// The switch's size, measured, or `nil` before it is.
+    @State private var measuredSwitchSize: CGSize?
+
+    /// The system switch's frame on iOS 27, measured (iPhone 18 Pro Max Simulator, iOS 27.2):
+    /// the switch's size until it is measured.
+    private static let systemSwitchSize = CGSize(width: 63, height: 28)
+
+    /// The switch's size: measured, or until then the system switch's or the drawn switch's
+    /// frame (``switchControl``).
+    private var switchSize: CGSize {
+        measuredSwitchSize
+            ?? (isDrawnSwitch
+                ? CGSize(width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height)
+                : Self.systemSwitchSize)
+    }
+
+    /// Creates the row.
+    ///
+    /// - Parameter configuration: The toggle's label and state.
+    init(configuration: ToggleStyleConfiguration) {
+        self.configuration = configuration
+    }
+
+    /// The label with the switch on its first line, or centered on the label at the
+    /// accessibility sizes; a toggle with its label hidden as the style under this one draws it.
+    /// One structure at every text size: a row that changed structure as the size crossed into
+    /// the accessibility sizes lost its place in the accessibility audit's size changes.
+    var body: some View {
+        if labelsVisibility != .hidden {
+            let lineHeight =
+                NopeSwitchRowStyle.placesSwitchOnFirstLine(
+                    labelsHidden: false, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+                ? self.lineHeight : nil
+            // The label keeps the system's width: the switch's width and the system's 8 points
+            // before it (the drawn switch of night mode and a theme keeps its own space before
+            // its track, NightModeSwitch). It is at least as tall as the switch, centered there
+            // as in the system's row, and the switch lies over its trailing end, so the switch
+            // never makes the row taller than the system's: centered on a first line shorter
+            // than itself it reaches a few points above the label, into the row's inset (a view
+            // stacked right above a switch row would be overlapped by as much; none is).
+            label
+                .alignmentGuide(.nopeSwitchLine) { dimensions in
+                    NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
+                }
+                .padding(.trailing, switchSize.width + (isDrawnSwitch ? 0 : NopeSpace.xs))
+                .frame(minHeight: switchSize.height, alignment: .leading)
+                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .nopeSwitchLine)) {
+                    switchControl
+                        .onGeometryChange(for: CGSize.self, of: \.size) { size in
+                            measuredSwitchSize = size
+                        }
+                        .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
+                }
+                .background { rowTarget }
+                .modifier(SwitchRowElement(isDrawnSwitch: isDrawnSwitch, configuration: configuration))
+        } else {
+            Toggle(configuration)
+        }
+    }
+
+    /// The switch alone: the system's, drawn by the style under this one with its label hidden,
+    /// or night mode's and a theme's (``NightModeSwitchStyle``) with no label. The drawn switch
+    /// draws its label even when hidden, and at the switch's width that label runs far below the
+    /// row, so it gets none; it is given its track's frame and the space before it.
+    @ViewBuilder private var switchControl: some View {
+        if isDrawnSwitch {
+            Toggle(isOn: configuration.$isOn) { EmptyView() }
+                .toggleStyle(NightModeSwitchStyle())
+                .frame(
+                    width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height,
+                    alignment: .trailing)
+        } else {
+            Toggle(configuration).labelsHidden().fixedSize()
+        }
+    }
+
+    /// Whether the switch is drawn by the app (``NightModeSwitch``): in night mode and in a theme
+    /// other than Standard.
+    private var isDrawnSwitch: Bool {
+        NightModeSwitch.colors(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme) != nil
+    }
+
+    /// The label at the row's leading edge, with one line of text measured behind it. A tap on
+    /// it turns the switch, so the whole row is the switch's target (design section 33, "Touch
+    /// target: the whole row"), as the drawn switch's row was (``NightModeSwitch``). It is not
+    /// an accessibility element of its own: the switch carries the same label.
+    private var label: some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(alignment: .topLeading) { lineMeasure }
+                // With the system's switch the label's colors are the caller's, as in the
+                // system's row; the drawn switch's row draws its name in the disabled color
+                // itself, as NightModeSwitch does.
+                .modifier(DrawnSwitchRowLabel(isDrawnSwitch: isDrawnSwitch))
+                .contentShape(.rect)
+        }
+        // Not `.plain`, which fades a disabled button: the disabled colors replace that.
+        .buttonStyle(NopeRowButtonStyle())
+        .accessibilityHidden(true)
+    }
+
+    /// The rest of the row, behind the label and the switch: above and below the switch, where
+    /// the system's switch stood when it was centered on the whole label, a tap turns the switch
+    /// too. Not an accessibility element.
+    private var rowTarget: some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            Color.clear.contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHidden(true)
+    }
+
+    /// One line of text in the label's font, unseen: its height is ``lineHeight``.
+    private var lineMeasure: some View {
+        Text(verbatim: "X")
+            .fixedSize()
+            .hidden()
+            .accessibilityHidden(true)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                lineHeight = height
+            }
+    }
+}
+
+/// The accessibility element of a switch row (``NopeSwitchRow``), the same as before the row's
+/// layout changed. With the system's switch, the row is that switch, named by its label (the label
+/// beside it is hidden), so VoiceOver, Voice Control and the UI tests meet the system switch and
+/// its own element inside it; an `accessibilityRepresentation` there gave the inner switch an
+/// empty frame. With the switch the app draws, the row is the system switch the drawn one stands
+/// for, as ``NightModeSwitch``'s row was; combining the drawn switch's own representation gave
+/// the row a frame far taller than the row.
+private struct SwitchRowElement: ViewModifier {
+    /// Whether the switch is drawn by the app.
+    let isDrawnSwitch: Bool
+
+    /// The toggle's label and state.
+    let configuration: ToggleStyleConfiguration
+
+    /// The row as one switch element.
+    ///
+    /// - Parameter content: The row.
+    func body(content: Content) -> some View {
+        if isDrawnSwitch {
+            // NightModeSwitch's own element, as its row had before: the system switch's style
+            // here put a second switch, with an empty frame, inside the row's element.
+            content.accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .toggleStyle(NightModeSwitchStyle())
+            }
+        } else {
+            content.accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The name of a switch row in the disabled color while disabled, only where the switch is drawn
+/// by the app (``NopeSwitchRow``), as ``NightModeSwitch`` draws its row.
+private struct DrawnSwitchRowLabel: ViewModifier {
+    /// Whether the switch is drawn by the app.
+    let isDrawnSwitch: Bool
+
+    /// The label, with ``NopeRowLabel`` where the switch is drawn by the app.
+    ///
+    /// - Parameter content: The label.
+    func body(content: Content) -> some View {
+        if isDrawnSwitch {
+            content.nopeRowLabel()
+        } else {
+            content
         }
     }
 }

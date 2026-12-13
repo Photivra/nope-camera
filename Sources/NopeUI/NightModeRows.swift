@@ -30,6 +30,8 @@ struct NopeForm<Content: View>: View {
         }
         .modifier(NightModeRows())
         .modifier(LockScreenCopyNoticeList())
+        // Every switch on its title's first line (issue #261).
+        .toggleStyle(NopeSwitchRowStyle())
     }
 }
 
@@ -57,6 +59,8 @@ struct NopeList<Content: View>: View {
         }
         .modifier(NightModeRows())
         .modifier(LockScreenCopyNoticeList())
+        // Every switch on its title's first line (issue #261).
+        .toggleStyle(NopeSwitchRowStyle())
     }
 }
 

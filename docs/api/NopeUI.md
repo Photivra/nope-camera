@@ -27924,6 +27924,136 @@ case solid
 
 A solid material, such as Q's panel (``NopeMaterial/solid``).
 
+## `NopeSwitchRow`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeSwitchRow
+```
+
+The drawing of ``NopeSwitchRowStyle``.
+
+## `NopeSwitchRow/body`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The label with the switch on its first line, or centered on the label at the
+accessibility sizes; a toggle with its label hidden as the style under this one draws it.
+One structure at every text size: a row that changed structure as the size crossed into
+the accessibility sizes lost its place in the accessibility audit's size changes.
+
+## `NopeSwitchRow/configuration`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor let configuration: ToggleStyleConfiguration
+```
+
+The toggle's label and state.
+
+## `NopeSwitchRow/init(configuration:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(configuration: ToggleStyleConfiguration)
+```
+
+Creates the row.
+
+- Parameter configuration: The toggle's label and state.
+
+## `NopeSwitchRowStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeSwitchRowStyle
+```
+
+The one layout of a switch row in a settings page or sheet (issue #261;
+docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
+centered on the first line of its label's title, as a value row's value and mark are (issue
+#220). The system centers its switch on the whole label, so a long explanation under the
+title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
+Front Camera's.
+
+``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
+follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
+switch with its label hidden, or the drawn one of ``NightModeSwitchStyle`` in night mode and
+in a theme, with an empty label. The row is one accessibility element, the switch with the
+same label (the label beside it is hidden), so VoiceOver, Voice Control and Full Keyboard
+Access meet the same switch as before.
+
+At the accessibility sizes the row keeps its structure and centers the switch on the whole
+label, where the system puts it (design section 33: unchanged there); ``ExplainedToggle``
+stacks its explanation under the switch there, so the switch is on its title's line. A switch
+whose label is hidden is drawn by the style under this one, placed by its own view.
+
+## `NopeSwitchRowStyle/init()`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `NopeSwitchRowStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The row: the label, and the switch on its first line.
+
+- Parameter configuration: The toggle's label and state.
+
+## `NopeSwitchRowStyle/placesSwitchOnFirstLine(labelsHidden:isAccessibilitySize:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor static func placesSwitchOnFirstLine(labelsHidden: Bool, isAccessibilitySize: Bool) -> Bool
+```
+
+Whether the switch is centered on the label's first line, or on the whole label as the
+system centers it: at the accessibility sizes (design section 33, unchanged there) and for
+a toggle whose label is hidden.
+
+- Parameters:
+  - labelsHidden: Whether the toggle's label is hidden.
+  - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
+- Returns: `true` for the switch on the label's first line.
+
+## `NopeSwitchRowStyle/switchCenter(lineHeight:labelHeight:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+nonisolated static func switchCenter(lineHeight: CGFloat?, labelHeight: CGFloat) -> CGFloat
+```
+
+Where the switch's center goes, in points below the top of its label: the center of the
+label's first line.
+
+- Parameters:
+  - lineHeight: The height of one line of the label's text, or `nil` before it is
+    measured.
+  - labelHeight: The label's height.
+- Returns: Half a line, or half the label (the system's place) before a line is measured
+  or when the label is shorter than a line.
+
 ## `NopeTileLabel`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -33431,6 +33561,20 @@ internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 ```
 
 Opens the Rename Preset page.
+
+## `PresetRow/targetOverhang(nameHeight:)`
+
+internal, declared in `Sources/NopeUI/PresetsScreen.swift`
+
+```swift
+nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat
+```
+
+How far the row's 44-point targets reach above and below the name: half of what they
+are taller than it, or nothing when the name is 44 points high or more.
+
+- Parameter nameHeight: The name's height as drawn, in points.
+- Returns: The reach above, and the same below, in points.
 
 ## `PresetText`
 
@@ -47020,6 +47164,17 @@ internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 ```
 
 The width the content wraps at while sideways, or `nil` for its natural width.
+
+## `VerticalAlignment/nopeSwitchLine`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+static let nopeSwitchLine: VerticalAlignment
+```
+
+The center of a switch row's first line, which the switch's center is put on
+(``NopeSwitchRowStyle``).
 
 ## `VerticalAlignment/startMarkCenter`
 
