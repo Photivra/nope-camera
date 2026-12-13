@@ -610,7 +610,7 @@ struct ComparisonSideLabel: View {
             .foregroundStyle(NopeColor.label)
             .padding(.horizontal, NopeSpace.xs)
             .padding(.vertical, NopeSpace.xxs)
-            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small, style: .continuous))
+            .nopeBackground(.photoBacking, in: RoundedRectangle(cornerRadius: NopeRadius.small, style: .continuous))
     }
 }
 

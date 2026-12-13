@@ -31,8 +31,8 @@ struct Viewfinder: View {
     }
 
     /// The simulated backend's picture: dark gray, or in Debug builds the plain color a UI test
-    /// asks for with `-NopeSimulatedViewfinder white` or `yellow`, to check contrast over the
-    /// brightest scenes (issue #68, "Contrast"), or with `target` a white square on black, to
+    /// asks for with `-NopeSimulatedViewfinder white`, `yellow` or `black`, to check contrast
+    /// over the brightest and darkest scenes (issue #68, "Contrast"; issue #250), or with `target` a white square on black, to
     /// check the focus magnifier enlarges the picture. With
     /// `-NopeSimulatedViewfinderImage <path>`, Debug builds show that still instead, for store
     /// screenshots (``SimulatedViewfinderImage``).

@@ -831,42 +831,92 @@ extension Color {
 /// ```swift
 /// card.nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
 /// ```
+///
+/// Every background over the live picture reads one number, ``backingDimming``: ``backing``,
+/// the backing under ``tile`` and ``rowOverlay`` (issue #250). Q's panel is ``solid`` (issue
+/// #264), and the viewer and Compare keep ``photoBacking``.
 enum NopeMaterial: CaseIterable, Sendable {
-    /// The system's ultra-thin material under ``NopeColor/panel`` (black with Standard) at
-    /// ``backingDimming``; solid with Reduce Transparency or Increase Contrast. Everything on the picture: cards, the readout
-    /// row, dials, hints, the Q panel and the status on iPad.
+    /// The shared token over the live picture: the system's ultra-thin material under
+    /// ``NopeColor/panel`` (black with Standard) at ``backingDimming``; solid with Reduce
+    /// Transparency, Increase Contrast or in Night Mode. Everything on the picture: cards, the
+    /// readout row's meter scale, dials, hints, notices in the note and line forms, the live aids,
+    /// the false color legend and the status over the picture.
     case backing
 
-    /// Solid ``NopeColor/panel`` (black with Standard): the failure banner and pause messages,
-    /// which must be readable over any scene.
+    /// Solid ``NopeColor/panel`` (black with Standard): Q's panel, which sits over both the
+    /// controls and the picture (issue #264), and the notice banner and pause messages, which
+    /// must be readable over any scene.
     case solid
 
-    /// A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials. In a
-    /// theme other than Standard the gray is the theme's ``NopeColor/controlFill``, at the same
-    /// 30% over the backing, and solid with Reduce Transparency or Increase Contrast
-    /// (``tileOverlay(isSolid:)``).
+    /// A 30% system gray over ``backing``: tiles and buttons in dials, the readout tiles, and the
+    /// tiles inside Q. In a theme other than Standard the gray is the theme's
+    /// ``NopeColor/controlFill``, at the same 30% over the backing, and solid with Reduce
+    /// Transparency or Increase Contrast (``tileOverlay(isSolid:)``). Inside a ``solid``
+    /// background (Q) its backing is the solid panel, so nothing behind Q shows through it.
     case tile
 
-    /// ``NopeColor/background`` (black with Standard) at ``rowOverlayOpacity``: the lens row and
-    /// drive strip where they overlay the picture on the smallest iPhones.
+    /// ``NopeColor/background`` (black with Standard) at ``backingDimming``: the lens row and
+    /// drive strip where they overlay the picture on the smallest iPhones. Solid in the same
+    /// cases as ``backing``.
     case rowOverlay
 
-    /// The opacity of the black over the material in ``backing``: 90%.
+    /// ``backing`` as it was before issue #250, at ``photoBackingDimming`` and translucent in
+    /// Night Mode: the capsules over a photo in the Last Photo viewer and Compare. They cover a
+    /// saved photo, not the live picture, so issue #250 leaves them as they were
+    /// (docs/design/release-1.1-final.md, section 25, "Sheets, the viewer, Compare").
+    case photoBacking
+
+    /// Themed. The opacity of ``NopeColor/panel`` over the material in ``backing`` and of
+    /// ``NopeColor/background`` in ``rowOverlay``, for the theme drawn now
+    /// (``backingDimming(for:)``).
+    static var backingDimming: Double { backingDimming(for: NopeThemeState.drawn.theme.identifier) }
+
+    /// The opacity of the panel over the live picture for a theme (issue #250; decision 138):
+    /// 80% with Standard, 88% with Blue and White, 90% with the other provided themes and Custom.
     ///
-    /// tokens.md says 86%. The 0.3.0 iPad accessibility audit reported text on a 75% backing as
-    /// low contrast, and 0.3.0 ships 90%, which passed; this keeps the value that passed
-    /// (docs/design/BUILD-SPEC.md, section 1: existing behavior wins and is flagged). Over a pure
-    /// white frame the backing is at most a 10% gray, which white text passes with a wide margin
-    /// (WCAG 2.2, 1.4.3).
-    static let backingDimming: Double = 0.9
+    /// Chosen from the secondary text color of each theme, drawn on the panel at this opacity over
+    /// a white and over a black scene: the lowest value in steps of 2 at which it keeps 4.5:1
+    /// (WCAG 2.2, 1.4.3) with a margin of 0.15 by calculation (`OverlayContrastTests`), then measured through the
+    /// transparency on the simulated camera's white and black scenes (`OverlayContrastUITests`).
+    /// Standard's secondary gray keeps 5.8:1 at 80%; the themes' secondary text is worked out
+    /// against 90% (`NopeThemePalette.panelBackingOpacity`) and has little room below it. Custom
+    /// colors keep 90%: their secondary text is worked out to 4.5:1 at that value, and a pair at
+    /// that limit would fall below it at a lower one.
+    ///
+    /// - Parameter theme: The theme's identifier.
+    /// - Returns: The opacity, 0 to 1.
+    static func backingDimming(for theme: NopeTheme.Identifier) -> Double {
+        switch theme {
+        case .standard: 0.8
+        case .blue, .white: 0.88
+        case .hotPink, .green, .red, .orange, .purpleAndYellow, .gray, .custom: 0.9
+        }
+    }
+
+    /// The opacity of the black over the material in ``photoBacking``: 90%, the backing's value
+    /// before issue #250. The 0.3.0 iPad accessibility audit reported text on a 75% backing as low
+    /// contrast; 90% passed.
+    static let photoBackingDimming: Double = 0.9
+
+    #if DEBUG
+    /// Debug builds only: `-NopeSimulatedReduceTransparency YES` draws every material as with
+    /// Reduce Transparency, for the UI tests, which can't turn the system setting on (it has no
+    /// launch argument). It simulates the setting; it turns no feature on or off. The edge fades
+    /// follow it too (`EdgeFadeRule`).
+    static var simulatesReduceTransparency: Bool {
+        UserDefaults.standard.bool(forKey: "NopeSimulatedReduceTransparency")
+    }
+    #else
+    /// Release builds: always the system's Reduce Transparency.
+    static let simulatesReduceTransparency = false
+    #endif
 
     /// The opacity of the system gray in ``tile``: 30%.
     static let tileFillOpacity: Double = 0.3
 
-    /// Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: 72% with Standard, as
-    /// in 1.0.0; 95% in another theme, whose background may be light or saturated, so text on
-    /// the overlaid rows keeps close to its contrast on the background over any scene.
-    static var rowOverlayOpacity: Double { NopeColor.isStandardTheme ? 0.72 : 0.95 }
+    /// Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: the shared token,
+    /// ``backingDimming`` (issue #250). Before 1.1.0 it was 72% with Standard and 95% in a theme.
+    static var rowOverlayOpacity: Double { backingDimming }
 
     /// The material's name in docs/design/tokens.md.
     var name: String {
@@ -875,22 +925,36 @@ enum NopeMaterial: CaseIterable, Sendable {
         case .solid: "solid"
         case .tile: "tile"
         case .rowOverlay: "rowOverlay"
+        case .photoBacking: "photoBacking"
         }
     }
 
-    /// Whether the material is drawn as solid black instead of a translucent material: with
-    /// Reduce Transparency or Increase Contrast, for ``backing`` and the backing under ``tile``;
-    /// always for ``solid``; never for ``rowOverlay``, which is a fixed share of the background.
+    /// Whether the material is drawn solid instead of translucent: always for ``solid``; for
+    /// ``backing``, the backing under ``tile`` and ``rowOverlay`` with Reduce Transparency,
+    /// Increase Contrast or in Night Mode (issue #250; decision 140: Night Mode is red on solid
+    /// black); for ``photoBacking`` with Reduce Transparency or Increase Contrast, as before 1.1.0.
     ///
     /// - Parameters:
     ///   - reduceTransparency: Whether Reduce Transparency is on.
     ///   - increaseContrast: Whether Increase Contrast is on.
-    /// - Returns: `true` when the material is solid black.
-    func isSolid(reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
+    ///   - isNightMode: Whether Night Mode is on.
+    /// - Returns: `true` when the material is solid.
+    func isSolid(reduceTransparency: Bool, increaseContrast: Bool, isNightMode: Bool) -> Bool {
         switch self {
         case .solid: true
-        case .rowOverlay: false
-        case .backing, .tile: reduceTransparency || increaseContrast
+        case .photoBacking: reduceTransparency || increaseContrast
+        case .backing, .tile, .rowOverlay: reduceTransparency || increaseContrast || isNightMode
+        }
+    }
+
+    /// The surface a material puts under its content (``NopeSurface``): ``NopeSurface/solid``
+    /// for ``solid``, ``NopeSurface/picture`` for the materials over the live picture, and
+    /// `nil` for ``tile`` and ``photoBacking``, which leave the surface they are drawn on.
+    var surface: NopeSurface? {
+        switch self {
+        case .solid: .solid
+        case .backing, .rowOverlay: .picture
+        case .tile, .photoBacking: nil
         }
     }
 
@@ -917,8 +981,34 @@ enum NopeMaterial: CaseIterable, Sendable {
     }
 }
 
-/// Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency and
-/// Increase Contrast.
+/// What a view is drawn on, as far as the materials know: set by ``NopeMaterialBackground`` on
+/// its content. A control reads it to draw a color meant for the live picture only where the
+/// picture can show through behind it (issue #250).
+enum NopeSurface: Sendable {
+    /// A page, a sheet or the camera's own rows: not a material.
+    case page
+
+    /// A material over the live picture: ``NopeMaterial/backing`` or ``NopeMaterial/rowOverlay``.
+    case picture
+
+    /// A solid material, such as Q's panel (``NopeMaterial/solid``).
+    case solid
+}
+
+extension EnvironmentValues {
+    /// The surface the view is drawn on (``NopeSurface``); ``NopeSurface/page`` outside any
+    /// material.
+    @Entry var nopeSurface: NopeSurface = .page
+
+    /// Whether night mode is on, for views that need a different color in it
+    /// (``CameraColor``) and for the materials, which are solid in it. Set by
+    /// ``NightModeStyle``. Declared here, beside the materials that read it, because this file is
+    /// also built on its own into targets without the rest of NopeUI.
+    @Entry var isNightMode = false
+}
+
+/// Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency,
+/// Increase Contrast and Night Mode.
 struct NopeMaterialBackground<S: Shape>: ViewModifier {
     /// The material.
     let material: NopeMaterial
@@ -932,6 +1022,12 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether Night Mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The surface this background is drawn on.
+    @Environment(\.nopeSurface) private var surface
+
     /// Creates the background.
     ///
     /// - Parameters:
@@ -942,35 +1038,56 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
         self.shape = shape
     }
 
-    /// Whether the material is solid black in this environment.
+    /// Whether the material is solid in this environment. Debug builds also follow
+    /// `-NopeSimulatedReduceTransparency YES` (``NopeMaterial/simulatesReduceTransparency``),
+    /// for the UI tests, which can't turn the system setting on.
     private var isSolid: Bool {
-        material.isSolid(reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased)
+        material.isSolid(
+            reduceTransparency: reduceTransparency || NopeMaterial.simulatesReduceTransparency,
+            increaseContrast: contrast == .increased, isNightMode: isNightMode)
     }
 
-    /// Puts the material behind the content.
+    /// Puts the material behind the content, and tells the content what it is drawn on.
     ///
     /// - Parameter content: The content.
     func body(content: Content) -> some View {
-        content.background {
-            switch material {
-            case .backing:
-                backing
-            case .solid:
-                shape.fill(NopeColor.panel)
-            case .tile:
-                backing.overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
-            case .rowOverlay:
-                shape.fill(NopeColor.background.opacity(NopeMaterial.rowOverlayOpacity))
+        content
+            .environment(\.nopeSurface, material.surface ?? surface)
+            .background {
+                switch material {
+                case .backing:
+                    backing(dimming: NopeMaterial.backingDimming)
+                case .solid:
+                    shape.fill(NopeColor.panel)
+                case .tile:
+                    tile
+                case .rowOverlay:
+                    shape.fill(NopeColor.background.opacity(isSolid ? 1 : NopeMaterial.rowOverlayOpacity))
+                case .photoBacking:
+                    backing(dimming: NopeMaterial.photoBackingDimming)
+                }
             }
+    }
+
+    /// A tile: its gray over the backing. On a solid surface (Q's panel) the backing is the solid
+    /// panel, so nothing behind the panel shows through the tile (issue #264); the gray stays as
+    /// the accessibility settings and Night Mode have it.
+    @ViewBuilder private var tile: some View {
+        if surface == .solid {
+            shape.fill(NopeColor.panel).overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
+        } else {
+            backing(dimming: NopeMaterial.backingDimming).overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
         }
     }
 
-    /// The backing: the dimmed material, or solid black.
-    @ViewBuilder private var backing: some View {
+    /// The backing: the dimmed material, or the solid panel.
+    ///
+    /// - Parameter dimming: The opacity of the panel over the material.
+    @ViewBuilder private func backing(dimming: Double) -> some View {
         if isSolid {
             shape.fill(NopeColor.panel)
         } else {
-            shape.fill(.ultraThinMaterial).overlay(shape.fill(NopeColor.panel.opacity(NopeMaterial.backingDimming)))
+            shape.fill(.ultraThinMaterial).overlay(shape.fill(NopeColor.panel.opacity(dimming)))
         }
     }
 }

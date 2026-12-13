@@ -6957,7 +6957,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 ```
 
 A disabled control as Increase Contrast draws it, in the gallery (issue #142): the appearance
-``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`` gives
+``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)`` gives
 with Increase Contrast, drawn by ``NopeControlBackground`` as the styles draw it. A disabled
 button each, so the UI tests measure it as a disabled control.
 
@@ -8182,9 +8182,9 @@ internal, declared in `Sources/NopeUI/EdgeFade.swift`
 static var simulatesReduceTransparency: Bool { get }
 ```
 
-Debug builds only: `-NopeSimulatedReduceTransparency YES` draws every edge fade as with
-Reduce Transparency, for the UI tests, which can't turn the system setting on (it has no
-launch argument). It simulates the setting; it turns no feature on or off.
+Whether `-NopeSimulatedReduceTransparency YES` asks for Reduce Transparency (Debug builds
+only; ``NopeMaterial/simulatesReduceTransparency``): every edge fade is then drawn as with
+the setting, for the UI tests, which can't turn the system setting on.
 
 ## `EdgeFadeRule/tolerance`
 
@@ -8317,7 +8317,7 @@ var drawsDisabledDimmed: Bool { get set }
 ```
 
 Whether a disabled custom button is drawn with the disabled look: the disabled color on
-the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``),
+the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``),
 never an opacity. `true` by default; the lens controls set it `false` while a photo is
 still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
 drawn as before (``NopeDrawnEnabled``).
@@ -8374,14 +8374,16 @@ symbol in it is black with no square of its own (``WarningMark``).
 
 ## `EnvironmentValues/isNightMode`
 
-internal, declared in `Sources/NopeUI/CameraStyle.swift`
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
 var isNightMode: Bool { get set }
 ```
 
 Whether night mode is on, for views that need a different color in it
-(``CameraColor``). Set by ``NightModeStyle``.
+(``CameraColor``) and for the materials, which are solid in it. Set by
+``NightModeStyle``. Declared here, beside the materials that read it, because this file is
+also built on its own into targets without the rest of NopeUI.
 
 ## `EnvironmentValues/isPresentedInPopover`
 
@@ -8536,6 +8538,17 @@ mode letter, for the button's state: set by the button styles from
 ``NopeControlAppearance/secondaryLabel``. A view inside the button's label reads it; the
 hierarchical `.secondary` style would instead fade the primary color, which the
 accessibility audit reported as low contrast on a selected tile.
+
+## `EnvironmentValues/nopeSurface`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+var nopeSurface: NopeSurface { get set }
+```
+
+The surface the view is drawn on (``NopeSurface``); ``NopeSurface/page`` outside any
+material.
 
 ## `EnvironmentValues/offersHelp`
 
@@ -10325,7 +10338,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 ```
 
 The Controls button as Increase Contrast draws it, in the gallery: the word in a
-``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
+``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
 gives the filled prominence with Increase Contrast (white with a black label; the night red
 in night mode), drawn by ``NopeControlBackground`` as ``NopeCapsuleStyle`` draws it. No ring
 is added.
@@ -25121,12 +25134,12 @@ case none
 
 No fill.
 
-## `NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)`
+## `NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-static func disabled(isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+static func disabled(isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool, isOverPicture: Bool = false) -> NopeControlAppearance
 ```
 
 The look of a disabled control (issue #142; release-1.1.md, 18.1, "Each kind of control,
@@ -25138,7 +25151,7 @@ behind it, and 4.5:1 with Increase Contrast outside night mode.
 | --- | --- | --- | --- |
 | Not selected (capsule, icon, lens, tile, pill) | ``NopeColor/disabledFill`` | the disabled color | none; 1 pt in the disabled color with Increase Contrast |
 | Selected or on | the disabled color | ``NopeColor/selectedLabel`` (the background) | as above |
-| Words without a fill (``NopeIdleFill/none``) | none | the disabled color | none |
+| Words without a fill (``NopeIdleFill/none``) | none | the disabled color; over the live picture outside night mode ``NopeColor/disabledLabelHighContrast`` | none |
 | A lens in the lens group (``NopeIdleFill/group``) | ``NopeColor/disabledFill`` | the disabled color | as not selected |
 | Destructive (Stop) | as not selected | the disabled color, not red | as not selected |
 
@@ -25152,6 +25165,11 @@ disabled filled button is drawn as any other button that isn't selected.
     changes the disabled look, which then has no fill.
   - isNightMode: Whether night mode is on.
   - increaseContrast: Whether Increase Contrast is on.
+  - isOverPicture: Whether the control is drawn on a material over the live picture.
+    Words without a fill there take the lighter disabled color that Increase Contrast uses,
+    outside night mode: the shared backing lets more of a bright scene through, and the
+    usual disabled color would fall under 3:1 on it (issue #250; decision 138). Every other
+    disabled control has its own opaque fill and is unchanged.
 - Returns: The disabled appearance.
 
 ## `NopeControlAppearance/fill`
@@ -25195,7 +25213,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?, outlineWidth: CGFloat = NopeSize.outline)
 ```
 
-Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``
+Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
 to get the one the design gives a state.
 
 - Parameters:
@@ -25263,12 +25281,12 @@ pair: `#959595` is under 3:1 against the bar of most themes.
   - drawn: The theme drawn and its palette; the theme drawn now by default.
 - Returns: The appearance.
 
-## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)`
+## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool, isOverPicture: Bool = false) -> NopeControlAppearance
 ```
 
 The appearance of a control.
@@ -25281,9 +25299,12 @@ The appearance of a control.
     ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is for the
     Controls button in clean view (``prominent(isNightMode:increaseContrast:drawing:)``).
   - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
-    the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
+    the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
   - isNightMode: Whether night mode is on.
   - increaseContrast: Whether Increase Contrast is on.
+  - isOverPicture: Whether the control is drawn on a material over the live picture
+    (``NopeSurface/picture``). Defaults to `false`; only the disabled look of words without
+    a fill reads it (``disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
 - Returns: The fill, label colors and outline.
 
 ## `NopeControlAppearance/secondaryLabel`
@@ -25456,7 +25477,7 @@ Whether a custom button is drawn with the enabled look: it is enabled, or it is 
 while ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the
 first moment of a photo, docs/design/lens-while-busy.md), when it keeps its look although it
 can't be pressed. Each button style reads it and passes it to
-``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:)``.
+``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``.
 
 ## `NopeDrawnEnabled/init()`
 
@@ -26112,6 +26133,17 @@ case none
 
 No fill: the unselected drive words, which sit on the black strip.
 
+## `NopeIdleFill/photoBacking`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case photoBacking
+```
+
+``NopeMaterial/photoBacking``: a capsule drawn over a saved photo in the Last Photo
+viewer, which keeps the backing as it was before issue #250.
+
 ## `NopeIdleFill/tile`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -26172,6 +26204,10 @@ Apply one with `nopeBackground(_:in:)`:
 card.nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
 ```
 
+Every background over the live picture reads one number, ``backingDimming``: ``backing``,
+the backing under ``tile`` and ``rowOverlay`` (issue #250). Q's panel is ``solid`` (issue
+#264), and the viewer and Compare keep ``photoBacking``.
+
 ## `NopeMaterial/backing`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -26180,42 +26216,65 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case backing
 ```
 
-The system's ultra-thin material under ``NopeColor/panel`` (black with Standard) at
-``backingDimming``; solid with Reduce Transparency or Increase Contrast. Everything on the picture: cards, the readout
-row, dials, hints, the Q panel and the status on iPad.
+The shared token over the live picture: the system's ultra-thin material under
+``NopeColor/panel`` (black with Standard) at ``backingDimming``; solid with Reduce
+Transparency, Increase Contrast or in Night Mode. Everything on the picture: cards, the
+readout row's meter scale, dials, hints, notices in the note and line forms, the live aids,
+the false color legend and the status over the picture.
 
 ## `NopeMaterial/backingDimming`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static let backingDimming: Double
+static var backingDimming: Double { get }
 ```
 
-The opacity of the black over the material in ``backing``: 90%.
+Themed. The opacity of ``NopeColor/panel`` over the material in ``backing`` and of
+``NopeColor/background`` in ``rowOverlay``, for the theme drawn now
+(``backingDimming(for:)``).
 
-tokens.md says 86%. The 0.3.0 iPad accessibility audit reported text on a 75% backing as
-low contrast, and 0.3.0 ships 90%, which passed; this keeps the value that passed
-(docs/design/BUILD-SPEC.md, section 1: existing behavior wins and is flagged). Over a pure
-white frame the backing is at most a 10% gray, which white text passes with a wide margin
-(WCAG 2.2, 1.4.3).
-
-## `NopeMaterial/isSolid(reduceTransparency:increaseContrast:)`
+## `NopeMaterial/backingDimming(for:)`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-func isSolid(reduceTransparency: Bool, increaseContrast: Bool) -> Bool
+static func backingDimming(for theme: NopeTheme.Identifier) -> Double
 ```
 
-Whether the material is drawn as solid black instead of a translucent material: with
-Reduce Transparency or Increase Contrast, for ``backing`` and the backing under ``tile``;
-always for ``solid``; never for ``rowOverlay``, which is a fixed share of the background.
+The opacity of the panel over the live picture for a theme (issue #250; decision 138):
+80% with Standard, 88% with Blue and White, 90% with the other provided themes and Custom.
+
+Chosen from the secondary text color of each theme, drawn on the panel at this opacity over
+a white and over a black scene: the lowest value in steps of 2 at which it keeps 4.5:1
+(WCAG 2.2, 1.4.3) with a margin of 0.15 by calculation (`OverlayContrastTests`), then measured through the
+transparency on the simulated camera's white and black scenes (`OverlayContrastUITests`).
+Standard's secondary gray keeps 5.8:1 at 80%; the themes' secondary text is worked out
+against 90% (`NopeThemePalette.panelBackingOpacity`) and has little room below it. Custom
+colors keep 90%: their secondary text is worked out to 4.5:1 at that value, and a pair at
+that limit would fall below it at a lower one.
+
+- Parameter theme: The theme's identifier.
+- Returns: The opacity, 0 to 1.
+
+## `NopeMaterial/isSolid(reduceTransparency:increaseContrast:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+func isSolid(reduceTransparency: Bool, increaseContrast: Bool, isNightMode: Bool) -> Bool
+```
+
+Whether the material is drawn solid instead of translucent: always for ``solid``; for
+``backing``, the backing under ``tile`` and ``rowOverlay`` with Reduce Transparency,
+Increase Contrast or in Night Mode (issue #250; decision 140: Night Mode is red on solid
+black); for ``photoBacking`` with Reduce Transparency or Increase Contrast, as before 1.1.0.
 
 - Parameters:
   - reduceTransparency: Whether Reduce Transparency is on.
   - increaseContrast: Whether Increase Contrast is on.
-- Returns: `true` when the material is solid black.
+  - isNightMode: Whether Night Mode is on.
+- Returns: `true` when the material is solid.
 
 ## `NopeMaterial/name`
 
@@ -26227,6 +26286,31 @@ var name: String { get }
 
 The material's name in docs/design/tokens.md.
 
+## `NopeMaterial/photoBacking`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+case photoBacking
+```
+
+``backing`` as it was before issue #250, at ``photoBackingDimming`` and translucent in
+Night Mode: the capsules over a photo in the Last Photo viewer and Compare. They cover a
+saved photo, not the live picture, so issue #250 leaves them as they were
+(docs/design/release-1.1-final.md, section 25, "Sheets, the viewer, Compare").
+
+## `NopeMaterial/photoBackingDimming`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let photoBackingDimming: Double
+```
+
+The opacity of the black over the material in ``photoBacking``: 90%, the backing's value
+before issue #250. The 0.3.0 iPad accessibility audit reported text on a 75% backing as low
+contrast; 90% passed.
+
 ## `NopeMaterial/rowOverlay`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -26235,8 +26319,9 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case rowOverlay
 ```
 
-``NopeColor/background`` (black with Standard) at ``rowOverlayOpacity``: the lens row and
-drive strip where they overlay the picture on the smallest iPhones.
+``NopeColor/background`` (black with Standard) at ``backingDimming``: the lens row and
+drive strip where they overlay the picture on the smallest iPhones. Solid in the same
+cases as ``backing``.
 
 ## `NopeMaterial/rowOverlayOpacity`
 
@@ -26246,9 +26331,21 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var rowOverlayOpacity: Double { get }
 ```
 
-Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: 72% with Standard, as
-in 1.0.0; 95% in another theme, whose background may be light or saturated, so text on
-the overlaid rows keeps close to its contrast on the background over any scene.
+Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: the shared token,
+``backingDimming`` (issue #250). Before 1.1.0 it was 72% with Standard and 95% in a theme.
+
+## `NopeMaterial/simulatesReduceTransparency`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var simulatesReduceTransparency: Bool { get }
+```
+
+Debug builds only: `-NopeSimulatedReduceTransparency YES` draws every material as with
+Reduce Transparency, for the UI tests, which can't turn the system setting on (it has no
+launch argument). It simulates the setting; it turns no feature on or off. The edge fades
+follow it too (`EdgeFadeRule`).
 
 ## `NopeMaterial/solid`
 
@@ -26258,8 +26355,21 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case solid
 ```
 
-Solid ``NopeColor/panel`` (black with Standard): the failure banner and pause messages,
-which must be readable over any scene.
+Solid ``NopeColor/panel`` (black with Standard): Q's panel, which sits over both the
+controls and the picture (issue #264), and the notice banner and pause messages, which
+must be readable over any scene.
+
+## `NopeMaterial/surface`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+var surface: NopeSurface? { get }
+```
+
+The surface a material puts under its content (``NopeSurface``): ``NopeSurface/solid``
+for ``solid``, ``NopeSurface/picture`` for the materials over the live picture, and
+`nil` for ``tile`` and ``photoBacking``, which leave the surface they are drawn on.
 
 ## `NopeMaterial/tile`
 
@@ -26269,10 +26379,11 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case tile
 ```
 
-A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials. In a
-theme other than Standard the gray is the theme's ``NopeColor/controlFill``, at the same
-30% over the backing, and solid with Reduce Transparency or Increase Contrast
-(``tileOverlay(isSolid:)``).
+A 30% system gray over ``backing``: tiles and buttons in dials, the readout tiles, and the
+tiles inside Q. In a theme other than Standard the gray is the theme's
+``NopeColor/controlFill``, at the same 30% over the backing, and solid with Reduce
+Transparency or Increase Contrast (``tileOverlay(isSolid:)``). Inside a ``solid``
+background (Q) its backing is the solid panel, so nothing behind Q shows through it.
 
 ## `NopeMaterial/tileFillOpacity`
 
@@ -26319,8 +26430,8 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 @MainActor struct NopeMaterialBackground<S> where S : Shape
 ```
 
-Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency and
-Increase Contrast.
+Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency,
+Increase Contrast and Night Mode.
 
 ## `NopeMaterialBackground/body(content:)`
 
@@ -26331,7 +26442,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```
 
-Puts the material behind the content.
+Puts the material behind the content, and tells the content what it is drawn on.
 
 - Parameter content: The content.
 
@@ -26776,7 +26887,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 The press state every custom button shares: 70% opacity and 97% scale while pressed (opacity
 only with Reduce Motion). A disabled button isn't faded: each style draws it in the disabled
-colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:)``).
+colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
 
 ## `NopePressEffect/body(content:)`
 
@@ -27668,134 +27779,47 @@ static let xxs: CGFloat
 4 points: the gap between a symbol and its text in a pill, inside the lens group, and
 between manual readouts.
 
-## `NopeSwitchRow`
+## `NopeSurface`
 
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
-
-```swift
-@MainActor struct NopeSwitchRow
-```
-
-The drawing of ``NopeSwitchRowStyle``.
-
-## `NopeSwitchRow/body`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-@MainActor var body: some View { get }
+enum NopeSurface
 ```
 
-The label with the switch on its first line, or centered on the label at the
-accessibility sizes; a toggle with its label hidden as the style under this one draws it.
-One structure at every text size: a row that changed structure as the size crossed into
-the accessibility sizes lost its place in the accessibility audit's size changes.
+What a view is drawn on, as far as the materials know: set by ``NopeMaterialBackground`` on
+its content. A control reads it to draw a color meant for the live picture only where the
+picture can show through behind it (issue #250).
 
-## `NopeSwitchRow/configuration`
+## `NopeSurface/page`
 
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-@MainActor let configuration: ToggleStyleConfiguration
+case page
 ```
 
-The toggle's label and state.
+A page, a sheet or the camera's own rows: not a material.
 
-## `NopeSwitchRow/init(configuration:)`
+## `NopeSurface/picture`
 
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-@MainActor init(configuration: ToggleStyleConfiguration)
+case picture
 ```
 
-Creates the row.
+A material over the live picture: ``NopeMaterial/backing`` or ``NopeMaterial/rowOverlay``.
 
-- Parameter configuration: The toggle's label and state.
+## `NopeSurface/solid`
 
-## `NopeSwitchRowStyle`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-@MainActor struct NopeSwitchRowStyle
+case solid
 ```
 
-The one layout of a switch row in a settings page or sheet (issue #261;
-docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
-centered on the first line of its label's title, as a value row's value and mark are (issue
-#220). The system centers its switch on the whole label, so a long explanation under the
-title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
-Front Camera's.
-
-``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
-follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
-switch, or the drawn one of ``NightModeSwitchStyle`` in night mode and in a theme, with its
-label hidden. The row is one accessibility element, the switch with the same label (the label
-beside it is hidden), so VoiceOver, Voice Control and Full Keyboard Access meet the same
-switch as before.
-
-Unchanged: a switch whose label is hidden (it is placed by its own view), and every switch at
-the accessibility sizes, where ``ExplainedToggle`` stacks its explanation under the switch and
-the switch is already on its title's line (design section 33).
-
-## `NopeSwitchRowStyle/init()`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
-
-```swift
-@MainActor init()
-```
-
-Creates the style. It holds no state.
-
-## `NopeSwitchRowStyle/makeBody(configuration:)`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
-
-```swift
-@MainActor func makeBody(configuration: Configuration) -> some View
-
-```
-
-The row: the label, and the switch on its first line.
-
-- Parameter configuration: The toggle's label and state.
-
-## `NopeSwitchRowStyle/placesSwitchOnFirstLine(labelsHidden:isAccessibilitySize:)`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
-
-```swift
-@MainActor static func placesSwitchOnFirstLine(labelsHidden: Bool, isAccessibilitySize: Bool) -> Bool
-```
-
-Whether the switch is centered on the label's first line, or on the whole label as the
-system centers it: at the accessibility sizes (design section 33, unchanged there) and for
-a toggle whose label is hidden.
-
-- Parameters:
-  - labelsHidden: Whether the toggle's label is hidden.
-  - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
-- Returns: `true` for the switch on the label's first line.
-
-## `NopeSwitchRowStyle/switchCenter(lineHeight:labelHeight:)`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
-
-```swift
-nonisolated static func switchCenter(lineHeight: CGFloat?, labelHeight: CGFloat) -> CGFloat
-```
-
-Where the switch's center goes, in points below the top of its label: the center of the
-label's first line.
-
-- Parameters:
-  - lineHeight: The height of one line of the label's text, or `nil` before it is
-    measured.
-  - labelHeight: The label's height.
-- Returns: Half a line, or half the label (the system's place) before a line is measured
-  or when the label is shorter than a line.
+A solid material, such as Q's panel (``NopeMaterial/solid``).
 
 ## `NopeTileLabel`
 
@@ -28927,6 +28951,16 @@ enum Placement
 
 Where the line sits.
 
+## `NoticeLine/Placement/material`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+var material: NopeMaterial? { get }
+```
+
+The material behind the line, or `nil` on a page.
+
 ## `NoticeLine/Placement/page`
 
 internal, declared in `Sources/NopeUI/NoticeForms.swift`
@@ -28937,6 +28971,17 @@ case page
 
 Under a control in a Settings row or a sheet.
 
+## `NoticeLine/Placement/photo`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+case photo
+```
+
+On a saved photo in the Last Photo viewer, on the backing as it was before issue #250
+(``NopeMaterial/photoBacking``).
+
 ## `NoticeLine/Placement/picture`
 
 internal, declared in `Sources/NopeUI/NoticeForms.swift`
@@ -28945,7 +28990,7 @@ internal, declared in `Sources/NopeUI/NoticeForms.swift`
 case picture
 ```
 
-On the picture or a dark screen, on the backing.
+On the live picture or a dark screen, on the backing (``NopeMaterial/backing``).
 
 ## `NoticeLine/body`
 
@@ -33262,20 +33307,6 @@ internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 ```
 
 Opens the Rename Preset page.
-
-## `PresetRow/targetOverhang(nameHeight:)`
-
-internal, declared in `Sources/NopeUI/PresetsScreen.swift`
-
-```swift
-nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat
-```
-
-How far the row's 44-point targets reach above and below the name: half of what they
-are taller than it, or nothing when the name is 44 points high or more.
-
-- Parameter nameHeight: The name's height as drawn, in points.
-- Returns: The reach above, and the same below, in points.
 
 ## `PresetText`
 
@@ -46859,17 +46890,6 @@ internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 ```
 
 The width the content wraps at while sideways, or `nil` for its natural width.
-
-## `VerticalAlignment/nopeSwitchLine`
-
-internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
-
-```swift
-static let nopeSwitchLine: VerticalAlignment
-```
-
-The center of a switch row's first line, which the switch's center is put on
-(``NopeSwitchRowStyle``).
 
 ## `VerticalAlignment/startMarkCenter`
 

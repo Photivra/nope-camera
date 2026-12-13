@@ -191,10 +191,13 @@ Only Standard can be chosen until the Appearance setting is built (issue 138, pa
 
 | Token | Definition | Use |
 | --- | --- | --- |
-| `backing` | `.ultraThinMaterial` under `panel` (black) at 86%; solid `panel` with Reduce Transparency or Increase Contrast (today's `darkBacking()`, renamed) | Everything on the picture |
-| `solid` | `panel` (black) | Failure banner, pause messages |
-| `tile` | `Color(.systemGray).opacity(0.3)` over `backing`; in a theme other than Standard the theme's `controlFill` at 30% over `backing`, and solid `controlFill` with Reduce Transparency or Increase Contrast | Tiles and buttons inside panels and dials |
-| `rowOverlay` | `background` (black) at 72%; 95% in a theme other than Standard | Lens row and drive strip where they overlay the picture |
+| `backing` | `.ultraThinMaterial` under `panel` (black) at `backingDimming`: 80% with Standard, 88% with Blue and White, 90% with the other themes and Custom (issue #250, decision 138; until 1.1.0 90% in every theme, which this table gave as 86%). Solid `panel` with Reduce Transparency, Increase Contrast or in Night Mode (decision 140) | The shared token over the live picture: the dials and the exposure compensation dial, the meter scale, the mode cards and countdown, the drive strip's backed words on iPad and the mode pill, the bracket chip, hints and the pinch label, notices in the note and line forms, the warning chip, the format status and state pills over the picture, the histogram and live readout, the false color legend and zebra line, "Starting the camera" and the dimmed-screen message |
+| `solid` | `panel` (black) | Q's panel, which covers both the controls and the picture (issue #264); the notice banner and pause messages (decision 139); the start mark, the accessibility-size controls list and the viewer's "not opened" line |
+| `tile` | `Color(.systemGray).opacity(0.3)` over `backing`; in a theme other than Standard the theme's `controlFill` at 30% over `backing`, and solid `controlFill` with Reduce Transparency or Increase Contrast. Inside a `solid` background (Q) its backing is the solid panel | The readout tiles and Manual Tools button on the picture, tiles and buttons inside dials, Q's tiles |
+| `rowOverlay` | `background` (black) at `backingDimming`, solid in the same cases as `backing` (issue #250; until 1.1.0 72%, or 95% in a theme other than Standard, and never solid) | Lens row and drive strip where they overlay the picture |
+| `photoBacking` | `backing` as before issue #250: `.ultraThinMaterial` under `panel` at 90%, solid with Reduce Transparency or Increase Contrast, translucent in Night Mode | The capsules and the note line over a saved photo in the Last Photo viewer, and the labels in Compare, which issue #250 leaves unchanged |
+
+How the value was chosen: Standard takes decision 138's 80%. A theme takes the lowest value in steps of 2 below 90% at which its secondary text keeps 4.5:1 with a margin of 0.15 over a white and a black scene by calculation (`OverlayContrastTests`), or keeps 90%. Custom keeps 90%, the value its secondary text is worked out for. Over the live picture, a disabled word without a fill takes `disabledLabelHighContrast` (`#878787` with Standard) outside Night Mode, because `disabledLabel` falls under 3:1 on the backing at 80% over white. `OverlayContrastUITests` measures the backgrounds through the material over the simulated camera's white and black scenes ([TESTING.md](../TESTING.md), "Backgrounds over the live picture").
 
 ## Motion: `enum NopeMotion` (`Animation`)
 

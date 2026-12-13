@@ -86,7 +86,10 @@ struct QuickPanel: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
+        // Solid, not the shared backing over the picture: the panel covers both the controls
+        // and the picture, so a see-through panel would show two different things through it
+        // (issue #264; docs/design/release-1.1-final.md, section 36).
+        .nopeBackground(.solid, in: RoundedRectangle(cornerRadius: NopeRadius.large))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(QuickControlsText.title)
         .accessibilityIdentifier("quickMenu")

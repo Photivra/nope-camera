@@ -1224,7 +1224,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `manual`, `noRAW`, `signingFails` with `-NopeSimulatedSaveSettings` and `-NopeSimulatedFileTags` | What's in This Photo in the 1.0.0 design (`PhotoDetailsUITests.swift`, `docs/design/BUILD-SPEC.md` 3.15; the summary card of issue #118): the summary's head and its four rows, each one element with exact words, in order, a warning row beginning with "Warning"; with the default settings the simulated camera's 1/60 s and ISO 100 and the lens marked "Not in the files"; the group headings in order; Files with "lossless", Display P3 and "One photo: the RAW with its HEIF"; each disclosure row opens and closes (In the Files open at first); the processed fallback's warning, distortion and "didn't change this file's picture" lines and no RAW Sensor Data; the three signature states; the location "Hidden" until Show Value, hidden again after reopening, "nothing to write" and "Off in Settings"; the Every Tag page (groups, a tag's value and setting, search, Show Hidden Values); the value hidden again after the app leaves the screen and returns; audits at the default and largest text sizes, right to left, in night mode (no non-red pixel), sideways and on iPad. `-NopeSimulatedSaveSettings <base64>` (debug builds) writes the save settings JSON, Base64-encoded so the arguments domain still reads the launch's other arguments, into the emptied UI test settings store; `-NopeSimulatedFileTags full` (or `fullNoLocation`) makes the simulated read-back return realistic tags, each only where the current settings' allowlist allows it |
 | `noRAW` | A device without RAW (wide and front, no Bayer RAW): the "Processed" marker ("Processed: no RAW on this lens, HEIF" for VoiceOver) and the HEIF fallback in the viewfinder description, portrait and landscape, default and largest text sizes; Space takes a photo |
 | `multitasking` | iPad Split View, Slide Over or Stage Manager: "The camera works only when Photivra Nope Camera fills the screen.", shutter disabled |
-| `-NopeSimulatedViewfinder white` or `yellow` | The camera with a photo, the manual readout and an open dial over a pure white and a pure yellow picture |
+| `-NopeSimulatedViewfinder white`, `yellow` or `black` | The camera with a photo, the manual readout and an open dial over a pure white, a pure yellow and a pure black picture; white and black are the two scenes the backgrounds over the picture are measured over (`OverlayContrastUITests.swift`, issue #250) |
 | `-NopeSimulatedViewfinderImage <path>` | The simulated picture is the still at that path on the Mac (HEIF, JPEG or PNG), shown whole on black, for store screenshots taken on the Simulator (`SimulatedViewfinderImage.swift`; `ViewfinderStillUITests.swift` checks a white still replaces the gray). Only the picture changes: the histogram, focus peaking and zebras still measure the simulated frame, so screenshots with those overlays on don't describe the still. Use only a photo taken with the app and saved unedited |
 | `-NopeSimulatedAppStoreID <digits>` or `none` | `none` simulates an app with no App Store ID (the row and its search entry are absent; the real id is set from 1.0.0). Otherwise an App Store ID, so About shows its Rate or Review row (`RateOrReviewUITests.swift`): a link with its App Store header and footer, last on the page; found by search ("rating", "feedback"); audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). Without the argument the app uses its own id (`AboutScreen.appStoreID`), so the row shows. The link is never tapped: the Simulator has no App Store |
 | `-NopeSimulatedSourceCommit <hash>`, `modified` or `none` | About's first section (issue #203, `AboutBuildUITests.swift`): the Version row reads "<version> (build <number>)". A hash simulates a build from a clean tree: Built from Commit is a link (not a button) labeled "Built from Commit" with the short hash as its value, the full hash under it is one selectable text element (touch and hold offers the system's Copy), and the footer says the commit is not proof of what is installed. `modified` simulates `0123456789abcdef0123456789abcdef01234567` from a tree with uncommitted changes ("0123456, with uncommitted changes", still a link). `none` simulates a build that recorded no commit, as one started from Xcode: plain text, "Not recorded", no hash, the other footer; an upper-case hash is not recorded either. Audited at the default and largest text sizes, right to left and in night mode (no non-red pixel). It simulates a build and turns nothing on or off. The link is never tapped; opening the commit, VoiceOver's spelled-out hash and the hint "Opens in your browser." are device check 42 |
@@ -1257,7 +1257,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedShortcutAfter <seconds>` | With `-NopeSimulatedShortcut`, sends the simulated requests that long after launch, so one can reach a camera paused for being idle (`SimulatedShortcut.swift`; `CameraPausedUITests.swift`) |
 | `-NopeSimulatedWatchBurst <seconds>` | Sends the watch's Start Burst with that delay (0, 3 or 10) each time the test posts its `notify_post` name, through a `WatchCommandServer` as the watch's message does (issue #181; `SimulatedWatchBurst.swift`; `WatchBurstCountdownUITests.swift`) |
 | `-NopeSimulatedColorPick <role>:<#RRGGBB>` | Adds a row to the Appearance sheet that stores that color for `background` or `foreground` as the color picker would, which a UI test can't drive (issue #138; `AppearanceSheet.swift`; `AppearanceSheetUITests.swift`) |
-| `-NopeSimulatedReduceTransparency YES` | Draws every edge fade as with Reduce Transparency, which has no launch argument (`EdgeFade.swift`; `CameraSpacingUITests.swift`). It simulates the setting and turns nothing on or off |
+| `-NopeSimulatedReduceTransparency YES` | Draws every edge fade and every material as with Reduce Transparency, which has no launch argument (`NopeMaterial.simulatesReduceTransparency` in `DesignTokens.swift`; `CameraSpacingUITests.swift`, `OverlayContrastUITests.swift`). It simulates the setting and turns nothing on or off |
 | `-NopeSimulatedLuminanceReduced` | The watch app only: draws the screen as with the wrist down in Always On (`isLuminanceReduced`), which a UI test can't cause (issue #171; `NopeWatchApp.swift`; `WatchStatusUITests.swift`) |
 | `-NopeButtonGallery` | Debug builds only: shows every custom button type in each of its states on the camera's black, in place of the camera, for review and the accessibility audits; `-NopeButtonGallery.night YES` draws it in Night Mode. Its words are fixed English samples (`NopeButtonGallery` in `NopeButtonStyles.swift`; `DisabledContrastUITests.swift`, `CleanViewContrastUITests.swift`) |
 | `-NopeLiveActivityGallery` | Debug builds only: shows each Live Activity state in its Lock Screen layout and its compact Dynamic Island parts, then each state that can go out of date again as the system draws it once stale, in the app's own window, since XCTest can't reach the Lock Screen or the Dynamic Island (issues #64 and #150); `-NopeLiveActivityGallery.night YES` draws it in Night Mode (`LiveActivityGallery.swift`; `SystemSurfacesUITests.swift`) |
@@ -1821,6 +1821,13 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Manual Controls list with the Meter row (manual ISO) | largest | left to right | dark | both | all | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
 | Camera | manual controls off | default | left to right | dark | both | all | `NopeAppUITests/testManualControlsAreHiddenByDefault` |
 | Camera | manual controls on | default | left to right | dark | both | all | `NopeAppUITests/testCameraShellOnTheSmallestScreen` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, black scene (issue #250) | default | left to right | dark | both | all | `NopeAppUITests/testOverlaysOverABlackScene` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, black scene (issue #250) | default | left to right | Hot Pink | both | all | `NopeAppUITests/testOverlaysInThemesOverTheirWorstScenes` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, black scene (issue #250) | default | left to right | White | both | all | `NopeAppUITests/testOverlaysInThemesOverTheirWorstScenes` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, white scene (issue #250) | default | left to right | Blue | both | all | `NopeAppUITests/testOverlaysInThemesOverTheirWorstScenes` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, white scene (issue #250) | default | left to right | dark | both | all | `NopeAppUITests/testOverlaysOverAWhiteScene` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, white scene (issue #250) | default | left to right | Night Mode | both | all | `NopeAppUITests/testOverlaysAreSolidInNightMode` |
+| Camera | manual controls on, ISO set by hand, shutter dial open, white scene (issue #250) | default | left to right | Purple and Yellow | both | all | `NopeAppUITests/testOverlaysInThemesOverTheirWorstScenes` |
 | Camera | manual controls on | default | left to right | dark | iPhone | all | `NopeAppUITests/testCameraRowsShareTheSpareHeight` |
 | Camera | manual controls on | default | right to left | dark | both | all | `NopeAppUITests/testManualControlsRightToLeft` |
 | Camera | manual controls on | largest | left to right | dark | both | all but contrast (checked separately) | `NopeAppUITests/testCameraShellAtTheLargestTextSize` |
@@ -1935,6 +1942,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | timed interval series running | largest | left to right | dark | both | all but contrast (screen dims during a series) | `NopeAppUITests/testIntervalTimeAtTheLargestTextSizeRightToLeftAndNightMode` |
 | Camera | Timer selected at launch after a relaunch on Timer, idle Timer card (10 seconds; issue #265) | default | left to right | dark | both | all | `NopeAppUITests/testTimerAndBurstAreRememberedAfterARelaunch` |
 | Camera | Timer selected, idle Timer card | largest | left to right | dark | both | all | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
+| Camera | Timer selected, idle Timer card, black scene, ISO set by hand (issue #250) | default | left to right | dark | both | all | `NopeAppUITests/testOverlaysOverABlackScene` |
+| Camera | Timer selected, idle Timer card, white scene (issue #250) | largest | left to right | dark | both | all | `NopeAppUITests/testOverlaysAtTheLargestTextSizeOverAWhiteScene` |
+| Camera | Timer selected, idle Timer card, white scene, ISO set by hand (issue #250) | default | left to right | dark | both | all | `NopeAppUITests/testOverlaysOverAWhiteScene` |
 | Camera | too close, Ultra Wide suggested | default | left to right | dark | both | all | `NopeAppUITests/testTooCloseSuggestsTheUltraWideAndNeverSwitchesByItself` |
 | Camera | two photos not saved, one message shown | default | left to right | dark | both | all | `NopeAppUITests/testSeveralPhotosNotSavedAreReportedOnce` |
 | Camera | two photos saved | default | left to right | dark | both | all | `NopeAppUITests/testTheNextPhotoIsTakenWhileTheLastSaves` |
@@ -3973,6 +3983,52 @@ or fail. Until 2026-11-19 they were `#2C0000` in sheets (4.74:1), which the iOS 
 as "Contrast nearly passed" (`testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode`,
 `testProcessedMarkerOnALensWithoutRAW`).
 
+#### Backgrounds over the live picture
+
+Issues #250 and #264, decisions 138 to 140. The controls over the live picture sit on one
+shared token, `NopeMaterial.backing` (docs/design/tokens.md, "Materials"): the panel color at
+80% with Standard, 88% with Blue and White and 90% with the other themes and Custom, over
+`.ultraThinMaterial`. It is solid with Reduce Transparency, Increase Contrast or in Night Mode,
+and Q's panel is always solid.
+
+The values come from two checks:
+
+- **By calculation** (`OverlayContrastTests`, unit tests): each theme's text colors on the panel
+  at the theme's value, blended over a white and a black scene, with the material assumed to add
+  nothing. The check covers the rows, the tiles on the picture and the meter line's accent. A
+  theme takes the lowest value, in steps of 2 below 90%, at which its secondary text keeps 4.5:1
+  with a margin of 0.15.
+- **By measurement** (`OverlayContrastUITests`, UI tests): the simulated camera shows a white or
+  a black scene (`-NopeSimulatedViewfinder white|black`) with manual controls on. Each test cuts
+  the ISO readout tile, the meter scale, the Shutter dial and the Timer card from a screenshot,
+  takes the frame's most common color as the background as drawn, and checks each of the theme's
+  text colors against it: 4.5:1 for text, 3:1 for disabled text. Q's panel is measured in a band
+  inside its top padding and must be black. The tests run in Standard over both scenes; in
+  Purple and Yellow and in Blue over white; in Hot Pink and in White over black; in Night Mode;
+  with `-NopeSimulatedReduceTransparency YES`; and at the largest text size. Each audits the
+  screen too. Increase Contrast can't be turned on in a UI test; it takes the same solid branch
+  as Reduce Transparency (`OverlayContrastTests.materialsTurnSolid`).
+
+Measured on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
+text on the meter scale, the dial and the card; the disabled column is the high-contrast gray
+used for unfilled disabled words over the picture:
+
+| Theme, scene | Background | Text | Secondary text | Disabled |
+|---|---|---|---|---|
+| Standard, white | `#232323` | 15.72:1 | 7.25:1 | 4.37:1 |
+| Standard, black | `#060606` | 20.26:1 | 9.34:1 | 5.64:1 |
+| Purple and Yellow, white | `#422D6E` | 8.12:1 | 5.11:1 | 4.45:1 |
+| Blue, white | `#1D427E` | 9.85:1 | 5.51:1 | 4.52:1 |
+| Hot Pink, black | `#EE7CB5` | 8.19:1 | 5.09:1 | 4.87:1 |
+| White, black | `#DFDFDF` | 12.77:1 | 5.24:1 | 4.37:1 |
+| Night Mode, Reduce Transparency | `#000000` | 21:1 | 9.68:1 | 5.85:1 |
+
+The material darkens a light scene more than the calculation assumes: over white, Standard
+measures `#232323` where 80% black alone would be `#333333`. The calculation is therefore the
+stricter of the two. The readout tiles, a 30% gray over the backing, measure `#434345` over
+white with Standard (white text 9.87:1, the tile names' gray 6.66:1). The iPad Air 11-inch (M4)
+Simulator gives the same backgrounds (UI test results of the same commit).
+
 #### Continue on the first-run screen (open)
 
 In build 44149517211 two tests at the largest text size failed the same way, once each:
@@ -4379,7 +4435,10 @@ and one on 27, the oldest and newest supported versions (issue #78):
   snapshot shows no photo, for the viewer, for Photo Details opened from the camera and for
   Photo Details opened over the viewer (they rely on `sceneActivity` inside a full-screen cover and
   inside a sheet, which no UI test can see; a privacy claim in `docs/PRIVACY.md`, so record the
-  device, iOS version and date here before each release); Reduce Motion fades the viewer and crossfades pages; night mode draws
+  device, iOS version and date here before each release; **passed** on an iPhone 16 Pro Max,
+  iOS 27.2.1, 2026-12-12, at `int-1.1.0` `6dbd0d02`, checked by the maintainer: the viewer,
+  Photo Details opened from the camera and Photo Details opened over the viewer were each
+  covered in the app switcher, and the Lock Screen camera was live there, with no cover); Reduce Motion fades the viewer and crossfades pages; night mode draws
   the photo red; VoiceOver (the photo's value, the adjustable paging, the actions, Escape, focus
   back on Last Photo), Voice Control ("Close", "Photo Details", "Open in Photos", "New Photo"),
   Switch Control and Full Keyboard Access; the Lock Screen camera's viewer has no Open in
@@ -5854,10 +5913,11 @@ crop of the wider front camera's picture, for this iPad only; other devices are 
 Largest-size photos needed the Photo Size capture fix of 1.1.0 (item 49 of the release bugs):
 before it, a front lens at a size other than its default took no photo.
 
-### Photo Size during a series on a device (item 51 of the 1.1.0 release bugs, open)
+### Photo Size during a series on a device (item 51 of the 1.1.0 release bugs, done)
 
 Unit-tested (`PhotoSizeWhileBusyTests`) and UI-tested on the Simulator
-(`PhotoSizeWhileBusyUITests`); not yet checked on a device. On the iPad Air (5th generation),
+(`PhotoSizeWhileBusyUITests`). **Passed on a device:** the maintainer's check on an iPad Air (5th
+generation) at `int-1.1.0` `427a9a3d`, 2026-12-12. The check: on the iPad Air (5th generation),
 on a front lens at its default size: start a burst, a 10-second self-timer and, where the lens
 offers one, a focus bracket, and during each open Settings › Photo Size. Expected: the sizes are dimmed with the
 reason, every photo of the series is saved at the default size, and once it ends the sizes can be

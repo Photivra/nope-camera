@@ -187,7 +187,6 @@ struct DesignTokensTests {
         #expect(NopeColor.page == nil)
         #expect(NopeColor.tint == nil)
         #expect(NopeColor.cameraBackground == NopeColor.launchBackground)
-        #expect(NopeMaterial.rowOverlayOpacity == 0.72)
         #expect(NopeMaterial.tileGray == Color(uiColor: .systemGray))
         // With Standard a tile is 1.0.0's 30% system gray over its backing, solid or not.
         #expect(NopeMaterial.tileOverlay(isSolid: false) == Color(uiColor: .systemGray).opacity(0.3))
@@ -275,19 +274,11 @@ struct DesignTokensTests {
         let documented = try Self.rows(under: "enum NopeMaterial")
         #expect(documented.map(\.name) == NopeMaterial.allCases.map(\.name))
         #expect(NopeMaterial.tileFillOpacity == 0.3)
-        #expect(NopeMaterial.rowOverlayOpacity == 0.72)
-        // Kept at the 0.3.0 value that passed the iPad audit; tokens.md says 86%.
-        #expect(NopeMaterial.backingDimming == 0.9)
-    }
-
-    @Test(arguments: [false, true])
-    func materialsTurnSolidWithReduceTransparencyOrIncreaseContrast(isOn: Bool) {
-        for material in [NopeMaterial.backing, .tile] {
-            #expect(material.isSolid(reduceTransparency: isOn, increaseContrast: false) == isOn)
-            #expect(material.isSolid(reduceTransparency: false, increaseContrast: isOn) == isOn)
-        }
-        #expect(NopeMaterial.solid.isSolid(reduceTransparency: isOn, increaseContrast: isOn))
-        #expect(!NopeMaterial.rowOverlay.isSolid(reduceTransparency: isOn, increaseContrast: isOn))
+        // The shared token over the live picture with Standard (issue #250); the other themes'
+        // values and the solid cases are in OverlayContrastTests.
+        #expect(NopeMaterial.backingDimming == 0.8)
+        #expect(NopeMaterial.rowOverlayOpacity == 0.8)
+        #expect(NopeMaterial.photoBackingDimming == 0.9)
     }
 
     @Test func motionTokensMatchTheDesign() throws {
