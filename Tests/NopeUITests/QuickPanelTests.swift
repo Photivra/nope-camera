@@ -263,14 +263,36 @@ struct QuickPanelTests {
     /// under the tiles it stays 16 (owner decisions of 2026-12-12, design 23).
     @Test func paddingFollowsTheFootsForm() {
         #expect(QuickPanelMetrics.padding(.under) == NopeSpace.m)
-        #expect(QuickPanelMetrics.padding(.beside) == NopeSpace.s)
+        #expect(QuickPanelMetrics.padding(.beside(columns: 3, tileWidth: 108)) == NopeSpace.s)
     }
 
     /// Beside the tiles the panel is 12 + the tiles + 16 + the 44-point symbol buttons + 12, and
-    /// the tiles keep the 340 points they have under a 372-point panel: 424 points.
-    @Test func besideWidthKeepsTheTilesWidth() {
-        #expect(QuickPanelMetrics.besideWidth(underWidth: 372) == 12 + 340 + 16 + 44 + 12)
-        #expect(QuickPanelMetrics.besideWidth(underWidth: 300) == 12 + 268 + 16 + 44 + 12)
+    /// the tiles keep the 108 points each they have under a 372-point panel: 424 points, three to
+    /// a row, where that fits along the picture.
+    @Test func besideKeepsThreeColumnsWhereTheyFit() {
+        let result = QuickPanelMetrics.beside(underWidth: 372, maxLength: 492)
+        #expect(result.form == .beside(columns: 3, tileWidth: 108))
+        #expect(abs(result.width - (12 + 340 + 16 + 44 + 12)) < 0.001, "\(result.width)")
+        #expect(QuickPanelMetrics.beside(underWidth: 372, maxLength: 424).form.columns == 3)
+    }
+
+    /// Where three to a row would leave the turned status less than its room (the iPhone SE
+    /// size), the rows hold fewer tiles of the same width and the tiles scroll; never fewer than
+    /// one.
+    @Test func besideDropsAColumnWhereThreeDoNotFit() {
+        let result = QuickPanelMetrics.beside(underWidth: 372, maxLength: 371)
+        #expect(result.form == .beside(columns: 2, tileWidth: 108))
+        #expect(abs(result.width - (12 + 224 + 16 + 44 + 12)) < 0.001, "\(result.width)")
+        #expect(QuickPanelMetrics.beside(underWidth: 372, maxLength: 10).form == .beside(columns: 1, tileWidth: 108))
+        #expect(QuickPanelMetrics.sidewaysStatusRoom == 120)
+    }
+
+    /// The tiles' width for a column count, and the foot form's column limit.
+    @Test func tilesWidthAndColumns() {
+        #expect(QuickPanelMetrics.tilesWidth(columns: 3, tileWidth: 108) == 340)
+        #expect(QuickPanelMetrics.tilesWidth(columns: 0, tileWidth: 108) == 108)
+        #expect(QuickPanelFootForm.under.columns == 3)
+        #expect(QuickTileMetrics.columnCount(requiredWidths: [60], width: 340, spacing: 8, maxColumns: 2) == 2)
     }
 
     /// In the column layout a panel that fits above Q's line keeps its bottom level with Q's

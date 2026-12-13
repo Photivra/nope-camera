@@ -388,16 +388,21 @@ extension NopeAppUITests {
 
     /// Hide Controls and Settings sit 16 points under the last row of tiles, which keep 8
     /// between them, and the panel shows everything without scrolling: upright and sideways, on
-    /// iPhone and iPad (design 23). The `aids` scenario has 13 tiles in five rows of three, as
+    /// iPhone and iPad (design 23), except sideways on the iPhone SE size (below). The `aids` scenario has 13 tiles in five rows of three, as
     /// many rows as the fullest set of 15.
     ///
     /// On an iPhone held sideways the foot is beside the tiles instead, 16 points away, its two
     /// buttons one above the other 8 points apart, symbols only, 44 points round, within the
-    /// tiles' extent and level with the last row (owner decisions of 2026-12-12).
+    /// tiles' extent and level with the last row; the tiles keep their width, and the
+    /// turned status keeps at least 120 points beside the panel (owner decisions of 2026-12-12).
+    /// On the iPhone SE size (a 667-point window) that leaves room for two tiles to a row, and
+    /// only there the tiles scroll, with the foot in view.
     @MainActor
     func testQuickMenuFootIsSixteenPointsUnderTheTiles() throws {
         let app = launch("aids")
         defer { XCUIDevice.shared.orientation = .portrait }
+        var uprightTile = CGSize.zero
+        var sidewaysTile: CGSize?
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft, .landscapeRight] {
             if orientation != .portrait { rotate(app, to: orientation) }
             let panel = openQuickMenu(app)
@@ -410,21 +415,59 @@ extension NopeAppUITests {
             let hide = app.buttons["quick.hideControls"].frame, settings = app.buttons["quick.settings"].frame
             let measured = "panel \(panel.frame), tiles \(tiles), Hide Controls \(hide), Settings \(settings)"
             XCTAssertEqual(separation(tiles, hide), 16, accuracy: 0.5, "\(context): the foot's gap: \(measured)")
-            if !isPad, orientation.isLandscape {
-                checkTheFootBesideTheTiles(app, tiles: tiles, hide: hide, settings: settings, context: "\(context): \(measured)")
+            let isBeside = !isPad && orientation.isLandscape
+            let scrolls = isBeside && app.windows.firstMatch.frame.height < 700
+            // The first tile in reading order (the panel's order, `quickTileOrder`), not
+            // `shown[0]`, which is sorted by screen position and so, turned, is a tile of the
+            // first or the last row depending on the way round.
+            let firstID = Self.quickTileOrder.first(where: shown.contains) ?? shown[0]
+            let first = quickTile(app, firstID).frame
+            if orientation == .portrait { uprightTile = first.size }
+            if isBeside {
+                // Turned, so the tile's width is its height on screen. The foot beside them
+                // doesn't shrink them: they keep the width they have with the foot under them in
+                // a panel at most 372 points wide (`NopeSize.panelMaxWidth`, 108-point tiles), or
+                // the upright width where that is narrower; and they are the same either way round.
+                let keptWidth = min(uprightTile.width, (372 - 2 * 16 - 2 * 8) / 3)
+                XCTAssertGreaterThanOrEqual(first.height, keptWidth - 0.5, "\(context): the tiles shrank: \(measured)")
+                if let sideways = sidewaysTile {
+                    XCTAssertEqual(first.height, sideways.height, accuracy: 0.5, "\(context): the tiles changed size: \(measured)")
+                    XCTAssertEqual(first.width, sideways.width, accuracy: 0.5, "\(context): the tiles changed size: \(measured)")
+                }
+                sidewaysTile = first.size
+                checkTheFootBesideTheTiles(
+                    app, tiles: tiles, hide: hide, settings: settings, panel: panel.frame, scrolls: scrolls, context: "\(context): \(measured)")
             } else {
                 // Settings is beside Hide Controls, or under it where both don't fit side by side
                 // (375 points wide), 8 points apart as the foot's buttons are.
                 let besideOrUnder = abs(settings.minY - hide.minY) < 0.5 ? separation(tiles, settings) - 8 : separation(hide, settings)
                 XCTAssertEqual(besideOrUnder, 8, accuracy: 0.5, "\(context): Settings isn't with Hide Controls")
             }
-            // Nothing is cut off, and a swipe in the panel moves nothing: it doesn't scroll.
+            // Nothing is cut off, and a swipe in the panel moves nothing: it doesn't scroll. On
+            // the iPhone SE size the tiles scroll sideways instead, and the foot stays.
             let inside = panel.frame.insetBy(dx: -0.5, dy: -0.5)
-            XCTAssertTrue(inside.contains(tiles), "\(context): a tile is cut off: \(measured)")
             XCTAssertTrue(inside.contains(hide) && inside.contains(settings), "\(context): the foot is cut off: \(measured)")
             XCTAssertTrue(app.windows.firstMatch.frame.contains(panel.frame), "\(context): the panel leaves the window: \(measured)")
-            panel.swipeUp()
-            XCTAssertEqual(quickTile(app, shown[0]).frame, frames[0], "\(context): the panel scrolls: \(measured)")
+            if scrolls {
+                XCTAssertTrue(inside.contains(first), "\(context): the first tile \(first) is cut off: \(measured)")
+                XCTAssertFalse(inside.contains(tiles), "\(context): every tile fits, so nothing scrolls: \(measured)")
+                let footBefore = app.buttons["quick.settings"].frame
+                // Drag (a swipe can be taken as a tap on the tile) away from the side the hidden
+                // tiles are on, to bring them in: turned, the tiles scroll across the window.
+                let awayFromHidden: CGFloat = tiles.minX < panel.frame.minX ? 160 : -160
+                let start = quickTile(app, firstID).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: awayFromHidden, dy: 0)))
+                // Q stays open (the drag isn't taken as a tap). Scrolled out of view, the tile
+                // leaves the accessibility tree; either way it moved.
+                XCTAssertTrue(panel.exists && app.buttons["quick.settings"].exists, "\(context): the drag closed Q")
+                let after = quickTile(app, firstID)
+                XCTAssertTrue(!after.exists || after.frame != first, "\(context): the tiles don't scroll: \(measured)")
+                XCTAssertEqual(app.buttons["quick.settings"].frame, footBefore, "\(context): the foot scrolls with the tiles")
+            } else {
+                XCTAssertTrue(inside.contains(tiles), "\(context): a tile is cut off: \(measured)")
+                panel.swipeUp()
+                XCTAssertEqual(quickTile(app, firstID).frame, first, "\(context): the panel scrolls: \(measured)")
+            }
             // On iPad upright the panel fits above Q's line, so its bottom is level with Q's.
             if isPad, !orientation.isLandscape {
                 let quick = quickMenuButton(app).frame
@@ -438,11 +481,17 @@ extension NopeAppUITests {
 
     /// Checks Q's foot beside the tiles on an iPhone held sideways: both buttons 16 points from
     /// the tiles, 8 apart, 44 points round with their symbols only and still named for
-    /// VoiceOver, within the tiles' extent and level with the last row.
+    /// VoiceOver, within the tiles' extent and level with the last row (where the tiles scroll,
+    /// 12 points from the panel's edge, where the last row is until they scroll); and the turned
+    /// status keeps at least 120 points between the panel and the picture's far end, inside
+    /// the overlay's 8-point padding.
     @MainActor
     private func checkTheFootBesideTheTiles(
-        _ app: XCUIApplication, tiles: CGRect, hide: CGRect, settings: CGRect, context: String
+        _ app: XCUIApplication, tiles: CGRect, hide: CGRect, settings: CGRect, panel: CGRect, scrolls: Bool, context: String
     ) {
+        let picture = app.otherElements["Viewfinder"].frame
+        let statusRoom = max(panel.minY - picture.minY, picture.maxY - panel.maxY) - 16
+        XCTAssertGreaterThanOrEqual(statusRoom, 119.5, "\(context): the status has \(statusRoom) points beside Q, picture \(picture)")
         XCTAssertEqual(separation(tiles, settings), 16, accuracy: 0.5, "\(context): Settings isn't beside the tiles")
         XCTAssertEqual(separation(hide, settings), 8, accuracy: 0.5, "\(context): the foot's buttons aren't 8 apart")
         XCTAssertEqual(hide.width, settings.width, accuracy: 0.5, "\(context): the foot's buttons differ in size")
@@ -452,13 +501,16 @@ extension NopeAppUITests {
         let foot = hide.union(settings)
         // Within the tiles' extent, and level with the last row: Settings' far edge is the
         // tiles' far edge, beyond Hide Controls.
+        // Where the tiles scroll, the last row is out of view, so the foot is measured against
+        // the panel's edge, 12 points in.
+        let end = scrolls ? panel.insetBy(dx: 12, dy: 12) : tiles
         if besideAlongX {
             XCTAssertTrue(foot.minY >= tiles.minY - 0.5 && foot.maxY <= tiles.maxY + 0.5, "\(context): the foot passes the tiles")
-            let level = settings.minY > hide.minY ? abs(settings.maxY - tiles.maxY) : abs(settings.minY - tiles.minY)
+            let level = settings.minY > hide.minY ? abs(settings.maxY - end.maxY) : abs(settings.minY - end.minY)
             XCTAssertEqual(level, 0, accuracy: 0.5, "\(context): the foot isn't level with the last row")
         } else {
             XCTAssertTrue(foot.minX >= tiles.minX - 0.5 && foot.maxX <= tiles.maxX + 0.5, "\(context): the foot passes the tiles")
-            let level = settings.minX > hide.minX ? abs(settings.maxX - tiles.maxX) : abs(settings.minX - tiles.minX)
+            let level = settings.minX > hide.minX ? abs(settings.maxX - end.maxX) : abs(settings.minX - end.minX)
             XCTAssertEqual(level, 0, accuracy: 0.5, "\(context): the foot isn't level with the last row")
         }
         for (name, frame) in [("Hide Controls", hide), ("Settings", settings)] {

@@ -1095,14 +1095,16 @@ struct CameraReadyView: View {
             case .sideways:
                 // Turned, the panel's height runs across the window, so the foot goes beside the
                 // tiles, as symbols, and the panel fits without scrolling; its width runs along
-                // the picture and the rows, which it covers (docs/design/release-1.1-final.md,
-                // section 23).
-                QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings, footForm: .beside)
-                    // Within the window's width, less the padding on both sides; it scrolls
-                    // only if larger text makes the tiles taller than that.
+                // the picture and the rows, which it covers, and leaves the turned status its
+                // room (docs/design/release-1.1-final.md, section 23).
+                let beside = QuickPanelMetrics.beside(
+                    underWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth),
+                    maxLength: sidewaysQuickPanelMaxLength)
+                QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings, footForm: beside.form)
+                    // Within the window's width, less the padding on both sides; the tiles
+                    // scroll where they are taller than that.
                     .uprightUnit(
-                        sidewaysWidth: QuickPanelMetrics.besideWidth(
-                            underWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth)),
+                        sidewaysWidth: beside.width,
                         sidewaysMaxHeight: max(size.width - 2 * NopeSpace.xs, NopeSize.minTarget))
                     .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(NopeSpace.xs)
@@ -1111,6 +1113,26 @@ struct CameraReadyView: View {
                 EmptyView()
             }
         }
+    }
+
+    /// The longest Q's panel may be along the picture while the iPhone is sideways, in points:
+    /// the picture and the rows under it (or the space they share where the rows overlay the
+    /// picture), less the panel's padding at its lower end and the room the turned status keeps
+    /// at the picture's far end, inside the overlay's padding
+    /// (``QuickPanelMetrics/sidewaysStatusRoom``).
+    private var sidewaysQuickPanelMaxLength: CGFloat {
+        let middle = min(CameraLayout.pictureHeight(forWidth: size.width) + stackedRowsHeight, stackedMiddleSpace.height)
+        return max(middle - 3 * NopeSpace.xs - QuickPanelMetrics.sidewaysStatusRoom, 0)
+    }
+
+    /// Whether the state pills show on the picture: not while Q's panel, sideways, leaves the
+    /// turned status less than ``QuickPanelMetrics/sidewaysStatusRoom``, where they would run
+    /// under it. They come back when Q closes. The format status and the warning chips are never
+    /// removed.
+    private var showsStatePillsBesideQ: Bool {
+        guard isQuickMenuOpen, rotation.isSideways, layout == .stacked else { return true }
+        let statusLength = pictureFrame.height - pictureInsets(isColumn: false).bottom - 2 * NopeSpace.xs
+        return statusLength >= QuickPanelMetrics.sidewaysStatusRoom - 0.5
     }
 
     // MARK: - Picture
@@ -1223,7 +1245,9 @@ struct CameraReadyView: View {
         HStack(spacing: NopeSpace.xs) {
             // As many pills as fit the width the status row offers (StatePillRow folds the rest
             // into +n), so none runs past the picture or under Q's panel.
-            StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+            if showsStatePillsBesideQ {
+                StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+            }
             if showsControls, rotation.isSideways {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
