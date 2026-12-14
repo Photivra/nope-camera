@@ -52,8 +52,9 @@ struct LumaPlane {
     }
 }
 
-/// Samples a small grid from a live frame's brightness plane, for the histogram and focus
-/// peaking (issues #47 and #51).
+/// Samples a small grid from a live frame's brightness plane, for the histogram, focus peaking,
+/// zebras and false color (issues #47, #51 and #207). The one grid serves all four, so the aids
+/// agree with each other and cost one sampling per update.
 ///
 /// Only about 160 × 120 pixels of a preview-sized frame are read, so an analysis costs little
 /// (AGENTS.md, "Battery"). Each cell takes the brightness of one pixel and, for its sharpness,

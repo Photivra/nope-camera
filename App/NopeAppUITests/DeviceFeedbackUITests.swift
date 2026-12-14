@@ -20,9 +20,9 @@ extension NopeAppUITests {
         app.descendants(matching: .any)["settings.honesty.closeUpFocus"]
     }
 
-    /// Waits until the camera can take a photo.
+    /// Waits until the camera can take a photo: Take Photo enabled, up to 30 seconds.
     @MainActor
-    private func waitForTheShutter(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func waitForTheShutter(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["Take Photo"])
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "the camera didn't start", file: file, line: line)
     }
@@ -36,7 +36,7 @@ extension NopeAppUITests {
     func testOpenPhotosBeforeTheFirstPhoto() throws {
         var app = launch("slowSaving")
         let button = openPhotos(app)
-        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        XCTAssertTrue(button.appears(timeout: 20))
         XCTAssertEqual(button.label, "Open Photos")
         XCTAssertFalse(app.descendants(matching: .any)["Last Photo"].exists)
         try audit(app)
@@ -47,10 +47,10 @@ extension NopeAppUITests {
         try audit(app)
 
         app = launch("slowSaving")
-        XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 20), "a new launch starts with Open Photos")
+        XCTAssertTrue(openPhotos(app).appears(timeout: 20), "a new launch starts with Open Photos")
         openPhotos(app).tap()
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
-        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 20), "Photos didn't come to the front")
+        XCTAssertTrue(photos.wait(for: .runningForeground, timeout: 30), "Photos didn't come to the front")
         photos.terminate()
     }
 
@@ -59,39 +59,104 @@ extension NopeAppUITests {
     @MainActor
     func testOpenPhotosIsNotOfferedWhereItCantBeUsed() throws {
         let locked = launch("slowSaving", extraArguments: ["-NopeSimulatedLockScreenCamera"])
-        XCTAssertTrue(locked.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(locked.buttons["Take Photo"].appears(timeout: 20))
         waitForTheShutter(locked)
         XCTAssertFalse(openPhotos(locked).exists)
         XCTAssertFalse(locked.descendants(matching: .any)["Last Photo"].exists)
 
         let app = launch("slowSaving")
-        XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 20))
+        XCTAssertTrue(openPhotos(app).appears(timeout: 20))
         waitForTheShutter(app)
         chooseDrive(app, "Timer: 10s")
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
         XCTAssertFalse(openPhotos(app).exists, "Open Photos during the countdown")
-        try audit(app)
         app.buttons["Cancel Timer"].tap()
-        XCTAssertTrue(openPhotos(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(openPhotos(app).appears(timeout: 5))
+        // The audit runs in a second countdown that nothing after it depends on, which then
+        // ends with its photo: an audit can outlast ten seconds.
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["Cancel Timer"].waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 
     /// Open Photos at the largest text size and right to left, and red in night mode.
     @MainActor
     func testOpenPhotosAtTheLargestTextSizeRightToLeftAndInNightMode() throws {
         let large = launch("slowSaving", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(openPhotos(large).waitForExistence(timeout: 20))
+        XCTAssertTrue(openPhotos(large).appears(timeout: 20))
         try auditScrollingScreen(large)
 
         let mirrored = launch("slowSaving", extraArguments: Self.rightToLeft)
-        XCTAssertTrue(openPhotos(mirrored).waitForExistence(timeout: 20))
+        XCTAssertTrue(openPhotos(mirrored).appears(timeout: 20))
         try audit(mirrored)
 
         let night = launch("slowSaving", extraArguments: Self.nightModeOn)
-        XCTAssertTrue(openPhotos(night).waitForExistence(timeout: 20))
+        XCTAssertTrue(openPhotos(night).appears(timeout: 20))
         settle()
         XCTAssertEqual(nonRedPixels(night, outside: night.otherElements["Viewfinder"].frame), 0, "Open Photos isn't red")
         try audit(night)
+    }
+
+    // MARK: - Reading order
+
+    /// The order VoiceOver reads the app's elements in: the accessibility tree, depth first, as
+    /// one snapshot.
+    @MainActor
+    private func readingOrder(_ app: XCUIApplication) throws -> [XCUIElementSnapshot] {
+        var order: [XCUIElementSnapshot] = []
+        func walk(_ element: XCUIElementSnapshot) {
+            order.append(element)
+            element.children.forEach(walk)
+        }
+        walk(try app.snapshot())
+        return order
+    }
+
+    /// Asserts that VoiceOver reaches Take Photo before the photos button (Open Photos or Last
+    /// Photo), and in the shutter row before Q too.
+    @MainActor
+    private func assertTakePhotoIsReadFirst(
+        _ app: XCUIApplication, photos: String, _ name: String, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let order = try readingOrder(app)
+        let shutter = order.firstIndex { $0.elementType == .button && $0.label == "Take Photo" }
+        let photosButton = order.firstIndex { $0.identifier == photos || $0.label == photos }
+        guard let shutter, let photosButton else {
+            return XCTFail("\(name): Take Photo or \(photos) isn't on screen", file: file, line: line)
+        }
+        XCTAssertLessThan(shutter, photosButton, "\(name): Take Photo is read before \(photos)", file: file, line: line)
+        // In the shutter row (not the iPad's column, where Q is above the shutter) Q comes after.
+        let quick = order.firstIndex { $0.identifier == "quickMenuButton" || $0.label == "Quick Menu" }
+        if let quick, order[quick].frame.midY > order[shutter].frame.minY {
+            XCTAssertLessThan(shutter, quick, "\(name): Take Photo is read before Q", file: file, line: line)
+        }
+    }
+
+    /// The owner's decision of 2026-12-07: VoiceOver reads Take Photo before the photos button
+    /// beside it, though the row is drawn with the photos button first. Only the reading order
+    /// changes: at the default and the largest text size, after a photo, and in the Lock Screen
+    /// camera; on iPad the control column already reads the shutter first.
+    @MainActor
+    func testVoiceOverReadsTakePhotoBeforeThePhotosButton() throws {
+        var app = launch("slowSaving")
+        XCTAssertTrue(openPhotos(app).appears(timeout: 20))
+        waitForTheShutter(app)
+        try assertTakePhotoIsReadFirst(app, photos: "openPhotos", "before the first photo")
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
+        try assertTakePhotoIsReadFirst(app, photos: "Last Photo", "after a photo")
+
+        app = launch("slowSaving", extraArguments: Self.largestTextSize)
+        XCTAssertTrue(openPhotos(app).appears(timeout: 20))
+        waitForTheShutter(app)
+        try assertTakePhotoIsReadFirst(app, photos: "openPhotos", "at the largest text size")
+
+        app = launch("slowSaving", extraArguments: ["-NopeSimulatedLockScreenCamera"])
+        waitForTheShutter(app)
+        app.buttons["Take Photo"].tap()
+        XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 20))
+        try assertTakePhotoIsReadFirst(app, photos: "Last Photo", "in the Lock Screen camera")
     }
 
     // MARK: - 3. Close-up focus
@@ -103,14 +168,14 @@ extension NopeAppUITests {
     func testAboutCloseUpFocusOpensTheHonestyEntry() throws {
         let app = launch("tooClose")
         let about = app.buttons["About Close-Up Focus"]
-        XCTAssertTrue(about.waitForExistence(timeout: 20))
+        XCTAssertTrue(about.appears(timeout: 20))
         XCTAssertTrue(app.buttons["Dismiss"].exists)
         XCTAssertTrue(app.buttons["Switch to Ultra Wide"].exists)
         try audit(app)
         about.tap()
-        XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 10))
         let entry = closeUpEntry(app)
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertTrue(entry.appears(timeout: 5))
         XCTAssertTrue(entry.isHittable, "the entry is scrolled into view")
         XCTAssertTrue(entry.label.contains("Lenses Never Switch on Their Own"))
         XCTAssertTrue(entry.label.contains("try the Ultra Wide lens (0.5×)"))
@@ -118,13 +183,18 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
     }
 
-    /// The hint at the largest text size: the buttons wrap under one another.
+    /// The hint at the largest text size: Switch to Ultra Wide wraps within the hint, and the
+    /// hint's buttons lie inside the window, so the column doesn't widen (issue #221).
     @MainActor
     func testTheCloseUpHintAtTheLargestTextSize() throws {
         let app = launch("tooClose", extraArguments: Self.largestTextSize)
         let about = app.buttons["About Close-Up Focus"]
-        XCTAssertTrue(about.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons["Switch to Ultra Wide"].exists)
+        XCTAssertTrue(about.appears(timeout: 20))
+        assertInsideWindowWidth(app, [
+            ("Switch to Ultra Wide", app.buttons["Switch to Ultra Wide"]),
+            ("Dismiss", app.buttons["Dismiss"].firstMatch),
+            ("About Close-Up Focus", about),
+        ])
         try auditScrollingScreen(app, checksContrast: !isPad)
     }
 
@@ -133,7 +203,7 @@ extension NopeAppUITests {
     @MainActor
     func testACloseUpSweepBringsTheHint() throws {
         let app = launch("closeUpSweep")
-        XCTAssertTrue(element(app, containing: "The subject may be too close to focus.").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "The subject may be too close to focus.").appears(timeout: 20))
         XCTAssertTrue(app.buttons["Switch to Ultra Wide"].exists)
     }
 
@@ -145,7 +215,7 @@ extension NopeAppUITests {
         let app = launch("slowSaving")
         openSettings(app)
         open(app, row: "Honesty")
-        XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Your Photo Library Is Never Read").exists)
         let entry = closeUpEntry(app)
         scrollUntilHittable(app, entry)
@@ -156,9 +226,9 @@ extension NopeAppUITests {
         openSettings(aids)
         searchSettings(aids, for: "macro")
         let result = aids.buttons["settings.search.settings.honesty"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.appears(timeout: 5))
         result.tap()
-        XCTAssertTrue(aids.navigationBars["Honesty"].waitForExistence(timeout: 5))
+        XCTAssertTrue(aids.navigationBars["Honesty"].appears(timeout: 5))
         let named = closeUpEntry(aids)
         scrollUntilHittable(aids, named)
         XCTAssertTrue(named.label.contains("try the Ultra Wide lens (0.5×)"))
@@ -174,9 +244,9 @@ extension NopeAppUITests {
             // Through search: at the largest text size the Honesty row is far down the list.
             searchSettings(app, for: "macro")
             let result = app.buttons["settings.search.settings.honesty"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5))
+            XCTAssertTrue(result.appears(timeout: 5))
             result.tap()
-            XCTAssertTrue(app.navigationBars["Honesty"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
             let entry = closeUpEntry(app)
             scrollUntilHittable(app, entry)
             XCTAssertTrue(entry.exists)
@@ -192,18 +262,18 @@ extension NopeAppUITests {
     func testTheSteadyHintLeavesWithManualControls() throws {
         let app = launch("dimLight")
         let hint = element(app, containing: "Hold it steady or use a tripod.")
-        XCTAssertTrue(hint.waitForExistence(timeout: 20))
+        XCTAssertTrue(hint.appears(timeout: 20))
         let manual = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(manual.waitForExistence(timeout: 5))
+        XCTAssertTrue(manual.appears(timeout: 5))
         manual.tap()
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5), "the hint stays with Manual Controls on")
         let shutter = app.buttons["Shutter"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertTrue(shutter.appears(timeout: 10))
         shutter.tap()
         let slider = app.sliders["Shutter"]
-        XCTAssertTrue(slider.waitForExistence(timeout: 10))
+        XCTAssertTrue(slider.appears(timeout: 10))
         slider.adjust(toNormalizedSliderPosition: 1)
-        XCTAssertFalse(hint.waitForExistence(timeout: 3))
+        XCTAssertFalse(hint.appears(timeout: 3))
         try audit(app)
     }
 
@@ -215,22 +285,23 @@ extension NopeAppUITests {
     func testTheFocusSquareAndLockFadeAfterATap() throws {
         let app = launch("aids")
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         waitForTheShutter(app)
         viewfinder.tap()
         let lock = app.buttons["Lock Focus and Exposure"]
-        XCTAssertTrue(lock.waitForExistence(timeout: 5))
+        // A fast poll: Lock shows for three seconds.
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "Lock didn't show")
         XCTAssertTrue(lock.waitForNonExistence(timeout: 8), "Lock didn't fade")
         // The viewfinder keeps its action, so the lock needs no timing.
         XCTAssertTrue(viewfinder.exists)
         viewfinder.tap()
-        XCTAssertTrue(lock.waitForExistence(timeout: 5), "a second tap brings Lock back")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5), poll: .milliseconds(50)) { lock.exists }, "a second tap brings Lock back")
         // On the iPad Simulator the test's press and hold arrives as a tap (docs/TESTING.md,
         // issue #146).
         guard !isPad else { return }
         viewfinder.press(forDuration: 1.2)
         let unlock = app.buttons["Unlock Focus and Exposure"]
-        XCTAssertTrue(unlock.waitForExistence(timeout: 10))
+        XCTAssertTrue(unlock.appears(timeout: 10))
         Thread.sleep(forTimeInterval: 5)
         XCTAssertTrue(unlock.exists, "a locked square faded")
         XCTAssertTrue(app.buttons["Exposure and Focus Lock"].exists)
@@ -243,17 +314,17 @@ extension NopeAppUITests {
     func testTheFocusSquareStaysWithAssistiveTechnology() throws {
         let app = launch("aids", extraArguments: Self.assistiveTechnologyOn + Self.nightModeOn)
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 20))
+        XCTAssertTrue(viewfinder.appears(timeout: 20))
         waitForTheShutter(app)
         viewfinder.tap()
         let lock = app.buttons["Lock Focus and Exposure"]
-        XCTAssertTrue(lock.waitForExistence(timeout: 5))
+        XCTAssertTrue(lock.appears(timeout: 5))
         Thread.sleep(forTimeInterval: 5)
         XCTAssertTrue(lock.exists, "Lock faded with assistive technology on")
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "Lock isn't red")
         try audit(app)
         lock.tap()
-        XCTAssertTrue(app.buttons["Unlock Focus and Exposure"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Unlock Focus and Exposure"].appears(timeout: 10))
         try audit(app)
     }
 
@@ -263,7 +334,7 @@ extension NopeAppUITests {
         let app = launch("aids")
         openSettings(app)
         open(app, row: "Accessibility")
-        XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
         let first = element(app, containing: "Lock appears under the focus square for a few seconds.")
         scrollUntilHittable(app, first)
         XCTAssertTrue(first.exists)

@@ -96,8 +96,10 @@ func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> Captu
 Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
 
 - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
-  flash mode applies to this photo only.
-- Returns: The photo.
+  flash mode and its `CaptureRequest.silent` apply to this photo only.
+- Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
+  hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
+  Saving tile until it does (issue #129, decision 12).
 - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
   `CaptureError.blankPicture` if ``PictureCheck`` finds the photo's buffer zero-filled
   (the photo is dropped), or the hardware's error.
@@ -134,7 +136,8 @@ Discovers the physical cameras and their capabilities.
 
 Side effect: briefly attaches each camera to the session to read its formats.
 
-- Returns: The lenses ``LensCatalog`` builds from the cameras found.
+- Returns: The lenses ``LensCatalog`` builds from the cameras found, and whether the
+  system lets a photo be taken without the shutter sound (issue #128).
 
 ## `AVFoundationCaptureBackend/events`
 
@@ -144,7 +147,10 @@ public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 nonisolated let events: AsyncStream<CaptureEvent>
 ```
 
-Interruptions, heat changes and runtime errors from the hardware.
+Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
+reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
+capture delegate's `photoOutput(_:willCapturePhotoFor:)`, the moment the system takes the
+photo (issue #129). They are passed on as the hardware sends them.
 
 ## `AVFoundationCaptureBackend/exposureReadings`
 
@@ -200,6 +206,16 @@ nonisolated let liveHardware: (any LiveViewHardware)?
 ```
 
 The live view calls, or `nil` when the hardware has none.
+
+## `AVFoundationCaptureBackend/previewRateHardware`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+nonisolated let previewRateHardware: (any PreviewRateHardware)?
+```
+
+The viewfinder rate call (plan 3.56, part 6), or `nil` when the hardware has none.
 
 ## `AVFoundationCaptureBackend/previewSource`
 
@@ -260,6 +276,18 @@ func setFrameAnalysis(_ needs: LiveAnalysisNeeds) async
 Starts, changes or stops the live frame analysis.
 
 - Parameter needs: What to measure; empty stops it.
+
+## `AVFoundationCaptureBackend/setPreviewRate(_:)`
+
+public, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks the hardware for a viewfinder rate. Does nothing with hardware that can't change it.
+
+- Parameter rate: The rate `PreviewRateRule` gave.
 
 ## `AVFoundationCaptureBackend/setStatsReadingsEnabled(_:)`
 
@@ -387,6 +415,27 @@ enum DeviceType
 
 The kind of camera, from `AVCaptureDevice.DeviceType`.
 
+## `CameraDeviceDescription/DeviceType/discoveryTypes(includesDuoTypes:)`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static func discoveryTypes(includesDuoTypes: Bool) -> [AVCaptureDevice.DeviceType]
+```
+
+The physical camera types the app discovers (`AVCaptureDevice.DiscoverySession`), in
+the order it asks for them. Virtual multi-camera devices are never asked for.
+
+On iPhone Duo the wide angle and ultra wide types return the *virtual* front camera at
+the front, which the app drops; the physical front cameras are the outer and inner
+ultra wide types (Apple, "Choosing a camera by the direction it faces";
+`AVCaptureDevice.h`).
+
+- Parameter includesDuoTypes: Whether to ask for the iPhone Duo's outer and inner ultra
+  wide types: `true` only from iOS 27.1 on, where they exist (``SystemCaptureHardware``
+  decides).
+- Returns: The types to discover.
+
 ## `CameraDeviceDescription/DeviceType/init(_:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -399,6 +448,28 @@ Converts an AVFoundation device type.
 
 - Parameter type: The device's `deviceType`.
 
+## `CameraDeviceDescription/DeviceType/innerUltraWide`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+case innerUltraWide
+```
+
+`builtInInnerUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+the inner display, the other of its two front cameras.
+
+## `CameraDeviceDescription/DeviceType/innerUltraWideType`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static let innerUltraWideType: AVCaptureDevice.DeviceType
+```
+
+`AVCaptureDevice.DeviceType.builtInInnerUltraWideCamera`, named by its raw value as
+``outerUltraWideType`` is.
+
 ## `CameraDeviceDescription/DeviceType/other`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -408,6 +479,31 @@ case other
 ```
 
 Any other type, including virtual multi-camera, TrueDepth and LiDAR devices.
+
+## `CameraDeviceDescription/DeviceType/outerUltraWide`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+case outerUltraWide
+```
+
+`builtInOuterUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+the outer display, one of its two front cameras (`AVCaptureDevice.h`; Apple,
+"Choosing a camera by the direction it faces").
+
+## `CameraDeviceDescription/DeviceType/outerUltraWideType`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+static let outerUltraWideType: AVCaptureDevice.DeviceType
+```
+
+`AVCaptureDevice.DeviceType.builtInOuterUltraWideCamera`, named by its raw value so
+that the app, which supports iOS 26, can compare with it without an availability
+check; the type exists from iOS 27.1 on (`AVCaptureDevice.h`). A unit test checks the
+raw value against the SDK's constant.
 
 ## `CameraDeviceDescription/DeviceType/telephoto`
 
@@ -567,6 +663,21 @@ let deviceType: DeviceType
 
 The kind of camera.
 
+## `CameraDeviceDescription/displayVideoZoomFactorMultiplier`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let displayVideoZoomFactorMultiplier: Double?
+```
+
+The camera's `displayVideoZoomFactorMultiplier`: the ratio by which the system's own
+interfaces show its zoom factor ("if the videoZoomFactor property value is 1.0 and the
+displayVideoZoomFactorMultiplier property value is 0.5, then multiplying 1.0 and 0.5
+produces 0.5", `AVCaptureDevice.h`), or `nil` when not read. On the iPad Air (5th
+generation) 'Front Ultra Wide Camera' reports 0.5 and 'Front Camera' 1.0 (device probe,
+2026-12-09). ``LensCatalog`` names front lenses with it when a device has two or more.
+
 ## `CameraDeviceDescription/exposureDurationRange`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
@@ -609,12 +720,12 @@ let hasTorch: Bool
 Whether the camera has a torch that can be turned on (`hasTorch` and
 `isTorchModeSupported(.on)`).
 
-## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:)`
+## `CameraDeviceDescription/init(uniqueID:deviceType:position:isVirtual:rawPixelFormats:supportsHEVC:isoRange:exposureDurationRange:aperture:maxBracketedPhotoCount:photoDimensions:fieldOfViewDegrees:canTurnOffDistortionCorrection:manualControls:flashModes:hasTorch:minimumFocusDistance:reportsStabilization:displayVideoZoomFactorMultiplier:)`
 
 internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 
 ```swift
-init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false)
+init(uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool, rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>, exposureDurationRange: ClosedRange<Double>, aperture: ApertureRange, maxBracketedPhotoCount: Int, photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false, manualControls: ManualControlSupport = .none, flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1, reportsStabilization: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil)
 ```
 
 Creates a camera description.
@@ -641,6 +752,8 @@ Creates a camera description.
     Defaults to −1.
   - reportsStabilization: Whether the photo output supports lens stabilization with this
     camera. Defaults to `false`.
+  - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
+    Defaults to `nil`.
 
 ## `CameraDeviceDescription/isVirtual`
 
@@ -650,8 +763,8 @@ internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
 let isVirtual: Bool
 ```
 
-Whether the device is a virtual device built from several cameras. Never used: it can
-fuse frames (AGENTS.md, "Honesty").
+Whether the device is a virtual device built from several cameras. Never opened or
+captured with: it can fuse frames (AGENTS.md, "Honesty").
 
 ## `CameraDeviceDescription/isoRange`
 
@@ -878,6 +991,16 @@ Side effect: briefly attaches each camera to the capture session to read its for
 
 - Returns: The cameras, including any virtual ones, which ``LensCatalog`` drops.
 
+## `CaptureHardware/discoverVirtualCameras()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func discoverVirtualCameras() async -> [VirtualCameraDescription]
+```
+
+No virtual cameras: lens names then come from the fields of view.
+
 ## `CaptureHardware/events`
 
 internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
@@ -956,6 +1079,20 @@ or make the torch unavailable (`isTorchAvailable`); the light then stays off.
   discovery, a teardown or a reconfiguration), a request for the light is
   `TorchStatus.pending` and a request to turn it off is `TorchStatus.off` (issue #75).
 
+## `CaptureHardware/shutterSoundSuppressionSupported()`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+func shutterSoundSuppressionSupported() async -> Bool
+```
+
+Whether the photo output lets the app take a photo without the shutter sound
+(`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128). Read after
+``discoverCameras()``; published as `DeviceCapabilities.allowsSilentCapture`.
+
+- Returns: `false` where the system always plays the sound.
+
 ## `CaptureHardware/stop()`
 
 internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
@@ -1033,7 +1170,8 @@ static func comparisonPlan(for request: CaptureRequest) -> PhotoSettingsPlan
 
 The settings of the comparison shot's second photo: one processed photo at `.quality`
 prioritization, with the request's flash mode, as HEIF (JPEG on a lens whose fallback is
-JPEG, which offers no HEVC).
+JPEG, which offers no HEVC). It follows Shutter Sound as every photo does
+(`CaptureRequest.silent`; docs/design/release-1.1.md, section 2.2).
 
 - Parameter request: the app's request.
 - Returns: The plan.
@@ -1050,6 +1188,75 @@ The format of the file a plan produces: DNG for RAW, otherwise the processed for
 
 - Parameter plan: The photo plan.
 - Returns: The file's format, which chooses its metadata allowlist.
+
+## `CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func isSingleUnprocessedFrame(_ photo: DeliveredPhotoReport, plan: PhotoSettingsPlan, bracketFrameCount: Int?) -> Bool
+```
+
+Whether a delivered photo is what the app asked for: one unmerged, unprocessed Bayer RAW
+frame (design 37.4, rule 3; AGENTS.md, rule 3, "single-frame Bayer RAW, never ProRAW or
+multi-frame capture"). Checked for every photo of a RAW plan, with zero shutter lag on or
+off, before the photo is accepted. A photo that fails is not saved (the capture fails
+closed, as for an unexpected tag) and zero shutter lag is turned off for that camera
+(``ZeroShutterLagRefusals``).
+
+The photo must be a RAW photo whose buffer is a Bayer format (not Apple ProRAW), with no
+deferred proxy, no virtual-device fusion, no content-aware distortion correction and no
+fast capture prioritization; and the request must deliver exactly one photo
+(`expectedPhotoCount`), or one for each bracket frame with this photo's place in the
+bracket (`sequenceCount`, which is 0 outside a bracket).
+
+A processed companion image is refused by that count, not by the resolved sizes. A
+companion is always delivered as an `AVCapturePhoto` of its own, which `expectedPhotoCount`
+counts (`AVCaptureResolvedPhotoSettings`: "if you've requested an auto exposure bracket of
+3 with JPEG and RAW, the expectedPhotoCount is 6"), so a RAW-only request that delivers
+one photo has none; and `isRAW` with `isBayerRAW` refuse a processed or ProRAW photo
+itself. The sizes are not used: `AVCapturePhotoOutput.h` says `photoDimensions` resolves
+to 0 × 0 for a RAW capture with no processed companion, but an iPhone 16 Pro Max on iOS
+27.2 resolves it to the RAW's own size, and another device may resolve another size, so
+a rule on them could refuse every RAW photo on a device not yet measured.
+
+A plan for the processed fallback isn't checked here: zero shutter lag is never asked for
+on that path (``ProcessingSwitches/leastProcessing``), and its file is the phone's own by
+design (docs/PRIVACY.md, "Processing").
+
+- Parameters:
+  - photo: What the camera reported for the photo.
+  - plan: The photo's plan.
+  - bracketFrameCount: The number of frames of the bracket the photo belongs to, or `nil`
+    for a single photo.
+- Returns: `true` when the photo may be accepted.
+
+## `CapturePolicy/mayStartCapture(inFlight:responsiveCaptureOn:plan:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func mayStartCapture(inFlight: Int, responsiveCaptureOn: Bool, plan: PhotoSettingsPlan) -> Bool
+```
+
+Whether a photo request may start now, or must wait for the request in flight to end
+(issue 29 of the 1.1 device findings). A Bayer RAW request waits while another request is in
+flight unless responsive capture is on; the processed fallback and responsive capture keep
+the overlap of `CaptureQueue` (docs/design/BURST.md, section 9).
+
+Measured on an iPad Air 5 with iPadOS 27.2.1: on the rear camera, with zero shutter lag on and
+responsive capture reported unsupported, a second RAW request started while one was in
+flight failed every time (`AVFoundationErrorDomain` -11800), though `captureReadiness` read
+`.ready`; holding it until the first ended gave 23 photos in 4.1 s with no failure.
+Responsive capture is Apple's documented way to start a capture while the previous photo is
+processed (`AVCapturePhotoOutput.h`, `responsiveCaptureEnabled`), so with it on the request
+starts at once, as before.
+
+- Parameters:
+  - inFlight: How many requests the photo output has in flight.
+  - responsiveCaptureOn: The output's `isResponsiveCaptureEnabled`.
+  - plan: The request's plan.
+- Returns: `true` when the request may start now.
 
 ## `CapturePolicy/photoSettings(_:flashMode:)`
 
@@ -1084,6 +1291,27 @@ RAW (capability survey, item 12), or one processed image for the fallback.
 - Parameter format: The format the model chose.
 - Returns: The plan, or `nil` if a Bayer pixel format isn't a valid four-character code.
 
+## `CapturePolicy/responsiveCapture(requested:zeroShutterLagOn:supported:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func responsiveCapture(requested: Bool, zeroShutterLagOn: Bool, supported: Bool) -> Bool
+```
+
+Whether the photo output's responsive capture is turned on (plan 3.56, part 1): only with
+zero shutter lag on, which Apple requires ("Responsive capture is only supported when zero
+shutter lag is enabled"), when the session asks for it and the output reports it supported.
+The output's support is read after zero shutter lag is set, because enabling zero shutter
+lag may change it (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
+
+- Parameters:
+  - requested: The session's ``ProcessingSwitches/responsiveCapture``.
+  - zeroShutterLagOn: The value ``zeroShutterLag(requested:supported:refused:)`` gave.
+  - supported: The output's `isResponsiveCaptureSupported`, read after zero shutter lag
+    was set.
+- Returns: The value for `isResponsiveCaptureEnabled`.
+
 ## `CapturePolicy/sessionConfiguration(for:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1103,6 +1331,51 @@ by the camera's pipeline, and 24 MP needs deferred delivery, which the app turns
 
 - Parameter request: The lens and format.
 - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
+
+## `CapturePolicy/zeroShutterLag(requested:supported:refused:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func zeroShutterLag(requested: Bool, supported: Bool, refused: Bool) -> Bool
+```
+
+Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
+the session asks for it (``ProcessingSwitches/bayerRAWSession``), the output reports it
+supported for the session as configured (`isZeroShutterLagSupported`; setting it otherwise
+"throws an NSInvalidArgumentException"), and no photo of this camera has been refused
+since the app started (rule 3, ``ZeroShutterLagRefusals``).
+
+- Parameters:
+  - requested: The session's ``ProcessingSwitches/zeroShutterLag``.
+  - supported: The output's `isZeroShutterLagSupported`.
+  - refused: Whether this camera has had a photo refused (``ZeroShutterLagRefusals``).
+- Returns: The value for `isZeroShutterLagEnabled`.
+
+## `CapturePolicy/zeroShutterLagMayApply(outputEnabled:plan:isBracketFrame:exposureIsCustom:flashFired:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func zeroShutterLagMayApply(outputEnabled: Bool, plan: PhotoSettingsPlan, isBracketFrame: Bool, exposureIsCustom: Bool, flashFired: Bool) -> Bool
+```
+
+Whether zero shutter lag can have chosen a photo's frame, for the timing signposts that
+device check 39 reads (design 37.4, rule 2). It can't when the output has it off, for the
+processed fallback, for a bracket frame or a manual exposure ("Zero shutter lag isn't
+available when using manual exposure or bracketed capture", `AVCapturePhotoOutput.h`), or
+when the flash fired. The flash is an assumption from Apple's WWDC23 session "Create a more
+responsive camera experience", not the header; device check 39 confirms it. Nothing else
+depends on this value: the guard that keeps every photo a single frame is
+``isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``, for every photo.
+
+- Parameters:
+  - outputEnabled: The output's `isZeroShutterLagEnabled` when the photo was asked for.
+  - plan: The photo's plan.
+  - isBracketFrame: Whether the photo is a frame of a bracket.
+  - exposureIsCustom: Whether the camera's exposure mode was custom (manual) at the request.
+  - flashFired: The resolved settings' `isFlashEnabled`.
+- Returns: Whether zero shutter lag may have applied.
 
 ## `CaptureReadiness`
 
@@ -1350,6 +1623,119 @@ switches, and the app's photo just taken, are unchanged.
 - Throws: `CaptureError.notRunning` if the session isn't running or the attached camera
   isn't the plan's (`CapturePolicy.camera(_:matches:)`), or
   `CaptureError.captureFailed` if the system reports an error or no file.
+
+## `DeliveredPhotoReport`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+struct DeliveredPhotoReport
+```
+
+What the camera reported for one delivered photo, as plain values, for
+``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``. ``SystemCaptureHardware``
+reads them from `AVCapturePhoto` and its `resolvedSettings`; tests build them by hand.
+
+## `DeliveredPhotoReport/contentAwareDistortionCorrection`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var contentAwareDistortionCorrection: Bool
+```
+
+`resolvedSettings.isContentAwareDistortionCorrectionEnabled`.
+
+## `DeliveredPhotoReport/expectedPhotoCount`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var expectedPhotoCount: Int
+```
+
+`resolvedSettings.expectedPhotoCount`.
+
+## `DeliveredPhotoReport/fastCapturePrioritization`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var fastCapturePrioritization: Bool
+```
+
+`resolvedSettings.isFastCapturePrioritizationEnabled`.
+
+## `DeliveredPhotoReport/hasDeferredProxy`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var hasDeferredProxy: Bool
+```
+
+Whether `resolvedSettings.deferredPhotoProxyDimensions` is other than 0 × 0.
+
+## `DeliveredPhotoReport/init(isRAW:isBayerRAW:hasDeferredProxy:virtualDeviceFusion:contentAwareDistortionCorrection:fastCapturePrioritization:expectedPhotoCount:sequenceCount:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+init(isRAW: Bool = true, isBayerRAW: Bool = true, hasDeferredProxy: Bool = false, virtualDeviceFusion: Bool = false, contentAwareDistortionCorrection: Bool = false, fastCapturePrioritization: Bool = false, expectedPhotoCount: Int = 1, sequenceCount: Int = 0)
+```
+
+Creates a report. The defaults describe a single, unprocessed Bayer RAW photo.
+
+- Parameters:
+  - isRAW: Whether the photo is a RAW photo.
+  - isBayerRAW: Whether its buffer is a Bayer RAW format.
+  - hasDeferredProxy: Whether a deferred proxy was made.
+  - virtualDeviceFusion: Whether virtual-device fusion was used.
+  - contentAwareDistortionCorrection: Whether content-aware distortion correction was used.
+  - fastCapturePrioritization: Whether fast capture prioritization was used.
+  - expectedPhotoCount: The number of photos the request delivers.
+  - sequenceCount: The photo's place in a bracket, or 0.
+
+## `DeliveredPhotoReport/isBayerRAW`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var isBayerRAW: Bool
+```
+
+Whether the photo's pixel buffer is a Bayer RAW format
+(`AVCapturePhotoOutput.isBayerRAWPixelFormat(_:)`), not Apple ProRAW.
+
+## `DeliveredPhotoReport/isRAW`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var isRAW: Bool
+```
+
+`AVCapturePhoto.isRawPhoto`.
+
+## `DeliveredPhotoReport/sequenceCount`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var sequenceCount: Int
+```
+
+`AVCapturePhoto.sequenceCount`: the photo's place in a bracket from 1, or 0 outside one.
+
+## `DeliveredPhotoReport/virtualDeviceFusion`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var virtualDeviceFusion: Bool
+```
+
+`resolvedSettings.isVirtualDeviceFusionEnabled`.
 
 ## `FlashMode/captureFlashMode`
 
@@ -1604,6 +1990,76 @@ doesn't stop the camera on a value the app can't interpret.
 
 - Parameter state: `ProcessInfo.processInfo.thermalState`.
 
+## `HeldCaptures`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+struct HeldCaptures
+```
+
+The photo requests `SystemCaptureHardware` holds back until the request in flight ends, where
+``CapturePolicy/mayStartCapture(inFlight:responsiveCaptureOn:plan:)`` says a request must wait
+(issue 29 of the 1.1 device findings). The hardware layer decides when a request is taken, as
+docs/design/BURST.md, section 9, says; the model and `CaptureQueue` don't change.
+
+Queue-confined: the hardware keeps one and touches it only on its session queue. A held request
+is the closure that starts the same capture again, so when it runs it passes every check of a
+new request: the camera first (`CaptureError.notRunning` after a teardown or a lens change),
+then this hold.
+
+## `HeldCaptures/count`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+var count: Int { get }
+```
+
+How many requests are held.
+
+## `HeldCaptures/hold(_:inFlight:responsiveCaptureOn:plan:)`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+mutating func hold(_ request: @escaping () -> Void, inFlight: Int, responsiveCaptureOn: Bool, plan: PhotoSettingsPlan) -> Bool
+```
+
+Holds a request when it may not start now.
+
+- Parameters:
+  - request: Starts the same capture again.
+  - inFlight: How many requests the photo output has in flight.
+  - responsiveCaptureOn: The output's `isResponsiveCaptureEnabled`.
+  - plan: The request's plan.
+- Returns: `true` when the request was held, and the caller returns without starting it;
+  `false` when it may start now.
+
+## `HeldCaptures/init()`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+init()
+```
+
+Creates an empty list.
+
+## `HeldCaptures/takeAll()`
+
+internal, declared in `Sources/NopeCapture/HeldCaptures.swift`
+
+```swift
+mutating func takeAll() -> [() -> Void]
+```
+
+Takes every held request, oldest first, and empties the list. Called when a request in
+flight ends and on teardown; the caller runs each one after this returns, so a request that
+still can't start is held again behind the one that started.
+
+- Returns: The held requests, oldest first.
+
 ## `InterruptionReason/init(_:)`
 
 public, declared in `Sources/NopeCapture/InterruptionReason+AVFoundation.swift`
@@ -1632,8 +2088,31 @@ Turns the cameras the hardware reports into the lenses `NopeCore` publishes.
 Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - only physical cameras: virtual multi-camera devices and unknown types are dropped;
 - a lens's RAW format is its first Bayer RAW format; Apple ProRAW never counts;
-- lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front;
+- a rear lens is named by the zoom factor the system's own virtual camera assigns it,
+  relative to the wide camera, as the built-in Camera app names it; from the fields of view
+  when the system reports none;
+- a front lens is named by its own `displayVideoZoomFactorMultiplier` (0.5×, 1×), and only
+  when the device has two or more front cameras with different multipliers; otherwise front
+  lenses have no name (docs/plans/notes-1.1/FL.md);
+- lenses are ordered rear ultra wide, wide, telephoto (by magnification), then front lenses
+  (by magnification);
+- the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
+  display it sits beside;
 - the front camera gets no flash modes: the app uses no screen flash (issue #38).
+
+## `LensCatalog/display(of:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func display(of device: CameraDeviceDescription) -> Lens.Display?
+```
+
+The display a front camera sits beside on the iPhone Duo: the outer ultra wide camera
+beside the outer display and the inner one beside the inner display (`AVCaptureDevice.h`,
+iOS 27.1); `nil` for every other camera.
+
+- Parameter device: A physical camera.
 
 ## `LensCatalog/equivalentFocalLength(fieldOfView:photoSize:)`
 
@@ -1666,17 +2145,40 @@ The diagonal of a 35 mm film frame (36 × 24 mm), in millimeters: the reference 
 35 mm-equivalent focal length (CIPA DC-008, `FocalLengthIn35mmFilm`, compares angles of
 view on this frame).
 
-## `LensCatalog/lenses(from:)`
+## `LensCatalog/frontMagnifications(_:)`
 
 internal, declared in `Sources/NopeCapture/LensCatalog.swift`
 
 ```swift
-static func lenses(from devices: [CameraDeviceDescription]) -> [Lens]
+static func frontMagnifications(_ fronts: [CameraDeviceDescription]) -> [String : Double]
+```
+
+The names of the front lenses on a device with more than one: each camera's
+`displayVideoZoomFactorMultiplier`, rounded to 0.1, the scale the system's own interfaces
+use (`AVCaptureDevice.h`). On the iPad Air (5th generation) that is 0.5 for 'Front Ultra
+Wide Camera' and 1 for 'Front Camera' (device probe, 2026-12-09).
+
+No front lens is named, so the camera offers no choice of front lens, when there are fewer
+than two front cameras, or when any multiplier is missing, not finite and above 0, or the
+same as another's after rounding: the names would not tell the lenses apart.
+
+- Parameter fronts: The physical front cameras.
+- Returns: The magnification by camera `uniqueID`, or an empty dictionary.
+
+## `LensCatalog/lenses(from:virtualCameras:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = []) -> [Lens]
 ```
 
 Builds the lens list.
 
-- Parameter devices: The cameras the hardware reported.
+- Parameters:
+  - devices: The cameras the hardware reported.
+  - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
+    Defaults to none.
 - Returns: The usable lenses, in display order.
 
 ## `LensCatalog/magnification(fieldOfView:reference:)`
@@ -1695,6 +2197,32 @@ the nearest 0.5 from 1× up (for example 0.5×, 1×, 2.5×, 5×).
   - fieldOfView: The lens's horizontal field of view, in degrees.
   - reference: The rear wide camera's horizontal field of view, in degrees.
 - Returns: The magnification, or `nil` if either angle isn't between 0 and 180 degrees.
+
+## `LensCatalog/systemMagnifications(wideID:virtualCameras:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func systemMagnifications(wideID: String?, virtualCameras: [VirtualCameraDescription]) -> [String : Double]
+```
+
+The magnification the system's virtual cameras give each rear camera: the zoom factor at
+which the camera takes over, divided by the rear wide camera's, rounded to 0.1. This is the
+scale the built-in Camera app names lenses by (`AVCaptureDevice.h`,
+`displayVideoZoomFactorMultiplier`: zoom 1.0 times 0.5 is shown as 0.5, "to stay
+consistent with Apple's system UIs").
+
+A constituent's factor is 1 for the first and `virtualDeviceSwitchOverVideoZoomFactors[i - 1]`
+for the others; the header says each is the zoom factor at which that camera's field of
+view matches, so the values are absolute, not products. Virtual cameras with the most
+constituents are read first, then in reported order, and the first one that names a camera
+wins. One is skipped when it lacks the rear wide camera, has a factor count other than its
+constituents minus one, or has a factor that isn't finite and above 0.
+
+- Parameters:
+  - wideID: The rear wide camera's `uniqueID`, or `nil` when there is none.
+  - virtualCameras: The system's virtual cameras.
+- Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
 
 ## `LiveViewHardware`
 
@@ -1858,8 +2386,9 @@ internal, declared in `Sources/NopeCapture/LumaSampler.swift`
 enum LumaSampler
 ```
 
-Samples a small grid from a live frame's brightness plane, for the histogram and focus
-peaking (issues #47 and #51).
+Samples a small grid from a live frame's brightness plane, for the histogram, focus peaking,
+zebras and false color (issues #47, #51 and #207). The one grid serves all four, so the aids
+agree with each other and cost one sampling per update.
 
 Only about 160 × 120 pixels of a preview-sized frame are read, so an analysis costs little
 (AGENTS.md, "Battery"). Each cell takes the brightness of one pixel and, for its sharpness,
@@ -2194,12 +2723,12 @@ Creates a region.
   - width: The width.
   - height: The height.
 
-## `MeteringRegion/region(for:minimumWidth:minimumHeight:)`
+## `MeteringRegion/region(for:minimumWidth:minimumHeight:spot:)`
 
 internal, declared in `Sources/NopeCapture/ManualControlSupport.swift`
 
 ```swift
-static func region(for mode: MeteringMode, minimumWidth: Double, minimumHeight: Double) -> MeteringRegion?
+static func region(for mode: MeteringMode, minimumWidth: Double, minimumHeight: Double, spot: FramePoint = .center) -> MeteringRegion?
 ```
 
 The region for a metering mode, or `nil` for `MeteringMode.center`, which the hardware
@@ -2210,8 +2739,11 @@ default size, `AVCaptureDevice.exposureRectOfInterest`).
   - mode: The metering mode.
   - minimumWidth: The lens's `minExposureRectOfInterestSize.width`.
   - minimumHeight: The lens's `minExposureRectOfInterestSize.height`.
-- Returns: The whole frame for `MeteringMode.wholeFrame`; the smallest region the lens
-  allows, centered, for `MeteringMode.spot`.
+  - spot: Where Spot meters (`DeviceControls.meteringSpot`), in the camera's coordinates.
+    Defaults to the middle; ignored by the other modes.
+- Returns: The whole frame for `MeteringMode.wholeFrame`; for `MeteringMode.spot`, the
+  smallest region the lens allows, centered on `spot` and moved, at an edge or a corner,
+  until it lies wholly inside the frame (issue #243; design 20, "Edges").
 
 ## `MeteringRegion/width`
 
@@ -2256,12 +2788,12 @@ Receives one capture's callbacks (one photo, or every frame of a bracket) and re
 `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
 capture, and `result` is only touched in them.
 
-## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:format:completion:)`
+## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:plan:bracketFrameCount:zeroShutterLagOn:exposureIsCustom:signpost:onExposureStarted:onRefused:completion:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, format: PhotoFormat, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
+init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?, zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
 ```
 
 Creates a delegate for one capture.
@@ -2270,7 +2802,13 @@ Creates a delegate for one capture.
   - exposureDuration: The exposure duration before the capture, in seconds.
   - iso: The ISO before the capture.
   - metadata: The plan the file's metadata is built from.
-  - format: The file's format.
+  - plan: The photo's plan.
+  - bracketFrameCount: The number of bracket frames, or `nil` for a single photo.
+  - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
+  - exposureIsCustom: Whether the exposure mode was custom at the request.
+  - signpost: The capture's signpost interval, ended when the capture finishes.
+  - onExposureStarted: Called for each photo when its exposure starts.
+  - onRefused: Called once if any photo was refused.
   - completion: Called once with the result.
 
 ## `PhotoCaptureDelegate/photoOutput(_:didFinishCaptureFor:error:)`
@@ -2302,6 +2840,22 @@ system's own DNG is flattened too, only to copy its RAW image data as the refere
 read-back compares with; that DNG is dropped at once. The bytes stay in memory. A bracket
 frame reports the exposure it was asked for; a single photo the exposure read before the
 capture.
+
+Before anything is written, the photo must be what was asked for: one unmerged,
+unprocessed Bayer RAW frame for a RAW plan (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``,
+design 37.4, rule 3). A photo that isn't is dropped, the capture fails closed, and zero
+shutter lag is turned off for the camera (`onRefused`).
+
+## `PhotoCaptureDelegate/photoOutput(_:willCapturePhotoFor:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings)
+```
+
+Reports that a photo's exposure started: the system's own "will capture" moment, sent once
+for each photo, a bracket's frames included (`CaptureEvent.exposureStarted`, issue #129).
 
 ## `PhotoKitLibrary`
 
@@ -2432,12 +2986,22 @@ struct PreparedResource
 
 One resource, ready to add: its type, type identifier and source.
 
-## `PhotoKitMapping/PreparedResource/init(type:typeIdentifier:source:)`
+## `PhotoKitMapping/PreparedResource/fileName`
 
 internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 
 ```swift
-init(type: PHAssetResourceType, typeIdentifier: String, source: Source)
+let fileName: String?
+```
+
+The file's name for `PHAssetResourceCreationOptions.originalFilename`, or `nil`.
+
+## `PhotoKitMapping/PreparedResource/init(type:typeIdentifier:source:fileName:)`
+
+internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
+
+```swift
+init(type: PHAssetResourceType, typeIdentifier: String, source: Source, fileName: String? = nil)
 ```
 
 Creates a prepared resource.
@@ -2446,6 +3010,7 @@ Creates a prepared resource.
   - type: The resource type.
   - typeIdentifier: The file's uniform type identifier.
   - source: Where the bytes come from.
+  - fileName: The file's name, or `nil`.
 
 ## `PhotoKitMapping/PreparedResource/source`
 
@@ -2519,12 +3084,23 @@ let file: PhotoFile
 
 The file.
 
-## `PhotoKitMapping/Resource/init(type:file:typeIdentifier:)`
+## `PhotoKitMapping/Resource/fileName`
 
 internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 
 ```swift
-init(type: PHAssetResourceType, file: PhotoFile, typeIdentifier: String)
+let fileName: String?
+```
+
+The file's name, passed as `PHAssetResourceCreationOptions.originalFilename`, or `nil`
+to give none (issue #133).
+
+## `PhotoKitMapping/Resource/init(type:file:typeIdentifier:fileName:)`
+
+internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
+
+```swift
+init(type: PHAssetResourceType, file: PhotoFile, typeIdentifier: String, fileName: String? = nil)
 ```
 
 Creates a resource.
@@ -2533,6 +3109,7 @@ Creates a resource.
   - type: The resource type.
   - file: The file.
   - typeIdentifier: The file's uniform type identifier.
+  - fileName: The file's name, or `nil`.
 
 ## `PhotoKitMapping/Resource/type`
 
@@ -2663,6 +3240,9 @@ The resources of one asset: the main file as `.photo`, and a paired processed fi
 `.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
 Apple ProRAW Formats", "Save the photos to the photos library").
 
+Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
+so the two files of a pair share a base name, as a camera's files do.
+
 - Parameter asset: The asset.
 - Returns: The resources, main file first.
 
@@ -2740,31 +3320,35 @@ The file container for a processed format: HEIC for HEIF, JPEG for JPEG.
 
 - Parameter format: The processed format.
 
-## `PhotoSettingsFactory/makeBracketSettings(for:frames:maxPhotoDimensions:)`
+## `PhotoSettingsFactory/makeBracketSettings(for:frames:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 
 ```swift
-static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?) -> AVCapturePhotoBracketSettings
+static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoBracketSettings
 ```
 
-Creates settings for a manual exposure bracket: the same format as ``makeSettings(for:maxPhotoDimensions:)``,
+Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
 with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
 delivered as its own photo; nothing is merged. Lens stabilization during the bracket
 stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
+The shutter sound is suppressed for every frame as for a single photo
+(``suppressesShutterSound(_:supported:)``).
 
 - Parameters:
   - plan: What each frame captures.
   - frames: Each frame's ISO and exposure duration, at least one.
   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil`.
+  - shutterSoundSuppressionSupported: The photo output's
+    `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
 - Returns: New bracket settings.
 
-## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:)`
+## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 
 ```swift
-static func makeSettings(for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?) -> AVCapturePhotoSettings
+static func makeSettings(for plan: PhotoSettingsPlan, maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoSettings
 ```
 
 Creates settings for one photo. Settings can't be reused, so call it for every capture.
@@ -2776,13 +3360,39 @@ Creates settings for one photo. Settings can't be reused, so call it for every c
 Every photo uses the plan's prioritization (`.speed`), the plan's flash mode (off unless
 the person chose the flash, issue #38), and content-aware distortion correction and
 constant color off. No location is supplied, so no GPS
-metadata is written by the app.
+metadata is written by the app. The shutter sound is suppressed as
+``suppressesShutterSound(_:supported:)`` decides.
 
 - Parameters:
   - plan: What to capture.
   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil` to keep the
     default.
+  - shutterSoundSuppressionSupported: The photo output's
+    `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
 - Returns: New settings.
+
+## `PhotoSettingsFactory/suppressesShutterSound(_:supported:)`
+
+internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
+
+```swift
+static func suppressesShutterSound(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool
+```
+
+Whether a photo's settings suppress the shutter sound (Shutter Sound, issue #128): only
+when the plan asks for silence and the photo output supports it.
+
+Never where it isn't supported: `AVCapturePhotoOutput.h` says the output "throws an
+NSInvalidArgumentException in `-capturePhotoWithSettings:`" if
+`isShutterSoundSuppressionEnabled` is set while `shutterSoundSuppressionSupported` is
+`NO`, which it is "in jurisdictions where shutter sound production cannot be disabled".
+The app ships no sound of its own and never changes the volume: when this is `false`, the
+system plays its own sound by its own rules.
+
+- Parameters:
+  - plan: The photo's plan (``PhotoSettingsPlan/silent``).
+  - supported: The photo output's `isShutterSoundSuppressionSupported`.
+- Returns: The value for `isShutterSoundSuppressionEnabled`.
 
 ## `PhotoSettingsPlan`
 
@@ -2793,6 +3403,19 @@ struct PhotoSettingsPlan
 ```
 
 What one photo asks for: Bayer RAW only, or one processed fallback format, from one camera.
+
+## `PhotoSettingsPlan/askingForSilence(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func askingForSilence(_ silent: Bool) -> PhotoSettingsPlan
+```
+
+The same plan, asking for silence or not.
+
+- Parameter silent: Whether the photo asks for silence (`CaptureRequest.silent`).
+- Returns: The plan with ``silent`` set.
 
 ## `PhotoSettingsPlan/deviceID`
 
@@ -2819,12 +3442,12 @@ The same plan, made for one camera.
 - Parameter deviceID: The camera's `uniqueID`.
 - Returns: The plan with ``deviceID`` set.
 
-## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:)`
+## `PhotoSettingsPlan/init(rawPixelFormat:processedFormat:switches:deviceID:silent:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil)
+init(rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches, deviceID: String? = nil, silent: Bool = true)
 ```
 
 Creates a photo plan.
@@ -2834,6 +3457,8 @@ Creates a photo plan.
   - processedFormat: The processed format, or `nil`.
   - switches: The processing switches.
   - deviceID: The camera's `uniqueID`, or `nil` for a plan not yet tied to a camera.
+  - silent: Whether the photo asks for silence. Defaults to `true`, as
+    `CaptureRequest.silent` does.
 
 ## `PhotoSettingsPlan/processedFormat`
 
@@ -2854,6 +3479,19 @@ let rawPixelFormat: UInt32?
 ```
 
 The Bayer RAW pixel format code, or `nil` for the processed fallback.
+
+## `PhotoSettingsPlan/silent`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let silent: Bool
+```
+
+Whether the photo asks the system not to play its shutter sound (`CaptureRequest.silent`,
+issue #128). Not a processing switch: it changes nothing in the file.
+``PhotoSettingsFactory`` sets `isShutterSoundSuppressionEnabled` from it only where the
+photo output reports `isShutterSoundSuppressionSupported`.
 
 ## `PhotoSettingsPlan/switches`
 
@@ -2939,6 +3577,111 @@ static let samplePlaces: Int
 How many places in the buffer are sampled. An assumption, not a platform value: 64
 places spread over the whole buffer can't all land in one flat region of a real scene
 with sensor noise.
+
+## `PreviewFrameRate`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+enum PreviewFrameRate
+```
+
+The camera's frame durations for a `PreviewRate` (plan 3.56, part 6), as plain values, so
+``SystemCaptureHardware`` only applies them.
+
+The lower rate is set with `AVCaptureDevice.activeVideoMinFrameDuration`, "the reciprocal of
+its active maximum frame rate", to a value inside one of the active format's
+`videoSupportedFrameRateRanges` (any other value "throws an NSInvalidArgumentException"). The
+full rate is `kCMTimeInvalid`, which returns it "to its default value for the given
+activeFormat" (`AVCaptureDevice.h`). The camera's longest frame duration
+(`activeVideoMaxFrameDuration`), which bounds auto exposure, is never changed.
+
+## `PreviewFrameRate/applied(_:isAdjusting:zeroShutterLagOn:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+static func applied(_ requested: PreviewRate, isAdjusting: Bool, zeroShutterLagOn: Bool) -> PreviewRate
+```
+
+The rate the hardware applies: the asked-for rate, except that it stays full while the
+camera reports that it is adjusting exposure or focus, which is how the camera says that
+something in the picture moved or changed (`AVCaptureDevice.isAdjustingExposure`, "whether
+the camera exposure is stable or is being automatically adjusted", and
+`isAdjustingFocus`).
+
+It also stays full while the photo output has zero shutter lag on. With it, a photo can be
+a frame from just before the press (`AVCapturePhotoOutput.isZeroShutterLagEnabled`), so a
+frame exposed at the lower rate could become the photo, and a longer frame duration lets
+auto exposure choose a longer shutter. Going back to the full rate at the request doesn't
+change a frame already taken. Until device check 28 shows that a photo taken at the lower
+rate has the same shutter and ISO as one at the full rate with zero shutter lag on, the
+lower rate isn't used then: never a silent change to a photo (plan 1.1.0, 3.56, part 6).
+
+- Parameters:
+  - requested: The rate the model asked for (`PreviewRateBackend.setPreviewRate(_:)`).
+  - isAdjusting: Whether the camera is adjusting exposure or focus now.
+  - zeroShutterLagOn: Whether the photo output has zero shutter lag on.
+- Returns: The rate to apply.
+
+## `PreviewFrameRate/minimumFrameDuration(for:defaultMinimum:currentMaximum:supportedRanges:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+static func minimumFrameDuration(for rate: PreviewRate, defaultMinimum: Double, currentMaximum: Double, supportedRanges: [ClosedRange<Double>]) -> Double?
+```
+
+The shortest frame duration to set for a rate, in seconds.
+
+- Parameters:
+  - rate: The rate to apply.
+  - defaultMinimum: The format's default `activeVideoMinFrameDuration`, in seconds.
+  - currentMaximum: The camera's `activeVideoMaxFrameDuration`, in seconds; the shortest
+    duration may not be longer than it.
+  - supportedRanges: The active format's `videoSupportedFrameRateRanges`, each as its
+    shortest to longest frame duration, in seconds.
+- Returns: `nil` for the format's default (`kCMTimeInvalid`): for `PreviewRate.full`, and
+  for `PreviewRate.reduced` when no supported, longer duration exists. Otherwise the
+  duration ``reductionFactor`` times the default, shortened to fit the longest frame
+  duration and the supported ranges.
+
+## `PreviewFrameRate/reductionFactor`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+static let reductionFactor: Double
+```
+
+How many times longer a frame lasts at the lower rate: half the format's default rate, so
+30 frames a second become 15. A tool setting, provisional: device check 28 (plan,
+section 7) measures the power saved and may change it.
+
+## `PreviewRateHardware`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+protocol PreviewRateHardware : Sendable
+```
+
+The hardware call behind ``AVFoundationCaptureBackend``'s viewfinder rate. A separate protocol
+from ``CaptureHardware``, so a fake without it needs nothing extra.
+
+``SystemCaptureHardware`` implements it and is verified on a device.
+
+## `PreviewRateHardware/setPreviewRate(_:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrameRate.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks for a viewfinder rate; the hardware applies it as ``PreviewFrameRate`` decides.
+
+- Parameter rate: The rate.
 
 ## `PreviewRotation`
 
@@ -3050,6 +3793,21 @@ let appleProRAW: Bool
 
 Apple ProRAW: demosaiced and possibly multi-frame, so always off.
 
+## `ProcessingSwitches/bayerRAWSession`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static let bayerRAWSession: ProcessingSwitches
+```
+
+The session switches for a lens with Bayer RAW: ``leastProcessing`` with zero shutter lag
+and responsive capture asked for (decision 58, decided by the owner on 2026-11-29; plan
+3.56, part 1). They change when the next photo can start, never what a photo is: every
+photo still asks for one Bayer RAW frame at `.speed`, fast capture prioritization stays
+off, and each delivered photo is checked to be one unmerged, unprocessed Bayer frame before
+it is accepted (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+
 ## `ProcessingSwitches/constantColor`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -3080,6 +3838,19 @@ let deferredDelivery: Bool
 
 Deferred photo delivery (processing later). Off.
 
+## `ProcessingSwitches/fastCapturePrioritization`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let fastCapturePrioritization: Bool
+```
+
+Fast capture prioritization: always off. With it the output may "automatically reduce
+capture quality from the selected AVCapturePhotoQualityPrioritization" during rapid
+captures (`AVCapturePhotoOutput.h`, `fastCapturePrioritizationEnabled`); the app never
+lowers anything about a photo to go faster (plan 3.56; design 37.4, rule 4).
+
 ## `ProcessingSwitches/flashMode`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -3103,12 +3874,12 @@ let geometricDistortionCorrection: Bool
 
 The device's geometric distortion correction. Off where it can be turned off.
 
-## `ProcessingSwitches/init(qualityPrioritization:appleProRAW:zeroShutterLag:responsiveCapture:deferredDelivery:constantColor:contentAwareDistortionCorrection:geometricDistortionCorrection:videoZoomFactor:flashMode:)`
+## `ProcessingSwitches/init(qualityPrioritization:appleProRAW:zeroShutterLag:responsiveCapture:fastCapturePrioritization:deferredDelivery:constantColor:contentAwareDistortionCorrection:geometricDistortionCorrection:videoZoomFactor:flashMode:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool, responsiveCapture: Bool, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode)
+init(qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool, responsiveCapture: Bool, fastCapturePrioritization: Bool = false, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode)
 ```
 
 Creates a set of switches. The app uses only ``leastProcessing``.
@@ -3118,6 +3889,8 @@ Creates a set of switches. The app uses only ``leastProcessing``.
   - appleProRAW: Whether Apple ProRAW is enabled.
   - zeroShutterLag: Whether zero shutter lag is enabled.
   - responsiveCapture: Whether responsive capture is enabled.
+  - fastCapturePrioritization: Whether fast capture prioritization is enabled. Defaults to
+    `false`, the only value the app uses.
   - deferredDelivery: Whether deferred photo delivery is enabled.
   - constantColor: Whether constant color is enabled.
   - contentAwareDistortionCorrection: Whether content-aware distortion correction is on.
@@ -3133,7 +3906,8 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 static let leastProcessing: ProcessingSwitches
 ```
 
-The switches the app uses.
+The switches of every photo, and of a session for the processed fallback: nothing that
+processes, merges or buffers frames is asked for.
 
 ## `ProcessingSwitches/phoneProcessing`
 
@@ -3145,9 +3919,11 @@ static let phoneProcessing: ProcessingSwitches
 
 The switches for the comparison shot's second photo: the phone's processing at its
 highest setting for apps, `.quality` prioritization, which lets the system combine several
-frames where the device does that. Every other switch is the session's
-(``leastProcessing``): they are configured once for the session, so the app's own photos
-stay exactly as they are. This photo is never saved (issue #55).
+frames where the device does that. Every other switch is ``leastProcessing``'s. Zero
+shutter lag and responsive capture, which a Bayer RAW session has on where the device
+offers them (``bayerRAWSession``), are turned off for this photo and put back after it
+(docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
+app's own photos stay exactly as they are. This photo is never saved (issue #55).
 
 ## `ProcessingSwitches/qualityPrioritization`
 
@@ -3168,7 +3944,11 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let responsiveCapture: Bool
 ```
 
-Responsive capture (overlapping captures). Off; it requires zero shutter lag.
+Responsive capture: buffering between capture and processing, so the next capture can
+start while the previous photo is processed (`AVCapturePhotoOutput.h`,
+`responsiveCaptureEnabled`). Nothing about the photo changes; "Processed photos continue to
+be delivered in the order they were captured". "Responsive capture is only supported when
+zero shutter lag is enabled", so it follows ``zeroShutterLag``.
 
 ## `ProcessingSwitches/videoZoomFactor`
 
@@ -3201,10 +3981,14 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let zeroShutterLag: Bool
 ```
 
-Zero shutter lag: takes the photo from a buffer of earlier frames. Off, so the photo is
-the frame exposed after the shutter, and because it is meant for `.balanced` and
-`.quality` (`AVCapturePhotoOutput.isZeroShutterLagEnabled`). It is on by default for
-apps built for iOS 17 or later.
+Zero shutter lag: the photo output keeps its most recent frames, so the photo can be the
+frame from the moment of the press. Still one exposure: the frames not used are never
+delivered. Off in ``leastProcessing``; asked for in ``bayerRAWSession`` only (decision 58,
+docs/design/release-1.1.md, 37.4), and applied only where the output reports it supported
+(``CapturePolicy/zeroShutterLag(requested:supported:refused:)``).
+`AVCapturePhotoOutput.isZeroShutterLagEnabled`: "Zero shutter lag isn't available when
+using manual exposure or bracketed capture", and it is on by default for apps built for
+iOS 17 or later, so the app always sets it explicitly.
 
 ## `RAWClippingMeter`
 
@@ -3920,32 +4704,43 @@ Writes the one file PhotoKit needs on disk, the alternate of a RAW pair
 (``PhotoKitMapping/Resource/addsFromFile``), and deletes it again.
 
 Privacy (AGENTS.md, "Photos never linger"): the file is written under a random name in the
-app's temporary directory with ``protection``, and Photos moves it into the library
-(`PHAssetResourceCreationOptions.shouldMoveFile`). ``PhotoKitLibrary`` deletes whatever is
-left as soon as the change ends, whether or not it succeeded.
+app's staging folder (``TemporaryFiles/Folder/staging``) with ``protection``, and Photos moves
+it into the library (`PHAssetResourceCreationOptions.shouldMoveFile`). ``PhotoKitLibrary``
+deletes whatever is left as soon as the change ends, whether or not it succeeded, and the sweep
+at launch (``TemporaryFiles/sweep()``) deletes a file an earlier run couldn't, for example when
+the app was closed during the save (issue #135).
 
 ## `ResourceStaging/directory`
 
 internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 
 ```swift
-let directory: URL
+var directory: URL { get }
 ```
 
-The directory the files are written to.
+The directory the files are written to: the staging folder.
 
-## `ResourceStaging/init(directory:)`
+## `ResourceStaging/files`
 
 internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 
 ```swift
-init(directory: URL = FileManager.default.temporaryDirectory)
+let files: TemporaryFiles
+```
+
+The temporary folders the files are reserved in.
+
+## `ResourceStaging/init(files:)`
+
+internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
+
+```swift
+init(files: TemporaryFiles = .app)
 ```
 
 Creates a stager.
 
-- Parameter directory: The directory to write to. Defaults to the app's temporary
-  directory.
+- Parameter files: The temporary folders. Defaults to the app's (``TemporaryFiles/app``).
 
 ## `ResourceStaging/protection`
 
@@ -3970,7 +4765,7 @@ internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 func remove(_ urls: [URL])
 ```
 
-Deletes staged files. A file Photos already moved is skipped.
+Deletes staged files and ends their reservations. A file Photos already moved is skipped.
 
 - Parameter urls: The staged files.
 
@@ -3982,13 +4777,14 @@ internal, declared in `Sources/NopeCapture/ResourceStaging.swift`
 func stage(_ file: PhotoFile) throws -> URL
 ```
 
-Writes a file with ``protection``, never over an existing file.
+Writes a file with ``protection``, never over an existing file. The file stays reserved,
+so a sweep doesn't delete it, until ``remove(_:)``.
 
 - Parameter file: The file to write.
 - Returns: Where it was written.
-- Throws: The file system's error, for example while the device is locked. A file the
-  failed write left behind, part of it written, is deleted first (Privacy: photos never
-  linger; final review of 1.0.0, minor 2).
+- Throws: The file system's error, for example while the device is locked or when the
+  staging folder can't be created. A file the failed write left behind, part of it
+  written, is deleted first (Privacy: photos never linger; final review of 1.0.0, minor 2).
 
 ## `SessionConfiguration`
 
@@ -4057,6 +4853,90 @@ let switches: ProcessingSwitches
 ```
 
 The processing switches.
+
+## `ShareStaging`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+struct ShareStaging
+```
+
+Writes the files a share hands to the share sheet, each under its export name, and removes
+them when the share ends (issue #132; docs/design/release-1.1.md, 7.3).
+
+Privacy (AGENTS.md, "Photos never linger"): each share's files go in a folder of their own
+with a random name inside the app's share folder (``TemporaryFiles/Folder/share``), written
+with complete file protection (``protection``), so they can't be read while the device is
+locked. The folder is reserved while the share lasts and released, with its files, when the
+share ends, finished, canceled or failed; the sweep at launch removes a folder an earlier
+run left (issue #135). The files are never in Caches or the App Group.
+
+The folder exists so each file can have its export name (`ExportFileName`): the share sheet
+and the app that receives the file show that name.
+
+## `ShareStaging/files`
+
+internal, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+let files: TemporaryFiles
+```
+
+The temporary folders the files are reserved in.
+
+## `ShareStaging/init(files:)`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+init(files: TemporaryFiles = .app)
+```
+
+Creates a stager.
+
+- Parameter files: The temporary folders. Defaults to the app's (``TemporaryFiles/app``).
+
+## `ShareStaging/protection`
+
+internal, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+static let protection: Data.WritingOptions
+```
+
+The file protection of a shared file: complete (`NSFileProtectionComplete`). A share
+needs an unlocked device, so the file never has to be read while the device is locked.
+
+## `ShareStaging/remove(_:)`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+func remove(_ urls: [URL])
+```
+
+Removes a share's files and the folder that holds them, and ends its reservation.
+
+- Parameter urls: The files ``stage(_:name:)`` wrote.
+
+## `ShareStaging/stage(_:name:)`
+
+public, declared in `Sources/NopeCapture/ShareStaging.swift`
+
+```swift
+func stage(_ photoFiles: [PhotoFile], name: ExportFileName) throws -> [URL]
+```
+
+Writes one photo's files, each under the name with its own extension, in a new reserved
+folder.
+
+- Parameters:
+  - photoFiles: The files.
+  - name: Their name.
+- Returns: Where each file was written, in order.
+- Throws: The file system's error, for example with no free space. The folder and
+  whatever was written are removed first.
 
 ## `SystemCameraAuthorization`
 
@@ -4175,8 +5055,9 @@ func captureComparison(_ plan: PhotoSettingsPlan, restoring sessionPlan: PhotoSe
 ```
 
 Waits until the output is ready, raises its maximum prioritization for one `.quality`
-photo, takes it, then sets the maximum back and prepares the session's own photo settings
-again, all on `queue`, before returning.
+photo with zero shutter lag and responsive capture off, takes it, then sets the session's
+own switches back and prepares the session's own photo settings again, all on `queue`,
+before returning.
 
 ## `SystemCaptureHardware/configure(_:)`
 
@@ -4197,6 +5078,19 @@ func discoverCameras() async -> [CameraDeviceDescription]
 ```
 
 Lists the physical cameras, attaching each one to read its photo format and RAW formats.
+
+## `SystemCaptureHardware/discoverVirtualCameras()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func discoverVirtualCameras() async -> [VirtualCameraDescription]
+```
+
+Lists the rear virtual cameras (triple, dual wide, dual) and reads, for each, its
+constituents' `uniqueID`s and `virtualDeviceSwitchOverVideoZoomFactors`. Only these values
+are read: a virtual device is never attached to the session, opened or captured with,
+because it can fuse frames (AGENTS.md, "Honesty").
 
 ## `SystemCaptureHardware/events`
 
@@ -4284,6 +5178,19 @@ Adds, changes or removes the analysis video output, on the session queue.
 
 - Parameter needs: What to measure; empty removes the output.
 
+## `SystemCaptureHardware/setPreviewRate(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func setPreviewRate(_ rate: PreviewRate) async
+```
+
+Asks for a viewfinder rate on `queue`, and follows the camera's adjusting while the lower
+rate is asked for.
+
+- Parameter rate: The rate.
+
 ## `SystemCaptureHardware/setReadingsEnabled(_:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
@@ -4315,6 +5222,37 @@ func setTorch(level: Double?) async -> TorchStatus
 ```
 
 Turns the attached camera's torch on at a level, or off, on `queue`.
+
+## `SystemCaptureHardware/shutterSoundSuppressionSupported()`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+func shutterSoundSuppressionSupported() async -> Bool
+```
+
+Whether the photo output lets the app take a photo without the shutter sound
+(`AVCapturePhotoOutput.isShutterSoundSuppressionSupported`, issue #128), read on `queue`.
+Apple's header says it "returns NO in jurisdictions where shutter sound production cannot
+be disabled"; it doesn't say whether the output must be in a session first, so call it
+after ``discoverCameras()``, which attaches the output. `NopeCore` publishes it as
+`DeviceCapabilities.allowsSilentCapture`.
+
+- Returns: The output's answer.
+
+## `SystemCaptureHardware/signposter`
+
+internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
+
+```swift
+static let signposter: OSSignposter
+```
+
+Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
+"Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
+a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
+the device; no photo data, metadata or setting value. Nothing leaves the device unless the
+person records it with Instruments.
 
 ## `SystemCaptureHardware/statsReadings`
 
@@ -4353,11 +5291,13 @@ internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 final class SystemLiveView
 ```
 
-The live view of ``SystemCaptureHardware``: a low-rate frame analysis for the histogram and
-focus peaking (issues #47 and #51), and the live readout's values (issue #52).
+The live view of ``SystemCaptureHardware``: a low-rate frame analysis for the histogram, focus
+peaking, zebras and false color (issues #47, #51 and #207), and the live readout's values
+(issue #52).
 
-- **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram
-  or focus peaking is shown. With the `.photo` preset it delivers preview-sized frames
+- **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram,
+  focus peaking, zebras or false color is shown. All four read the same sampled grid, at the
+  same rate: zebras and false color add no frames and no second output. With the `.photo` preset it delivers preview-sized frames
   ("it is assumed that video data output buffers are being delivered as a preview proxy",
   `AVCaptureVideoDataOutput.h`, `automaticallyConfiguresOutputBufferDimensions`). Late frames
   are dropped, every frame between two analyses is returned at once, and an analysis reads
@@ -4467,6 +5407,314 @@ func updateVideoOutput()
 Adds the video output while analysis is on and a camera is attached, and removes it
 otherwise. Call only on `queue`, inside a configuration transaction.
 
+## `TemporaryFiles`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+final class TemporaryFiles
+```
+
+The app's own temporary folders, and the sweep that empties them (issue #135, "Leave less
+behind").
+
+Privacy (AGENTS.md, "Photos never linger"): every temporary file the app writes goes in one of
+two folders of its own inside the temporary directory, so nothing else needs to know where
+such files are, and both folders can be emptied without touching anything the system keeps
+there:
+
+- ``Folder/staging``: the alternate of a RAW pair, which PhotoKit takes only from a file
+  (``ResourceStaging``).
+- ``Folder/share``: the copies a share hands to the share sheet (issue #132).
+
+A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
+done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen
+camera, before the camera starts: it deletes whatever an earlier run left in either folder, for
+example after the app was closed during a save, and the files Photivra Nope Camera 1.0.0
+staged in the temporary directory itself. ``empty(_:)`` empties one folder, for example the
+share folder when a share ends.
+
+A file that is reserved is never deleted by ``sweep()`` or ``empty(_:)``: a save or share that
+starts while they run keeps its file. Reserving, sweeping and emptying take one lock, so a
+folder is never deleted between being created for a file and the file being written. The
+lock covers this process only; the app and the Lock Screen camera each have their own
+container.
+
+Thread safety: every method may be called from any thread.
+
+## `TemporaryFiles/Folder`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+enum Folder
+```
+
+One of the app's temporary folders.
+
+## `TemporaryFiles/Folder/protection`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+var protection: FileProtectionType { get }
+```
+
+The file protection the folder is created with, which new files in it take unless
+they are written with their own.
+
+The staging folder uses protection until first unlock, as each staged file does
+(``ResourceStaging/protection``): a RAW pair taken with the Lock Screen camera is
+staged while the device is locked. The share folder uses complete protection
+(AGENTS.md, "Photos never linger"), because a share needs an unlocked device.
+
+## `TemporaryFiles/Folder/share`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+case share
+```
+
+The copies handed to the share sheet (issue #132).
+
+## `TemporaryFiles/Folder/staging`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+case staging
+```
+
+The alternate file of a RAW pair while Photos adds the pair (``ResourceStaging``).
+
+## `TemporaryFiles/app`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static let app: TemporaryFiles
+```
+
+The temporary folders of this process, in the system's temporary directory.
+
+## `TemporaryFiles/empty(_:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func empty(_ folder: Folder)
+```
+
+Deletes everything in a folder except the reserved files.
+
+- Parameter folder: The folder, for example ``Folder/share`` when a share ends.
+
+## `TemporaryFiles/init(root:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+init(root: URL = FileManager.default.temporaryDirectory)
+```
+
+Creates the folders' owner.
+
+- Parameter root: The directory that holds the folders. Defaults to the system's
+  temporary directory.
+
+## `TemporaryFiles/isInAFolder(_:)`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func isInAFolder(_ url: URL) -> Bool
+```
+
+Whether a file is directly inside one of the folders, comparing paths with their
+symbolic links resolved (`/private/var` and `/var` are the same place).
+
+- Parameter url: The file.
+- Returns: `true` when its folder is one of ``Folder``'s.
+
+## `TemporaryFiles/isLegacyStagedFile(_:)`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static func isLegacyStagedFile(_ url: URL) -> Bool
+```
+
+Whether an item in the temporary directory is a file 1.0.0 staged there: a regular file
+with a UUID name and one of ``legacyStagedExtensions``. A folder or a link is never one.
+
+- Parameter url: The item.
+- Returns: `true` for a 1.0.0 staged file.
+
+## `TemporaryFiles/key(of:)`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static func key(of url: URL) -> String
+```
+
+The key of a file in one of the folders: `<folder name>/<file name>`, the same however
+the path to the temporary directory is spelled.
+
+- Parameter url: The file.
+- Returns: The key.
+
+## `TemporaryFiles/leftovers()`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func leftovers() -> [URL]
+```
+
+What is left in the folders: every file and folder inside them, reserved or not. The
+container scan and the tests read it.
+
+- Returns: The items, sorted by path.
+
+## `TemporaryFiles/legacyStagedExtensions`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+static let legacyStagedExtensions: Set<String>
+```
+
+The file name extensions Photivra Nope Camera 1.0.0 gave the files it staged in the
+temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
+
+## `TemporaryFiles/release(_:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func release(_ url: URL)
+```
+
+Deletes a reserved file, if it is still there, and ends its reservation. A file Photos
+already moved is skipped. A file that was not reserved is deleted only when it is in one
+of the folders; anything else is left alone.
+
+- Parameter url: The file, from ``reserve(in:pathExtension:)``.
+
+## `TemporaryFiles/reserve(in:pathExtension:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func reserve(in folder: Folder, pathExtension: String) throws -> URL
+```
+
+Reserves a new file with a random name in a folder, creating the folder with its
+``Folder/protection`` if needed. The file itself is not created: the caller writes it.
+
+The file is kept by ``sweep()`` and ``empty(_:)`` until ``release(_:)``.
+
+- Parameters:
+  - folder: The folder.
+  - pathExtension: The file name extension, such as `dng`.
+- Returns: Where to write the file.
+- Throws: The file system's error when the folder can't be created.
+
+## `TemporaryFiles/reservedCount`
+
+internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+var reservedCount: Int { get }
+```
+
+How many files are reserved now, for the tests.
+
+## `TemporaryFiles/root`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+let root: URL
+```
+
+The directory that holds the folders: the system's temporary directory unless a test
+gives another.
+
+## `TemporaryFiles/sweep()`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func sweep()
+```
+
+Empties every folder, keeping only reserved files, and deletes the files Photivra Nope
+Camera 1.0.0 staged in the temporary directory itself (a UUID name with a photo's
+extension). Run once at launch, before the camera starts.
+
+## `TemporaryFiles/url(of:)`
+
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+
+```swift
+func url(of folder: Folder) -> URL
+```
+
+Where a folder is. It may not exist yet: ``reserve(in:pathExtension:)`` creates it.
+
+- Parameter folder: The folder.
+- Returns: The folder's location.
+
+## `VirtualCameraDescription`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+struct VirtualCameraDescription
+```
+
+One of the system's virtual multi-camera devices, read only for the zoom factors it assigns
+its cameras (``LensCatalog/systemMagnifications(wideID:virtualCameras:)``). Never opened or
+captured with (AGENTS.md, "Honesty").
+
+## `VirtualCameraDescription/constituentIDs`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let constituentIDs: [String]
+```
+
+The `uniqueID` of each constituent camera, in `constituentDevices` order.
+
+## `VirtualCameraDescription/init(constituentIDs:switchOverZoomFactors:)`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+init(constituentIDs: [String], switchOverZoomFactors: [Double])
+```
+
+Creates a virtual camera description.
+
+- Parameters:
+  - constituentIDs: The constituent cameras' `uniqueID`s, in order.
+  - switchOverZoomFactors: The switch-over zoom factors, in order.
+
+## `VirtualCameraDescription/switchOverZoomFactors`
+
+internal, declared in `Sources/NopeCapture/CameraDeviceDescription.swift`
+
+```swift
+let switchOverZoomFactors: [Double]
+```
+
+`virtualDeviceSwitchOverVideoZoomFactors`: the zoom factor at which each constituent
+after the first takes over, one fewer than ``constituentIDs`` and in the same order.
+
 ## `WhiteBalanceGains`
 
 internal, declared in `Sources/NopeCapture/ManualControlSupport.swift`
@@ -4536,3 +5784,63 @@ let red: Double
 ```
 
 The red gain.
+
+## `ZeroShutterLagRefusals`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+struct ZeroShutterLagRefusals
+```
+
+The cameras whose zero shutter lag is off for as long as the app runs, because a photo taken
+with it was not a single unprocessed Bayer frame (design 37.4, rule 3). ``SystemCaptureHardware``
+keeps one, consults it each time it configures a camera
+(``CapturePolicy/zeroShutterLag(requested:supported:refused:)``), and turns zero shutter lag
+off on the running session the first time a camera is added.
+
+## `ZeroShutterLagRefusals/cameraIDs`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+var cameraIDs: Set<String> { get }
+```
+
+The refused cameras' `uniqueID`s.
+
+## `ZeroShutterLagRefusals/init()`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+init()
+```
+
+Creates an empty set: no camera refused.
+
+## `ZeroShutterLagRefusals/isRefused(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func isRefused(_ cameraID: String) -> Bool
+```
+
+Whether a camera has had a photo refused.
+
+- Parameter cameraID: The camera's `uniqueID`.
+
+## `ZeroShutterLagRefusals/refuse(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+mutating func refuse(_ cameraID: String) -> Bool
+```
+
+Records that a photo of a camera was refused.
+
+- Parameter cameraID: The camera's `uniqueID`.
+- Returns: `true` the first time the camera is refused, when zero shutter lag must be
+  turned off on the running session; `false` if it already was.

@@ -78,7 +78,7 @@ struct AstroNightModeTests {
         let settings = NopeSettings(defaults: scratch.defaults)
         let model = await makeModel()
         await model.setAstro(true, settings: settings)
-        let control = NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!)
+        let control = NopeSettings(defaults: scratch.makeSecondHandle())
         #expect(control.isNightModeFromAstro)
         control.setNightMode(false)
         control.setNightMode(true)

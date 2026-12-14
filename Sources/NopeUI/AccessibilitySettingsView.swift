@@ -1,10 +1,13 @@
+import NopeCore
 import SwiftUI
 
 /// What the app does for taking photos without looking at the screen: the hardware shutter
 /// buttons, haptics and spoken feedback (issue #68, "Settings").
 ///
-/// It lists only what is built; none of these have a switch yet, so the screen shows facts and
-/// no control that does nothing. Settings for them (issue #37) add rows here. The Night Mode
+/// It lists only what is built; none of these have a switch here, so the screen shows facts and
+/// no control that does nothing. Settings for them (issue #37) add rows here. The one row that
+/// acts is Shutter Sound (issue #128), which shows the setting's value and opens its switch in
+/// Settings › Camera (``ShutterSoundPointerRow``). The Night Mode
 /// entries say how to dim the screen, which Night Mode never does itself, and that the system
 /// keyboard and menus aren't red.
 struct AccessibilitySettingsView: View {
@@ -12,11 +15,23 @@ struct AccessibilitySettingsView: View {
     /// switch lenses is optional (docs/design/pinch-lens.md, 7.2).
     let offersPinch: Bool
 
+    /// The settings, for Shutter Sound's value, or `nil` to leave the row out (previews).
+    let settings: NopeSettings?
+
+    /// Whether the system allows silence on this device, for Shutter Sound's value.
+    let allowsSilentCapture: Bool
+
     /// Creates the screen.
     ///
-    /// - Parameter offersPinch: Whether a pinch can switch lenses on this device.
-    init(offersPinch: Bool = false) {
+    /// - Parameters:
+    ///   - offersPinch: Whether a pinch can switch lenses on this device.
+    ///   - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
+    ///   - allowsSilentCapture: Whether the system allows silence
+    ///     (`DeviceCapabilities.allowsSilentCapture`).
+    init(offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true) {
         self.offersPinch = offersPinch
+        self.settings = settings
+        self.allowsSilentCapture = allowsSilentCapture
     }
 
     /// The list.
@@ -47,9 +62,9 @@ struct AccessibilitySettingsView: View {
                 row(
                     systemImage: "mic",
                     Text(
-                        "“Take a photo with nope.” works after you turn on Assistant Access in Settings › Privacy. nope. then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work.",
+                        "“Take a photo with nope.” works after you turn on Assistant Access in Settings › Privacy. Photivra Nope Camera then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen: Siri and Shortcuts need Assistant Access (issue #82; docs/design/assistant-access.md, text 26). \"Take a photo with nope.\" is the Siri phrase; use its translation. Assistant Access, Settings, Privacy, Only Before a Photo and Never are names in nope.'s Settings. VoiceOver, Voice Control, Switch Control and Camera Control are Apple's names. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen: Siri and Shortcuts need Assistant Access (issue #82; docs/design/assistant-access.md, text 26). \"Take a photo with nope.\" is the Siri phrase; use its translation. Assistant Access, Settings, Privacy, Only Before a Photo and Never are names in the app's Settings. VoiceOver, Voice Control, Switch Control and Camera Control are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English."))
             } header: {
                 Text("Siri and Shortcuts", bundle: .module, comment: "Accessibility screen section header: taking photos with Siri and the Shortcuts app. Siri and Shortcuts are Apple's names.")
             }
@@ -57,8 +72,8 @@ struct AccessibilitySettingsView: View {
                 row(
                     systemImage: "timer",
                     Text(
-                        "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown.", bundle: .module,
-                        comment: "Accessibility screen: the self-timer and burst. Timer, Burst, Start Burst and Burst Limit are the words of the drive strip, the burst button and the Settings row; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged."))
+                        "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown.", bundle: .module,
+                        comment: "Accessibility screen: the self-timer and burst (string 173). Timer, Burst and Start Burst are the words of the drive strip and the burst button; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged."))
             } header: {
                 Text("Self-Timer and Burst", bundle: .module, comment: "Accessibility screen section header: the self-timer and burst modes of the shutter.")
             }
@@ -74,7 +89,7 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "With VoiceOver or Switch Control on, the focus square and Lock stay until the scene changes. VoiceOver also has the action Lock Focus and Exposure on the viewfinder.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are nope.'s names; use their translations. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are the app's names; use their translations. Draft for the Honesty review. Must not claim more than the English."))
             } header: {
                 Text("Focus and Exposure Lock", tableName: "Honesty", bundle: .module, comment: "Accessibility screen section header: tapping the picture to focus, and locking focus and exposure. Draft for the Honesty review.")
             }
@@ -89,6 +104,10 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "VoiceOver says when each photo is saved and signed, or what went wrong.", bundle: .module,
                         comment: "Accessibility screen: spoken feedback. VoiceOver is Apple's screen reader; keep the name unchanged."))
+                if let settings {
+                    ShutterSoundPointerRow(
+                        state: ShutterSoundState(isOn: settings.shutterSound, allowsSilentCapture: allowsSilentCapture))
+                }
             } header: {
                 Text("Feedback", bundle: .module, comment: "Accessibility screen section header: haptics and spoken feedback.")
             }
@@ -98,18 +117,18 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "Night Mode doesn't change the screen's brightness. Dim it in Control Center, or with Reduce White Point in the Accessibility settings.",
                         bundle: .module,
-                        comment: "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of nope.'s switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review."))
+                        comment: "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of the app's switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review."))
                 row(
                     systemImage: "keyboard",
                     Text(
                         "The keyboard and menus are drawn by iOS and are not red.", bundle: .module,
-                        comment: "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; nope. can't draw them in red. Draft wording for the Honesty review."))
+                        comment: "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; the app can't draw them in red. Draft wording for the Honesty review."))
                 row(
                     systemImage: "mic",
                     Text(
                         "Siri, the Shortcuts app and the question asked before an action are drawn by iOS, so they aren’t red. Only Before a Photo or Never in Assistant Access asks less often, or use the shutter.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen, Night Mode: what nope. can't turn red (issue #82). Siri, Shortcuts and iOS are Apple's names; Only Before a Photo, Never and Assistant Access are names in nope.'s Settings. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen, Night Mode: what the app can't turn red (issue #82). Siri, Shortcuts and iOS are Apple's names; Only Before a Photo, Never and Assistant Access are names in the app's Settings. Draft for the Honesty review. Must not claim more than the English."))
             } header: {
                 Text(SettingsText.nightMode)
             }

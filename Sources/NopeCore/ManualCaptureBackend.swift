@@ -102,7 +102,10 @@ public enum ManualControlIntent: Equatable, Sendable {
     /// the values in use.
     case setExposureMode(ExposureMode)
 
-    /// Choose how auto exposure measures the scene.
+    /// Choose how auto exposure measures the scene. With manual controls off it is the Light
+    /// Meter's choice: it applies only while the Light Meter page is open, and is ignored while
+    /// the page is closed (``ManualControlsModel/lightMeterMetering``; issue #245). A preset
+    /// never sets it in full auto, also while the page is open.
     case setMetering(MeteringMode)
 
     /// Lock or unlock auto exposure (AE-L).
@@ -111,7 +114,7 @@ public enum ManualControlIntent: Equatable, Sendable {
     /// Lock or unlock autofocus (AF-L).
     case setFocusLock(Bool)
 
-    /// Return every control to automatic in one step ("All Auto").
+    /// Return every control to automatic in one step ("Set All Controls to Auto", the first row of Manual Tools).
     case allAuto
 
     /// Turn exposure bracketing on with settings, or off with `nil`.

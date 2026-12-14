@@ -9,7 +9,9 @@ import Foundation
 /// A backend never decides formats or policies: ``CameraModel`` sends it a ``CaptureRequest``
 /// that says which lens and which format to use.
 public protocol CaptureBackend: Sendable {
-    /// Events the system reports while the camera runs: interruptions, heat and errors.
+    /// Events the system reports while the camera runs: interruptions, heat and errors, and the
+    /// start of each photo's exposure (``CaptureEvent/exposureStarted``), sent while
+    /// ``capturePhoto(_:)`` or a bracket is under way, before the photo is returned.
     ///
     /// ``CameraModel/observeEvents()`` is its only consumer. The stream ends when the backend is
     /// released.
@@ -54,7 +56,8 @@ public protocol CaptureBackend: Sendable {
     /// Side effects: none beyond the capture itself. The photo isn't written to a file or saved.
     ///
     /// - Parameter request: The lens and format; the same as the last ``startSession(_:)``.
-    /// - Returns: The photo's file bytes and capture details.
+    /// - Returns: The photo's file bytes and capture details, with the camera's own preview of the
+    ///   photo when it delivered one (``CapturedPhoto/preview``).
     /// - Throws: ``CaptureError/notRunning`` if the camera isn't running, or
     ///   ``CaptureError/captureFailed`` if the system reports an error or returns no file.
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto

@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Tests for scripts/check-repo.sh, the copyright years (issue #209) and the bundled third-party
+# license texts, and for scripts/set-copyright-year.sh: each case builds a small repository and checks pass or fail. A
+# passing tree, in the first year and with a range, and one failing tree for each file whose year
+# or form differs.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+check="$here/scripts/check-repo.sh"
+set_year="$here/scripts/set-copyright-year.sh"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+failures=0
+holder="Example Holder, LLC"
+
+# new_tree <name> <release date> <last year>: a repository whose required files exist and whose
+# four copyright places end in <last year> ("2026" writes the one-year form).
+new_tree() {
+  local d="$work/$1" years_hyphen=2026 years_dash=2026 f
+  [[ $3 == 2026 ]] || { years_hyphen="2026-$3"; years_dash="2026–$3"; }
+  mkdir -p "$d/Config" "$d/store/metadata/en-US" "$d/Sources/NopeUI/Resources"
+  for f in TRADEMARKS.md CONTRIBUTING.md SECURITY.md THIRD_PARTY.md AGENTS.md; do echo "# $f" >"$d/$f"; done
+  printf '                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n' >"$d/LICENSE"
+  printf '@AGENTS.md\n' >"$d/CLAUDE.md"
+  printf '# Example\n' >"$d/llms.txt"
+  printf 'MARKETING_VERSION = 1.1.0\n' >"$d/Config/Base.xcconfig"
+  printf '# Changelog\n\n## [Unreleased]\n\n## [1.1.0] - %s\n\n## [1.0.0] - 2026-11-23\n' "$2" >"$d/CHANGELOG.md"
+  printf 'Example\nCopyright (C) %s %s\n\nMore text.\nThe brand files are Copyright (C) %s Example\nHolder, LLC, all rights reserved.\n' "$years_hyphen" "$holder" "$years_hyphen" >"$d/NOTICE"
+  cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+  printf '%s %s\n' "$years_dash" "$holder" >"$d/store/metadata/en-US/copyright.txt"
+  printf '# Example\n\n## License\n\n© %s %s\n\nThe source code is licensed.\n' "$years_dash" "$holder" >"$d/README.md"
+  mkdir -p "$d/c2pa-lib"
+  printf '# Crates\n\n| Crate | Version | License | Source |\n|---|---|---|---|\n| abnf | 0.13.0 | MIT | x |\n| Rust standard library (std) | 1.99.1 | MIT | y |\n' >"$d/c2pa-lib/CRATES.md"
+  printf 'Licenses\n\nabnf 0.13.0: MIT. Texts [1].\n\nRust 1.99.1 (https://www.rust-lang.org): its standard library.\n' >"$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
+  printf '{"pins":[{"identity":"swift-crypto","state":{"revision":"da9d","version":"4.5.2"}}],"version":3}\n' >"$d/Package.resolved"
+  printf 'Third-party software\n\nswift-crypto 4.5.2 (https://github.com/apple/swift-crypto). Apache-2.0.\n' >"$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
+  git -C "$d" init -q && git -C "$d" add -A
+  echo "$d"
+}
+
+expect() { # expect pass|fail "name" <tree> [text the output must contain]
+  local want=$1 name=$2 got
+  if (cd "$3" && "$check") >"$work/out" 2>&1; then got=pass; else got=fail; fi
+  if [[ $got == "$want" ]] && { [[ -z ${4:-} ]] || grep -qF -- "$4" "$work/out"; }; then echo "ok   $name"; else
+    echo "FAIL $name (expected $want${4:+ with \"$4\"}, got $got)"; sed 's/^/     /' "$work/out"; failures=$((failures + 1)); fi
+}
+
+d=$(new_tree first 2026-12-20 2026); expect pass "the first year alone, released in 2026" "$d"
+d=$(new_tree range 2027-01-15 2027); expect pass "a range, released in 2027" "$d"
+
+d=$(new_tree stale 2027-01-15 2026)
+expect fail "every place still ends in 2026 after a 2027 release" "$d" "NOTICE ends the copyright in 2026"
+
+# One failing tree for each file whose year differs.
+d=$(new_tree notice-second 2027-01-15 2027); sed -i.bak 's/are Copyright (C) 2026-2027/are Copyright (C) 2026/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+expect fail "NOTICE's second mention keeps the old year" "$d" "NOTICE writes different copyright years: 2026, 2026-2027"
+d=$(new_tree notice 2027-01-15 2027); sed -i.bak 's/2026-2027/2026-2028/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+expect fail "NOTICE's year differs" "$d" "the copyright lines differ"
+d=$(new_tree store 2027-01-15 2027); printf '2026–2028 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
+expect fail "copyright.txt's year differs" "$d" "copyright.txt ends the copyright in 2028"
+d=$(new_tree readme 2027-01-15 2027); sed -i.bak 's/© 2026–2027/© 2026/' "$d/README.md"
+expect fail "README.md's year differs" "$d" "README.md ends the copyright in 2026"
+d=$(new_tree bundled 2027-01-15 2027); sed -i.bak 's/2026-2027/2026/' "$d/Sources/NopeUI/Resources/NOTICE.txt"
+expect fail "the bundled NOTICE.txt differs" "$d" "NOTICE.txt is not a copy of NOTICE"
+d=$(new_tree holder 2027-01-15 2027); printf '2026–2027 Other Holder\n' >"$d/store/metadata/en-US/copyright.txt"
+expect fail "copyright.txt names another holder" "$d" "the copyright lines differ"
+
+# Lines in another form.
+d=$(new_tree notice-dash 2027-01-15 2027); sed -i.bak 's/2026-2027/2026–2027/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+expect fail "an en dash in NOTICE" "$d" "NOTICE has no copyright line"
+d=$(new_tree notice-spaced 2027-01-15 2027); sed -i.bak 's/2026-2027/2026 - 2027/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+expect fail "spaces around NOTICE's hyphen" "$d" "NOTICE has no copyright line"
+d=$(new_tree store-hyphen 2027-01-15 2027); printf '2026-2027 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
+expect fail "a hyphen in copyright.txt" "$d" "copyright.txt has no copyright line"
+d=$(new_tree store-sign 2026-12-20 2026); printf '© 2026 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
+expect fail "the sign in copyright.txt" "$d" "copyright.txt has no copyright line"
+d=$(new_tree readme-none 2026-12-20 2026); sed -i.bak '/^© /d' "$d/README.md"
+expect fail "README.md without the line" "$d" "README.md has no copyright line"
+d=$(new_tree same-year 2026-12-20 2026); sed -i.bak 's/^© 2026 /© 2026–2026 /' "$d/README.md"
+expect fail "a range that ends in its first year" "$d" "README.md has no copyright line"
+d=$(new_tree first-year 2026-12-20 2026); printf '2025–2026 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
+expect fail "a first year other than 2026" "$d" "copyright.txt has no copyright line"
+d=$(new_tree undated 2026-12-20 2026); sed -i.bak 's/^## \[1.*//' "$d/CHANGELOG.md"; printf 'MARKETING_VERSION = \n' >"$d/Config/Base.xcconfig"
+expect fail "no dated release in CHANGELOG.md" "$d" "CHANGELOG.md has no dated release"
+
+# The bundled third-party license texts cover c2pa-lib/CRATES.md and Package.resolved.
+d=$(new_tree crate-missing 2026-12-20 2026); printf '| zip | 9.5.1 | MIT | z |\n' >>"$d/c2pa-lib/CRATES.md"
+expect fail "a crate in CRATES.md without its license entry" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for zip 9.5.1"
+d=$(new_tree std-missing 2026-12-20 2026); sed -i.bak 's/^Rust 1.99.1 /Rust 1.98.0 /' "$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
+expect fail "the Rust standard library at another version" "$d" "has no entry for Rust 1.99.1"
+d=$(new_tree crate-prefix 2026-12-20 2026); sed -i.bak 's/| abnf | 0.13.0 |/| abnf | 0.13 |/' "$d/c2pa-lib/CRATES.md"
+expect fail "a crate whose version is only a prefix of the entry's" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for abnf 0.13"
+d=$(new_tree pin-version 2026-12-20 2026); sed -i.bak 's/"4.5.2"/"4.6.0"/' "$d/Package.resolved"
+expect fail "a Swift package pinned at a version the notices don't name" "$d" "THIRD-PARTY-NOTICES.txt has no entry for swift-crypto 4.6.0"
+d=$(new_tree notices-gone 2026-12-20 2026); rm "$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
+expect fail "the bundled THIRD-PARTY-NOTICES.txt is missing" "$d" "missing or empty: Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
+
+# Unit tests keep settings in memory: a real UserDefaults store in Tests/ fails, the in-memory
+# store's own file may name one.
+d=$(new_tree memory-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeCoreTests"
+printf 'let store = UserDefaults(suiteName: "x")!\n' >"$d/Tests/NopeCoreTests/MemoryDefaults.swift"; git -C "$d" add -A
+expect pass "the in-memory store's file names a real suite" "$d"
+d=$(new_tree real-suite 2026-12-20 2026); mkdir -p "$d/Tests/NopeCoreTests"
+printf 'let store = UserDefaults(suiteName: "x")!\n' >"$d/Tests/NopeCoreTests/SomeTests.swift"; git -C "$d" add -A
+expect fail "a unit test with a real UserDefaults suite" "$d" "a unit test uses a real UserDefaults store"
+d=$(new_tree standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeUITests"
+printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeUITests/SomeTests.swift"; git -C "$d" add -A
+expect fail "a unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
+
+# scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
+d=$(new_tree set 2027-01-15 2026)
+"$set_year" --root "$d" >"$work/set.out" 2>&1 || { echo "FAIL set-copyright-year.sh failed"; cat "$work/set.out"; failures=$((failures + 1)); }
+expect pass "set-copyright-year.sh takes the year from CHANGELOG.md" "$d"
+grep -qx "Copyright (C) 2026-2027 $holder" "$d/NOTICE" || { echo "FAIL NOTICE has the range with a hyphen"; failures=$((failures + 1)); }
+grep -qx "2026–2027 $holder" "$d/store/metadata/en-US/copyright.txt" || { echo "FAIL copyright.txt has the range with an en dash"; failures=$((failures + 1)); }
+grep -qx "© 2026–2027 $holder" "$d/README.md" || { echo "FAIL README.md has the range with an en dash"; failures=$((failures + 1)); }
+grep -qx "The brand files are Copyright (C) 2026-2027 Example" "$d/NOTICE" || { echo "FAIL NOTICE's second mention has the range"; failures=$((failures + 1)); }
+grep -qx "More text." "$d/NOTICE" || { echo "FAIL the rest of NOTICE is kept"; failures=$((failures + 1)); }
+"$set_year" --root "$d" 2026 >/dev/null
+expect fail "set-copyright-year.sh with another year than the release's" "$d" "ends the copyright in 2026"
+grep -qx "The brand files are Copyright (C) 2026 Example" "$d/NOTICE" || { echo "FAIL 2026 writes the one-year form in the second mention"; failures=$((failures + 1)); }
+grep -qx "Copyright (C) 2026 $holder" "$d/NOTICE" || { echo "FAIL 2026 writes the one-year form"; failures=$((failures + 1)); }
+for bad in 2025 27 abcd "2026 2027"; do
+  if "$set_year" --root "$d" "$bad" >/dev/null 2>&1; then echo "FAIL set-copyright-year.sh accepted '$bad'"; failures=$((failures + 1)); else echo "ok   set-copyright-year.sh refuses '$bad'"; fi
+done
+d=$(new_tree set-no-readme 2027-01-15 2026); sed -i.bak '/^© /d' "$d/README.md"
+if "$set_year" --root "$d" >/dev/null 2>&1; then echo "FAIL set-copyright-year.sh ran without README.md's line"; failures=$((failures + 1)); else echo "ok   set-copyright-year.sh refuses a README.md without the line"; fi
+
+if [[ $failures -ne 0 ]]; then echo "$failures repository check test(s) failed"; exit 1; fi
+echo "all repository check tests passed"

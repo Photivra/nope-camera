@@ -284,7 +284,7 @@ struct AssistantAccessTests {
             .takeBracket(BracketShortcut(frameCount: 3, step: 1)), .selectLens(.telephoto), .selectLens(.wide),
             .setLight(isOn: true), .setLight(isOn: false), .startInterval(IntervalShortcut()), .stopInterval,
             .setFocusRange(.closeUp), .setFocusRange(.unlimited),
-            .setPhotoSize(PhotoSizeShortcut(lensKind: nil, size: .largest)), .applyPreset(.saved(preset.id)),
+            .setPhotoSize(PhotoSizeShortcut(lens: nil, size: .largest)), .applyPreset(.saved(preset.id)),
             .applyPreset(.factoryDefaults),
         ]
         let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)

@@ -7,7 +7,7 @@ import SwiftUI
 enum AstroText {
     /// "Astro".
     static var title: Text {
-        Text("Astro", bundle: .module, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software.")
+        Text("Astro", bundle: .module, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software.")
     }
 
     /// "Astro Settings".
@@ -18,9 +18,9 @@ enum AstroText {
     /// What the app does with the frames, and what it doesn't.
     static var honesty: Text {
         Text(
-            "nope. takes single RAW frames one after another and saves each one as its own photo. It doesn't stack, merge or process them: stack them in other software.",
+            "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software.",
             tableName: "Honesty", bundle: .module,
-            comment: "Explains the night sky (astro) helper. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: the frames are never combined. Honesty wording: a fluent human must review every translation before release.")
+            comment: "Explains the night sky (astro) helper. Must not claim more than the English: each frame is a single exposure saved on its own, in the formats the person chose (RAW, HEIF or JPEG), and frames are never combined. Do not say the frames are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// What VoiceOver hears when Astro comes on. From the drive strip it also turns on the
@@ -62,90 +62,77 @@ enum AstroText {
         case .limitReached, .countReached:
             // Astro runs end at their own frame count with limitReached; countReached is a Siri
             // burst's, listed so the switch covers every case.
-            String(localized: "Astro finished. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper has taken all its frames. The number is how many frames were saved.")
+            String(localized: "Astro finished. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper has taken all its frames. The number is how many frames were saved.")
         case .storageFull:
-            String(localized: "Astro stopped: storage is full. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.")
+            String(localized: "Astro stopped: storage is full. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.")
         case .batteryLow:
-            String(localized: "Astro stopped: the battery is low. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.")
+            String(localized: "Astro stopped: the battery is low. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.")
         case .cameraStopped:
-            String(localized: "Astro stopped: the camera stopped. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.")
+            String(localized: "Astro stopped: the camera stopped. Frames saved: \(result.saved)", bundle: .module, comment: "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.")
         }
     }
 }
 
 /// The astro helper's settings: what the app does with the frames, the frame count and start
-/// delay, each frame's exposure, and what the run will take. A standard form with pushed-list
-/// pickers.
-struct AstroSheet: View {
+/// delay, each frame's exposure, what the run will take, and the tripod tip. A standard form's
+/// sections with pushed-list pickers. Interval Shooting shows them in place of the interval rows
+/// while its Astro switch is on (issue #214, ``IntervalSheet``); before 1.1 they were a sheet of
+/// their own, Astro Settings.
+struct AstroSections: View {
     /// The camera model.
     let model: CameraModel
 
-    /// Dismisses the sheet.
-    @Environment(\.dismiss) private var dismiss
-
-    /// Creates the sheet.
+    /// Creates the sections.
     ///
     /// - Parameter model: The camera model.
     init(model: CameraModel) {
         self.model = model
     }
 
-    /// The form.
+    /// The sections.
     var body: some View {
-        NavigationStack {
-            NopeForm {
-                Section {
-                    AstroText.honesty
-                }
-                framesSection
-                exposureSection
-                if let estimate = model.astroEstimate {
-                    estimateSection(estimate)
-                }
-                Section {
-                    Label {
-                        Text(
-                            "Use a tripod. Turn on Magnify to check focus on a bright star or a distant light, and fine-tune it with the Focus control.",
-                            bundle: .module,
-                            comment: "Tip in the night sky helper's settings. Magnify and Focus are the names of the camera's focus magnifier and manual focus control.")
-                    } icon: {
-                        Image(systemName: "hand.raised")
-                    }
-                }
-                // Done is a row of the form, not a bar button, as in Pro Tools: the audit can't
-                // measure the contrast of the glass bar button.
-                Section {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
-                    }
-                }
+        Section {
+            AstroText.honesty
+        }
+        framesSection
+        exposureSection
+        if let estimate = model.astroEstimate {
+            estimateSection(estimate)
+        }
+        Section {
+            Label {
+                Text(
+                    "Use a tripod. Turn on Magnify to check focus on a bright star or a distant light, and fine-tune it with the Focus control.",
+                    bundle: .module,
+                    comment: "Tip in the night sky helper's settings. Magnify and Focus are the names of the camera's focus magnifier and manual focus control.")
+            } icon: {
+                Image(systemName: "hand.raised")
             }
-            .navigationTitle(AstroText.settings)
-            .navigationBarTitleDisplayMode(.inline)
         }
     }
 
     /// The frame count and the start delay.
     private var framesSection: some View {
         Section {
-            Picker(selection: Binding(get: { model.astro.frameCount }, set: { send(.setFrameCount($0)) })) {
-                ForEach(AstroModel.frameCounts, id: \.self) { count in
-                    Text(verbatim: count.formatted()).tag(count)
-                }
-            } label: {
-                Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes.")
+            SettingsChoiceRow(
+                title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
+                selection: Binding(get: { model.astro.frameCount }, set: { send(.setFrameCount($0)) }),
+                choices: [AstroModel.frameCounts], page: .pushedByRow(notes: [])
+            ) { count in
+                Text(verbatim: count.formatted())
             }
-            .pickerStyle(.navigationLink)
-            Picker(selection: Binding(get: { model.astro.startDelay }, set: { send(.setStartDelay($0)) })) {
-                ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                    Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(delay)
-                }
-            } label: {
-                Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it.")
+            SettingsChoiceRow(
+                title: Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it."),
+                selection: Binding(get: { model.astro.startDelay }, set: { send(.setStartDelay($0)) }),
+                choices: [SelfTimerDelay.allCases], page: .pushedByRow(notes: [])
+            ) { delay in
+                Text(verbatim: DriveText.spokenSeconds(delay.seconds))
             }
-            .pickerStyle(.navigationLink)
+        } footer: {
+            // Where Start is while Astro is off (string 324): Astro's frames start from the
+            // shutter.
+            Text("Astro starts from the shutter button.", bundle: .module, comment: "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.")
+                .accessibilityIdentifier("AstroStartsFromShutter")
         }
     }
 
@@ -186,13 +173,11 @@ struct AstroSheet: View {
             } label: {
                 Text("Storage, at Most", bundle: .module, comment: "Row in the night sky helper's settings: the most storage all frames can take, an upper estimate.")
             }
+            // The storage limit is a note line with the warning mark (issue #221, form 6).
             if !estimate.fits {
-                Label {
-                    Text("Not every frame fits in the free storage. The frames stop when storage is full.", bundle: .module, comment: "Warning in the night sky helper's settings when the frames chosen may not all fit in the free storage.")
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                }
-                .foregroundStyle(CameraStyle.secondaryText)
+                NoticeLine(
+                    severity: .warning,
+                    sentence: String(localized: "Not every frame fits in the free storage. The frames stop when storage is full.", bundle: .module, comment: "Warning in the night sky helper's settings when the frames chosen may not all fit in the free storage."))
             }
         } footer: {
             Text(

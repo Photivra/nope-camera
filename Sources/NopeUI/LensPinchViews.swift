@@ -130,7 +130,8 @@ final class ViewfinderPinch {
 
 /// The lens a pinch has reached, in the middle of the picture (docs/design/pinch-lens.md,
 /// section 4): the lens button's own text ("0.5×", "1×", "5×") with the lens's name under it, and
-/// "No RAW" where the lens button says so. White on the dark backing with the large radius,
+/// "No RAW" where the lens button says so, 2 points apart (``NopeSpace/lensLines``). White on the
+/// dark backing with the large radius,
 /// upright when the iPhone is held sideways, red on black in night mode through the camera's
 /// night mode filter. It fades in at the first step and out after the fingers lift; nothing else
 /// moves.
@@ -149,12 +150,14 @@ struct LensPinchLabel: View {
     var body: some View {
         ZStack {
             if let lens {
-                VStack(spacing: NopeSpace.xxs) {
+                // 2 points between the lines, as in the two-line lens item
+                // (docs/design/release-1.1-final.md, section 2; issue #219).
+                VStack(spacing: NopeSpace.lensLines) {
                     if let magnification = LensPinchLabel.magnification(of: lens) {
                         Text(verbatim: magnification)
                             .font(NopeFont.dialValue)
                     }
-                    Text(verbatim: LensName.string(for: lens.kind))
+                    Text(verbatim: LensName.string(for: lens))
                         .font(NopeFont.status)
                     if !lens.supportsBayerRAW {
                         Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
@@ -193,34 +196,43 @@ enum PinchText {
     ///
     /// - Parameter action: The value.
     static func name(_ action: PinchAction) -> Text {
+        Text(verbatim: string(action))
+    }
+
+    /// A value's name as plain text, as the system menu takes it (``name(_:)``).
+    ///
+    /// - Parameter action: The value.
+    /// - Returns: "Switch Lenses" or "Off", localized.
+    static func string(_ action: PinchAction) -> String {
         switch action {
         case .switchLenses:
-            Text("Switch Lenses", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture moves to the next longer or wider rear lens. Not a zoom.")
+            String(localized: "Switch Lenses", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture moves to the next longer or wider rear lens. Not a zoom.")
         case .off:
-            Text(String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture does nothing."))
+            String(localized: "Pinch: Off", defaultValue: "Off", bundle: .module, comment: "Value of the Pinch setting: a pinch on the camera picture does nothing.")
         }
     }
 
     /// What the setting does.
-    static var explanation: Text {
-        Text(
-            "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. nope. never enlarges or crops the picture.",
-            tableName: "Honesty", bundle: .module,
-            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"nope.\" unchanged. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.")
+    static var explanation: LocalizedStringResource {
+        LocalizedStringResource(
+            "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.",
+            table: "Honesty", bundle: SettingsText.bundle,
+            comment: "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.")
     }
 
     /// Where the setting is used, a line of its own under the explanation.
-    static var scopeNote: Text {
-        Text(
+    static var scopeNote: LocalizedStringResource {
+        LocalizedStringResource(
             "Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.",
-            tableName: "Honesty", bundle: .module,
-            comment: "Note under the Pinch setting: when a pinch switches lenses. Astro is the name of nope.'s night sky mode; use its translation. Must not claim more than the English.")
+            table: "Honesty", bundle: SettingsText.bundle,
+            comment: "Note under the Pinch setting: when a pinch switches lenses. Astro is the name of the app's night sky mode; use its translation. Must not claim more than the English.")
     }
 }
 
 /// The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
-/// explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1). Shown only on a
-/// device with two or more rear lenses.
+/// explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
+/// the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220). Shown only on a device with
+/// two or more rear lenses.
 struct PinchSettingRow: View {
     /// The settings.
     let settings: NopeSettings
@@ -234,23 +246,9 @@ struct PinchSettingRow: View {
 
     /// The menu with its label.
     var body: some View {
-        Picker(selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) })) {
-            ForEach(PinchAction.allCases, id: \.self) { action in
-                PinchText.name(action).tag(action)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                Text(SettingsText.pinch)
-                Group {
-                    PinchText.explanation
-                    PinchText.scopeNote
-                }
-                .font(.footnote)
-                .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .pickerStyle(.menu)
+        SettingsChoiceRow(
+            title: SettingsText.pinch, selection: Binding(get: { settings.pinch }, set: { settings.setPinch($0) }),
+            choices: [PinchAction.allCases], details: [PinchText.explanation, PinchText.scopeNote], menuName: PinchText.string)
         .settingsContainerRow(.pinch)
     }
 }

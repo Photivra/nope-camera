@@ -50,8 +50,8 @@ extension CameraModel {
 
     /// Whether a photo or an exposure bracket is being taken or saved. A bracket counts from its
     /// request to its last frame's save (``bracketProgress``), in full auto as with Manual
-    /// Controls on.
+    /// Controls on; single photos until the last one waiting in ``saveQueue`` is reported.
     var isTakingPhoto: Bool {
-        captureStatus == .capturing || captureStatus == .saving || bracketProgress != nil
+        captureStatus == .capturing || captureStatus == .saving || bracketProgress != nil || !saveQueue.isEmpty
     }
 }

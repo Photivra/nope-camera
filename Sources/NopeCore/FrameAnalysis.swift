@@ -3,7 +3,7 @@ import Foundation
 /// A small grid sampled from one live preview frame: its brightness and its local sharpness.
 ///
 /// The capture adapter samples it from a reduced, preview-sized video frame at a low rate,
-/// only while the histogram or focus peaking is shown (AGENTS.md, "Battery"). Privacy rule: the
+/// only while the histogram, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
 /// grid stays in memory for one analysis and is never stored, logged or written to a photo
 /// (issues #47 and #51).
 public struct LumaFrame: Equatable, Sendable {
@@ -226,9 +226,17 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
     /// Focus peaking.
     public static let focusPeaking = LiveAnalysisNeeds(rawValue: 1 << 1)
 
+    /// Zebra stripes (issue #207): the cells at or above the zebra level.
+    public static let zebras = LiveAnalysisNeeds(rawValue: 1 << 2)
+
+    /// The false-color map (issue #207): each cell's brightness band.
+    public static let falseColor = LiveAnalysisNeeds(rawValue: 1 << 3)
+
     /// What the camera screen needs now: the histogram only while it is on and the manual
     /// controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-    /// whenever it is on.
+    /// whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+    /// while both are on, false color is drawn and zebras are not, so only false color is
+    /// measured.
     ///
     /// - Parameters:
     ///   - options: The overlay options.
@@ -241,6 +249,11 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
         var needs: LiveAnalysisNeeds = []
         if options.showsHistogram && manualControlsShown && !isCleanView { needs.insert(.histogram) }
         if options.showsFocusPeaking { needs.insert(.focusPeaking) }
+        if options.showsFalseColor {
+            needs.insert(.falseColor)
+        } else if options.showsZebras {
+            needs.insert(.zebras)
+        }
         return needs
     }
 }
@@ -253,17 +266,30 @@ public struct FrameAnalysis: Equatable, Sendable {
     /// The focus peaking map, or `nil` when it wasn't asked for.
     public let focusPeaking: FocusPeakingMap?
 
+    /// The zebra cells, or `nil` when they weren't asked for.
+    public let zebras: ZebraMap?
+
+    /// The false-color map, or `nil` when it wasn't asked for.
+    public let falseColor: FalseColorMap?
+
     /// Creates an analysis.
     ///
     /// - Parameters:
     ///   - histogram: The histogram, or `nil`.
     ///   - focusPeaking: The focus peaking map, or `nil`.
-    public init(histogram: Histogram?, focusPeaking: FocusPeakingMap?) {
+    ///   - zebras: The zebra cells, or `nil`.
+    ///   - falseColor: The false-color map, or `nil`.
+    public init(
+        histogram: Histogram?, focusPeaking: FocusPeakingMap?, zebras: ZebraMap? = nil, falseColor: FalseColorMap? = nil
+    ) {
         self.histogram = histogram
         self.focusPeaking = focusPeaking
+        self.zebras = zebras
+        self.falseColor = falseColor
     }
 
-    /// Analyzes a frame for what is needed.
+    /// Analyzes a frame for what is needed. Every part reads the same frame, so the zebras at
+    /// Clipping and the clipped bands agree with the histogram by construction (design 12.1).
     ///
     /// - Parameters:
     ///   - frame: The frame, as the viewfinder shows it.
@@ -271,7 +297,9 @@ public struct FrameAnalysis: Equatable, Sendable {
     public init(frame: LumaFrame, needs: LiveAnalysisNeeds) {
         self.init(
             histogram: needs.contains(.histogram) ? Histogram(luma: frame.luma) : nil,
-            focusPeaking: needs.contains(.focusPeaking) ? FocusPeakingMap(frame: frame) : nil)
+            focusPeaking: needs.contains(.focusPeaking) ? FocusPeakingMap(frame: frame) : nil,
+            zebras: needs.contains(.zebras) ? ZebraMap(frame: frame) : nil,
+            falseColor: needs.contains(.falseColor) ? FalseColorMap(frame: frame) : nil)
     }
 
     /// The analysis without the parts that are no longer needed, or `nil` if nothing is left.
@@ -280,8 +308,11 @@ public struct FrameAnalysis: Equatable, Sendable {
     public func keeping(_ needs: LiveAnalysisNeeds) -> FrameAnalysis? {
         let kept = FrameAnalysis(
             histogram: needs.contains(.histogram) ? histogram : nil,
-            focusPeaking: needs.contains(.focusPeaking) ? focusPeaking : nil)
-        return kept.histogram == nil && kept.focusPeaking == nil ? nil : kept
+            focusPeaking: needs.contains(.focusPeaking) ? focusPeaking : nil,
+            zebras: needs.contains(.zebras) ? zebras : nil,
+            falseColor: needs.contains(.falseColor) ? falseColor : nil)
+        let isEmpty = kept.histogram == nil && kept.focusPeaking == nil && kept.zebras == nil && kept.falseColor == nil
+        return isEmpty ? nil : kept
     }
 }
 

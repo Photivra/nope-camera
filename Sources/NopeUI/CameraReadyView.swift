@@ -29,7 +29,9 @@ import SwiftUI
 ///
 /// Clean view leaves only the picture, the shutter, a Show Controls button in the last photo's
 /// place, any warning and any running series. Every gesture has a button: swiping the picture
-/// down or up is a shortcut for Hide Controls (in the quick menu) and Show Controls.
+/// down or up is a shortcut for Hide Controls (in the quick menu) and Show Controls. The same
+/// swipe works in the empty area below the picture, or beside it in the column layout, on a
+/// layer behind the controls (``CleanViewSwipeArea``, issue #166).
 ///
 /// The picture's frame is left clear and reported (``ViewfinderFrame``): ``CameraScreen`` draws
 /// the live viewfinder there, behind this view, so it stays the same view in every mode. The view
@@ -79,8 +81,9 @@ struct CameraReadyView: View {
 
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
-        showsProTools || showsFormats || showsPhotoDetails || showsAstroSettings || showsIntervalSettings
-            || showsBracketSettings || showsPresets || showsGuide || model.comparison.isPresented || model.isViewerOpen
+        showsManualTools || showsFormats || showsPhotoDetails || showsIntervalSettings
+            || showsBracketSettings || showsTimerOptions || showsBurstOptions || showsPresets || showsAppearance || showsLightMeter || showsGuide || model.comparison.isPresented
+            || model.isViewerOpen
     }
 
     /// Whether night mode is on, so the sheets opened here are red too.
@@ -88,6 +91,10 @@ struct CameraReadyView: View {
 
     /// The space the screen has.
     @State private var size = CGSize.zero
+
+    /// The arrangements shown since the camera appeared, for the layout identifier
+    /// (``layoutIdentifier``).
+    @State private var layoutHistory = LayoutHistory()
 
     /// The height of the lens row and drive strip, measured with the gap between them: what Q's
     /// panel covers.
@@ -102,11 +109,22 @@ struct CameraReadyView: View {
     /// The height of the stacked layout's status line, measured.
     @State private var statusLineHeight: CGFloat = CameraLayout.topBarHeight
 
+    /// The picture's frame in the camera's space
+    /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
+    @State private var pictureFrame = CGRect.zero
+
+    /// Q's panel's frame in the camera's space while it is open, or `nil`.
+    @State private var quickPanelFrame: CGRect?
+
+    /// The free middle of the picture (``PictureOverlay``) in the camera's space, which the Lock
+    /// button is kept inside, or `nil` before it is measured.
+    @State private var pictureMiddleFrame: CGRect?
+
     /// The manual control whose dial is open, or `nil`.
     @State private var openControl: ManualControl?
 
-    /// Whether Pro Tools is shown.
-    @State private var showsProTools = false
+    /// Whether Manual Tools is shown.
+    @State private var showsManualTools = false
 
     /// Whether the format sheet is shown.
     @State private var showsFormats = false
@@ -160,19 +178,25 @@ struct CameraReadyView: View {
     /// The rear lens to return to from the front camera.
     @State private var lastRearLensID: Lens.ID?
 
+    /// The front lens to return to from a rear lens, on a device with two front cameras.
+    @State private var lastFrontLensID: Lens.ID?
+
     /// Whether the full-auto exposure dial is open (the Exposure item).
     @State private var showsExposureDial = false
-
-    /// Whether the astro helper's settings are shown (issue #60).
-    @State private var showsAstroSettings = false
 
     /// Whether the presets sheet is shown (issue #72).
     @State private var showsPresets = false
 
-    /// Whether the how-to-use guide is shown, from its invitation card (issue #117).
+    /// Whether the Appearance sheet is shown (issue #138).
+    @State private var showsAppearance = false
+
+    /// Whether the Light Meter is shown as a sheet, from Q's tile (issue #245).
+    @State private var showsLightMeter = false
+
+    /// Whether the Quick Start guide is shown, from its invitation card (issue #117).
     @State private var showsGuide = false
 
-    /// The invitation to the how-to-use guide, or `nil` where the camera shows none (the Lock
+    /// The invitation to the Quick Start guide, or `nil` where the camera shows none (the Lock
     /// Screen camera).
     @Environment(\.guideInvitation) private var guideInvitation
 
@@ -185,12 +209,20 @@ struct CameraReadyView: View {
     /// Whether Bracket Settings is shown (the selected Bracket word, or the bracket's card).
     @State private var showsBracketSettings = false
 
-    /// The self-timer delay the Timer word chooses: the last one chosen in this session, 3
-    /// seconds at first (BUILD-SPEC.md, 3.5; not stored, section 6, item 8).
-    @State private var timerDelay = SelfTimerDelay.threeSeconds
+    /// Whether the Self-Timer sheet is shown (the Timer card, or the selected Timer word; issue
+    /// #225).
+    @State private var showsTimerOptions = false
+
+    /// Whether the Burst sheet is shown (the Burst card, or the selected Burst word, where the
+    /// lens offers more than one speed; issue #225).
+    @State private var showsBurstOptions = false
 
     /// The viewfinder's size, to turn a touch into a point in the picture.
     @State private var viewfinderSize = CGSize.zero
+
+    /// Where the clean-view swipe of the empty area may start (``CleanViewSwipeArea``): read only
+    /// when a swipe ends, so measuring it never draws the screen again.
+    @State private var swipeEdges = CleanViewSwipeEdges()
 
     /// A pinch on the viewfinder that switches lenses (issue #95).
     @State private var pinch = ViewfinderPinch()
@@ -224,7 +256,11 @@ struct CameraReadyView: View {
         context.showsExposureDial = $showsExposureDial
         context.presets = presets
         context.showsPresets = $showsPresets
+        // Where the app has presets: not in the Lock Screen camera (release-1.1.md, 13.5).
+        context.showsAppearance = presets == nil ? nil : $showsAppearance
         context.showsIntervalSettings = $showsIntervalSettings
+        // In the Lock Screen camera too: Manual Tools presents the same page there.
+        context.showsLightMeter = $showsLightMeter
         return context
     }
 
@@ -235,8 +271,43 @@ struct CameraReadyView: View {
             isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
     }
 
+    /// The viewfinder's accessibility identifier: the arrangement and how many times it has
+    /// changed since the camera appeared, such as `camera.layout.column.0`. A UI test reads it to
+    /// see that the camera kept its layout behind Settings on iPad, also for a moment that ended
+    /// before the test looked (issue #177). Identifiers aren't read by VoiceOver.
+    ///
+    /// The count is kept in a reference (``LayoutHistory``) and updated as the identifier is
+    /// drawn, not in view state: a state change of its own redrew the camera behind the iPhone
+    /// Settings sheet during an audit, and the sheet's list went back to its top (iPhone SE (3rd
+    /// generation) Simulator, iOS 27.2, `testProcessedMarkerSwitchHidesOnlyTheMarker`).
+    private var layoutIdentifier: String {
+        let name =
+            switch layout {
+            case .stacked: "stacked"
+            case .scrolling: "scrolling"
+            case .column: "column"
+            }
+        return "camera.layout.\(name).\(layoutHistory.changes(showing: layout))"
+    }
+
     /// Whether the controls are shown: not in clean view.
     private var showsControls: Bool { !model.isCleanView }
+
+    /// Whether a swipe in the empty area toggles clean view (docs/design/release-1.1.md, 30.1):
+    /// not in the scrolling layout, where the drag scrolls (as on the picture); not while Q is
+    /// open; not while a dial or the exposure control is open, or while a sheet of this screen is
+    /// presented.
+    private var swipesInEmptyArea: Bool {
+        layout != .scrolling && !showsQuickMenu && openControl == nil && !showsExposureDial && !presentsOwnSheet
+    }
+
+    /// The layer that takes the clean-view swipe in the empty area: the same action as the
+    /// picture's swipe, so its animation and feedback are the picture's.
+    private var cleanViewSwipeArea: some View {
+        CleanViewSwipeArea(isEnabled: swipesInEmptyArea, edges: swipeEdges) { height in
+            Task { await model.send(.setCleanView(height > 0)) }
+        }
+    }
 
     /// Whether a pinch on the viewfinder switches lenses now (docs/design/pinch-lens.md,
     /// section 5): the camera's rule, and nothing of the screen's own open over the picture (Q,
@@ -256,6 +327,12 @@ struct CameraReadyView: View {
     /// and the readout row and dials give the picture to the running mode's card.
     private var isSeriesRunning: Bool {
         model.drive.isBusy || model.astro.isRunning || model.manual.intervalProgress != nil || model.bracketing.isRunning
+    }
+
+    /// Whether a burst, focus bracket or astro run is taking its frames: they have no preview,
+    /// so the Last Photo spot shows the neutral Saving tile for as long as they run.
+    private var runsFrames: Bool {
+        model.drive.burstProgress != nil || model.astro.isRunning || model.bracketing.isRunning
     }
 
     /// Whether a countdown or series runs or is paused, so leaving for Photos would interrupt
@@ -284,14 +361,27 @@ struct CameraReadyView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The space the picture, Q's panel and the picture's free middle are measured in: not
+        // the window's, which moves while a sheet is over the camera, so measuring them never
+        // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
+        // iPhone 18 Pro Simulator, iOS 27.2, testProcessedMarkerSwitchHidesOnlyTheMarker).
+        .coordinateSpace(.camera)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
-        // While Pro Tools or the Last Photo viewer covers the screen, the camera controls under
+        // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
-        .accessibilityHidden(showsProTools || model.isViewerOpen)
-        .fullScreenCover(isPresented: $showsProTools) {
-            ProToolsSheet(model: model, settings: settings)
+        .accessibilityHidden(showsManualTools || model.isViewerOpen)
+        // Behind every control: a touch that starts on a control is the control's, and one that
+        // starts in the empty space between them can toggle clean view (issue #166). After the
+        // line above: placed inside it, the layer was reported by the complete accessibility
+        // audit as an element without a description although it is hidden. Where the rows
+        // overlay the picture (a 4.7-inch iPhone) they are on the picture, not in the empty area
+        // outside it (release-1.1.md, 30.1), and their backing keeps its touches as in 1.0.0.
+        .background { cleanViewSwipeArea }
+        .fullScreenCover(isPresented: $showsManualTools) {
+            ManualToolsSheet(model: model, settings: settings)
                 .nightModeStyle(isNightMode)
         }
         .comparisonCover(model, isNightMode: isNightMode)
@@ -306,7 +396,7 @@ struct CameraReadyView: View {
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and
                     // fails the contrast audit.
-                    .presentationBackground(.background)
+                    .presentationBackground(NopeColor.pageStyle)
                     // Full height: at half height the explanation is cut off at large text sizes.
                     .presentationDetents([.large])
             }
@@ -320,7 +410,7 @@ struct CameraReadyView: View {
                 lenses: model.capabilities?.lenses ?? [], session: model.sessionPhotos.photos)
                 // Red on black in night mode, as every other sheet of the camera.
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 // Page sized on iPad: in the shorter form sheet the list's last rows sat at the
                 // sheet's lower edge, where the audit measured them against the dimmed camera.
                 .presentationSizing(.page)
@@ -331,24 +421,14 @@ struct CameraReadyView: View {
         }
         // A sheet on iPad too, not a popover: the iPad popover is translucent glass whatever its
         // presentation background, so the picture showed through the red-on-black settings and
-        // their text failed the contrast audit. Page sized on iPad, so the estimates show
-        // without scrolling, as on iPhone.
-        .sheet(isPresented: $showsAstroSettings) {
-            AstroSheet(model: model)
-                .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
-                .presentationDetents([.large])
-                .presentationSizing(.page)
-        }
-        .onChange(of: model.astro.isOn) { _, isOn in if !isOn { showsAstroSettings = false } }
-        // A sheet with an opaque background on iPad too, as the astro settings above, and page
-        // sized there for the same reason as What's in This Photo: in the shorter form sheet the
-        // explanation under Start ("Each photo is separate…") ran to the sheet's lower edge, where
-        // the audit measured it against the dimmed camera.
+        // their text failed the contrast audit. Page sized on iPad, for the same reason as What's
+        // in This Photo: in the shorter form sheet the explanation under Start ("Each photo is
+        // separate…") ran to the sheet's lower edge, where the audit measured it against the
+        // dimmed camera; it also holds Astro's settings and estimates (issue #214).
         .sheet(isPresented: $showsIntervalSettings) {
-            IntervalSheet(model: model)
+            IntervalSheet(model: model, settings: settings)
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
@@ -357,11 +437,32 @@ struct CameraReadyView: View {
         .sheet(isPresented: $showsBracketSettings) {
             BracketSheet(model: model)
                 .nightModeStyle(isNightMode)
-                .presentationBackground(.background)
+                .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
         .onChange(of: model.isBracketOn) { _, isOn in if !isOn { showsBracketSettings = false } }
+        // The Self-Timer and Burst sheets close, as Bracket Settings does, when their mode stops
+        // being the camera's because it changed from elsewhere: the Apple Watch, a preset, Siri
+        // or Shortcuts. Choosing a delay in the Self-Timer sheet keeps Timer, so it stays open.
+        .onChange(of: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn)) { _, word in
+            if word != .timer { showsTimerOptions = false }
+            if word != .burst { showsBurstOptions = false }
+        }
+        // The Self-Timer and Burst sheets (issue #225; docs/design/release-1.1-final.md, section
+        // 8): half height on iPhone, a form sheet on iPad, full height at accessibility sizes.
+        .sheet(isPresented: $showsTimerOptions) {
+            SelfTimerSheet(model: model)
+                .modeOptionsPresentation(
+                    isNightMode: isNightMode,
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+        }
+        .sheet(isPresented: $showsBurstOptions) {
+            BurstSheet(model: model)
+                .modeOptionsPresentation(
+                    isNightMode: isNightMode,
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+        }
         // The same presets list as in Settings (issue #72), a sheet for the reasons above.
         .sheet(isPresented: $showsPresets) {
             if let presets {
@@ -369,21 +470,46 @@ struct CameraReadyView: View {
                     .nightModeStyle(isNightMode)
                     // Presets follows the system's light or dark setting, as in Settings.
                     .screenAppearance(.system, isNightMode: isNightMode)
-                    .presentationBackground(.background)
+                    .presentationBackground(NopeColor.pageStyle)
                     .presentationDetents([.large])
                     .presentationSizing(.page)
             }
         }
-        // The how-to-use guide, from its invitation card (issue #117).
+        // Appearance (issue #138), as the Presets sheet: a choice redraws the camera behind it.
+        .sheet(isPresented: $showsAppearance) {
+            AppearanceSheet(settings: settings)
+                .nightModeStyle(isNightMode)
+                .screenAppearance(.system, isNightMode: isNightMode)
+                .presentationBackground(NopeColor.pageStyle)
+                .presentationDetents([.large])
+                .presentationSizing(.page)
+        }
+        // The Light Meter from Q's tile (issue #245; release-1.1-final.md, section 22), as the
+        // Appearance sheet: full height and page sized, opaque, red in night mode.
+        .sheet(isPresented: $showsLightMeter) {
+            LightMeterTileSheet(model: model)
+                .nightModeStyle(isNightMode)
+                .presentationBackground(NopeColor.pageStyle)
+                .presentationDetents([.large])
+                .presentationSizing(.page)
+        }
+        // The Quick Start guide, from its invitation card (issue #117).
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
         // Keep Screen On is used only while no sheet is over the camera (SeriesScreen).
         .preference(key: CameraCoveredPreference.self, value: presentsOwnSheet)
         .task { await recordCaptureResults() }
+        .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
+        // A failed photo goes with its message, whichever way the message closes (decision 9).
+        .onChange(of: bannerError == nil) { _, isClosed in
+            if isClosed { Task { await model.send(.dismissFailure) } }
+        }
         .onChange(of: model.selectedLensID, initial: true) { _, id in
             openControl = nil
             showsExposureDial = false
-            if let id, let lens = model.capabilities?.lens(withID: id), lens.kind != .front { lastRearLensID = id }
+            if let id, let lens = model.capabilities?.lens(withID: id) {
+                if lens.kind == .front { lastFrontLensID = id } else { lastRearLensID = id }
+            }
         }
         .onChange(of: model.manual.isEnabled) {
             openControl = nil
@@ -393,14 +519,15 @@ struct CameraReadyView: View {
         .onChange(of: showsQuickMenu) { _, isOpen in
             if !isOpen, showsControls { isQuickButtonFocused = true }
         }
+        // Q's frame is forgotten when Q closes, not when one of its three placements (column,
+        // stacked, sideways) goes away: turning the device with Q open swaps the placement, and the
+        // old one's disappearance could land after the new one had reported its frame.
+        .onChange(of: isQuickMenuOpen) { _, isOpen in
+            if !isOpen { quickPanelFrame = nil }
+        }
         .onChange(of: model.isCleanView) {
             showsQuickMenu = false
             showsExposureDial = false
-        }
-        // A delay chosen elsewhere (Siri, a preset) becomes the one Timer chooses next; a
-        // bracket's start delay is the bracket's own.
-        .onChange(of: model.drive.mode, initial: true) { _, mode in
-            if !model.isBracketOn, case .timer(let delay) = mode { timerDelay = delay }
         }
         .onChange(of: model.manual.focusTarget?.isLocked) { wasLocked, isLocked in
             // Announced only when the lock itself changes, not on every tap.
@@ -433,11 +560,6 @@ struct CameraReadyView: View {
             StackedMiddle(
                 width: size.width, bandsOverlayPicture: bandsOverlayPicture,
                 picture: { pictureArea(isColumn: false) },
-                dial: {
-                    // Sideways, the bottom stack sits on the picture's lower edge as seen
-                    // sideways instead (pictureArea).
-                    if !rotation.isSideways, !isQuickMenuOpen { pictureBottomStack }
-                },
                 bands: {
                     if isQuickMenuOpen {
                         // Covered by Q's panel: their space is kept, and they leave the
@@ -560,13 +682,15 @@ struct CameraReadyView: View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
             formatChip
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+            // Above the picture, not over it, so the banner takes the height it needs and its
+            // actions stay in the scrolling content (release-1.1-final.md, 3.5).
             warningsAndBanner
             // The session's message goes above the short picture here, not over it: at these
             // text sizes it is taller than the picture and overlapped the banner and the lens
             // buttons.
             SessionStatusView(status: model.sessionStatus)
             // Landscape in a wide window, where the preview turns with the interface.
-            picture(showsStatus: false)
+            picture(isScrolling: true)
                 .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
                 .frame(height: CameraLayout.scrollingPictureHeight)
                 .frame(maxWidth: .infinity)
@@ -585,7 +709,7 @@ struct CameraReadyView: View {
                 driveStrip(.rows)
                 if model.manual.isEnabled {
                     ManualControlsList(model: model)
-                    ManualOptionsMenu(model: model, openControl: $openControl, showsProTools: $showsProTools)
+                    ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools, showsName: true)
                 }
             }
         }
@@ -599,23 +723,13 @@ struct CameraReadyView: View {
             ZStack {
                 pictureArea(isColumn: true)
                     .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
-                    .overlay(alignment: .bottom) {
-                        VStack(spacing: NopeSpace.xs) {
-                            // Q's panel may cover them; they return when it closes.
-                            if !isQuickMenuOpen {
-                                pictureBottomStack
-                                if showsControls {
-                                    driveStrip(.backedWords)
-                                }
-                            }
-                        }
-                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                        .padding(NopeSpace.xs)
-                    }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Q's panel opens beside the column, its bottom level with Q's.
-            .overlay(alignment: .bottomTrailing) { quickMenu(.column) }
+            // Q's panel opens beside the column, its bottom level with Q's while it fits above
+            // Q's line; a taller one starts 8 points under the area's top and reaches down,
+            // over the space the mode switch and the stack leave while Q is open, to 8 points
+            // above the area's lower edge before it scrolls (design 23).
+            .overlay { quickMenu(.column) }
             controlColumn
         }
     }
@@ -633,10 +747,12 @@ struct CameraReadyView: View {
         VStack(spacing: CameraLayout.columnShutterGap(columnHeight: size.height)) {
             VStack(spacing: NopeSpace.xs) {
                 if showsControls {
-                    SettingsButton(action: openSettings)
+                    SettingsButton(isHiddenForQuickMenu: isQuickMenuOpen, action: openSettings)
+                        .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
-                            LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID, isVertical: true) { select($0) }
+                            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID, isVertical: true) { select($0) }
+                                .excludedFromCleanViewSwipe(in: swipeEdges)
                             manualControlsButton(.compactCapsule)
                         }
                     }
@@ -652,6 +768,7 @@ struct CameraReadyView: View {
                 Spacer(minLength: 0)
                 if showsControls, let flip = flipTarget {
                     CameraFlipButton { select(flip) }
+                        .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -755,10 +872,12 @@ struct CameraReadyView: View {
     private func lensRow(manualPresentation: ManualControlsButton.Presentation) -> some View {
         CenteredRowLayout(spacing: NopeSpace.xs) {
             manualControlsButton(manualPresentation)
-            LensButtons(lenses: LensButtons.rear(lenses), selectedID: shownLensID) { select($0) }
+            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
+                .excludedFromCleanViewSwipe(in: swipeEdges)
             if let flip = flipTarget {
                 CameraFlipButton { select(flip) }
                     .uprightUnit()
+                    .excludedFromCleanViewSwipe(in: swipeEdges)
             } else {
                 Color.clear.frame(width: 0, height: 0)
             }
@@ -776,6 +895,7 @@ struct CameraReadyView: View {
             let isOn = !model.manual.isEnabled
             Task { await model.setManualControls(isOn, settings: settings) }
         }
+        .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
     /// The drive strip.
@@ -783,15 +903,19 @@ struct CameraReadyView: View {
     /// - Parameter presentation: How it is drawn for its place.
     private func driveStrip(_ presentation: DriveStrip.Presentation) -> some View {
         DriveStrip(
-            model: model, settings: settings, presentation: presentation, timerDelay: $timerDelay,
+            model: model, settings: settings, presentation: presentation,
             openIntervalSettings: { showsIntervalSettings = true },
-            openAstroSettings: { showsAstroSettings = true },
-            openBracketSettings: { showsBracketSettings = true })
+            openBracketSettings: { showsBracketSettings = true }, openTimerOptions: { showsTimerOptions = true },
+            openBurstOptions: { showsBurstOptions = true })
+            .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
     /// The shutter row: the last photo (or Show Controls) on the leading side, the shutter in
     /// the middle, Q on the trailing side, each side the same width so the shutter is centered
     /// and the two are the same distance from it.
+    ///
+    /// VoiceOver reads Take Photo first, then the last photo and Q (the owner, 2026-12-07), as
+    /// the control column already does; only the reading order changes, not the layout.
     ///
     /// - Parameter quickSize: Q's diameter.
     private func shutterRow(quickSize: CGFloat) -> some View {
@@ -802,6 +926,7 @@ struct CameraReadyView: View {
             }
             .frame(maxWidth: .infinity)
             shutter
+                .accessibilitySortPriority(1)
             ZStack {
                 Color.clear.frame(width: 1, height: 1)
                 if showsControls {
@@ -810,6 +935,8 @@ struct CameraReadyView: View {
             }
             .frame(maxWidth: .infinity)
         }
+        // The row is one container, so the shutter's priority orders it within the row only.
+        .accessibilityElement(children: .contain)
     }
 
     /// Q: opens and closes the quick menu.
@@ -820,6 +947,7 @@ struct CameraReadyView: View {
             // Escape (or Command-Period) on a hardware keyboard closes the open menu.
             .keyboardShortcut(showsQuickMenu ? .cancelAction : nil)
             .accessibilityFocused($isQuickButtonFocused)
+            .excludedFromCleanViewSwipe(in: swipeEdges)
     }
 
     /// Whether Q's panel is open over the camera (not the scrolling layout's list).
@@ -851,6 +979,9 @@ struct CameraReadyView: View {
             showsQuickMenu = false
             Task { await model.send(.capture) }
         }
+        // The clean-view swipe of the empty area never starts on the shutter, also while the
+        // shutter is unavailable and takes no touch of its own (issue #166).
+        .excludedFromCleanViewSwipe(in: swipeEdges)
         .shutterDriveValue(model)
         .accessibilityActions {
             if isBurstShutter, !isSeriesRunning {
@@ -860,7 +991,7 @@ struct CameraReadyView: View {
                     ModeCardText.startBurst
                 }
             }
-            // While a burst that needs no holding runs (Start Burst, or a Burst Limit), VoiceOver,
+            // While a burst that needs no holding runs (Start Burst, or the Apple Watch), VoiceOver,
             // Switch Control and Voice Control can stop it from the shutter (issue #121).
             if let burst = model.drive.burstProgress, burst.start != .held, !burst.isSaving {
                 Button {
@@ -884,18 +1015,30 @@ struct CameraReadyView: View {
         if model.isCleanView {
             ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
                 .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {
             ThumbnailSlot(
                 photos: sessionPhotos,
                 image: sessionPhotos?.last?.thumbnail.flatMap(Image.photo),
-                isBusy: model.captureStatus == .capturing || model.captureStatus == .saving,
+                // Unchanged from the press until the camera returns the photo (design 3.2), and
+                // saving while earlier photos save behind the next one (step 3).
+                isBusy: LastPhotoSpot.showsSaving(
+                    model.captureStatus, runsFrames: runsFrames, photosSaving: model.saveQueue.photoCount),
                 openViewer: { Task { await model.send(.setViewerOpen(true)) } },
                 openPhoto: openPhotosApp.map { open in { open() } },
                 showDetails: { showsPhotoDetails = true },
-                isSeriesRunning: isSeriesUnderWay
+                isSeriesRunning: isSeriesUnderWay,
+                // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).
+                pending: model.pendingPhoto,
+                showsFailure: bannerError != nil,
+                isCapturing: model.captureStatus == .capturing && !runsFrames,
+                photosSaving: model.saveQueue.photoCount,
+                // What a tap opens: Photos or the viewer (issue #263).
+                opens: settings.lastPhotoOpens
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
+            .excludedFromCleanViewSwipe(in: swipeEdges)
             .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
             .animation(reduceMotion ? nil : NopeMotion.panel, value: sessionPhotos)
         }
@@ -922,90 +1065,193 @@ struct CameraReadyView: View {
     ///
     /// - Parameter placement: Where it opens.
     @ViewBuilder private func quickMenu(_ placement: QuickMenuPlacement) -> some View {
-        if isQuickMenuOpen {
+        if case .column = placement {
+            // The shutter is centered in the column with Q just above it, so Q's bottom is half
+            // the height less half the shutter and the gap above it, up from the lower edge.
+            QuickPanelColumnLayout(
+                quickLineInset: max(
+                    size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height),
+                    QuickPanelMetrics.columnInset)
+            ) {
+                if isQuickMenuOpen {
+                    QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
+                        .frame(maxWidth: NopeSize.panelMaxWidth)
+                        .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
+                        .padding(.trailing, QuickPanelMetrics.columnInset)
+                        .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
+                }
+            }
+        } else if isQuickMenuOpen {
             let panel = QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
             switch placement {
             case .stacked:
                 panel
                     // At least as tall as the lens row and drive strip, which it covers.
                     .frame(minHeight: bandsHeight, alignment: .bottom)
+                    .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(.horizontal, NopeSpace.xs)
                     .padding(.bottom, NopeSpace.xs)
                     .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
             case .sideways:
-                panel
-                    .uprightUnit(sidewaysWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth))
+                // Turned, the panel's height runs across the window, so the foot goes beside the
+                // tiles, as symbols, and the panel fits without scrolling; its width runs along
+                // the picture and the rows, which it covers, and leaves the turned status its
+                // room (docs/design/release-1.1-final.md, section 23).
+                let beside = QuickPanelMetrics.beside(
+                    underWidth: min(NopeSize.panelMaxWidth, sidewaysBannerWidth ?? NopeSize.panelMaxWidth),
+                    maxLength: sidewaysQuickPanelMaxLength)
+                QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings, footForm: beside.form)
+                    // Within the window's width, less the padding on both sides; the tiles
+                    // scroll where they are taller than that.
+                    .uprightUnit(
+                        sidewaysWidth: beside.width,
+                        sidewaysMaxHeight: max(size.width - 2 * NopeSpace.xs, NopeSize.minTarget))
+                    .modifier(QuickPanelFrameReader(frame: $quickPanelFrame))
                     .padding(NopeSpace.xs)
             case .column:
-                panel
-                    .frame(maxWidth: NopeSize.panelMaxWidth)
-                    .padding(.trailing, NopeSpace.xs)
-                    .padding(.top, NopeSpace.xs)
-                    // The shutter is centered in the column with Q just above it, so Q's bottom
-                    // is half the height less half the shutter and the gap above it.
-                    .padding(
-                        .bottom,
-                        max(size.height / 2 + NopeSize.shutter / 2 + CameraLayout.columnShutterGap(columnHeight: size.height), NopeSpace.xs))
-                    .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
+                // Placed above, with ``QuickPanelColumnLayout``.
+                EmptyView()
             }
         }
     }
 
+    /// The longest Q's panel may be along the picture while the iPhone is sideways, in points:
+    /// the picture and the rows under it (or the space they share where the rows overlay the
+    /// picture), less the panel's padding at its lower end and the room the turned status keeps
+    /// at the picture's far end, inside the overlay's padding
+    /// (``QuickPanelMetrics/sidewaysStatusRoom``).
+    private var sidewaysQuickPanelMaxLength: CGFloat {
+        let middle = min(CameraLayout.pictureHeight(forWidth: size.width) + stackedRowsHeight, stackedMiddleSpace.height)
+        return max(middle - 3 * NopeSpace.xs - QuickPanelMetrics.sidewaysStatusRoom, 0)
+    }
+
+    /// Whether the state pills show on the picture: not while Q's panel, sideways, leaves the
+    /// turned status less than ``QuickPanelMetrics/sidewaysStatusRoom``, where they would run
+    /// under it. They come back when Q closes. The format status and the warning chips are never
+    /// removed.
+    private var showsStatePillsBesideQ: Bool {
+        guard isQuickMenuOpen, rotation.isSideways, layout == .stacked else { return true }
+        let statusLength = pictureFrame.height - pictureInsets(isColumn: false).bottom - 2 * NopeSpace.xs
+        return statusLength >= QuickPanelMetrics.sidewaysStatusRoom - 0.5
+    }
+
     // MARK: - Picture
 
-    /// The picture with everything drawn over it: the session's pause message and the countdown
-    /// in the middle; the status, warnings and failure banner on the upper edge; the bottom
-    /// stack on the lower edge where the layout puts it there.
+    /// The picture with everything drawn over it, laid out by one owner of its space
+    /// (``PictureOverlay``; docs/design/BUILD-SPEC.md, 3.1): the status and notices on the upper
+    /// edge, the aids under them, the session's message, the countdown and the pinch label in the
+    /// free middle, and the bottom stack on the lower edge. Sideways on an iPhone the whole flow
+    /// turns upright as one unit.
     ///
-    /// - Parameter isColumn: Whether this is the column layout, where the format status and
-    ///   warnings sit on the top leading corner and the pills on the top trailing corner. Sideways
-    ///   on an iPhone, the status turns upright on the edge that is up, as one unit.
+    /// - Parameter isColumn: Whether this is the column layout, where the format status and the
+    ///   pills are on the picture and the mode strip is at the foot of the bottom stack.
     private func pictureArea(isColumn: Bool) -> some View {
         picture
-            .overlay(alignment: overlayTopAlignment) {
-                VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    if isColumn {
-                        formatChip
-                    } else if rotation.isSideways {
-                        sidewaysStatus
-                    }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
+                pictureFrame = $0
+            }
+            .overlay {
+                PictureOverlay(
+                    model: model, settings: settings, insets: pictureInsets(isColumn: isColumn),
+                    middleFrameChanged: { pictureMiddleFrame = $0 }
+                ) {
+                    if isColumn || rotation.isSideways { pictureStatus }
+                } notices: {
                     warningsAndBanner
-                }
-                .uprightUnit(sidewaysWidth: rotation.isSideways ? sidewaysBannerWidth : nil)
-                .padding(NopeSpace.xs)
-                .padding(.bottom, isColumn ? 0 : sidewaysRowsInset)
-                // The status is on the picture here, so it gets the dark backing.
-                .environment(\.isStatusOnPicture, true)
-            }
-            .overlay(alignment: .topTrailing) {
-                if isColumn {
-                    StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-                        // At its natural width: in the iPad column layout the row was laid out
-                        // narrower than the picture's room and cut a pill short.
-                        .fixedSize()
-                        .padding(NopeSpace.xs)
-                        .environment(\.isStatusOnPicture, true)
-                }
-            }
-            .overlay(alignment: overlayBottomAlignment) {
-                if !isColumn, rotation.isSideways {
-                    pictureBottomStack
-                        .uprightUnit(sidewaysWidth: sidewaysBannerWidth)
-                        .padding(NopeSpace.xs)
-                        .padding(.bottom, sidewaysRowsInset)
+                } middle: {
+                    ZStack {
+                        // Lock's height while it shows, so the aids and the bottom stack leave it
+                        // room in the free middle as they do for the countdown. With every overlay,
+                        // the readout row and the Timer card on the manual camera and the iPhone on
+                        // its side, the middle was less than Lock's 44 points high in the rows'
+                        // upright space, so Lock was centered on it and lay on the card and the
+                        // false-color legend (`OverlapUITests.testMatrixLandscapeLeft`, iPhone 18
+                        // Pro Simulator, iOS 27.2). An aid that no longer fits steps aside while
+                        // Lock shows and comes back when it fades or the lock is released.
+                        Color.clear.frame(height: showsLock ? NopeSize.minTarget : 0)
+                        SessionStatusView(status: model.sessionStatus)
+                        CountdownNumber(drive: model.drive)
+                        pinchLabel
+                    }
+                } bottom: {
+                    // Q's panel may cover them; they return when it closes.
+                    if !isQuickMenuOpen {
+                        if isColumn {
+                            // The mode card and the switch share their edges, 12 points apart
+                            // (docs/design/release-1.1-final.md, section 7).
+                            VStack(spacing: NopeSpace.s) {
+                                pictureBottomStack()
+                                // While a series runs the switch can't change the mode, so it is
+                                // set aside and the running card takes its place, 8 points above
+                                // the picture's lower edge (decision 107 (a)).
+                                if showsControls, !isSeriesUnderWay {
+                                    driveStrip(.backedWords)
+                                        .transition(.opacity)
+                                }
+                            }
+                            .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
+                            .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                        } else {
+                            pictureBottomStack()
+                        }
+                    }
                 }
             }
     }
 
-    /// The status on the picture while the iPhone is on its side: the format status leading;
-    /// the pills and the drive mode's name trailing.
-    private var sidewaysStatus: some View {
+    /// What covers the picture's edges, which ``PictureOverlay`` keeps clear of, in the layout's
+    /// direction: in the stacked layout the part of the picture under the lens row and drive
+    /// strip (``rowsOverPicture``); while Q's panel is open, the part it covers, measured: its
+    /// width beside the column, or its height over the lower edge (stacked, sideways). Aids and
+    /// pills move clear of the panel or are removed, so nothing is left under it.
+    ///
+    /// - Parameter isColumn: Whether this is the column layout.
+    private func pictureInsets(isColumn: Bool) -> EdgeInsets {
+        var insets = EdgeInsets(top: 0, leading: 0, bottom: isColumn ? 0 : rowsOverPicture, trailing: 0)
+        guard isQuickMenuOpen, let panel = quickPanelFrame else { return insets }
+        let covered = pictureFrame.intersection(panel)
+        guard !covered.isNull, covered.width > 0, covered.height > 0 else { return insets }
+        if isColumn {
+            insets.trailing = covered.width
+        } else {
+            insets.bottom = max(insets.bottom, pictureFrame.maxY - panel.minY)
+        }
+        return insets
+    }
+
+    /// The lens a pinch has reached, while it is shown.
+    private var pinchLabel: some View {
+        LensPinchLabel(lens: pinch.shownLens)
+            // The lens row ticks for each step; in clean view, where it is hidden, the label
+            // does (docs/design/pinch-lens.md, section 4).
+            .sensoryFeedback(NopeHaptic.lensChanged, trigger: pinch.shownLens?.id) { _, new in
+                new != nil && model.isCleanView
+            }
+    }
+
+    /// The status on the picture (the column layout, and the iPhone on its side): the format
+    /// status leading; the pills and, sideways, the drive mode's name trailing. When they don't
+    /// fit on one line, the pills go under the format status, at the trailing edge.
+    private var pictureStatus: some View {
+        LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
+            // Each in a stack of its own, so the layout always has the two parts, empty or not.
+            HStack(spacing: 0) { formatChip }
+            pillsAndDriveMode
+        }
+    }
+
+    /// The pills and, while the iPhone is on its side, the drive mode's name.
+    private var pillsAndDriveMode: some View {
         HStack(spacing: NopeSpace.xs) {
-            formatChip
-            Spacer(minLength: 0)
-            StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-            if showsControls {
-                DriveModePill(word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn))
+            // As many pills as fit the width the status row offers (StatePillRow folds the rest
+            // into +n), so none runs past the picture or under Q's panel.
+            if showsStatePillsBesideQ {
+                StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+            }
+            if showsControls, rotation.isSideways {
+                DriveModePill(
+                    word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
+                    isAstroOn: model.astro.isOn)
             }
         }
     }
@@ -1013,7 +1259,11 @@ struct CameraReadyView: View {
     /// The bottom stack on the picture's lower edge, from the top: hints, the open dial, the
     /// running mode's card, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). While
     /// a series runs, the readouts and dials are hidden.
-    private var pictureBottomStack: some View {
+    ///
+    /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
+    /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
+    /// 7).
+    private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
             CameraHints(model: model)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
@@ -1027,13 +1277,12 @@ struct CameraReadyView: View {
             guideCard
             if showsControls, model.manual.isEnabled, !hidesReadouts {
                 // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
-                ManualReadoutRow(model: model, openControl: $openControl, showsProTools: $showsProTools)
+                ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
-        .padding(rotation.isSideways ? 0 : NopeSpace.xs)
     }
 
-    /// The invitation to the how-to-use guide (issue #117), while `GuideInvitation.showsCard(_:)`
+    /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`
     /// says so. It never covers a control: it is one more card of the picture's lower edge.
     @ViewBuilder private var guideCard: some View {
         if let guideInvitation,
@@ -1060,7 +1309,8 @@ struct CameraReadyView: View {
     private var modeCards: some View {
         ModeCards(
             model: model, showsControls: showsControls, openIntervalSettings: { showsIntervalSettings = true },
-            openAstroSettings: { showsAstroSettings = true }, openBracketSettings: { showsBracketSettings = true })
+            openBracketSettings: { showsBracketSettings = true }, openTimerOptions: { showsTimerOptions = true },
+            openBurstOptions: { showsBurstOptions = true })
     }
 
     /// Whether the readouts and dials step back for a running mode's card: a series, or a
@@ -1083,35 +1333,12 @@ struct CameraReadyView: View {
         rotation.isSideways ? rowsOverPicture : 0
     }
 
-    /// Where the top-of-picture overlay sits: the top leading corner in portrait, or the edge
-    /// that is up while the iPhone is on its side (the physical right edge when the device's top
-    /// points left).
-    private var overlayTopAlignment: Alignment {
-        switch rotation {
-        case .portrait: .topLeading
-        case .landscapeLeft: layoutDirection == .rightToLeft ? .leading : .trailing
-        case .landscapeRight: layoutDirection == .rightToLeft ? .trailing : .leading
-        }
-    }
-
-    /// Where the bottom stack sits while the iPhone is on its side: the edge that is down, the
-    /// opposite of ``overlayTopAlignment``.
-    private var overlayBottomAlignment: Alignment {
-        switch rotation {
-        case .portrait: .bottom
-        case .landscapeLeft: layoutDirection == .rightToLeft ? .trailing : .leading
-        case .landscapeRight: layoutDirection == .rightToLeft ? .leading : .trailing
-        }
-    }
-
-    /// The layout direction, to place overlays on physical edges.
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    /// Warning chips and the failure banner.
+    /// Warning chips and the failure banner. The chips wrap onto lines of their own when they
+    /// don't fit on one.
     @ViewBuilder private var warningsAndBanner: some View {
         let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.signature != .signed })?.signature)
         if !warnings.isEmpty {
-            HStack(spacing: NopeSpace.xs) {
+            WrappingRowLayout(spacing: NopeSpace.xs) {
                 ForEach(warnings) { WarningChip(warning: $0) }
             }
         }
@@ -1119,8 +1346,9 @@ struct CameraReadyView: View {
             FailureBanner(
                 error: bannerError, canCapture: model.canCapture,
                 tryAgain: { Task { await model.send(.capture) } },
-                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket)
+                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
         }
+        CameraPhotosNotOpenedBanner()  // Photos couldn't be opened (issue #148).
     }
 
     /// The viewfinder with the focus square and the session's pause message over it.
@@ -1131,33 +1359,28 @@ struct CameraReadyView: View {
     /// when it is open), a press and hold locks, and a vertical swipe is a shortcut for clean
     /// view.
     private var picture: some View {
-        picture(showsStatus: true)
+        picture(isScrolling: false)
     }
 
-    /// The viewfinder, with or without the session's message over it (see ``picture``).
+    /// The viewfinder with its guides (see ``picture``).
     ///
-    /// - Parameter showsStatus: Whether the session's message is drawn over the picture; the
-    ///   scrolling layout shows it above the picture instead.
-    private func picture(showsStatus: Bool) -> some View {
+    /// - Parameter isScrolling: Whether this is the scrolling layout's short picture, which draws
+    ///   the countdown and the pinch label in its middle itself and shows the session's message
+    ///   above it. Elsewhere ``PictureOverlay`` places all three in the free middle.
+    private func picture(isScrolling: Bool) -> some View {
         ZStack {
             viewfinderLayer
             ViewfinderOverlays(model: model, settings: settings)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
-            if showsStatus {
-                SessionStatusView(status: model.sessionStatus)
-                    .uprightUnit(sidewaysWidth: sidewaysBannerWidth)
+            if isScrolling {
+                CountdownNumber(drive: model.drive)
+                    .uprightUnit()
+                pinchLabel
             }
-            CountdownNumber(drive: model.drive)
-                .uprightUnit()
-            LensPinchLabel(lens: pinch.shownLens)
-                // The lens row ticks for each step; in clean view, where it is hidden, the label
-                // does (docs/design/pinch-lens.md, section 4).
-                .sensoryFeedback(NopeHaptic.lensChanged, trigger: pinch.shownLens?.id) { _, new in
-                    new != nil && model.isCleanView
-                }
         }
         .clipped()
         .contentShape(.rect)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { swipeEdges.pictureTop = $0 }
     }
 
     /// The live picture, magnified when the focus magnifier is on, with the focus square. It
@@ -1169,6 +1392,9 @@ struct CameraReadyView: View {
             // Focus peaking is drawn on the picture itself, so the magnifier enlarges it too.
             .overlay { FocusPeakingLayer(model: model) }
             .focusMagnified(model)
+            // The capture's mark: the camera's own exposure start dims the picture only (#129).
+            // Inside the viewfinder's one element, so assistive technologies never meet it.
+            .overlay { PictureDimming(count: model.exposureDimmings) }
             // Reported outside the enlargement, so CameraScreen gets the picture's own frame and
             // enlarges the viewfinder the same way (FocusMagnifier).
             .background { Color.clear.anchorPreference(key: ViewfinderFrame.self, value: .bounds) { ViewfinderAnchors(frame: $0) } }
@@ -1176,10 +1402,14 @@ struct CameraReadyView: View {
             .accessibilityIgnoresInvertColors()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Viewfinder", bundle: .module, comment: "VoiceOver name of the live camera view."))
+            .accessibilityIdentifier(layoutIdentifier)
             .accessibilityValue(viewfinderDescription)
             .accessibilityActions { viewfinderActions }
             .overlay {
-                FocusSquareLayer(model: model, part: .lockButton, isShown: showsFocusAids) { isLockHeld = $0 }
+                FocusSquareLayer(
+                    model: model, part: .lockButton, isShown: showsFocusAids,
+                    keptInside: layout == .scrolling ? nil : pictureMiddleFrame
+                ) { isLockHeld = $0 }
             }
             // The fade of the focus square and Lock: the clock starts at each tap and each new
             // target, and again when what held them ends; one wait until it runs out.
@@ -1254,6 +1484,11 @@ struct CameraReadyView: View {
         focusAidLinger.isShown(target: model.manual.focusTarget, at: focusAidTime, isHeld: holdsFocusAids)
     }
 
+    /// Whether Lock shows now over the picture's free middle (``FocusSquareLayer``).
+    private var showsLock: Bool {
+        model.manual.focusTarget != nil && !model.isMagnifying && showsFocusAids && layout != .scrolling
+    }
+
     /// Starts the focus aids' clock again: they show for ``NopeMotion/focusAidLinger`` from now.
     private func restartFocusAidClock() {
         let now = ContinuousClock.now
@@ -1280,27 +1515,28 @@ struct CameraReadyView: View {
         Task { await model.send(.auto(locks ? .lockFocusAndExposure(at: target) : .focusAndExpose(at: target))) }
     }
 
-    /// "Lens: Wide. Format: single-frame RAW." for VoiceOver.
+    /// "Lens: Wide. Format: HEIF from one RAW frame." for VoiceOver: the files of the next photo
+    /// and how they are made (``FormatChip/spokenName(for:savedFormats:)``).
     private var viewfinderDescription: Text {
         guard let lens = model.selectedLens, let format = model.captureFormat else { return Text(verbatim: "") }
-        let lensName = LensName.string(for: lens.kind)
-        let formatName = FormatChip.spokenName(for: format)
+        let lensName = LensName.string(for: lens)
+        let formatName = FormatChip.spokenName(
+            for: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW))
         return Text(
             "Lens: \(lensName). Format: \(formatName).", bundle: .module,
-            comment: "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is a format such as single-frame RAW.")
+            comment: "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is the format name of the next photo, from the Honesty table, such as single-frame RAW or HEIF from one RAW frame.")
     }
 
     // MARK: - Lenses
 
-    /// The lens Switch Camera switches to: the front camera from a rear lens, or the rear lens
-    /// last used from the front camera. `nil` when the device has no front or no rear camera.
+    /// The lens Switch Camera switches to: the front lens last used (the default front lens at
+    /// first; on an iPhone Duo, the one beside the display the camera is shown on) from a rear
+    /// lens, or the rear lens last used from a front lens. `nil` when the device has no front or
+    /// no rear camera.
     private var flipTarget: Lens.ID? {
-        guard let front = lenses.first(where: { $0.kind == .front }) else { return nil }
-        let rear = LensButtons.rear(lenses)
-        guard let firstRear = rear.first else { return nil }
-        guard model.selectedLens?.kind == .front else { return front.id }
-        let defaultRear = rear.first(where: { $0.kind == .wide }) ?? firstRear
-        return lastRearLensID ?? defaultRear.id
+        CameraSwitch.target(
+            lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID,
+            display: model.display)
     }
 
     /// Switches to a lens and closes the quick menu.
@@ -1339,6 +1575,21 @@ struct CameraReadyView: View {
         }
     }
 
+    /// Says "Photo taken. Saving." once, at low priority, when the photo the camera returned is
+    /// still saving a second later (decision 11; release-1.1.md, 3.3), so a slow save isn't
+    /// silent. A quicker save gets only its result, as in 1.0.0. Run for each pending photo.
+    private func announceSlowSave() async {
+        guard let pending = model.pendingPhoto, pending.phase == .saving else { return }
+        let start = ContinuousClock.now
+        try? await Task.sleep(for: PendingPhoto.savingAnnouncementDelay)
+        guard !Task.isCancelled, let current = model.pendingPhoto, current.number == pending.number,
+            current.announcesSaving(after: .now - start)
+        else { return }
+        var announcement = AttributedString(PendingPhotoTile.savingAnnouncement(for: current))
+        announcement.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(announcement).post()
+    }
+
     /// Records a capture result: a good save updates the thumbnail quietly, with a light haptic
     /// and a low-priority VoiceOver announcement, and clears the banner; a failure shows the
     /// banner until it is dismissed or the next good save. A bracket, burst or astro run that
@@ -1362,11 +1613,166 @@ struct CameraReadyView: View {
     }
 }
 
+/// The clean-view swipe in the empty area of the camera screen (issue #166;
+/// docs/design/release-1.1.md, 30.1): a clear layer behind the controls, so a touch that starts on
+/// a control, or on its 44-point target, is the control's, and one that starts in the space around
+/// and between them is this layer's. A vertical swipe by the picture's rule
+/// (``ViewfinderTouches/cleanViewSwipe(_:)``) sends the picture's action: down hides the controls,
+/// up shows them.
+///
+/// It takes nothing that starts above the picture's top edge (the status line, and the system's
+/// swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
+/// gesture), and nothing that starts on a control's frame (`View.excludedFromCleanViewSwipe(in:)`),
+/// enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
+/// the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
+/// layer behind it would get the swipe. It is a shortcut only: hidden from assistive
+/// technologies, which keep Hide Controls and Show Controls.
+struct CleanViewSwipeArea: View {
+    /// The margin at the window's bottom edge left to the system's Home gesture, in points
+    /// (release-1.1.md, 30.1).
+    static var bottomMargin: CGFloat { 24 }
+
+    /// Whether the layer takes touches now; off, a touch here does nothing, as in 1.0.0.
+    let isEnabled: Bool
+
+    /// The picture's top edge, the window's bottom edge and the controls' frames, read when a
+    /// swipe ends.
+    let edges: CleanViewSwipeEdges
+
+    /// Called with the swipe's vertical distance: positive downward.
+    let swipe: (CGFloat) -> Void
+
+    /// Creates the layer.
+    ///
+    /// - Parameters:
+    ///   - isEnabled: Whether the layer takes touches now.
+    ///   - edges: The picture's top edge and the window's bottom edge, as measured.
+    ///   - swipe: Called with the swipe's vertical distance, positive downward.
+    init(isEnabled: Bool, edges: CleanViewSwipeEdges, swipe: @escaping (CGFloat) -> Void) {
+        self.isEnabled = isEnabled
+        self.edges = edges
+        self.swipe = swipe
+    }
+
+    /// Whether a swipe that starts at a point may toggle clean view: at or below the picture's
+    /// top edge, above the bottom margin, and on no control.
+    ///
+    /// - Parameters:
+    ///   - start: Where the finger landed, in the window's points.
+    ///   - pictureTop: The picture's top edge, in points from the window's top.
+    ///   - bottomEdge: The window's bottom edge, in the same points.
+    ///   - controls: The frames of the controls shown, in the window, enabled or not.
+    /// - Returns: Whether the start is in the area.
+    static func accepts(start: CGPoint, pictureTop: CGFloat, bottomEdge: CGFloat, controls: some Collection<CGRect>) -> Bool {
+        start.y >= pictureTop && start.y < bottomEdge - bottomMargin && !controls.contains { $0.contains(start) }
+    }
+
+    /// The clear layer and its swipe.
+    var body: some View {
+        Color.clear
+            .accessibilityHidden(true)
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(coordinateSpace: .global)
+                    .onEnded { value in
+                        guard
+                            Self.accepts(
+                                start: value.startLocation, pictureTop: edges.pictureTop, bottomEdge: edges.bottomEdge,
+                                controls: edges.controls.values),
+                            let height = ViewfinderTouches.cleanViewSwipe(value.translation)
+                        else { return }
+                        swipe(height)
+                    },
+                including: isEnabled ? .all : .none
+            )
+            .allowsHitTesting(isEnabled)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The edges of the area where the clean-view swipe may start, in points in the window
+/// (``CleanViewSwipeArea``). A plain reference, not observed: the camera measures them on every
+/// layout and the swipe reads them when it ends, so a measurement never draws the camera again
+/// (as during the accessibility audit's text-size sweep behind the iPad's Settings popover).
+@MainActor
+final class CleanViewSwipeEdges {
+    /// The picture's top edge; 0 until it is measured.
+    var pictureTop: CGFloat = 0
+
+    /// The window's bottom edge: the camera's lower edge plus its bottom safe area; no limit until
+    /// it is measured.
+    var bottomEdge: CGFloat = .greatestFiniteMagnitude
+
+    /// The frames of the controls shown, each under its own view's key
+    /// (``CleanViewSwipeExclusion``); a control leaves when it is no longer shown.
+    var controls: [ObjectIdentifier: CGRect] = [:]
+
+    /// Creates the edges, not yet measured.
+    init() {}
+}
+
+extension View {
+    /// Leaves this control's frame out of the clean-view swipe's area (``CleanViewSwipeArea``),
+    /// whether the control is enabled or not, for as long as it is shown.
+    ///
+    /// - Parameter edges: Where the frame is kept.
+    func excludedFromCleanViewSwipe(in edges: CleanViewSwipeEdges) -> some View {
+        modifier(CleanViewSwipeExclusion(edges: edges))
+    }
+}
+
+/// Keeps one control's frame in ``CleanViewSwipeEdges/controls`` while the control is shown
+/// (`View.excludedFromCleanViewSwipe(in:)`).
+///
+/// The frame is kept under a key of this view's own, not under a name for its place: when the
+/// layout changes (an iPad window resized between the stacked and the column layout), the new
+/// layout's shutter is measured while the old layout's shutter is still leaving, and a shared
+/// name would let the one that leaves take the new one's frame with it.
+struct CleanViewSwipeExclusion: ViewModifier {
+    /// This view's key, and the frame last measured.
+    @MainActor
+    final class Measured {
+        /// The control's frame in the window; `nil` until it is measured.
+        var frame: CGRect?
+
+        /// Creates the key, with nothing measured.
+        init() {}
+    }
+
+    /// Where the frame is kept.
+    let edges: CleanViewSwipeEdges
+
+    /// This view's key and last frame: a plain reference, so a measurement draws nothing again.
+    @State private var measured = Measured()
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter edges: Where the frame is kept.
+    init(edges: CleanViewSwipeEdges) {
+        self.edges = edges
+    }
+
+    /// The control, measured. A control that comes back with the frame it had (it disappeared
+    /// without being removed) is kept again from the frame last measured.
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                measured.frame = frame
+                edges.controls[ObjectIdentifier(measured)] = frame
+            }
+            .onAppear {
+                if let frame = measured.frame { edges.controls[ObjectIdentifier(measured)] = frame }
+            }
+            .onDisappear { edges.controls[ObjectIdentifier(measured)] = nil }
+    }
+}
+
 /// The middle of the stacked layout: the whole picture with the rows below it when they fit,
 /// otherwise the rows over the bottom of the picture on ``NopeMaterial/rowOverlay`` (4.7-inch
-/// iPhones, the iPhone Duo's outer display). The bottom stack sits over the bottom of the
-/// picture, above the rows.
-struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
+/// iPhones, the iPhone Duo's outer display). The bottom stack is part of the picture's overlay
+/// (``PictureOverlay``), which keeps clear of the rows where they overlay the picture, so this
+/// stack never grows past the space it is given.
+struct StackedMiddle<Picture: View, Bands: View>: View {
     /// The width of the picture, in points: the screen's.
     let width: CGFloat
 
@@ -1377,9 +1783,6 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
     /// The picture with its overlays.
     let picture: Picture
 
-    /// The bottom stack (hints, dial, mode card, readouts), or nothing.
-    let dial: Dial
-
     /// The lens row and the drive strip.
     let bands: Bands
 
@@ -1389,16 +1792,11 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
     ///   - width: The width of the picture, in points.
     ///   - bandsOverlayPicture: Whether the bands overlay the bottom of the picture.
     ///   - picture: The picture with its overlays.
-    ///   - dial: The bottom stack, or nothing.
     ///   - bands: The lens row and the drive strip.
-    init(
-        width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture,
-        @ViewBuilder dial: () -> Dial, @ViewBuilder bands: () -> Bands
-    ) {
+    init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder bands: () -> Bands) {
         self.width = width
         self.bandsOverlayPicture = bandsOverlayPicture
         self.picture = picture()
-        self.dial = dial()
         self.bands = bands()
     }
 
@@ -1410,18 +1808,14 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
                 picture
                     .aspectRatio(1 / CameraLayout.photoAspectRatio, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                VStack(spacing: 0) {
-                    dial
-                    bands
-                        .nopeBackground(.rowOverlay, in: Rectangle())
-                }
+                bands
+                    .nopeBackground(.rowOverlay, in: Rectangle())
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
                 picture
                     .frame(width: width, height: CameraLayout.pictureHeight(forWidth: width))
-                    .overlay(alignment: .bottom) { dial }
                 bands
             }
             .frame(maxWidth: .infinity)
@@ -1433,14 +1827,28 @@ struct StackedMiddle<Picture: View, Dial: View, Bands: View>: View {
 /// is ready. In the stacked and scrolling layouts Settings opens from Q instead. Its name,
 /// "Settings", is what VoiceOver reads and what Voice Control users say; the Large Content Viewer
 /// shows it at accessibility text sizes.
+///
+/// While Q's panel is open beside it (the column layout on iPad), Q's Settings row is also named
+/// "Settings", and Voice Control would number the two. The button is then hidden from assistive
+/// technologies, so VoiceOver, Voice Control, Switch Control and Full Keyboard Access reach
+/// Settings through Q's row alone: one control named Settings, and nothing renamed. It stays
+/// on screen and still opens Settings with a tap.
 struct SettingsButton: View {
+    /// Whether Q's Settings row is shown beside it, so the button is hidden from assistive
+    /// technologies.
+    let isHiddenForQuickMenu: Bool
+
     /// Opens Settings.
     let action: () -> Void
 
     /// Creates the button.
     ///
-    /// - Parameter action: Opens Settings.
-    init(action: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isHiddenForQuickMenu: Whether Q's Settings row is shown beside it, so the button is
+    ///     hidden from assistive technologies.
+    ///   - action: Opens Settings.
+    init(isHiddenForQuickMenu: Bool = false, action: @escaping () -> Void) {
+        self.isHiddenForQuickMenu = isHiddenForQuickMenu
         self.action = action
     }
 
@@ -1456,14 +1864,66 @@ struct SettingsButton: View {
             .font(.title3)
         }
         .buttonStyle(NopeIconButtonStyle())
+        .accessibilityLabel(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
+        .modifier(HiddenFromAssistiveTechnologies(isHidden: isHiddenForQuickMenu))
+    }
+}
+
+/// Takes a control out of the accessibility tree while `isHidden`, so VoiceOver, Voice Control,
+/// Switch Control and Full Keyboard Access don't offer it, and leaves it on screen for a tap.
+/// `accessibilityHidden(_:)` alone left the camera's Settings button in the tree XCTest reads
+/// (iPad Air 11-inch (M4) Simulator, iOS 27.2), as it did the camera's rows under Q's panel, so
+/// the control's accessibility is replaced by a clear view, which has none.
+struct HiddenFromAssistiveTechnologies: ViewModifier {
+    /// Whether the control is taken out of the accessibility tree.
+    let isHidden: Bool
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter isHidden: Whether the control is taken out of the accessibility tree.
+    init(isHidden: Bool) {
+        self.isHidden = isHidden
+    }
+
+    /// The control, without accessibility while hidden.
+    ///
+    /// - Parameter content: The control.
+    func body(content: Content) -> some View {
+        if isHidden {
+            content
+                .accessibilityRepresentation { Color.clear }
+                .accessibilityHidden(true)
+        } else {
+            content
+        }
     }
 }
 
 /// Brings back the controls hidden by clean view. It sits in the thumbnail's place, so Show
 /// Controls is always a visible button, not only a gesture.
+///
+/// It is a capsule that reads "Controls", with no symbol (issue #231; release-1.1-final.md,
+/// 2C), drawn filled (``NopeControlProminence/filled``,
+/// ``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``): a `#959595` gray
+/// with black text with Standard (7.01:1 each way), white with black text with Increase
+/// Contrast, the night red with black text in night mode, and the theme's own filled pair in
+/// another theme; no ring, and not selected for VoiceOver. It is ``NopeSize/capsuleLarge`` (44
+/// points) high with ``NopeSpace/s`` on each side of the word: 85 points wide at the default
+/// text size. The word grows with the text size up to XXXL; beside the shutter there is no room
+/// for more, so larger sizes show it in the Large Content Viewer. While the iPhone is sideways the
+/// capsule is turned upright and the cap is Large, so it stays inside the 88-point row.
+///
+/// VoiceOver reads it as Show Controls, which contains the visible word; Voice Control answers
+/// to "Controls" and "Show Controls". Its spot is on the solid row: below the picture in the
+/// stacked layout and the scrolling layout's pinned row, in the trailing column of the column
+/// layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
+/// layouts.
 struct ShowControlsButton: View {
     /// Turns clean view off.
     let action: () -> Void
+
+    /// How far the device is turned from portrait, which sets the text size cap.
+    @Environment(\.cameraUprightRotation) private var rotation
 
     /// Creates the button.
     ///
@@ -1472,18 +1932,29 @@ struct ShowControlsButton: View {
         self.action = action
     }
 
+    /// The largest text size the word is drawn at: XXXL upright, Large while the iPhone is
+    /// sideways, where the turned capsule's length must fit the 88-point row (85 points at
+    /// Large). Larger sizes are shown in the Large Content Viewer.
+    static func largestTextSize(isSideways: Bool) -> DynamicTypeSize {
+        isSideways ? .large : .xxxLarge
+    }
+
     /// The button.
     var body: some View {
         Button(action: action) {
-            Label {
-                Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view.")
-            } icon: {
-                Image(systemName: "eye")
-            }
-            .labelStyle(.iconOnly)
-            .font(.title3)
+            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.")
+                .lineLimit(1)
+                .fixedSize()
         }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.thumbnail))
+        .buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
+        .dynamicTypeSize(...Self.largestTextSize(isSideways: rotation.isSideways))
+        .accessibilityShowsLargeContentViewer()
+        .accessibilityLabel(
+            Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."))
+        .accessibilityInputLabels([
+            Text("Controls", bundle: .module, comment: "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls."),
+            Text("Show Controls", bundle: .module, comment: "Button and VoiceOver action that brings back the controls hidden by clean view."),
+        ])
     }
 }
 
@@ -1542,5 +2013,57 @@ struct ViewfinderAnchors {
         guard let clip else { return frame }
         let visible = frame.intersection(clip)
         return visible.isNull ? .zero : visible
+    }
+}
+
+/// The arrangements ``CameraReadyView`` has shown, counted for its layout identifier. A reference,
+/// so counting draws nothing again by itself.
+@MainActor
+private final class LayoutHistory {
+    /// The arrangement drawn last, or `nil` before the first.
+    private var last: CameraLayout?
+
+    /// How many times the arrangement has changed.
+    private var count = 0
+
+    /// Records the arrangement being drawn.
+    ///
+    /// - Parameter layout: The arrangement being drawn.
+    /// - Returns: How many times the arrangement has changed since the first one drawn.
+    func changes(showing layout: CameraLayout) -> Int {
+        if let last, last != layout { count += 1 }
+        last = layout
+        return count
+    }
+}
+
+/// Reports Q's panel's frame in the camera's space
+/// (``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, so the picture's overlay
+/// keeps clear of the part it covers (``PictureOverlay``).
+///
+/// It never clears the frame itself: Q has three placements, and when the device turns with Q
+/// open the old placement's reader goes away after the new one has reported. The camera clears
+/// the frame when Q closes, and ignores it while Q is closed. A frame the leaving panel reports
+/// during its closing transition can be written after that; the panel that opens next reports
+/// its own frame as it appears.
+struct QuickPanelFrameReader: ViewModifier {
+    /// Set to the panel's frame.
+    @Binding var frame: CGRect?
+
+    /// Creates the reader.
+    ///
+    /// - Parameter frame: Set to the panel's frame.
+    init(frame: Binding<CGRect?>) {
+        _frame = frame
+    }
+
+    /// The panel, measured.
+    ///
+    /// - Parameter content: The panel.
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
+                frame = $0
+            }
     }
 }

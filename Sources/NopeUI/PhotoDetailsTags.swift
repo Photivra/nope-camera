@@ -10,6 +10,11 @@ struct EveryTagSection: View {
     /// The identifying values the person chose to see.
     @Binding var revealed: Set<String>
 
+    /// Closes the sheet the details are in, passed on to each file's page so its bar shows the
+    /// sheet's Done (docs/design/release-1.1-final.md, 19). A NavigationLink destination doesn't
+    /// inherit it from the root.
+    @Environment(\.closeSheet) private var closeSheet
+
     /// Creates the group.
     ///
     /// - Parameters:
@@ -26,6 +31,8 @@ struct EveryTagSection: View {
             ForEach(Array(details.files.enumerated()), id: \.offset) { index, file in
                 NavigationLink {
                     EveryTagPage(file: file, key: "tags:\(index)", revealed: $revealed)
+                        .nightBarBack()
+                        .environment(\.closeSheet, closeSheet)
                 } label: {
                     CountLabel(title: Text(verbatim: FormatsSettingsView.name(of: file.format)), count: file.entries.count)
                 }
@@ -34,7 +41,7 @@ struct EveryTagSection: View {
         } header: {
             Text("Every Tag", bundle: .module, comment: "Heading in the photo details: every metadata tag, block and property of each saved file.")
         } footer: {
-            Text("Every tag, block and property nope. read back from each file before saving it, with its value.", tableName: "Honesty", bundle: .module, comment: "Footer of Every Tag in the photo details. Keep nope. unchanged. Draft wording for the Honesty review.")
+            Text("Every tag, block and property Photivra Nope Camera read back from each file before saving it, with its value.", tableName: "Honesty", bundle: .module, comment: "Footer of Every Tag in the photo details. Draft wording for the Honesty review.")
         }
     }
 }
@@ -42,7 +49,7 @@ struct EveryTagSection: View {
 /// One file's tags, blocks and properties, grouped by where they live in the file, each group
 /// closed at first, with search by name (the system field, or ``NightSearchField`` in Night
 /// Mode). Identifying values read "Hidden" until Show Hidden
-/// Values in their group.
+/// Values in their group. The bar's "?" opens Help's topic about What's in This Photo.
 struct EveryTagPage: View {
     /// The file.
     let file: PhotoDetails.File
@@ -58,6 +65,12 @@ struct EveryTagPage: View {
 
     /// The search text.
     @State private var query = ""
+
+    /// Whether Night Mode is on, for the "?"'s bar item.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Closes the sheet the page is pushed in, for the sheet's Done after the "?".
+    @Environment(\.closeSheet) private var closeSheet
 
     /// Creates the page.
     ///
@@ -75,7 +88,7 @@ struct EveryTagPage: View {
     var body: some View {
         NopeList {
             Section {
-                Text("\(file.entries.count) tags, blocks and properties in this file, as nope. read them back before saving it. Names are the standards' own.", tableName: "Honesty", bundle: .module, comment: "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Keep nope. unchanged. Draft wording for the Honesty review.")
+                Text("\(file.entries.count) tags, blocks and properties in this file, as Photivra Nope Camera read them back before saving it. Names are the standards' own.", tableName: "Honesty", bundle: .module, comment: "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Draft wording for the Honesty review.")
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -114,6 +127,9 @@ struct EveryTagPage: View {
         .nightSearchable(text: $query, accessibilityName: NightSearchable.prompt)
         .navigationTitle(Text(verbatim: FormatsSettingsView.name(of: file.format)))
         .navigationBarTitleDisplayMode(.inline)
+        // Help's topic `whats-in-this-photo`, as a sheet over this one (docs/design/manual-1.1.md,
+        // 20.4), followed by the sheet's Done, which closes the whole sheet (release-1.1-final.md, 19).
+        .toolbar { HelpToolbarItem(screen: HelpScreen.everyTag.rawValue, isNightMode: isNightMode, closeSheet: closeSheet) }
     }
 
     /// Whether a group is open: opened by the person, or holding a match while searching.
@@ -240,7 +256,7 @@ struct TagRow: View {
         case .alwaysSaved:
             Text("Always saved", bundle: .module, comment: "Every Tag page of the photo details: every file of this format holds the tag; no setting controls it.")
         case .signature:
-            Text("nope.'s Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of nope.'s file is its Content Credentials signature. Keep \"nope.\" unchanged.")
+            Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         }
     }
 }

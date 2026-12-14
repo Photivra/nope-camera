@@ -11,12 +11,13 @@ import NopeCore
 /// (App/Shared).
 ///
 /// It holds no rules. Its app context carries a copy of the person's settings
-/// (``NopeSettingsSnapshot``), which the app writes whenever they change
-/// (``SharedSettings/publishToLockScreenCamera(_:)``) and the Lock Screen camera reads when it
-/// opens, because Apple doesn't let a capture extension read the App Group's container.
+/// (``LockScreenSettingsCopy``), which the app writes whenever they change
+/// (``LockScreenCopyStatus``, ``SharedSettings/publishToLockScreenCamera(_:)``) and reads back to
+/// confirm it arrived (issue #134), and the Lock Screen camera reads when it opens, because Apple
+/// doesn't let a capture extension read the App Group's container.
 struct OpenCameraIntent: CameraCaptureIntent {
-    /// The settings the Lock Screen camera starts with, at most 4 KB (Apple's limit).
-    typealias AppContext = NopeSettingsSnapshot
+    /// The settings the Lock Screen camera starts with, compressed, at most 4 KB (Apple's limit).
+    typealias AppContext = LockScreenSettingsCopy
 
     /// The name in the Shortcuts app and the controls gallery.
     static let title = LocalizedStringResource(
@@ -26,7 +27,7 @@ struct OpenCameraIntent: CameraCaptureIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens the nope. camera.",
-            comment: "Describes what nope.'s Open the Camera action and control do, in the Shortcuts app and the controls gallery. Keep \"nope.\" unchanged."))
+            comment: "Describes what nope.'s Open the Camera action and control do, in the Shortcuts app and the controls gallery. Photivra Nope Camera is the app's full name; use it in full and don't shorten it."))
 
     /// Nothing to do here: the system opens the app or the capture extension.
     ///

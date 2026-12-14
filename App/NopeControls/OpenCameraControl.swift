@@ -46,6 +46,6 @@ struct OpenCameraControl: ControlWidget {
         .description(
             LocalizedStringResource(
                 "Opens the nope. camera.",
-                comment: "Describes what nope.'s Open the Camera action and control do, in the Shortcuts app and the controls gallery. Keep \"nope.\" unchanged."))
+                comment: "Describes what nope.'s Open the Camera action and control do, in the Shortcuts app and the controls gallery. Photivra Nope Camera is the app's full name; use it in full and don't shorten it."))
     }
 }

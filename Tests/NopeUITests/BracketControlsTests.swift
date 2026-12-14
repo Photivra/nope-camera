@@ -12,14 +12,12 @@ struct BracketControlsTests {
         #expect(DriveWord.selected(mode: .single, isAstroOn: false, isBracketOn: true) == .bracket)
         #expect(DriveWord.selected(mode: .timer(.tenSeconds), isAstroOn: false, isBracketOn: true) == .bracket)
         #expect(DriveWord.selected(mode: .burst, isAstroOn: false, isBracketOn: true) == .burst)
-        #expect(DriveWord.selected(mode: .single, isAstroOn: true, isBracketOn: true) == .astro)
+        #expect(DriveWord.selected(mode: .single, isAstroOn: true, isBracketOn: true) == .interval)
         #expect(DriveWord.selected(mode: .timer(.threeSeconds), isAstroOn: false) == .timer)
     }
 
-    @Test func bracketIsTheFourthOfSixWords() {
-        #expect(
-            DriveWord.offered(offersAstro: true, offersBracket: true) == [.single, .timer, .burst, .bracket, .interval, .astro])
-        #expect(DriveWord.offered(offersAstro: false, offersBracket: true) == [.single, .timer, .burst, .bracket, .interval])
+    @Test func bracketIsTheFourthOfFiveWords() {
+        #expect(DriveWord.offered(offersBracket: true) == [.single, .timer, .burst, .bracket, .interval])
         #expect(DriveWord.bracket.mode(timerDelay: .threeSeconds) == nil)
         #expect(DriveWord.bracket.systemImage == "square.3.layers.3d")
         #expect(DriveWord.bracket.string == "Bracket")

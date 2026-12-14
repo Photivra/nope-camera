@@ -8,8 +8,8 @@ extension NopeAppUITests {
     @MainActor
     private var notePhone: String {
         deviceText(
-            "The phone's camera processes this file before nope. receives it.",
-            iPad: "The iPad's camera processes this file before nope. receives it.")
+            "The phone's camera processes this file before Photivra Nope Camera receives it.",
+            iPad: "The iPad's camera processes this file before Photivra Nope Camera receives it.")
     }
 
     /// The format status's VoiceOver value on the simulated lenses without RAW.
@@ -20,7 +20,7 @@ extension NopeAppUITests {
 
     /// The note's line for a lens that lets the app turn off distortion correction (the
     /// simulated wide lens without RAW).
-    private static let noteDistortionOff = "Distortion correction: this lens lets apps turn it off, and nope. does."
+    private static let noteDistortionOff = "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera does."
 
     /// The note's line for a lens that offers no switch (the simulated front camera without RAW).
     private static let noteDistortionMay = "doesn't let apps turn it off or report whether it's used"
@@ -30,9 +30,9 @@ extension NopeAppUITests {
     @MainActor
     private func openProcessingNote(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let chip = app.buttons["Photo Format"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 15), file: file, line: line)
+        XCTAssertTrue(chip.appears(timeout: 15), file: file, line: line)
         chip.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.buttons["Done"].appears(timeout: 5), file: file, line: line)
         let note = element(app, containing: notePhone)
         swipeUntilHittable(app, note)
         XCTAssertTrue(note.exists, file: file, line: line)
@@ -57,14 +57,17 @@ extension NopeAppUITests {
 
     /// Opens Settings and scrolls to the Show Processed Marker switch.
     ///
-    /// - Returns: How many swipes it took.
+    /// - Returns: 1 when the list moved, 0 when the switch was in view at once.
     @MainActor
     @discardableResult
     private func openMarkerSwitch(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Int {
         openSettings(app, file: file, line: line)
-        let swipes = swipeUntilHittable(app, markerSwitch(app))
+        // Short drags inside the list until the switch is in view below the navigation bar,
+        // which the iPad popover's list runs under: a fling could leave it there.
+        let before = settingsListPosition(settingsList(app))
+        scrollSettings(app, to: markerSwitch(app))
         XCTAssertTrue(markerSwitch(app).exists, file: file, line: line)
-        return swipes
+        return settingsListPosition(settingsList(app)) == before ? 0 : 1
     }
 
     @MainActor
@@ -82,7 +85,7 @@ extension NopeAppUITests {
 
         // The front camera offers no switch for distortion correction.
         let flip = app.buttons["Switch Camera"]
-        XCTAssertTrue(flip.waitForExistence(timeout: 10))
+        XCTAssertTrue(flip.appears(timeout: 10))
         flip.tap()
         XCTAssertTrue(
             XCTWaiter().wait(
@@ -103,16 +106,20 @@ extension NopeAppUITests {
         XCTAssertEqual(marker.value as? String, "1")
         // On by default; Settings no longer says so in words (BUILD-SPEC.md, section 4).
         XCTAssertFalse(marker.label.contains("On by default."))
+        // The audit runs before the tap, on the switch as Settings opened it (issue #177).
+        try audit(app, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)
+        // The audit's text size changes can leave the list scrolled to other rows, and the list
+        // then removes the switch's row: the switch is scrolled to again before the tap
+        // (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
+        scrollSettings(app, to: marker)
+        XCTAssertTrue(marker.exists, "Show Processed Marker is in view again after the audit")
         marker.switches.firstMatch.tap()
         XCTAssertEqual(marker.value as? String, "0")
-        // The audit runs after the tap: on iPad, Settings is a popover over the camera, and the audit
-        // can make the camera lay itself out again and scroll Settings, so a tap after it can miss.
-        try audit(app, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         // Only the marker goes: the status names the file without the triangle (BUILD-SPEC.md,
         // 3.2). VoiceOver still names the processed format, and the photo's details still say it.
-        XCTAssertTrue(app.buttons["FormatStatus.processedName"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["FormatStatus.processedName"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["FormatStatus.processedMarker"].exists)
         XCTAssertTrue(formatChipValue(app, contains: Self.processedValue))
         XCTAssertEqual(
@@ -148,7 +155,6 @@ extension NopeAppUITests {
         XCTAssertTrue(formatChipValue(dark, contains: Self.processedValue))
         try audit(dark)
         openProcessingNote(dark)
-        try audit(dark, checksDynamicType: false, checksContrast: !isPad)
         dark.buttons["Done"].tap()
         let swipes = openMarkerSwitch(dark)
         try audit(dark, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)

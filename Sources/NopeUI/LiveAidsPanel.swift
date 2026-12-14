@@ -1,9 +1,11 @@
 import NopeCore
 import SwiftUI
 
-/// The histogram (issue #47) and the live camera readout (issue #52), each on a dark backing,
-/// stacked. The camera shows it over the picture's top trailing corner, and below the picture at
-/// accessibility text sizes. It shows nothing while neither is on.
+/// The histogram (issue #47), the live camera readout (issue #52) and the zebra line (issue
+/// #207), each on a dark backing, stacked. The camera shows it over the picture's top trailing
+/// corner, and below the picture at accessibility text sizes, where it also holds the
+/// false-color legend as a full-width block (docs/design/release-1.1-final.md, 12.3). It shows
+/// nothing while none is on.
 struct LiveAidsPanel: View {
     /// The camera model.
     let model: CameraModel
@@ -11,14 +13,57 @@ struct LiveAidsPanel: View {
     /// The person's settings.
     let settings: NopeSettings
 
+    /// The parts this panel shows when they are on: all of them by default. Over the picture
+    /// the camera leaves out the ones that don't fit (``PictureOverlay``).
+    let parts: Parts
+
+    /// The panel's parts that can be left out one by one.
+    struct Parts: OptionSet, Hashable {
+        /// The raw bits.
+        let rawValue: Int
+
+        /// Creates a set of parts from its bits.
+        ///
+        /// - Parameter rawValue: The bits.
+        init(rawValue: Int) {
+            self.rawValue = rawValue
+        }
+
+        /// The histogram.
+        static let histogram = Parts(rawValue: 1 << 0)
+        /// The live camera readout.
+        static let readout = Parts(rawValue: 1 << 1)
+        /// The zebra line.
+        static let zebraLine = Parts(rawValue: 1 << 2)
+        /// Every part.
+        static let all: Parts = [.histogram, .readout, .zebraLine]
+    }
+
+    /// The current text size: at accessibility sizes the panel is under the picture and holds
+    /// the legend, which is over the picture otherwise.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Creates the panel.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - settings: The person's settings.
-    init(model: CameraModel, settings: NopeSettings) {
+    ///   - parts: The parts to show when they are on; all of them by default.
+    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all) {
         self.model = model
         self.settings = settings
+        self.parts = parts
+    }
+
+    /// The parts that are on and have something to show now.
+    ///
+    /// - Parameter model: The camera model.
+    static func shownParts(_ model: CameraModel) -> Parts {
+        var parts: Parts = []
+        if model.live.needs.contains(.histogram), model.live.analysis?.histogram != nil { parts.insert(.histogram) }
+        if model.live.showsStats, model.live.stats != nil { parts.insert(.readout) }
+        if showsZebraLine(model) { parts.insert(.zebraLine) }
+        return parts
     }
 
     /// Whether the panel has anything to show, so a layout can leave it out (and its spacing)
@@ -26,17 +71,41 @@ struct LiveAidsPanel: View {
     ///
     /// - Parameter model: The camera model.
     static func isShown(_ model: CameraModel) -> Bool {
-        model.live.needs.contains(.histogram) || model.live.showsStats
+        model.live.needs.contains(.histogram) || model.live.showsStats || showsZebraLine(model) || showsLegend(model)
     }
 
-    /// The histogram and the readout.
+    /// Whether the zebra line is shown: while zebras are measured, outside clean view, which
+    /// hides it with the other panels (design 12.5).
+    ///
+    /// - Parameter model: The camera model.
+    static func showsZebraLine(_ model: CameraModel) -> Bool {
+        model.live.needs.contains(.zebras) && !model.isCleanView
+    }
+
+    /// Whether the false-color legend is shown: while false color is measured, outside clean
+    /// view.
+    ///
+    /// - Parameter model: The camera model.
+    static func showsLegend(_ model: CameraModel) -> Bool {
+        model.live.needs.contains(.falseColor) && !model.isCleanView
+    }
+
+    /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
     var body: some View {
         VStack(alignment: .trailing, spacing: NopeSpace.xs) {
-            if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
+            if parts.contains(.histogram), model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
                 HistogramView(histogram: histogram)
             }
-            if model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(for: stats, lens: model.selectedLens, format: model.captureFormat))
+            if parts.contains(.readout), model.live.showsStats, let stats = model.live.stats {
+                LiveReadoutView(rows: LiveReadoutText.rows(
+                    for: stats, lens: model.selectedLens, format: model.captureFormat,
+                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+            }
+            if parts.contains(.zebraLine), Self.showsZebraLine(model) {
+                ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+            }
+            if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
+                FalseColorLegend(map: model.live.analysis?.falseColor, isFullWidth: true)
             }
         }
     }
@@ -69,7 +138,10 @@ struct HistogramView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             graph
-                .frame(width: graphWidth, height: graphHeight)
+                // At most the width it is offered: at the largest text sizes the scaled width
+                // was wider than a 375-point screen and pushed the scrolling layout off it.
+                .frame(idealWidth: graphWidth, maxWidth: graphWidth)
+                .frame(height: graphHeight)
             Text("Preview", bundle: .module, comment: "Caption under the live histogram: it measures the live preview, not the RAW file.")
                 .font(.caption2)
                 .foregroundStyle(NopeColor.label)
@@ -86,6 +158,7 @@ struct HistogramView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."))
         .accessibilityValue(HistogramText.description(of: histogram.clipping))
+        .accessibilityIdentifier("histogram")
     }
 
     /// The bars, each bin's height relative to the tallest.
@@ -100,9 +173,9 @@ struct HistogramView: View {
                 let height = size.height * CGFloat(share / tallest)
                 path.addRect(CGRect(x: CGFloat(index) * width, y: size.height - height, width: width, height: height))
             }
-            context.fill(path, with: .color(.white.opacity(0.85)))
+            context.fill(path, with: .color(NopeColor.pictureGuide.opacity(0.85)))
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.5)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(NopeColor.pictureGuide.opacity(0.5)).frame(height: 1) }
     }
 
     /// One clipping warning: amber, with a symbol and words.
@@ -115,9 +188,10 @@ struct HistogramView: View {
             text
         } icon: {
             Image(systemName: systemImage)
+                .warningMark()
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(CameraStyle.warning)
+        .foregroundStyle(CameraStyle.warningWords)
     }
 }
 
@@ -166,7 +240,7 @@ struct LiveReadoutView: View {
             ForEach(rows) { row in
                 GridRow {
                     Text(row.name)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(NopeColor.label.opacity(0.85))
                     Text(row.value)
                         .foregroundStyle(NopeColor.label)
                         .monospacedDigit()
@@ -179,6 +253,7 @@ struct LiveReadoutView: View {
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(LiveReadoutText.title)
+        .accessibilityIdentifier("liveReadout")
     }
 }
 
@@ -229,9 +304,11 @@ enum LiveReadoutText {
     ///   - reading: The hardware's values.
     ///   - lens: The lens in use, or `nil`.
     ///   - format: The format of the next photo, or `nil`; its name says whether it is Bayer RAW.
-    static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?) -> [Row] {
+    ///   - savedFormats: The selected formats, in display order; the name says which files the
+    ///     photo is saved as (``FormatChip/spokenName(for:savedFormats:)``).
+    static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?, savedFormats: [PhotoFormat]) -> [Row] {
         var rows = [exposureRow(reading), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
-        let lensValues = [lens.map { LensName.string(for: $0.kind) }, zoom(reading.zoomFactor), format.map(FormatChip.spokenName(for:))]
+        let lensValues = [lens.map { LensName.string(for: $0) }, zoom(reading.zoomFactor), format.map { FormatChip.spokenName(for: $0, savedFormats: savedFormats) }]
         rows.append(Row(id: "lens", name: string("Lens", "Live readout line: the lens in use, the zoom factor and the format of the next photo."), value: joined(lensValues.compactMap { $0 })))
         rows.append(processingRow(reading))
         rows.append(Row(

@@ -22,7 +22,7 @@ struct TakeBracketIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and takes separate photos at different exposures or focus positions, once. Your bracket setting doesn't change. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Take Bracket action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Take Bracket action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device
@@ -122,7 +122,7 @@ struct TakeBracketIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let request = BracketShortcut(
             type: type.type, focusFrameCount: focusFrames, focusRange: range.range, frameCount: frames.count,
-            step: step.stops, order: order.order, delaySeconds: delay.timer?.seconds ?? 0, lensKind: lens?.kind)
+            step: step.stops, order: order.order, delaySeconds: delay.timer?.seconds ?? 0, lens: lens?.lens)
         let answer = try await gate.answer(
             .takeBracket, question: AssistantQuestions.takeBracket(request), intent: self, opensApp: true
         ) {
@@ -275,7 +275,7 @@ enum FocusRangeChoiceEntity: String, AppEnum {
 
     static let caseDisplayRepresentations: [FocusRangeChoiceEntity: DisplayRepresentation] = [
         .asSet: DisplayRepresentation(
-            title: LocalizedStringResource("As Set in nope.", comment: "A choice of the Range setting of nope.'s Take Bracket action: the focus range set in the app. Keep \"nope.\" unchanged.")),
+            title: LocalizedStringResource("As Set in nope.", comment: "A choice of the Range setting of nope.'s Take Bracket action: the focus range set in the app. \"the app\" is Photivra Nope Camera.")),
         .wholeRange: DisplayRepresentation(
             title: LocalizedStringResource("Whole Range", comment: "A choice of the Range setting of nope.'s Take Bracket action: every focus position from the closest to the farthest.")),
     ]

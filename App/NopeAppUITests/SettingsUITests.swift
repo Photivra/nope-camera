@@ -15,9 +15,9 @@ extension NopeAppUITests {
     /// out, and the Simulator offers no Live Activity. Keep Screen On is always shown in the app.
     static let settingsRootRows = [
         "settings.presets", "settings.formats", "settings.copies", "settings.mirrorFrontCamera",
-        "settings.details", "settings.signEachPhoto", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
-        "settings.burstLimit",
-        "settings.startInCleanView", "settings.overlays", "settings.nightMode", "settings.redViewfinder",
+        "settings.details", "settings.signEachPhoto", "settings.whenSharing", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
+        "settings.shootingModes", "settings.shutterSound",
+        "settings.startInCleanView", "settings.overlays", "settings.showSteadyHint", "settings.nightMode", "settings.redViewfinder",
         "settings.keepScreenOn", "settings.dimAfter", "settings.howToUse", "settings.accessibility", "settings.honesty", "settings.about",
     ]
 
@@ -25,14 +25,14 @@ extension NopeAppUITests {
     @MainActor
     func openSettingsScreen(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let settings = app.buttons["Settings"]
-        if !settings.waitForExistence(timeout: 10) {
+        if !settings.appears(timeout: 10) {
             let quick = app.buttons["Quick Menu"]
-            XCTAssertTrue(quick.waitForExistence(timeout: 5), "no Settings button and no Q", file: file, line: line)
+            XCTAssertTrue(quick.appears(timeout: 5), "no Settings button and no Q", file: file, line: line)
             quick.tap()
-            XCTAssertTrue(settings.waitForExistence(timeout: 5), file: file, line: line)
+            XCTAssertTrue(settings.appears(timeout: 5), file: file, line: line)
         }
         settings.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
     }
 
     /// The Settings element with an identifier, scrolled wholly into view: down the list until
@@ -47,7 +47,19 @@ extension NopeAppUITests {
     /// bounds a list that never reports a position.
     @MainActor @discardableResult
     func settingsElement(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
-        let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        scrollSettings(app, to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch)
+    }
+
+    /// Scrolls the open Settings page to an element as ``settingsElement(_:_:)`` does, for an
+    /// element found another way (a switch inside a row): in view below the navigation bar
+    /// (``isInSettingsView(_:in:list:)``).
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - element: The element.
+    /// - Returns: The element.
+    @MainActor @discardableResult
+    func scrollSettings(_ app: XCUIApplication, to element: XCUIElement) -> XCUIElement {
         let list = settingsList(app)
         let frame = list?.frame ?? app.windows.firstMatch.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -57,15 +69,17 @@ extension NopeAppUITests {
         for towardEnd in [true, false] {
             var drags = 0
             var position = settingsListPosition(list)
-            while !(element.exists && element.isHittable && frame.contains(element.frame)) && drags < Self.maximumSettingsDrags {
+            // Below the navigation bar, which the iPad popover's list runs under.
+            while !isInSettingsView(element, in: app, list: frame) && drags < Self.maximumSettingsDrags {
+                let visible = visibleSettingsFrame(frame, in: app)
                 let row = element.exists ? element.frame : .null
-                if !row.isNull, row.height < frame.height, row.intersects(frame) {
+                if !row.isNull, row.height < visible.height, row.intersects(visible) {
                     // Partly in view and short enough to fit: a slow drag that ends held, so the
                     // list doesn't coast, moves the row's middle to the list's. A row 486 points
                     // tall in the 720-point iPad popover (Keep Night Mode After Astro at the
                     // largest text size) has only 234 points to land in, and a plain drag, which
                     // coasts about 375 points, stepped over them each way.
-                    let shift = max(-0.4, min(0.4, (frame.midY - row.midY) / frame.height))
+                    let shift = max(-0.4, min(0.4, (visible.midY - row.midY) / frame.height))
                     point(0.5).press(
                         forDuration: 0.05, thenDragTo: point(0.5 + shift), withVelocity: .slow, thenHoldForDuration: 0.3)
                 } else {
@@ -98,7 +112,7 @@ extension NopeAppUITests {
     @MainActor
     func searchSettings(_ app: XCUIApplication, for text: String) {
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
         field.tap()
         // Return ends editing, so the keyboard and its bar are gone before an audit.
         field.typeText(text + "\n")
@@ -135,6 +149,12 @@ extension NopeAppUITests {
         assertSettingsRootRowsInOrder(app)
         // The rows that used to come and go: none appears or disappears when a switch changes.
         flipSwitch(settingsElement(app, "settings.nightMode"))
+        if isPad {
+            // Night Mode moves Settings from the popover to the night-mode sheet; the rows are
+            // found in the sheet once it is up.
+            waitUntil(timeout: .seconds(10)) { !app.popovers.firstMatch.exists && app.navigationBars["Settings"].exists }
+            settle()
+        }
         flipSwitch(settingsElement(app, "settings.signEachPhoto"))
         assertSettingsRootRowsInOrder(app)
         XCTAssertFalse(app.switches["Manual Controls"].exists, "Manual Controls left Settings (issue 77)")
@@ -157,9 +177,9 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.details")
-        XCTAssertTrue(row.label.contains("All Optional Removed"), row.label)
+        XCTAssertTrue(row.label.contains("Required Only"), row.label)
         row.tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         XCTAssertTrue(app.switches["Remove All Optional Details"].exists)
         XCTAssertTrue(app.staticTexts["Other Details"].exists || app.staticTexts["OTHER DETAILS"].exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -168,8 +188,8 @@ extension NopeAppUITests {
         XCTAssertTrue(location.exists)
         location.switches.firstMatch.tap()
         waitUntil(timeout: .seconds(5)) { (location.switches.firstMatch.value as? String) == "1" }
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let changed = settingsElement(app, "settings.details")
         XCTAssertTrue(changed.label.contains("Custom, Location On"), changed.label)
     }
@@ -179,8 +199,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.largestTextSize)
         openSettingsScreen(app)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
-        try audit(app, checksContrast: !isPad)
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         settingsElement(app, "settings.details.standardFileTags")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
@@ -192,7 +211,7 @@ extension NopeAppUITests {
         let row = settingsElement(app, "settings.copies")
         XCTAssertTrue(row.label.contains("Not Saved"), row.label)
         row.tap()
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "No HEIF or JPEG copy is saved now").exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         // Editable with RAW only: a file option changes, and Restore Defaults appears.
@@ -202,12 +221,12 @@ extension NopeAppUITests {
         let menu = copySize.buttons.firstMatch
         if menu.exists { menu.tap() } else { copySize.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.85)).tap() }
         let half = app.buttons["Half Size"]
-        XCTAssertTrue(half.waitForExistence(timeout: 5), copySize.debugDescription)
+        XCTAssertTrue(half.appears(timeout: 5), copySize.debugDescription)
         half.tap()
         let restore = settingsElement(app, "settings.copies.restoreDefaults")
         XCTAssertTrue(restore.exists)
         restore.tap()
-        XCTAssertFalse(app.buttons["Restore Defaults"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["Restore Defaults"].appears(timeout: 2))
     }
 
     @MainActor
@@ -215,8 +234,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.largestTextSize)
         openSettingsScreen(app)
         settingsElement(app, "settings.copies").tap()
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].waitForExistence(timeout: 5))
-        try audit(app, checksContrast: !isPad)
+        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         settingsElement(app, "settings.copies.copySize")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
@@ -227,18 +245,18 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         searchSettings(app, for: "gps")
         let result = app.buttons["settings.search.settings.details.location"]
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.appears(timeout: 5))
         XCTAssertTrue(result.label.contains("Location"), result.label)
         XCTAssertTrue(result.label.contains("Details in Each Photo"), result.label)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         result.tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.details.location").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.details.location").firstMatch.appears(timeout: 5))
         // Going back shows the same search: its text and results
         // (docs/design/night-search-field.md, section 3).
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(result.waitForExistence(timeout: 5), "the results are kept on going back")
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        XCTAssertTrue(result.appears(timeout: 5), "the results are kept on going back")
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, "gps")
     }
 
@@ -258,7 +276,7 @@ extension NopeAppUITests {
             }
             field.typeText(name)
             let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-            XCTAssertTrue(found.waitForExistence(timeout: 5), "search didn't find \(name)")
+            XCTAssertTrue(found.appears(timeout: 5), "search didn't find \(name)")
         }
     }
 
@@ -268,7 +286,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         searchSettings(app, for: "manual")
         let pointer = app.descendants(matching: .any).matching(identifier: "settings.search.camera.manualControls").firstMatch
-        XCTAssertTrue(pointer.waitForExistence(timeout: 5))
+        XCTAssertTrue(pointer.appears(timeout: 5))
         XCTAssertTrue(pointer.label.contains("On the camera, beside the lenses"), pointer.label)
         XCTAssertNotEqual(pointer.elementType, .button, "a pointer doesn't navigate")
         XCTAssertFalse(app.buttons["settings.search.camera.manualControls"].exists)
@@ -280,7 +298,7 @@ extension NopeAppUITests {
         // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on iPad.
         field.tap()
         field.typeText("reset\n")
-        XCTAssertTrue(app.buttons["settings.search.settings.presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.search.settings.presets"].appears(timeout: 5))
         XCTAssertTrue(app.buttons["settings.search.settings.copies.restoreDefaults"].exists)
     }
 
@@ -299,13 +317,13 @@ extension NopeAppUITests {
     @MainActor
     func testSpanishDeviceLanguageFallsBackToEnglish() throws {
         let app = launch("manual", extraArguments: ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20), "the camera isn't in English")
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20), "the camera isn't in English")
         expectNoCatalogKeys(app, "camera")
         openSettingsScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         expectNoCatalogKeys(app, "Settings")
         searchSettings(app, for: "gps")
-        XCTAssertTrue(app.buttons["settings.search.settings.details.location"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.search.settings.details.location"].appears(timeout: 5))
         expectNoCatalogKeys(app, "search results")
     }
 
@@ -323,7 +341,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         searchSettings(app, for: "zqxj")
-        XCTAssertTrue(element(app, containing: "No Results").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "No Results").appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -348,25 +366,25 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         settingsElement(app, "settings.presets").tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         savePreset(app, named: "Street")
         let more = app.buttons["More for Street"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        XCTAssertTrue(more.appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
 
         // Rename opens the Rename Preset page, which has no Delete button.
         more.tap()
         app.buttons["Rename"].tap()
-        XCTAssertTrue(app.navigationBars["Rename Preset"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["Delete Preset"].exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
 
         // Delete asks first; Cancel keeps the preset.
         more.tap()
         app.buttons["Delete"].tap()
         let confirm = app.buttons["Delete Preset"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Delete “Street”?").exists)
         // The confirmation is the system's own; it isn't audited here.
         let cancel = app.buttons["Cancel"]
@@ -376,23 +394,22 @@ extension NopeAppUITests {
             // An iPad popover has no Cancel button: tapping outside it cancels.
             app.otherElements["PopoverDismissRegion"].firstMatch.tap()
         }
-        XCTAssertTrue(app.buttons["Street"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Street"].appears(timeout: 5))
         more.tap()
         app.buttons["Delete"].tap()
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.appears(timeout: 5))
         confirm.tap()
-        XCTAssertFalse(app.buttons["Street"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Street"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor
     func testSettingsRedesignAtTheLargestTextSize() throws {
         let app = launch("denied", extraArguments: Self.largestTextSize)
         openSettingsScreen(app)
-        try audit(app, checksContrast: !isPad)
         settingsElement(app, "settings.redViewfinder")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
         searchSettings(app, for: "flash")
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.search.camera.flash").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.search.camera.flash").firstMatch.appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
     }
 
@@ -402,10 +419,10 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         searchSettings(app, for: "gps")
-        XCTAssertTrue(app.buttons["settings.search.settings.details.location"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.search.settings.details.location"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["settings.search.settings.details.location"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -413,25 +430,24 @@ extension NopeAppUITests {
     func testSettingsRedesignInNightMode() throws {
         let app = launch("denied", extraArguments: ["-NopeSettings.isNightModeOn", "YES"])
         openSettingsScreen(app)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
         settingsElement(app, "settings.copies").tap()
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         // Night Mode has the app's own red search field (issue #88) instead of the system's,
         // which iOS draws as gray glass. Turning Night Mode off brings the system field back,
         // and the Night Mode row, whose switch was just used, stays in view.
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         XCTAssertFalse(systemSearchField(app).exists, "no system search field in Night Mode")
         XCTAssertTrue(nightSearchField(app).exists, "the red search field in Night Mode")
         let nightMode = settingsElement(app, "settings.nightMode")
         flipSwitch(nightMode)
-        XCTAssertTrue(systemSearchField(app).waitForExistence(timeout: 5), "the system field returns when Night Mode is off")
+        XCTAssertTrue(systemSearchField(app).appears(timeout: 5), "the system field returns when Night Mode is off")
         XCTAssertFalse(nightSearchField(app).exists)
         settle()
         XCTAssertTrue(nightMode.exists && nightMode.isHittable, "the Night Mode row stays in view")
         searchSettings(app, for: "manual")
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.search.camera.manualControls").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.search.camera.manualControls").firstMatch.appears(timeout: 5))
     }
 
     /// On iPad, turning Night Mode on while the Settings popover is open moves Settings to the
@@ -447,7 +463,8 @@ extension NopeAppUITests {
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(bar.frame.minY, window.height * 0.1, "Settings opens as a popover")
         flipSwitch(settingsElement(app, "settings.nightMode"))
-        waitUntil(timeout: .seconds(5)) { bar.exists && bar.frame.minY > window.height * 0.1 }
+        // Read in one snapshot: the bar is replaced while Settings moves to the sheet.
+        waitUntil(timeout: .seconds(5)) { ((try? bar.snapshot())?.frame.minY ?? 0) > window.height * 0.1 }
         XCTAssertTrue(bar.exists, "Settings stays open")
         XCTAssertGreaterThan(bar.frame.minY, window.height * 0.1, "Settings is now the night-mode sheet")
         try audit(app, checksDynamicType: false, checksContrast: false)

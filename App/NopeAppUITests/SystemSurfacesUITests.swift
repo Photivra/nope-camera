@@ -5,12 +5,19 @@ import XCTest
 /// views as the NopeControls extension. The audits of every layout are in
 /// `LiveActivityUITests.swift`; these check the design's measures.
 extension NopeAppUITests {
-    /// The height, in points, of the tallest Live Activity row with Stop (interval shooting,
-    /// paused) at the largest text size, measured on an iPhone 18 Pro Simulator (iOS 27.2) with
-    /// release-1.0.0 at 4c4aa6b, before the 1.0.0 tokens and the Stop capsule: from the top of its
-    /// title to the bottom of its status lines or Stop. BUILD-SPEC.md 3.13: "the largest Live
-    /// Activity row is no taller than today".
-    static let largestLiveActivityRowBefore: CGFloat = 722
+    /// The height limit, in points, of the tallest Live Activity row with Stop (interval shooting,
+    /// paused) at the largest text size, from the top of its title to the bottom of its status
+    /// lines or Stop: 780, measured on an iPhone 18 Pro Simulator (iOS 27.2) on 2026-12-13.
+    ///
+    /// The limit was 722, the height with release-1.0.0 at 4c4aa6b, before the 1.0.0 tokens and
+    /// the Stop capsule (BUILD-SPEC.md 3.13: "the largest Live Activity row is no taller than
+    /// today"). Since the Live Activity lines say "the app" (decision 109), the paused line ends
+    /// "Open the app to continue." where it ended "Open nope. to continue.": in the line's
+    /// 180-point column "nope. to" fit on one line and "the app to" takes two, so the row has ten
+    /// lines instead of nine and is 58 points taller. The owner accepted the taller row on
+    /// 2026-12-13, with the wording and the layout kept; a row taller than 780 still fails
+    /// (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
+    static let largestLiveActivityRowLimit: CGFloat = 780
 
     /// Launches the gallery of Live Activity layouts.
     ///
@@ -32,7 +39,7 @@ extension NopeAppUITests {
     @MainActor
     private func pausedIntervalRowHeight(_ app: XCUIApplication) -> CGFloat {
         let details = element(app, containing: "Paused: 42 of 120 photos taken")
-        XCTAssertTrue(details.waitForExistence(timeout: 15))
+        XCTAssertTrue(details.appears(timeout: 15))
         let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", "Interval Shooting")).allElementsBoundByIndex
         let title = titles.map(\.frame).filter { $0.maxY <= details.frame.minY + 1 }.max { $0.minY < $1.minY }
         let stops = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).allElementsBoundByIndex
@@ -48,7 +55,7 @@ extension NopeAppUITests {
     func testTheLargestLiveActivityRowIsNoTallerThanBefore() throws {
         let app = launchSystemGallery(Self.largestTextSize)
         let height = pausedIntervalRowHeight(app)
-        XCTAssertLessThanOrEqual(height, Self.largestLiveActivityRowBefore, "the row is \(height) points tall")
+        XCTAssertLessThanOrEqual(height, Self.largestLiveActivityRowLimit, "the row is \(height) points tall")
     }
 
     @MainActor
@@ -56,7 +63,7 @@ extension NopeAppUITests {
         for arguments in [[], ["-NopeLiveActivityGallery.night", "YES"]] {
             let app = launchSystemGallery(arguments)
             let stop = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Stop")).firstMatch
-            XCTAssertTrue(stop.waitForExistence(timeout: 15))
+            XCTAssertTrue(stop.appears(timeout: 15))
             XCTAssertGreaterThanOrEqual(stop.frame.height, 44, "Stop is at least 44 points high")
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = arguments.isEmpty ? "live-activity-lock" : "live-activity-night"

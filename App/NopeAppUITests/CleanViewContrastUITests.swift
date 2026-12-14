@@ -1,0 +1,417 @@
+import CoreGraphics
+import XCTest
+
+/// UI tests for the Controls button in clean view (issue #231; release-1.1-final.md, section
+/// 2C): a capsule that reads "Controls", with no symbol, in Last Photo's place. With Standard it
+/// is a `#959595` gray with black text (7.01:1 each way), in a theme the theme's own filled pair,
+/// in Night Mode the night red with black text. Its colors are measured from a screenshot of its
+/// frame (the fill against the row, the text against the fill), normal, in every provided theme
+/// and in Night Mode, on iPhone and iPad; its frame at four text sizes, sideways and right to
+/// left.
+///
+/// Increase Contrast is a system setting with no launch argument, so its look is measured in the
+/// button gallery (`-NopeButtonGallery`), which draws the button's Increase Contrast state next
+/// to it; `NopeControlAppearanceTests` covers the rule itself.
+extension NopeAppUITests {
+    /// The least contrast of the text on the fill: the 7:1 of a selected control's label on its
+    /// fill (release-1.1.md, 13.4; docs/design/tokens.md), which the button's filled look uses.
+    static let controlsTextMinimumContrast = 7.0
+
+    /// The least contrast of the fill against the row in a theme: WCAG 2.2's 3:1 for the edge of
+    /// a control (1.4.11).
+    static let controlsFillMinimumContrast = 3.0
+
+    /// The launch arguments that open the camera in clean view.
+    static let startsInCleanView = ["-NopeSettings.startsInCleanView", "YES"]
+
+    /// The provided themes other than Standard, by their launch value.
+    static let providedThemes = ["hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray"]
+
+    /// A screenshot of an element's frame, cut from a screenshot of the app, as 8-bit sRGB
+    /// pixels, with the frame as read once (so the element isn't looked up again in between).
+    ///
+    /// - Parameters:
+    ///   - app: The app on screen.
+    ///   - element: The element to cut out.
+    ///   - frame: The element's frame, read once by the caller.
+    /// - Returns: The cut image, or `nil` when it can't be made.
+    @MainActor
+    private func cutOut(_ app: XCUIApplication, _ element: XCUIElement, frame: CGRect) -> CGImage? {
+        let appFrame = app.frame
+        guard !frame.isEmpty, appFrame.width > 0, let whole = app.screenshot().image.cgImage else { return nil }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let cut = CGRect(
+            x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
+            height: frame.height * scale
+        ).integral
+        let image = whole.cropping(to: cut)
+        if let image {
+            let attachment = XCTAttachment(image: UIImage(cgImage: image))
+            attachment.name = "\(element.label) at \(frame)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        return image
+    }
+
+    /// An image's pixels as 8-bit sRGB, four bytes each (red, green, blue, alpha).
+    ///
+    /// - Parameter image: The image.
+    /// - Returns: The bytes, or `nil` when the image can't be drawn.
+    private func rgba(_ image: CGImage) -> [UInt8]? {
+        let width = image.width, height = image.height
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? bytes : nil
+    }
+
+    /// The most common color of the pixels, as red, green and blue: the fill behind the text.
+    private func mostCommonColor(_ bytes: [UInt8]) -> (red: Int, green: Int, blue: Int)? {
+        var counts: [UInt32: Int] = [:]
+        for offset in stride(from: 0, to: bytes.count, by: 4) {
+            counts[UInt32(bytes[offset]) << 16 | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]), default: 0] += 1
+        }
+        guard let key = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        return (Int(key >> 16 & 0xFF), Int(key >> 8 & 0xFF), Int(key & 0xFF))
+    }
+
+    /// The pixels that aren't black or red, by the rule of `nonRedPixels(_:outside:)`: green or
+    /// blue above a quarter of the red, and visible.
+    private func nonRedPixelCount(_ bytes: [UInt8]) -> Int {
+        var count = 0
+        for offset in stride(from: 0, to: bytes.count, by: 4) {
+            let red = Int(bytes[offset]), green = Int(bytes[offset + 1]), blue = Int(bytes[offset + 2])
+            if max(green, blue) > max(24, red / 4) { count += 1 }
+        }
+        return count
+    }
+
+    /// The colors and contrasts of a capsule button, from its frame's pixels.
+    struct CapsuleMeasure {
+        /// The fill: the most common color of the frame, which the capsule covers most of.
+        let fill: (red: Int, green: Int, blue: Int)
+        /// The row: the most common of the four pixels one point in from each corner, outside the
+        /// capsule's round ends.
+        let row: (red: Int, green: Int, blue: Int)
+        /// The pixel one point inside the capsule's long edge, at its middle: the fill, unless a
+        /// ring is drawn.
+        let edge: (red: Int, green: Int, blue: Int)
+        /// The fill against the row.
+        let fillOnRow: Double
+        /// The text against the fill, measured in the capsule's straight part, clear of the
+        /// round ends (``MeasuredContrast/ratio(ofRGBA:)``).
+        let textOnFill: Double
+    }
+
+    /// Measures a capsule from its frame's pixels. The capsule may be turned (taller than wide,
+    /// as on a sideways iPhone); its round ends are at the ends of the long side.
+    ///
+    /// - Parameters:
+    ///   - bytes: The frame's pixels, four bytes each.
+    ///   - width: The frame's width in pixels.
+    ///   - height: The frame's height in pixels.
+    ///   - scale: Pixels per point.
+    /// - Returns: The measure, or `nil` when a part can't be read.
+    private func measureCapsule(_ bytes: [UInt8], width: Int, height: Int, scale: CGFloat) -> CapsuleMeasure? {
+        guard let fill = mostCommonColor(bytes) else { return nil }
+        func pixel(_ x: Int, _ y: Int) -> (red: Int, green: Int, blue: Int) {
+            let offset = (y * width + x) * 4
+            return (Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2]))
+        }
+        let inset = max(1, Int(scale.rounded()))
+        let corners = [
+            pixel(inset, inset), pixel(width - 1 - inset, inset), pixel(inset, height - 1 - inset),
+            pixel(width - 1 - inset, height - 1 - inset),
+        ]
+        var cornerBytes: [UInt8] = []
+        for corner in corners { cornerBytes += [UInt8(corner.red), UInt8(corner.green), UInt8(corner.blue), 255] }
+        guard let row = mostCommonColor(cornerBytes) else { return nil }
+        let isTurned = height > width
+        let edge = isTurned ? pixel(inset, height / 2) : pixel(width / 2, inset)
+        // The straight part: the long side less half the short side at each end.
+        let short = min(width, height)
+        let xRange = isTurned ? inset..<(width - inset) : (short / 2)..<(width - short / 2)
+        let yRange = isTurned ? (short / 2)..<(height - short / 2) : inset..<(height - inset)
+        guard !xRange.isEmpty, !yRange.isEmpty else { return nil }
+        var inner: [UInt8] = []
+        for y in yRange {
+            for x in xRange {
+                let offset = (y * width + x) * 4
+                inner += bytes[offset..<offset + 4]
+            }
+        }
+        guard let textOnFill = MeasuredContrast.ratio(ofRGBA: inner) else { return nil }
+        func luminance(_ color: (red: Int, green: Int, blue: Int)) -> Double {
+            MeasuredContrast.relativeLuminance(red: UInt8(color.red), green: UInt8(color.green), blue: UInt8(color.blue))
+        }
+        return CapsuleMeasure(
+            fill: fill, row: row, edge: edge, fillOnRow: MeasuredContrast.ratio(luminance(fill), luminance(row)),
+            textOnFill: textOnFill)
+    }
+
+    /// Cuts out an element and measures it as a capsule.
+    @MainActor
+    private func measureCapsule(_ app: XCUIApplication, _ element: XCUIElement) throws -> (CapsuleMeasure, [UInt8]) {
+        let frame = element.frame
+        let image = try XCTUnwrap(cutOut(app, element, frame: frame))
+        let bytes = try XCTUnwrap(rgba(image))
+        let measure = try XCTUnwrap(
+            measureCapsule(bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width))
+        return (measure, bytes)
+    }
+
+    /// Whether two colors are within `tolerance` of each other in each component.
+    private func isNear(_ color: (red: Int, green: Int, blue: Int), _ other: (red: Int, green: Int, blue: Int), _ tolerance: Int = 2) -> Bool {
+        abs(color.red - other.red) <= tolerance && abs(color.green - other.green) <= tolerance
+            && abs(color.blue - other.blue) <= tolerance
+    }
+
+    /// Launches the camera in clean view and returns the app and the Controls button, checked
+    /// for its label, height, target and trait.
+    @MainActor
+    private func launchInCleanView(
+        _ arguments: [String] = [], file: StaticString = #filePath, line: UInt = #line
+    ) -> (XCUIApplication, XCUIElement) {
+        let app = launch("manual", extraArguments: Self.startsInCleanView + arguments)
+        let show = app.buttons["Show Controls"]
+        XCTAssertTrue(show.appears(timeout: 20), file: file, line: line)
+        settle()
+        checkControlsButton(show, file: file, line: line)
+        return (app, show)
+    }
+
+    /// Checks the Controls button's label, size, target and trait: VoiceOver reads Show Controls,
+    /// the capsule is 44 points high (``NopeSize/capsuleLarge``) and at least 44 wide, and it is
+    /// a button, not a switch that is on. On a sideways iPhone (`isTurned`) the capsule is turned
+    /// upright, so its frame is taller than wide.
+    @MainActor
+    private func checkControlsButton(
+        _ show: XCUIElement, isTurned: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertEqual(show.label, "Show Controls", file: file, line: line)
+        let frame = show.frame
+        XCTAssertEqual(isTurned ? frame.width : frame.height, 44, accuracy: 0.5, "the capsule's height, \(frame)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
+        XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
+        XCTAssertTrue(show.isHittable, file: file, line: line)
+        XCTAssertFalse(show.isSelected, "a button, not a switch that is on", file: file, line: line)
+    }
+
+    /// Clean view's Controls button with Standard: the `#959595` gray on the black row with
+    /// black text, measured at 7:1 or more each way (7.01:1 by calculation). The audit of clean
+    /// view still passes, and the button still brings the controls back.
+    @MainActor
+    func testShowControlsIsFilledInCleanView() throws {
+        let app = launch("manual")
+        quickControl(app, "Hide Controls")
+        let show = app.buttons["Show Controls"]
+        XCTAssertTrue(show.appears(timeout: 20))
+        settle()
+        checkControlsButton(show)
+        let (measure, _) = try measureCapsule(app, show)
+        NSLog(
+            "Controls: fill %@ on row %@ %.2f:1, text on fill %.2f:1", "\(measure.fill)", "\(measure.row)", measure.fillOnRow,
+            measure.textOnFill)
+        XCTAssertTrue(isNear(measure.fill, (149, 149, 149)), "a #959595 fill, not \(measure.fill)")
+        XCTAssertTrue(max(measure.row.red, measure.row.green, measure.row.blue) <= 2, "the black row, not \(measure.row)")
+        XCTAssertGreaterThanOrEqual(measure.fillOnRow, Self.controlsTextMinimumContrast, "the gray on the black row (7.01:1)")
+        XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the black text on the gray (7.01:1)")
+        XCTAssertTrue(isNear(measure.edge, measure.fill), "no ring: the edge is the fill, not \(measure.edge)")
+        try audit(app)
+        show.tap()
+        XCTAssertTrue(quickMenuButton(app).appears(timeout: 10))
+    }
+
+    /// In every provided theme, light ones included, the Controls button keeps the theme's own
+    /// filled pair (the owner's choice for 1.1): the fill measured at 3:1 or more against the row
+    /// behind it, and the text at 7:1 or more against the fill (release-1.1-final.md, 2C).
+    @MainActor
+    func testShowControlsIsReadableInEveryTheme() throws {
+        for theme in Self.providedThemes {
+            let (app, show) = launchInCleanView(["-NopeSettings.appearance", theme])
+            let (measure, _) = try measureCapsule(app, show)
+            NSLog(
+                "Controls in %@: fill %@ on row %@ %.2f:1, text on fill %.2f:1", theme, "\(measure.fill)", "\(measure.row)",
+                measure.fillOnRow, measure.textOnFill)
+            XCTAssertGreaterThanOrEqual(measure.fillOnRow, Self.controlsFillMinimumContrast, "the fill on the row in \(theme)")
+            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the text on the fill in \(theme)")
+            app.terminate()
+        }
+    }
+
+    /// In Night Mode the button is the night red with black text (decision 118): the fill
+    /// against the black row and the text against the fill measured at 4.5:1 or more (5.25:1 by
+    /// calculation), and no pixel in its frame that isn't red or black.
+    @MainActor
+    func testShowControlsIsFilledRedInNightMode() throws {
+        let (app, show) = launchInCleanView(Self.nightModeOn)
+        let (measure, bytes) = try measureCapsule(app, show)
+        XCTAssertEqual(nonRedPixelCount(bytes), 0, "only red and black in the button's frame")
+        NSLog("Controls in Night Mode: fill on row %.2f:1, text on fill %.2f:1", measure.fillOnRow, measure.textOnFill)
+        XCTAssertTrue(measure.fill.red >= 200, "a red fill, not \(measure.fill)")
+        XCTAssertTrue(max(measure.row.red, measure.row.green, measure.row.blue) <= 2, "the black row, not \(measure.row)")
+        XCTAssertGreaterThanOrEqual(measure.fillOnRow, 4.5, "the night red on black (5.25:1)")
+        XCTAssertGreaterThanOrEqual(measure.textOnFill, 4.5, "the black text on the night red (5.25:1)")
+        try audit(app)
+        show.tap()
+        XCTAssertTrue(quickMenuButton(app).appears(timeout: 10))
+    }
+
+    /// The button with Increase Contrast, in the button gallery: white with black text, measured
+    /// at 7:1 or more, with no ring; in Night Mode only red and black, at 4.5:1 or more.
+    @MainActor
+    func testShowControlsWithIncreaseContrastIsWhite() throws {
+        for isNight in [false, true] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-NopeButtonGallery"] + (isNight ? ["-NopeButtonGallery.night", "YES"] : [])
+            app.launchAfterThePreviousRunExits()
+            let normal = app.buttons["Show Controls"]
+            let increased = app.buttons["Show Controls, Increase Contrast"]
+            XCTAssertTrue(increased.appears(timeout: 15))
+            var swipes = 0
+            while !(increased.isHittable && app.windows.firstMatch.frame.contains(increased.frame)) && swipes < 8 {
+                app.swipeUp()
+                swipes += 1
+            }
+            settle()
+            let window = app.windows.firstMatch.frame
+            XCTAssertTrue(window.contains(increased.frame), "the Increase Contrast sample is wholly on screen")
+            XCTAssertTrue(window.contains(normal.frame), "the normal sample is wholly on screen")
+            XCTAssertEqual(increased.frame.height, 44, accuracy: 0.5)
+            XCTAssertEqual(normal.frame.height, 44, accuracy: 0.5)
+            XCTAssertGreaterThan(increased.frame.width, 44, "a word, not a disc")
+            XCTAssertFalse(normal.isSelected)
+
+            let (plain, _) = try measureCapsule(app, normal)
+            let (measure, bytes) = try measureCapsule(app, increased)
+            NSLog(
+                "Controls, Increase Contrast%@: fill %@ on row %.2f:1, text on fill %.2f:1 (normal fill %@, %.2f:1)",
+                isNight ? ", night" : "", "\(measure.fill)", measure.fillOnRow, measure.textOnFill, "\(plain.fill)",
+                plain.textOnFill)
+            XCTAssertTrue(isNear(measure.edge, measure.fill), "no ring with Increase Contrast, edge \(measure.edge)")
+            if isNight {
+                XCTAssertEqual(nonRedPixelCount(bytes), 0, "only red and black")
+                XCTAssertTrue(measure.fill.red >= 200, "a red fill, not \(measure.fill)")
+                XCTAssertGreaterThanOrEqual(measure.textOnFill, 4.5)
+            } else {
+                XCTAssertTrue(min(measure.fill.red, measure.fill.green, measure.fill.blue) >= 250, "a white fill, not \(measure.fill)")
+                XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast)
+                XCTAssertTrue(isNear(plain.fill, (149, 149, 149)), "the normal sample is the #959595 gray, not \(plain.fill)")
+                XCTAssertGreaterThanOrEqual(plain.textOnFill, Self.controlsTextMinimumContrast)
+            }
+            app.terminate()
+        }
+    }
+
+    /// The word grows with the text size up to XXXL and stops there (the Large Content Viewer
+    /// shows it larger): at XS, the default, XXXL and the largest accessibility size the button
+    /// stays inside the window, off the shutter and 44 points high, and at the largest size it is
+    /// no wider than at XXXL. The audit passes at the largest size.
+    @MainActor
+    func testShowControlsFitsAtEveryTextSize() throws {
+        var widths: [String: CGFloat] = [:]
+        for (name, arguments) in [
+            ("XS", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXS"]), ("default", []),
+            ("XXXL", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]), ("largest", Self.largestTextSize),
+        ] {
+            let (app, show) = launchInCleanView(arguments)
+            let frame = show.frame
+            let shutter = app.buttons["Take Photo"].frame
+            let window = app.windows.firstMatch.frame
+            NSLog("Controls at %@: %@, shutter %@, window %@", name, "\(frame)", "\(shutter)", "\(window)")
+            XCTAssertTrue(window.contains(frame), "inside the window at \(name): \(frame)")
+            XCTAssertFalse(frame.intersects(shutter), "off the shutter at \(name): \(frame), \(shutter)")
+            widths[name] = frame.width
+            if name == "largest" {
+                try audit(app)
+            }
+            app.terminate()
+        }
+        let xs = try XCTUnwrap(widths["XS"]), standard = try XCTUnwrap(widths["default"])
+        let xxxl = try XCTUnwrap(widths["XXXL"]), largest = try XCTUnwrap(widths["largest"])
+        XCTAssertLessThan(xs, standard, "the word grows with the text size")
+        XCTAssertLessThan(standard, xxxl, "the word grows with the text size")
+        XCTAssertLessThanOrEqual(largest, xxxl + 0.5, "capped at XXXL")
+    }
+
+    /// On a sideways iPhone the capsule turns with the other symbols: 44 points wide, no taller
+    /// than the 88-point row, and the shutter where it is upright, at the default size and at
+    /// XXXL (the text size is capped at Large while sideways).
+    @MainActor
+    func testShowControlsTurnsSidewaysOnIPhone() throws {
+        try XCTSkipIf(isPad, "the iPad's window turns; its column is measured in testShowControlsSitsUnderTheShutterOnIPad")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for arguments in [[], ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]] {
+            XCUIDevice.shared.orientation = .portrait
+            let (app, show) = launchInCleanView(arguments)
+            let upright = app.buttons["Take Photo"].frame
+            rotate(app, to: .landscapeLeft)
+            settle()
+            let frame = show.frame
+            let shutter = app.buttons["Take Photo"].frame
+            NSLog("Controls sideways %@: %@, shutter %@ (upright %@)", "\(arguments)", "\(frame)", "\(shutter)", "\(upright)")
+            checkControlsButton(show, isTurned: true)
+            XCTAssertEqual(frame.width, 44, accuracy: 0.5, "turned: 44 wide")
+            XCTAssertLessThanOrEqual(frame.height, 88, "inside the 88-point row")
+            XCTAssertEqual(shutter, upright, "the shutter doesn't move")
+            XCTAssertFalse(frame.intersects(shutter))
+            let (measure, _) = try measureCapsule(app, show)
+            XCTAssertTrue(isNear(measure.fill, (149, 149, 149)), "a #959595 fill, not \(measure.fill)")
+            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast)
+            rotate(app, to: .portrait)
+            app.terminate()
+        }
+    }
+
+    /// Right to left, the button is on the other side of the shutter, the same size.
+    @MainActor
+    func testShowControlsMirrorsRightToLeft() throws {
+        var frames: [CGRect] = []
+        var sides: [CGFloat] = []
+        for arguments in [[], Self.rightToLeft] {
+            let (app, show) = launchInCleanView(arguments)
+            let frame = show.frame
+            let window = app.windows.firstMatch.frame
+            NSLog("Controls %@: %@ in %@", arguments.isEmpty ? "left to right" : "right to left", "\(frame)", "\(window)")
+            frames.append(frame)
+            sides.append(frame.midX - window.midX)
+            app.terminate()
+        }
+        XCTAssertEqual(frames[0].size.width, frames[1].size.width, accuracy: 0.5)
+        XCTAssertEqual(frames[0].size.height, frames[1].size.height, accuracy: 0.5)
+        XCTAssertTrue(sides[0] * sides[1] < 0, "the other side: \(frames[0]) and \(frames[1])")
+    }
+
+    /// On iPad (the column layout) the button is under the shutter in the column, 44 points
+    /// high, and the picture is where it is with the controls shown, at the default size.
+    @MainActor
+    func testShowControlsSitsUnderTheShutterOnIPad() throws {
+        try XCTSkipUnless(isPad, "the column layout is the iPad's")
+        let app = launch("manual")
+        let viewfinder = app.otherElements["Viewfinder"]
+        XCTAssertTrue(app.buttons["Quick Menu"].appears(timeout: 20))
+        settle()
+        let picture = viewfinder.frame
+        let shutterBefore = app.buttons["Take Photo"].frame
+        quickControl(app, "Hide Controls")
+        let show = app.buttons["Show Controls"]
+        XCTAssertTrue(show.appears(timeout: 20))
+        settle()
+        checkControlsButton(show)
+        let frame = show.frame
+        let shutter = app.buttons["Take Photo"].frame
+        NSLog("Controls on iPad: %@, shutter %@ (before %@), picture %@ (before %@)", "\(frame)", "\(shutter)", "\(shutterBefore)", "\(viewfinder.frame)", "\(picture)")
+        XCTAssertGreaterThanOrEqual(frame.minY, shutter.maxY, "under the shutter")
+        XCTAssertEqual(frame.midX, shutter.midX, accuracy: 1, "in the shutter's column")
+        XCTAssertEqual(viewfinder.frame, picture, "the picture doesn't move")
+        XCTAssertEqual(shutter, shutterBefore, "the shutter doesn't move")
+    }
+}

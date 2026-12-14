@@ -114,6 +114,7 @@
 		C10000000000000000000502 /* NopeAppIntentsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeAppIntentsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000507 /* NopeControls.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NopeControls.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000508 /* NopeApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "NopeApp-Info.plist"; sourceTree = "<group>"; };
+		B70000000000000000000508 /* NopeWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "NopeWatch-Info.plist"; sourceTree = "<group>"; };
 		A10000000000000000000503 /* NopeApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NopeApp.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000504 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Base.xcconfig; path = ../Config/Base.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000505 /* NopeCaptureExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = NopeCaptureExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -234,6 +235,7 @@
 				A10000000000000000000503 /* NopeApp.entitlements */,
 				A10000000000000000000508 /* NopeApp-Info.plist */,
 				A10000000000000000000507 /* NopeControls.entitlements */,
+				B70000000000000000000508 /* NopeWatch-Info.plist */,
 				A10000000000000000000601 /* NopeApp */,
 				A10000000000000000000602 /* NopeAppUITests */,
 				C10000000000000000000602 /* NopeAppIntentsUITests */,
@@ -837,6 +839,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "NopeWatch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = nope.;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(NOPE_BUNDLE_IDENTIFIER)";
@@ -859,6 +862,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "NopeWatch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = nope.;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(NOPE_BUNDLE_IDENTIFIER)";

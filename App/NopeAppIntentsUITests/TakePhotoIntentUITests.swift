@@ -42,12 +42,13 @@ final class TakePhotoIntentUITests: XCTestCase {
     /// - Parameters:
     ///   - access: Whether Assistant Access is on.
     ///   - ask: The Ask First choice (`never`, `beforePhoto` or `everyAction`).
+    ///   - scenario: The simulated camera (`SimulatedCameraLaunch`), `noRAW` by default.
     /// - Returns: The app.
     @MainActor
-    func openCamera(access: Bool, ask: String) -> XCUIApplication {
+    func openCamera(access: Bool, ask: String, scenario: String = "noRAW") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-NopeSimulatedCamera", "noRAW", "-NopeSimulatedSigning",
+            "-NopeSimulatedCamera", scenario, "-NopeSimulatedSigning",
             "-NopeSettings.assistantAccess", access ? "YES" : "NO", "-NopeSettings.assistantAsk", ask,
         ]
         // As `launchAfterThePreviousRunExits()` in the main UI tests: a launch right after a
@@ -145,6 +146,19 @@ final class TakePhotoIntentUITests: XCTestCase {
         let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 10))
         cancel.tap()
+    }
+
+    @MainActor
+    func testAPhotoNotConfirmedInTimeIsAResultWithNoPhotoSaved() async throws {
+        // Issue #149: the `slowCapture` photo takes 25 seconds, longer than the request's limit
+        // of 15 seconds for one photo, so the request ends with its answer, not the system's
+        // timeout after about 31 seconds, and Photos Saved is 0: none confirmed.
+        _ = openCamera(access: true, ask: "never", scenario: "slowCapture")
+        let start = ContinuousClock.now
+        let result = await Self.takePhoto()
+        let saved = try Self.photosSaved(result)
+        XCTAssertEqual(saved, 0, "\(result)")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(28))
     }
 
     @MainActor

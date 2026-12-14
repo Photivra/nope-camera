@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// A ``CaptureBackend`` that returns fixed answers instead of talking to hardware.
 ///
@@ -7,7 +8,9 @@ import Foundation
 /// ``ManualCaptureBackend`` it accepts every control without changing anything, reports its
 /// ``reading`` (``placeholderReading`` by default) when readings are turned on, and returns one
 /// placeholder per bracket frame. As a ``LightCaptureBackend`` it reports the torch on at the level asked for, or
-/// ``TorchStatus/unavailable`` when created with `torchAvailable: false`.
+/// ``TorchStatus/unavailable`` when created with `torchAvailable: false`. Like a camera, it sends
+/// ``CaptureEvent/exposureStarted`` for each photo it takes, and returns each photo with a small
+/// preview (``placeholderPreview``) unless created with `deliversPreview: false`.
 ///
 /// ```swift
 /// let backend = SimulatedCaptureBackend(
@@ -20,6 +23,12 @@ import Foundation
 public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// The bytes of every simulated photo. They are not an image file.
     public static let placeholderPhotoData = Data("nope. simulated photo".utf8)
+
+    /// The preview returned with every simulated photo while ``deliversPreview`` is on: 4 × 3
+    /// pixels of one warm orange, so it can't be taken for the simulated saved thumbnail's
+    /// gray-blue.
+    public static let placeholderPreview = PhotoThumbnail(
+        width: 4, height: 3, rgba: Data(Array(repeating: [UInt8]([200, 120, 40, 255]), count: 12).joined()))
 
     /// The size reported for a simulated photo when the lens lists no photo sizes: 12 MP, 4:3.
     public static let placeholderDimensions = PhotoDimensions(width: 4032, height: 3024)
@@ -55,8 +64,24 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// on the shutter in burst mode to end before a second photo (docs/design/BURST.md, 5.2).
     public let captureSeconds: Double
 
+    /// The number, from 1, of the one photo request that fails with ``CaptureError/captureFailed``,
+    /// or `nil` for none: a camera that fails part-way through a burst, as a second RAW request did
+    /// on an iPad Air 5 (issue 29b of the 1.1 device findings). The requests before and after it
+    /// succeed, so a photo taken after the failure shows. Requests are counted by ``requestLog``.
+    public let failingCapture: Int?
+
     /// The error ``captureComparison(_:)`` throws, or `nil` to succeed.
     public let comparisonError: CaptureError?
+
+    /// Whether each photo comes with ``placeholderPreview``, as a camera's does when the app
+    /// asks for one; `false` simulates a camera that delivers none, for the neutral Saving tile
+    /// (issue #129).
+    public let deliversPreview: Bool
+
+    /// Each photo or bracket request's ``CaptureRequest/silent``, in the order asked for, so a
+    /// test can see that Shutter Sound reaches the capture (issue #128). Copies of this backend
+    /// share it.
+    public let requestLog: SimulatedRequestLog
 
     /// The event stream. It carries ``eventsAfterStart`` and anything sent with ``emit(_:)``.
     public let events: AsyncStream<CaptureEvent>
@@ -126,8 +151,12 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   - comparisonError: The error taking the comparison shot's second photo throws, or
     ///     `nil` to succeed.
     ///   - captureSeconds: How long taking a photo takes, in seconds. Defaults to 0.
+    ///   - failingCapture: The number, from 1, of the one photo request that fails, or `nil`, the
+    ///     default, for none.
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
+    ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
+    ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
     public init(
         permission: CameraPermission,
         permissionAfterRequest: CameraPermission? = nil,
@@ -142,11 +171,17 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         torchAvailable: Bool = true,
         comparisonError: CaptureError? = nil,
         captureSeconds: Double = 0,
-        focusShortfall: Double = 0
+        failingCapture: Int? = nil,
+        focusShortfall: Double = 0,
+        deliversPreview: Bool = true,
+        requestLog: SimulatedRequestLog = SimulatedRequestLog()
     ) {
+        self.requestLog = requestLog
+        self.deliversPreview = deliversPreview
         self.focusShortfall = focusShortfall
         self.comparisonError = comparisonError
         self.captureSeconds = captureSeconds
+        self.failingCapture = failingCapture
         self.reading = reading
         self.readingCount = readingCount
         self.readingSequence = readingSequence
@@ -218,16 +253,23 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             RAWClipping.Channel(color: .blue, photosites: 3_000_000, highlights: 12_000, shadows: 3_000),
         ]))
 
-    /// Returns a placeholder photo for the request, or throws ``captureError``.
+    /// Returns a placeholder photo for the request, or throws ``captureError`` (or
+    /// ``CaptureError/captureFailed`` for request number ``failingCapture``). A photo that is
+    /// taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will capture" moment.
     ///
     /// - Parameter request: The lens and format of the photo.
     /// - Returns: ``placeholderPhotoData`` labeled with the request's format and lens, the
     ///   lens's largest photo size (or ``placeholderDimensions``), 1/60 s and ISO 100; for Bayer
-    ///   RAW, ``placeholderPhotoData`` is also the reference RAW image data.
-    /// - Throws: ``captureError``.
+    ///   RAW, ``placeholderPhotoData`` is also the reference RAW image data. It carries
+    ///   ``placeholderPreview`` while ``deliversPreview`` is on.
+    /// - Throws: ``captureError``, or ``CaptureError/captureFailed`` for request number
+    ///   ``failingCapture``.
     public func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
+        let number = requestLog.record(silent: request.silent)
+        let error = captureError ?? (number == failingCapture ? CaptureError.captureFailed : nil)
+        if error == nil { continuation.yield(.exposureStarted) }
         if captureSeconds > 0 { try? await Task.sleep(for: .seconds(captureSeconds)) }
-        if let captureError { throw captureError }
+        if let error { throw error }
         return CapturedPhoto(
             data: Self.placeholderPhotoData,
             format: request.format,
@@ -236,7 +278,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             exposureDuration: 1.0 / 60.0,
             iso: 100,
             rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
-            rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil
+            rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
+            preview: deliversPreview ? Self.placeholderPreview : nil
         )
     }
 
@@ -272,7 +315,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// Returns one placeholder photo per frame, in the order asked for, with the frame's ISO and
     /// duration, or throws ``captureError``. The order is the bracket's order
-    /// (``BracketSettings/order``), so the UI tests can check it.
+    /// (``BracketSettings/order``), so the UI tests can check it. Each frame sends
+    /// ``CaptureEvent/exposureStarted`` and carries ``placeholderPreview`` while
+    /// ``deliversPreview`` is on.
     ///
     /// - Parameters:
     ///   - request: The lens and format of the photos.
@@ -282,7 +327,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     public func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)
         -> [CapturedPhoto]
     {
+        requestLog.record(silent: request.silent)
         if let captureError { throw captureError }
+        for _ in frames { continuation.yield(.exposureStarted) }
         return frames.map { frame in
             CapturedPhoto(
                 data: Self.placeholderPhotoData,
@@ -292,7 +339,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
                 exposureDuration: frame.exposureDuration,
                 iso: frame.iso,
                 rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
-                rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil
+                rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
+                preview: deliversPreview ? Self.placeholderPreview : nil
             )
         }
     }
@@ -316,5 +364,32 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     public func setTorch(level: Double?) async -> TorchStatus {
         guard let level else { return .off }
         return torchAvailable ? .on(level: level) : .unavailable
+    }
+}
+
+/// The requests a ``SimulatedCaptureBackend`` was asked to take, as far as Shutter Sound goes
+/// (issue #128): each photo or bracket request's ``CaptureRequest/silent``, in order.
+public final class SimulatedRequestLog: Sendable {
+    /// The recorded values.
+    private let values = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+
+    /// Creates an empty log.
+    public init() {}
+
+    /// Each request's ``CaptureRequest/silent``, oldest first.
+    public var silentRequests: [Bool] {
+        values.withLock { $0 }
+    }
+
+    /// Records one request.
+    ///
+    /// - Parameter silent: The request's ``CaptureRequest/silent``.
+    /// - Returns: How many requests are recorded, this one included.
+    @discardableResult
+    func record(silent: Bool) -> Int {
+        values.withLock {
+            $0.append(silent)
+            return $0.count
+        }
     }
 }

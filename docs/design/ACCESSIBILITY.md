@@ -23,17 +23,17 @@ Top to bottom, leading to trailing, in every layout. Containers are named so the
 
 | # | Element | Label | Value | Traits, actions, hint |
 | --- | --- | --- | --- | --- |
-| 1 | Format status | Photo Format | "single-frame RAW, RAW", or "Processed: no RAW on this lens, HEIF" | Button. Opens Formats. Voice Control: "Photo Format", "RAW" or "Processed". Large Content Viewer |
+| 1 | Format status | Photo Format | The format name, then the files: "single-frame RAW, RAW", "single-frame RAW with a HEIF copy, RAW + HEIF", "HEIF from one RAW frame, HEIF" with RAW off, or "Processed: no RAW on this lens, HEIF" | Button. Opens Formats. Voice Control: "Photo Format", "RAW" or "Processed". Large Content Viewer |
 | 2 | State pills (container "Changed Settings") | The setting's name, for example Light | Its value, for example 25% | Button, or a menu when it has several actions. The +n pill reads "n More Settings Changed" |
 | 3 | Warning chips (container "Warnings") | The warning, for example Storage Low | none | Button. Opens the explanation. Announced once when it appears |
 | 4 | Failure banner | The failure sentence | none | Static text, then its buttons: Try Again or Open Settings, Dismiss. Announced when it appears, with high priority |
-| 5 | Viewfinder | Viewfinder | Lens, format, exposure warnings ("Wide, single-frame RAW") | Actions: Lock Focus and Exposure; Hide Controls or Show Controls. Tap is focus and expose |
+| 5 | Viewfinder | Viewfinder | Lens, format, exposure warnings ("Lens: Wide. Format: HEIF from one RAW frame."; the format names the saved files, as on the format status) | Actions: Lock Focus and Exposure; Hide Controls or Show Controls. Tap is focus and expose |
 | 6 | Live aids | Histogram; Live Camera Readout; Level | Their readings | Static |
 | 7 | Mode card | Idle: Interval Settings, Astro Settings or Bracket Settings; in Burst, the card's text, then Start Burst | The card's sentence | Button. Running: static progress ("Frame 7 of 20"; in Burst "Photos taken: 12. 2.6 a second."; an interval series that stops after a time, "12 photos taken · 1 hour, 12 minutes left", the units in words though the card shows "1 hr, 12 min"), updated politely, then Stop, Stop Burst, Stop Frames or Cancel Timer. Burst: [BURST.md](BURST.md) section 4.2 |
-| 8 | Manual readouts (container "Manual Controls") | Exposure Compensation, ISO, Shutter, Aperture, Focus, White Balance | "Auto, 200" or "Manual, 400" | Adjustable: swipe up or down changes the value without opening the dial. Double tap opens the dial. More Manual Controls is a menu |
+| 8 | Manual readouts (container "Manual Controls") | Exposure Compensation, ISO, Shutter, Aperture, Focus, White Balance | "Auto, 200" or "Manual, 400" | Adjustable: swipe up or down changes the value without opening the dial. Double tap opens the dial. Actions: Switch to Auto or Switch to Manual, and Set All Controls to Auto. The last button, Manual Tools (hint "Opens Manual Tools."; Voice Control also accepts "Pro Tools" and "More"), opens Manual Tools in one tap (release-1.1-final.md, 2B and 16) |
 | 9 | Dial | The control's name | Its value | Slider (adjustable), Decrease, Increase, Auto (selected when automatic). White balance adds Tint and Presets |
 | 10 | Manual Controls button | Manual Controls | On or Off | Button, selected trait when on. Voice Control: "Manual Controls", "Auto", "Manual". Large Content Viewer |
-| 11 | Lenses (container "Lens") | Ultra Wide, Wide, Telephoto, Front | "0.6×", plus "No RAW" where it applies | Button, selected trait |
+| 11 | Lenses (container "Lens") | Ultra Wide, Wide, Telephoto, Front | "0.5×", plus "No RAW" where it applies | Button, selected trait |
 | 12 | Switch Camera | Switch Camera | none | Button |
 | 13 | Drive strip (container "Drive") | Single Photo, Self-Timer, Burst, Bracket, Interval Shooting, Astro | Self-Timer: "3 seconds"; Burst: "Fast" or "Slow" | Button, selected trait. The selected one has the hint "Double tap for options" when it has options. Voice Control accepts the short word and the long name |
 | 14 | Last Photo | Last Photo | "Saved and signed.", or the other save sentences; "Saving…" while busy | Button. Opens the Last Photo viewer; hint "Shows the photo." Actions: Open in Photos, Photo Details. Before the first photo since the app opened, Open Photos in its place: "Open Photos, button", hint "Opens the Photos app.", Voice Control "Open Photos" or "Photos"; not in the Lock Screen camera, and not while a countdown or series runs ([device-feedback-1.0.md](device-feedback-1.0.md), section 1) |
@@ -55,7 +55,7 @@ Unchanged sentences, spoken at these moments: the lens on change; the drive mode
 
 ### Text size
 
-- Up to the largest non-accessibility size the stacked layout holds. The drive strip uses 12 pt word padding, then 8 pt, then scrolls sideways and keeps the selected word visible. Tile names wrap to two lines and the row grows. The Q foot buttons stack when they do not fit.
+- Up to the largest non-accessibility size the stacked layout holds. The drive strip uses 12 pt word padding, then 8 pt, then scrolls sideways and keeps the selected word visible. Tile names wrap to two lines and the row grows. The Q foot buttons stack when they do not fit. On an iPhone held sideways they are a column beside the tiles that shows their symbols only; they keep their names for VoiceOver and Voice Control, and show the Large Content Viewer. On the iPhone SE size the tiles beside them scroll and the buttons stay in view.
 - At accessibility sizes the camera uses the scrolling layout: status, warnings, a 280 pt picture, then full-width rows for Manual Controls, each lens, each drive mode and the manual controls list; the shutter row is pinned. Q and Last Photo grow to 64 pt.
 - The shutter, lens labels, readouts and the letter Q cannot grow further, so each has a Large Content Viewer label.
 
@@ -73,16 +73,17 @@ Labels and values are the same. The Manual Controls button shows A or M and the 
 ### Motion, transparency, contrast
 
 - Reduce Motion: the Q panel, cards and dials crossfade; the selection fill switches without sliding; pressed states change opacity only.
-- Reduce Transparency and Increase Contrast: the backing over the picture is solid black; Increase Contrast also outlines every unselected control.
+- Reduce Transparency and Increase Contrast: the backing over the picture is solid black, and so is it in Night Mode (issue #250, decision 140); Q's panel is solid in every case (issue #264). Increase Contrast also outlines every unselected control.
 - Bold Text: all text is system text and follows it. Button Shapes: every button already has a shape.
 - Differentiate Without Color: no state uses color alone, so nothing changes.
-- Contrast: text at least 4.5:1 and symbols and outlines at least 3:1, in dark, light (forms) and night mode. Values are in [tokens.md](tokens.md). Over the picture, every item has the backing, so contrast does not depend on the scene.
+- Contrast: text at least 4.5:1 and symbols and outlines at least 3:1, in dark, light (forms) and night mode. Values are in [tokens.md](tokens.md). Over the picture, every item has the backing, which lets 20% of the scene through with Standard and 10% or 12% in the other themes ([tokens.md](tokens.md), "Materials"); its text is measured through it over a white and a black scene, the bounds of any scene (`OverlayContrastUITests`).
 - Night mode: red on black, 5.3:1. On is filled, off is outlined, in the camera and in form switches.
+- Disabled controls (issue 142, decision 51): never drawn at an opacity. Their text and symbols take the disabled color, at least 3:1 against what is directly behind them (the background, a settings row, or the dimmed fill) in normal colors and night mode, and 4.5:1 with Increase Contrast outside night mode: `#6B6B6B` (3.94:1 on black), `#878787` with Increase Contrast (5.85:1), `#C80000` in night mode (3.46:1); the fill is dimmed (`#141414`, `#080000` in night mode). In a settings row only the name takes the disabled color; the explanation under it is the reason and keeps the secondary color. With Standard outside night mode, where the system draws the rows, the name takes a light and dark pair worked out on the system's rows: `#878787` light and `#787878` dark, `#666666` and `#A1A1A1` with Increase Contrast, whose grounds differ. Every disabled control keeps the not-enabled trait ("dimmed" in VoiceOver) and its reason in words where there is one. Values and each kind of control: [tokens.md](tokens.md), "Disabled controls". The audits no longer set aside a contrast finding on a disabled control unless the control measures at or above its 3:1 floor (docs/TESTING.md, "Contrast findings set aside by measurement"); `DisabledContrastUITests` measures each disabled state.
 
 ## Sheets and Settings
 
 - System forms: titles read first, then values, then the explanation as the hint. Switches are system switches. At accessibility sizes a switch moves below its text (`ExplainedToggle`, used for every explained switch).
-- Settings list: no row is added or removed while a switch is changed, so focus never moves by itself (VoiceOver, Switch Control, Full Keyboard Access). Red Viewfinder is always in the list. Every row that opens a page reads its value: "Details in Each Photo, All Optional Removed, button"; "HEIF and JPEG Copies, Not Saved, button"; "Viewfinder Overlays, Grid, Level, button".
+- Settings list: no row is added or removed while a switch is changed, so focus never moves by itself (VoiceOver, Switch Control, Full Keyboard Access). Red Viewfinder is always in the list. Every row that opens a page reads its value: "Details in Each Photo, Required Only, button"; "HEIF and JPEG Copies, Not Saved, button"; "Viewfinder Overlays, Grid, Level, button".
 - Night Mode search (issues 88 and 98, [night-search-field.md](night-search-field.md)): the red field is one element, "Search Settings, search field" in Settings and "Search, search field" on Every Tag, with the typed text as its value; Clear text and Cancel are buttons of at least 44 points, and Cancel goes under the field at accessibility sizes. Escape on a hardware keyboard and the VoiceOver escape gesture cancel the search. Focus is shown by a wider outline and the cursor, not by color. The Accessibility page says that the keyboard and menus are drawn by iOS and are not red.
 - Keep Screen On (issue 97, [keep-screen-on.md](keep-screen-on.md)): one explained switch. The dimmed screen has the series' Brighten Screen cover and announcements; the controls under it stay reachable with VoiceOver. Moving VoiceOver's focus and every control used by any means count as activity, so the screen doesn't dim while someone is reading the controls. Dimming and the time limit only return the phone to its normal behavior.
 - A row with a note of where it is used (Fast Shutter, BUILD-SPEC.md 3.16) is one element and reads the title, the value, then the note: "Fast Shutter, Standard, Used only while Manual Controls are off. Button." The note is part of the label, never the hint. Voice Control answers to the title alone. On the Fast Shutter page the line shown while Manual Controls are on is the first element.
@@ -112,6 +113,7 @@ Figures and rules are in [viewer.html](viewer.html); the build steps are in BUIL
 | Drag on a zoomed photo | Moves the photo. At its edge the drag does nothing; it does not change the page |
 | Swipe left or right, not zoomed | The next or the previous photo, in the layout direction. The first and last photo spring back |
 | Swipe down, not zoomed | Closes the viewer; the photo follows the finger and closes on release past a third of the height, otherwise it returns. With Reduce Motion it closes on release without following |
+| Swipe down that is canceled or turns sideways (a second finger or a pinch, the system taking the touch, the app leaving the foreground, a rotation) | The viewer and its dimming return to their place and the viewer stays open, however far the drag had gone; a pinch zooms the photo from its place. A drag that turns down again follows again. No announcement: nothing changed (issue #196; [release-1.1.md](release-1.1.md), 17.1) |
 | Close | Closes the viewer |
 | Escape; VoiceOver two-finger scrub | Closes the sheet if Photo Details is open, otherwise the viewer |
 | Left and Right Arrow | The previous or the next photo |
@@ -130,14 +132,16 @@ Opening moves focus to the photo. Closing returns it to Last Photo and posts a s
 | 1 | Photo | "Photo", or "Photo 3 of 5" | The formats, the save sentence, the lens and the time: "RAW and HEIF. Saved and signed. Wide. 2:41 PM." With "Zoomed in. A screen-size preview, not the full photo." while zoomed. For the fallback: "Preview not kept." and its sentence | Image, adjustable: swipe up or down for the next or the previous photo. Actions: Photo Details; Open in Photos; Zoom In; Zoom Out; Hide Controls or Show Controls. Double tap hides or shows the controls |
 | 2 | Photo Not Saved | Photo Not Saved | none | Button. Closes the viewer. Announced when it appears, as the failure is today |
 | 3 | New Photo | New Photo | none | Button. Goes to the newest photo |
-| 4 | Close | Close | none | Button |
-| 5 | Photo Details | Photo Details | none | Button. Opens What's in This Photo for this photo |
-| 6 | Open in Photos | Open in Photos | none | Button. Not present from the Lock Screen camera |
+| 4 | Photos couldn't be opened. | Photos couldn't be opened. | none | Static text, above the actions, while iOS's last answer to Open in Photos was that Photos did not open. Announced once when iOS answers (issue #148) |
+| 5 | Close | Close | none | Button. Where Last Photo is on the camera, to the point (issue #143) |
+| 6 | Photo Details | Photo Details | none | Button. Opens What's in This Photo for this photo |
+| 7 | Open in Photos | Open in Photos | none | Button. Not present from the Lock Screen camera |
 
 - The status line and the caption are not separate elements: their content is the photo's value, so one swipe reads everything about the photo. The save sentence is the existing one (`CaptureMessages.message(forSaved:)`), so the viewer, the thumbnail and Siri say the same thing.
 - The app does not describe what a photo shows. The element has the image trait, so the system's own image descriptions work where a person has them on.
 - A change of page announces the new label and value. A photo that arrives while the viewer is open is announced with its save sentence, as on the camera; the photo's label then reads the new count.
 - With the controls hidden the photo is still the first element, and its action reads Show Controls. Close, Photo Details and Open in Photos are not reachable until the controls are shown; Escape still closes.
+- On iPad (a regular-width window), while Photo Details is open as a sheet beside the viewer, the viewer's facts and buttons are hidden and only the photo stays behind the sheet: iOS ignores accessibility hiding on the view under a sheet, so text left beside it would be text VoiceOver can't reach (issue #140). They return when Photo Details closes.
 - Last Photo on the camera: label Last Photo, value the save sentence, hint "Shows the photo." Actions Open in Photos and Photo Details stay, so both are one action away without opening the viewer. The touch and hold menu is removed.
 
 ### Voice Control
@@ -152,7 +156,7 @@ Names match the visible words: "Close", "Photo Details", "Open in Photos", "New 
 
 ### Text size
 
-- Up to the largest non-accessibility size the two action capsules stay in one row while they fit, then stack, trailing. The status line wraps to two lines, formats first.
+- Up to the largest non-accessibility size the action capsules (Photo Details, Share… and Open in Photos) stay in one row while they fit, then take two lines, then one line each, trailing. When they need more height than the row, the row grows upward: Close stays where Last Photo was, and no action covers the photo or its caption (issue #143). The status line wraps to two lines, formats first.
 - At accessibility sizes: the facts are lines above the photo (formats, the signature, then position, lens and time), the photo takes the remaining height and never less than 280 pt, and Photo Details, Open in Photos and Close are full-width rows. In a window too short for all of it, the rows scroll under the photo.
 - Close in the stacked and column arrangements is a symbol, so it has a Large Content Viewer label.
 
@@ -173,14 +177,14 @@ Figures and the organization are in [photo-details.html](photo-details.html); th
 
 ### VoiceOver
 
-Opening moves focus to the title. Done or the two-finger scrub closes the sheet and returns focus to Photo Details in the viewer, or to Last Photo when it was opened from there. Order:
+Opening moves focus to the title. Done or the two-finger scrub closes the sheet and returns focus to Photo Details in the viewer, or to Last Photo when it was opened from there. On iPad, where Photo Details in the viewer is hidden while the sheet is open, the viewer moves focus back to it when the sheet has closed (issue #140). Order:
 
 | # | Element | Read as | Traits, actions |
 | --- | --- | --- | --- |
 | 1 | Title | "What's in This Photo" | Heading |
 | 2 | Done | "Done" | Button |
 | 3 | Photo picker, for a bracket only | "Photo, Photo 2 of 3" | The system picker |
-| 4 | Summary | One element, read top to bottom: "RAW (DNG) and HEIF. 1×, 2:41 PM. 4032 × 3024 pixels, 26.9 MB. RAW: one frame of sensor data, and a HEIF copy developed by nope. Saved and signed. 7 optional details in the files. Location is in the files." | Static text. The symbols are hidden; the words carry the state |
+| 4 | Summary | One element, read top to bottom: "RAW (DNG) and HEIF. 1×, 2:41 PM. 4032 × 3024 pixels, 26.9 MB. RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera Saved and signed. 7 optional details in the files. Location is in the files." | Static text. The symbols are hidden; the words carry the state |
 | 5 | Each group header | "Exposure", "Lens and Camera", "RAW Sensor Data", "Files", "Processing", "Details in This Photo", "Content Credentials", "Every Tag" | Heading |
 | 6 | A value row | Title, then value, then the note: "Shutter, 1/125 s"; "Shutter, 1/125 s, Not in the files"; "Size, 4032 × 3024 pixels, 12 megapixels" | One element for each row |
 | 7 | A disclosure row | "More Exposure Details, collapsed"; "Left Out, 5, collapsed"; "In the Files, 7, expanded" | Button; the system's Collapsed and Expanded. Its rows follow it directly when open |
@@ -193,6 +197,7 @@ Opening moves focus to the title. Done or the two-finger scrub closes the sheet 
 | 14 | A file under Every Tag | "RAW (DNG), 94, button" | Opens the page |
 | 15 | Timing | "Timing, collapsed" | Button |
 | 16 | Footer, then Open in Photos | The sentence; "Open in Photos, button" | |
+| | Photos couldn't be opened., between the footer and Open in Photos | "Photos couldn't be opened." | Static text, directly above Open in Photos, while iOS's last answer to Open in Photos was that Photos did not open. It goes as the viewer's line goes. Announced once when iOS answers, by the same announcement as the viewer's line, not again by the sheet (issue #148) |
 
 - Footers ("As written in the files.", the Exposure Settings sentence) are read after their group's last row.
 - The headings rotor moves between the eight groups; the summary is reached from the title with one swipe. No custom rotor is added on the sheet.
@@ -256,7 +261,7 @@ Focus bracketing:
 | Shutter, volume buttons, Camera Control, Space | Takes the focus bracket after its start delay; during the delay cancels; while it runs or is paused, stops it after the current frame |
 | Escape | Closes the focus dial (as Cancel) |
 | Apple Watch | During a focus bracket the watch reports the camera busy |
-| Siri and Shortcuts | Take Bracket with Type Focus, Focus Frames and Range (As Set in nope., Whole Range) |
+| Siri and Shortcuts | Take Bracket with Type Focus, Focus Frames and Range (As Set in the App, Whole Range) |
 | Live Activity | The series activity: "Frame 4 of 12" |
 
 | Element | Label, value, hint |
@@ -306,7 +311,7 @@ Checks against the redesign:
 
 - Names. The interface uses the same names as the actions: Light, Night Mode, Interval Shooting, Fast Shutter, Focus on Faces, Close-Up, Far Focus, Presets. The drive strip shows short words (Timer, Interval); their accessibility labels are the full names the actions use (Self-Timer, Interval Shooting).
 - Set Focus Range keeps its three values (No Limit, Close-Up, Far Focus). In the interface these are the Close-Up and Far Focus tiles; both off is No Limit.
-- Results. What Siri says is what the screen shows for the same action: "Photo saved and signed." matches the thumbnail's "Saved and signed."; "The photo wasn't saved. nope. shows why." matches the failure banner.
+- Results. What Siri says is what the screen shows for the same action: "Photo saved and signed." matches the thumbnail's "Saved and signed."; "The photo wasn't saved. Photivra Nope Camera shows why." matches the failure banner.
 - Two results change with the defaults of issue 80, not with the layout: with signing off, Take Photo answers "Photo saved. It isn't signed." by default. No wording change is needed.
 - "Astro is on. Turn it off to start interval shooting." stays true: Astro and Interval are separate words on the strip.
 - Focus on Faces default (the action's parameter default is On) should be reviewed when its setting default changes to off; this is an intent change, not an interface change, and is listed in BUILD-SPEC.md.

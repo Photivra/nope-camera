@@ -11,14 +11,18 @@ final class FakeLiveActivities: LiveActivityPresenting {
     private(set) var started: [LiveActivityContent] = []
     private(set) var updates: [LiveActivityContent] = []
     private(set) var ends: [(content: LiveActivityContent, dismissal: LiveActivityDismissal)] = []
+    /// The stale date of each start and update, in order (issue #150).
+    private(set) var staleDates: [Date?] = []
 
-    func start(_ content: LiveActivityContent) -> Bool {
+    func start(_ content: LiveActivityContent, staleDate: Date?) -> Bool {
         started.append(content)
+        staleDates.append(staleDate)
         return acceptsStart
     }
 
-    func update(_ content: LiveActivityContent) {
+    func update(_ content: LiveActivityContent, staleDate: Date?) {
         updates.append(content)
+        staleDates.append(staleDate)
     }
 
     func end(_ content: LiveActivityContent, dismissal: LiveActivityDismissal) {
@@ -92,6 +96,8 @@ struct LiveActivityTests {
         let end = Date(timeIntervalSince1970: 5)
         #expect(Content(kind: .timer, phase: .countingDown, countdownEnd: end).statusLine == .photoIn)
         #expect(Content(kind: .astro, phase: .countingDown, total: 20).statusLine == .astroStartsIn)
+        // The delay before a burst the Apple Watch started names the burst (issue #181).
+        #expect(Content(kind: .burst, phase: .countingDown, countdownEnd: end).statusLine == .burstIn)
         #expect(Content(kind: .interval, phase: .running, taken: 3, total: 10).statusLine == .photosTaken(taken: 3, total: 10))
         #expect(Content(kind: .astro, phase: .running, taken: 3, total: 10).statusLine == .frame(number: 4, total: 10))
         #expect(Content(kind: .astro, phase: .running, taken: 10, total: 10).statusLine == .frame(number: 10, total: 10))
@@ -109,6 +115,82 @@ struct LiveActivityTests {
         #expect(Content(kind: .astro, phase: .stopped, taken: 5, total: 20, saved: 5).statusLine == .stoppedPhotosSaved(5))
         #expect(Content(kind: .burst, phase: .stopped, taken: 2, saved: 2).statusLine == .stoppedPhotosSaved(2))
         #expect(Content(kind: .burst, phase: .failed).statusLine == .failed)
+    }
+
+    /// An interval series with photos missed, or that stopped for the battery or the storage,
+    /// says so as the camera's card does (issue #213); other runs and other ends read as before.
+    @Test func intervalLinesCarryTheMissedPhotosAndTheStopReason() throws {
+        let time = Date(timeIntervalSince1970: 0)...Date(timeIntervalSince1970: 3600)
+        // Running and paused, counted and timed.
+        #expect(
+            Content(kind: .interval, phase: .running, taken: 3, total: 10, missed: 1).statusLine
+                == .photosTakenMissed(taken: 3, total: 10, missed: 1))
+        #expect(
+            Content(kind: .interval, phase: .running, taken: 3, seriesTime: time, missed: 2).statusLine
+                == .photosTakenMissedTimeLeft(taken: 3, missed: 2))
+        #expect(
+            Content(kind: .interval, phase: .paused, taken: 3, total: 10, missed: 1).statusLine
+                == .pausedMissed(taken: 3, total: 10, missed: 1))
+        #expect(
+            Content(kind: .interval, phase: .paused, taken: 3, seriesTime: time, missed: 1).statusLine
+                == .pausedMissedTimeLeft(taken: 3, missed: 1))
+        // Without a total the count stands for it, as without photos missed.
+        #expect(
+            Content(kind: .interval, phase: .running, taken: 3, missed: 1).statusLine
+                == .photosTakenMissed(taken: 3, total: 3, missed: 1))
+        #expect(
+            Content(kind: .interval, phase: .paused, taken: 3, missed: 1).statusLine == .pausedMissed(taken: 3, total: 3, missed: 1))
+        // A countdown keeps its line; none missed keeps the lines of 1.0.
+        #expect(Content(kind: .interval, phase: .countingDown, taken: 3, total: 10, missed: 1).statusLine == .photoIn)
+        #expect(
+            Content(kind: .interval, phase: .running, taken: 3, seriesTime: time).statusLine == .photosTakenTimeLeft(3))
+
+        // The ends: finished with photos missed, counted or timed; the two stops.
+        #expect(
+            Content(kind: .interval, phase: .finished, taken: 9, total: 10, missed: 1).statusLine
+                == .seriesFinishedMissed(saved: 9, missed: 1))
+        #expect(
+            Content(kind: .interval, phase: .finished, taken: 9, seriesTime: time, missed: 1).statusLine
+                == .seriesFinishedMissed(saved: 9, missed: 1))
+        #expect(
+            Content(kind: .interval, phase: .stopped, taken: 4, total: 10, stopReason: .batteryLow).statusLine
+                == .seriesStoppedBatteryLow(saved: 4))
+        #expect(
+            Content(kind: .interval, phase: .stopped, taken: 7, seriesTime: time, missed: 1, stopReason: .storageFull).statusLine
+                == .seriesStoppedStorageFull(saved: 7))
+        // Stopped by the person, with photos missed: as before. Finished with none: as before.
+        #expect(
+            Content(kind: .interval, phase: .stopped, taken: 4, total: 10, missed: 1).statusLine
+                == .seriesStopped(taken: 4, total: 10))
+        #expect(Content(kind: .interval, phase: .finished, taken: 10, total: 10).statusLine == .seriesDone(taken: 10, total: 10))
+        #expect(Content(kind: .interval, phase: .failed, taken: 2, total: 10, missed: 1).statusLine == .failed)
+        #expect(Content(kind: .interval, phase: .saving, taken: 2, total: 10, saved: 1, missed: 1).statusLine == .saving(saved: 1, taken: 2))
+        #expect(Content(kind: .interval, phase: .savingPaused, taken: 2, total: 10, missed: 1).statusLine == .savingPaused)
+        // Only an interval series reads the two.
+        #expect(
+            Content(kind: .astro, phase: .stopped, taken: 5, total: 20, saved: 5, missed: 1, stopReason: .batteryLow).statusLine
+                == .stoppedPhotosSaved(5))
+
+        // A missed photo keeps its place, so it counts toward the progress.
+        #expect(Content(kind: .interval, phase: .running, taken: 2, total: 8, missed: 2).progress == 0.5)
+
+        // Counts: a missed photo alone is a change of the counts.
+        let shown = Content(kind: .interval, phase: .paused, taken: 2, total: 8)
+        #expect(!shown.hasOtherCounts(than: shown))
+        #expect(Content(kind: .interval, phase: .paused, taken: 2, total: 8, missed: 1).hasOtherCounts(than: shown))
+        #expect(Content(kind: .interval, phase: .paused, taken: 3, total: 8).hasOtherCounts(than: shown))
+        #expect(Content(kind: .interval, phase: .paused, taken: 2, total: 8, saved: 1).hasOtherCounts(than: shown))
+
+        #expect(Content.StopReason.allCases.count == 2)
+        let ended = Content(kind: .interval, phase: .stopped, taken: 4, total: 10, missed: 1, stopReason: .storageFull)
+        #expect(try JSONDecoder().decode(Content.self, from: JSONEncoder().encode(ended)) == ended)
+        // Content written by 1.0.0 has no count of photos missed: it reads as 0. Another missing
+        // value still fails.
+        let before = Data(#"{"kind":"interval","phase":"paused","taken":4,"total":10,"saved":0,"isNightMode":false}"#.utf8)
+        #expect(try JSONDecoder().decode(Content.self, from: before) == Content(kind: .interval, phase: .paused, taken: 4, total: 10))
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Content.self, from: Data(#"{"kind":"interval","phase":"paused"}"#.utf8))
+        }
     }
 
     @Test func signingStopAndProgress() throws {
@@ -165,7 +247,13 @@ struct LiveActivityTests {
         #expect(
             model.liveActivityContent(continuing: nil, isInForeground: true, now: now)
                 == Content(kind: .timer, phase: .countingDown, countdownEnd: now.addingTimeInterval(3)))
+        // Before a burst the Apple Watch started, the countdown is the burst's (issue #181).
+        #expect(
+            model.liveActivityContent(continuing: nil, isInForeground: true, now: now, isCountdownToBurst: true)
+                == Content(kind: .burst, phase: .countingDown, countdownEnd: now.addingTimeInterval(3)))
         model.drive.countdown.cancel()
+        // Without a countdown the watch's burst has no content yet.
+        #expect(model.liveActivityContent(continuing: nil, isInForeground: true, now: now, isCountdownToBurst: true) == nil)
         model.captureStatus = .capturing
         #expect(model.isFinishingPhotos)
         #expect(model.liveActivityContent(continuing: nil, isInForeground: true, now: now) == nil)
@@ -186,6 +274,9 @@ struct LiveActivityTests {
         #expect(
             model.liveActivityContent(continuing: nil, isInForeground: true, now: now)
                 == Content(kind: .astro, phase: .countingDown, total: 20, countdownEnd: now.addingTimeInterval(10)))
+        // Astro's start delay stays Astro's.
+        #expect(
+            model.liveActivityContent(continuing: nil, isInForeground: true, now: now, isCountdownToBurst: true)?.kind == .astro)
         model.drive.countdown.cancel()
         model.astro.beginRun()
         model.astro.recordTaken()
@@ -641,16 +732,23 @@ struct LiveActivityTests {
         await model.send(.manual(.stopInterval))
     }
 
-    @Test func anActivityWithoutDatesIsNotSentAgain() async {
+    @Test func anActivityWithoutDatesIsSentAgainForItsStaleDate() async {
+        // Issue #150: every shown activity has a stale date on the wall clock, so a running burst,
+        // which shows no date, is sent again after a clock change too.
         let model = await makeModel()
         let presenter = FakeLiveActivities()
-        let coordinator = makeCoordinator(presenter: presenter)
+        let clock = FakeClock()
+        let coordinator = makeCoordinator(presenter: presenter, clock: clock)
         coordinator.clockChanged(model)
         #expect(presenter.started.isEmpty, "no activity: nothing to send")
         model.drive.beginBurst()
         coordinator.apply(model)
+        let before = presenter.staleDates.last ?? nil
+        clock.moveDate(by: 3600)
         coordinator.clockChanged(model)
-        #expect(presenter.updates.isEmpty, "a burst shows no date")
+        #expect(presenter.updates.count == 1)
+        #expect(presenter.updates.last == Content(kind: .burst, phase: .running))
+        #expect(presenter.staleDates.last == before.map { $0.addingTimeInterval(3600) })
         #expect(Content(kind: .burst, phase: .running).hasDates == false)
         #expect(Content(kind: .timer, phase: .countingDown, countdownEnd: .now).hasDates)
         model.drive.endBurst(.stopped)

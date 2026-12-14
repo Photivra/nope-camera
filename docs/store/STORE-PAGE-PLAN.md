@@ -8,6 +8,12 @@ Camera uses each part of an App Store product page, which assets to make and how
 maintainer does in App Store Connect. The layout mockups of every screenshot are in
 [`docs/design/store.html`](../design/store.html).
 
+**For 1.1.0** the text fields, the home page and two custom product pages follow
+`docs/design/marketing-1.1.md` (decided by the owner on 2026-11-28 and 2026-11-29); sections 2 and
+8 below are brought in step with it. Sections 3 to 6 (sizes, layout, what the pictures may show,
+storyboards) still describe the 1.0.0 set; the 1.1.0 set is captured after integration from that
+design's section 5, and these sections are updated with it.
+
 It builds on the other pages in this folder: the claim table and field limits in
 [`README.md`](README.md), the [App Privacy answers](app-privacy-label.md), the
 [Accessibility Nutrition Label answers](accessibility-label.md) and the
@@ -58,11 +64,11 @@ Current files are in `store/metadata/en-US/`. "Keep" means no change is proposed
 | Field | Limit | Proposal | Notes |
 |---|---|---|---|
 | Name | 30 | Keep: "Photivra Nope Camera" (20) | Never translated |
-| Subtitle | 30 | Keep: "RAW photos. No tracking." (24) | Both halves rest on C1 and C4 (decision 2) |
-| Promotional text | 170 | Keep for submission (167). After the device checks, option B below | The one field that can change without a new version: use it for what a release adds, never for news or seasons |
-| Description | 4,000 | Keep the five sections; add the two sections in 2.2 when their checks pass | About 2,060 characters today, so there is room |
-| Keywords | 100 | Proposal in 2.3 | |
-| What's New | 4,000 | Not available for a first version | From 1.0.1 on: the user-facing lines of that version's CHANGELOG entry, in plain sentences, no "bug fixes and improvements" filler |
+| Subtitle | 30 | 1.1.0: "Unprocessed RAW. No tracking." (29; marketing design, decision 3). 1.0.0: "RAW photos. No tracking." | Both halves rest on C1 and C4 (decision 2) |
+| Promotional text | 170 | 1.1.0: the marketing design's 4.3 (168), with "Cryptographically" (claim C21). 1.0.0: kept for submission (167) | The one field that can change without a new version: use it for what a release adds, never for news or seasons |
+| Description | 4,000 | 1.1.0: the marketing design's 4.4, each bullet only if its claim is recorded in `README.md` (the held bullets are in `docs/plans/notes-1.1/K.md`). Pronunciation on the second line; "No AI image processing in your RAW photos." in the RAW group | About 2,840 characters, plus the store-only last line |
+| Keywords | 100 | 1.1.0: the marketing design's 4.6 list without `manual`, `astro` and `burst` until their checks are recorded (100 bytes) | `privacy`, `metadata`, `exif`, `offline` are assigned to the privacy-first page, `c2pa` and `content credentials` to the signing-first page (section 8) |
+| What's New | 4,000 | 1.1.0: the list in `docs/RELEASING.md`, "What's New, by hand" (the tool doesn't publish this field) | The user-facing lines of the version, each only if its item shipped and its check is recorded; no "bug fixes and improvements" filler |
 | Support URL | | `https://nope.photivra.com/support/` | Must be live, with a way to make contact, before submission |
 | Marketing URL | optional | `https://nope.photivra.com/` | Optional; add when the site's first page is live. Leave empty rather than point at a page that isn't there |
 | Privacy policy URL | | `https://nope.photivra.com/privacy/` | Must be live before submission; the app's About screen opens the same address |
@@ -335,6 +341,16 @@ P3 shows no series running to its end and no Astro result: a 20-second clip can'
 without cutting time.
 
 ## 8. Custom product pages
+
+**For 1.1.0 (decided by the owner on 2026-11-28, marketing design decision 15 and questions 16 to
+19):** two pages, **Privacy first** and **Signing first**, each with its own promotional text,
+assigned keywords and picture order; their files are in `store/custom-pages/` and the maintainer
+creates and submits them by hand after the release (`docs/RELEASING.md`, "Custom product pages,
+by hand"). The signing-first page is for photographers: it describes only what the signature does,
+states its limit in its promotional text, on its first picture and as the whole of its fourth, and
+never says "proof" except in "not proof", nor "authentic", "verified", "real" or "tamper-proof".
+The "Reporters, proof of authenticity" row below stands: no page promises who took a photo or
+that a scene was real. The table below is the 1.0.0 plan, kept for the record.
 
 Up to 70 are allowed; the useful number is small. A custom page is worth making only when there
 is a link that leads to it (a page of the site, the README) or a keyword set it should answer,

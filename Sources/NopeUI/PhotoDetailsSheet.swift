@@ -38,11 +38,21 @@ struct PhotoDetailsSheet: View {
     /// closes or another frame is chosen.
     @State private var revealed: Set<String> = []
 
-    /// Whether the app is the active app; the contents are covered otherwise.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether the app is the active app: revealed values are forgotten in the background
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``; the Lock Screen camera counts as active).
+    @Environment(\.sceneActivity) private var sceneActivity
+
+    /// Whether night mode is on, so the privacy cover's mark is red.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
+
+    /// Whether Photos could be opened (issue #148), or `nil` where nothing opens it.
+    @Environment(\.photosOpenStatus) private var photosOpenStatus
+
+    /// Whether Reduce Motion is on: the list then jumps to Open in Photos instead of scrolling.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the sheet.
     ///
@@ -63,6 +73,10 @@ struct PhotoDetailsSheet: View {
         _selection = State(initialValue: selection)
     }
 
+    /// The scroll identity of the Open in Photos row, which the list keeps in view when the line
+    /// about Photos comes in above it.
+    private static let openInPhotosRow = "PhotoDetails.openInPhotos"
+
     /// The photo shown.
     private var photo: SavedPhoto? {
         photos.indices.contains(selection) ? photos[selection] : photos.last
@@ -76,51 +90,65 @@ struct PhotoDetailsSheet: View {
     /// The list, with a Done button, covered while the app isn't active.
     var body: some View {
         NavigationStack {
-            NopeList {
-                if photos.count > 1 {
-                    Picker(selection: $selection) {
-                        ForEach(photos.indices, id: \.self) { index in
-                            Text(
-                                "Photo \(index + 1) of \(photos.count)", bundle: .module,
-                                comment: "Choice in the photo details of an exposure bracket: which of its photos to show. The first number is the photo, the second the count.")
-                                .tag(index)
-                        }
-                    } label: {
-                        Text("Photo", bundle: .module, comment: "Label of the picker that chooses which photo of an exposure bracket the details show.")
-                    }
-                }
-                if let photo, let details = photo.details {
-                    PhotoDetailsSections(
-                        photo: photo, details: details, lens: record?.lens ?? lens(of: details),
-                        takenAt: record?.takenAt, revealed: $revealed)
-                }
-                if let openPhoto {
-                    Section {
-                        Button(action: openPhoto) {
-                            Label {
-                                Text("Open in Photos", bundle: .module, comment: "Button that opens the Photos app, where the saved photo is. Photos is the system photo library app.")
-                            } icon: {
-                                Image(systemName: "photo.on.rectangle")
+            ScrollViewReader { proxy in
+                NopeList {
+                    if photos.count > 1 {
+                        Picker(selection: $selection) {
+                            ForEach(photos.indices, id: \.self) { index in
+                                Text(
+                                    "Photo \(index + 1) of \(photos.count)", bundle: .module,
+                                    comment: "Choice in the photo details of an exposure bracket: which of its photos to show. The first number is the photo, the second the count.")
+                                    .tag(index)
                             }
+                        } label: {
+                            Text("Photo", bundle: .module, comment: "Label of the picker that chooses which photo of an exposure bracket the details show.")
                         }
                     }
+                    if let photo, let details = photo.details {
+                        PhotoDetailsSections(
+                            photo: photo, details: details, lens: record?.lens ?? lens(of: details),
+                            takenAt: record?.takenAt, revealed: $revealed)
+                    }
+                    if let openPhoto {
+                        Section {
+                            // When iOS answered that Photos did not open, the sheet says so above the
+                            // button, so the person sees it without closing the sheet (issue #148).
+                            if photosOpenStatus?.showsMessageInPhotoDetails == true {
+                                PhotoDetailsPhotosNotOpenedLine()
+                            }
+                            Button(action: openPhoto) {
+                                Label {
+                                    Text("Open in Photos", bundle: .module, comment: "Button that opens the Photos app, where the saved photo is. Photos is the system photo library app.")
+                                } icon: {
+                                    Image(systemName: "photo.on.rectangle")
+                                }
+                            }
+                            .accessibilityIdentifier("PhotoDetails.openInPhotos")
+                            .id(Self.openInPhotosRow)
+                        }
+                    }
+                }
+                // The line comes in above the button the person just tapped. At the larger text sizes
+                // it is several lines tall and would push the button below the sheet's edge, so the
+                // list scrolls to keep the button, and the line above it, in view.
+                .onChange(of: photosOpenStatus?.showsMessageInPhotoDetails == true) { _, shows in
+                    guard shows else { return }
+                    withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.openInPhotosRow, anchor: .bottom) }
                 }
             }
-            .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo nope. just saved: files, exposure, signature, details kept and removed."))
+            .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed."))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
                 }
             }
+            .sheetHelpButton("sheet.photoDetails")
         }
-        .overlay {
-            if scenePhase != .active {
-                PhotoDetailsCover()
-            }
-        }
+        // Privacy: no value in the app switcher's snapshot while the scene isn't active (issue #136).
+        .privacyCover(.photoDetails, isNightMode: isNightMode)
         .onChange(of: selection) { revealed = [] }
-        .onChange(of: scenePhase) { if scenePhase == .background { revealed = [] } }
+        .onChange(of: sceneActivity) { if sceneActivity == .background { revealed = [] } }
         .onDisappear { revealed = [] }
         .accessibilityIdentifier("PhotoDetails")
     }
@@ -134,18 +162,26 @@ struct PhotoDetailsSheet: View {
     }
 }
 
-/// Covers the sheet while the app isn't the active app, so the app switcher's snapshot holds no
-/// value (`docs/design/BUILD-SPEC.md`, 3.15).
-struct PhotoDetailsCover: View {
-    /// Creates the cover.
+/// "Photos couldn't be opened." as one line of Photo Details, above its Open in Photos, while iOS's
+/// last answer was that Photos did not open (issue #148; docs/design/release-1.1.md, section 21,
+/// string 148). It goes by the rules of the viewer's line (`PhotosOpenStatus`), and nothing
+/// takes it away on a timer.
+///
+/// The warning symbol stands beside the page's text, so it is drawn as the other warning symbols
+/// of Photo Details (``SymbolLine``; design 13.11), and the words keep the page's text color. It is
+/// one static text element. It makes no announcement of its own: the camera's watcher announces
+/// each failure once (``PhotosNotOpenedMessage``), also while Photo Details is open.
+struct PhotoDetailsPhotosNotOpenedLine: View {
+    /// Creates the line.
     init() {}
 
-    /// An opaque background.
+    /// The line.
     var body: some View {
-        Rectangle()
-            .fill(.background)
-            .ignoresSafeArea()
-            .accessibilityIdentifier("PhotoDetails.cover")
+        SymbolLine(
+            text: Text(verbatim: PhotosNotOpenedMessage.text), symbol: "exclamationmark.triangle.fill",
+            style: AnyShapeStyle(CameraStyle.warning), isWarning: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("PhotoDetails.photosNotOpened")
     }
 }
 
@@ -204,6 +240,7 @@ struct PhotoDetailsSections: View {
             DisclosureGroup {
                 timing(Text("Taking the Photo", bundle: .module, comment: "Timing in the photo details: from pressing the shutter to the camera returning the photo."), details.timings.capture)
                 timing(Text("Developing", bundle: .module, comment: "Timing in the photo details: developing the HEIF and JPEG from the RAW."), details.timings.develop)
+                timing(Text("Making the Preview", bundle: .module, comment: "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file."), details.timings.preview)
                 timing(Text("Signing", bundle: .module, comment: "Timing in the photo details: creating the Content Credentials signatures."), details.timings.sign)
                 timing(Text("Reading Back", bundle: .module, comment: "Timing in the photo details: reading every file back and checking its metadata."), details.timings.readBack)
                 timing(Text("Adding to Photos", bundle: .module, comment: "Timing in the photo details: adding the files to the photo library. Photos is the system photo library app."), details.timings.save)
@@ -211,7 +248,7 @@ struct PhotoDetailsSections: View {
                 Text("Timing", bundle: .module, comment: "Heading in the photo details: how long each step of taking and saving the photo took, in milliseconds.")
             }
         } footer: {
-            Text("Only for photos taken since nope. opened: nope. can't read your photo library, and these details aren't stored.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details. nope. has add-only access to the photo library, so it can show details only for photos it saved in this session, from memory. Keep nope. unchanged.")
+            Text("Only for photos taken since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details. the app has add-only access to the photo library, so it can show details only for photos it saved in this session, from memory.")
         }
     }
 
@@ -277,11 +314,11 @@ struct PhotoDetailsSections: View {
     static func processingText(_ processing: PhotoDetails.Processing) -> String {
         switch processing {
         case .none:
-            String(localized: "The RAW sensor data as the camera delivered it. nope. didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: nope. didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing. Keep nope. unchanged.")
+            String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: Photivra Nope Camera didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
         case .developed(.standard):
-            String(localized: "Developed by nope. from the RAW, Standard look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: nope. developed it from the RAW with the Standard look (one overall tone curve). Keep nope. unchanged.")
+            String(localized: "Developed by Photivra Nope Camera from the RAW, Standard look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).")
         case .developed(.flat):
-            String(localized: "Developed by nope. from the RAW, Flat look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: nope. developed it from the RAW with the Flat look (no contrast curve). Keep nope. unchanged.")
+            String(localized: "Developed by Photivra Nope Camera from the RAW, Flat look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Flat look (no contrast curve).")
         case .byDevice:
             String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it.")
         }

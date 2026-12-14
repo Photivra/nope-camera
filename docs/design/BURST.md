@@ -1,10 +1,10 @@
 # Burst: continuous shooting
 
-Design version: 1.0.0, direction B · Reach. Proposed and accepted 2026-11-18 for release 1.0.0: the owner accepted all thirteen recommendations of section 7. This document is the specification of Burst; [BUILD-SPEC.md](BUILD-SPEC.md) section 3.5 points here. Part E (the saving buffer, decision 4) is not built until the device measurement; where this document describes the buffer, it describes that later option. The drawings are in [burst.html](burst.html); each figure named below is `screens/<name>.html` with a PNG beside it. Tokens are in [tokens.md](tokens.md).
+Design version: 1.0.0, direction B · Reach. Proposed and accepted 2026-11-18 for release 1.0.0: the owner accepted all thirteen recommendations of section 7. This document is the specification of Burst; [BUILD-SPEC.md](BUILD-SPEC.md) section 3.5 points here. Part E (the saving buffer, decision 4) was built in release 1.1.0, before the device measurement, by the owner's decision of 2026-11-29 (section 9). The drawings are in [burst.html](burst.html); each figure named below is `screens/<name>.html` with a PNG beside it. Tokens are in [tokens.md](tokens.md).
 
 The request: make Burst work as continuous shooting does on a dedicated camera with interchangeable lenses. Conventions of such cameras are described here in general terms.
 
-Contents: 1. Summary · 2. What the iPhone supports · 3. Behavior · 4. Interaction · 5. Build specification · 6. Strings · 7. Decisions for the owner · 8. When this is accepted
+Contents: 1. Summary · 2. What the iPhone supports · 3. Behavior · 4. Interaction · 5. Build specification · 6. Strings · 7. Decisions for the owner · 8. When this is accepted · 9. Capture speed in 1.1.0
 
 ## 1. Summary
 
@@ -14,7 +14,7 @@ Contents: 1. Summary · 2. What the iPhone supports · 3. Behavior · 4. Interac
 | Hold the shutter in Burst | Same as a tap (the burst starts on release) | Takes photos while held; stops on release |
 | Start without holding | The tap | Start Burst: a button on the card, a VoiceOver action, a Voice Control and Switch Control name |
 | Hardware buttons | Hold for a burst; stops on release | The same. A short press takes one photo, as it does today |
-| Speed | As fast as the camera is ready | Fast (the same) or Slow (at most 2 a second), from the Burst word's menu |
+| Speed | As fast as the camera is ready | Fast (the same) or Slow (at most 2 a second), in the Burst sheet, opened from the Burst card or the selected Burst word (issue #225) |
 | While it runs | "Photos taken: 12", Stop Burst | The count, the measured rate, the photos waiting to be saved, and a sentence when saving is behind |
 | After it ends | A sentence only when it stopped by itself | "Saving: 9 of 12 photos saved", then a summary: photos saved, time, measured rate |
 | Idle | No card | A card: the speed, what the shutter does, Start Burst |
@@ -35,7 +35,7 @@ Verified means read in the code or in Apple's documentation. Everything else is 
 | Taking time and saving time, separately | Not measured | Needed for decision 4. `SavedPhoto` already carries the capture duration; the saving time needs a signpost |
 | Live picture between frames | Assumption | The preview layer is its own output and keeps running during a photo request. Record whether it stutters at each RAW photo |
 | Focus and exposure between frames | Assumption | In full auto the device stays in continuous autofocus and auto exposure, so each frame can differ. With AE/AF lock or manual values the device holds them. Record whether exposure visibly lags over a burst |
-| Shutter sound | System behavior | Played by the system for each photo; it follows the system setting and the region. The app adds none and cannot silence it |
+| Shutter sound | System behavior, with Shutter Sound (1.1.0) | With Shutter Sound off, the default, each photo asks the system for silence, which the system grants only where it allows it; with it on, the system plays its sound for each photo (decision 6 of docs/plans/1.1.0.md). The app adds no sound of its own. Not yet confirmed on a device (device checks 1 and 2 of that plan) |
 | Haptic taps during capture | Assumption | The app takes photos without an audio session, so taps should play. Check on a device |
 | Memory for waiting frames | Not measured | The estimate is 2 bytes a pixel (`PhotoSizeEstimate`, an upper bound): about 24 MB at 12 MP and 97 MB at 48 MP for each waiting frame |
 | Time to finish saving after leaving the app | Verified in part | The app asks for background time to finish saving (`SystemLiveActivities`, "Finish saving photos"). With more frames waiting this must be checked again |
@@ -61,7 +61,7 @@ The measured figures go in `docs/TESTING.md`, "Burst rate", before any wording h
 | Fast (default) | The next photo is requested as soon as the camera is ready | "As fast as the camera is ready" |
 | Slow | The same, and at least 0.5 s between the starts of two photos | "Up to 2 photos a second" |
 
-- The speed is chosen from the menu of the selected Burst word, as Timer's delay is. It is held for the session and not stored: each launch starts at Fast, as each launch starts in Single.
+- The speed is chosen in the Burst sheet, opened from the Burst card or the selected Burst word, as Timer's delay is in the Self-Timer sheet (issue #225; replaces the Burst Speed menu). Since issue #265 ([release-1.1-final.md](release-1.1-final.md), section 37), the speed chosen is stored (`NopeSettings.burstSpeed`), kept across launches and saved in presets; a new install and an update from 1.0 start at Fast. Burst as a mode is still not reopened after a launch.
 - "Up to" is the only claim a paced speed makes. If the camera needs longer than half a second, Slow and Fast run the same, and the card shows the same measured rate.
 - Siri and Shortcuts bursts always run at Fast, so "as fast as the camera allows" in the action's description stays true.
 
@@ -82,7 +82,7 @@ Today each photo is saved while the next is taken, so one photo waits at most. D
 ### 3.5 Picture, focus and exposure
 
 - The picture stays live. No blackout is drawn and the screen does not blink for each photo: several flashes a second over most of the screen would break the flashing limit of WCAG 2.2 (2.3.1) and the rule that nothing blinks.
-- Each photo is marked three ways: the count on the card, a light tap, and the system's shutter sound. None of the three is the only signal.
+- Each photo is marked by the count on the card and a light tap, and by the system's shutter sound when Shutter Sound is on or the system requires it. No one of them is the only signal.
 - Focus and exposure are whatever is set. In full auto they keep adjusting between photos. With AE/AF lock, or with values set in Manual Controls, every photo uses them. No setting is added.
 
 ### 3.6 Limits and what stops a burst
@@ -113,8 +113,8 @@ After a burst that stopped by itself, the card's detail line adds the time and t
 | Space bar (with nothing focused) | One photo | Ends the burst |
 | Pointer on iPad | Press and hold as a finger | As a finger |
 | Apple Watch remote | One photo for each tap, with or without its delay | The watch shows "The camera was busy. No photo taken." |
-| Siri and Shortcuts, Take Photo | Number of Photos 1: one photo. 2 to 50: exactly that many, at Fast | "nope. is already taking a photo.", as today |
-| Drive strip | The selected word opens the speed menu | The other words are dimmed; the menu does not open |
+| Siri and Shortcuts, Take Photo | Number of Photos 1: one photo. 2 to 50: exactly that many, at Fast | "Photivra Nope Camera is already taking a photo.", as today |
+| Drive strip | The selected word opens the Burst sheet | The other words are dimmed; the sheet does not open |
 | Lens, Manual Controls, Q | As in any mode | Unchanged from today's burst |
 
 ### 4.2 Without holding: VoiceOver, Voice Control, Switch Control, keyboard
@@ -133,9 +133,9 @@ VoiceOver:
 
 - The shutter keeps the name Take Photo. Its value in Burst: "Burst, fast." or "Burst, slow.", and the hint "Double tap for one photo. Double tap and hold for a burst." It has the action Start Burst while idle.
 - While a burst runs, the value is today's "Taking a burst. Press to stop."
-- Announcements: "Burst started." when a burst starts with Start Burst (existing sentence). None at the start of a held burst: the shutter sound and the tap for each photo carry it, and speech would lag behind the photos. At the end, the existing save sentence is spoken once for the burst ("12 photos saved and signed." or its unsigned forms). A burst that stopped by itself speaks its sentence first.
+- Announcements: "Burst started." when a burst starts with Start Burst (existing sentence). None at the start of a held burst: the tap for each photo carries it (with the shutter sound, when Shutter Sound is on), and speech would lag behind the photos. At the end, the existing save sentence is spoken once for the burst ("12 photos saved and signed." or its unsigned forms). A burst that stopped by itself speaks its sentence first.
 - The card is one element while running, updated politely: "Photos taken: 12. 2.6 a second. Waiting to save: 3 of 8." The marks are hidden from VoiceOver; the words carry the count.
-- The drive strip's Burst word: label Burst, value the speed, selected trait, and no hint beyond the menu's own, as the selected Timer has none.
+- The drive strip's Burst word: label Burst, value the speed, selected trait, and the hint "Opens its settings." where the lens offers two speeds, as the selected Timer has.
 - Order: status, pills, picture, card (text, then its button), Manual Controls, lenses, Switch Camera, drive strip, Last Photo, shutter, Q. Start Burst is reached just before the lens row, and the shutter's action reaches it without moving.
 
 Switch Control and scanning: Start Burst and Stop Burst are ordinary buttons in the scan. Nothing needs a hold or a timed press. A burst started this way has no time limit other than the 50 photos.
@@ -150,7 +150,7 @@ Switch Control and scanning: Start Burst and Stop Burst are ordinary buttons in 
 | A photo was not saved | The error haptic, as today | `NopeHaptic.notSaved` |
 | Speed chosen | Selection | `NopeHaptic.driveModeChanged` |
 
-The shutter sound is the system's. The app plays no sound. No information is carried by sound or by a tap alone: the count is on the card and the result is spoken.
+The shutter sound is the system's. The app plays no sound; with Shutter Sound off, the default, it asks the system for silence where the system allows it (issue #128). No information is carried by sound or by a tap alone: the count is on the card and the result is spoken.
 
 ### 4.4 Text size, direction, orientation, night mode
 
@@ -201,7 +201,7 @@ Parts A to C can ship without D and E. The figures marked for the buffer apply o
 - `DriveIntent`: add `.shutter(ShutterPhase)` for the on-screen shutter in Burst, `.startBurst`, and `.setBurstSpeed(BurstSpeed)`. `.hardwareButton` stays and uses the same handler.
 - `BurstProgress`: add `start: BurstStart`, `rate: Double?` (section 3.3; `nil` before the third photo), `waitingCapacity: Int`, `isSaving: Bool` (no more photos will be taken; the waiting ones are being saved). Computed: `waiting = taken - saved`, `isSlowed = waitingCapacity > 1 && waiting >= waitingCapacity`.
 - `BurstResult`: add `taken: Int`, `duration: Duration` (first photo to last) and `rate: Double?` (whole burst; `nil` under three photos).
-- `DriveModel`: `burstSpeed` (session only, `.fast` at launch; `setBurstSpeed` ignored while busy); `recordTaken(at:)` keeps the times of the most recent five photos and the first.
+- `DriveModel`: `burstSpeed` (`.fast` until the app restores the stored speed, issue #265; `setBurstSpeed` ignored while busy); `recordTaken(at:)` keeps the times of the most recent five photos and the first.
 
 `CameraModel+Drive.swift`
 
@@ -263,7 +263,7 @@ Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `M
 | `testCancelledShutterStopsTheBurst` | `.cancelled` |
 | `testStartBurstRunsUntilStopped` | `.startBurst`, then `.capture`, `.stopBurst` and a hardware release each stop it; ignored outside Burst and while busy |
 | `testHardwareButtonsUnchangedOutsideBurst` | Existing tests keep passing under the renamed type |
-| `testBurstSpeedDefaultsToFastAndIsNotStored` | The session rule; ignored while busy |
+| `testBurstSpeedDefaultsToFastAndIsKeptWhileABurstRuns` | Fast for a new model; ignored while busy. Stored and restored since issue #265 (`RememberedDriveTests`) |
 | `testSlowBurstSpacesFrameStarts` | Injected clock: starts at least 0.5 s apart; a stop during the wait takes no further photo |
 | `testCountedBurstIgnoresSlow` | Siri count runs at Fast |
 | `testBurstRateUsesTheLastFivePhotos`, `testBurstRateIsNilBeforeThreePhotos`, `testBurstResultDurationAndRate` | Section 3.3, with fixed times |
@@ -281,7 +281,7 @@ Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `M
 | `testBurstTapTakesOnePhoto` | `tap()`: one photo in the viewer's count, no summary |
 | `testBurstHoldTakesPhotosUntilRelease` | `press(forDuration:)`: the count rises, "Release to stop", no Stop Burst button; after release the saving row, then the summary |
 | `testBurstStartButtonRunsAndStops` | Start Burst, the stop square, Stop Burst; replaces `testBurstRunsUntilStoppedAndSavesEachFrame`'s tap flow |
-| `testBurstSpeedMenu` | The selected word opens the menu; Slow changes the card's title; the value on the strip |
+| `testBurstSpeedSheetFromTheSelectedWord` | The selected word opens the Burst sheet; Slow changes the card's title; the value on the strip (`ModeOptionsUITests.testBurstSpeedsAreChosenThroughTheCard` opens it from the card) |
 | `testBurstWaitingRowAndSlowed` (part E) | `slowSavingFastCamera`: the row, and the sentence when full |
 | `testBurstSummaryStaysUntilNextAction` | A lens change clears it |
 | `testBurstStopsAtLimitAndForStorage` | The two sentences with their detail lines |
@@ -298,11 +298,13 @@ Add to `docs/TESTING.md` and record the results there:
 - "Burst rate": for each lens, at each Photo Size, for RAW, RAW + HEIF, RAW + HEIF + JPEG and HEIF, with signing on and off: frames a second at Fast over 20 photos, and the taking time and the saving time of one photo. These settle decision 4 and whether Slow at 2 a second is below Fast on every lens (if it is not, Slow is hidden on that lens or its figure is lowered; decision 3).
 - Hold the shutter, the volume buttons and the Camera Control: the first photo on press, the stop within one photo of release, a tap gives one photo.
 - The picture between photos: live, or the stutter seen. Focus and exposure following a moving subject in full auto; held with AE/AF lock.
-- The per-photo tap is felt; the shutter sound follows the system.
+- The per-photo tap is felt; with Shutter Sound off no sound plays where the system allows silence, and with it on the system's sound plays for each photo.
 - Memory over three bursts of 50 at 12 MP and at 48 MP (Instruments, Allocations): flat, and under the budget of part E.
 - Leave the app during a burst with photos waiting: all are saved, and the Live Activity counts them.
 - VoiceOver: double tap, double tap and hold, the Start Burst action. Voice Control and Switch Control: start and stop with no hold.
 - Heat level after three bursts of 50.
+- Where the rear photo output reports responsive capture unsupported (an iPad Air 5), and on an iPhone: Burst at Fast, RAW and again HEIF, hold the rear shutter about 4 seconds, 3 times; every burst ends with "N photos saved", N of 10 or more, and never "No Photo Taken". Repeat on the front, and with a Release build (issue 29; `docs/TESTING.md`, "Bursts on a camera without responsive capture").
+- Hold through a burst that ends by itself (a failure, the 50-photo limit): lifting the finger takes no photo (issue 29b).
 
 ### 5.8 Documents to update with the build
 
@@ -318,11 +320,11 @@ New, in `Localizable.xcstrings` of `NopeUI`, each with a translator comment:
 | Slow burst: up to %lld a second | Idle card title | The number is the most photos a second, 2 |
 | Hold the shutter. A tap takes one photo. | Idle card detail | What the shutter does in Burst |
 | Start Burst | Card button; VoiceOver action on the shutter; Voice Control name | Starts a burst that runs without holding the shutter |
-| Burst Speed | Menu title | |
-| Fast | Menu row | |
-| As fast as the camera is ready | Menu row detail | Makes no claim about a rate |
-| Slow | Menu row | |
-| Up to %lld photos a second | Menu row detail | "Up to": it can be fewer |
+| Burst ("Burst sheet: title") | The Burst sheet's title, which replaced the Burst Speed menu (issue #225) | |
+| Fast | Burst sheet row | |
+| As fast as the camera is ready | Burst sheet row detail | Makes no claim about a rate |
+| Slow | Burst sheet row | |
+| Up to %lld photos a second | Burst sheet row detail | "Up to": it can be fewer |
 | %@ a second | Card detail | A measured rate with one decimal place, such as 2.6 |
 | Release to stop | Card detail while the shutter is held | |
 | Slower while photos save | Card detail when every waiting place is in use | Not a warning |
@@ -363,7 +365,7 @@ All thirteen recommendations were accepted on 2026-11-18. Decision 3: Slow is hi
 | 10 | Should the Apple Watch remote start or hold a burst? | No in 1.0.0. One photo for each tap, as today | New capability if yes |
 | 11 | Siri and Shortcuts | No change. Number of Photos runs at Fast. A speed setting for the action is not recommended | Existing |
 | 12 | Do Interval and Astro share anything new? | Only what they share already: the mode card and the capture loop. The waiting buffer and the pacing are off for Astro. Giving Interval and Astro the same end summary is a separate, later change | Existing |
-| 13 | Is the speed remembered between launches? | No, as the drive mode and the timer's delay are not | Interface |
+| 13 | Is the speed remembered between launches? | No, as the drive mode and the timer's delay are not. **Superseded by issue #265** (2026-12-11): the speed and the delay are remembered and saved in presets, and the camera reopens on Timer, never on Burst ([release-1.1-final.md](release-1.1-final.md), section 37) | Interface |
 
 ## 8. When this is accepted
 
@@ -373,3 +375,71 @@ Done on 2026-11-18, with one change: sections 3 to 6 stay in this file as the on
 - Add Burst to the page navigation of the set, to [overview.html](overview.html) and to the table in [README.md](README.md); update the screen counts.
 - Move sections 3 to 6 into [BUILD-SPEC.md](BUILD-SPEC.md) (3.5, section 4) and [ACCESSIBILITY.md](ACCESSIBILITY.md), with the decisions recorded in BUILD-SPEC.md section 7, and remove them from this file.
 - [navigation.md](navigation.md): Burst speed, home "Drive strip", path "Burst, Burst", 2 taps.
+
+## 9. Capture speed in 1.1.0 (issue #179)
+
+Built for release 1.1.0 (plan 1.1.0, 3.56; the owner's decision of 2026-11-29: built and on, with
+the measurements made afterwards as device check 28). Each frame is still one full-resolution
+Bayer RAW photo, through the same save path, checked, and signed when signing is on, before it
+counts as saved. Nothing below is measured on a device yet; the app, the store and the README
+quote no rate (section 2).
+
+- **Overlapping requests (part 1).** At Fast, the next frame's request starts as soon as the
+  current frame's exposure has begun (`CaptureEvent.exposureStarted`) or its photo has returned,
+  with at most two requests in flight (`CaptureQueue`). The camera's readiness still decides when
+  each one is taken. A stop (the shutter up, Stop Burst, an error, the storage, the camera) starts
+  no new request; a request already in flight is finished and its photo saved. A held burst whose
+  shutter came up before the first photo takes that one photo. Slow keeps its start-to-start
+  schedule and doesn't overlap; neither does an astro run.
+- **Where the camera can't overlap RAW requests (issue 29 of the 1.1 device findings).** On an
+  iPad Air 5 (iPadOS 27.2.1) the rear camera's photo output reports zero shutter lag supported
+  and responsive capture unsupported. There a second Bayer RAW request started while one was in
+  flight failed every time (`AVFoundationErrorDomain` -11800, underlying OSStatus -12686, whose
+  meaning Apple doesn't document), though `captureReadiness` read `.ready`; a held burst ended
+  after one or two photos with "No Photo Taken". The hardware layer now holds such a request
+  until the one in flight ends (`CapturePolicy.mayStartCapture`, `HeldCaptures` in
+  `SystemCaptureHardware`): a RAW request starts at once only when nothing is in flight or
+  responsive capture is on. The model and `CaptureQueue` are unchanged; the processed fallback
+  (the front camera's burst) and every output with responsive capture on keep the overlap. A
+  held request runs the camera check again when it starts, so a teardown or lens change ends it
+  with `notRunning` and none hangs. Ruled out on the iPad by measurement: memory, heat, the
+  picture check, the policy check, zero shutter lag (it failed with it off too), Debug speed and
+  the viewfinder rate. Not verified: whether the iPhones measured have responsive capture on;
+  their path is unchanged either way.
+- **A burst that ends by itself under the finger (issue 29b).** When a held burst ended by itself
+  (a failure, the 50-photo limit or full storage), the shutter was disabled under the finger,
+  SwiftUI ended the press, and lifting the finger ran the button's tap action: one more photo,
+  which replaced the failure message. The shutter now stays enabled while its reported touch is
+  down (`ShutterButton.isDisabled`); its drawing still shows it disabled.
+- **The saving buffer (part 2, decision 4).** Frames wait to be saved in a buffer bounded by
+  memory: the frames waiting may hold at most one sixteenth of the device's memory, and only one
+  after the system reports low memory (`SaveBufferPolicy`). A frame is taken only when it fits in
+  storage beside every frame not yet saved. When the buffer is full the burst waits for the
+  oldest save; no frame is dropped. An astro run keeps one frame waiting, as in 1.0.0: only saving
+  and signing overlap its frames (plan, 3.56, part 5). The share is provisional; device check 28
+  records the memory peak. The Lock Screen camera keeps one frame waiting, as in 1.0.0: it runs
+  as an extension, whose memory limit is not the app's and is not measured yet.
+- **Signing off the critical path (part 3).** Each frame is developed, read back, signed and
+  saved in its own save, one at a time in the order taken, while the next frames are taken. A
+  frame counts as saved, and as signed, only when its own save has ended with its signature
+  written; a failed signature is only that frame's result; the burst ends only when every frame's
+  save has ended. A failed save stops the burst, and every frame already taken is still saved.
+- **Previews (part 4, #104).** By the owner's decision of 2026-12-05, each burst frame gets a
+  screen-size preview for the Last Photo viewer, and the last frame a full-size one of up to 3072
+  pixels, as a single photo does. "Screen-size" means the device screen's long side in pixels
+  (`UIScreen.nativeBounds`, its pixels in portrait), never more than 3072
+  (`BurstPreviewSize`). The last frame's full-size preview is made from its saved files once the
+  burst has ended, and replaces its screen-size one; if it can't be made, the screen-size one
+  stays. Each frame's preview counts in the buffer's share of memory, at its decoded size (4
+  bytes per pixel, 4:3). No preview is made while the app is not in the foreground, and an astro
+  series keeps full-size previews.
+
+### Measurements (device check 28)
+
+The method is in `docs/TESTING.md`, "Capture timing". Only the row below is measured; it is not
+device check 28's full method (no Instruments trace, no 1.0.0 comparison).
+
+| Device, lens | Photo size, formats, signing | 1.0.0: rate at Fast | 1.1.0: rate at Fast | Request to exposure (median) | Memory peak, 50 frames |
+| --- | --- | --- | --- | --- | --- |
+| iPad Air 5 (iPadOS 27.2.1), rear | RAW, signing off; a Debug build with Swift optimization on, RAW requests held while one is in flight (issue 29) | Not measured | 5.4 a second (23 photos in 4.1 s, no failure) | Not measured | Not measured |
+| iPad Air 5 (iPadOS 27.2.1), rear, in a dark room | RAW, then HEIF, signing off; a Debug build of the fix | Not measured | 0.7 a second for each (11 photos in 14.1 s; 4 in 4.3 s), no failure; 50 photos in 69.3 s at the limit | Not measured | Not measured |

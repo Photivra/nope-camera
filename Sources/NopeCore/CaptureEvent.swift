@@ -3,7 +3,8 @@ import Foundation
 /// Something that happened to the camera outside the app's control, reported by a
 /// ``CaptureBackend`` through ``CaptureBackend/events``.
 ///
-/// ``CameraModel`` turns events into ``SessionStatus`` values; interfaces never read events.
+/// ``CameraModel`` turns events into ``SessionStatus`` values and, for an exposure that starts,
+/// the capture feedback of ``CameraModel/exposureDimmings``; interfaces never read events.
 public enum CaptureEvent: Equatable, Sendable {
     /// The system paused the camera.
     case interrupted(InterruptionReason)
@@ -25,4 +26,13 @@ public enum CaptureEvent: Equatable, Sendable {
     /// The system made the torch unavailable or turned it off, for example because the device
     /// is too hot (`AVCaptureDevice.isTorchAvailable`).
     case torchUnavailable
+
+    /// The camera started the exposure of a photo it was asked for: the moment the photo is
+    /// taken, as the system reports it (`AVCapturePhotoCaptureDelegate`'s
+    /// `photoOutput(_:willCapturePhotoFor:)`), not the press of the shutter. Sent once for each
+    /// photo, a bracket's and a burst's frames included.
+    ///
+    /// It says only that a photo is being taken, never that one was saved (issue #129; design
+    /// release-1.1.md, 3.2). ``CameraModel`` uses it to mark the capture on the picture.
+    case exposureStarted
 }

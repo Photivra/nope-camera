@@ -14,7 +14,10 @@ import NopeCore
 ///
 /// Create it with ``init()`` in the app target.
 public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
-    /// Interruptions, heat changes and runtime errors from the hardware.
+    /// Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
+    /// reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
+    /// capture delegate's `photoOutput(_:willCapturePhotoFor:)`, the moment the system takes the
+    /// photo (issue #129). They are passed on as the hardware sends them.
     public nonisolated let events: AsyncStream<CaptureEvent>
 
     /// What the camera is using now, while readings are on.
@@ -31,6 +34,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
 
     /// The comparison shot's camera call (issue #55), or `nil` when the hardware has none.
     nonisolated let comparisonHardware: (any ComparisonHardware)?
+
+    /// The viewfinder rate call (plan 3.56, part 6), or `nil` when the hardware has none.
+    nonisolated let previewRateHardware: (any PreviewRateHardware)?
 
     /// Camera permission.
     private let authorization: any CameraAuthorizing
@@ -51,6 +57,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         self.authorization = authorization
         liveHardware = hardware as? any LiveViewHardware
         comparisonHardware = hardware as? any ComparisonHardware
+        previewRateHardware = hardware as? any PreviewRateHardware
         events = hardware.events
         exposureReadings = hardware.exposureReadings
         previewSource = hardware.previewSource
@@ -70,11 +77,13 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///
     /// Side effect: briefly attaches each camera to the session to read its formats.
     ///
-    /// - Returns: The lenses ``LensCatalog`` builds from the cameras found.
+    /// - Returns: The lenses ``LensCatalog`` builds from the cameras found, and whether the
+    ///   system lets a photo be taken without the shutter sound (issue #128).
     public func deviceCapabilities() async -> DeviceCapabilities {
-        let lenses = LensCatalog.lenses(from: await hardware.discoverCameras())
+        let cameras = await hardware.discoverCameras()
+        let lenses = LensCatalog.lenses(from: cameras, virtualCameras: await hardware.discoverVirtualCameras())
         knownLensIDs = Set(lenses.map(\.id))
-        return DeviceCapabilities(lenses: lenses)
+        return DeviceCapabilities(lenses: lenses, allowsSilentCapture: await hardware.shutterSoundSuppressionSupported())
     }
 
     /// Configures the session for the request's lens and format, and starts it.
@@ -101,8 +110,10 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
     ///
     /// - Parameter request: The lens and format; must match the last ``startSession(_:)``. Its
-    ///   flash mode applies to this photo only.
-    /// - Returns: The photo.
+    ///   flash mode and its `CaptureRequest.silent` apply to this photo only.
+    /// - Returns: The photo. It carries no preview (`CapturedPhoto.preview` is `nil`): the
+    ///   hardware doesn't ask the camera for one yet, so the Last Photo spot shows the neutral
+    ///   Saving tile until it does (issue #129, decision 12).
     /// - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
     ///   `CaptureError.blankPicture` if ``PictureCheck`` finds the photo's buffer zero-filled
     ///   (the photo is dropped), or the hardware's error.
@@ -111,6 +122,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
             configuration == CapturePolicy.sessionConfiguration(for: request)
         else { throw .notRunning }
         let plan = CapturePolicy.photoSettings(configuration.photoSettings, flashMode: request.flashMode)
+            .askingForSilence(request.silent)
         let photo = try await hardware.capture(plan, metadata: request.metadata)
         guard !PictureCheck.isBlank(photo.pixelSample) else { throw .blankPicture }
         return CapturedPhoto(
@@ -173,7 +185,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         else { throw .notRunning }
         guard !frames.isEmpty, frames.count <= request.lens.maxBracketedPhotoCount else { throw .captureFailed }
         let photos = try await hardware.captureBracket(
-            configuration.photoSettings, frames: frames, metadata: request.metadata)
+            configuration.photoSettings.askingForSilence(request.silent), frames: frames, metadata: request.metadata)
         guard photos.count == frames.count else { throw .captureFailed }
         guard !photos.contains(where: { PictureCheck.isBlank($0.pixelSample) }) else { throw .blankPicture }
         return photos.map { photo in

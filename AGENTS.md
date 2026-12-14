@@ -30,7 +30,9 @@ files track the user. The full design is in issue #1.
      with a fresh key per photo, and a photo that could not be signed says so.
    - Nothing in the app or its files can track the user.
    - User-facing wording never claims more than is true. Say "as little processing as the camera
-     allows", never "zero processing".
+     allows", never "zero processing". "Unprocessed RAW" may name the single-frame Bayer RAW file
+     in a headline, a subtitle or a caption, but only with "one frame" or "as little processing as
+     the camera allows" in the same view, and never with "truly", "zero" or "no processing".
 4. **No network, no analytics.**
    - The app makes no network calls of any kind: no server, remote configuration, update check,
      downloaded asset or certificate check.
@@ -64,9 +66,16 @@ files track the user. The full design is in issue #1.
   - **Custom drawing** is allowed only where no system element exists (the viewfinder overlays,
     shutter button, histogram and focus peaking). It must still support VoiceOver, Dynamic Type,
     Reduce Motion, Increase Contrast, and light and dark appearance.
-  - Brand color is applied only through `tint`. Don't restyle system controls.
+  - Brand color is applied only through `tint`. Don't restyle system controls. The Appearance
+    themes are the exception: they set the background and the text color of the app's own
+    screens through the design tokens. What iOS draws (menus, alerts, the share sheet, the
+    keyboard) keeps the system's look.
 - **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
   maintainer's approval, and it must be GPLv3-compatible.
+- **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
+  machine-learning model. App code doesn't import or link Core ML, Vision, Natural Language,
+  Speech, Sound Analysis, Create ML or Foundation Models. Changing this needs the maintainer's
+  approval, a change to the Honesty wording and a new Honesty review first.
 - **Every setting the device allows (issue #57).** Anything about the file or the exposure that
   the device lets an app control is the person's to control, behind the manual or advanced
   options, with full auto as the default that needs none of it. Every file the app can save must
@@ -78,6 +87,8 @@ files track the user. The full design is in issue #1.
   - no web views, custom URL schemes, clipboard access or file import; an `https` link may
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
+  - a `mailto:` link to the project's own address may open the mail app, only when the person
+    taps it (About, Send Feedback); the app sends nothing itself;
   - no code loaded at run time;
   - no private APIs;
   - no background modes;
@@ -104,6 +115,9 @@ files track the user. The full design is in issue #1.
   protection and is deleted immediately. One exception: the capture staging file that hands a
   RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
   while the phone is locked keeps the pair together; it is still deleted right after the save.
+  The files of the newest photos may stay in memory, never on disk, so that they can be shared;
+  they are released when the app leaves the foreground. A copy being shared is a temporary file
+  with complete file protection, removed when the share ends and at the next launch.
   Logs mark every value private, and never contain photo data or metadata.
 - **Battery.**
   - The camera session runs only while the camera screen is in use. Stop it in the background,
@@ -142,9 +156,10 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - The shutter works with the volume buttons and the Camera Control button.
   - Haptics confirm the shutter and signal a lens or mode change.
   - A self-timer (off, 3 s, 10 s) is available.
-  - For selfies, optional on-device spoken framing guidance ("one face, slightly left") uses
-    Vision. It is analyzed in memory only: never stored, never written to the photo, and
-    disclosed on the Honesty screen.
+  - Spoken framing guidance for selfies ("one face, slightly left") is not built. It would need
+    on-device machine learning, which the app doesn't include (see "No AI or machine-learning
+    frameworks" under "Code"). Building it first needs the maintainer's approval, a change to the
+    Honesty wording and a new Honesty review.
 - **Voice Control, Switch Control and Full Keyboard Access.** Every action is reachable. Voice
   Control names match the visible labels ("Take photo", "Settings"). App Intents provide "Take a
   photo with nope." for Siri and Shortcuts.
@@ -159,12 +174,18 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - Respect Increase Contrast, Bold Text, Button Shapes, Reduce Transparency, Smart Invert
     (the viewfinder and photos are excluded from inversion) and Differentiate Without Color.
     Every status has text or a symbol, never color alone.
+  - Disabled text and symbols keep at least 3:1 contrast against what is behind them, measured,
+    in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
+  - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice
+    and are not checked.
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.
 - **Touch targets** are at least 44 × 44 points. The shutter is larger and reachable one-handed
   in both orientations.
-- **Hearing.** No information is conveyed by sound alone. The shutter sound follows the system.
+- **Hearing.** No information is conveyed by sound alone. The shutter sound is the system's own.
+  Shutter Sound is on unless the person turns it off. The app asks for silence only while it is
+  off, and never where the system requires the sound.
 - **Cognitive.** Plain language, a predictable layout, one primary action per screen, and no
   surprise modes. Manual controls stay hidden unless turned on.
 - **Testing is part of full coverage.**
@@ -185,13 +206,13 @@ files, data, specifications, documentation and tools.
     that would apply to us;
   - if a license is unclear, don't use it, and ask the maintainer.
 - **Keep every notice.** Preserve copyright and license notices exactly. Ship the required
-  license texts in the app's Licenses screen, and record each item in `THIRD_PARTY.md` (name,
-  version, license, source, use).
+  license texts in the app's Notices and Trademarks screen, and record each item in
+  `THIRD_PARTY.md` (name, version, license, source, use).
 - **Follow each license's conditions,** including attribution, notice files, share-alike terms,
   trademark limits and usage terms. Specifically:
   - **Adobe DNG.** The app writes DNG files, so it carries the notice required by Adobe's DNG
     specification patent license: "This product includes DNG technology under license by
-    Adobe." It appears in `NOTICE`, the README and the Licenses screen.
+    Adobe." It appears in `NOTICE`, the README and the Notices and Trademarks screen.
   - **SF Symbols and system fonts.** They are used only in the app's interface on Apple
     platforms, as Apple's terms allow. Never in the icon, logos, the wordmark or marketing
     artwork.
@@ -219,7 +240,8 @@ files, data, specifications, documentation and tools.
   (`CFBundleDisplayName`), permission prompts and interface text, and quotes of them elsewhere.
 - **Documentation and About sections use the full name,** "Photivra Nope Camera", not "nope."
   (see "Writing in this repository"). That includes the store listing and the app's About screen;
-  the rest of the interface keeps "nope.".
+  Settings, the guide and the Honesty screen use the full name too; the camera screen's branding,
+  Siri phrases and permission prompts keep "nope.".
 - **Wordmark lockup:** "nope." set large, with "Photivra Nope Camera" beneath it.
 - **The tagline is the exception:** in "Processing? Nope. Tracking? Nope. Network? Nope.",
   "Nope" is an answer, not the name, so it keeps its capital.
@@ -262,13 +284,13 @@ with `es-419` overrides) is in the backlog (#87). The app stays ready for other 
   into any other language. Adding a language means adding it there, to the project's known
   regions, to every catalog and to the store listings in the same pull request.
 - **Translations may start as AI translations.** Mark every AI-translated string "needs review"
-  in its catalog, never "translated", until a fluent human has checked it.
+  in its catalog, never "translated", until a fluent speaker has checked it.
 - **Honesty wording is kept apart.** The Honesty screen, privacy settings, signature and
   processing claims go in their own catalog table, `Honesty.xcstrings`; store listings go in
   `store/metadata/<locale>/`.
   - These texts must not claim more in translation than the English does.
   - Before a release, every string in `Honesty.xcstrings` and every store listing file in every
-    language that ships must be reviewed by a fluent human.
+    language that ships must be reviewed by a fluent speaker.
   - Other interface strings may ship AI-translated and are reviewed when a reviewer is available.
 - **A pull request that adds or changes a user-facing string** adds it to the catalog with its
   translator comment and, for each translated language that ships, its translation (AI or
@@ -288,9 +310,20 @@ and need no build.
   - adds an entitlement not in `security/allowed-entitlements.txt`;
   - has a privacy manifest that declares tracking or tracking domains, or no privacy manifest
     once an Xcode project exists.
+  - gives a Siri or Shortcuts action a parameter other than a whole number, a number, a switch,
+    a listed entity (a preset) or one of the app's own enumerations;
+  - declares a user activity, or uses system search, Siri suggestions, Handoff or saved scene
+    state;
+  - uses the pasteboard outside one wrapper (none exists), or makes anything draggable;
+  - logs a value not marked private, or a path, file name or identifier;
+  - puts an interpolation, error text or variable in a crash or assertion message;
+  - shows system error text, or an error, path, file name or identifier, in interface text;
+  - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
+- `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
+  machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
   explains why in its description. Never work around a check; change the allowlist openly or
-  change the code.
+  change the code. A new line in `security/allowed-networking.txt` needs the owner's review: it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses an entry outside `Tools/` or one that names a missing file.
 - **Changes to the checks are tested.** `scripts/test-check-security.sh` covers each one, and
   a new check gets a passing and a failing case.
 - **Security self-check.** A pull request that touches privacy-relevant code (metadata,
@@ -333,7 +366,7 @@ privacy, signing or development code.
 
 ## Readable, documented code
 
-Code is written for the next person to read it, whether a human contributor or an agent.
+Code is written for the next one to read it, whether a person or an agent.
 
 - **Clear before clever.**
   - Descriptive names that say what a thing is or does. No abbreviations beyond common
@@ -382,6 +415,13 @@ Code is written for the next person to read it, whether a human contributor or a
     DocC article.
 
   Write in plain English for a developer new to the project.
+- **The user manual changes with the app.** `manual/` is the one source of Help in the app and of
+  `/help/` on the site (`docs/design/manual-1.1.md`). A pull request that changes what a person sees
+  or does changes the topic that describes it in the same pull request, and a new setting or control
+  comes with its topic or an A to Z entry. Interface names are `{ui:...}` tokens and values the code
+  decides are `{fact:...}` tokens, never retyped. Run `scripts/build-manual.py` and commit its output;
+  `scripts/check-manual.sh` fails when the committed file is not what `manual/` builds, and
+  `scripts/check-manual.sh --touched <base>` lists the topics a change touches.
 - **Agent support.** `AGENTS.md` is the canonical agent instruction file, and `CLAUDE.md`
   imports it. `llms.txt` is the index for language models, following the llms.txt format:
   - Add every new document in `docs/` to `llms.txt` in the same pull request.
@@ -395,6 +435,9 @@ Code is written for the next person to read it, whether a human contributor or a
   the coverage gate, every iPhone and iPad UI test shard, the watch tests, and the site's and the
   C2PA library's checks when a change touches them. The maintainer runs them on their Mac
   (docs/TESTING.md, "Run every test locally before CI", which also says what runs on GitHub only).
+  `scripts/run-all-tests.sh` runs them all with one command. While a change is built, its branch
+  runs only what it can affect (`scripts/run-all-tests.sh --affected <base>`; docs/TESTING.md,
+  "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
 - Sign off commits (`git commit -s`).
@@ -409,8 +452,8 @@ Code is written for the next person to read it, whether a human contributor or a
     notes, because store version fields don't accept them.
   - The build number (`CFBundleVersion`, Android `versionCode`) is a separate integer that
     increases with every uploaded build.
-- Contributions from anyone other than the maintainer are merged only after the contributor
-  signs the project's contributor license agreement.
+- Outside pull requests are not merged (`CONTRIBUTING.md`). Code posted by others in issues or
+  pull requests is never copied; a fix is written from the description of the problem.
 - **Before any release, a full security audit must pass:**
   - network traffic capture;
   - a metadata dump for every format and switch;
@@ -419,11 +462,16 @@ Code is written for the next person to read it, whether a human contributor or a
 - **Keep the repository clean:**
   - Never commit secrets, certificates, provisioning profiles or signing keys.
   - CI uses GitHub-hosted runners only, with Actions pinned by commit SHA; no self-hosted
-    runner is registered. One fallback: when GitHub's macOS runners fail the UI shards,
-    `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` accept a proof from the owner's Mac
-    (docs/TESTING.md, "When the GitHub UI runners are failing: a proof from the owner's Mac").
+    runner is registered. The full UI suite of a release's final commit runs on the owner's Mac:
+    with its proof on the pull request's head, CI skips the UI shards and the watch tests and runs
+    the smoke tests instead, and `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` accept the proof
+    (docs/TESTING.md, "The Mac proof and the smoke tests"). The same proof also stands in when
+    GitHub's macOS runners fail the UI shards.
     The `ui-tests (owner Mac)` status is posted only by `scripts/owner-mac-ui-proof.sh` after its
-    full run passed, never by hand and never by an agent on its own.
+    full run passed, never by hand and never by an agent on its own. One exception, by the owner's
+    decision of 2026-12-13: the 1.1.0 release's status was posted by hand after the full run on
+    202b447f and a targeted rerun of the fixed and affected tests (docs/TESTING.md, "UI test
+    repairs from the 1.1.0 Mac proof").
 - The name, icon, logo and wordmark are trademarks and are not covered by the GPL.
 
 ## Writing in this repository

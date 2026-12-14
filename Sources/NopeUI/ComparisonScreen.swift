@@ -18,8 +18,13 @@ struct ComparisonScreen: View {
     /// The camera model, whose comparison is shown.
     let model: CameraModel
 
-    /// Whether the app is the active app; the contents are hidden otherwise.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether night mode is on, so the privacy cover's mark is red.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The space a side between Details and the edges of its glass, outside Night Mode, in
+    /// points: the default button style's inset, which the plain style (kept for the 44-point
+    /// target in Night Mode) leaves out (`testCompareBarButtonsAreReadable` measures the glass).
+    static let detailsGlassInset: CGFloat = 4
 
     /// Creates the compare view.
     ///
@@ -31,11 +36,9 @@ struct ComparisonScreen: View {
     /// The content for the comparison's state, hidden in the background.
     var body: some View {
         content
-            .overlay {
-                if scenePhase != .active {
-                    ComparisonHiddenView()
-                }
-            }
+            // Privacy: neither picture in the app switcher's snapshot while the scene isn't
+            // active (issue #136).
+            .privacyCover(.comparison, isNightMode: isNightMode)
             .accessibilityIdentifier("Comparison")
     }
 
@@ -48,37 +51,56 @@ struct ComparisonScreen: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             NavigationLink {
-                                ComparisonDetailsList(result: result)
-                                    .navigationTitle(ComparisonText.details)
-                                    .navigationBarTitleDisplayMode(.inline)
-                                    .toolbar {
-                                        ToolbarItem(placement: .confirmationAction) {
-                                            DoneButton(action: close)
-                                        }
-                                    }
+                                ComparisonDetailsPage(result: result, close: close)
                             } label: {
-                                // Icon only, as the Done button: toolbar text doesn't grow with
-                                // Dynamic Type; the Large Content Viewer shows the name.
-                                Label {
-                                    ComparisonText.details
-                                } icon: {
-                                    Image(systemName: "list.bullet.rectangle")
-                                }
-                                .labelStyle(.iconOnly)
-                                .accessibilityShowsLargeContentViewer()
+                                // The word, as the design draws it (docs/design/screens/
+                                // sheet-compare.png) and the manual names it ("Tap Details"), in
+                                // the screen's text color, not the tint: the tint, with Standard,
+                                // drew the icon that was here at 1.39:1 on the dark glass
+                                // (`testCompareBarButtonsAreReadable`; the "?" in HB.md). In Night
+                                // Mode, in the night red, as the night back button and "?": on a
+                                // real iPad the system drew the "?" outside Night Mode's red
+                                // multiply (issue 30 of the 1.1 device findings; the Simulator
+                                // draws it inside, so `testNightBarsInCompare` guards this only
+                                // on a device). Bar text doesn't
+                                // grow with Dynamic Type; the Large Content Viewer shows it.
+                                ComparisonText.details
+                                    .foregroundStyle(isNightMode ? AnyShapeStyle(NopeColor.night) : NopeColor.primaryStyle)
+                                    .tint(isNightMode ? NopeColor.night : nil)
+                                    .fixedSize()
+                                    // On the glass, an inset a side, as the default button style
+                                    // gives: the plain style has none, and the word sat 4.7 to 6
+                                    // points from the capsule's ends. In Night Mode, without the
+                                    // glass, none, so the word starts on the bar's margin.
+                                    .padding(.horizontal, isNightMode ? 0 : Self.detailsGlassInset)
+                                    // As wide as the word, which is wider than 44 points, and
+                                    // 44 points high: in Night Mode, without the glass, the
+                                    // word's own frame is the target.
+                                    .frame(minHeight: NopeSize.minTarget)
+                                    .contentShape(.rect)
+                                    .accessibilityShowsLargeContentViewer()
                             }
+                            // Plain: the bar item is then the label's own frame, 44 points high
+                            // (measured); with the default style it was 36 points, which
+                            // without the glass in Night Mode left a target under 44 points.
+                            .buttonStyle(.plain)
                         }
+                        // In Night Mode without the system's glass, as the "?" (HelpToolbarItem):
+                        // the system draws it gray, outside the views Night Mode's red reaches.
+                        .sharedBackgroundVisibility(isNightMode ? .hidden : .automatic)
                     }
             }
         case .failed:
             ComparisonNavigation(close: close) {
+                // The blocking state (issue #221, form 4): nothing can be compared. Its symbol
+                // names the comparison, not a severity, so it isn't one of the notice marks.
                 StatusMessageView(
                     title: Text("Nothing to Compare", bundle: .module, comment: "Title of the compare view when the phone-processed photo couldn't be taken."),
                     systemImage: "rectangle.split.2x1.slash",
                     message: Text(
-                        "Your nope. photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again.",
+                        "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Compare view, when the second photo of the comparison shot failed. Keep \"nope.\" unchanged. Must not claim more than the English."))
+                        comment: "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English."))
             }
         case .preparing, .idle:
             ComparisonNavigation(close: close) {
@@ -126,26 +148,7 @@ struct ComparisonNavigation<Content: View>: View {
                         DoneButton(action: close)
                     }
                 }
-        }
-    }
-}
-
-/// Covers the compare view while the app isn't the active app.
-struct ComparisonHiddenView: View {
-    /// Creates the cover.
-    init() {}
-
-    /// An opaque background with a short explanation.
-    var body: some View {
-        ZStack {
-            Color(white: 0).ignoresSafeArea()
-            Label {
-                Text("Comparison hidden while nope. is in the background", bundle: .module, comment: "Shown over the compare view while the app isn't in front, so the app switcher doesn't show the photos. Keep \"nope.\" unchanged.")
-            } icon: {
-                Image(systemName: "eye.slash")
-            }
-            .foregroundStyle(.white)
-            .padding(NopeSpace.m)
+                .sheetHelpButton(HelpScreen.comparison.rawValue)
         }
     }
 }
@@ -199,9 +202,17 @@ struct ComparisonPicturesView: View {
     /// The height of the controls below the pictures.
     @State private var controlsHeight: CGFloat = 0
 
-    /// The window's horizontal size class: the pictures' height is limited only in a regular
-    /// width window (iPad).
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// The height of the row under the controls that says which side is saved.
+    @State private var statusHeight: CGFloat = 0
+
+    /// The divider slider's own size, before its row is made ``NopeSize/minTarget`` high.
+    @State private var dividerSliderSize = CGSize.zero
+
+    /// The divider's place when a drag in a band around the slider's thumb began.
+    @State private var bandDragStartSplit: Double?
+
+    /// The layout direction: the slider is mirrored in right-to-left.
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// The largest zoom: 4×, enough to see noise and sharpening at the photos' full size.
     static let maximumZoom = 4.0
@@ -211,6 +222,11 @@ struct ComparisonPicturesView: View {
 
     /// One step of the divider for VoiceOver and the keyboard: a tenth of the width.
     static let splitStep = 0.1
+
+    /// The narrowest the divider slider may be beside its word and the zoom buttons, in points;
+    /// narrower, the slider and the zoom buttons take a row each (docs/design/release-1.1-final.md,
+    /// 30).
+    static let dividerSliderMinimumWidth: CGFloat = 120
 
     /// Creates the pictures.
     ///
@@ -233,7 +249,7 @@ struct ComparisonPicturesView: View {
         ScrollView {
             VStack(spacing: NopeSpace.m) {
                 pictures
-                    // The pictures are laid out left to right in every language: nope.'s photo
+                    // The pictures are laid out left to right in every language: the app's photo
                     // on the left, as its label says. Text elsewhere follows the language.
                     .environment(\.layoutDirection, .leftToRight)
                     .aspectRatio(aspectRatio, contentMode: .fit)
@@ -242,14 +258,21 @@ struct ComparisonPicturesView: View {
                 controls
                     .padding(.horizontal, NopeSpace.m)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
+                ComparisonSavedStatus()
+                    .padding(.horizontal, NopeSpace.m)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusHeight = $0 }
                 ComparisonSidesDescription(result: result)
                     .padding(.horizontal, NopeSpace.m)
             }
-            .padding(.vertical, NopeSpace.m)
+            // The pictures start right under the bar, as in docs/design/screens/sheet-compare.
+            .padding(.bottom, NopeSpace.m)
         }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom
-        } action: { viewportHeight = $0 }
+        // The description continues below the fold; the flash shows that the view scrolls.
+        .scrollIndicatorsFlash(onAppear: true)
+        // The scroll view's own height, which already leaves out the bar and the Home indicator:
+        // subtracting its safe area insets as well left 574 of 724 points on the iPhone 18 Pro
+        // Simulator (iOS 27.2) and narrowed the pictures.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
         .task {
             // Made once: each image holds the photo's full-size pixels.
             nopePicture = result.nopeImage.flatMap(Image.photo)
@@ -258,16 +281,17 @@ struct ComparisonPicturesView: View {
         }
     }
 
-    /// The widest the pictures may be in a regular width window (iPad): narrow enough for their
-    /// full height to leave the controls in view below them; a full-width portrait photo pushed
-    /// the divider's slider and the zoom buttons off screen there. At least half the scroll
-    /// view's height, so at large text sizes the pictures stay large and the screen scrolls
-    /// instead. On iPhone the pictures keep the full width.
+    /// The widest the pictures may be, on iPhone and iPad: narrow enough for their full height to
+    /// leave the controls and the row that says which side is saved in view below them; a
+    /// full-width portrait photo pushed them off screen. At least half the scroll view's height,
+    /// so at large text sizes the pictures stay large and the screen scrolls instead. Where they
+    /// fit, as on a 402 by 874 point iPhone, the pictures keep the full width.
     private var maximumPictureWidth: CGFloat {
-        guard horizontalSizeClass == .regular, viewportHeight > 0 else { return .infinity }
-        // The vertical padding and the space between the pictures and the controls.
-        let spacing: CGFloat = 16 * 3
-        let height = max(viewportHeight - controlsHeight - spacing, viewportHeight / 2)
+        guard viewportHeight > 0 else { return .infinity }
+        // The space between the pictures and the controls, between the controls and the status
+        // row, and the bottom padding.
+        let spacing = NopeSpace.m * 3
+        let height = max(viewportHeight - controlsHeight - statusHeight - spacing, viewportHeight / 2)
         return height * aspectRatio
     }
 
@@ -297,7 +321,7 @@ struct ComparisonPicturesView: View {
             .gesture(panGesture)
             .simultaneousGesture(pinchGesture)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: nope.'s photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
+            .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
             .accessibilityValue(splitValue)
             .accessibilityIdentifier("ComparisonPicture")
             .accessibilityAdjustableAction { direction in
@@ -328,12 +352,12 @@ struct ComparisonPicturesView: View {
                 .offset(pan)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if !hasPictures {
-            Color(white: 0.15)
+            NopeColor.pictureEmpty
         } else {
             ZStack {
-                Color(white: 0.15)
+                NopeColor.pictureEmpty
                 Text("Picture unavailable", bundle: .module, comment: "Shown in the compare view where a photo couldn't be decoded for display.")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NopeColor.pictureGuide)
             }
         }
     }
@@ -344,12 +368,12 @@ struct ComparisonPicturesView: View {
     private func divider(width: CGFloat) -> some View {
         ZStack {
             Rectangle()
-                .fill(.white)
+                .fill(NopeColor.pictureGuide)
                 .frame(width: Self.dividerWidth)
             Image(systemName: "arrow.left.and.right.circle.fill")
                 .font(.title)
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.black, .white)
+                .foregroundStyle(NopeColor.pictureGuideEdge, NopeColor.pictureGuide)
                 .frame(width: NopeSize.minTarget, height: NopeSize.minTarget)
                 .contentShape(.rect)
                 .highPriorityGesture(
@@ -382,49 +406,121 @@ struct ComparisonPicturesView: View {
         .padding(NopeSpace.xs)
     }
 
-    /// The view choice and the zoom buttons.
+    /// The view choice, the divider's slider and the zoom buttons: the slider beside its word and
+    /// the zoom buttons in one row, as in docs/design/screens/sheet-compare, or the slider and the
+    /// zoom buttons in a row each where the slider would be narrower than
+    /// ``dividerSliderMinimumWidth``.
     private var controls: some View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: NopeSize.targetGap) { viewButtons }
                 VStack(alignment: .leading, spacing: NopeSize.targetGap) { viewButtons }
             }
-            Slider(value: Binding(get: { split }, set: { setSplit($0) }), in: 0...1) {
-                Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between nope.'s photo and the phone-processed version.")
-            }
-            .accessibilityValue(splitValue)
-            .nightModeTrackTint()
-            HStack(spacing: NopeSize.targetGap) {
-                Button {
-                    setZoom(zoom - Self.zoomStep)
-                } label: {
-                    Label {
-                        Text("Zoom Out", bundle: .module, comment: "Button in the compare view: shows more of both photos.")
-                    } icon: {
-                        Image(systemName: "minus.magnifyingglass")
-                    }
-                    .labelStyle(.iconOnly)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: NopeSize.targetGap) {
+                    Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.")
+                        .font(.footnote)
+                        .fixedSize()
+                        // The slider carries the same name.
+                        .accessibilityHidden(true)
+                    dividerSlider
+                        .frame(
+                            minWidth: Self.dividerSliderMinimumWidth, idealWidth: Self.dividerSliderMinimumWidth,
+                            maxWidth: .infinity)
+                    zoomButtons
                 }
-                .accessibilityValue(zoomText)
-                Text(verbatim: zoomText)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .accessibilityHidden(true)
-                Button {
-                    setZoom(zoom + Self.zoomStep)
-                } label: {
-                    Label {
-                        Text("Zoom In", bundle: .module, comment: "Button in the compare view: enlarges both photos together, to see detail, noise and sharpening.")
-                    } icon: {
-                        Image(systemName: "plus.magnifyingglass")
-                    }
-                    .labelStyle(.iconOnly)
+                VStack(alignment: .leading, spacing: NopeSpace.s) {
+                    dividerSlider
+                    zoomButtons
                 }
-                .accessibilityValue(zoomText)
             }
-            .buttonStyle(NopeIconButtonStyle())
-            .font(.title3)
         }
+    }
+
+    /// Zoom Out, the zoom as text, and Zoom In.
+    private var zoomButtons: some View {
+        HStack(spacing: NopeSize.targetGap) {
+            Button {
+                setZoom(zoom - Self.zoomStep)
+            } label: {
+                Label {
+                    Text("Zoom Out", bundle: .module, comment: "Button in the compare view: shows more of both photos.")
+                } icon: {
+                    Image(systemName: "minus.magnifyingglass")
+                }
+                .labelStyle(.iconOnly)
+            }
+            .accessibilityValue(zoomText)
+            Text(verbatim: zoomText)
+                .monospacedDigit()
+                .fixedSize()
+                .accessibilityHidden(true)
+            Button {
+                setZoom(zoom + Self.zoomStep)
+            } label: {
+                Label {
+                    Text("Zoom In", bundle: .module, comment: "Button in the compare view: enlarges both photos together, to see detail, noise and sharpening.")
+                } icon: {
+                    Image(systemName: "plus.magnifyingglass")
+                }
+                .labelStyle(.iconOnly)
+            }
+            .accessibilityValue(zoomText)
+        }
+        .buttonStyle(NopeIconButtonStyle())
+        .font(.title3)
+    }
+
+    /// The divider's slider: the system slider, drawn as the system draws it, in a row
+    /// ``NopeSize/minTarget`` high, with a touch band above and below its thumb so the thumb's
+    /// target is 44 by 44 points (issue #234; docs/design/release-1.1-final.md, 27).
+    private var dividerSlider: some View {
+        Slider(value: Binding(get: { split }, set: { setSplit($0) }), in: 0...1) {
+            Text("Divider", bundle: .module, comment: "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.")
+        }
+        .accessibilityValue(splitValue)
+        // White, the theme's text color, or night mode's dark red, as the dials' sliders are
+        // drawn (docs/design/release-1.1-final.md, 31); the system's blue stood out on the dark screen.
+        .dialSliderTint()
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { dividerSliderSize = $0 }
+        .frame(minHeight: NopeSize.minTarget)
+        // The element's frame is the 44-point row, the target the bands complete; the frame
+        // modifier alone left it 31 points high (measured, iPhone 18 Pro Simulator, iOS 27.2).
+        .contentShape(.accessibility, .rect)
+        .overlay { dividerThumbBands }
+    }
+
+    /// Two clear bands, one above and one below the slider's own height, each
+    /// ``NopeSize/minTarget`` wide and centered on the thumb. A drag that starts in one moves
+    /// the divider by the drag's distance, with no jump; a touch that doesn't move changes
+    /// nothing. Hidden from accessibility: the element stays the slider.
+    private var dividerThumbBands: some View {
+        GeometryReader { proxy in
+            let bandHeight = max((proxy.size.height - dividerSliderSize.height) / 2, 0)
+            let thumbCenter = DividerThumbGeometry.thumbCenter(split: split, sliderWidth: dividerSliderSize.width)
+            ForEach([proxy.size.height - bandHeight / 2, bandHeight / 2], id: \.self) { center in
+                Color.clear
+                    .contentShape(.rect)
+                    .frame(width: NopeSize.minTarget, height: bandHeight)
+                    .position(x: thumbCenter, y: center)
+                    .gesture(dividerBandDrag)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// The drag of a band: the divider follows the finger from where it was at touch down.
+    private var dividerBandDrag: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { value in
+                let start = bandDragStartSplit ?? split
+                bandDragStartSplit = start
+                setSplit(
+                    DividerThumbGeometry.split(
+                        from: start, movement: value.translation.width, sliderWidth: dividerSliderSize.width,
+                        isMirrored: layoutDirection == .rightToLeft))
+            }
+            .onEnded { _ in bandDragStartSplit = nil }
     }
 
     /// One button per view choice, filled white when chosen.
@@ -450,15 +546,15 @@ struct ComparisonPicturesView: View {
         zoom.formatted(.number.precision(.fractionLength(0...1))) + "×"
     }
 
-    /// The divider's place for VoiceOver, such as "Split: 60% nope., 40% phone processing".
+    /// The divider's place for VoiceOver, such as "Split: 60% this app, 40% phone processing".
     private var splitValue: Text {
         switch view {
         case .nope, .phone: ComparisonText.name(of: view)
         case .split:
             Text(
-                "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) nope., \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
+                "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) this app, \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
                 bundle: .module,
-                comment: "VoiceOver value of the compare view's divider: how much of the width shows nope.'s photo and how much the phone-processed version, such as 60% and 40%. Keep \"nope.\" unchanged.")
+                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera.")
         }
     }
 
@@ -517,14 +613,102 @@ struct ComparisonSideLabel: View {
     var body: some View {
         text
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(NopeColor.label)
             .padding(.horizontal, NopeSpace.xs)
             .padding(.vertical, NopeSpace.xxs)
-            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small, style: .continuous))
+            .nopeBackground(.photoBacking, in: RoundedRectangle(cornerRadius: NopeRadius.small, style: .continuous))
     }
 }
 
-/// What each side of the comparison is, in plain words, and that the phone's version isn't saved.
+/// Which side of the comparison is saved, in a row under the controls: on the left, under the app's
+/// side, that its photo was saved; on the right, that the phone's version isn't. Left to right in
+/// every language, as the pictures are; at accessibility text sizes each sentence is under its
+/// side's name (docs/design/release-1.1-final.md, 30).
+struct ComparisonSavedStatus: View {
+    /// The text size: the row stacks at accessibility sizes.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the row. It holds no state.
+    init() {}
+
+    /// The name of the app's side for VoiceOver, without the period: the audit flags "nope." as a
+    /// label that isn't human-readable, and the name is read the same way (as on the first run's
+    /// heading).
+    private static var nopeName: Text { Text(verbatim: "nope") }
+
+    /// The sentence on the app's side.
+    private var savedText: Text {
+        Text("Saved to Photos.", bundle: .module, comment: "Compare view: the app's photo, on one side, was saved to the photo library. Photos is the system photo library app.")
+    }
+
+    /// The sentence on the phone's side.
+    private var notSavedText: Text {
+        Text("Not saved: it is discarded when you close this view.", tableName: "Honesty", bundle: .module, comment: "Compare view: the phone-processed photo is never saved and is discarded on Done. Must not claim more than the English.")
+    }
+
+    /// Both sentences, side by side or stacked.
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: NopeSpace.s) {
+                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                        ComparisonText.nopeSide.font(.footnote.weight(.semibold))
+                        savedText
+                    }
+                    .modifier(Element(name: Self.nopeName, sentence: savedText, identifier: "comparison.saved"))
+                    VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                        ComparisonText.phoneSide.font(.footnote.weight(.semibold))
+                        notSavedText
+                    }
+                    .modifier(Element(name: ComparisonText.phoneSide, sentence: notSavedText, identifier: "comparison.notSaved"))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .top, spacing: NopeSpace.s) {
+                    savedText
+                        .fixedSize()
+                        .modifier(Element(name: Self.nopeName, sentence: savedText, identifier: "comparison.saved"))
+                    notSavedText
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .modifier(Element(name: ComparisonText.phoneSide, sentence: notSavedText, identifier: "comparison.notSaved"))
+                }
+                // The pictures' order: the app's side on the left in every language.
+                .environment(\.layoutDirection, .leftToRight)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(CameraStyle.secondaryText)
+    }
+
+    /// One side's sentence as one element: the side's name, with the sentence as its value.
+    private struct Element: ViewModifier {
+        /// The side's name.
+        let name: Text
+
+        /// The sentence.
+        let sentence: Text
+
+        /// The identifier, for the UI tests.
+        let identifier: String
+
+        /// The element.
+        func body(content: Content) -> some View {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(name)
+                .accessibilityValue(sentence)
+                // Text, not a control: without the trait the audit judged the 16-point line as a
+                // target too small to use (iPhone 18 Pro Simulator, iOS 27.2).
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+}
+
+/// What each side of the comparison is, in plain words. Which side is saved is said once, in
+/// ``ComparisonSavedStatus`` above it.
 struct ComparisonSidesDescription: View {
     /// The comparison.
     let result: PhotoComparison
@@ -546,23 +730,19 @@ struct ComparisonSidesDescription: View {
                     PhotoDetailsSections.processing(file.processing)
                         .foregroundStyle(CameraStyle.secondaryText)
                     if file.format == .raw {
-                        Text("Shown here as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by nope. RAW is a file format name; iOS is a product name.")
+                        Text("Shown here as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by the app RAW is a file format name; iOS is a product name.")
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
                 }
-                Text("Saved to Photos.", bundle: .module, comment: "Compare view: nope.'s photo, on one side, was saved to the photo library. Photos is the system photo library app.")
-                    .foregroundStyle(CameraStyle.secondaryText)
             }
             .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 ComparisonText.phoneSide.font(.headline)
                 Text(verbatim: FormatsSettingsView.name(of: result.phoneFormat))
                 Text(
-                    "A second photo, started \(PhotoDetailsSections.milliseconds(result.secondPhotoDelay)) after nope.'s, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save.",
+                    "A second photo, started \(PhotoDetailsSections.milliseconds(result.secondPhotoDelay)) after the photo from Photivra Nope Camera, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"nope.\" unchanged. Must not claim more than the English.")
-                    .foregroundStyle(CameraStyle.secondaryText)
-                Text("Not saved: it is discarded when you close this view.", tableName: "Honesty", bundle: .module, comment: "Compare view: the phone-processed photo is never saved and is discarded on Done. Must not claim more than the English.")
+                    comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
                     .foregroundStyle(CameraStyle.secondaryText)
             }
             .accessibilityElement(children: .combine)
@@ -654,7 +834,7 @@ struct ComparisonEntryRow: View {
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 if let value = entry.nopeValue {
-                    Text("nope.: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value nope.'s saved file holds for a metadata item. Keep \"nope.\" unchanged.")
+                    Text("This app: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value this app's saved file holds for a metadata item, beside the phone's. \"This app\" is Photivra Nope Camera.")
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 explanation
@@ -678,7 +858,7 @@ struct ComparisonEntryRow: View {
     /// or that the app never writes it.
     @ViewBuilder private var explanation: some View {
         if entry.isSignature {
-            Text("nope.'s Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of nope.'s file is its Content Credentials signature. Keep \"nope.\" unchanged.")
+            Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         } else if let item = entry.item {
             // The privacy setting that controls the item, with its explanation from Settings.
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
@@ -686,7 +866,7 @@ struct ComparisonEntryRow: View {
                 Text(PrivacySettingsView.explanation(of: item))
             }
         } else if entry.difference == .onlyInPhoneVersion {
-            Text("nope. never writes this.", tableName: "Honesty", bundle: .module, comment: "Compare view, for a metadata item only the phone-processed version holds and that no nope. setting can turn on: nope.'s allowlist never writes it. Keep \"nope.\" unchanged. Must not claim more than the English.")
+            Text("Photivra Nope Camera never writes this.", tableName: "Honesty", bundle: .module, comment: "Compare view, for a metadata item only the phone-processed version holds and that no the app setting can turn on: the app's allowlist never writes it. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
         }
     }
 }
@@ -695,12 +875,12 @@ struct ComparisonEntryRow: View {
 enum ComparisonText {
     /// The view's title.
     static var title: Text {
-        Text("Compare", bundle: .module, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved.")
+        Text("Compare", bundle: .module, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved.")
     }
 
     /// The name of the details list, and of the button that opens it.
     static var details: Text {
-        Text("Details", bundle: .module, comment: "Button and screen title in the compare view: the metadata of nope.'s photo and of the phone-processed version, side by side.")
+        Text("Details", bundle: .module, comment: "Button and screen title in the compare view: the metadata of the app's photo and of the phone-processed version, side by side.")
     }
 
     /// The label of the app's side.
@@ -721,8 +901,8 @@ enum ComparisonText {
     /// - Parameter view: The choice.
     static func name(of view: ComparisonView) -> Text {
         switch view {
-        case .nope: Text("nope. Only", bundle: .module, comment: "Button in the compare view: shows only nope.'s photo. Keep \"nope.\" unchanged.")
-        case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows nope.'s photo and the phone-processed version side by side, split by a divider.")
+        case .nope: Text("This App Only", bundle: .module, comment: "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.")
+        case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.")
         case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version.")
         }
     }
@@ -734,7 +914,7 @@ enum ComparisonText {
         switch difference {
         case .onlyInPhoneVersion: Text("Only in Phone Version", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds.")
         case .different: Text("Different", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold, with different values.")
-        case .onlyInNopeFile: Text("Only in nope.'s File", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only nope.'s saved file holds, such as its signature. Keep \"nope.\" unchanged.")
+        case .onlyInNopeFile: Text("Only in the App's File", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the app's saved file holds, such as its signature.")
         case .same: Text("Same in Both", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold with the same value.")
         }
     }
@@ -767,7 +947,7 @@ enum ComparisonText {
         case .count(let count):
             return String(localized: "Count: \(count)", bundle: .module, comment: "Compare view: how many times a container block appears in a file.")
         case .present:
-            return String(localized: "Present, no readable value", bundle: .module, comment: "Compare view: the file holds this metadata item, but its bytes have no value nope. can show, such as maker notes. Keep \"nope.\" unchanged if it appears.")
+            return String(localized: "Present, no readable value", bundle: .module, comment: "Compare view: the file holds this metadata item, but its bytes have no value the app can show, such as maker notes. Keep \"nope.\" unchanged if it appears.")
         }
     }
 }
@@ -804,7 +984,8 @@ extension StatePills {
     }
 }
 
-/// The hint before a comparison shot: two photos are taken, so hold still.
+/// The hint before a comparison shot: two photos are taken, so hold still (issue #221, form 3, the
+/// hint; release-1.1-final.md, 3.3). Announced when it appears.
 struct ComparisonHint: View {
     /// The camera model.
     let model: CameraModel
@@ -819,11 +1000,11 @@ struct ComparisonHint: View {
     /// The hint, while the next photo is a comparison shot.
     var body: some View {
         if model.comparisonAppliesToNextPhoto {
-            HintLabel(
+            NoticeHint(
                 systemImage: "rectangle.split.2x1",
-                text: String(
+                sentence: String(
                     localized: "Hold the camera steady or use a tripod. Two photos are taken, a moment apart.", bundle: .module,
-                    comment: "Hint on the camera while the comparison shot is on: nope. takes its photo and then one with the phone's processing."))
+                    comment: "Hint on the camera while the comparison shot is on: the app takes its photo and then one with the phone's processing."))
         }
     }
 }

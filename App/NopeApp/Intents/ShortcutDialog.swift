@@ -28,27 +28,35 @@ enum ShortcutDialog {
         case .notSaved:
             LocalizedStringResource(
                 "The photo wasn't saved. nope. shows why.",
-                comment: "Siri's answer when the photo couldn't be taken or saved. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer when the photo couldn't be taken or saved. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .cancelled:
             LocalizedStringResource(
                 "The timer was canceled. No photo was taken.",
                 comment: "Siri's answer when the self-timer was cancelled on the phone before the photo.")
+        case .timerFinishedWithoutPhoto:
+            LocalizedStringResource(
+                "The timer finished, but the photo couldn't be taken. No photo was taken.", table: "Honesty",
+                comment: "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Draft for the Honesty review. Must not claim more than the English: no photo was taken.")
+        case .photoNotConfirmed:
+            LocalizedStringResource(
+                "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved.", table: "Honesty",
+                comment: "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.")
         case .timerStarted(let seconds):
             LocalizedStringResource(
                 "Timer started, \(seconds) seconds. nope. shows the result.", table: "Honesty",
-                comment: "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Keep \"nope.\" unchanged. Draft for the Honesty review. Must not claim more than the English: it doesn't say a photo was taken.")
+                comment: "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English: it doesn't say a photo was taken.")
         case .busy:
             LocalizedStringResource(
                 "nope. is already taking a photo.",
-                comment: "Siri's answer when a photo, countdown or burst is already running. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer when a photo, countdown or burst is already running. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .lensBusy:
             LocalizedStringResource(
                 "nope. is busy. The lens didn't change.",
-                comment: "Siri's answer when Switch Lens is asked for while nope. is taking a photo, a countdown, burst, interval series or astro run is running, or the compare view is open; the lens stays as it was. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer when Switch Lens is asked for while nope. is taking a photo, a countdown, burst, interval series or astro run is running, or the compare view is open; the lens stays as it was. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .busyWithEarlierRequest:
             LocalizedStringResource(
                 "nope. is still doing an earlier request. Nothing changed.",
-                comment: "Siri's answer when the request waited too long behind an earlier Siri, Shortcuts or Apple Watch request that nope. was still doing. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer when the request waited too long behind an earlier Siri, Shortcuts or Apple Watch request that nope. was still doing. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .lensUnavailable:
             LocalizedStringResource(
                 "This device doesn't have that lens.",
@@ -65,6 +73,10 @@ enum ShortcutDialog {
         case .lensSelected(.front):
             LocalizedStringResource(
                 "Now using the front camera.", comment: "Siri's answer after nope. switched to the front (selfie) camera.")
+        case .lensSelected(.frontUltraWide):
+            LocalizedStringResource(
+                "Now using the front ultra wide camera.",
+                comment: "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other.")
         case .lightOn:
             LocalizedStringResource(
                 "The light is on.", comment: "Siri's answer after nope. turned its steady light (the torch) on.")
@@ -83,8 +95,8 @@ enum ShortcutDialog {
                 "Interval shooting started.", comment: "Siri's answer after nope. started a series of photos at a fixed interval.")
         case .intervalBlockedByAstro:
             LocalizedStringResource(
-                "Astro is on. Turn it off to start interval shooting.",
-                comment: "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera.")
+                "Astro is on. Turn it off in Interval Shooting to start a series.",
+                comment: "Siri's answer when interval shooting was asked for while nope.'s night sky helper is on. Astro is the helper's name on the camera; it is a switch in Interval Shooting, the settings of the camera's Interval mode.")
         case .intervalNotShorterThanTime:
             LocalizedStringResource(
                 "Interval shooting didn't start. The time between photos must be shorter than the duration.",
@@ -133,7 +145,7 @@ enum ShortcutDialog {
         case .savedSome(let saved, let total):
             LocalizedStringResource(
                 "\(saved) of \(total) photos saved. nope. shows why the others weren't.",
-                comment: "Siri's answer when a bracket, burst or focus bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer when a bracket, burst or focus bracket saved some of its photos and then failed. The first number is the photos saved, the second the photos planned. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .presetApplied(let result):
             presetMessage(for: result)
         case .presetUnavailable:
@@ -143,15 +155,15 @@ enum ShortcutDialog {
         case .cameraUnavailable(.needsPermission):
             LocalizedStringResource(
                 "Open nope. to allow camera access.",
-                comment: "Siri's answer when nope. hasn't asked for camera access yet. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer when nope. hasn't asked for camera access yet. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .cameraUnavailable(.permissionDenied):
             LocalizedStringResource(
                 "Camera access is off for nope. You can turn it on in the Settings app.",
-                comment: "Siri's answer when camera access was declined. Keep \"nope.\" unchanged; Settings is the iOS app.")
+                comment: "Siri's answer when camera access was declined. Settings is the iOS app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .cameraUnavailable(.noCamera):
             LocalizedStringResource(
                 "This device has no camera nope. can use.",
-                comment: "Siri's answer on a device without a usable camera. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer on a device without a usable camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case .cameraUnavailable(.notRunning):
             LocalizedStringResource(
                 "The camera isn't available right now.",
@@ -173,7 +185,7 @@ enum ShortcutDialog {
         case (nil, false):
             LocalizedStringResource(
                 "Factory Defaults applied, but some settings couldn't be applied as saved. Presets in nope. shows which, and can undo it.",
-                comment: "Siri's answer after nope. applied Factory Defaults but, for example, the camera wasn't on. Presets is the name of the list in nope.'s Settings. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer after nope. applied Factory Defaults but, for example, the camera wasn't on. Presets is the name of the list in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         case (let name?, true):
             LocalizedStringResource(
                 "“\(name)” applied. You can undo it in Presets.",
@@ -181,7 +193,7 @@ enum ShortcutDialog {
         case (let name?, false):
             LocalizedStringResource(
                 "“\(name)” applied, but some settings couldn't be applied as saved. Presets in nope. shows which, and can undo it.",
-                comment: "Siri's answer after nope. applied a saved settings preset but, for example, location access is off or the lens doesn't exist on this device. The placeholder is the preset's name, in the language's quotation marks. Keep \"nope.\" unchanged.")
+                comment: "Siri's answer after nope. applied a saved settings preset but, for example, location access is off or the lens doesn't exist on this device. The placeholder is the preset's name, in the language's quotation marks. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.")
         }
     }
 }

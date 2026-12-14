@@ -1,0 +1,93 @@
+{
+  "shots": {
+    "camera-clean-view": {
+      "png": "3964b29c44fde6005e557f4b5a03fc0b9ee0465f87e6b0d420a64e5502c6b491",
+      "heic": "6410038c2bf8bc7b7c8ccf11e1306f400e0a04ba85a18799d40892bc56dc5ecf",
+      "crop": {
+        "x": 0,
+        "y": 2073,
+        "width": 1206,
+        "height": 300
+      },
+      "quality": 70
+    },
+    "camera-focus-lock": {
+      "png": "d113a52e3fac27aa670268627d4f607e8b9f1d358f78be5a26cdcad0331987fc",
+      "heic": "e48b8b01e5512f17e5e3ac747d0f1e9295376bf649263c58f9a1eb7424051ffa",
+      "crop": {
+        "x": 0,
+        "y": 816,
+        "width": 1206,
+        "height": 588
+      },
+      "quality": 70
+    },
+    "camera-format-status": {
+      "png": "a5a49cd98e81bce8e75449fd65c039b1d8a8260e0b729551bf944aaeb5c4bdb2",
+      "heic": "53159aa8fdcb89491791da7ece6dcaf6b8e7dc6b375e240802f39f4979534b9a",
+      "crop": {
+        "x": 0,
+        "y": 150,
+        "width": 1206,
+        "height": 204
+      },
+      "quality": 70
+    },
+    "camera-lens-row": {
+      "png": "21829307f7a3c9faabd7c92587db9d668c278a8748a6d59d75f21743f35437be",
+      "heic": "53cd4b812923a73989d4031940e1cbf6d10c198e17358a937e7611194887821b",
+      "crop": {
+        "x": 0,
+        "y": 1908,
+        "width": 1206,
+        "height": 204
+      },
+      "quality": 70
+    },
+    "camera-night-mode": {
+      "png": "12fd31787a7ed16aa3445e608b6f85ad791077f28ce1f73d8899b7503d1e8e28",
+      "heic": "b26361fbc2aa2e264d311a8b5ee9f9ee2b15710bffb53ce6211d0e69aa939ec0",
+      "crop": {
+        "x": 0,
+        "y": 1908,
+        "width": 1206,
+        "height": 621
+      },
+      "quality": 70
+    },
+    "camera-shutter-row": {
+      "png": "d707f9b52936d27d9316c966941ea94e344946ff3fe466f0267aed8c9be76a96",
+      "heic": "f38daf0c20732fc6e3563e5aec4b9fc9282de2d6e1810c4db4eecaf2e75a6639",
+      "crop": {
+        "x": 0,
+        "y": 2229,
+        "width": 1206,
+        "height": 300
+      },
+      "quality": 70
+    },
+    "quick-menu-panel": {
+      "png": "b6bbc9d65ca7db9c4d73ba37b12890c63ad1fe7ab47087374302c5e27d8ec6cf",
+      "heic": "3c2f1474baaf207a081c2a7e5a5720d0dfbeeb9877af56609c902f61ca3d3062",
+      "crop": {
+        "x": 0,
+        "y": 906,
+        "width": 1206,
+        "height": 1344
+      },
+      "quality": 70
+    },
+    "watch-ready": {
+      "png": "1eb33c82af6287b84543637b7d7e7b9aad292312457e667204c128026a2dc1fd",
+      "heic": "800d3630b4d10674a084a74085f5602ae28d937e0003fbbce31e89199692b1ca",
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 496
+      },
+      "quality": 70
+    }
+  },
+  "appVersion": "1.1.0"
+}

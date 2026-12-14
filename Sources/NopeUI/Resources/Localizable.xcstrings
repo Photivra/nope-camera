@@ -1,12 +1,27 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@\n%@" : {
+      "comment" : "A choice in the Burst sheet: the speed's name, such as Fast, over its explanation, such as \"As fast as the camera is ready\", on the next line. Keep the line break."
+    },
+    "%@ (build %@)" : {
+      "comment" : "Value of the Version row on the About screen: the app's version, then its build number, such as \"1.1.0 (build 7)\". The first value is the version, the second the build number.",
+      "extractionState" : "manual"
+    },
     "%@ a second" : {
       "comment" : "Burst card on the camera: the rate measured from the photos of this burst, in photos a second, such as 2.6. The value is a number with one decimal place, formatted by the system. It is a measurement, not a promise.",
       "extractionState" : "manual"
     },
     "%@ · after %@" : {
       "comment" : "Bracket card on the camera, second line, with a start delay: the frames' exposure offsets, such as \"−1, 0, +1 EV\", then the delay, such as \"3 seconds\", formatted by the system.",
+      "extractionState" : "manual"
+    },
+    "%@, battery %lld percent" : {
+      "comment" : "Night Mode indicator, VoiceOver: the time, then the battery level in percent. Replaces the status bar, which Night Mode hides.",
+      "extractionState" : "manual"
+    },
+    "%@, battery %lld percent, charging" : {
+      "comment" : "Night Mode indicator, VoiceOver: the time, the battery level in percent, and that the device is plugged in. Replaces the status bar, which Night Mode hides.",
       "extractionState" : "manual"
     },
     "%@, not %@" : {
@@ -70,39 +85,83 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since nope. opened, such as 3 of 5. Shown only when there is more than one photo. Also the burst card on the camera while a burst with a Burst Limit runs: the photos taken so far of the photos it will take, such as 3 of 10 (issue #121). Also the page number under the how-to-use guide, between Back and Next, such as 2 of 7 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the Quick Start guide, between Back and Next, such as 2 of 9 (issue #117).",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
       "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
       "extractionState" : "manual"
     },
-    "A press takes %lld photos. Press again to stop." : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: one press of the shutter or a volume button takes this many photos, and a second press stops early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
+    "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
+      "comment" : "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.",
+      "extractionState" : "manual"
+    },
+    "A short tour of the camera" : {
+      "comment" : "Help's home page: second line of the Quick Start row, which opens the short guide to the camera. Replaces \"The quick tour\", which would repeat the row's name.",
       "extractionState" : "manual"
     },
     "About processing" : {
-      "comment" : "Link on page 2 of the how-to-use guide: closes the guide and opens the Honesty page in Settings, which explains what nope. does and doesn't process.",
+      "comment" : "Link on page 2 of the Quick Start guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
       "extractionState" : "manual"
     },
     "App Store" : {
       "comment" : "Section header on the About screen above the Rate or Review row. App Store is Apple's name; use its name in the language's iOS.",
       "extractionState" : "manual"
     },
+    "Appearance" : {
+      "comment" : "Name of the last tile of the Quick Menu, and title of the sheet it opens, where the app's colors (a theme) are chosen. Also its Voice Control name.",
+      "extractionState" : "manual"
+    },
+    "Appearance: Background" : {
+      "comment" : "Row in the Appearance sheet that opens the system's color picker for the app's background color.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        }
+      }
+    },
     "As fast as the camera is ready" : {
-      "comment" : "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.",
+      "comment" : "Detail of the Fast burst speed in the Burst sheet. It makes no claim about a rate.",
+      "extractionState" : "manual"
+    },
+    "As Saved" : {
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
+    "Ask Each Time" : {
+      "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
+    "Astro can be turned off when the frames end." : {
+      "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Astro can be turned on when the series ends." : {
+      "comment" : "Shown under the disabled Astro switch of Interval Shooting while an interval series runs (issue #214). Astro is the night sky helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Astro isn't available on this lens." : {
+      "comment" : "Shown under the disabled Astro switch of Interval Shooting when the selected lens can't be used for the night sky helper (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Astro starts from the shutter button." : {
+      "comment" : "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
     "Auto and manual" : {
-      "comment" : "Title of page 5 of the how-to-use guide: full auto and the manual controls. A heading.",
+      "comment" : "Title of page 6 of the Quick Start guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
     },
     "Battery at %@. Charge the device soon to keep taking photos. Keep Screen On is not used now." : {
-      "comment" : "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of nope.'s switch. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Battery at %@. Low Power Mode is on. Keep Screen On is not used now." : {
-      "comment" : "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of nope.'s switch. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Bracket card: Cancel" : {
@@ -213,28 +272,40 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
-    "Burst Limit" : {
-      "comment" : "Menu in Settings › Camera and its Voice Control name: how many photos one press of the shutter takes in Burst (Off, 3, 5, 10, 20 or 50). Burst is the drive mode's name; use its translation. Draft wording for the Honesty review (issue #121).",
+    "Built from Commit" : {
+      "comment" : "Row on the About screen under Version: the source commit, in the project's Git repository, that this build was made from. Its value is a short code of letters and digits.",
       "extractionState" : "manual"
     },
-    "Burst Limit: Off" : {
-      "comment" : "Burst Limit menu choice: no limit, so a tap takes one photo and holding takes photos until you let go.",
+    "Burst in %@" : {
+      "comment" : "Card on the camera while the self-timer counts down before a burst started from the Apple Watch: the burst starts after this many seconds and takes photos until it is stopped. The value is a short number of seconds, such as 10s, formatted by the system.",
+      "extractionState" : "manual"
+    },
+    "Burst sheet: Speed" : {
+      "comment" : "Header of the burst speed choices in the Burst sheet: Fast or Slow.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Off"
+            "value" : "Speed"
           }
         }
       }
     },
-    "Burst Speed" : {
-      "comment" : "Title of the menu of the selected Burst word on the camera: how fast a burst takes its photos.",
-      "extractionState" : "manual"
+    "Burst sheet: title" : {
+      "comment" : "Title of the sheet with the burst speed, opened from the Burst card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burst"
+          }
+        }
+      }
     },
     "Burst speed: Fast" : {
-      "comment" : "Burst speed in the menu of the selected Burst word: photos are taken as fast as the camera is ready.",
+      "comment" : "Burst speed in the Burst sheet, opened from the Burst card or the selected Burst word: photos are taken as fast as the camera is ready.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -246,7 +317,7 @@
       }
     },
     "Burst speed: Slow" : {
-      "comment" : "Burst speed in the menu of the selected Burst word: up to 2 photos a second.",
+      "comment" : "Burst speed in the Burst sheet, opened from the Burst card or the selected Burst word: up to 2 photos a second.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -257,28 +328,28 @@
         }
       }
     },
-    "Burst started, %lld photos." : {
-      "comment" : "Announced to VoiceOver when a burst with a Burst Limit starts. The number is the photos it will take, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
-    "Burst, fast, %lld photos." : {
-      "comment" : "VoiceOver value of the shutter in burst mode at the Fast speed with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Burst, fast." : {
       "comment" : "VoiceOver value of the shutter in burst mode at the Fast speed: photos are taken as fast as the camera is ready while the shutter is held.",
-      "extractionState" : "manual"
-    },
-    "Burst, slow, %lld photos." : {
-      "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed (up to 2 photos a second) with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Burst, slow." : {
       "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed: up to 2 photos a second while the shutter is held.",
       "extractionState" : "manual"
     },
+    "Camera paused to save battery. Tap to resume." : {
+      "comment" : "Shown over the viewfinder when the camera paused after a while without a touch or a photo (design string 190). A touch anywhere resumes it and takes no photo. Must not claim more than the English: don't say a button resumes it.",
+      "extractionState" : "manual"
+    },
     "Cancel" : {
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
+      "extractionState" : "manual"
+    },
+    "Check Storage Before Each Photo" : {
+      "comment" : "Switch in Interval Shooting: the series stops before a photo that might not fit in the free storage (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Choose one to continue." : {
+      "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
     },
     "Clear text" : {
@@ -289,8 +360,12 @@
       "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.",
       "extractionState" : "manual"
     },
+    "Closes the guide and opens Help." : {
+      "comment" : "VoiceOver hint of the Open Help button on the Quick Start guide's last page. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
     "Closes the guide and opens Settings." : {
-      "comment" : "VoiceOver hint of a link in the how-to-use guide: the guide closes and the app's Settings open at the page the link names.",
+      "comment" : "VoiceOver hint of a link in the Quick Start guide: the guide closes and the app's Settings open at the page the link names.",
       "extractionState" : "manual"
     },
     "Closest" : {
@@ -299,6 +374,22 @@
     },
     "Continues when the camera is back" : {
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
+      "extractionState" : "manual"
+    },
+    "Counts down before the first photo, and again when a paused series continues." : {
+      "comment" : "Explanation under the Start Delay picker of Interval Shooting (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Copyright %@ %@" : {
+      "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026\" and the copyright holder. The first value is the year, the second the holder's name as the notice gives it; keep both unchanged.",
+      "extractionState" : "manual"
+    },
+    "Copyright %@ to %@ %@" : {
+      "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.",
+      "extractionState" : "manual"
+    },
+    "Custom Colors" : {
+      "comment" : "Heading in the Appearance sheet, above the two rows where the person picks their own background and text colors.",
       "extractionState" : "manual"
     },
     "Darkest First" : {
@@ -325,10 +416,6 @@
       "comment" : "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.",
       "extractionState" : "manual"
     },
-    "Double tap to take %lld photos. Double tap again to stop." : {
-      "comment" : "VoiceOver hint of the shutter in burst mode with a Burst Limit: a double tap takes this many photos, and a second double tap stops the burst early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
-      "extractionState" : "manual"
-    },
     "Drive strip: Bracket" : {
       "comment" : "Drive mode word in the strip above the shutter: one press takes an exposure bracket, several separate photos at different exposures. A short word; the strip holds six.",
       "extractionState" : "manual",
@@ -340,6 +427,666 @@
           }
         }
       }
+    },
+    "During the Series" : {
+      "comment" : "Section header in Interval Shooting: the options a series checks while it runs (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Front Ultra Wide" : {
+      "comment" : "Name of the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.",
+      "extractionState" : "manual"
+    },
+    "Guide: Hide the Controls" : {
+      "comment" : "Title of page 5 of the Quick Start guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the Controls"
+          }
+        }
+      }
+    },
+    "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z." : {
+      "comment" : "Page 9, the last page, of the Quick Start guide, under \"More in Help\". Help is the name of the app's user manual; \"A to Z\" is the name of Help's index: use the same translation. Must not promise more than Help holds.",
+      "extractionState" : "manual"
+    },
+    "Help: %@" : {
+      "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "In This Sheet" : {
+      "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Interval start delay: Off" : {
+      "comment" : "Choice of the Start Delay picker of Interval Shooting: no countdown before the first photo (issue #213).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Interval: Start Delay" : {
+      "comment" : "Picker in Interval Shooting: a countdown before the first photo of a series, and again when a paused series continues, so touching the phone doesn't shake the photo (issue #213). The same label as the night sky helper's start delay.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Delay"
+          }
+        }
+      }
+    },
+    "Last Photo Opens" : {
+      "comment" : "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Last Photo Opens: Photos" : {
+      "comment" : "Choice of Settings › Screen › Last Photo Opens: a tap on Last Photo opens the Photos app, Apple's photo library. Use the name iOS gives Photos in the language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "Last Photo Opens: Viewer" : {
+      "comment" : "Choice of Settings › Screen › Last Photo Opens: a tap on Last Photo opens the app's own Last Photo viewer, which shows the photos taken since the app opened.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viewer"
+          }
+        }
+      }
+    },
+    "Learn More" : {
+      "comment" : "Link under an explanation that opens the Help topic about it. Help is the name of the app's user manual. Use the words the system uses for such a link.",
+      "extractionState" : "manual"
+    },
+    "Learn more about %@" : {
+      "comment" : "VoiceOver label of the Learn More link: the placeholder is the title of the Help topic it opens.",
+      "extractionState" : "manual"
+    },
+    "Lock Screen copy: Try Again" : {
+      "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "Lock Screen copy: Trying…" : {
+      "comment" : "The Try Again button on the Lock Screen camera notice in Settings while its retry runs; the button is disabled (issue #134).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trying…"
+          }
+        }
+      }
+    },
+    "Long exposures for the night sky, taken back to back." : {
+      "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Making the Preview" : {
+      "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
+      "extractionState" : "manual"
+    },
+    "Mode card: Cancel" : {
+      "comment" : "Button on a shooting mode's card while the self-timer counts down before a photo or a burst: stops the countdown; no photo is taken. Its VoiceOver name is Cancel Timer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Mode card: Stop" : {
+      "comment" : "The one button on a running shooting-mode card. Ends the series; photos already taken are kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Night Mode is on. The theme you choose shows when Night Mode is off." : {
+      "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
+      "extractionState" : "manual"
+    },
+    "Not recorded" : {
+      "comment" : "Value of the Built from Commit row on the About screen when the build recorded no source commit, as for a build made in Xcode.",
+      "extractionState" : "manual"
+    },
+    "On the camera, in Interval Shooting above the shutter" : {
+      "comment" : "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.",
+      "extractionState" : "manual"
+    },
+    "Open Help" : {
+      "comment" : "The one filled button on the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Open Viewer" : {
+      "comment" : "VoiceOver and Voice Control action on Last Photo that opens the app's own viewer when a tap opens Photos (Settings › Last Photo Opens). Also what touch and hold does.",
+      "extractionState" : "manual"
+    },
+    "Opens Appearance." : {
+      "comment" : "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name.",
+      "extractionState" : "manual"
+    },
+    "Opens Help at this topic." : {
+      "comment" : "VoiceOver hint of the Help button (a question mark) on a page or sheet. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Opens Photos when the camera is done." : {
+      "comment" : "Added to the VoiceOver value of Last Photo while a countdown, series or capture is under way and Settings › Last Photo Opens is Photos: a tap would leave the app and stop the camera, so it isn't a button then.",
+      "extractionState" : "manual"
+    },
+    "Opens Shutter Sound in Settings." : {
+      "comment" : "VoiceOver hint of the Shutter Sound row on the Accessibility page: choosing it shows the Shutter Sound switch in Settings › Camera (issue #128). Shutter Sound and Settings are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Opens the choices." : {
+      "comment" : "Hint of a Settings row that opens a menu of choices.",
+      "extractionState" : "manual"
+    },
+    "Opens the Light Meter." : {
+      "comment" : "VoiceOver hint of the Light Meter tile in the Quick Menu: a tap closes the menu and opens the Light Meter page.",
+      "extractionState" : "manual"
+    },
+    "Photo after %@" : {
+      "comment" : "What the shutter will do with Timer selected; the placeholder is a duration such as \"3 seconds\", formatted by the system.",
+      "extractionState" : "manual"
+    },
+    "Photos Couldn't Be Opened" : {
+      "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
+      "extractionState" : "manual"
+    },
+    "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
+      "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Presets tile, spoken: %lld saved" : {
+      "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Presets tile, spoken: None saved" : {
+      "comment" : "VoiceOver value of the Presets tile in the Quick Menu: the person has saved no presets. Read in full after the name Presets; the tile itself shows a shorter word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None saved"
+          }
+        }
+      }
+    },
+    "Presets tile: None" : {
+      "comment" : "Value of the Presets tile in the Quick Menu: the person has saved no presets (Factory Defaults is still there). It sits beside the tile's symbol under the name Presets, so keep it one short word. Not the Presets row in Settings, which says None Saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Press the shutter to start." : {
+      "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
+      "extractionState" : "manual"
+    },
+    "Quick Start" : {
+      "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
+      "extractionState" : "manual"
+    },
+    "Retake Interrupted Photos" : {
+      "comment" : "Switch in Interval Shooting: a photo cut short by a pause is taken again when the series continues (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Resumes the camera. Doesn't take a photo." : {
+      "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
+      "extractionState" : "manual"
+    },
+    "More in Help" : {
+      "comment" : "Title of the Quick Start guide's last page, which leads to the app's Help. Help is the name of the app's user manual. A heading.",
+      "extractionState" : "manual"
+    },
+    "Search Help for “%@”" : {
+      "comment" : "Settings search: the last row of the Help section, which opens Help, the app's user manual, searching for the same text. The placeholder is the search text.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: About" : {
+      "comment" : "Settings search keywords for the About page, separated by commas. Not shown on screen: the page shows the app's version and build, the source commit it was built from, the license, notices and credits, and ways to send feedback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "version, build, commit, source code, open source, copyright, credits"
+          }
+        }
+      }
+    },
+    "Search keywords: False Color" : {
+      "comment" : "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows"
+          }
+        }
+      }
+    },
+    "Search keywords: Help" : {
+      "comment" : "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "manual, user guide, instructions, how to, help, questions"
+          }
+        }
+      }
+    },
+    "Search keywords: Last Photo Opens" : {
+      "comment" : "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "viewer, photos app, thumbnail, review, camera roll, gallery"
+          }
+        }
+      }
+    },
+    "Search keywords: Neutral File Names" : {
+      "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
+    "Search keywords: Quick Start" : {
+      "comment" : "Settings search keywords for the Quick Start row, which opens the short guide to the camera, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app. \"how to use\" was the guide's name before; keep a translation of it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "how to use, guide, tour, help, how, instructions, tutorial, start"
+          }
+        }
+      }
+    },
+    "Search keywords: Shutter Sound" : {
+      "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sound, shutter, silent, quiet, mute, click, noise"
+          }
+        }
+      }
+    },
+    "Search keywords: The Shutter Sound" : {
+      "comment" : "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sound, silent, shutter, mute, country, region"
+          }
+        }
+      }
+    },
+    "Search keywords: When Sharing" : {
+      "comment" : "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop"
+          }
+        }
+      }
+    },
+    "Search keywords: Zebra Level" : {
+      "comment" : "Settings search keywords for Zebra Level on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how bright a part of the preview must be to get stripes (issue #207).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stripes, threshold, clipping, percent, brightness"
+          }
+        }
+      }
+    },
+    "Search keywords: Zebras" : {
+      "comment" : "Settings search keywords for Zebras on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the stripes over the brightest parts of the preview (issue #207).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure"
+          }
+        }
+      }
+    },
+    "Self-Timer sheet: Delay" : {
+      "comment" : "Header of the delay choices in the Self-Timer sheet: 3 or 10 seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay"
+          }
+        }
+      }
+    },
+    "Self-Timer sheet: title" : {
+      "comment" : "Title of the sheet with the self-timer's delay, opened from the Timer card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Self-Timer"
+          }
+        }
+      }
+    },
+    "Sends your settings to the Lock Screen camera again." : {
+      "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Share a Copy" : {
+      "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
+      "extractionState" : "manual"
+    },
+    "Share…" : {
+      "comment" : "Button in the Last Photo viewer that shares the photo shown, as the When Sharing setting says (issue #132, string 104).",
+      "extractionState" : "manual"
+    },
+    "Show Estimate" : {
+      "comment" : "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Shows what's in this photo." : {
+      "comment" : "VoiceOver hint of the facts block in the Last Photo viewer, named Photo Details, which opens the \"What's in This Photo\" sheet (design string 431).",
+      "extractionState" : "manual"
+    },
+    "Shutter Sound" : {
+      "comment" : "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).",
+      "extractionState" : "manual"
+    },
+    "Shutter Sound: Off" : {
+      "comment" : "Value of the Shutter Sound row on the Accessibility page: the app asks iOS to take photos silently (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Shutter Sound: On" : {
+      "comment" : "Value of the Shutter Sound row on the Accessibility page: iOS plays its shutter sound for each photo (issue #128).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Stop Interval" : {
+      "comment" : "VoiceOver and Voice Control name of Stop while an interval series runs.",
+      "extractionState" : "manual"
+    },
+    "Stop When Battery Is Low" : {
+      "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
+      "comment" : "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
+      "comment" : "Page 4 of the Quick Start guide, on a device with one rear lens and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Takes photos at a set interval, as a series. Includes Astro." : {
+      "comment" : "Shooting Modes page in Settings: what the Interval mode does, on a device that offers Astro, the night sky helper, which is a switch in Interval Shooting: hiding Interval hides Astro too (issues #172, #214). Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "Tap a lens to switch to it. Switch Camera turns to the front cameras and back; on the front, the lens buttons choose between them." : {
+      "comment" : "Page 4 of the Quick Start guide, on a device with two or more rear lenses and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
+      "comment" : "Page 8 of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "extractionState" : "manual"
+    },
+    "Text and Buttons" : {
+      "comment" : "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons.",
+      "extractionState" : "manual"
+    },
+    "Theme: Blue" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a deep blue background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "Theme: Custom" : {
+      "comment" : "Name of the theme in the Appearance sheet that uses the person's own two colors, chosen in the rows below it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "Theme: Gray" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a dark gray background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gray"
+          }
+        }
+      }
+    },
+    "Theme: Green" : {
+      "comment" : "Name of a color theme in the Appearance sheet: an earth-tone green background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
+    "Theme: Hot Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hot Pink"
+          }
+        }
+      }
+    },
+    "Theme: Orange" : {
+      "comment" : "Name of a color theme in the Appearance sheet: an orange background with black text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
+    "Theme: Purple and Yellow" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple and Yellow"
+          }
+        }
+      }
+    },
+    "Theme: Red" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a deep red background with white text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "Theme: Standard" : {
+      "comment" : "Name of the default color theme in the Appearance sheet: black, white and aqua, the app's usual look.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
+    },
+    "Theme: White" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a white background with dark gray text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "Themes" : {
+      "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
+      "extractionState" : "manual"
+    },
+    "Timer Settings" : {
+      "comment" : "Name of the Timer card's button, which opens the Self-Timer sheet.",
+      "extractionState" : "manual"
+    },
+    "Turn off Night Mode to choose custom colors." : {
+      "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
+      "extractionState" : "manual"
+    },
+    "Viewer facts: Details" : {
+      "comment" : "Short word at the end of the facts line in the Last Photo viewer (the formats, the signing status, the lens and the time); with the forward mark it opens Photo Details (design string 430).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
+    "When Sharing" : {
+      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.",
+      "extractionState" : "manual"
     },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
       "comment" : "Footer in Bracket Settings for a focus bracket.",
@@ -371,10 +1118,6 @@
     },
     "Fast burst" : {
       "comment" : "Burst card on the camera, before a burst: the speed in use. Photos are taken as fast as the camera is ready.",
-      "extractionState" : "manual"
-    },
-    "Fast burst · %lld photos" : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: the speed in use and the photos one press takes. Photos are taken as fast as the camera is ready. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Focus %@" : {
@@ -462,7 +1205,7 @@
       "extractionState" : "manual"
     },
     "Guide card: Dismiss" : {
-      "comment" : "VoiceOver and Voice Control name of the round ✕ button on the camera's how-to-use card. It hides the card for good; the guide stays in Settings.",
+      "comment" : "VoiceOver and Voice Control name of the round ✕ button on the camera's Quick Start card. It hides the card for good; the guide stays in Settings.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -473,20 +1216,8 @@
         }
       }
     },
-    "Guide card: How to use nope." : {
-      "comment" : "Name of the small card on the camera that offers the how-to-use guide, with Open and Dismiss beside it. Keep \"nope.\" unchanged: it is the app's name. Sentence case, unlike the guide's title. Draft for the Honesty review.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How to use nope."
-          }
-        }
-      }
-    },
     "Guide card: Open" : {
-      "comment" : "Button on the camera's how-to-use card: opens the guide. A short word.",
+      "comment" : "Button on the camera's Quick Start card: opens the guide. A short word.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -498,7 +1229,7 @@
       }
     },
     "Guide: Back" : {
-      "comment" : "Button under a page of the how-to-use guide: shows the page before.",
+      "comment" : "Button under a page of the Quick Start guide: shows the page before.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -510,7 +1241,7 @@
       }
     },
     "Guide: Close" : {
-      "comment" : "VoiceOver and Voice Control name of the ✕ button that closes the how-to-use guide.",
+      "comment" : "VoiceOver and Voice Control name of the ✕ button that closes the Quick Start guide.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -522,7 +1253,7 @@
       }
     },
     "Guide: Done" : {
-      "comment" : "Button under the last page of the how-to-use guide, in Next's place: closes the guide.",
+      "comment" : "Button under the last page of the Quick Start guide, in Next's place: closes the guide.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -534,7 +1265,7 @@
       }
     },
     "Guide: Lenses" : {
-      "comment" : "Title of page 4 of the how-to-use guide: the lens buttons. A heading.",
+      "comment" : "Title of page 4 of the Quick Start guide: the lens buttons. A heading.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -546,7 +1277,7 @@
       }
     },
     "Guide: Next" : {
-      "comment" : "Button under a page of the how-to-use guide: shows the next page.",
+      "comment" : "Button under a page of the Quick Start guide: shows the next page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -558,7 +1289,7 @@
       }
     },
     "Guide: Page" : {
-      "comment" : "VoiceOver label of the how-to-use guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 7\".",
+      "comment" : "VoiceOver label of the Quick Start guide's page number; VoiceOver reads the number after it, such as \"Page, 2 of 9\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -570,19 +1301,11 @@
       }
     },
     "Hides this card. The guide stays in Settings." : {
-      "comment" : "VoiceOver hint of the Dismiss button on the camera's how-to-use card. Settings is the name of the app's settings screen.",
+      "comment" : "VoiceOver hint of the Dismiss button on the camera's Quick Start card. Settings is the name of the app's settings screen.",
       "extractionState" : "manual"
     },
     "Hold the shutter. A tap takes one photo." : {
       "comment" : "Burst card on the camera, before a burst: what the shutter does in burst mode.",
-      "extractionState" : "manual"
-    },
-    "How to Use nope." : {
-      "comment" : "Title of the how-to-use guide, and of the rows in Settings and About that open it. Keep \"nope.\" unchanged: it is the app's name. Title case. Draft for the Honesty review.",
-      "extractionState" : "manual"
-    },
-    "In Burst, one press takes this many photos; press again to stop early. Off: a tap takes one photo, and holding takes photos until you let go." : {
-      "comment" : "Explains the Burst Limit menu in Settings › Camera. Burst is the drive mode's name; Off is the menu choice; use their translations. Draft wording for the Honesty review (issue #121).",
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
@@ -592,6 +1315,18 @@
     "Metered First" : {
       "comment" : "Choice of the bracket's Order: the frame at the metered exposure first, then darker and brighter ones, outward.",
       "extractionState" : "manual"
+    },
+    "Navigation: Back" : {
+      "comment" : "VoiceOver and Voice Control name of the back button at the leading end of the top bar in Night Mode: returns to the page before.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
     },
     "Nearest First" : {
       "comment" : "Choice of the focus bracket's Order: the nearest focus first.",
@@ -610,19 +1345,15 @@
       "extractionState" : "manual"
     },
     "Night Mode doesn't change the screen's brightness. Dim it in Control Center, or with Reduce White Point in the Accessibility settings." : {
-      "comment" : "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of nope.'s switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of the app's switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review (issue #97).",
       "extractionState" : "manual"
     },
-    "No photos were taken: the camera wasn't ready for the bracket. Try again." : {
-      "comment" : "Shown when the shutter was pressed with an exposure bracket on, but the camera had not yet measured the exposure the bracket's photos are planned around (for example just after switching lenses), so nothing was taken.",
-      "extractionState" : "manual"
-    },
-    "nope. uses this device's one camera." : {
-      "comment" : "Page 4 of the how-to-use guide, on a device with only one camera. Keep \"nope.\" unchanged.",
+    "Photivra Nope Camera uses this device's one camera." : {
+      "comment" : "Page 4 of the Quick Start guide, on a device with only one camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "One photo or a series" : {
-      "comment" : "Title of page 6 of the how-to-use guide: the drive modes. A heading.",
+      "comment" : "Title of page 7 of the Quick Start guide: the drive modes. A heading.",
       "extractionState" : "manual"
     },
     "Opens Bracket Settings." : {
@@ -638,7 +1369,7 @@
       "extractionState" : "manual"
     },
     "Opens the guide." : {
-      "comment" : "VoiceOver hint of the Open button on the camera's how-to-use card, and of the How to Use nope. rows in Settings and About.",
+      "comment" : "VoiceOver hint of the Open button on the camera's Quick Start card, and of the Quick Start rows in Settings and on Help's home page.",
       "extractionState" : "manual"
     },
     "Order" : {
@@ -646,7 +1377,7 @@
       "extractionState" : "manual"
     },
     "Page %lld of %lld: %@" : {
-      "comment" : "What VoiceOver says when a page of the how-to-use guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 7: Photos as the camera took them\".",
+      "comment" : "What VoiceOver says when a page of the Quick Start guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 9: Photos as the camera took them\".",
       "extractionState" : "manual"
     },
     "Photo Format sheet: Formats for Other Lenses" : {
@@ -976,15 +1707,11 @@
       "extractionState" : "manual"
     },
     "Press the shutter or a volume button. Photos are saved to the Photos app." : {
-      "comment" : "Page 1 of the how-to-use guide. The shutter is the large round button; the volume buttons are the device's own. Photos is the name of Apple's app: use its name in the language's iOS.",
-      "extractionState" : "manual"
-    },
-    "Press to stop" : {
-      "comment" : "Burst card on the camera while a burst with a Burst Limit runs: a second press of the shutter or a volume button stops it after the photo being taken. Draft wording for the Honesty review (issue #121).",
+      "comment" : "Page 1 of the Quick Start guide. The shutter is the large round button; the volume buttons are the device's own. Photos is the name of Apple's app: use its name in the language's iOS.",
       "extractionState" : "manual"
     },
     "Q and Settings" : {
-      "comment" : "Title of page 7 of the how-to-use guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
+      "comment" : "Title of page 8 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
       "extractionState" : "manual"
     },
     "Rate or Review" : {
@@ -1031,18 +1758,6 @@
         }
       }
     },
-    "Search keywords: Burst Limit" : {
-      "comment" : "Settings search keywords for Burst Limit, separated by commas. Not shown on screen: list the words people in your language would type to find how many photos one press takes in Burst.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "burst, limit, count, frames, series, continuous"
-          }
-        }
-      }
-    },
     "Search keywords: Dim After" : {
       "comment" : "Settings search keywords for Dim After, separated by commas. Not shown on screen: list the words people in your language would type to stop the screen from dimming, or to find what it costs in battery and heat.",
       "extractionState" : "manual",
@@ -1055,18 +1770,6 @@
         }
       }
     },
-    "Search keywords: How to Use nope." : {
-      "comment" : "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "help, guide, how, instructions, tutorial, start"
-          }
-        }
-      }
-    },
     "Search keywords: Rate or Review" : {
       "comment" : "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.",
       "extractionState" : "manual",
@@ -1074,7 +1777,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "rate, review, rating, feedback, App Store"
+            "value" : "rate, review, rating, App Store"
           }
         }
       }
@@ -1092,7 +1795,7 @@
       "extractionState" : "manual"
     },
     "Search keywords: Pinch" : {
-      "comment" : "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that nope. has no zoom; keep a word for zoom.",
+      "comment" : "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1132,11 +1835,7 @@
       "extractionState" : "manual"
     },
     "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series." : {
-      "comment" : "Page 6 of the how-to-use guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
-      "extractionState" : "manual"
-    },
-    "Slow burst · %lld photos" : {
-      "comment" : "Burst card on the camera, before a burst, with a Burst Limit: the speed in use (up to 2 photos a second) and the photos one press takes. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).",
+      "comment" : "Page 7 of the Quick Start guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Slow burst: up to %lld a second" : {
@@ -1184,7 +1883,7 @@
       }
     },
     "Switch Camera turns to the front camera and back." : {
-      "comment" : "Page 4 of the how-to-use guide, on a device with one rear lens and a front camera. Switch Camera is the name of the round button with arrows; use its translation.",
+      "comment" : "Page 4 of the Quick Start guide, on a device with one rear lens and a front camera. Switch Camera is the name of the round button with arrows; use its translation.",
       "extractionState" : "manual"
     },
     "Switch Lenses" : {
@@ -1196,7 +1895,7 @@
       "extractionState" : "manual"
     },
     "Take a photo" : {
-      "comment" : "Title of page 1 of the how-to-use guide. A heading.",
+      "comment" : "Title of page 1 of the Quick Start guide. A heading.",
       "extractionState" : "manual"
     },
     "Taking %lld frames" : {
@@ -1208,19 +1907,15 @@
       "extractionState" : "manual"
     },
     "Tap a lens to switch to it." : {
-      "comment" : "Page 4 of the how-to-use guide, on a device with two or more rear lenses and no front camera.",
+      "comment" : "Page 4 of the Quick Start guide, on a device with two or more rear lenses and no front camera.",
       "extractionState" : "manual"
     },
     "Tap a lens to switch to it. Switch Camera turns to the front camera and back." : {
-      "comment" : "Page 4 of the how-to-use guide, on a device with two or more rear lenses and a front camera. Switch Camera is the name of the round button with arrows; use its translation.",
+      "comment" : "Page 4 of the Quick Start guide, on a device with two or more rear lenses and a front camera. Switch Camera is the name of the round button with arrows; use its translation.",
       "extractionState" : "manual"
     },
     "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto." : {
-      "comment" : "Page 5 of the how-to-use guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
-      "extractionState" : "manual"
-    },
-    "Tap Q to open the Quick Menu. Everything else is in Settings." : {
-      "comment" : "Page 7 of the how-to-use guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "comment" : "Page 6 of the Quick Start guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Tap the farthest thing you want sharp, or move the slider." : {
@@ -1244,7 +1939,7 @@
       "extractionState" : "manual"
     },
     "The keyboard and menus are drawn by iOS and are not red." : {
-      "comment" : "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; nope. can't draw them in red. Draft wording for the Honesty review (issue #88).",
+      "comment" : "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; the app can't draw them in red. Draft wording for the Honesty review (issue #88).",
       "extractionState" : "manual"
     },
     "This Frame" : {
@@ -1259,16 +1954,12 @@
       "comment" : "Under a frame in Bracket Settings that the lens can't make as dark as asked. The number is the first frame with the darkest exposure the lens can give.",
       "extractionState" : "manual"
     },
-    "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown." : {
-      "comment" : "Accessibility screen: the self-timer and burst. Timer, Burst, Start Burst and Burst Limit are the words of the drive strip, the burst button and the Settings row; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged.",
-      "extractionState" : "manual"
-    },
     "Uncompressed" : {
       "comment" : "In the photo details: the RAW data isn't compressed (TIFF compression 1).",
       "extractionState" : "manual"
     },
     "Up to %lld photos a second" : {
-      "comment" : "Detail of the Slow burst speed in the Burst menu. The number is the most photos a second, 2; \"up to\": it can be fewer.",
+      "comment" : "Detail of the Slow burst speed in the Burst sheet. The number is the most photos a second, 2; \"up to\": it can be fewer.",
       "extractionState" : "manual"
     },
     "Use a tripod. Nothing in the picture should move between frames." : {
@@ -1322,7 +2013,7 @@
       "extractionState" : "manual"
     },
     "Photo Not Saved" : {
-      "comment" : "Warning chip in the Last Photo viewer when a photo taken while the viewer was open couldn't be saved. Tapping it closes the viewer, where the camera says what went wrong.",
+      "comment" : "Banner on the photo in the Last Photo viewer when a photo taken while the viewer was open couldn't be saved. Tapping it closes the viewer, where the camera says what went wrong.",
       "extractionState" : "manual"
     },
     "Shows the photo." : {
@@ -1342,7 +2033,7 @@
       }
     },
     "Viewer: photo position" : {
-      "comment" : "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since nope. opened, such as Photo 3 of 5.",
+      "comment" : "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since the app opened, such as Photo 3 of 5.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1355,6 +2046,10 @@
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo." : {
       "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).",
+      "extractionState" : "manual"
+    },
+    "Without Optional Details" : {
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "Zoomed in." : {
@@ -1449,14 +2144,6 @@
       "comment" : "Explains the HEIF bit depth picker.",
       "extractionState" : "manual"
     },
-    "A horizon bar, or a top-down level when you point straight down. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
-      "comment" : "Explains the Level switch.",
-      "extractionState" : "manual"
-    },
-    "A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
-      "comment" : "Explains what a settings preset contains. Location is the name of the privacy switch.",
-      "extractionState" : "manual"
-    },
     "About and Licenses" : {
       "comment" : "Settings row and screen title: version, license and third-party notices.",
       "extractionState" : "manual"
@@ -1477,12 +2164,8 @@
       "comment" : "Live readout value: every listed processing feature is off.",
       "extractionState" : "manual"
     },
-    "All Auto" : {
-      "comment" : "Button that returns every manual control to automatic in one tap.",
-      "extractionState" : "manual"
-    },
     "All controls on Auto" : {
-      "comment" : "VoiceOver announcement after All Auto returned every manual control to Auto. Manual Controls stay on, so don't say \"full auto\". \"Auto\" is the word on a manual readout; use its translation.",
+      "comment" : "VoiceOver announcement after Set All Controls to Auto returned every manual control to Auto. Manual Controls stay on, so don't say \"full auto\". \"Auto\" is the word on a manual readout; use its translation.",
       "extractionState" : "manual"
     },
     "All Photo Settings" : {
@@ -1506,11 +2189,11 @@
       "extractionState" : "manual"
     },
     "Astro" : {
-      "comment" : "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software.",
+      "comment" : "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software.",
       "extractionState" : "manual"
     },
     "Astro finished. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper has taken all its frames. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper has taken all its frames. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro frames started." : {
@@ -1534,15 +2217,15 @@
       "extractionState" : "manual"
     },
     "Astro stopped: storage is full. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the next frame wouldn't fit in storage. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro stopped: the battery is low. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the battery is nearly empty and not charging. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro stopped: the camera stopped. Frames saved: %lld" : {
-      "comment" : "Announced to VoiceOver when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.",
+      "comment" : "Announced to VoiceOver, and shown as the second line of Astro's card until the next action, when the night sky helper stops because the camera was interrupted or switched lenses. The number is how many frames were saved.",
       "extractionState" : "manual"
     },
     "Astro. Press to start the frames after the start delay." : {
@@ -1558,7 +2241,7 @@
       "extractionState" : "manual"
     },
     "Autofocus and auto exposure follow faces the camera finds." : {
-      "comment" : "Explains the Focus on Faces switch. It decides only whether nope.'s autofocus and auto exposure follow faces; don't describe it as turning face detection off."
+      "comment" : "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."
     },
     "Battery at %@. Charge the device soon to keep taking photos." : {
       "comment" : "Explanation of the Battery Low warning on the camera. The value is the battery charge as a percentage, such as 3%, formatted by the system.",
@@ -1661,15 +2344,11 @@
       "extractionState" : "manual"
     },
     "Compare" : {
-      "comment" : "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved.",
+      "comment" : "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved.",
       "extractionState" : "manual"
     },
     "Comparison" : {
-      "comment" : "VoiceOver name of the compare view's picture: nope.'s photo and the phone-processed version, split by a divider. Swipe up or down to move the divider.",
-      "extractionState" : "manual"
-    },
-    "Comparison hidden while nope. is in the background" : {
-      "comment" : "Shown over the compare view while the app isn't in front, so the app switcher doesn't show the photos. Keep \"nope.\" unchanged.",
+      "comment" : "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider.",
       "extractionState" : "manual"
     },
     "Constant color" : {
@@ -1744,7 +2423,7 @@
       "extractionState" : "manual"
     },
     "Details" : {
-      "comment" : "Button and screen title in the compare view: the metadata of nope.'s photo and of the phone-processed version, side by side.",
+      "comment" : "Button and screen title in the compare view: the metadata of the app's photo and of the phone-processed version, side by side.",
       "extractionState" : "manual"
     },
     "Developing" : {
@@ -1764,11 +2443,11 @@
       "extractionState" : "manual"
     },
     "Divider" : {
-      "comment" : "Name of the slider in the compare view that moves the divider between nope.'s photo and the phone-processed version.",
+      "comment" : "Name of the slider in the compare view that moves the divider between the app's photo and the phone-processed version.",
       "extractionState" : "manual"
     },
     "Done" : {
-      "comment" : "Button that closes a sheet, such as Settings or Pro Tools.",
+      "comment" : "Button that closes a sheet, such as Settings or Manual Tools.",
       "extractionState" : "manual"
     },
     "Drive" : {
@@ -1988,7 +2667,7 @@
       "extractionState" : "manual"
     },
     "Focus on Faces" : {
-      "comment" : "Settings switch and its Voice Control name: whether faces the camera finds steer nope.'s autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation. Keep \"nope.\" unchanged.",
+      "comment" : "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.",
       "extractionState" : "manual"
     },
     "Focus Peaking" : {
@@ -2112,7 +2791,7 @@
       "extractionState" : "manual"
     },
     "Hold the camera steady or use a tripod. Two photos are taken, a moment apart." : {
-      "comment" : "Hint on the camera while the comparison shot is on: nope. takes its photo and then one with the phone's processing.",
+      "comment" : "Hint on the camera while the comparison shot is on: the app takes its photo and then one with the phone's processing.",
       "extractionState" : "manual"
     },
     "In Q" : {
@@ -2160,7 +2839,7 @@
       "extractionState" : "manual"
     },
     "Keep Night Mode After Astro" : {
-      "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of nope.'s features; use their translations.",
+      "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.",
       "extractionState" : "manual"
     },
     "Keep Readout in Clean View" : {
@@ -2184,7 +2863,7 @@
       "extractionState" : "manual"
     },
     "Lens: %@. Format: %@." : {
-      "comment" : "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is a format such as single-frame RAW.",
+      "comment" : "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is the format name of the next photo, from the Honesty table, such as single-frame RAW or HEIF from one RAW frame.",
       "extractionState" : "manual"
     },
     "Level" : {
@@ -2208,7 +2887,7 @@
       "extractionState" : "manual"
     },
     "Live Aids" : {
-      "comment" : "Settings section header above focus peaking, the histogram and the live camera readout.",
+      "comment" : "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.",
       "extractionState" : "manual"
     },
     "Live Camera Readout" : {
@@ -2307,10 +2986,6 @@
       "comment" : "VoiceOver and Voice Control name of the More menu on a saved preset's row (Rename, Delete). The placeholder is the preset's name.",
       "extractionState" : "manual"
     },
-    "More Manual Controls" : {
-      "comment" : "VoiceOver and Voice Control name of the last button of the manual controls row: opens All Auto and Pro Tools.",
-      "extractionState" : "manual"
-    },
     "Moving" : {
       "comment" : "Live readout value: the lens is moving to focus.",
       "extractionState" : "manual"
@@ -2339,7 +3014,7 @@
       "extractionState" : "manual"
     },
     "Night Mode" : {
-      "comment" : "Switch and its Voice Control name: shows nope.'s screens in red on black for working in the dark. Keep \"nope.\" unchanged.",
+      "comment" : "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark.",
       "extractionState" : "manual"
     },
     "No Camera Available" : {
@@ -2352,14 +3027,6 @@
     },
     "No HEIF or JPEG copy is saved now. Turn one on in Formats." : {
       "comment" : "First row of the HEIF and JPEG Copies page while only the RAW is saved. Formats is the name of the Settings row and the Photo Format sheet where formats are chosen; use its translation.",
-      "extractionState" : "manual"
-    },
-    "No photo was taken: the camera is paused." : {
-      "comment" : "Shown when the shutter is pressed while the camera is paused.",
-      "extractionState" : "manual"
-    },
-    "No photo was taken: the camera sent a blank picture." : {
-      "comment" : "Shown when the camera delivered a completely blank picture, so the app discarded it.",
       "extractionState" : "manual"
     },
     "No saved presets yet. Save your current settings to come back to them with one tap." : {
@@ -2375,19 +3042,19 @@
       "extractionState" : "manual"
     },
     "None Saved" : {
-      "comment" : "Value of the Presets tile in the Quick Menu and of the Presets row in Settings: the person has saved no presets (Factory Defaults is still there). Keep it short: it sits in a small tile under the name Presets, so \"None\" alone is enough where that reads naturally.",
+      "comment" : "Value of the Presets row in Settings: no preset is saved yet. The Presets tile in the Quick Menu says None instead.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera is free software: you can redistribute it and modify it under the terms of this license." : {
       "comment" : "Plain summary of the GPL on the About screen. About sections use the app's full name: keep \"Photivra Nope Camera\" unchanged (AGENTS.md, \"Name and wordmark\").",
       "extractionState" : "manual"
     },
-    "nope. Only" : {
-      "comment" : "Button in the compare view: shows only nope.'s photo. Keep \"nope.\" unchanged.",
+    "This App Only" : {
+      "comment" : "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.",
       "extractionState" : "manual"
     },
-    "nope.: %@" : {
-      "comment" : "Compare view: the value nope.'s saved file holds for a metadata item. Keep \"nope.\" unchanged.",
+    "This app: %@" : {
+      "comment" : "Compare view: the value this app's saved file holds for a metadata item, beside the phone's. \"This app\" is Photivra Nope Camera.",
       "extractionState" : "manual"
     },
     "Not available" : {
@@ -2412,22 +3079,6 @@
     },
     "Not Saved" : {
       "comment" : "Value of the HEIF and JPEG Copies row in Settings: only the RAW is saved, so no HEIF or JPEG copy is made.",
-      "extractionState" : "manual"
-    },
-    "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app." : {
-      "comment" : "Shown when the person hasn't allowed the app to add photos to their photo library. Keep the name nope. unchanged, lowercase with its period.",
-      "extractionState" : "manual"
-    },
-    "Not saved: the photo couldn't be developed. Try again." : {
-      "comment" : "Shown when the app couldn't turn the RAW photo into a HEIF or JPEG file, so nothing was saved. HEIF and JPEG are not mentioned to keep it short.",
-      "extractionState" : "manual"
-    },
-    "Not saved: the photo library couldn't add the photo. Try again." : {
-      "comment" : "Shown when the system photo library reported an error while adding the photo.",
-      "extractionState" : "manual"
-    },
-    "Not saved: this version of the app can't save photos." : {
-      "comment" : "Shown when this build of the app has no way to save photos, for example in a preview.",
       "extractionState" : "manual"
     },
     "Nothing changed." : {
@@ -2459,7 +3110,7 @@
       "extractionState" : "manual"
     },
     "On the camera, above the shutter" : {
-      "comment" : "Settings search: where a camera control is, for the drive modes (self-timer, burst, interval shooting, Astro) on the strip above the shutter. A whole phrase, shown under the control's name.",
+      "comment" : "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval) are in a row above the shutter.",
       "extractionState" : "manual"
     },
     "On the camera, beside the lenses" : {
@@ -2471,7 +3122,7 @@
       "extractionState" : "manual"
     },
     "Open Settings" : {
-      "comment" : "Button that opens nope.'s page in the system Settings app, where camera or photo library access can be allowed. Keep \"nope.\" unchanged.",
+      "comment" : "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.",
       "extractionState" : "manual"
     },
     "Opens in your browser. Photivra Nope Camera itself makes no network connections." : {
@@ -2479,7 +3130,7 @@
       "extractionState" : "manual"
     },
     "Opens its settings." : {
-      "comment" : "VoiceOver hint on the selected Interval or Astro word of the drive strip above the shutter: activating the word again opens that mode's settings.",
+      "comment" : "VoiceOver hint on the selected Timer, Burst, Interval or Astro word of the drive strip above the shutter, and on the Burst card: activating it opens that mode's settings.",
       "extractionState" : "manual"
     },
     "Paired with RAW" : {
@@ -2491,7 +3142,7 @@
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken" : {
-      "comment" : "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2. Keep \"nope.\" unchanged.",
+      "comment" : "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2.",
       "extractionState" : "manual"
     },
     "Phone Only" : {
@@ -2597,7 +3248,7 @@
       "extractionState" : "manual"
     },
     "Photo Details" : {
-      "comment" : "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo nope. just saved. Keep nope. unchanged if it appears.",
+      "comment" : "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.",
       "extractionState" : "manual"
     },
     "Photo in %@" : {
@@ -2669,7 +3320,7 @@
       "extractionState" : "manual"
     },
     "Present, no readable value" : {
-      "comment" : "Compare view: the file holds this metadata item, but its bytes have no value nope. can show, such as maker notes. Keep \"nope.\" unchanged if it appears.",
+      "comment" : "Compare view: the file holds this metadata item, but its bytes have no value the app can show, such as maker notes. Keep \"nope.\" unchanged if it appears.",
       "extractionState" : "manual"
     },
     "Presets" : {
@@ -2682,10 +3333,6 @@
     },
     "Privacy" : {
       "comment" : "Settings row and screen title: which details are saved in each photo, and signing.",
-      "extractionState" : "manual"
-    },
-    "Pro Tools" : {
-      "comment" : "Button that opens metering, locks, bracketing and interval shooting.",
       "extractionState" : "manual"
     },
     "Processed RAW" : {
@@ -2777,11 +3424,7 @@
       "extractionState" : "manual"
     },
     "Saved to Photos." : {
-      "comment" : "Compare view: nope.'s photo, on one side, was saved to the photo library. Photos is the system photo library app.",
-      "extractionState" : "manual"
-    },
-    "Saving…" : {
-      "comment" : "Shown while a photo that was just taken is being checked and added to the photo library.",
+      "comment" : "Compare view: the app's photo, on one side, was saved to the photo library. Photos is the system photo library app.",
       "extractionState" : "manual"
     },
     "Screen" : {
@@ -2961,7 +3604,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "horizon, straight, tap, haptic, vibration"
+            "value" : "horizon, straight, tap, haptic, vibration, up, ceiling, sky"
           }
         }
       }
@@ -3201,6 +3844,10 @@
       "comment" : "Warning under the live histogram: part of the preview is pure black.",
       "extractionState" : "manual"
     },
+    "Controls" : {
+      "comment" : "Label of the button that brings back the controls hidden by clean view. One short word: it must fit beside the shutter. VoiceOver reads the button as Show Controls.",
+      "extractionState" : "manual"
+    },
     "Show Controls" : {
       "comment" : "Button and VoiceOver action that brings back the controls hidden by clean view.",
       "extractionState" : "manual"
@@ -3250,11 +3897,11 @@
       "extractionState" : "manual"
     },
     "Split" : {
-      "comment" : "Button in the compare view: shows nope.'s photo and the phone-processed version side by side, split by a divider.",
+      "comment" : "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.",
       "extractionState" : "manual"
     },
-    "Split: %@ nope., %@ phone processing" : {
-      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows nope.'s photo and how much the phone-processed version, such as 60% and 40%. Keep \"nope.\" unchanged. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+    "Split: %@ this app, %@ phone processing" : {
+      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3263,19 +3910,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ iPad processing"
+                  "value" : "Split: %@ this app, %@ iPad processing"
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ phone processing"
+                  "value" : "Split: %@ this app, %@ phone processing"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Split: %@ nope., %@ device processing"
+                  "value" : "Split: %@ this app, %@ device processing"
                 }
               }
             }
@@ -3316,7 +3963,7 @@
       "extractionState" : "manual"
     },
     "Start in Clean View" : {
-      "comment" : "Switch: the camera opens with only the viewfinder and the shutter.",
+      "comment" : "Switch: the camera opens with only the viewfinder and the shutter. Also the link on page 5 of the how-to-use guide, which closes the guide and opens Settings at this switch (issue #174).",
       "extractionState" : "manual"
     },
     "Starting the camera…" : {
@@ -3431,6 +4078,10 @@
       "comment" : "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.",
       "extractionState" : "manual"
     },
+    "The camera is taking photos. You can change the photo size when it's done." : {
+      "comment" : "Shown at the top of Settings › Photo Size, and VoiceOver hint of its dimmed rows, while a self-timer countdown, burst, interval series, Astro run or focus bracket is in progress: a new size would restart the camera, so it can't be changed until the series ends.",
+      "extractionState" : "manual"
+    },
     "The camera isn't on, so the lens and camera values didn't change." : {
       "comment" : "Shown after applying a settings preset before the camera is allowed or started.",
       "extractionState" : "manual"
@@ -3443,8 +4094,8 @@
       "comment" : "Explains the clean view switch.",
       "extractionState" : "manual"
     },
-    "The camera works only when nope. fills the screen." : {
-      "comment" : "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"nope.\" unchanged: it is the app's name.",
+    "The camera works only when Photivra Nope Camera fills the screen." : {
+      "comment" : "Shown on iPad in Split View, Slide Over or Stage Manager. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "The camera's live values, such as shutter, ISO, focus and white balance." : {
@@ -3461,10 +4112,6 @@
     },
     "The next photo won't fit. Free up storage on this device to keep taking photos." : {
       "comment" : "Explanation of the Storage Full warning on the camera: saving another photo would fail until the person frees storage.",
-      "extractionState" : "manual"
-    },
-    "The photo wasn't taken. Try again." : {
-      "comment" : "Shown when taking a photo failed.",
       "extractionState" : "manual"
     },
     "The subject may be too close to focus. Try %@." : {
@@ -3513,8 +4160,8 @@
       "comment" : "Grid style: two lines each way, at thirds (rule of thirds).",
       "extractionState" : "manual"
     },
-    "This device has no camera that nope. can use." : {
-      "comment" : "Explains that the device has no usable camera. Keep \"nope.\" unchanged: it is the app's name.",
+    "This device has no camera that Photivra Nope Camera can use." : {
+      "comment" : "Explains that the device has no usable camera. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "This device has no lens like the preset's, so the lens didn't change." : {
@@ -3563,10 +4210,6 @@
     },
     "Tungsten" : {
       "comment" : "White balance preset for incandescent (tungsten) light.",
-      "extractionState" : "manual"
-    },
-    "Turn off Astro to start interval shooting." : {
-      "comment" : "Shown under the disabled Start button of interval shooting while the night sky helper is on. Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
     "Turn Off Close-Up" : {
@@ -3642,11 +4285,11 @@
       "extractionState" : "manual"
     },
     "What's in This Photo" : {
-      "comment" : "Title of the sheet that lists the facts read back from the photo nope. just saved: files, exposure, signature, details kept and removed.",
+      "comment" : "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed.",
       "extractionState" : "manual"
     },
     "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again." : {
-      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of nope.'s switch. Use their translations.",
+      "comment" : "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations.",
       "extractionState" : "manual"
     },
     "White Balance" : {
@@ -3706,7 +4349,7 @@
       "extractionState" : "manual"
     },
     "The time keeps running while the series is paused, so the series ends on time." : {
-      "comment" : "Explains interval shooting that stops after a time: if nope. leaves the screen or the camera is interrupted, the time still counts, and the series ends at the time it would have ended. Keep \"nope.\" unchanged if used.",
+      "comment" : "Explains interval shooting that stops after a time: if the app leaves the screen or the camera is interrupted, the time still counts, and the series ends at the time it would have ended. Keep \"nope.\" unchanged if used.",
       "extractionState" : "manual"
     },
     "Choose an interval shorter than the time." : {
@@ -3756,7 +4399,7 @@
       }
     },
     "Paused: %lld photos taken · %@ left" : {
-      "comment" : "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Keep \"nope.\" unchanged.",
+      "comment" : "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3790,7 +4433,7 @@
       }
     },
     "Assistant action: Apply Preset" : {
-      "comment" : "The name of nope.'s Apply Preset action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Apply Preset action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3802,7 +4445,7 @@
       }
     },
     "Assistant action: Open Assistant Access" : {
-      "comment" : "The name of nope.'s Open Assistant Access action.",
+      "comment" : "The name of the app's Open Assistant Access action.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3814,7 +4457,7 @@
       }
     },
     "Assistant action: Open the Camera" : {
-      "comment" : "The name of nope.'s Open the Camera action.",
+      "comment" : "The name of the app's Open the Camera action.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3826,7 +4469,7 @@
       }
     },
     "Assistant action: Set Fast Shutter" : {
-      "comment" : "The name of nope.'s Set Fast Shutter action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Fast Shutter action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3838,7 +4481,7 @@
       }
     },
     "Assistant action: Set Focus Range" : {
-      "comment" : "The name of nope.'s Set Focus Range action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Focus Range action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3850,7 +4493,7 @@
       }
     },
     "Assistant action: Set Focus on Faces" : {
-      "comment" : "The name of nope.'s Set Focus on Faces action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Focus on Faces action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3862,7 +4505,7 @@
       }
     },
     "Assistant action: Set Night Mode" : {
-      "comment" : "The name of nope.'s Set Night Mode action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Night Mode action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3874,7 +4517,7 @@
       }
     },
     "Assistant action: Set Photo Size" : {
-      "comment" : "The name of nope.'s Set Photo Size action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Set Photo Size action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3886,7 +4529,7 @@
       }
     },
     "Assistant action: Start Interval Shooting" : {
-      "comment" : "The name of nope.'s Start Interval Shooting action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Start Interval Shooting action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3898,7 +4541,7 @@
       }
     },
     "Assistant action: Stop Interval Shooting" : {
-      "comment" : "The name of nope.'s Stop Interval Shooting action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Stop Interval Shooting action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3910,7 +4553,7 @@
       }
     },
     "Assistant action: Switch Lens" : {
-      "comment" : "The name of nope.'s Switch Lens action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Switch Lens action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3922,7 +4565,7 @@
       }
     },
     "Assistant action: Take Bracket" : {
-      "comment" : "The name of nope.'s Take Bracket action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Take Bracket action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3934,7 +4577,7 @@
       }
     },
     "Assistant action: Take Photo" : {
-      "comment" : "The name of nope.'s Take Photo action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Take Photo action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3946,7 +4589,7 @@
       }
     },
     "Assistant action: Turn Off the Light" : {
-      "comment" : "The name of nope.'s Turn Off the Light action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Turn Off the Light action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3958,7 +4601,7 @@
       }
     },
     "Assistant action: Turn On the Light" : {
-      "comment" : "The name of nope.'s Turn On the Light action, in the This Session list on the Assistant Access page.",
+      "comment" : "The name of the app's Turn On the Light action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3986,7 +4629,7 @@
       "extractionState" : "manual"
     },
     "Open Photos" : {
-      "comment" : "Button in the Last Photo spot beside the shutter, before the first photo since nope. opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Open Photos: second name" : {
@@ -4002,7 +4645,7 @@
       }
     },
     "Opens the Photos app." : {
-      "comment" : "VoiceOver hint of the Open Photos button beside the shutter. Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "In use" : {
@@ -4010,20 +4653,784 @@
       "extractionState" : "manual"
     },
     "About Close-Up Focus" : {
-      "comment" : "Information button on the camera's close-up hint: opens the Honesty entry that explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears. Draft for the Honesty review.",
+      "comment" : "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Search keywords: Honesty" : {
-      "comment" : "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears.",
+      "comment" : "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why the app never changes lenses for a close-up, that it adds no AI image processing or machine learning (issue #216), the limits no app can get around: deleting, copies shared elsewhere, backups and updates (issue #137), and the App Store's totals (issue #168). AI and App Store: use the usual term and Apple's name in this language.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "close-up, macro, close, near, blurry, soft, lens"
+            "value" : "close-up, macro, close, near, blurry, soft, lens, AI, machine learning, delete, backup, update, shared, App Store, downloads"
           }
         }
       }
+    },
+    "What This Measures" : {
+      "comment" : "Light Meter page: heading over what the meter measures and its limits.",
+      "extractionState" : "manual"
+    },
+    "at ISO 100 · reflected light" : {
+      "comment" : "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.",
+      "extractionState" : "manual"
+    },
+    "Held" : {
+      "comment" : "Light Meter page: beside the exposure value while Hold keeps it.",
+      "extractionState" : "manual"
+    },
+    "Hold" : {
+      "comment" : "Light Meter page: button that keeps the current reading on the page.",
+      "extractionState" : "manual"
+    },
+    "Resume" : {
+      "comment" : "Light Meter page: button that returns from a held reading to the live one.\nVoice Control name of the message shown when the camera paused after a while without use: saying it resumes the camera and takes no photo (design string 245).",
+      "extractionState" : "manual"
+    },
+    "Now" : {
+      "comment" : "Light Meter page, For This Photo: the row with the shutter, ISO and meter offset the camera uses now.",
+      "extractionState" : "manual"
+    },
+    "For This Photo" : {
+      "comment" : "Light Meter page: heading over the values that would bring this photo's exposure to the meter.",
+      "extractionState" : "manual"
+    },
+    "Each line changes one manual value so the meter reads 0. A value this lens can't reach is shown without Use." : {
+      "comment" : "Light Meter page: footer under the suggestions of For This Photo. Use is the button on each line.",
+      "extractionState" : "manual"
+    },
+    "Use" : {
+      "comment" : "Light Meter page: button that sets the suggested manual value.",
+      "extractionState" : "manual"
+    },
+    "Film or Sensor ISO" : {
+      "comment" : "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.",
+      "extractionState" : "manual"
+    },
+    "Calculate" : {
+      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.",
+      "extractionState" : "manual"
+    },
+    "Nearest third of a stop. Exact: %@." : {
+      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "extractionState" : "manual"
+    },
+    "Light Meter" : {
+      "comment" : "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.",
+      "extractionState" : "manual"
+    },
+    "%@ · ISO %@ · %@" : {
+      "comment" : "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.",
+      "extractionState" : "manual"
+    },
+    "%@ at ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested shutter time, with the ISO kept, such as 1/640 s at ISO 400.",
+      "extractionState" : "manual"
+    },
+    "ISO %@ at %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "%@ at %@ · ISO %@" : {
+      "comment" : "Light Meter page, For This Photo: a suggested aperture, with the shutter time and ISO kept, such as f/2.8 at 1/250 s · ISO 400.",
+      "extractionState" : "manual"
+    },
+    "Use %@" : {
+      "comment" : "VoiceOver name of a Use button on the Light Meter page: sets the suggested value, spoken in full, such as Use 1/640 second or Use ISO 160.",
+      "extractionState" : "manual"
+    },
+    "Matches the meter" : {
+      "comment" : "VoiceOver for the meter scale on the camera when the exposure matches the camera's meter, within a sixth of a stop.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops over" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is brighter than the camera's meter by a number of stops, with one decimal, such as 1.3.",
+      "extractionState" : "manual"
+    },
+    "Meter, %@ stops under" : {
+      "comment" : "VoiceOver for the meter scale on the camera: the exposure is darker than the camera's meter by a number of stops, with one decimal, such as 2.0.",
+      "extractionState" : "manual"
+    },
+    "%@ second" : {
+      "comment" : "VoiceOver: a fraction of a second as a shutter time, such as 1/640 second. The fraction is written as on a camera.",
+      "extractionState" : "manual"
+    },
+    "%@ s" : {
+      "comment" : "A shutter time that is a fraction of a second, such as 1/640 s. s is the symbol for seconds.",
+      "extractionState" : "manual"
+    },
+    "Light Meter exposure value" : {
+      "comment" : "Light Meter: the scene's exposure value, such as EV 8.9. EV means exposure value; the number has one decimal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV %@"
+          }
+        }
+      }
+    },
+    "Pointing straight up, level" : {
+      "comment" : "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.",
+      "extractionState" : "manual"
+    },
+    "Pointing up, not level" : {
+      "comment" : "VoiceOver value of the up level when the device points up, at a ceiling or the sky, but is tilted.",
+      "extractionState" : "manual"
+    },
+    "Help" : {
+      "comment" : "Title of the app's user manual: its home page, the row that opens it in Settings and About. The word the system uses for help; not \"Manual\", which means Manual Controls in this app.",
+      "extractionState" : "manual"
+    },
+    "Search Help" : {
+      "comment" : "Placeholder of the search field at the top of Help and of its A to Z, and the VoiceOver name of the red search field in Night Mode. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "What do you want to do?" : {
+      "comment" : "Help's home page: header above the list of task groups, such as Choose what gets saved.",
+      "extractionState" : "manual"
+    },
+    "A to Z" : {
+      "comment" : "Title of Help's alphabetical list of every feature and setting, and the row that opens it. Use the usual name of an alphabetical index in the language.",
+      "extractionState" : "manual"
+    },
+    "Every feature and setting" : {
+      "comment" : "Help's home page: second line of the A to Z row, saying what it lists.",
+      "extractionState" : "manual"
+    },
+    "Help: Related" : {
+      "comment" : "Header at the foot of a Help topic, above links to other topics on the same subject.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related"
+          }
+        }
+      }
+    },
+    "Open %@ in Settings" : {
+      "comment" : "Button at the foot of a Help topic that opens a setting the topic describes. The placeholder is the setting's name as Settings shows it, such as Formats. Settings is the name of the app's settings screen.",
+      "extractionState" : "manual"
+    },
+    "This iPhone doesn't have this feature." : {
+      "comment" : "First row of a Help topic about a feature this device doesn't have; the topic stays readable. Has an iPad variation: This iPad doesn't have this feature.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad doesn't have this feature."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone doesn't have this feature."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This device doesn't have this feature."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Not on this iPhone" : {
+      "comment" : "Added line under a Help topic or A to Z entry about a feature this device doesn't have. Has an iPad variation: Not on this iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this iPad"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this iPhone"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not on this device"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "See %@" : {
+      "comment" : "Help's A to Z: the second line of an entry that is a word the app doesn't use, such as DNG; the placeholder is the title of the topic it opens.",
+      "extractionState" : "manual"
+    },
+    "Help Topics" : {
+      "comment" : "Search in Help: header above the topics that match. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "%lld results" : {
+      "comment" : "VoiceOver announcement in Help once typing in its search field stops: how many topics and settings were found. Plural: 1 result, 2 results.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Help search: No results" : {
+      "comment" : "VoiceOver announcement in Help once typing in its search field stops and nothing was found.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results"
+          }
+        }
+      }
+    },
+    "No Results for “%@”" : {
+      "comment" : "Search in Help found nothing: the title, with the search text in quotation marks. Title capitals, as the system's own empty search state.",
+      "extractionState" : "manual"
+    },
+    "Check the spelling, or look in the A to Z." : {
+      "comment" : "Search in Help found nothing: the line under the title. A to Z is the name of Help's alphabetical list; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Step %lld of %lld" : {
+      "comment" : "VoiceOver, before the text of a numbered step in a Help topic: the step's number and how many steps there are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Help step: %1$@, %2$@" : {
+      "comment" : "VoiceOver, a numbered step in a Help topic: the first placeholder says which step (Step 2 of 5), the second is the step's text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "All Help Topics" : {
+      "comment" : "Last row of a Help topic opened from a page's Help button: opens Help's home page. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Help Couldn't Be Opened" : {
+      "comment" : "Shown in place of Help when its bundled file can't be read. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Update the app, or read the same topics at nope.photivra.com/help." : {
+      "comment" : "Under Help Couldn't Be Opened. The address is written as text, not a link; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Shows the picture larger." : {
+      "comment" : "VoiceOver hint of a picture in a Help topic: a tap opens it full screen.",
+      "extractionState" : "manual"
+    },
+    "Send Feedback" : {
+      "comment" : "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.",
+      "extractionState" : "manual"
+    },
+    "Report a Problem on GitHub" : {
+      "comment" : "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Send Feedback" : {
+      "comment" : "Settings search keywords for the Send Feedback row on the About screen, separated by commas. Not shown on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "feedback, email, mail, contact"
+          }
+        }
+      }
+    },
+    "Search keywords: Report a Problem on GitHub" : {
+      "comment" : "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bug, issue, problem, report, GitHub"
+          }
+        }
+      }
+    },
+    "Opens Mail." : {
+      "comment" : "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS.",
+      "extractionState" : "manual"
+    },
+    "Email address" : {
+      "comment" : "VoiceOver name of the project's email address, shown on the About screen when the mail link did not open; the address itself is read as its value.",
+      "extractionState" : "manual"
+    },
+    "About section: Feedback" : {
+      "comment" : "Section header on the About screen above Send Feedback and Report a Problem on GitHub: comments and problem reports from the person to the project, not haptic feedback.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback"
+          }
+        }
+      }
+    },
+    "Mail didn't open. You can write to this address from any mail app. Touch and hold the address to copy it." : {
+      "comment" : "Shown on the About screen in place of the Send Feedback footer's first paragraph, and announced by VoiceOver, when iOS reports that the mail link did not open. The address is shown above it as selectable text. Mail is the name of Apple's mail app.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera feedback" : {
+      "comment" : "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera Help" : {
+      "comment" : "Command in the iPad menu bar's Help menu, which Command-? opens: opens the app's Help, its manual (string R30). Photivra Nope Camera is the app's full name.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera %@ (%@)" : {
+      "comment" : "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "iOS %@" : {
+      "comment" : "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPadOS %@"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iOS %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iOS %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A horizon bar, or a two-axis level when you point straight down or straight up. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
+      "comment" : "Explains the Level switch.",
+      "extractionState" : "manual"
+    },
+    "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown." : {
+      "comment" : "Accessibility screen: the self-timer and burst (string 173). Timer, Burst and Start Burst are the words of the drive strip and the burst button; use their translations. A burst is a rapid run of separate photos. VoiceOver is Apple's screen reader; keep the name unchanged.",
+      "extractionState" : "manual"
+    },
+    "Shooting Modes" : {
+      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Show Steady Hint" : {
+      "comment" : "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Shooting Modes" : {
+      "comment" : "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro"
+          }
+        }
+      }
+    },
+    "Search keywords: Show Steady Hint" : {
+      "comment" : "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tripod, steady, shake, blur, hint"
+          }
+        }
+      }
+    },
+    "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding." : {
+      "comment" : "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint.",
+      "extractionState" : "manual"
+    },
+    "Choose the modes in the camera's row." : {
+      "comment" : "Explanation under the Shooting Modes row in Settings › Camera: the page chooses which modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Shooting Modes: All" : {
+      "comment" : "Value of the Shooting Modes row in Settings › Camera when the camera's row shows every mode this device offers (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Shooting Modes: %lld of %lld" : {
+      "comment" : "Value of the Shooting Modes row in Settings › Camera when some modes are hidden: the modes the camera's row shows (the first number), of the modes this device offers (the second), such as 4 of 5 (issue #172).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "One photo for each press." : {
+      "comment" : "Shooting Modes page in Settings: what the Single mode does (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Counts down, then takes the photo." : {
+      "comment" : "Shooting Modes page in Settings: what the Timer mode does, a self-timer of 3 or 10 seconds (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes photos while you hold the shutter." : {
+      "comment" : "Shooting Modes page in Settings: what the Burst mode does, separate photos one after another (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes a set that differs in exposure or focus." : {
+      "comment" : "Shooting Modes page in Settings: what the Bracket mode does, a set of photos at different exposures or focus distances (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Takes photos at a set interval, as a series." : {
+      "comment" : "Shooting Modes page in Settings: what the Interval mode does (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Always Shown" : {
+      "comment" : "Value beside Single on the Shooting Modes page in Settings, in place of a switch: Single can't be hidden, so the camera always has a mode (issue #172).",
+      "extractionState" : "manual"
+    },
+    "Single is always shown, so the camera always has a mode." : {
+      "comment" : "Footer of the Shooting Modes page in Settings: why Single has no switch (issue #172). Single is the mode's name; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Manual Tools" : {
+      "comment" : "The sheet with the exposure mode, metering, the Light Meter, locks and live aids: its title, and the name of the last button of the manual controls row, which opens it. Replaces \"Pro Tools\". Not the same as \"Manual Controls\", the switch that shows the readouts.",
+      "extractionState" : "manual"
+    },
+    "Opens Manual Tools." : {
+      "comment" : "VoiceOver hint of the last button of the manual controls row. Manual Tools is the name of the sheet it opens.",
+      "extractionState" : "manual"
+    },
+    "Set All Controls to Auto" : {
+      "comment" : "Button in Manual Tools, and a VoiceOver action on each manual readout: returns every manual control to automatic in one tap. Replaces \"All Auto\". Auto is the app's word for a control the camera sets.",
+      "extractionState" : "manual"
+    },
+    "Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on." : {
+      "comment" : "Footer under \"Set All Controls to Auto\" in Manual Tools: everything the button does. Manual Controls is the name of a setting; Metering and Auto are names on the screen.",
+      "extractionState" : "manual"
+    },
+    "Every manual control is on Auto." : {
+      "comment" : "Footer under \"Set All Controls to Auto\" in Manual Tools while it is disabled because every control is already automatic.",
+      "extractionState" : "manual"
+    },
+    "Manual Tools input label, former name" : {
+      "comment" : "Voice Control input label of the last button of the manual controls row: the sheet's name before 1.1.0. Never shown. Translate as the earlier name was translated.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Tools"
+          }
+        }
+      }
+    },
+    "Manual Tools input label, short name" : {
+      "comment" : "Voice Control input label of the last button of the manual controls row: its short name before 1.1.0. Never shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "Tap the picture to move the spot." : {
+      "comment" : "Light Meter page, under the picture, shown only while Metering is Spot. \"The spot\" is the small square the camera meters.",
+      "extractionState" : "manual"
+    },
+    "Metering Spot" : {
+      "comment" : "Light Meter page, VoiceOver: name of the Light Meter's picture as an adjustable element, in Spot. Swipe up or down to move the spot.",
+      "extractionState" : "manual"
+    },
+    "Metering spot place: top left" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the top-left part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top left"
+          }
+        }
+      }
+    },
+    "Metering spot place: top" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the top middle part of the picture. A position in the picture, not a reading direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top"
+          }
+        }
+      }
+    },
+    "Metering spot place: top right" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the top-right part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top right"
+          }
+        }
+      }
+    },
+    "Metering spot place: left" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture's left side. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "Metering spot place: center" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture. A position in the picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Center"
+          }
+        }
+      }
+    },
+    "Metering spot place: right" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the middle of the picture's right side. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "Metering spot place: bottom left" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the bottom-left part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom left"
+          }
+        }
+      }
+    },
+    "Metering spot place: bottom" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the bottom middle part of the picture. A position in the picture, not a reading direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom"
+          }
+        }
+      }
+    },
+    "Metering spot place: bottom right" : {
+      "comment" : "Light Meter page, VoiceOver value: the metering spot is in the bottom-right part of the picture. A position in the picture, not a reading direction; do not mirror it for right-to-left languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom right"
+          }
+        }
+      }
+    },
+    "Notice, VoiceOver, warning: %@" : {
+      "comment" : "VoiceOver label of a warning notice (issue #221): the word Warning, then the notice's title, or its sentence when it has none. Something may go wrong, or a limit applies.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning. %@"
+          }
+        }
+      }
+    },
+    "Notice, VoiceOver, failure: %@" : {
+      "comment" : "VoiceOver label of a failure notice (issue #221, design string 416): the words Not done, then the notice's title, or its sentence when it has none. Something did not happen or was not kept, such as a photo that was not saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not done. %@"
+          }
+        }
+      }
+    },
+    "Notice: Dismiss" : {
+      "comment" : "Button at the top corner of a notice that closes it (issue #221). Its spoken and Voice Control name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "Near clipping" : {
+      "comment" : "False-color legend: the band of the preview from 95% of full brightness to just under clipped white.",
+      "extractionState" : "manual"
+    },
+    "Bright" : {
+      "comment" : "False-color legend: the band of bright parts of the preview, 78% to 95% of full brightness.",
+      "extractionState" : "manual"
+    },
+    "Middle gray" : {
+      "comment" : "False-color legend: the band around middle gray, 42% to 50% of full brightness, where a gray card falls when exposed as the camera meters.",
+      "extractionState" : "manual"
+    },
+    "Deep shadows" : {
+      "comment" : "False-color legend: the band of very dark parts of the preview, just above pure black to 10% of full brightness.",
+      "extractionState" : "manual"
+    },
+    "False color" : {
+      "comment" : "VoiceOver label of the false-color legend over the viewfinder."
+    },
+    "No band is present." : {
+      "comment" : "VoiceOver value of the false-color legend when no part of the preview is in any of its six brightness bands.",
+      "extractionState" : "manual"
+    },
+    "%@, %@." : {
+      "comment" : "VoiceOver, false-color legend: one brightness band and its share of the picture, such as \"Bright, 20%.\" The legend's value lists each band present this way, brightest first."
+    },
+    "Zebras" : {
+      "comment" : "Settings switch and Viewfinder Overlays summary: a live aid that draws diagonal stripes over the bright parts of the preview.",
+      "extractionState" : "manual"
+    },
+    "Zebra Level" : {
+      "comment" : "Settings row: the brightness at or above which the zebra stripes are drawn. Choices: Clipping, and percentages.",
+      "extractionState" : "manual"
+    },
+    "False Color" : {
+      "comment" : "Settings switch and Viewfinder Overlays summary: a live aid that shows the preview's brightness as colors, with a legend.",
+      "extractionState" : "manual"
+    },
+    "Clipping" : {
+      "comment" : "Zebra Level choice: stripes over the parts of the preview the histogram counts as clipped (pure white).",
+      "extractionState" : "manual"
+    },
+    "Zebras: %@" : {
+      "comment" : "Live aids panel over the viewfinder: zebra stripes are on, at this level, a percentage such as 90%.",
+      "extractionState" : "manual"
+    },
+    "Zebras: Clipping" : {
+      "comment" : "Live aids panel over the viewfinder: zebra stripes are on, at the Clipping level.",
+      "extractionState" : "manual"
+    },
+    "Zebras at %@: %@ of the picture." : {
+      "comment" : "VoiceOver value of the zebra line over the viewfinder: the zebra level, then the share of the picture at or above it, both percentages.",
+      "extractionState" : "manual"
+    },
+    "Stripes over the parts of the preview at or above the Zebra Level." : {
+      "comment" : "Explains the Zebras switch. Zebra Level is the name of the row under it.",
+      "extractionState" : "manual"
+    },
+    "Shows the preview's brightness as colors, with a legend." : {
+      "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

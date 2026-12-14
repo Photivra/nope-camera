@@ -143,9 +143,14 @@ struct MeteringRegion: Equatable, Sendable {
     ///   - mode: The metering mode.
     ///   - minimumWidth: The lens's `minExposureRectOfInterestSize.width`.
     ///   - minimumHeight: The lens's `minExposureRectOfInterestSize.height`.
-    /// - Returns: The whole frame for `MeteringMode.wholeFrame`; the smallest region the lens
-    ///   allows, centered, for `MeteringMode.spot`.
-    static func region(for mode: MeteringMode, minimumWidth: Double, minimumHeight: Double) -> MeteringRegion? {
+    ///   - spot: Where Spot meters (`DeviceControls.meteringSpot`), in the camera's coordinates.
+    ///     Defaults to the middle; ignored by the other modes.
+    /// - Returns: The whole frame for `MeteringMode.wholeFrame`; for `MeteringMode.spot`, the
+    ///   smallest region the lens allows, centered on `spot` and moved, at an edge or a corner,
+    ///   until it lies wholly inside the frame (issue #243; design 20, "Edges").
+    static func region(
+        for mode: MeteringMode, minimumWidth: Double, minimumHeight: Double, spot: FramePoint = .center
+    ) -> MeteringRegion? {
         switch mode {
         case .center:
             return nil
@@ -154,7 +159,8 @@ struct MeteringRegion: Equatable, Sendable {
         case .spot:
             let width = minimumWidth.clampedToUnit
             let height = minimumHeight.clampedToUnit
-            return MeteringRegion(x: (1 - width) / 2, y: (1 - height) / 2, width: width, height: height)
+            let center = spot.limited(toFitWidth: width, height: height)
+            return MeteringRegion(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
         }
     }
 }

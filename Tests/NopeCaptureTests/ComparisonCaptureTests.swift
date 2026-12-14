@@ -24,6 +24,7 @@ actor FakeComparisonHardware: CaptureHardware, ComparisonHardware {
     }
 
     func discoverCameras() async -> [CameraDeviceDescription] { await camera.discoverCameras() }
+    func shutterSoundSuppressionSupported() async -> Bool { await camera.shutterSoundSuppressionSupported() }
     func configure(_ configuration: SessionConfiguration) async throws(CaptureError) { try await camera.configure(configuration) }
     func stop() async { await camera.stop() }
     func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {
@@ -87,6 +88,20 @@ struct ComparisonCaptureTests {
         try await backend.startSession(CaptureRequest(lens: wide))
         await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele)) }
         #expect(await hardware.comparisons.isEmpty)
+    }
+
+    /// The second photo also needs the photo size the session was started with.
+    @Test func theSecondPhotoNeedsTheSessionsPhotoSize() async throws {
+        let hardware = FakeComparisonHardware(cameras: Self.cameras)
+        let backend = Self.makeBackend(hardware)
+        let tele = try await AVFoundationCaptureBackendTests.lens(backend, "tele")
+        let large = try #require(tele.photoSizeChoices.last)
+        #expect(large != tele.defaultPhotoSize)
+        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large))
+        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele)) }
+        #expect(await hardware.comparisons.isEmpty)
+        _ = try await backend.captureComparison(CaptureRequest(lens: tele, photoSize: large))
+        #expect(await hardware.comparisons.count == 1)
     }
 
     @Test func hardwareWithoutTheSecondPhotoFails() async throws {

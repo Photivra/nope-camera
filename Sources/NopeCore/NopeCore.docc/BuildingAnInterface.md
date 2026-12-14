@@ -77,7 +77,7 @@ is `true`, read ``CameraModel/manual``:
 - draw sliders over ``ManualControlsModel/scale(for:)``, and make each control a VoiceOver
   adjustable element that sends ``ManualControlIntent/step(_:by:)``;
 - offer ``ManualControlsModel/exposureModes`` and send ``ManualControlIntent/setExposureMode(_:)``;
-- offer "All Auto" (``ManualControlIntent/allAuto``) whenever ``ManualSettings/isAutomatic`` is
+- offer "Set All Controls to Auto" (``ManualControlIntent/allAuto``) whenever ``ManualSettings/isAutomatic`` is
   `false`.
 
 Run ``ManualControlsModel/observeReadings()`` in another `.task`, so the values the camera is
@@ -104,7 +104,9 @@ These work with manual controls off, and never change a manual setting
   ``AutoControlIntent/setFarFocusLimit(_:)`` (it lifts the near limit, and Close-Up lifts it);
 - send the person's ``NopeSettings/followsFaces`` with ``AutoControlIntent/setFollowsFaces(_:)``,
   and their ``NopeSettings/photoSizes`` with ``CameraIntent/setPhotoSizes(_:)`` (offer a size
-  only from ``Lens/photoSizeChoices``);
+  only from ``Lens/photoSizeChoices``, and disable the size controls with a reason while
+  ``CameraModel/photoSizeChangeBlocker`` is ``PhotoSizeChangeBlocker/runningSeries``; a size sent
+  while the camera is busy waits until it is free);
 - show "Hold it steady or use a tripod." while ``CameraModel/showsSteadyHint`` (it is only ever
   `true` with Manual Controls off; keep it at least two seconds once shown, so it can be read),
   and offer a button to switch to ``CameraModel/closeUpLens`` when it isn't `nil`;

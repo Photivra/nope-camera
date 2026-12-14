@@ -110,7 +110,7 @@ struct MetadataItemsSection: View {
         case .exposureSettings:
             return Text("Shown under Exposure", tableName: "Honesty", bundle: .module, comment: "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Draft wording for the Honesty review.")
         case .lensCorrections:
-            return Text("Stored, not applied", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file holds lens correction instructions that editors can use, but nope. didn't apply them to the pixels.")
+            return Text("Stored, not applied", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file holds lens correction instructions that editors can use, but the app didn't apply them to the pixels.")
         default:
             return inTheFiles
         }

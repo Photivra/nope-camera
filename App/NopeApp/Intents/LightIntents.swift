@@ -16,7 +16,7 @@ struct TurnOnLightIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and turns on the steady light. It turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Turn On the Light action in the Shortcuts app. The light is the torch beside the camera. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Turn On the Light action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device
@@ -58,7 +58,7 @@ struct TurnOffLightIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Turns off nope.'s steady light. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Turn Off the Light action in the Shortcuts app. The light is the torch beside the camera. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Turn Off the Light action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// The app's inbox, which the camera screen serves.
     @Dependency private var inbox: ShortcutInbox

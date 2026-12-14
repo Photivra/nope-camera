@@ -30,9 +30,14 @@ struct SettingsPresetsTests {
         "keepsNightModeAfterAstro": { $0.setKeepsNightModeAfterAstro(true) },
         "followsFaces": { $0.setFollowsFaces(true) },
         "pinch": { $0.setPinch(.off) },
-        "burstLimit": { $0.setBurstLimit(.ten) },
+        "showsSteadyHint": { $0.setShowsSteadyHint(false) },
+        "appearance": { $0.setAppearance(.white) },
+        "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
+        "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },
+        "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
+        "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(
@@ -44,10 +49,15 @@ struct SettingsPresetsTests {
 
     /// `NopeSettings` properties that aren't settings: where they are stored, Observation's
     /// bookkeeping, and whether the astro helper turned night mode on (the app's state, which a
-    /// preset never carries; `AstroNightModeTests`), and Assistant Access, which no preset stores
-    /// (issue #82; `AssistantAccessTests`).
+    /// preset never carries; `AstroNightModeTests`), Assistant Access, which no preset stores
+    /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
+    /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
+    /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
+    /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
+    /// either (issue #263; `LastPhotoOpensPresetTests`).
     static let notSettings: Set<String> = [
-        "defaults", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk",
+        "defaults", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk", "shutterSound",
+        "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.
@@ -131,6 +141,35 @@ struct SettingsPresetsTests {
         #expect(!settings.isNightModeOn)
     }
 
+    @Test func aPresetSavedWithABurstCountByVersion1AppliesAndIsSavedAgainWithoutIt() async throws {
+        // A library as 1.0.0 stored it: one preset whose settings hold the burst count that 1.1.0
+        // removed (issue #180; docs/design/release-1.1.md, section 32).
+        let values: [String: Any] = [NopeSettings.Key.removedBurstLimit: "ten", NopeSettings.Key.isNightModeOn: true]
+        let old = SettingsPreset(
+            name: "Sports",
+            settings: NopeSettingsSnapshot(
+                values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)),
+            camera: .factory)
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(
+            try JSONEncoder().encode(SettingsPresets.Library(presets: [old])), forKey: SettingsPresets.storageKey)
+        let settings = NopeSettings(defaults: scratch.defaults)
+        let presets = SettingsPresets(settings: settings)
+        #expect(presets.saved.map(\.name) == ["Sports"], "the preset still opens")
+
+        let result = await presets.apply(.saved(old.id), camera: nil, location: nil)
+
+        #expect(result.isApplied)
+        #expect(settings.isNightModeOn, "its other settings apply")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.removedBurstLimit) == nil, "the count is ignored")
+        // Saved again from the settings it applied: no count is written.
+        let again = try presets.saveCurrent(named: "Sports 2", camera: nil)
+        let saved = try #require(
+            PropertyListSerialization.propertyList(from: again.settings.values, format: nil) as? [String: Any])
+        #expect(saved[NopeSettings.Key.removedBurstLimit] == nil)
+        #expect(saved[NopeSettings.Key.isNightModeOn] as? Bool == true)
+    }
+
     @Test func aPresetWithARemovedGoldenGridAppliesThirds() throws {
         // Saved before issue #76 removed the golden ratio and golden spiral grids.
         for removed in ["goldenRatio", "goldenSpiral"] {
@@ -162,6 +201,24 @@ struct SettingsPresetsTests {
         #expect(!settings.signsPhotos)
         #expect(!settings.followsFaces)
         #expect(settings.showsProcessedMarker)
+    }
+
+    @Test func factoryDefaultsTurnShutterSoundOnAndUndoPutsItBack() async throws {
+        // Issue #233: Factory Defaults gives the first-launch value, on; Undo puts back off.
+        // Applying a saved preset leaves it as it is (decision 5).
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let presets = SettingsPresets(settings: settings)
+        settings.setShutterSound(false)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.shutterSound)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(!settings.shutterSound)
+
+        settings.setShutterSound(true)
+        let preset = try presets.saveCurrent(named: "Saved On", camera: nil)
+        settings.setShutterSound(false)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(!settings.shutterSound)
     }
 
     @Test func aPresetSavedBeforeTheNewDefaultsDecodesAndKeepsItsChoices() throws {
@@ -335,7 +392,12 @@ struct SettingsPresetsTests {
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setValue(.iso, 800)))
 
-        await presets.apply(.factoryDefaults, camera: model, location: nil)
+        // Nothing holds the camera here, so Apply can't be refused as busy. If it were, these two
+        // checks fail and name the notice; a lost settings write fails only the checks after them
+        // (docs/TESTING.md, "Settings in the unit tests").
+        #expect(model.lensChangeBlocker == nil)
+        let result = await presets.apply(.factoryDefaults, camera: model, location: nil)
+        #expect(result.isApplied && result.notices.isEmpty, "\(result.notices)")
         #expect(!settings.isNightModeOn)
         #expect(model.manual.settings.iso == nil)
         #expect(presets.canUndo)
@@ -524,6 +586,11 @@ struct CameraSetupTests {
         "intervalCount": { $0.intervalCount = 50 },
         "intervalStopAfter": { $0.intervalStopAfter = IntervalSettings.StopAfter.time.rawValue },
         "intervalDuration": { $0.intervalDuration = 5400 },
+        "intervalStartDelay": { $0.intervalStartDelay = 3 },
+        "intervalStopsOnLowBattery": { $0.intervalStopsOnLowBattery = true },
+        "intervalChecksStorage": { $0.intervalChecksStorage = false },
+        "intervalRetakesInterruptedPhotos": { $0.intervalRetakesInterruptedPhotos = false },
+        "intervalShowsEstimate": { $0.intervalShowsEstimate = false },
         "astroIsOn": { $0.astroIsOn = true },
         "astroFrameCount": { $0.astroFrameCount = 50 },
         "astroStartDelay": { $0.astroStartDelay = 3 },
@@ -555,6 +622,52 @@ struct CameraSetupTests {
                 #expect(model.cameraSetup == setup, "\(name) isn't read back")
             }
         }
+    }
+
+    /// The Light Meter's Metering in full auto is used only while its page is open (issue #245;
+    /// design 22, owner decision of 2026-12-09): a preset neither sets it nor holds it.
+    @Test func fullAutoMeteringOfTheLightMeterIsNotInAPreset() async {
+        let model = await Self.makeModel()
+        var setup = CameraSetup.factory
+        setup.lens = CameraSetup.LensChoice(ManualFixtures.wide)
+        setup.metering = MeteringMode.spot.rawValue
+        let notices = await model.applyCameraSetup(setup, manualControlsOn: false)
+        #expect(notices == [.cameraValuesAdjusted])
+        #expect(model.manual.settings.metering == .center)
+        #expect(model.cameraSetup.metering == MeteringMode.center.rawValue)
+        // Spot on the open page in full auto: a preset saved now holds Center.
+        await model.send(.setLightMeterOpen(true))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.settings.metering == .spot)
+        #expect(model.cameraSetup.metering == MeteringMode.center.rawValue)
+        // With Manual Controls on, Metering is the person's setting and is held.
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.cameraSetup.metering == MeteringMode.spot.rawValue)
+    }
+
+    /// A preset applied in full auto while the Light Meter page is open leaves the page's
+    /// Metering alone (issue #245): the Apply Preset Shortcut runs with any sheet open.
+    @Test func aFullAutoPresetLeavesTheOpenLightMetersMeteringAlone() async {
+        let model = await Self.makeModel()
+        await model.send(.setLightMeterOpen(true))
+        var spot = CameraSetup.factory
+        spot.lens = CameraSetup.LensChoice(ManualFixtures.wide)
+        spot.metering = MeteringMode.spot.rawValue
+        // Page open at Center: a full-auto preset holding Spot doesn't set Spot.
+        let notices = await model.applyCameraSetup(spot, manualControlsOn: false)
+        #expect(notices == [.cameraValuesAdjusted])
+        #expect(model.manual.settings.metering == .center)
+        #expect(model.manual.lightMeterMetering == .center)
+        // Page open at Spot: a full-auto preset holding Center doesn't set Center.
+        await model.send(.manual(.setMetering(.spot)))
+        #expect(model.manual.lightMeterMetering == .spot)
+        var center = spot
+        center.metering = MeteringMode.center.rawValue
+        _ = await model.applyCameraSetup(center, manualControlsOn: false)
+        #expect(model.manual.settings.metering == .spot)
+        #expect(model.manual.lightMeterMetering == .spot)
+        #expect(model.cameraSetup.metering == MeteringMode.center.rawValue)
     }
 
     @Test func everyManualSettingIsInThePresetOrLeftOutOnPurpose() {
@@ -602,6 +715,21 @@ struct CameraSetupTests {
         #expect(notices == [.cameraValuesAdjusted])
         #expect(model.manual.settings.shutter != nil)
         #expect(model.astro.startDelay == .tenSeconds)
+    }
+
+    @Test func aLensSavedUnderAnOldNameIsStillThePresetsLens() async {
+        // A preset saved in 1.0 on an iPhone 16 Pro Max stored the ultra wide as 0.6x; the same
+        // lens is now named 0.5x, as the built-in Camera app names it.
+        let ultra = Lens(
+            id: "ultra", kind: .ultraWide, bayerRAWFormat: "bgg4", magnification: 0.5, isoRange: 50...3200,
+            exposureDurationRange: 0.0001...1, manualControls: ManualFixtures.full)
+        let model = await Self.makeModel(lenses: [ManualFixtures.wide, ultra])
+        var setup = CameraSetup.factory
+        setup.lens = CameraSetup.LensChoice(ultra)
+        setup.lens?.magnification = 0.6
+        let notices = await model.applyCameraSetup(setup, manualControlsOn: false)
+        #expect(notices == [])
+        #expect(model.selectedLensID == "ultra")
     }
 
     @Test func aMissingLensIsReportedAndTheRestApplies() async {
@@ -674,5 +802,74 @@ extension Lens {
             id: id, kind: kind, bayerRAWFormat: bayerRAWFormat, magnification: magnification, isoRange: isoRange,
             exposureDurationRange: exposureDurationRange, aperture: aperture,
             maxBracketedPhotoCount: maxBracketedPhotoCount, manualControls: controls)
+    }
+}
+
+/// Last Photo Opens and presets (issue #263; docs/plans/1.1.0-final.md, 3.35): Factory Defaults
+/// gives Photos and stores it, a saved preset never stores or changes it, and Undo puts back the
+/// choice Factory Defaults replaced.
+@MainActor
+struct LastPhotoOpensPresetTests {
+    @Test func factoryDefaultsGivesPhotosAndStoresItAndUndoPutsTheViewerBack() async {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        settings.setLastPhotoOpens(.viewer)
+        let presets = SettingsPresets(settings: settings)
+
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.lastPhotoOpens == .photos)
+        // Stored, so the next launch doesn't decide it again from the 1.0.0 marker.
+        scratch.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        #expect(scratch.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "photos")
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: scratch.defaults) == nil)
+        #expect(NopeSettings(defaults: scratch.defaults).lastPhotoOpens == .photos)
+
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.lastPhotoOpens == .viewer)
+    }
+
+    @Test func factoryDefaultsThroughAnAssistantGivesPhotosToo() async {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setLastPhotoOpens(.viewer)
+        let presets = SettingsPresets(settings: settings)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: true).isApplied)
+        #expect(settings.lastPhotoOpens == .photos)
+    }
+
+    @Test func aSavedPresetNeverStoresOrChangesIt() async throws {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        let presets = SettingsPresets(settings: settings)
+        settings.setLastPhotoOpens(.photos)
+        let preset = try presets.saveCurrent(named: "Photos", camera: nil)
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: preset.settings.values, format: nil) as? [String: Any])
+        #expect(values[NopeSettings.Key.lastPhotoOpens] == nil, "a preset never stores it")
+
+        settings.setLastPhotoOpens(.viewer)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.lastPhotoOpens == .viewer)
+        #expect(scratch.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "viewer", "still stored")
+        // Undo of a saved preset leaves it too.
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.lastPhotoOpens == .viewer)
+    }
+
+    @Test func aPresetThatHoldsItAnywayDoesNotChangeIt() async throws {
+        // A preset file edited by hand, or written by a later version, that holds the key.
+        let values: [String: Any] = [NopeSettings.Key.lastPhotoOpens: "photos", NopeSettings.Key.isNightModeOn: true]
+        let preset = SettingsPreset(
+            name: "Edited",
+            settings: NopeSettingsSnapshot(
+                values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)),
+            camera: .factory)
+        let scratch = ScratchDefaults()
+        scratch.defaults.set(
+            try JSONEncoder().encode(SettingsPresets.Library(presets: [preset])), forKey: SettingsPresets.storageKey)
+        let settings = NopeSettings(defaults: scratch.defaults)
+        settings.setLastPhotoOpens(.viewer)
+        #expect(await SettingsPresets(settings: settings).apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.isNightModeOn)
+        #expect(settings.lastPhotoOpens == .viewer)
     }
 }

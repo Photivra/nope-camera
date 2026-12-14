@@ -7,7 +7,11 @@ extension SimulatedCaptureBackend: LiveViewBackend {
 
     /// A simulated preview frame: a left-to-right brightness ramp whose brightest columns are
     /// clipped white, with a sharp vertical edge down the middle. It is analyzed like a real
-    /// frame, so the histogram flags clipped highlights and focus peaking marks the edge.
+    /// frame, so the histogram flags clipped highlights and focus peaking marks the edge. Its
+    /// columns step through every false-color band (issue #207): the first column is clipped
+    /// black, the next two deep shadows, three around middle gray, four bright, one near clipping
+    /// and the last four clipped white, so the zebras at each level and every band can be told
+    /// apart in UI tests.
     public static var placeholderFrame: LumaFrame {
         let (width, height) = placeholderFrameSize
         var luma: [UInt8] = []

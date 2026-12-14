@@ -1,0 +1,607 @@
+import XCTest
+
+/// UI tests for the picture's space (docs/design/BUILD-SPEC.md, 3.1, "One owner of the picture's
+/// space"): nothing the camera draws over the picture lies on anything else, in every
+/// arrangement, text size, direction and theme. An element that doesn't fit is removed and
+/// comes back when there is room; it is never covered.
+///
+/// ``OverlapCheck`` compares every button, every element with an identifier and every labeled
+/// container in one snapshot of the screen.
+final class OverlapUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = true
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
+    }
+
+    override func tearDown() {
+        MainActor.assumeIsolated { XCUIDevice.shared.orientation = .portrait }
+    }
+
+    // MARK: Launches
+
+    /// The launch arguments for right-to-left layout.
+    private static let rightToLeft = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
+
+    /// The largest text size below the accessibility sizes.
+    private static let extraLargeText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+
+    /// The largest accessibility text size.
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
+    /// Switches the named overlays on.
+    private static func overlays(_ names: [String]) -> [String] {
+        names.flatMap { ["-NopeSettings.overlays.\($0)", "YES"] }
+    }
+
+    /// Every overlay with false color.
+    private static let everyOverlayWithFalseColor = overlays([
+        "showsGrid", "showsLevel", "showsFocusPeaking", "showsHistogram", "showsLiveReadout", "showsZebras", "showsFalseColor",
+    ])
+
+    /// Every overlay with zebras (false color off, so zebras show).
+    private static let everyOverlayWithZebras = overlays([
+        "showsGrid", "showsLevel", "showsFocusPeaking", "showsHistogram", "showsLiveReadout", "showsZebras",
+    ])
+
+    /// The histogram, the readout and false color.
+    private static let someAids = overlays(["showsHistogram", "showsLiveReadout", "showsFalseColor"])
+
+    /// Status that adds pills and warnings: the flash on, a fast shutter and Battery Low.
+    private static let busyStatus = [
+        "-NopeSettings.flashMode", "on", "-NopeSettings.fastShutter", "freezeMotion", "-NopeSimulatedDeviceStatus", "lowBattery",
+    ]
+
+    /// Manual controls on.
+    private static let manual = ["-NopeSimulatedCamera", "manual", "-NopeSettings.showsManualControls", "YES"]
+
+    /// Whether the tests run on an iPad.
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Launches the app turned to an orientation, and waits for the shutter.
+    @MainActor
+    private func launch(_ arguments: [String], orientation: UIDeviceOrientation = .portrait) -> XCUIApplication {
+        let app = XCUIApplication()
+        XCUIDevice.shared.orientation = orientation
+        app.launchArguments = arguments
+        app.launchAfterThePreviousRunExits()
+        XCUIDevice.shared.orientation = orientation
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
+        // The live analysis's first frames, and the turn.
+        Thread.sleep(forTimeInterval: 2.5)
+        return app
+    }
+
+    /// Taps the element with this identifier or label, and lets the screen settle.
+    @MainActor
+    @discardableResult
+    private func tap(_ app: XCUIApplication, _ name: String) -> Bool {
+        // A button first: a dial's header and slider carry the same name as its readout tile.
+        let button = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", name, name)).firstMatch
+        let element = button.exists ? button : overlapElement(app, name)
+        guard element.appears(timeout: 2) else { return false }
+        if element.isHittable { element.tap() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        Thread.sleep(forTimeInterval: 0.8)
+        return true
+    }
+
+    /// The frame of the element with this identifier or label, or `nil` when there is none.
+    @MainActor
+    private func frame(_ app: XCUIApplication, _ name: String) -> CGRect? {
+        let element = overlapElement(app, name)
+        return element.exists ? element.frame : nil
+    }
+
+    /// Asserts that two frames don't intersect by more than the check's tolerance.
+    private func assertApart(_ first: CGRect?, _ second: CGRect?, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let first, let second else { return }
+        let overlap = first.intersection(second)
+        let intersects = !overlap.isNull && overlap.width > OverlapCheck.tolerance && overlap.height > OverlapCheck.tolerance
+        XCTAssertFalse(intersects, "\(message): \(first) and \(second)", file: file, line: line)
+    }
+
+    // MARK: Targeted
+
+    /// The reported case (an iPad Air (5th generation), 2026-12-09): with false color on, the
+    /// legend and the format status don't intersect, with RAW and with the Processed marker, in
+    /// both directions; the same with Battery Low and the failure banner.
+    @MainActor
+    func testTheFormatStatusNeverLiesOnTheLegend() {
+        for direction in [[], Self.rightToLeft] {
+            for (scenario, chip) in [("manual", "FormatStatus.raw"), ("noRAW", "FormatStatus.processedMarker")] {
+                let app = launch(["-NopeSimulatedCamera", scenario] + Self.someAids + direction)
+                XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5))
+                XCTAssertTrue(overlapElement(app, chip).exists, "\(chip) is shown")
+                assertApart(frame(app, "falseColorLegend"), frame(app, chip), "\(scenario) \(direction): legend and \(chip)")
+            }
+            let app = launch(["-NopeSimulatedCamera", "captureFails"] + Self.someAids + Self.busyStatus + direction)
+            tap(app, "Take Photo")
+            Thread.sleep(forTimeInterval: 2)
+            let legend = frame(app, "falseColorLegend")
+            assertApart(legend, frame(app, "warningChip.battery"), "\(direction): legend and Battery Low")
+            assertApart(legend, frame(app, "FormatStatus.raw"), "\(direction): legend and RAW with the banner")
+            assertNoOverlaps(app, "failure banner \(direction)")
+        }
+    }
+
+    /// The pills and the readout don't intersect; with Q open in landscape no pill lies under
+    /// its panel (and none is left in the accessibility tree there).
+    @MainActor
+    func testPillsStayClearOfTheReadoutAndOfQ() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            let app = launch(["-NopeSimulatedCamera", "aids"] + Self.someAids + ["-NopeSimulatedDeviceStatus", "lowBattery"], orientation: orientation)
+            tap(app, "quickMenuButton")
+            for item in ["quick.light", "quick.closeUp", "quick.magnifier", "quick.compare"] { tap(app, item) }
+            Thread.sleep(forTimeInterval: 1)
+            if let panel = frame(app, "quickMenu") {
+                let pills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'statePill.'"))
+                for pill in pills.allElementsBoundByIndex where pill.exists {
+                    assertApart(panel, pill.frame, "\(orientation.rawValue): pill \(pill.identifier) under Q's panel")
+                }
+            }
+            assertNoOverlaps(app, "Q open with pills \(orientation.rawValue)")
+            tap(app, "quickMenuButton")
+            Thread.sleep(forTimeInterval: 1)
+            assertNoOverlaps(app, "pills \(orientation.rawValue)")
+            let readout = frame(app, "liveReadout")
+            let pills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'statePill.'"))
+            for pill in pills.allElementsBoundByIndex where pill.exists {
+                assertApart(readout, pill.frame, "\(orientation.rawValue): readout and pill \(pill.identifier)")
+            }
+        }
+    }
+
+    /// The aids the overlap tests follow, by identifier.
+    private static let aidNames = ["histogram", "liveReadout", "falseColorLegend", "zebraLine"]
+
+    /// The aids on screen now, by identifier.
+    @MainActor
+    private func shownAids(_ app: XCUIApplication) -> Set<String> {
+        Set(Self.aidNames.filter { overlapElement(app, $0).exists })
+    }
+
+    /// An aid that doesn't fit is removed, not covered, and comes back when there is room again,
+    /// on every device: at the largest text size below the accessibility sizes, on the manual
+    /// camera with every aid and false color, the White Balance dial and the Timer card take the
+    /// room of at least one aid that showed before; each one that left comes back when the card
+    /// and the dial close. On the iPhone 18 Pro Simulator (402 points) the legend leaves in
+    /// portrait; the iPad turns sideways, where the readout leaves (iPad Air 11-inch (M4)
+    /// Simulator, iOS 27.2: in portrait every aid fits). The 375-point iPhone's own steps are
+    /// `testAnAidThatDoesNotFitIsRemovedAndComesBack`.
+    @MainActor
+    func testAnAidLeavesForADialAndACardAndComesBack() {
+        let app = launch(
+            Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText,
+            orientation: isPad ? .landscapeLeft : .portrait)
+        let before = shownAids(app)
+        NSLog("Aids before: %@", before.sorted().joined(separator: ", "))
+        XCTAssertFalse(before.isEmpty, "no aid is shown before the dial and the card open")
+        XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
+        XCTAssertTrue(tap(app, "Timer"), "no Timer card")
+        Thread.sleep(forTimeInterval: 1)
+        let squeezed = shownAids(app)
+        let removed = before.subtracting(squeezed)
+        NSLog("Aids with the dial and the card: %@; removed: %@", squeezed.sorted().joined(separator: ", "), removed.sorted().joined(separator: ", "))
+        XCTAssertFalse(removed.isEmpty, "no aid made room for the dial and the card: \(squeezed.sorted())")
+        assertNoOverlaps(app, "White Balance dial and Timer card at XXXL")
+        XCTAssertTrue(tap(app, "Single"), "the Timer card didn't close")
+        XCTAssertTrue(tap(app, "White Balance"), "the White Balance dial didn't close")
+        for aid in removed.sorted() {
+            XCTAssertTrue(overlapElement(app, aid).appears(timeout: 5), "\(aid) didn't come back")
+        }
+        assertNoOverlaps(app, "dial and card closed at XXXL")
+    }
+
+    /// On a 375-point iPhone in portrait with the manual controls on, an aid that doesn't fit is
+    /// removed, not covered, and comes back when there is room again: the readout alone shows
+    /// until the White Balance dial needs its room; with every aid and false color, the legend
+    /// shows and the readout, which never fits beside it in 359 points, is removed from the start;
+    /// with a dial open the legend goes too, and it comes back when the dial closes. It runs only
+    /// on a 375-point iPhone (the iPhone 13 mini Simulator; docs/TESTING.md, "The 375-point
+    /// overlap checks"), not on CI's devices; `testAnAidLeavesForADialAndACardAndComesBack`
+    /// runs everywhere.
+    @MainActor
+    func testAnAidThatDoesNotFitIsRemovedAndComesBack() throws {
+        var app = launch(Self.manual + Self.overlays(["showsLiveReadout"]) + Self.busyStatus)
+        try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
+        XCTAssertTrue(overlapElement(app, "liveReadout").appears(timeout: 5), "the readout is shown with no dial open")
+        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertFalse(overlapElement(app, "liveReadout").exists, "the readout is removed while the dial needs the room")
+        assertNoOverlaps(app, "White Balance dial, readout")
+        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertTrue(overlapElement(app, "liveReadout").appears(timeout: 5), "the readout comes back")
+        assertNoOverlaps(app, "dial closed, readout")
+
+        app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus)
+        XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5), "the legend is shown")
+        XCTAssertFalse(overlapElement(app, "liveReadout").exists, "the readout doesn't fit beside the legend")
+        assertNoOverlaps(app, "every aid, false color")
+        XCTAssertTrue(tap(app, "White Balance"))
+        assertNoOverlaps(app, "White Balance dial, false color")
+        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5), "the legend comes back")
+    }
+
+    /// The picture beside the bottom stack keeps its taps: while the stack fits it is in no
+    /// scroll view (`ScrollingWhenTaller`), and a tap on the picture beside the Quick Start card,
+    /// in the stack's row, sets the focus point and shows Lock.
+    /// Where the stack is as wide as the picture (an iPhone in portrait, where the stack's
+    /// largest width, 480 points, is wider than the picture) there is no picture beside it.
+    @MainActor
+    func testThePictureBesideTheBottomStackKeepsItsTaps() throws {
+        let app = launch(["-NopeSimulatedCamera", "aids", "-NopeSimulatedGuideCard"] + Self.someAids)
+        let card = app.descendants(matching: .any)["GuideCard"]
+        XCTAssertTrue(card.appears(timeout: 5), "no Quick Start card")
+        let picture = app.otherElements["Viewfinder"].frame
+        let room = card.frame.minX - picture.minX
+        NSLog("Quick Start card %@, picture %@", NSCoder.string(for: card.frame), NSCoder.string(for: picture))
+        try XCTSkipIf(room < 44, "no picture beside the bottom stack at this width")
+        XCTAssertFalse(app.descendants(matching: .any)["focusLock"].exists, "Lock showed before the tap")
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: picture.minX + room / 2, dy: card.frame.midY)).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["focusLock"].appears(timeout: 3), "the tap beside the card didn't reach the picture")
+    }
+
+    /// Sideways on an iPhone no aid lies on the lens row or the drive strip.
+    @MainActor
+    func testAidsStayClearOfTheRowsSideways() throws {
+        try XCTSkipIf(isPad, "the iPhone turns its content upright")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            let app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus, orientation: orientation)
+            let rows = [frame(app, "driveStrip")] + app.buttons.matching(NSPredicate(format: "label ENDSWITH '×'")).allElementsBoundByIndex.map { $0.frame }
+            for aid in ["histogram", "liveReadout", "falseColorLegend", "zebraLine"] {
+                for row in rows { assertApart(frame(app, aid), row, "\(orientation.rawValue): \(aid) and the rows") }
+            }
+            assertNoOverlaps(app, "sideways \(orientation.rawValue)")
+        }
+    }
+
+    /// The status bar's height, from the system's status bar, or `nil` when XCTest doesn't list it.
+    @MainActor
+    private func statusBarHeight() -> CGFloat? {
+        let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        return bar.exists && !bar.frame.isEmpty ? bar.frame.maxY : nil
+    }
+
+    /// On every device, at the largest text size below the accessibility sizes, with the White
+    /// Balance dial and the Timer card open on the manual camera with every aid: the format status
+    /// stays below the status bar, the shutter on screen, and nothing overlaps. The 375-point
+    /// iPhone's own run is `testADialAndACardKeepTheShutterOnScreen`.
+    @MainActor
+    func testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen() throws {
+        let app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText)
+        XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
+        XCTAssertTrue(tap(app, "Timer"), "no Timer card")
+        Thread.sleep(forTimeInterval: 1)
+        let window = app.windows.firstMatch.frame
+        let chip = try XCTUnwrap(frame(app, "FormatStatus.raw"))
+        let statusBar = statusBarHeight()
+        NSLog("Format status %@, status bar %@, window %@", NSCoder.string(for: chip), String(describing: statusBar), NSCoder.string(for: window))
+        if !isPad {
+            let bar = try XCTUnwrap(statusBar, "the status bar isn't listed")
+            XCTAssertGreaterThanOrEqual(chip.minY, window.minY + bar - OverlapCheck.tolerance, "the format status is below the status bar")
+        }
+        XCTAssertGreaterThanOrEqual(chip.minY, window.minY, "the format status is on screen")
+        XCTAssertLessThanOrEqual(app.buttons["Take Photo"].frame.maxY, window.maxY, "the shutter is on screen")
+        assertNoOverlaps(app, "dial and Timer card at XXXL")
+    }
+
+    /// On a 375-point iPhone at the largest text size below the accessibility sizes, with the
+    /// White Balance dial and the Timer card open, the format status stays below the status bar
+    /// and the shutter on screen. It runs only on a 375-point iPhone (docs/TESTING.md, "The
+    /// 375-point overlap checks"); `testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`
+    /// runs everywhere.
+    @MainActor
+    func testADialAndACardKeepTheShutterOnScreen() throws {
+        let app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText)
+        try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
+        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertTrue(tap(app, "Timer"))
+        Thread.sleep(forTimeInterval: 1)
+        let window = app.windows.firstMatch.frame
+        let chip = try XCTUnwrap(frame(app, "FormatStatus.raw"))
+        // The status bar of a 4.7-inch iPhone is 20 points tall.
+        XCTAssertGreaterThanOrEqual(chip.minY, window.minY + 20 - OverlapCheck.tolerance, "the format status is below the status bar")
+        XCTAssertLessThanOrEqual(app.buttons["Take Photo"].frame.maxY, window.maxY, "the shutter is on screen")
+        assertNoOverlaps(app, "dial and Timer card at XXXL")
+    }
+
+    // MARK: Matrix
+
+    /// One way the screen is set up for the matrix.
+    private struct Configuration {
+        let name: String
+        let arguments: [String]
+        let orientation: UIDeviceOrientation
+        /// Whether every step runs, or only the base, a dial, Q and the banner.
+        let isFull: Bool
+    }
+
+    /// Default portrait, every step.
+    @MainActor
+    func testMatrixPortrait() {
+        runMatrix(Configuration(name: "portrait", arguments: [], orientation: .portrait, isFull: true))
+    }
+
+    /// Landscape, every step.
+    @MainActor
+    func testMatrixLandscapeLeft() {
+        runMatrix(Configuration(name: "landscapeLeft", arguments: [], orientation: .landscapeLeft, isFull: true))
+    }
+
+    /// The other landscape.
+    @MainActor
+    func testMatrixLandscapeRight() {
+        runMatrix(Configuration(name: "landscapeRight", arguments: [], orientation: .landscapeRight, isFull: false))
+    }
+
+    /// Right to left.
+    @MainActor
+    func testMatrixRightToLeft() {
+        runMatrix(Configuration(name: "rightToLeft", arguments: Self.rightToLeft, orientation: .portrait, isFull: false))
+    }
+
+    /// The largest text size below the accessibility sizes.
+    @MainActor
+    func testMatrixExtraLargeText() {
+        runMatrix(Configuration(name: "XXXL", arguments: Self.extraLargeText, orientation: .portrait, isFull: false))
+    }
+
+    /// The largest accessibility text size (the scrolling layout).
+    @MainActor
+    func testMatrixLargestText() {
+        runMatrix(Configuration(name: "largest", arguments: Self.largestText, orientation: .portrait, isFull: false))
+    }
+
+    /// Night Mode.
+    @MainActor
+    func testMatrixNightMode() {
+        runMatrix(Configuration(name: "night", arguments: ["-NopeSettings.isNightModeOn", "YES"], orientation: .portrait, isFull: false))
+    }
+
+    /// The White theme.
+    @MainActor
+    func testMatrixWhiteTheme() {
+        runMatrix(Configuration(name: "white", arguments: ["-NopeSettings.appearance", "white"], orientation: .portrait, isFull: false))
+    }
+
+    /// The Purple and Yellow theme.
+    @MainActor
+    func testMatrixPurpleAndYellowTheme() {
+        runMatrix(Configuration(
+            name: "purpleAndYellow", arguments: ["-NopeSettings.appearance", "purpleAndYellow"], orientation: .portrait, isFull: false))
+    }
+
+    /// Checks the screen, and that the Processed marker and the warning chips the launch shows are
+    /// there (status and notices are never removed).
+    @MainActor
+    private func check(_ app: XCUIApplication, _ state: String, expects: [String]) {
+        assertNoOverlaps(app, state)
+        for name in expects {
+            XCTAssertTrue(overlapElement(app, name).exists, "\(state): \(name) is shown")
+        }
+    }
+
+    /// Walks the camera through the launches and steps of the matrix in one configuration,
+    /// checking after each step. A step every configuration has (Q, the ISO dial, the Timer card,
+    /// the countdown, clean view, the failure banner) asserts that it ran; a step whose control
+    /// may be missing says why where it is conditional.
+    @MainActor
+    private func runMatrix(_ configuration: Configuration) {
+        let name = configuration.name
+        let extra = configuration.arguments
+        let orientation = configuration.orientation
+        let manualLaunches: [(String, [String])] = [
+            ("false color", Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus),
+            ("zebras", Self.manual + Self.everyOverlayWithZebras + Self.busyStatus),
+        ]
+        for (launchName, arguments) in configuration.isFull ? manualLaunches : Array(manualLaunches.prefix(1)) {
+            let app = launch(arguments + extra, orientation: orientation)
+            let expects = ["warningChip.battery"]
+            let prefix = "\(name) \(launchName)"
+            check(app, "\(prefix) base", expects: expects)
+            let dials = configuration.isFull ? ["Exposure", "ISO", "Shutter", "Aperture", "Focus", "White Balance"] : ["ISO"]
+            // At accessibility text sizes no dial opens over the picture (`pictureBottomStack()`),
+            // so the ISO dial is required at the other sizes only.
+            let offersDials = configuration.arguments != Self.largestText
+            for dial in dials {
+                let button = app.buttons.matching(NSPredicate(format: "label == %@", dial)).firstMatch
+                if dial == "ISO", offersDials {
+                    XCTAssertTrue(button.exists && button.isEnabled && button.isHittable, "\(prefix): no ISO dial to open")
+                }
+                // The other readouts can be off in the exposure mode the camera starts in, or out
+                // of reach at the largest text size, so their dials are checked when they open.
+                guard button.exists, button.isEnabled, button.isHittable else {
+                    NSLog("Matrix %@: the %@ dial isn't offered", prefix, dial)
+                    continue
+                }
+                button.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                check(app, "\(prefix) \(dial) dial", expects: expects)
+                if button.exists, button.isHittable { button.tap() }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            XCTAssertTrue(tap(app, "quickMenuButton"), "\(prefix): Q didn't open")
+            check(app, "\(prefix) Q open", expects: [])
+            XCTAssertTrue(tap(app, "quickMenuButton"), "\(prefix): Q didn't close")
+            guard configuration.isFull else { continue }
+            XCTAssertTrue(tap(app, "White Balance"), "\(prefix): no White Balance dial")
+            XCTAssertTrue(tap(app, "Timer"), "\(prefix): no Timer card")
+            check(app, "\(prefix) White Balance dial and Timer card", expects: expects)
+            XCTAssertTrue(tap(app, "White Balance"), "\(prefix): the White Balance dial didn't close")
+            // Each mode once from another: a tap on the selected mode opens its sheet.
+            XCTAssertTrue(tap(app, "Single"), "\(prefix): no Single")
+            for mode in ["Timer", "Burst", "Bracket", "Interval"] {
+                XCTAssertTrue(tap(app, mode), "\(prefix): no \(mode)")
+                check(app, "\(prefix) \(mode) card", expects: expects)
+            }
+            XCTAssertTrue(tap(app, "Single"), "\(prefix): no Single")
+            XCTAssertTrue(tap(app, "Timer") && tap(app, "Take Photo"), "\(prefix): the countdown didn't start")
+            Thread.sleep(forTimeInterval: 0.5)
+            check(app, "\(prefix) countdown", expects: expects)
+            Thread.sleep(forTimeInterval: 4)
+            XCTAssertTrue(tap(app, "Single"), "\(prefix): no Single after the countdown")
+            XCTAssertTrue(tap(app, "quickMenuButton") && tap(app, "quick.hideControls"), "\(prefix): clean view didn't open")
+            Thread.sleep(forTimeInterval: 1)
+            check(app, "\(prefix) clean view", expects: [])
+        }
+        if configuration.isFull {
+            // Lock near each corner, with every overlay: on the aids camera, and on the manual
+            // camera with its readout row, then with the ISO dial open, then with the Timer card.
+            let aids = launch(
+                ["-NopeSimulatedCamera", "aids"] + Self.everyOverlayWithFalseColor + Self.busyStatus + extra, orientation: orientation)
+            pressLockNearTheCorners(aids, "\(name) aids")
+            let manual = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + extra, orientation: orientation)
+            pressLockNearTheCorners(manual, "\(name) manual, readout row")
+            XCTAssertTrue(tap(manual, "ISO"), "\(name): no ISO dial for Lock")
+            pressLockNearTheCorners(manual, "\(name) manual, ISO dial")
+            XCTAssertTrue(tap(manual, "ISO"), "\(name): the ISO dial didn't close")
+            XCTAssertTrue(tap(manual, "Timer"), "\(name): no Timer card for Lock")
+            pressLockNearTheCorners(manual, "\(name) manual, Timer card")
+        }
+        // The Processed marker (a lens without RAW), with Q.
+        let noRAW = launch(["-NopeSimulatedCamera", "noRAW"] + Self.someAids + Self.busyStatus + extra, orientation: orientation)
+        check(noRAW, "\(name) noRAW base", expects: ["FormatStatus.processedMarker", "warningChip.battery"])
+        XCTAssertTrue(tap(noRAW, "quickMenuButton"), "\(name): Q didn't open without RAW")
+        check(noRAW, "\(name) noRAW Q open", expects: [])
+        // The failure banner.
+        let fails = launch(["-NopeSimulatedCamera", "captureFails"] + Self.someAids + Self.busyStatus + extra, orientation: orientation)
+        XCTAssertTrue(tap(fails, "Take Photo"), "\(name): no shutter for the failure banner")
+        Thread.sleep(forTimeInterval: 2)
+        check(fails, "\(name) failure banner", expects: ["warningChip.battery"])
+        guard configuration.isFull else { return }
+        // Hints and cards of the other scenarios: each launch's own state, checked as it is.
+        for (scenario, extraArguments, wait) in [
+            ("aids", [String](), 0.0), ("dimLight", [], 1.0), ("tooClose", [], 2.0), ("aids", ["-NopeSimulatedGuideCard"], 0.0),
+        ] {
+            let app = launch(["-NopeSimulatedCamera", scenario] + extraArguments + Self.someAids + Self.busyStatus + extra, orientation: orientation)
+            Thread.sleep(forTimeInterval: wait)
+            check(app, "\(name) \(scenario) \(extraArguments)", expects: ["warningChip.battery"])
+        }
+        // The pills, with Q open and closed, Q open while the device turns, and the Exposure dial.
+        // The aids camera has no light; the Light pill is checked on the default lenses below.
+        let pills = launch(["-NopeSimulatedCamera", "aids"] + Self.someAids + ["-NopeSimulatedDeviceStatus", "lowBattery"] + extra, orientation: orientation)
+        XCTAssertTrue(tap(pills, "quickMenuButton"), "\(name): Q didn't open for the pills")
+        for item in ["quick.closeUp", "quick.magnifier", "quick.compare"] {
+            XCTAssertTrue(tap(pills, item), "\(name): no \(item) tile")
+        }
+        check(pills, "\(name) pills Q open", expects: [])
+        assertClearOfQ(pills, "\(name) pills Q open")
+        // Turned with Q open: Q moves to its other place, and what it covered moves clear of it.
+        XCUIDevice.shared.orientation = orientation == .portrait ? .landscapeLeft : .portrait
+        Thread.sleep(forTimeInterval: 2)
+        check(pills, "\(name) pills Q open, turned", expects: [])
+        assertClearOfQ(pills, "\(name) pills Q open, turned")
+        XCUIDevice.shared.orientation = orientation
+        Thread.sleep(forTimeInterval: 2)
+        assertClearOfQ(pills, "\(name) pills Q open, turned back")
+        XCTAssertTrue(tap(pills, "quickMenuButton"), "\(name): Q didn't close for the pills")
+        check(pills, "\(name) pills", expects: ["warningChip.battery"])
+        XCTAssertTrue(tap(pills, "quickMenuButton") && tap(pills, "quick.exposure"), "\(name): no Exposure dial from Q")
+        check(pills, "\(name) Exposure dial", expects: ["warningChip.battery"])
+        // The Light pill, on the default lenses, whose wide lens has a light (the `captureFails`
+        // scenario only because it starts with access allowed; no photo is taken).
+        let light = launch(["-NopeSimulatedCamera", "captureFails"] + Self.someAids + ["-NopeSimulatedDeviceStatus", "lowBattery"] + extra, orientation: orientation)
+        XCTAssertTrue(tap(light, "quickMenuButton"), "\(name): Q didn't open for the Light pill")
+        XCTAssertTrue(tap(light, "quick.light"), "\(name): no quick.light tile")
+        XCTAssertTrue(overlapElement(light, "statePill.light").appears(timeout: 3), "\(name): no Light pill")
+        check(light, "\(name) Light pill Q open", expects: [])
+        assertClearOfQ(light, "\(name) Light pill Q open")
+        XCTAssertTrue(tap(light, "quickMenuButton"), "\(name): Q didn't close for the Light pill")
+        check(light, "\(name) Light pill", expects: ["statePill.light"])
+    }
+
+    /// Asserts that Q's panel is open and that no pill or aid lies under it.
+    @MainActor
+    private func assertClearOfQ(_ app: XCUIApplication, _ state: String) {
+        guard let panel = frame(app, "quickMenu") else {
+            XCTFail("\(state): Q's panel isn't open")
+            return
+        }
+        let pills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'statePill.'"))
+        for pill in pills.allElementsBoundByIndex where pill.exists {
+            assertApart(panel, pill.frame, "\(state): pill \(pill.identifier) under Q's panel")
+        }
+        for aid in Self.aidNames {
+            assertApart(panel, frame(app, aid), "\(state): \(aid) under Q's panel")
+        }
+    }
+
+    /// Presses the picture near its four corners, clear of what lies over it, and checks that Lock
+    /// shows and nothing overlaps after each press. Each press goes to the free point nearest its
+    /// corner: at least 12 points from every unit over the picture, measured on screen, and 30
+    /// points inside the picture's edges. A press on a chip, the legend or the readout is that
+    /// element's own (a press at (0.1, 0.1) opened the Battery Low chip's note on the iPad Air
+    /// 11-inch (M4) Simulator, iOS 27.2), and with an iPhone sideways the units lie along the
+    /// picture's sides, not its top and bottom.
+    @MainActor
+    private func pressLockNearTheCorners(_ app: XCUIApplication, _ state: String) {
+        let viewfinder = app.otherElements["Viewfinder"]
+        guard viewfinder.exists else {
+            XCTFail("\(state): no viewfinder")
+            return
+        }
+        let picture = viewfinder.frame
+        guard let units = try? OverlapCheck.overlayFrames(app).units else {
+            XCTFail("\(state): the screen couldn't be read")
+            return
+        }
+        // Lock itself moves with each press; a unit as large as half the picture is the layer
+        // that holds the others, not something drawn over the picture.
+        var blocked = units.filter {
+            $0.identifier != "focusLock" && $0.frame.intersects(picture)
+                && $0.frame.width * $0.frame.height < picture.width * picture.height / 2
+        }.map { $0.frame.insetBy(dx: -12, dy: -12) }
+        // Where the lens row and drive strip overlay the picture (a 667-point-high iPhone SE),
+        // they lie on a solid backing across the picture's width that has no element of its
+        // own: a press between two lenses landed on it and didn't reach the picture (iPhone SE
+        // (3rd generation) Simulator, iOS 27.2). The camera keeps that part clear as well
+        // (`rowsOverPicture`).
+        let bands = ["ManualControlsButton", "driveStrip"].map { app.descendants(matching: .any)[$0] }
+            .filter(\.exists).map(\.frame).filter { $0.intersects(picture) }
+        if let bandsTop = bands.map(\.minY).min() {
+            blocked.append(CGRect(x: picture.minX, y: bandsTop, width: picture.width, height: picture.maxY - bandsTop).insetBy(dx: -12, dy: -12))
+        }
+        let inset: CGFloat = 30
+        let step: CGFloat = 4
+        var free: [CGPoint] = []
+        var y = picture.minY + inset
+        while y <= picture.maxY - inset {
+            var x = picture.minX + inset
+            while x <= picture.maxX - inset {
+                let point = CGPoint(x: x, y: y)
+                if !blocked.contains(where: { $0.contains(point) }) { free.append(point) }
+                x += step
+            }
+            y += step
+        }
+        let corners = [
+            CGPoint(x: picture.minX, y: picture.minY), CGPoint(x: picture.maxX, y: picture.minY),
+            CGPoint(x: picture.minX, y: picture.maxY), CGPoint(x: picture.maxX, y: picture.maxY),
+        ]
+        NSLog("Lock %@: picture %@, %d units over it, %d free points", state, NSCoder.string(for: picture), blocked.count, free.count)
+        // A press locks at its point and Lock stays, so Lock is unlocked before each press and
+        // must read Unlock after it: a press that landed on something else wouldn't lock. On the
+        // iPad Simulator a 1.2-second press arrives as a tap and a 2-second one locks
+        // (docs/TESTING.md, issue #146), as in testTapToFocusLocksWithTheButtonAndUnlocksWithThePill.
+        let lock = app.descendants(matching: .any)["focusLock"]
+        for corner in corners {
+            if lock.exists, lock.label == "Unlock Focus and Exposure" {
+                lock.tap()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            // Not on Lock itself, which lingers after the unlock: a press there would lock
+            // without reaching the picture.
+            let lockArea = lock.exists ? lock.frame.insetBy(dx: -12, dy: -12) : .null
+            let candidates = free.filter { !lockArea.contains($0) }
+            guard let point = candidates.min(by: { hypot($0.x - corner.x, $0.y - corner.y) < hypot($1.x - corner.x, $1.y - corner.y) }) else {
+                XCTFail("\(state): no free picture to press")
+                return
+            }
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
+            Thread.sleep(forTimeInterval: 0.8)
+            XCTAssertTrue(lock.exists, "\(state): Lock at \(point), near \(corner), didn't show")
+            XCTAssertEqual(lock.label, "Unlock Focus and Exposure", "\(state): the press at \(point), near \(corner), didn't lock")
+            check(app, "\(state) Lock near \(corner)", expects: ["warningChip.battery"])
+        }
+    }
+}

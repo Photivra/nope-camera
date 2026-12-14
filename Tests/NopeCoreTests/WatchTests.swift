@@ -92,15 +92,26 @@ struct WatchTests {
         PhoneUpdate(status: .ready, result: .savedSeveral(allSigned: false), unsignedReason: .failed),
         PhoneUpdate(status: .ready, result: .cancelled),
         PhoneUpdate(status: .ready, result: .notUnderstood),
+        PhoneUpdate(status: .ready, result: .notConfirmed),
+        PhoneUpdate(status: .ready, result: .savedSome(saved: 3, total: 5)),
     ])
     func updatesRoundTrip(update: PhoneUpdate) throws {
         #expect(try WatchMessageCoding.decodeUpdate(WatchMessageCoding.encode(update)) == update)
     }
 
+    /// A result this version doesn't know, such as a later phone's, doesn't decode, so the watch
+    /// shows "not understood" and claims nothing (design 29: how a 1.0 watch reads "savedSome").
+    @Test func aResultThisVersionDoesNotKnowDoesNotDecode() throws {
+        let known = String(decoding: WatchMessageCoding.encode(PhoneUpdate(status: .ready, result: .savedSome(saved: 3, total: 5))), as: UTF8.self)
+        #expect(known.contains("\"savedSome\""))
+        let unknown = Data(known.replacingOccurrences(of: "\"savedSome\"", with: "\"savedLater\"").utf8)
+        #expect(throws: WatchMessageError.self) { try WatchMessageCoding.decodeUpdate(unknown) }
+    }
+
     /// The unsigned reason is optional, so an update from a phone app without it still decodes,
     /// and the reasons keep stable names in the message.
     @Test func anUpdateWithoutTheUnsignedReasonDecodes() throws {
-        let older = Data(#"{"version":1,"body":{"status":{"ready":{}},"result":{"saved":{"isSigned":false}}}}"#.utf8)
+        let older = Data(#"{"version":2,"body":{"status":{"ready":{}},"result":{"saved":{"isSigned":false}}}}"#.utf8)
         #expect(try WatchMessageCoding.decodeUpdate(older) == PhoneUpdate(status: .ready, result: .saved(isSigned: false)))
         let update = PhoneUpdate(status: .ready, result: .saved(isSigned: false), unsignedReason: .signedFileFailedCheck)
         let json = try JSONSerialization.jsonObject(with: WatchMessageCoding.encode(update)) as? [String: Any]
@@ -127,6 +138,7 @@ struct WatchTests {
         #expect(WatchResult.savedSeveral(allSigned: false).includesUnsignedPhotos)
         #expect(!WatchResult.saved(isSigned: true).includesUnsignedPhotos)
         #expect(!WatchResult.cancelled.includesUnsignedPhotos)
+        #expect(!WatchResult.notConfirmed.includesUnsignedPhotos)
     }
 
     @Test func delaysAreTheSelfTimersOrNone() {
@@ -141,10 +153,13 @@ struct WatchTests {
     }
 
     @Test func otherVersionsAndUnreadableMessagesThrow() {
-        let future = Data(#"{"version":2,"body":{"requestStatus":{}}}"#.utf8)
-        #expect(throws: WatchMessageError.otherVersion(2)) { try WatchMessageCoding.decodeCommand(future) }
+        let future = Data(#"{"version":3,"body":{"requestStatus":{}}}"#.utf8)
+        #expect(throws: WatchMessageError.otherVersion(3)) { try WatchMessageCoding.decodeCommand(future) }
+        // A watch or phone of 1.0.0 sends version 1 (issue #181 made it 2).
+        let older = Data(#"{"version":1,"body":{"requestStatus":{}}}"#.utf8)
+        #expect(throws: WatchMessageError.otherVersion(1)) { try WatchMessageCoding.decodeCommand(older) }
         #expect(throws: WatchMessageError.unreadable) { try WatchMessageCoding.decodeCommand(Data("photo".utf8)) }
-        let unknown = Data(#"{"version":1,"body":{"zoom":{}}}"#.utf8)
+        let unknown = Data(#"{"version":2,"body":{"zoom":{}}}"#.utf8)
         #expect(throws: WatchMessageError.unreadable) { try WatchMessageCoding.decodeCommand(unknown) }
         // A command isn't an update.
         #expect(throws: WatchMessageError.unreadable) {
@@ -194,7 +209,7 @@ struct WatchTests {
         #expect(model.watchStatus == .busy)
         model.captureStatus = .idle
         model.drive.beginBurst()
-        #expect(model.watchStatus == .busy)
+        #expect(model.watchStatus == .burstRunning(count: 0))
         model.drive.endBurst(.stopped)
         #expect(model.watchStatus == .ready)
         model.astro.beginRun()
@@ -208,7 +223,7 @@ struct WatchTests {
         let otherRequests: [ShortcutOutcome] = [
             .lensUnavailable, .lensSelected(.wide), .lightOn, .lightOff, .noLight, .lightUnavailable,
             .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
-            .bracketUnavailable, .focusBracketBlockedByAstro, .savedSome(saved: 1, total: 3), .focusRangeSet(.closeUp),
+            .bracketUnavailable, .focusBracketBlockedByAstro, .focusRangeSet(.closeUp),
             .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetUnavailable, .timerStarted(seconds: 20),
             .presetApplied(PresetApplyResult(choice: .factoryDefaults, name: nil, isApplied: true, notices: [])),
         ]
@@ -219,6 +234,64 @@ struct WatchTests {
         #expect(WatchResult(ShortcutOutcome.cameraUnavailable(.permissionDenied)) == .notTaken(.permissionDenied))
         #expect(WatchResult(ShortcutOutcome.cameraUnavailable(.noCamera)) == .notTaken(.noCamera))
         #expect(WatchResult(ShortcutOutcome.cameraUnavailable(.notRunning)) == .notTaken(.notRunning))
+    }
+
+    /// A bracket that saved some of its photos and then failed is "3 of 5 photos saved." on the
+    /// watch, never "not saved": those photos are in Photos (docs/plans/1.1.0-final.md, 3.31,
+    /// item 1).
+    @Test func aPartSavedBracketKeepsBothNumbers() {
+        #expect(WatchResult(ShortcutOutcome.savedSome(saved: 3, total: 5)) == .savedSome(saved: 3, total: 5))
+        #expect(WatchResult(ShortcutOutcome.savedSome(saved: 1, total: 3)) == .savedSome(saved: 1, total: 3))
+        #expect(!WatchResult.savedSome(saved: 3, total: 5).includesUnsignedPhotos, "no signing fact is sent for it")
+    }
+
+    /// Every outcome maps to the watch's result, one of each case. ``expectedWatchResult(_:)``
+    /// switches over every case without a default, so a new outcome stops this test from
+    /// compiling until its watch result is chosen, and can't fall into "not saved" unseen.
+    @Test(arguments: Self.everyOutcome)
+    func everyOutcomeMapsToItsResult(outcome: ShortcutOutcome) {
+        #expect(WatchResult(outcome) == Self.expectedWatchResult(outcome))
+    }
+
+    /// One outcome of each case of ``ShortcutOutcome``.
+    nonisolated static let everyOutcome: [ShortcutOutcome] = [
+        .saved(isSigned: true), .saved(isSigned: false), .savedSeveral(count: 3, allSigned: true),
+        .savedSeveral(count: 3, allSigned: false), .notSaved(.saveFailed), .cancelled, .timerFinishedWithoutPhoto,
+        .photoNotConfirmed, .timerStarted(seconds: 20), .busy, .busyWithEarlierRequest, .lensBusy, .lensUnavailable,
+        .lensSelected(.wide), .lightOn, .lightOff, .noLight, .lightUnavailable, .intervalStarted, .intervalBlockedByAstro,
+        .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning, .focusRangeSet(.closeUp),
+        .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .bracketUnavailable, .focusBracketUnavailable,
+        .focusBracketStopped(saved: 2, total: 5), .focusBracketBlockedByAstro, .savedSome(saved: 3, total: 5),
+        .savedSome(saved: 1, total: 2), .cameraUnavailable(.needsPermission), .cameraUnavailable(.permissionDenied),
+        .cameraUnavailable(.noCamera), .cameraUnavailable(.notRunning),
+        .presetApplied(PresetApplyResult(choice: .factoryDefaults, name: nil, isApplied: true, notices: [])),
+        .presetUnavailable,
+    ]
+
+    /// The watch's result for an outcome, written out case by case with no default.
+    ///
+    /// - Parameter outcome: The outcome.
+    /// - Returns: The result the watch should show.
+    nonisolated static func expectedWatchResult(_ outcome: ShortcutOutcome) -> WatchResult {
+        switch outcome {
+        case .saved(let isSigned): .saved(isSigned: isSigned)
+        case .savedSeveral(_, let allSigned): .savedSeveral(allSigned: allSigned)
+        case .savedSome(let saved, let total): .savedSome(saved: saved, total: total)
+        case .cancelled: .cancelled
+        case .busy, .busyWithEarlierRequest, .lensBusy, .timerFinishedWithoutPhoto: .busy
+        case .photoNotConfirmed: .notConfirmed
+        case .cameraUnavailable(.needsPermission): .notTaken(.needsPermission)
+        case .cameraUnavailable(.permissionDenied): .notTaken(.permissionDenied)
+        case .cameraUnavailable(.noCamera): .notTaken(.noCamera)
+        case .cameraUnavailable(.notRunning): .notTaken(.notRunning)
+        case .notSaved: .notSaved
+        // Outcomes of requests the watch never makes.
+        case .timerStarted, .lensUnavailable, .lensSelected, .lightOn, .lightOff, .noLight, .lightUnavailable,
+            .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
+            .focusRangeSet, .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .bracketUnavailable,
+            .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro, .presetApplied, .presetUnavailable:
+            .notSaved
+        }
     }
 
     @Test func onlyAReadyCameraTakesAPhoto() {
@@ -290,15 +363,13 @@ struct WatchTests {
         #expect(await backend.captureRequests.count == 1)
     }
 
-    /// Owner decision 9 (docs/plans/1.0.0-finish.md, section 6): the Burst Limit doesn't change
-    /// the Apple Watch shutter. It sends `PhotoShortcut(delaySeconds:appliesBracketInApp: true)`
-    /// with a count of 1, which takes one photo whatever the drive mode, also in Burst with a
-    /// limit of 10.
-    @Test func theWatchShutterTakesOnePhotoInBurstWithABurstLimit() async {
+    /// Owner decision 9 (docs/plans/1.0.0-finish.md, section 6): the Apple Watch shutter sends
+    /// `PhotoShortcut(delaySeconds:appliesBracketInApp: true)` with a count of 1, which takes one
+    /// photo whatever the drive mode, also in Burst.
+    @Test func theWatchShutterTakesOnePhotoInBurst() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
         await model.send(.drive(.setMode(.burst)))
-        await model.send(.drive(.setBurstLimit(.ten)))
         let inbox = ShortcutInbox(sleep: ShortcutTests.neverTimesOut)
         let shortcuts = Task { await model.serveShortcuts(from: inbox) }
         defer { shortcuts.cancel() }
@@ -476,10 +547,12 @@ struct WatchTests {
         #expect(link.sent.isEmpty)
     }
 
-    @Test func aFailedSendMarksThePhoneNotReachable() async {
+    /// Only the session reporting the phone unreachable shows "Can't reach your phone"; a message
+    /// that fails shows Connecting and is asked again (issue #170).
+    @Test func aFailedSendShowsConnecting() async {
         let remote = WatchRemote(link: FakePhoneLink { _ in throw FakePhoneLink.NotDelivered() })
         await remote.refresh()
-        #expect(remote.display == .phoneNotReachable)
+        #expect(remote.display == .connecting)
     }
 
     @Test func followsReachability() async {
@@ -533,6 +606,27 @@ struct WatchTests {
         #expect(remote.display == .unavailable(.notRunning))
     }
 
+    /// A camera that becomes unavailable with no result ends the wait, so the shutter is
+    /// enabled again once the camera is ready, not left on Waiting.
+    @Test func anUnavailableCameraWithoutAResultEndsTheWait() async {
+        let link = FakePhoneLink(update: PhoneUpdate(status: .ready))
+        let remote = WatchRemote(link: link)
+        await remote.refresh()
+        await remote.takePhoto()
+        #expect(remote.isAwaitingResult)
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .unavailable(.notRunning))))
+        #expect(!remote.isAwaitingResult)
+        #expect(remote.lastResult == nil)
+        #expect(remote.display == .unavailable(.notRunning))
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .ready)))
+        #expect(remote.display == .ready)
+        #expect(remote.canTakePhoto)
+        // A status other than unavailable keeps the wait.
+        await remote.takePhoto()
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .busy)))
+        #expect(remote.isAwaitingResult)
+    }
+
     @Test func cancelsOnlyARunningCountdown() async {
         let link = FakePhoneLink(update: PhoneUpdate(status: .ready))
         let remote = WatchRemote(link: link)
@@ -544,10 +638,24 @@ struct WatchTests {
         #expect(remote.display == .ready)
     }
 
+    /// One status at a time (issue #171): different versions are the status, not a result.
     @Test func anUpdateItCannotReadSaysToUpdateTheApps() async {
-        let remote = WatchRemote(link: FakePhoneLink { _ in Data("{}".utf8) })
+        var replies = [
+            Data("{}".utf8), WatchMessageCoding.encode(PhoneUpdate(status: .ready, result: .notUnderstood)),
+            WatchMessageCoding.encode(PhoneUpdate(status: .ready)),
+        ]
+        let remote = WatchRemote(link: FakePhoneLink { _ in replies.removeFirst() })
         await remote.refresh()
-        #expect(remote.lastResult == .notUnderstood)
+        #expect(remote.lastResult == nil)
+        #expect(remote.isOtherVersion)
+        #expect(remote.display == .otherVersion)
+        #expect(remote.mainAction == .takePhoto && !remote.isMainActionEnabled)
+        // A phone that couldn't read the watch's message says so the same way.
+        await remote.refresh()
+        #expect(remote.display == .otherVersion)
+        // A message that reads clears it.
+        await remote.refresh()
+        #expect(!remote.isOtherVersion)
         #expect(remote.display == .ready)
     }
 
@@ -559,6 +667,67 @@ struct WatchTests {
         await remote.reachabilityChanged(isReachable: false)
         #expect(!remote.isAwaitingResult)
         #expect(remote.display == .phoneNotReachable)
+    }
+
+    // MARK: - One status at a time (issue #171)
+
+    @Test func theLastResultsAgeAndItsRemovalAfterThirtyMinutes() async {
+        let clock = FakeClock()
+        let link = FakePhoneLink(update: PhoneUpdate(status: .ready, result: .saved(isSigned: true)))
+        let remote = WatchRemote(link: link, clock: clock.clock)
+        #expect(remote.lastResultAge(at: clock.now) == nil, "no result yet")
+        await remote.refresh()
+        let arrived = clock.now
+        #expect(remote.lastResultTime == arrived)
+        #expect(remote.lastResultAge(at: arrived) == .justNow)
+        #expect(remote.lastResultAge(at: arrived + .seconds(59)) == .justNow)
+        #expect(remote.lastResultAge(at: arrived + .seconds(60)) == .minutes(1))
+        #expect(remote.lastResultAge(at: arrived + .seconds(150)) == .minutes(2))
+        #expect(remote.lastResultAge(at: arrived + .seconds(29 * 60 + 59)) == .minutes(29))
+        #expect(WatchRemote.resultShownFor == .seconds(1800))
+        #expect(remote.lastResultAge(at: arrived + WatchRemote.resultShownFor) == nil, "removed after 30 minutes")
+        // A new photo clears the result, and its age with it.
+        link.reply = { _ in WatchMessageCoding.encode(PhoneUpdate(status: .ready)) }
+        await remote.takePhoto()
+        #expect(remote.lastResultAge(at: arrived) == nil)
+        // A new result is dated when it arrives.
+        clock.advance(by: 600)
+        remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .ready, result: .cancelled)))
+        #expect(remote.lastResultAge(at: clock.now) == .justNow)
+    }
+
+    @Test func eachResultsMarkAndSheetLines() {
+        typealias Presentation = WatchResultPresentation
+        let reasons = SignatureStatus.UnsignedReason.allCases
+        #expect(Presentation(.saved(isSigned: true), unsignedReason: nil) == Presentation.expected(.seal))
+        for reason in reasons {
+            let mark: Presentation.Mark = reason == .turnedOff ? .info : .warning
+            #expect(Presentation(.saved(isSigned: false), unsignedReason: reason) == .expected(mark, [.unsignedReason(reason)]))
+            #expect(Presentation(.savedSeveral(allSigned: false), unsignedReason: reason) == .expected(mark, [.unsignedReason(reason)]))
+        }
+        // A phone that didn't say why: a warning, with no reason line.
+        #expect(Presentation(.saved(isSigned: false), unsignedReason: nil) == .expected(.warning))
+        #expect(Presentation(.savedSeveral(allSigned: true), unsignedReason: nil) == .expected(.seal))
+        let signed = WatchBurstSummary(saved: 12, allSigned: true, seconds: 4.9, rate: 2.4)
+        #expect(Presentation(.savedBurst(signed), unsignedReason: nil) == .expected(.seal, [.summary(signed)], burst: signed))
+        let lost = WatchBurstSummary(saved: 12, allSigned: true, seconds: 4.9, rate: 2.4, endedByLostLink: true)
+        #expect(Presentation(.savedBurst(lost), unsignedReason: nil) == .expected(.seal, [.summary(lost), .lostLink], burst: lost))
+        let unsigned = WatchBurstSummary(saved: 3, allSigned: false, seconds: 1, rate: 2, endedByLostLink: true)
+        #expect(
+            Presentation(.savedBurst(unsigned), unsignedReason: .turnedOff)
+                == .expected(.info, [.summary(unsigned), .unsignedReason(.turnedOff), .lostLink], burst: unsigned))
+        #expect(
+            Presentation(.savedBurst(unsigned), unsignedReason: .failed)
+                == .expected(.warning, [.summary(unsigned), .unsignedReason(.failed), .lostLink], burst: unsigned))
+        #expect(Presentation(.cancelled, unsignedReason: nil) == .expected(.timer), "the person's own action is not a warning")
+        // A part-saved bracket: the warning mark, never the seal, the second line, and no
+        // signing line even when a reason is passed (design 29).
+        for reason in [nil] + reasons.map(Optional.some) {
+            #expect(Presentation(.savedSome(saved: 3, total: 5), unsignedReason: reason) == .expected(.warning, [.othersShownOnPhone]))
+        }
+        for result in [WatchResult.notSaved, .notConfirmed, .busy, .notTaken(.notRunning), .notUnderstood] {
+            #expect(Presentation(result, unsignedReason: nil) == .expected(.warning))
+        }
     }
 
     // MARK: - Both sides together
@@ -587,5 +756,12 @@ struct WatchTests {
         await waitUntil { remote.display == .ready }
         #expect(remote.display == .ready)
         #expect(await backend.captureRequests.count == 1)
+    }
+}
+
+extension WatchResultPresentation {
+    /// A presentation built from its parts, to compare with.
+    static func expected(_ mark: Mark, _ lines: [Line] = [], burst: WatchBurstSummary? = nil) -> WatchResultPresentation {
+        WatchResultPresentation(mark: mark, lines: lines, burst: burst)
     }
 }

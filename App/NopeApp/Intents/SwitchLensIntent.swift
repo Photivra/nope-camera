@@ -16,7 +16,7 @@ struct SwitchLensIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and switches the camera to a lens. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Switch Lens action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Switch Lens action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device
@@ -51,9 +51,9 @@ struct SwitchLensIntent: AppIntent {
     /// - Returns: The outcome, said by Siri or shown by Shortcuts.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let kind = lens.kind
-        let answer = try await gate.answer(.switchLens, question: AssistantQuestions.switchLens(kind), intent: self, opensApp: true) {
-            AssistantAnswer(await inbox.submit(.selectLens(kind)))
+        let request = lens.lens
+        let answer = try await gate.answer(.switchLens, question: AssistantQuestions.switchLens(request), intent: self, opensApp: true) {
+            AssistantAnswer(await inbox.submit(.selectLens(request)))
         }
         return .result(dialog: IntentDialog(answer.sentence))
     }

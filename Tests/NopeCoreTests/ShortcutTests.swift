@@ -11,6 +11,11 @@ struct ShortcutTests {
         try await Task.sleep(for: .seconds(3600))
     }
 
+    /// A sleep in which the inbox's start timeout (``ShortcutInbox/startTimeoutSeconds``) passes
+    /// at once and every other wait, such as a request's limit for its photos (issue #149), never
+    /// does.
+    static let startTimeoutPassesAtOnce = WaitLog.sleep(WaitLog(), ending: [ShortcutInbox.startTimeoutSeconds])
+
     /// A model that has started, with the fake save pipeline (no signer, so photos are unsigned).
     func makeModel(
         _ backend: ScriptedBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens),
@@ -40,16 +45,16 @@ struct ShortcutTests {
 
     @Test func delaysAreCheckedAndCustomReplacesThePreset() {
         #expect(PhotoShortcut().delaySeconds == 0)
-        #expect(PhotoShortcut().lensKind == nil)
+        #expect(PhotoShortcut().lens == nil)
         #expect(PhotoShortcut(delaySeconds: -4).delaySeconds == 0)
-        #expect(PhotoShortcut(delaySeconds: 25, lensKind: .front).delaySeconds == 25)
-        #expect(PhotoShortcut(delaySeconds: 25, lensKind: .front).lensKind == .front)
+        #expect(PhotoShortcut(delaySeconds: 25, lens: .front).delaySeconds == 25)
+        #expect(PhotoShortcut(delaySeconds: 25, lens: .front).lens == .front)
         #expect(PhotoShortcut(delaySeconds: 600).delaySeconds == PhotoShortcut.maximumDelaySeconds)
         #expect(PhotoShortcut(timer: nil, customDelaySeconds: nil).delaySeconds == 0)
         #expect(PhotoShortcut(timer: .threeSeconds, customDelaySeconds: nil).delaySeconds == 3)
-        #expect(PhotoShortcut(timer: .tenSeconds, customDelaySeconds: 7, lensKind: .wide).delaySeconds == 7)
+        #expect(PhotoShortcut(timer: .tenSeconds, customDelaySeconds: 7, lens: .wide).delaySeconds == 7)
         #expect(PhotoShortcut(timer: .tenSeconds, customDelaySeconds: 0).delaySeconds == 0)
-        #expect(PhotoShortcut(timer: .tenSeconds, customDelaySeconds: 7, lensKind: .wide).lensKind == .wide)
+        #expect(PhotoShortcut(timer: .tenSeconds, customDelaySeconds: 7, lens: .wide).lens == .wide)
     }
 
     @Test func outcomesReportOnlyWhetherPhotosWereSavedAndSigned() async {
@@ -155,26 +160,26 @@ struct ShortcutTests {
         let backend = ScriptedBackend(capabilities: CameraModelTests.twoLenses)
         let model = await makeModel(backend)
         #expect(model.selectedLens?.kind == .wide)
-        let outcome = await run(.takePhoto(PhotoShortcut(lensKind: .telephoto)), on: model)
+        let outcome = await run(.takePhoto(PhotoShortcut(lens: .telephoto)), on: model)
         #expect(outcome == .saved(isSigned: false))
         #expect(model.selectedLens?.kind == .telephoto)
         #expect(await backend.captureRequests.last?.lens.kind == .telephoto)
         // The lens already in use is kept.
-        #expect(await run(.takePhoto(PhotoShortcut(lensKind: .telephoto)), on: model) == .saved(isSigned: false))
+        #expect(await run(.takePhoto(PhotoShortcut(lens: .telephoto)), on: model) == .saved(isSigned: false))
         #expect(await backend.startRequests.count == 2)
     }
 
     @Test func aMissingLensTakesNoPhoto() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.twoLenses)
         let model = await makeModel(backend)
-        #expect(await run(.takePhoto(PhotoShortcut(lensKind: .front)), on: model) == .lensUnavailable)
+        #expect(await run(.takePhoto(PhotoShortcut(lens: .front)), on: model) == .lensUnavailable)
         #expect(await backend.captureRequests.isEmpty)
     }
 
     @Test func aLensThatFailsToStartIsReported() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.twoLenses, startErrors: [nil, .configurationFailed])
         let model = await makeModel(backend)
-        let outcome = await run(.takePhoto(PhotoShortcut(lensKind: .telephoto)), on: model)
+        let outcome = await run(.takePhoto(PhotoShortcut(lens: .telephoto)), on: model)
         #expect(outcome == .cameraUnavailable(.notRunning))
         #expect(await backend.captureRequests.isEmpty)
     }
@@ -238,9 +243,9 @@ struct ShortcutTests {
         let backend = ScriptedBackend(capabilities: CameraModelTests.twoLenses)
         let model = await makeModel(backend)
         let inbox = ShortcutInbox(sleep: Self.neverTimesOut)
-        let first = Task { await inbox.submit(.takePhoto(PhotoShortcut(lensKind: .telephoto))) }
+        let first = Task { await inbox.submit(.takePhoto(PhotoShortcut(lens: .telephoto))) }
         await settle()
-        let second = Task { await inbox.submit(.takePhoto(PhotoShortcut(lensKind: .front))) }
+        let second = Task { await inbox.submit(.takePhoto(PhotoShortcut(lens: .front))) }
         await settle()
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
@@ -318,8 +323,8 @@ struct ShortcutTests {
         let ticker = Ticker()
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend, sleep: { _ in await ticker.sleep() })
-        // The timeouts pass at once: a request left waiting in the queue would end at once.
-        let inbox = ShortcutInbox(sleep: { _ in })
+        // The start timeouts pass at once: a request left waiting in the queue would end at once.
+        let inbox = ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce)
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
         await waitUntil { inbox.isServed }
@@ -337,7 +342,7 @@ struct ShortcutTests {
         let ticker = Ticker()
         let backend = ScriptedBackend(capabilities: CameraModelTests.twoLenses)
         let model = await makeModel(backend, sleep: { _ in await ticker.sleep() })
-        let inbox = ShortcutInbox(sleep: { _ in })
+        let inbox = ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce)
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
         await waitUntil { inbox.isServed }
@@ -356,7 +361,7 @@ struct ShortcutTests {
     /// Final review of 1.0.0, S9: the system ended the intent while its request waited.
     @Test func aCancelledRequestStillQueuedIsNeverPerformed() async {
         let inbox = ShortcutInbox(sleep: Self.neverTimesOut)
-        let withdrawn = Task { await inbox.submit(.takePhoto(PhotoShortcut(lensKind: .telephoto))) }
+        let withdrawn = Task { await inbox.submit(.takePhoto(PhotoShortcut(lens: .telephoto))) }
         await settle()
         withdrawn.cancel()
         #expect(await withdrawn.value == .cameraUnavailable(.notRunning))
@@ -386,8 +391,8 @@ struct ShortcutTests {
     @Test func aRequestTakenAtOnceDoesNotTimeOut() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
-        // The timeouts pass at once, but the camera screen already waits for the request.
-        let inbox = ShortcutInbox(sleep: { _ in })
+        // The start timeouts pass at once, but the camera screen already waits for the request.
+        let inbox = ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce)
         let server = Task { await model.serveShortcuts(from: inbox) }
         defer { server.cancel() }
         await settle()
@@ -428,7 +433,7 @@ struct ShortcutTests {
         #expect(model.drive.mode == .single)
     }
 
-    @Test func theLargestCountEndsAsTheBurstLimit() async {
+    @Test func theLargestCountEndsAtTheMaximum() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
         let outcome = await run(.takePhoto(PhotoShortcut(count: DriveModel.maximumBurstFrames)), on: model)
@@ -525,6 +530,25 @@ struct ShortcutTests {
         #expect(IntervalShortcut(intervalSeconds: 0, count: 5000).settings(over: chosen) == IntervalSettings(interval: 1, count: 999))
     }
 
+    /// Issue #213: a request has no parameter for the series' options, so it keeps the chosen ones.
+    @Test func intervalValuesKeepTheSeriesOptions() {
+        let chosen = IntervalSettings(
+            interval: 30, count: 20, startDelay: .threeSeconds, stopsOnLowBattery: true, checksStorage: false,
+            retakesInterruptedPhotos: false, showsEstimate: false)
+        #expect(IntervalShortcut().settings(over: chosen) == chosen)
+        let timed = IntervalShortcut(intervalSeconds: 5, durationSeconds: 600).settings(over: chosen)
+        #expect(
+            timed
+                == IntervalSettings(
+                    interval: 5, count: 20, stopAfter: .time, duration: 600, startDelay: .threeSeconds, stopsOnLowBattery: true,
+                    checksStorage: false, retakesInterruptedPhotos: false, showsEstimate: false))
+        let counted = IntervalShortcut(count: 4).settings(over: timed)
+        #expect(counted.stopAfter == .numberOfPhotos)
+        #expect(counted.count == 4)
+        #expect(counted.startDelay == .threeSeconds)
+        #expect(!counted.retakesInterruptedPhotos)
+    }
+
     @Test func startsAndStopsAnIntervalSeries() async {
         let (model, backend) = await makeManualModel()
         let outcome = await run(.startInterval(IntervalShortcut(intervalSeconds: 5, count: 3)), on: model)
@@ -574,9 +598,9 @@ struct ShortcutTests {
         #expect(BracketShortcut(frameCount: 4, step: 1.6).bracket == BracketSettings(frameCount: 3, step: 2))
         #expect(BracketShortcut(frameCount: 99, step: 9).bracket == BracketSettings(frameCount: 7, step: 2))
         #expect(BracketShortcut(frameCount: 3, step: 0.7).bracket.step == 2.0 / 3.0)
-        let delayed = BracketShortcut(frameCount: 3, step: 1, delaySeconds: 500, lensKind: .wide)
+        let delayed = BracketShortcut(frameCount: 3, step: 1, delaySeconds: 500, lens: .wide)
         #expect(delayed.delaySeconds == PhotoShortcut.maximumDelaySeconds)
-        #expect(delayed.lensKind == .wide)
+        #expect(delayed.lens == .wide)
         #expect(BracketShortcut(frameCount: 3, step: 1, delaySeconds: -1).delaySeconds == 0)
         #expect(ShortcutRequest.takeBracket(delayed).outcomeWithoutCameraScreen == nil)
     }
@@ -584,10 +608,17 @@ struct ShortcutTests {
     /// A started manual-capable camera that has reported an exposure.
     func makeBracketModel(
         enabled: Bool = false, lenses: [Lens] = [ManualFixtures.wide],
-        sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
+        sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }, clock: ManualClock? = nil
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        // With `clock`, the model's time moves only by its own sleeps, as a test of a request's
+        // whole wait needs (`ShortcutLimitTests`).
+        let model =
+            if let clock {
+                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+            } else {
+                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+            }
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         await model.manual.record(ManualFixtures.reading)
@@ -651,7 +682,7 @@ struct ShortcutTests {
         defer { server.cancel() }
         await waitUntil { inbox.isServed }
         let request = Task {
-            await inbox.submit(.takeBracket(BracketShortcut(frameCount: 3, step: 1, delaySeconds: 1, lensKind: .ultraWide)))
+            await inbox.submit(.takeBracket(BracketShortcut(frameCount: 3, step: 1, delaySeconds: 1, lens: .ultraWide)))
         }
         // Switching lenses clears the last reading; the new lens reports its own.
         await waitUntil { model.selectedLens?.kind == .ultraWide && model.sessionStatus == .running }
@@ -733,7 +764,7 @@ struct ShortcutTests {
         await model.send(.drive(.startTimer(seconds: 5)))
         #expect(await run(.takeBracket(BracketShortcut(frameCount: 3, step: 1)), on: model) == .busy)
         model.drive.countdown.cancel()
-        #expect(await run(.takeBracket(BracketShortcut(frameCount: 3, step: 1, lensKind: .front)), on: model) == .lensUnavailable)
+        #expect(await run(.takeBracket(BracketShortcut(frameCount: 3, step: 1, lens: .front)), on: model) == .lensUnavailable)
         let denied = await makeModel(ScriptedBackend(permission: .denied, capabilities: CameraModelTests.oneLens))
         #expect(await run(.takeBracket(BracketShortcut(frameCount: 3, step: 1)), on: denied) == .cameraUnavailable(.permissionDenied))
     }
@@ -803,7 +834,7 @@ struct ShortcutTests {
         let capabilities = DeviceCapabilities(lenses: [CameraModelTests.wideRAW, front])
         let model = CameraModel(backend: ScriptedBackend(capabilities: capabilities), saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
-        let store = UserDefaults(suiteName: "ShortcutTests.photoSize.\(UUID().uuidString)")!
+        let store = ScratchDefaults().defaults
         return (model, NopeSettings(defaults: store))
     }
 
@@ -819,11 +850,11 @@ struct ShortcutTests {
     @Test func choosesALensPhotoSize() async {
         let (model, settings) = await makeSizeModel()
         let front = CaptureSettingValueTests.fallbackLens
-        let largest = PhotoSizeShortcut(lensKind: .front, size: .largest)
+        let largest = PhotoSizeShortcut(lens: .front, size: .largest)
         #expect(largest.dimensions(on: front) == CaptureSettingValueTests.large)
         #expect(await run(.setPhotoSize(largest), on: model, settings: settings) == .photoSizeSet)
         #expect(settings.photoSize(for: front) == CaptureSettingValueTests.large)
-        let standard = PhotoSizeShortcut(lensKind: .front, size: .standard)
+        let standard = PhotoSizeShortcut(lens: .front, size: .standard)
         #expect(await run(.setPhotoSize(standard), on: model, settings: settings) == .photoSizeSet)
         #expect(settings.photoSizes.isEmpty)
         #expect(ShortcutRequest.setPhotoSize(standard).outcomeWithoutCameraScreen == nil)
@@ -835,9 +866,9 @@ struct ShortcutTests {
         let inUse = PhotoSizeShortcut(size: .largest)
         #expect(inUse.dimensions(on: CameraModelTests.wideRAW) == nil)
         #expect(await run(.setPhotoSize(inUse), on: model, settings: settings) == .noPhotoSizeChoice)
-        let front = PhotoSizeShortcut(lensKind: .front, size: .largest)
+        let front = PhotoSizeShortcut(lens: .front, size: .largest)
         #expect(await run(.setPhotoSize(front), on: model, settings: nil) == .noPhotoSizeChoice)
-        #expect(await run(.setPhotoSize(PhotoSizeShortcut(lensKind: .telephoto, size: .largest)), on: model, settings: settings)
+        #expect(await run(.setPhotoSize(PhotoSizeShortcut(lens: .telephoto, size: .largest)), on: model, settings: settings)
             == .lensUnavailable)
         #expect(settings.photoSizes.isEmpty)
     }
@@ -846,7 +877,7 @@ struct ShortcutTests {
         let ticker = Ticker()
         let (model, settings) = await makeSizeModel(sleep: { _ in await ticker.sleep() })
         await model.send(.drive(.startTimer(seconds: 5)))
-        let front = PhotoSizeShortcut(lensKind: .front, size: .largest)
+        let front = PhotoSizeShortcut(lens: .front, size: .largest)
         #expect(await run(.setPhotoSize(front), on: model, settings: settings) == .busy)
         model.drive.countdown.cancel()
         #expect(settings.photoSizes.isEmpty)

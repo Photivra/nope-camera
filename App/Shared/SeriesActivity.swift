@@ -28,13 +28,13 @@ struct StopSeriesIntent: LiveActivityIntent {
     /// The action's name.
     static let title = LocalizedStringResource(
         "Stop Series",
-        comment: "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket. Keep \"nope.\" unchanged if it appears.")
+        comment: "The name of the action behind the Stop button on nope.'s Live Activity: stops interval shooting, the night sky helper's frames or a focus bracket.")
 
     /// What the action does.
     static let description = IntentDescription(
         LocalizedStringResource(
             "Stops nope.'s interval shooting, astro frames or focus bracket. Every photo already taken is saved.",
-            comment: "Describes the action behind the Stop button on nope.'s Live Activity. Keep \"nope.\" unchanged. Draft for the Honesty review."))
+            comment: "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review."))
 
     /// Not listed in the Shortcuts app.
     static let isDiscoverable = false
@@ -86,6 +86,16 @@ enum SeriesActivityStyle {
     static func foreground(_ content: LiveActivityContent) -> Color {
         content.isNightMode ? nightRed : .primary
     }
+
+    /// The color of the out-of-date warning (issue #150): the warning color (``NopeColor/warning``),
+    /// or the red in night mode, which has no amber. The triangle and the words carry the
+    /// warning, never the color alone.
+    ///
+    /// - Parameter content: What the activity shows.
+    /// - Returns: The color.
+    static func warning(_ content: LiveActivityContent) -> Color {
+        content.isNightMode ? nightRed : NopeColor.warning
+    }
 }
 
 /// The symbol for what runs: SF Symbols, labeled with its name for VoiceOver.
@@ -123,7 +133,7 @@ enum SeriesActivityText {
         case .interval:
             Text("Interval Shooting", comment: "Title on nope.'s Live Activity: a series of photos taken at a fixed interval.")
         case .astro:
-            Text("Astro", comment: "Title on nope.'s Live Activity: the night sky helper, which takes a series of single RAW frames.")
+            Text("Astro", comment: "Title on the app's Live Activity: the night sky helper, which takes a series of single frames.")
         case .burst:
             Text("Burst", comment: "Title on nope.'s Live Activity: a rapid run of single photos.")
         case .timer:
@@ -144,6 +154,8 @@ enum SeriesActivityText {
             Text("Photo in \(countdown)", comment: "Live Activity: the self-timer's countdown. The placeholder is the time left, such as 0:07, counted down by the system.")
         case .astroStartsIn:
             Text("First frame in \(countdown)", comment: "Live Activity: the countdown before the night sky helper's first frame. The placeholder is the time left, such as 0:07, counted down by the system.")
+        case .burstIn:
+            Text("Burst in \(countdown)", comment: "Live Activity: the countdown before a burst started from the Apple Watch with a delay. The burst starts when it ends and takes photos until it is stopped. The placeholder is the time left, such as 0:07, counted down by the system.")
         case .takingPhoto:
             Text("Taking the photo…", comment: "Live Activity: the self-timer's photo is being taken.")
         case .photosTaken(let taken, let total):
@@ -151,25 +163,39 @@ enum SeriesActivityText {
         case .photosTakenTimeLeft(let taken):
             Text("\(taken) photos taken · \(timeLeft(content)) left", comment: "Live Activity: interval shooting that stops after a time. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system.")
         case .pausedTimeLeft(let taken):
-            Text("Paused: \(taken) photos taken · \(timeLeft(content)) left. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting that stops after a time: the series continues when nope. is opened again, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system. Keep \"nope.\" unchanged.")
+            Text("Paused: \(taken) photos taken · \(timeLeft(content)) left. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting that stops after a time: the series continues when nope. is opened again, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as 1:12:00, counted down by the system. \"the app\" is Photivra Nope Camera.")
         case .seriesDoneAfterTime(let taken):
             Text("Done: \(taken) photos taken", comment: "Live Activity: interval shooting that stops after a time reached its time. The number is a count of photos.")
         case .seriesStoppedBeforeTime(let taken):
             Text("Stopped: \(taken) photos taken", comment: "Live Activity: interval shooting that stops after a time was stopped before its time was up. The number is a count of photos.")
+        case .photosTakenMissed(let taken, let total, let missed):
+            Text("\(taken) of \(total) photos taken, \(missed) missed", tableName: "Honesty", comment: "Live Activity: interval shooting progress when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. The same text as the camera's interval card. Must not claim more than the English.")
+        case .photosTakenMissedTimeLeft(let taken, let missed):
+            Text("\(taken) photos taken, \(missed) missed · \(timeLeft(content)) left", tableName: "Honesty", comment: "Live Activity: interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. The same text as the camera's interval card. Must not claim more than the English.")
+        case .pausedMissed(let taken, let total, let missed):
+            Text("Paused: \(taken) of \(total) photos taken, \(missed) missed. Open nope. to continue.", tableName: "Honesty", comment: "Live Activity after the person left nope. during interval shooting, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again. The first two numbers are the photos taken of the series' photos; the third is the photos missed. \"the app\" is Photivra Nope Camera. Must not claim more than the English.")
+        case .pausedMissedTimeLeft(let taken, let missed):
+            Text("Paused: \(taken) photos taken, \(missed) missed · \(timeLeft(content)) left. Open nope. to continue.", tableName: "Honesty", comment: "Live Activity after the person left nope. during interval shooting that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The series continues when nope. is opened again, and its time keeps running meanwhile. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as 1:12:00, counted down by the system. \"the app\" is Photivra Nope Camera. Must not claim more than the English.")
+        case .seriesFinishedMissed(let saved, let missed):
+            Text("Interval series finished. Photos saved: \(saved). Missed: \(missed).", tableName: "Honesty", comment: "Live Activity when interval shooting ended with photos missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first number is the photos saved, the second the photos missed. The same text as the camera's interval card. Must not claim more than the English.")
+        case .seriesStoppedBatteryLow(let saved):
+            Text("Interval series stopped: the battery is low. Photos saved: \(saved)", tableName: "Honesty", comment: "Live Activity when interval shooting stopped before a photo because the battery is nearly empty and not charging (Stop When Battery Is Low). The number is how many photos were saved. The same text as the camera's interval card. Must not claim more than the English.")
+        case .seriesStoppedStorageFull(let saved):
+            Text("Interval series stopped: storage is full. Photos saved: \(saved)", tableName: "Honesty", comment: "Live Activity when interval shooting stopped before a photo that might not fit in the free storage (Check Storage Before Each Photo). The number is how many photos were saved. The same text as the camera's interval card. Must not claim more than the English.")
         case .frame(let number, let total):
             Text("Frame \(number) of \(total)", comment: "Live Activity: which frame of the night sky helper's series is being taken, of how many.")
         case .burstPhotosTaken(let taken):
             Text("Photos taken: \(taken)", comment: "Live Activity: how many photos a running burst has taken.")
         case .paused(let taken, let total):
-            Text("Paused: \(taken) of \(total) photos taken. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting: the series continues when nope. is opened again. Both numbers are counts of photos. Keep \"nope.\" unchanged.")
+            Text("Paused: \(taken) of \(total) photos taken. Open nope. to continue.", comment: "Live Activity after the person left nope. during interval shooting: the series continues when nope. is opened again. Both numbers are counts of photos. \"the app\" is Photivra Nope Camera.")
         case .framesPaused(let taken, let total):
-            Text("Paused: \(taken) of \(total) frames. Open nope. to continue.", comment: "Live Activity after the person left nope. during the night sky helper's frames, or the camera paused them: the run continues when nope. is open again, after its start delay. Both numbers are counts of frames. Keep \"nope.\" unchanged.")
+            Text("Paused: \(taken) of \(total) frames. Open nope. to continue.", comment: "Live Activity after the person left nope. during the night sky helper's frames, or the camera paused them: the run continues when nope. is open again, after its start delay. Both numbers are counts of frames. \"the app\" is Photivra Nope Camera.")
         case .saving(let saved, let taken):
             Text("Saving: \(saved) of \(taken) photos saved", comment: "Live Activity after the person left nope. during a burst or the night sky helper: the photos already taken are being saved. Both numbers are counts of photos.")
         case .savingPhoto:
             Text("Saving the photo…", comment: "Live Activity: the self-timer's photo is being saved.")
         case .savingPaused:
-            Text("Saving paused. Open nope. to finish.", comment: "Live Activity: iOS gave nope. no more time in the background before every photo was saved; opening nope. lets it finish. Keep \"nope.\" unchanged.")
+            Text("Saving paused. Open nope. to finish.", comment: "Live Activity: iOS gave nope. no more time in the background before every photo was saved; opening nope. lets it finish. \"the app\" is Photivra Nope Camera.")
         case .seriesDone(let taken, let total):
             Text("Done: \(taken) of \(total) photos taken", comment: "Live Activity: interval shooting finished. Both numbers are counts of photos.")
         case .seriesStopped(let taken, let total):
@@ -183,7 +209,42 @@ enum SeriesActivityText {
         case .noPhotoTaken:
             Text("Stopped. No photo taken.", comment: "Live Activity: the self-timer or the night sky helper's countdown was cancelled before any photo was taken.")
         case .failed:
-            Text("A photo wasn't saved. Open nope. for details.", comment: "Live Activity: a photo couldn't be taken or saved; nope. says why. Keep \"nope.\" unchanged.")
+            Text("A photo wasn't saved. Open nope. for details.", comment: "Live Activity: a photo couldn't be taken or saved; nope. says why. \"the app\" is Photivra Nope Camera.")
+        }
+    }
+
+    /// The out-of-date label (issue #150; string 151, its first part).
+    static var staleLabel: Text {
+        Text("May be out of date", tableName: "Honesty", comment: "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Draft for the Honesty review. Must not claim more than the English: it says only that the activity may be out of date.")
+    }
+
+    /// The last sentence of the out-of-date activity (issue #150; string 151, its last part,
+    /// approved by the owner on 2026-11-29: docs/plans/1.1.0.md, decision 67).
+    static var staleClosing: Text {
+        Text("Open nope. to check. Photos already saved are in Photos.", tableName: "Honesty", comment: "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.")
+    }
+
+    /// The VoiceOver name of the warning triangle.
+    static var warningSymbol: Text {
+        Text("Warning", comment: "VoiceOver name of the warning triangle on nope.'s Live Activity when its content may be out of date.")
+    }
+
+    /// The last count the out-of-date activity knew (issue #150; strings 195 to 199).
+    ///
+    /// - Parameter line: The count to show.
+    /// - Returns: The line.
+    static func staleCount(_ line: LiveActivityStaleCountLine) -> Text {
+        switch line {
+        case .photosTakenOf(let taken, let total):
+            Text("\(taken) of \(total) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .photosTaken(let taken):
+            Text("\(taken) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .framesTaken(let taken, let total):
+            Text("\(taken) of \(total) frames taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .photosSaved(let saved, let taken):
+            Text("\(saved) of \(taken) photos saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+        case .noPhotoSaved:
+            Text("No photo saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Draft for the Honesty review. Must not claim more than the English.")
         }
     }
 
@@ -214,11 +275,11 @@ enum SeriesActivityText {
         case .signed:
             Text("Signed.", tableName: "Honesty", comment: "Live Activity, after photos were saved: every saved photo has a Content Credentials signature. Honesty wording: says only that they are signed.")
         case .notSigned:
-            Text("Not signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after one photo was saved without a Content Credentials signature; nope. says why. Honesty wording: never imply the photo is signed. Keep \"nope.\" unchanged.")
+            Text("Not signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after one photo was saved without a Content Credentials signature; nope. says why. Honesty wording: never imply the photo is signed. \"the app\" is Photivra Nope Camera.")
         case .signingOff:
             Text("Not signed: signing is off in Settings.", tableName: "Honesty", comment: "Live Activity, after photos were saved without a Content Credentials signature because the person turned signing off in the app's settings. Honesty wording: never imply a photo is signed.")
         case .notAllSigned:
-            Text("Not every photo is signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after photos were saved and at least one has no Content Credentials signature; nope. says why. Honesty wording: never imply they are all signed. Keep \"nope.\" unchanged.")
+            Text("Not every photo is signed. Open nope. for details.", tableName: "Honesty", comment: "Live Activity, after photos were saved and at least one has no Content Credentials signature; nope. says why. Honesty wording: never imply they are all signed. \"the app\" is Photivra Nope Camera.")
         }
     }
 }
@@ -344,28 +405,83 @@ struct SeriesActivityDetails: View {
     }
 }
 
+/// The out-of-date lines (issue #150; docs/design/release-1.1.md, 21.2), in place of the status
+/// lines, the signing line and the progress: the warning triangle with "May be out of date", the
+/// last count the activity knew, and where to look. No countdown and no progress bar: the app
+/// may no longer be running, so nothing here moves. Read by VoiceOver as one element, in order.
+struct SeriesActivityStaleDetails: View {
+    /// What the activity showed last.
+    let content: LiveActivityContent
+
+    /// The lines.
+    var body: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+                SeriesActivityStaleSymbol()
+                SeriesActivityText.staleLabel
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(SeriesActivityStyle.warning(content))
+            .font(.subheadline)
+            if let line = content.staleCountLine {
+                SeriesActivityText.staleCount(line)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            SeriesActivityText.staleClosing
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The warning triangle of the out-of-date activity, named "Warning" for VoiceOver. The symbol
+/// is the same in right-to-left layouts.
+struct SeriesActivityStaleSymbol: View {
+    /// The symbol.
+    var body: some View {
+        Image(systemName: "exclamationmark.triangle")
+            .accessibilityLabel(SeriesActivityText.warningSymbol)
+    }
+}
+
 /// The Lock Screen and banner layout.
 struct SeriesActivityLockScreenView: View {
     /// What the activity shows.
     let content: LiveActivityContent
+
+    /// Whether the system says the content is out of date (ActivityKit, `isStale`, issue #150):
+    /// the out-of-date lines replace the status, the progress and Stop.
+    var isStale = false
 
     /// The layout: symbol, title and lines, and Stop when it applies.
     var body: some View {
         HStack(alignment: .center, spacing: NopeSpace.s) {
             SeriesActivityIcon(kind: content.kind)
                 .font(.title2)
+                // Its label is the title, which the combined out-of-date element reads once.
+                .accessibilityHidden(isStale)
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 SeriesActivityText.title(content.kind)
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
-                SeriesActivityDetails(content: content)
+                if isStale {
+                    SeriesActivityStaleDetails(content: content)
+                } else {
+                    SeriesActivityDetails(content: content)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
-            if content.canStop {
+            // No Stop out of date: Stop runs in the app, which may no longer be running.
+            if content.canStop, !isStale {
                 SeriesStopButton(isNightMode: content.isNightMode, kind: content.kind)
             }
         }
+        // Out of date, the whole layout is one VoiceOver element: the title, "Warning", "May be
+        // out of date", the last count and the last sentence.
+        .combinedForVoiceOver(isStale)
         .padding(NopeSpace.m)
         .foregroundStyle(SeriesActivityStyle.foreground(content))
         .overlay {
@@ -379,13 +495,53 @@ struct SeriesActivityLockScreenView: View {
     }
 }
 
+extension View {
+    /// Makes the view one VoiceOver element that reads its children in order, when `isOn`;
+    /// otherwise leaves it as it is.
+    ///
+    /// - Parameter isOn: Whether to combine.
+    /// - Returns: The view.
+    @ViewBuilder
+    func combinedForVoiceOver(_ isOn: Bool) -> some View {
+        if isOn {
+            accessibilityElement(children: .combine)
+        } else {
+            self
+        }
+    }
+}
+
 /// The short count beside the Dynamic Island: the countdown, or the number of photos.
 struct SeriesActivityCompactCount: View {
     /// What the activity shows.
     let content: LiveActivityContent
 
+    /// Whether the system says the content is out of date (issue #150): the warning triangle
+    /// replaces the countdown or the count, and VoiceOver reads the out-of-date lines.
+    var isStale = false
+
+    /// Whether VoiceOver reads the out-of-date triangle: `true` in the compact layout, where it
+    /// stands for the activity; `false` in the expanded one, whose out-of-date lines are beside it
+    /// and already read.
+    var readsWhenStale = true
+
     /// The count, labeled with the full status line for VoiceOver.
     var body: some View {
+        if isStale, readsWhenStale {
+            SeriesActivityStaleSymbol()
+                .accessibilityRepresentation {
+                    SeriesActivityStaleDetails(content: content)
+                }
+        } else if isStale {
+            SeriesActivityStaleSymbol()
+                .accessibilityHidden(true)
+        } else {
+            current
+        }
+    }
+
+    /// The count while the content is current.
+    private var current: some View {
         Group {
             if let end = content.countdownEnd {
                 SeriesActivityText.countdown(to: end)

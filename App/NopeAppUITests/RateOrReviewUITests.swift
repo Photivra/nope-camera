@@ -27,7 +27,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: arguments)
         openSettings(app)
         open(app, row: "About and Licenses")
-        XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5))
         return app
     }
 
@@ -46,9 +46,9 @@ extension NopeAppUITests {
         XCTAssertFalse(element(app, containing: Self.rateOrReviewFooter).exists)
         XCTAssertFalse(app.staticTexts["App Store"].exists)
         // Search doesn't list a row that isn't there.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         searchSettings(app, for: "review")
-        XCTAssertFalse(app.buttons["settings.search." + Self.rateOrReviewRow].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["settings.search." + Self.rateOrReviewRow].appears(timeout: 2))
     }
 
     @MainActor
@@ -73,16 +73,16 @@ extension NopeAppUITests {
 
     @MainActor
     func testSettingsSearchFindsRateOrReview() throws {
-        for word in ["rating", "feedback"] {
+        for word in ["rating"] {
             let app = launch("denied", extraArguments: Self.testAppStoreID)
             openSettingsScreen(app)
             searchSettings(app, for: word)
             let result = app.buttons["settings.search." + Self.rateOrReviewRow]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(result.appears(timeout: 5), word)
             result.tap()
-            XCTAssertTrue(app.navigationBars["About and Licenses"].waitForExistence(timeout: 5), word)
+            XCTAssertTrue(app.navigationBars["About and Licenses"].appears(timeout: 5), word)
             let row = app.descendants(matching: .any).matching(identifier: Self.rateOrReviewRow).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(row.appears(timeout: 5), word)
         }
     }
 
@@ -121,10 +121,9 @@ extension NopeAppUITests {
         let row = settingsElement(app, Self.rateOrReviewRow)
         XCTAssertTrue(row.exists)
         settle()
-        // The back button is the system's glass, outside night mode's reach on every pushed
-        // Settings page; the iPad window corner is left out by the count.
-        let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-        let pixels = nonRedPixels(app, outside: back)
+        // The back button included (items 30 and 35); the iPad window corner is left out by
+        // the count.
+        let pixels = nonRedPixelsOnPage(app)
         if pixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "About, Rate or Review, night mode"

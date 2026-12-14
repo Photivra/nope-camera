@@ -19,9 +19,15 @@ struct DeviceCapabilitiesTests {
         #expect(DeviceCapabilities(lenses: [Self.front, Self.wide]).supportsBayerRAW)
     }
 
-    @Test func defaultLensPrefersWide() {
+    @Test func defaultLensPrefersWideThenARearLensThenTheDefaultFront() {
         #expect(DeviceCapabilities(lenses: [Self.ultraWide, Self.wide, Self.front]).defaultLens == Self.wide)
-        #expect(DeviceCapabilities(lenses: [Self.front, Self.ultraWide]).defaultLens == Self.front)
+        // A rear lens before a front camera, whatever the order the device lists them in.
+        #expect(DeviceCapabilities(lenses: [Self.front, Self.ultraWide]).defaultLens == Self.ultraWide)
+        #expect(DeviceCapabilities(lenses: [Self.front]).defaultLens == Self.front)
+        // With two front cameras and no rear lens, the one named 1x (Lens.defaultFront(in:)).
+        let frontUltraWide = Lens(id: "front-ultra", kind: .front, bayerRAWFormat: nil, magnification: 0.5)
+        let frontWide = Lens(id: "front-wide", kind: .front, bayerRAWFormat: nil, magnification: 1)
+        #expect(DeviceCapabilities(lenses: [frontUltraWide, frontWide]).defaultLens == frontWide)
     }
 
     @Test func findsLensByID() {

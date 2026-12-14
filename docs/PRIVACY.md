@@ -35,9 +35,9 @@ for any user-facing claim comes from
   default (`SaveSettings`, issue #80); HEIF and JPEG copies are added in Settings › Formats, and
   settings a person saved before keep their formats. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
-  file fails the check, nothing is saved and the screen says "Not saved: nope. couldn't confirm
-  that the photo holds only the details you chose." Files aren't written to disk, with one
-  exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
+  file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
+  couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
+  with one exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
   file, written under a random name in the app's temporary directory, moved into Photos, and
   deleted as soon as the save ends if anything is left (`docs/TESTING.md`, "RAW pairs not saved
   (PhotoKit error 3300)"). That file is protected until the device is first unlocked after it
@@ -108,7 +108,9 @@ for any user-facing claim comes from
   to the background. It writes nothing to disk and logs nothing.
   The Lock Screen camera (the capture extension) makes no previews, so its viewer shows each
   photo's thumbnail with "No Preview" and says that it doesn't make previews on the Lock Screen.
-  Tapping the thumbnail opens the viewer; the viewer's
+  Tapping the thumbnail opens Photos or the viewer, as Settings › Screen › Last Photo Opens
+  chooses (touch and hold opens the viewer with Photos chosen; the Lock Screen camera always
+  opens the viewer); the viewer's
   Open in Photos opens the Photos app with its `photos-redirect://` URL, only when the person
   taps (not in the Lock Screen camera); it reads nothing from Photos and makes no network
   request.
@@ -158,7 +160,7 @@ for any user-facing claim comes from
   manifest declares no tracking, no tracking domains and no collected data; it declares
   `UserDefaults` (`CA92.1`) because the shared `NopeCore` code linked into it contains the
   iPhone app's settings code, which the watch app never runs.
-- **Links:** three, on the About screen: the privacy policy (`https://nope.photivra.com/privacy/`)
+- **Links:** on the About screen, three since 1.0.0: the privacy policy (`https://nope.photivra.com/privacy/`)
   and the source code, which open in the browser, and Rate or Review, which opens the App Store's
   write-review page for the app (`https://apps.apple.com/app/id<App Store ID>?action=write-review`).
   1.0.0 ships with all three: Rate or Review is shown when `AboutScreen.appStoreID` is set, and
@@ -167,6 +169,32 @@ for any user-facing claim comes from
   app has no web view, fetches nothing, never asks for a rating and stores nothing about whether a
   link was tapped. What happens in the browser or the App Store is under their own privacy terms,
   and ratings and reviews written in the App Store are public.
+- **Send Feedback and Report a Problem on GitHub (issue #144):** two more rows on the About
+  screen. Send Feedback hands the system one `mailto:` link to the project's address
+  (`hello@photivra.com`, `FeedbackMessage`) when the person taps it: the mail app opens a draft
+  with a subject and two lines, the app's version and build and the system's version, which the
+  person can edit or delete. The draft holds no device model, identifier, setting, log, photo or
+  attachment. The app sends nothing itself and links no mail framework; whether anything is sent
+  is the person's choice in the mail app. If the link doesn't open (no mail app set up), the
+  address shows under the row as selectable text, copied only with the system's own text
+  selection. Report a Problem on GitHub is a plain `https` link to the project's issues, opened
+  in the browser when tapped; issues are public, as its footer says. `scripts/check-security.sh`
+  fails on a `mailto:` link anywhere else in app code.
+- **The app switcher's picture (issue #136):** iOS keeps a picture of the app's last screen for
+  the app switcher. Every screen that can show a photo, the live picture or a photo's details
+  (the camera, the Last Photo viewer, What's in This Photo, the comparison view, the share step
+  and the Light Meter sheet) is covered while the app isn't the active app
+  (`PrivacyCoverRule`, `PrivacyCover`): the cover is the app's black with the launch screen's
+  mark, so the picture shows no photo or detail. Settings, the camera's sheets that show no photo
+  (Q, Manual Tools, Appearance, Help) and the camera access pages aren't covered; the camera behind
+  them is. The Lock Screen camera is not covered: it has no picture in the app switcher, and it
+  is suspended when dismissed, so it counts as active while it runs (`SceneActivitySource`).
+  A share ends when the app goes to the background, at whatever step it is (the choice,
+  the location question, "Making the copy…", the summary or the system share sheet): the sheet
+  closes, its staged files are removed and the bytes it held in memory are released, so the
+  snapshot shows the cover and not the sheet (issue #236). A brief inactive moment (Control
+  Center, a system alert, a share extension's own prompt) leaves the share open. Capture is
+  not affected: the camera keeps running under the cover.
 - **Entitlements:** the app and the controls extension each have one, the App Group
   (`com.apple.security.application-groups`, `group.<bundle identifier>`;
   `App/NopeApp.entitlements`, `App/NopeControls.entitlements`), which lets them share the
@@ -182,6 +210,38 @@ for any user-facing claim comes from
   `-NopeTagCheckRun`; it isn't compiled into Release builds. The `-NopeCameraProbe` diagnostic
   also saves one live video frame as a JPEG, to check exposure (see [`TESTING.md`](TESTING.md),
   "Black frames").
+- **What the app leaves (Honesty, What the App Leaves on This iPhone; claim 38 in
+  [`research/privacy-claims.md`](research/privacy-claims.md)):** the settings. The app adds
+  nothing about photos to system search (no Core Spotlight item, no indexed entity) or to the
+  clipboard, and removes its temporary files after each save and share. The container scan
+  (`SECURITY_AUDIT.md`, check 11) confirms the files; system search and the clipboard are checked
+  by hand on a device.
+- **Sharing (Honesty, Sharing from the App; claim 36):** Share sends the file as saved, or a copy
+  without optional details, as chosen in When Sharing. The receiving app may rename the file or
+  add its own details.
+- **File names (issue #133):** each photo saved to Photos is given a file name
+  (`PHAssetResourceCreationOptions.originalFilename`, set in `PhotoKitLibrary`), and so is each
+  shared file or copy. The name is the date and time the file holds, as `YYYY-MM-DD HH.MM.SS`
+  (from its `DateTimeOriginal`, or `DateTime` without one), only when the Date and Time detail is
+  in the file and Neutral File Names is off. Otherwise it is a random name of eight characters
+  (`NeutralFileName`: digits 2 to 9 and capital letters without I, L and O, from the system's
+  secure random number generator), new for every photo and every share, with no counter and
+  nothing that names the app. The two files of a RAW pair share one name with their own
+  extensions. The name is decided from the file as read back (`ExportFileName`), never from the
+  settings, so a name adds nothing the file doesn't hold. Without a name, Photos would give the
+  file one of its own.
+- **The Lock Screen camera's settings (Honesty; claim 37):** the extension uses a copy of the
+  settings that the app sends after each change (see "Settings shared with the extensions"), and
+  Settings says so when the app knows a copy has not arrived.
+- **No AI image processing (Honesty, No AI Image Processing; claim 34):** the app links no
+  machine-learning framework and holds no model; `scripts/check-no-ai.sh` fails a pull request
+  that adds one. A HEIF or JPEG copy is developed from the same single frame as its RAW
+  (claim 35, `Tests/NopeCoreTests/CopyDevelopmentTests.swift`). On a lens without Bayer RAW the
+  phone processes the photo first (see "Processing").
+- **The preview inside a RAW file (Honesty, A Preview Inside RAW Files; claim 39):** each DNG
+  holds a small preview made from the same RAW data, so file browsers can show a thumbnail. The
+  preview is processed, carries no metadata of its own, and a signature covers it with the rest
+  of the file.
 
 ## Settings shared with the extensions
 
@@ -228,8 +288,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
   `NopePresets.saved`). Presets are not part of the copy handed to the Lock Screen camera, and
   the app never syncs or sends them; device backups (iCloud Backup or a computer) include them as
-  they include the settings. The app's wording: "nope. doesn't sync or send presets. Your device
-  backups include them, like other app settings."
+  they include the settings. The app's wording: "Photivra Nope Camera doesn't sync or send presets.
+  Your device backups include them, like other app settings."
 - **Typing a name.** The preset's name is typed with the system keyboard. A third-party keyboard
   or dictation the person uses handles that text under its own rules; the app can't change that.
 - **Permissions are never bypassed.** Applying a preset that has Location on asks for location
@@ -271,7 +331,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 - **Outside the app's control:** photos saved to Photos, what a person lets an assistant see on
   the screen, and opening the app are the system's.
 
-## The how-to-use guide (issue #117)
+## The Quick Start guide (issues #117, #237)
 
 Whether the guide's invitation card on the camera was answered (Open, Dismiss, or the guide
 opened from Settings or About) is one Boolean, `NopeGuide.invitationAnswered`, in the app's
@@ -376,9 +436,26 @@ re-encoding by a sharing app) breaks the signature or removes it.
 
 The app asks the camera for as little processing as the device allows
 (`ProcessingSwitches.leastProcessing` in `NopeCapture`): `.speed` quality prioritization; Apple
-ProRAW, zero shutter lag, responsive capture, deferred delivery, constant color and
-content-aware distortion correction off where the photo output offers them; the camera's
-geometric distortion correction off where the camera allows it; and zoom 1.0.
+ProRAW, fast capture prioritization, deferred delivery, constant color and content-aware
+distortion correction off where the photo output offers them; the camera's geometric distortion
+correction off where the camera allows it; and zoom 1.0.
+
+- **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
+  turns these two on where the photo output reports them supported
+  (`ProcessingSwitches.bayerRAWSession`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
+  the photo output keeps its most recent frames in memory, and a photo can be a frame exposed
+  just before the press was registered; Apple's header says "The timestamp of the AVCapturePhoto
+  may be slightly earlier than when -capturePhotoWithSettings:delegate: was called". Responsive
+  capture lets the next request start while the previous photo is delivered. Each photo's own
+  request is unchanged: one Bayer RAW frame at `.speed`. Before a RAW photo is accepted the app
+  checks what the camera reports for it (`CapturePolicy.isSingleUnprocessedFrame`): a RAW photo
+  with a Bayer buffer, no processed image, no deferred proxy, no fusion, and exactly the photos
+  asked for. A photo that fails is not saved, and both switches are off for that camera until
+  the app is closed. They are off on a lens without Bayer RAW and for the comparison photo
+  (issue #55), where the phone processes the photo. Apple's header says zero shutter lag "isn't
+  available when using manual exposure or bracketed capture". Whether iOS offers zero shutter
+  lag for a Bayer RAW request, and that each file is the same single frame, is not yet checked
+  on a device (docs/TESTING.md, "Capture timing", device check 39).
 
 - **A lens with Bayer RAW:** the DNG holds the sensor data. Apple's documentation says "RAW photo
   captures never have GDC applied, regardless of the value of
@@ -692,6 +769,7 @@ for all 8,192 switch combinations in every format.
 | Maker notes | EXIF `MakerNote` | same |
 | Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box (C2PA 2.1, appendix A) |
+| Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
 
 **Four TIFF fields every DNG carries (issue #65).** On an iPhone 16 Pro Max with iOS 27.2.1,
 `AVCapturePhoto.fileDataRepresentation(with:)` returns no file at all for a Bayer RAW photo unless
@@ -717,6 +795,22 @@ image's structure segments; no XMP segment, comments, other `APPn` segments or d
 end of the image. A HEIF may hold only the image (`hvc1` items, or a `grid` of them), its `Exif`
 item, the XMP item when an XMP property above is on, and the image's layout properties; no
 thumbnails (`thmb`) or auxiliary images (`auxl`, such as depth or gain maps).
+
+**The DNG's preview for file browsers (issue #131).** Every DNG the app saves holds one small
+JPEG picture when one can be made, so Finder, Files and other browsers can show a thumbnail. The app makes it from the
+same RAW data (`DNGPreviewWriter`, `NopeDevelop`) and adds it before the file is read back and
+signed, so a signature covers it. It is extra data: the RAW image data in IFD0 is the camera's,
+byte for byte, which the read-back checks with and without the preview. The preview holds no
+details of its own. Its directory holds only the tags above, with those values
+(`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
+pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
+profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
+exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes. A HEIF
+or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
+rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
+made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a
+preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
+without it.
 
 **ImageIO's own keys.** When the read-back opens a file with ImageIO, it also accepts the keys
 ImageIO derives from the image rather than from a tag in the file

@@ -1,10 +1,12 @@
 import XCTest
 
 /// UI tests for the manual controls of the 1.0.0 design (docs/design/BUILD-SPEC.md, 3.4): the
-/// readout row on the picture's lower edge, each control's dial, More, Pro Tools without its
-/// Interval section, and the row hidden while a series runs, with accessibility audits at the
-/// default size, the largest text size, right to left, in night mode and sideways. The `manual`
-/// scenario's wide lens has a variable aperture; its ultra wide has a fixed one.
+/// readout row on the picture's lower edge, each control's dial, the Manual Tools button and
+/// sheet (docs/design/release-1.1-final.md, sections 2B and 16) with Set All Controls to Auto and
+/// without an Interval section, and the row hidden while a series runs, with accessibility audits
+/// at the default size, the largest text size, right to left, in night mode and sideways. The
+/// `manual` scenario's wide lens has a variable aperture; its ultra wide has a fixed one. The
+/// row's widths are tested in `ReadoutWidthUITests`.
 extension NopeAppUITests {
     /// Manual controls on at launch.
     private static let manualControlsOn = ["-NopeSettings.showsManualControls", "YES"]
@@ -40,23 +42,45 @@ extension NopeAppUITests {
         app.buttons[name].firstMatch
     }
 
-    /// The six readouts and More sit on the picture's lower edge at equal widths: in one row on
-    /// an iPhone at least 402 points wide and in the iPad's column layout, and in two rows of four
-    /// cells on a narrower iPhone.
+    /// The six readouts and the Manual Tools button sit on the picture's lower edge, as `ReadoutRowLayout` arranges
+    /// them (docs/design/release-1.1.md, 25.2): in one row whenever the readouts' narrowest forms
+    /// fit, which an iPhone at least 402 points wide and the iPad's column layout always are,
+    /// sharing the width equally except that a readout whose value needs more than its share
+    /// gets what it needs (the flexible row: ISO beside the others on a 375-point iPhone); and
+    /// only when even the narrowest forms don't fit, in two rows of four equal cells.
     @MainActor
     func testManualReadoutRow() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
-        let more = app.buttons["More Manual Controls"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
+        let more = manualToolsButton(app)
+        XCTAssertTrue(more.appears(timeout: 20))
+        XCTAssertEqual(more.label, "Manual Tools")
         let frames = Self.readoutNames.map { readout(app, $0).frame }
         let picture = app.otherElements["Viewfinder"].frame
-        let isOneRow = isPad || app.windows.firstMatch.frame.width >= 402
+        let isOneRow = frames.allSatisfy { abs($0.minY - more.frame.minY) <= 1 }
+        if isPad || app.windows.firstMatch.frame.width >= 402 {
+            XCTAssertTrue(isOneRow, "one row on an iPhone at least 402 points wide and on iPad")
+        }
+        // One row: the equal share is the narrowest cell, and a cell is that wide or, flexible,
+        // wider. Two rows: every cell is as wide as the first.
+        let share = frames.map(\.width).min() ?? 0
         for (index, (name, frame)) in zip(Self.readoutNames, frames).enumerated() {
             let rowTop = isOneRow || index >= 4 ? more.frame.minY : frames[0].minY
             XCTAssertEqual(frame.minY, rowTop, accuracy: 1, "\(name) isn't in its row")
-            XCTAssertEqual(frame.width, frames[0].width, accuracy: 1, "\(name) isn't as wide as the others")
+            if isOneRow {
+                XCTAssertGreaterThanOrEqual(frame.width, share - 1, "\(name) is narrower than the equal share")
+            } else {
+                XCTAssertEqual(frame.width, frames[0].width, accuracy: 1, "\(name) isn't as wide as the others")
+            }
+            if index > 0, frames[index - 1].minY == frame.minY {
+                XCTAssertGreaterThanOrEqual(frame.minX, frames[index - 1].maxX - 1, "\(name) overlaps the readout before it")
+            }
             XCTAssertGreaterThanOrEqual(frame.height, 44, name)
             XCTAssertTrue(picture.contains(CGPoint(x: frame.midX, y: frame.midY)), "\(name) isn't on the picture")
+        }
+        if isOneRow {
+            // The cells wider than the share are the flexible row's: at most the readouts whose
+            // value is longer than the share holds, never all of them.
+            XCTAssertLessThan(frames.filter { $0.width > share + 1 }.count, frames.count, "no equal share")
         }
         XCTAssertGreaterThanOrEqual(more.frame.width, 44)
         XCTAssertGreaterThan(more.frame.minX, frames[isOneRow ? 4 : 5].maxX - 1)
@@ -71,12 +95,12 @@ extension NopeAppUITests {
     @MainActor
     func testManualDialForEachControl() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
-        XCTAssertTrue(readout(app, "ISO").waitForExistence(timeout: 20))
+        XCTAssertTrue(readout(app, "ISO").appears(timeout: 20))
         for name in ["ISO", "Shutter", "Aperture", "Focus", "White Balance"] {
             let button = readout(app, name)
             button.tap()
             XCTAssertTrue(button.isSelected, "\(name) isn't shown as open")
-            XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5), name)
+            XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5), name)
             XCTAssertTrue(app.buttons["Decrease"].exists, name)
             XCTAssertTrue(element(app, containing: "This lens:").exists, name)
             XCTAssertLessThan(app.buttons["Increase"].frame.maxY, button.frame.minY, "\(name)'s dial isn't above the row")
@@ -106,12 +130,18 @@ extension NopeAppUITests {
     /// Audits the open aperture dial. The audit reports the f-numbers of the aperture's segmented
     /// picker ("f/1.48") as labels that aren't human-readable; they are the f-numbers as the
     /// lens and every camera write them, and VoiceOver reads them as such. That finding is left
-    /// out and listed for review; every other check runs.
+    /// out and listed for review; every other check runs, by the rules of the other dials' audits
+    /// (``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``).
+    /// Before, this audit had only the f-number rule: on iPad every dial's audit reports
+    /// contrast findings that name no element, which the shared rules set aside and this one
+    /// didn't (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
     @MainActor
-    private func auditApertureDial(_ app: XCUIApplication) throws {
-        try app.performCompleteAccessibilityAudit { issue in
-            issue.auditType == .sufficientElementDescription && (issue.currentElement?.label.hasPrefix("f/") ?? false)
-        }
+    private func auditApertureDial(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        try audit(
+            app,
+            alsoIgnoring: { issue in
+                issue.auditType == .sufficientElementDescription && (issue.currentElement?.label.hasPrefix("f/") ?? false)
+            }, file: file, line: line)
     }
 
     /// A lens with a fixed aperture says so in words instead of a slider.
@@ -119,44 +149,117 @@ extension NopeAppUITests {
     func testManualFixedApertureDial() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let ultraWide = app.buttons["Ultra Wide"]
-        XCTAssertTrue(ultraWide.waitForExistence(timeout: 20))
+        XCTAssertTrue(ultraWide.appears(timeout: 20))
         ultraWide.tap()
         readout(app, "Aperture").tap()
-        XCTAssertTrue(element(app, containing: "This lens has a fixed aperture.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "This lens has a fixed aperture.").appears(timeout: 5))
         XCTAssertFalse(app.buttons["Increase"].exists)
         XCTAssertEqual(readout(app, "Aperture").value as? String, "Fixed, f/2.2")
         keepScreenshot("manual-aperture-fixed")
         try audit(app)
     }
 
-    /// More holds All Auto and Pro Tools; All Auto returns every control to Auto and closes the
-    /// open dial.
+    /// Audits Manual Tools while Set All Controls to Auto may be disabled: the full audit
+    /// (``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:file:line:)``),
+    /// which sets a disabled control's contrast finding aside at 3:1 or more, measured
+    /// (docs/TESTING.md, "Contrast findings set aside"), without Dynamic Type, as
+    /// ``auditManualTools(_:)`` skips it for the form's rows.
     @MainActor
-    func testManualMoreMenu() throws {
-        let app = launch("manual", extraArguments: Self.manualControlsOn)
-        let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
-        iso.tap()
-        app.buttons["Increase"].tap()
-        app.buttons["More Manual Controls"].tap()
-        XCTAssertTrue(app.buttons["Pro Tools"].waitForExistence(timeout: 5))
-        keepScreenshot("manual-more")
-        app.buttons["All Auto"].tap()
-        XCTAssertTrue(manualWaitForDisappearance(app.buttons["Increase"]))
-        XCTAssertTrue((iso.value as? String)?.hasPrefix("Auto") ?? false)
+    private func auditManualToolsWithItsDisabledRow(_ app: XCUIApplication) throws {
+        try audit(app, checksDynamicType: false)
     }
 
-    /// Pro Tools keeps exposure mode, metering, the locks and the live aids, and has nothing that
-    /// starts or sets up an interval series (docs/design/SETTINGS-PLAN.md, decision 8) or a
-    /// bracket (docs/design/BRACKETING.md, decision 1; `testProToolsHasNoBracketing`).
+    /// One tap on the row's last button opens Manual Tools, on iPhone and iPad, and closes an
+    /// open dial; no menu is left in the row (design 2B). Set All Controls to Auto is the sheet's
+    /// first row, above Exposure Mode, and Done is in the top bar.
     @MainActor
-    func testProToolsHasNoIntervalSection() throws {
+    func testManualToolsOpensInOneTap() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
-        manualMenu(app, "Pro Tools")
-        XCTAssertTrue(element(app, containing: "Exposure Mode").waitForExistence(timeout: 20))
+        let iso = readout(app, "ISO")
+        XCTAssertTrue(iso.appears(timeout: 20))
+        iso.tap()
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
+        let button = manualToolsButton(app)
+        XCTAssertEqual(button.label, "Manual Tools")
+        button.tap()
+        let bar = app.navigationBars["Manual Tools"]
+        XCTAssertTrue(bar.appears(timeout: 10), "one tap didn't open Manual Tools")
+        XCTAssertFalse(app.buttons["Pro Tools"].exists, "a menu is left in the row")
+        XCTAssertTrue(bar.buttons["Done"].exists, "Done isn't in the top bar")
+        let setAllAuto = app.buttons["manualTools.setAllAuto"]
+        XCTAssertTrue(setAllAuto.appears(timeout: 5))
+        XCTAssertEqual(setAllAuto.label, "Set All Controls to Auto")
+        let exposureMode = app.descendants(matching: .any)["manualTools.exposureMode"].firstMatch
+        XCTAssertTrue(exposureMode.exists)
+        XCTAssertLessThan(setAllAuto.frame.maxY, exposureMode.frame.minY, "Set All Controls to Auto isn't first")
+        keepScreenshot("manual-tools-set-all-auto")
+        try auditManualToolsWithItsDisabledRow(app)
+        closeManualTools(app)
+        XCTAssertFalse(app.buttons["Increase"].exists, "the dial stayed open")
+    }
+
+    /// Set All Controls to Auto returns every control to Auto and turns a lock off, then Manual
+    /// Tools closes, so the readouts show A (decision 116). While every control is on Auto it is
+    /// disabled, with its shorter footer.
+    @MainActor
+    func testSetAllControlsToAuto() throws {
+        let app = launch("manual", extraArguments: Self.manualControlsOn)
+        XCTAssertTrue(readout(app, "ISO").appears(timeout: 20))
+        // Nothing to set yet: disabled, with the shorter footer.
+        openManualTools(app)
+        let setAllAuto = app.buttons["manualTools.setAllAuto"]
+        XCTAssertTrue(setAllAuto.appears(timeout: 5))
+        XCTAssertFalse(setAllAuto.isEnabled, "enabled with every control on Auto")
+        XCTAssertTrue(element(app, containing: "Every manual control is on Auto.").exists)
+        try auditManualToolsWithItsDisabledRow(app)
+        // A lock on, then a manual ISO.
+        let focusLock = app.switches["manualTools.focusLock"]
+        XCTAssertTrue(focusLock.exists)
+        focusLock.switches.firstMatch.tap()
+        XCTAssertEqual(focusLock.value as? String, "1")
+        closeManualTools(app)
+        let iso = readout(app, "ISO")
+        iso.tap()
+        app.buttons["Increase"].tap()
+        XCTAssertTrue((iso.value as? String)?.hasPrefix("Manual") ?? false)
+        iso.tap()
+        openManualTools(app)
+        XCTAssertTrue(setAllAuto.isEnabled)
+        XCTAssertTrue(element(app, containing: "both locks turn off").exists, "no footer naming what it does")
+        setAllAuto.tap()
+        XCTAssertTrue(app.navigationBars["Manual Tools"].waitForNonExistence(timeout: 10), "Manual Tools stayed open")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { (iso.value as? String)?.hasPrefix("Auto") ?? false }, "ISO isn't on Auto")
+        openManualTools(app)
+        XCTAssertEqual(app.switches["manualTools.focusLock"].value as? String, "0", "the lock stayed on")
+        XCTAssertFalse(app.buttons["manualTools.setAllAuto"].isEnabled)
+        closeManualTools(app)
+    }
+
+    /// Manual Tools at the largest text size and in Night Mode, with its first group.
+    @MainActor
+    func testManualToolsLargestTextSizeAndNightMode() throws {
+        let large = launch("manual", extraArguments: Self.manualControlsOn + Self.largestTextSize)
+        openManualTools(large)
+        XCTAssertTrue(large.buttons["manualTools.setAllAuto"].appears(timeout: 5))
+        try auditManualToolsWithItsDisabledRow(large)
+        let night = launch("manual", extraArguments: Self.manualControlsOn + Self.manualNightMode)
+        openManualTools(night)
+        XCTAssertTrue(night.buttons["manualTools.setAllAuto"].appears(timeout: 5))
+        keepScreenshot("manual-tools-night")
+        try auditManualToolsWithItsDisabledRow(night)
+    }
+
+    /// Manual Tools keeps exposure mode, metering, the locks and the live aids, and has nothing that
+    /// starts or sets up an interval series (docs/design/SETTINGS-PLAN.md, decision 8) or a
+    /// bracket (docs/design/BRACKETING.md, decision 1; `testManualToolsHasNoBracketing`).
+    @MainActor
+    func testManualToolsHasNoIntervalSection() throws {
+        let app = launch("manual", extraArguments: Self.manualControlsOn)
+        openManualTools(app)
+        XCTAssertTrue(element(app, containing: "Exposure Mode").appears(timeout: 20))
         XCTAssertFalse(app.switches["Bracketing"].exists)
         XCTAssertTrue(element(app, containing: "Metering").exists)
-        keepScreenshot("manual-pro-tools")
+        keepScreenshot("manual-tools")
         // A live aid's switch reads its name, then its explanation.
         let peaking = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Focus Peaking")).firstMatch
         var swipes = 0
@@ -181,21 +284,21 @@ extension NopeAppUITests {
     func testManualReadoutsHideWhileASeriesRuns() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         iso.tap()
-        XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
         app.buttons["Interval"].firstMatch.tap()
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
         XCTAssertFalse(iso.exists, "the readouts stay while the series runs")
         XCTAssertFalse(app.buttons["Increase"].exists, "the dial stays while the series runs")
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists)
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists)
         keepScreenshot("manual-series-running")
         // The screen dims during the series; the first tap brightens it.
         let brighten = app.buttons["Brighten Screen"]
         if brighten.exists { brighten.tap() }
         app.buttons["Stop"].firstMatch.tap()
-        XCTAssertTrue(readout(app, "ISO").waitForExistence(timeout: 10), "the readouts didn't come back")
+        XCTAssertTrue(readout(app, "ISO").appears(timeout: 10), "the readouts didn't come back")
     }
 
     /// Night mode: the row and the open dial in red on black.
@@ -203,13 +306,13 @@ extension NopeAppUITests {
     func testManualControlsNightMode() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.manualNightMode)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         iso.tap()
         app.buttons["Increase"].tap()
         keepScreenshot("manual-night")
         try audit(app)
         readout(app, "White Balance").tap()
-        XCTAssertTrue(app.buttons["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Presets"].appears(timeout: 5))
         try audit(app)
     }
 
@@ -218,22 +321,24 @@ extension NopeAppUITests {
     func testManualControlsDialRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.rightToLeft)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         let compensation = readout(app, "Exposure Compensation")
         XCTAssertGreaterThan(compensation.frame.minX, iso.frame.minX, "the row isn't mirrored")
         iso.tap()
-        XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
         keepScreenshot("manual-rtl")
         try audit(app)
     }
 
     /// At the largest text size the list replaces the row, with a switch and a stepper per
-    /// control.
+    /// control, and a full-width Manual Tools row with its name in the tile's place.
     @MainActor
     func testManualReadoutListAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.manualControlsOn + Self.largestTextSize)
-        let more = app.buttons["More Manual Controls"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20))
+        let more = manualToolsButton(app)
+        XCTAssertTrue(more.appears(timeout: 20))
+        XCTAssertTrue(more.staticTexts["Manual Tools"].exists || more.label == "Manual Tools")
+        XCTAssertGreaterThan(more.frame.width, app.windows.firstMatch.frame.width / 2, "the row isn't full width")
         XCTAssertTrue(app.steppers.firstMatch.exists || app.buttons["ISO"].exists)
         XCTAssertTrue(element(app, containing: "White Balance").exists)
         keepScreenshot("manual-largest")
@@ -247,14 +352,14 @@ extension NopeAppUITests {
         guard !isPad else { throw XCTSkip("An iPad window rotates for real; testManualReadoutRow covers it.") }
         let app = launch("manual", extraArguments: Self.manualControlsOn)
         let iso = readout(app, "ISO")
-        XCTAssertTrue(iso.waitForExistence(timeout: 20))
+        XCTAssertTrue(iso.appears(timeout: 20))
         try turnSideways(app)
         defer { XCUIDevice.shared.orientation = .portrait }
         // Turned a quarter, the row runs down the screen, one readout above the next.
         let compensation = readout(app, "Exposure Compensation").frame
         XCTAssertEqual(compensation.midX, iso.frame.midX, accuracy: 2, "the row didn't turn as one block")
         iso.tap()
-        XCTAssertTrue(app.buttons["Increase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
         keepScreenshot("manual-sideways")
         // Text drawn a quarter turn is measured unturned by the audit (see isTurnedTextFinding in
         // NopeAppUITests.swift); those findings are skipped here.

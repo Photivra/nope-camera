@@ -17,6 +17,14 @@ work="$(cd "$work" && pwd)"
 # shellcheck source=../c2pa-lib/versions.env
 . "$here/c2pa-lib/versions.env"
 
+# The library is built for the app's minimum, so the framework's MinimumOSVersion matches the
+# app's (issue #165; scripts/check-archive.sh checks archives).
+app_minimum=$(sed -nE 's/^IPHONEOS_DEPLOYMENT_TARGET = ([0-9.]+)$/\1/p' "$here/Config/Base.xcconfig")
+if [[ "$IPHONEOS_DEPLOYMENT_TARGET" != "$app_minimum" ]]; then
+  echo "c2pa-lib: IPHONEOS_DEPLOYMENT_TARGET is $IPHONEOS_DEPLOYMENT_TARGET in c2pa-lib/versions.env but ${app_minimum:-missing} in Config/Base.xcconfig"
+  exit 1
+fi
+
 src="$work/c2pa-rs"
 out="$work/out"
 

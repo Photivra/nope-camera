@@ -25,9 +25,9 @@ extension NopeAppUITests {
     @MainActor
     func chooseBracket(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let word = bracketWord(app)
-        XCTAssertTrue(word.waitForExistence(timeout: 20), "no Bracket word", file: file, line: line)
+        XCTAssertTrue(word.appears(timeout: 20), "no Bracket word", file: file, line: line)
         word.tap()
-        XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5), "no bracket card", file: file, line: line)
+        XCTAssertTrue(bracketCard(app).appears(timeout: 5), "no bracket card", file: file, line: line)
     }
 
     /// Waits until an element's VoiceOver value contains the text.
@@ -48,7 +48,7 @@ extension NopeAppUITests {
     @MainActor
     func openBracketSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         bracketCard(app).tap()
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Bracket Settings"].appears(timeout: 5), file: file, line: line)
     }
 
     /// Chooses a value of one of Bracket Settings' pushed-list pickers.
@@ -56,21 +56,20 @@ extension NopeAppUITests {
     func chooseInBracketSettings(_ app: XCUIApplication, _ picker: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", picker)).firstMatch
         scrollUntilHittable(app, row)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), picker, file: file, line: line)
+        XCTAssertTrue(row.appears(timeout: 5), picker, file: file, line: line)
         row.tap()
         let option = app.buttons[value].firstMatch
-        XCTAssertTrue(option.waitForExistence(timeout: 5), value, file: file, line: line)
+        XCTAssertTrue(option.appears(timeout: 5), value, file: file, line: line)
         option.tap()
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Bracket Settings"].appears(timeout: 5), file: file, line: line)
     }
 
     /// Presses Bracket Settings' Done row, scrolling down to it.
     @MainActor
     func closeBracketSettings(_ app: XCUIApplication) {
-        let done = app.buttons["Done"]
-        scrollUntilHittable(app, done)
-        done.tap()
-        XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5))
+        // Done is in the top bar (decision 128 (a)); nothing to scroll to.
+        app.navigationBars.buttons["Done"].tap()
+        XCTAssertTrue(bracketCard(app).appears(timeout: 5))
     }
 
     /// Audits Bracket Settings. As for Settings and the Photo Format sheet
@@ -101,6 +100,15 @@ extension NopeAppUITests {
         }
     }
 
+    /// The most of the picture the exposure bracket's idle card may cover. BRACKETING.md,
+    /// section 7, criterion 10 set an eighth (67 of the 536 points of the 402-point iPhone's
+    /// picture) for the card of 1.0.0, with 4 points above and below a 44-point row. The idle
+    /// card of docs/design/release-1.1-final.md, section 7 (figure mode-cards.html, "Idle") has
+    /// 16 points on every side of its two lines: at most 20 points more (lines of 20 and 18
+    /// points, as drawn), 87 points, 0.162 of the picture, rounded down. Measured on the
+    /// iPhone 18 Pro Simulator: 0.141, the card and the 8 points under it.
+    private static let idleCardCoverage: CGFloat = 0.16
+
     /// The share of the picture from a point down to its lower edge.
     @MainActor
     private func pictureShare(_ app: XCUIApplication, from top: CGFloat) -> CGFloat {
@@ -109,12 +117,12 @@ extension NopeAppUITests {
     }
 
     /// Bracket is one tap from the default screen in full auto; one press saves three separate
-    /// photos; the idle card names the type, frames, step and offsets and covers no more than an
-    /// eighth of the picture; choosing Single turns the bracket off.
+    /// photos; the idle card names the type, frames, step and offsets and covers no more than
+    /// ``idleCardCoverage`` of the picture; choosing Single turns the bracket off.
     @MainActor
     func testBracketFromStripInFullAuto() throws {
         let app = launch("manual", extraArguments: Self.signingOn)
-        XCTAssertFalse(app.buttons["More Manual Controls"].waitForExistence(timeout: 3), "manual controls are off")
+        XCTAssertFalse(app.buttons["manualRowManualTools"].appears(timeout: 3), "manual controls are off")
         chooseBracket(app)
         let card = bracketCard(app)
         XCTAssertTrue(waitForValue(card, containing: "Exposure bracket: 3 frames, 1 EV apart"))
@@ -122,13 +130,13 @@ extension NopeAppUITests {
         XCTAssertTrue(bracketWord(app).isSelected)
         XCTAssertTrue(waitForValue(app.buttons["Take Photo"], containing: "Bracket, exposure, 3 frames"))
         if !isPad {
-            XCTAssertLessThanOrEqual(pictureShare(app, from: card.frame.minY), 1.0 / 8.0)
+            XCTAssertLessThanOrEqual(pictureShare(app, from: card.frame.minY), Self.idleCardCoverage)
         }
         try audit(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(bracketLastPhoto(app, says: "3 photos saved and signed."))
         bracketWord(app, "Single").tap()
-        XCTAssertFalse(card.waitForExistence(timeout: 3))
+        XCTAssertFalse(card.appears(timeout: 3))
         XCTAssertFalse(bracketWord(app).isSelected)
     }
 
@@ -150,7 +158,7 @@ extension NopeAppUITests {
         closeBracketSettings(app)
         // The selected word opens it too.
         bracketWord(app).tap()
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Bracket Settings"].appears(timeout: 5))
         closeBracketSettings(app)
     }
 
@@ -162,7 +170,7 @@ extension NopeAppUITests {
         openBracketSettings(app)
         chooseInBracketSettings(app, "Order", "Metered First")
         chooseInBracketSettings(app, "Frames", "5")
-        XCTAssertTrue(element(app, containing: "Frame 1, 0 EV").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Frame 1, 0 EV").appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Frame 5, +2 EV").exists)
         try auditBracketSettings(app)
         closeBracketSettings(app)
@@ -200,18 +208,22 @@ extension NopeAppUITests {
         XCTAssertTrue(bracketWord(app).isSelected, "Timer isn't shown selected while a bracket is on")
         let shutter = app.buttons["Take Photo"]
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "Bracket in").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Bracket in").appears(timeout: 5))
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.exists)
-        try audit(app)
         cancel.tap()
-        XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(bracketCard(app).appears(timeout: 5))
         // The shutter cancels it too.
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "Bracket in").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Bracket in").appears(timeout: 5))
         shutter.tap()
-        XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(bracketCard(app).appears(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["Last Photo"].exists, "a photo was taken")
+        // The countdown is audited in a third one, with nothing checked after it: an audit can
+        // outlast the ten seconds.
+        shutter.tap()
+        XCTAssertTrue(element(app, containing: "Bracket in").appears(timeout: 5))
+        try audit(app)
     }
 
     /// While the frames are saved the card says how many; then "3 photos saved" until the next
@@ -222,23 +234,31 @@ extension NopeAppUITests {
         let app = launch("astro")
         chooseBracket(app)
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "Saving:").waitForExistence(timeout: 10))
-        XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
+        // Read together in a fast poll: the three frames are saved in about a second and a half.
+        let saving = element(app, containing: "Saving:")
+        let single = bracketWord(app, "Single")
+        // On iPad the mode switch is set aside while the series runs (issue #224); on iPhone its
+        // other words are dimmed.
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10), poll: .milliseconds(50)) {
+                saving.exists && (self.isPad ? !single.exists : !single.isEnabled)
+            },
+            "no Saving card with the other words dimmed or set aside")
         let saved = element(app, containing: "3 photos saved")
-        XCTAssertTrue(saved.waitForExistence(timeout: 15))
+        XCTAssertTrue(saved.appears(timeout: 15))
         try audit(app)
         // The next action brings the idle card back.
         bracketWord(app).tap()
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Bracket Settings"].appears(timeout: 5))
         chooseInBracketSettings(app, "Step", "2 EV")
         closeBracketSettings(app)
         XCTAssertTrue(waitForValue(bracketCard(app), containing: "2 EV apart"))
         // The viewer's chip on the last frame, and its words in the photo's label.
         app.buttons["Last Photo"].tap()
         let photo = app.descendants(matching: .any)["ViewerPhoto"]
-        XCTAssertTrue(photo.waitForExistence(timeout: 10))
+        XCTAssertTrue(photo.appears(timeout: 10))
         let chip = app.descendants(matching: .any)["BracketChip"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        XCTAssertTrue(chip.appears(timeout: 5))
         XCTAssertTrue(photo.label.hasPrefix("Photo 3 of 3. Exposure bracket, frame 3 of 3, "), photo.label)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -252,11 +272,14 @@ extension NopeAppUITests {
         let app = launch("manualFirstSaveOnly")
         chooseBracket(app)
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "Bracket stopped: 1 of 3 photos saved.").waitForExistence(timeout: 15))
+        // The banner's sentence starts with how far the bracket got (issue #221).
+        let banner = failureBanner(app, "Photo Not Saved")
+        XCTAssertTrue(banner.appears(timeout: 15))
+        XCTAssertTrue((banner.value as? String)?.hasPrefix("Bracket stopped: 1 of 3 photos saved.") == true, "\(banner.value ?? "")")
         XCTAssertTrue(bracketLastPhoto(app, says: "Saved"), "Last Photo doesn't show the frame saved")
         app.buttons["Last Photo"].tap()
         let photo = app.descendants(matching: .any)["ViewerPhoto"]
-        XCTAssertTrue(photo.waitForExistence(timeout: 10), "the viewer didn't open")
+        XCTAssertTrue(photo.appears(timeout: 10), "the viewer didn't open")
         XCTAssertTrue(photo.label.hasPrefix("Photo. Exposure bracket, frame 1 of 3, "), photo.label)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -275,7 +298,7 @@ extension NopeAppUITests {
         // The sheet as it opens is audited first. The bracket rows are below the summary card,
         // which since its rebuild (#118) can push them under the sheet's lower edge, so they are
         // scrolled to, as the other details checks do.
-        XCTAssertTrue(element(app, containing: "RAW").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "RAW").appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         XCTAssertTrue(scrollDetails(app, to: element(app, containing: "This Frame")))
         XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Planned Exposure")))
@@ -290,9 +313,9 @@ extension NopeAppUITests {
         let app = launch("manual")
         chooseBracket(app)
         let flip = app.buttons["Switch Camera"]
-        XCTAssertTrue(flip.waitForExistence(timeout: 5))
+        XCTAssertTrue(flip.appears(timeout: 5))
         flip.tap()
-        XCTAssertTrue(bracketWord(app, "Single").waitForExistence(timeout: 10))
+        XCTAssertTrue(bracketWord(app, "Single").appears(timeout: 10))
         waitUntil(timeout: .seconds(10)) { !bracketWord(app).exists }
         XCTAssertFalse(bracketWord(app).exists, "the front camera can't bracket")
         XCTAssertTrue(bracketWord(app, "Single").isSelected)
@@ -306,15 +329,15 @@ extension NopeAppUITests {
     func testBracketAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.largestTextSize)
         let word = app.buttons["Bracket"]
-        XCTAssertTrue(word.waitForExistence(timeout: 20))
+        XCTAssertTrue(word.appears(timeout: 20))
         scrollUntilHittable(app, word)
         word.tap()
-        XCTAssertTrue(bracketCard(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(bracketCard(app).appears(timeout: 5))
         try auditScrollingScreen(app)
         let card = bracketCard(app)
         scrollUntilHittable(app, card)
         card.tap()
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Bracket Settings"].appears(timeout: 5))
         try audit(app)
     }
 

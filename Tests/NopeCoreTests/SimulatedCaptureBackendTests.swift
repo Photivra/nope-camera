@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@testable import NopeCore
 import Testing
 
 struct SimulatedCaptureBackendTests {
@@ -60,6 +60,21 @@ struct SimulatedCaptureBackendTests {
         }
     }
 
+    /// The `burstFailsLater` scenario's camera: one request part-way fails, as a camera that fails
+    /// in the middle of a burst (issue 29b of the 1.1 device findings); those before and after it
+    /// succeed.
+    @Test func oneCaptureCanFailPartWay() async throws {
+        let backend = SimulatedCaptureBackend(permission: .authorized, failingCapture: 3)
+        #expect(backend.failingCapture == 3)
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        await #expect(throws: CaptureError.captureFailed) {
+            try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        }
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        #expect(backend.requestLog.silentRequests.count == 4)
+    }
+
     @MainActor
     @Test func aScriptedReadingIsSentAsOftenAsAskedAndThePreviewKeepsPoints() async {
         let dim = ExposureReading(iso: 3200, exposureDuration: 0.05, exposureOffset: -1, lensPosition: 0, aperture: 1.8, whiteBalance: nil)
@@ -92,6 +107,31 @@ struct SimulatedCaptureBackendTests {
         #expect(ContinuousClock.now - start >= .milliseconds(30))
         // Turning readings off sends nothing.
         await SimulatedCaptureBackend(permission: .authorized, readingSequence: readings).setExposureReadingsEnabled(false)
+    }
+
+    /// The readings to send, worked out without sending them: the sequence when there is one,
+    /// otherwise the reading repeated. A synchronous check, so the coverage of both arms doesn't
+    /// rest on the timed test above alone.
+    @Test func theReadingsToSendAreTheSequenceOrTheRepeatedReading() {
+        let reading = ExposureReading(
+            iso: 100, exposureDuration: 0.01, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8, whiteBalance: nil,
+            isAdjustingFocus: false)
+        let sequence = SimulatedCaptureBackend(permission: .authorized, readingSequence: [reading, reading])
+        #expect(sequence.readingsToSend == [reading, reading])
+        let repeated = SimulatedCaptureBackend(permission: .authorized, reading: reading, readingCount: 3)
+        #expect(repeated.readingsToSend == [reading, reading, reading])
+    }
+
+    /// Spaced readings without a sequence: the reading, once, after the interval.
+    @Test func aSpacedReadingWithoutASequenceArrives() async {
+        let backend = SimulatedCaptureBackend(permission: .authorized, readingInterval: 0.01)
+        await backend.setExposureReadingsEnabled(true)
+        var received = 0
+        for await _ in backend.exposureReadings {
+            received += 1
+            break
+        }
+        #expect(received == 1)
     }
 
     @Test func manualControlsAreAcceptedAndBracketsReturnOnePhotoPerFrame() async throws {

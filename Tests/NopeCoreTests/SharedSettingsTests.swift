@@ -167,6 +167,87 @@ struct SharedSettingsStoreTests {
         #expect(after.overlays.showsGrid)
     }
 
+    @Test @MainActor func migratingA100StoreGivesShutterSoundOn() {
+        // 1.0.0 stored no Shutter Sound value: after the move it reads on, and nothing is written
+        // for it (issue #233, decision 143). A choice stored in either store is kept.
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        NopeSettings(defaults: old.defaults).setNightMode(true)
+        SharedSettingsStore.migrate(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(NopeSettings(defaults: shared.defaults).shutterSound)
+        #expect(shared.defaults.object(forKey: NopeSettings.Key.shutterSound) == nil)
+
+        let stored = ScratchDefaults()
+        let offShared = ScratchDefaults()
+        NopeSettings(defaults: stored.defaults).setShutterSound(false)
+        SharedSettingsStore.migrate(from: stored.defaults, domainName: stored.name, to: offShared.defaults)
+        #expect(!NopeSettings(defaults: offShared.defaults).shutterSound)
+    }
+
+    // MARK: - Last Photo Opens (issue #263)
+
+    @Test @MainActor func aNewInstallOpensPhotos() {
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(shared.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "photos")
+        #expect(NopeSettings(defaults: shared.defaults).lastPhotoOpens == .photos)
+        #expect(shared.defaults.object(forKey: SharedSettingsStore.migrationKey) != nil, "the copy still ran")
+    }
+
+    @Test @MainActor func aStoreWrittenBy100KeepsTheViewer() {
+        // The store as 1.0.0 left it: its marker, and settings, but no Last Photo Opens.
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        shared.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        shared.defaults.set(true, forKey: NopeSettings.Key.isNightModeOn)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(shared.defaults.string(forKey: NopeSettings.Key.lastPhotoOpens) == "viewer")
+        let settings = NopeSettings(defaults: shared.defaults)
+        #expect(settings.lastPhotoOpens == .viewer)
+        #expect(settings.isNightModeOn)
+    }
+
+    @Test @MainActor func theMarkerIsReadBeforeTheCopyWritesIt() {
+        // Had the copy run first, every store would hold the marker and look like 1.0.0's.
+        let old = ScratchDefaults()
+        let shared = ScratchDefaults()
+        old.defaults.set(true, forKey: NopeSettings.Key.isNightModeOn)
+        #expect(shared.defaults.object(forKey: SharedSettingsStore.migrationKey) == nil)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: shared.defaults)
+        #expect(shared.defaults.bool(forKey: SharedSettingsStore.migrationKey))
+        #expect(shared.defaults.bool(forKey: NopeSettings.Key.isNightModeOn))
+        #expect(NopeSettings(defaults: shared.defaults).lastPhotoOpens == .photos)
+    }
+
+    @Test @MainActor func theDecisionIsWrittenOnceAndAStoredChoiceIsKept() {
+        // A new install: Photos, then the person chooses Viewer; later launches keep it.
+        let old = ScratchDefaults()
+        let fresh = ScratchDefaults()
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: fresh.defaults)
+        NopeSettings(defaults: fresh.defaults).setLastPhotoOpens(.viewer)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: fresh.defaults)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: fresh.defaults) == nil)
+        #expect(NopeSettings(defaults: fresh.defaults).lastPhotoOpens == .viewer)
+
+        // An update: Viewer, then the person chooses Photos; the marker never brings Viewer back.
+        let updated = ScratchDefaults()
+        updated.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: updated.defaults) == .viewer)
+        NopeSettings(defaults: updated.defaults).setLastPhotoOpens(.photos)
+        SharedSettingsStore.prepareAppStore(from: old.defaults, domainName: old.name, to: updated.defaults)
+        #expect(NopeSettings(defaults: updated.defaults).lastPhotoOpens == .photos)
+    }
+
+    @Test func theDecisionReturnsWhatItStored() {
+        let fresh = ScratchDefaults()
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: fresh.defaults) == .photos)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: fresh.defaults) == nil, "once")
+        let updated = ScratchDefaults()
+        updated.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        #expect(SharedSettingsStore.decideLastPhotoOpens(in: updated.defaults) == .viewer)
+    }
+
     @Test func migrationOfAnEmptyStore() {
         let shared = ScratchDefaults()
         #expect(SharedSettingsStore.migrate(from: shared.defaults, domainName: "NopeSharedSettingsTests.none", to: shared.defaults))
@@ -237,31 +318,109 @@ struct NopeSettingsSnapshotTests {
         #expect(lockScreen.defaults.object(forKey: "SomethingElse") == nil)
     }
 
-    @Test func snapshotFitsTheAppContextLimit() throws {
+    /// The choice whose stored name is longest.
+    private static func longest<Choice: CaseIterable & RawRepresentable>(_: Choice.Type) -> Choice
+    where Choice.RawValue == String {
+        Choice.allCases.max { $0.rawValue.count < $1.rawValue.count }!
+    }
+
+    /// A stand-in for a setting this test doesn't set: 64 characters, longer than any Boolean,
+    /// number or choice name the settings store (checked below).
+    private static let placeholder = String(repeating: "x", count: 64)
+
+    /// The size check of issue #134: the full copy, every setting at its longest value, is at most
+    /// half the system's limit once encoded as the app context holds it (``LockScreenSettingsCopy``), so a release can't reach the "too large" notice and settings added
+    /// later still fit.
+    ///
+    /// Every setting is found by enumeration, not listed here: each stored property of
+    /// ``NopeSettings`` (the same reflection the presets tests use) must have a key in the copy, and
+    /// one this test doesn't set to its longest value (a setting added later, such as #130's or
+    /// #132's) is counted with ``placeholder`` under its key. A setting stored as JSON (like
+    /// `save` and `photoSizes`) is set to its largest value here; a new one needs a line below,
+    /// because a placeholder can't stand for it (an assumption the scalar check can't make).
+    @Test func theFullCopyIsAtMostHalfTheAppContextLimit() throws {
         let app = ScratchDefaults()
         let settings = NopeSettings(defaults: app.defaults)
-        // Every setting stored, most away from its default.
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         settings.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
-        settings.setSignsPhotos(false)
-        settings.setDevelopedLook(DevelopedLook.allCases.last ?? .standard)
-        settings.setRAWPairing(.jpeg)
+        settings.setSignsPhotos(true)
+        settings.setWritesStandardFileTags(false)
+        settings.setDevelopedLook(Self.longest(DevelopedLook.self))
+        settings.setRAWPairing(Self.longest(RAWPairing.self))
         settings.setMirrorsFrontCamera(true)
-        settings.setFileOptions(DevelopedFileOptions())
+        var files = DevelopedFileOptions()
+        files.heifQuality = Self.longest(CompressionQuality.self)
+        files.jpegQuality = Self.longest(CompressionQuality.self)
+        files.heifBitDepth = HEIFBitDepth.allCases.max { $0.rawValue < $1.rawValue }!
+        files.colorSpace = Self.longest(OutputColorSpace.self)
+        files.size = OutputSize.allCases.filter { $0 != .full }.max { $0.rawValue.count < $1.rawValue.count }!
+        settings.setFileOptions(files)
         settings.setShowsManualControls(true)
         settings.setStartsInCleanView(true)
-        settings.setOverlays(OverlayOptions())
-        settings.setShowsGrid(true)
-        settings.setFastShutter(.freezeMotion)
-        settings.setFlashMode(.on)
+        var overlays = OverlayOptions()
+        overlays.showsGrid = true
+        overlays.gridStyle = Self.longest(GridStyle.self)
+        overlays.showsLevel = true
+        overlays.showsFocusPeaking = true
+        overlays.showsHistogram = true
+        overlays.showsLiveReadout = true
+        overlays.pinsLiveReadout = true
+        settings.setOverlays(overlays)
+        settings.setFastShutter(Self.longest(FastShutter.self))
+        settings.setFlashMode(Self.longest(FlashMode.self))
         settings.setTorchLevel(0.123456789)
         settings.setNightMode(true)
         settings.setTintsViewfinderInNightMode(true)
+        settings.setKeepsScreenOn(true)
+        settings.setDimAfter(Self.longest(DimAfter.self))
+        settings.setKeepsNightModeAfterAstro(true)
+        settings.setShowsLiveActivity(true)
+        settings.setFollowsFaces(false)
+        settings.setPinch(Self.longest(PinchAction.self))
+        for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
+        settings.setShowsSteadyHint(false)
+        settings.storeRememberedDrive(
+            RememberedDrive(timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true))
+        settings.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background)
+        settings.setCustomColor(NopeRGB(hex: 0xFE_DC_BA), for: .foreground)
+        settings.setAppearance(Self.longest(NopeTheme.Identifier.self))
+        settings.setShutterSound(true)
+        settings.setShowsProcessedMarker(false)
+        settings.setAssistantAccess(true)
+        settings.setAssistantAsk(Self.longest(AssistantAskLevel.self))
+        // A larger size for every lens kind, under identifiers as long as AVFoundation's
+        // `uniqueID` ("com.apple.avfoundation.avcapturedevice.built-in_video:0").
+        for (index, kind) in Lens.Kind.allCases.enumerated() {
+            let sizes = [PhotoDimensions(width: 4032, height: 3024), PhotoDimensions(width: 8064, height: 6048)]
+            let lens = Lens(
+                id: "com.apple.avfoundation.avcapturedevice.built-in_video:\(index)", kind: kind, bayerRAWFormat: nil,
+                photoDimensions: sizes)
+            settings.setPhotoSize(sizes[1], for: lens)
+        }
 
-        let size = try settings.makeSnapshot().encodedSize()
-        // Half the limit, so settings added later still fit.
-        #expect(size < NopeSettingsSnapshot.appContextLimit / 2, "snapshot is \(size) bytes")
+        var values = try #require(
+            PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
+        // The placeholder is longer than every value this test set that isn't JSON.
+        for value in values.values where !(value is Data) {
+            #expect(String(describing: value).count < Self.placeholder.count)
+        }
+        // Every setting, by enumeration: one without a key in the copy is counted at the
+        // placeholder's length.
+        let notSettings: Set<String> = ["defaults", "$observationRegistrar", "isNightModeFromAstro"]
+        let properties = SettingsPresetsTests.storedProperties(of: settings).filter { !notSettings.contains($0) }
+        #expect(properties.count >= 20, "the enumeration found the settings")
+        for property in properties {
+            let key = SharedSettingsStore.keyPrefix + property
+            let isStored = values.keys.contains { $0 == key || $0.hasPrefix(key + ".") }
+            if !isStored { values[key] = Self.placeholder }
+        }
+        let full = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
+
+        let size = try LockScreenSettingsCopy(full).encodedSize()
+        #expect(size <= NopeSettingsSnapshot.appContextLimit / 2, "the full copy is \(size) bytes")
+        #expect(size < (try full.encodedSize()), "compressed: smaller than the form 1.0.0 wrote")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
     }
 
@@ -305,7 +464,7 @@ struct SharedSettingsSyncTests {
     ) async {
         for round in rounds {
             let level = 0.1 + Double(round) / 100
-            NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!).setTorchLevel(level)
+            NopeSettings(defaults: scratch.makeSecondHandle()).setTorchLevel(level)
             signal.deliverFromAnotherProcess()
             #expect(await eventually { settings.torchLevel == level })
         }
@@ -341,7 +500,7 @@ struct SharedSettingsSyncTests {
 
         // Another process (here, another `UserDefaults` object for the same store) turns night
         // mode on; its write isn't this store object's change.
-        NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!).setNightMode(true)
+        NopeSettings(defaults: scratch.makeSecondHandle()).setNightMode(true)
         #expect(!settings.isNightModeOn)
         signal.deliverFromAnotherProcess()
         #expect(await eventually { settings.isNightModeOn })
@@ -392,7 +551,7 @@ struct SharedSettingsSyncTests {
         var settings: NopeSettings? = NopeSettings(defaults: scratch.defaults)
         let sync = SharedSettingsSync(settings: settings!, signal: signal) { changes += 1 }
         settings = nil
-        NopeSettings(defaults: UserDefaults(suiteName: scratch.name)!).setNightMode(true)
+        NopeSettings(defaults: scratch.makeSecondHandle()).setNightMode(true)
         signal.deliverFromAnotherProcess()
         // The next signal finds the settings gone and ends the reload task.
         #expect(await eventually { signal.listenerEnded })

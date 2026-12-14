@@ -26,7 +26,7 @@ signed with Content Credentials when signing is on.
 
 | Module | Holds | May import |
 |---|---|---|
-| `NopeCore` | `CameraModel` (the state machine), `CameraState`, `SessionStatus`, `CaptureStatus`, `CameraIntent`, `DeviceCapabilities`, `Lens`, `CaptureFormat` (RAW or the labeled fallback), `CapturedPhoto`, `CaptureEvent`, the `CaptureBackend` and `CameraPreviewSource` protocols, `SimulatedCaptureBackend`; the settings (`SaveSettings`, `MetadataSettings`); the metadata allowlist (`MetadataPlan`, `MetadataField`, `MetadataAllowlist`), the project's own tag reader (`MetadataFileReader`: TIFF/DNG, JPEG, HEIF, XMP) and `MetadataVerifier`; the save pipeline `PhotoSaver` and its protocols (`PhotoDeveloping`, `PhotoSigning`, `MetadataReading`, `PhotoLibrary`), and the manual controls: `ManualControlsModel`, `ManualControlIntent`, `ManualCapabilities`, `ControlScale`, `ManualSettings`, `DeviceControls` and the `ManualCaptureBackend` protocol, the full-auto aids (`AutoControlIntent`, `FastShutter`, `FocusTarget`, `FramePoint`, `AssistSettings`, and the internal `AutoShutter` and `CloseUpDetector` rules), and the settings model `NopeSettings` (which stores `SaveSettings`) with `LockedMetadataItem`; the drive modes (`DriveModel`, `DriveMode`, `DriveIntent`, the self-timer `Countdown`, bursts), the astro helper (`AstroModel`, `AstroIntent`, `AstroExposure`, `AstroEstimate`), the Siri and Shortcuts requests (`ShortcutInbox`, `ShortcutRequest`, `PhotoShortcut`, `BracketShortcut`, `IntervalShortcut`, `ShortcutOutcome`, `CameraUnavailability`), the Apple Watch messages and both ends of their protocol (`WatchCommand`, `PhoneUpdate`, `WatchStatus`, `WatchResult`, `WatchMessageCoding`, `WatchCommandServer` with the `WatchLink` protocol, `WatchRemote` with the `PhoneLink` protocol), the storage and battery warnings (`DeviceStatus`, `DeviceStatusReading`, `PhotoSizeEstimate`) and `SeriesScreenKeeper` with the `ScreenControlling` protocol, and the Live Activity (`LiveActivityCoordinator`, `LiveActivityContent`, the `LiveActivityPresenting` and `BackgroundTimeRequesting` protocols) | Foundation |
+| `NopeCore` | `CameraModel` (the state machine), `CameraState`, `SessionStatus`, `CaptureStatus`, `CameraIntent`, `DeviceCapabilities`, `Lens`, `CaptureFormat` (RAW or the labeled fallback), `CapturedPhoto`, `CaptureEvent`, the `CaptureBackend` and `CameraPreviewSource` protocols, `SimulatedCaptureBackend`; the settings (`SaveSettings`, `MetadataSettings`); the metadata allowlist (`MetadataPlan`, `MetadataField`, `MetadataAllowlist`), the project's own tag reader (`MetadataFileReader`: TIFF/DNG, JPEG, HEIF, XMP) and `MetadataVerifier`; the save pipeline `PhotoSaver` and its protocols (`PhotoDeveloping`, `PhotoSigning`, `MetadataReading`, `PhotoLibrary`), and the manual controls: `ManualControlsModel`, `ManualControlIntent`, `ManualCapabilities`, `ControlScale`, `ManualSettings`, `DeviceControls` and the `ManualCaptureBackend` protocol, the full-auto aids (`AutoControlIntent`, `FastShutter`, `FocusTarget`, `FramePoint`, `AssistSettings`, and the internal `AutoShutter` and `CloseUpDetector` rules), and the settings model `NopeSettings` (which stores `SaveSettings`) with `LockedMetadataItem`; the drive modes (`DriveModel`, `DriveMode`, `DriveIntent`, the self-timer `Countdown`, bursts), the astro helper (`AstroModel`, `AstroIntent`, `AstroExposure`, `AstroEstimate`), the Siri and Shortcuts requests (`ShortcutInbox`, `ShortcutRequest`, `PhotoShortcut`, `BracketShortcut`, `IntervalShortcut`, `ShortcutOutcome`, `CameraUnavailability`), the Apple Watch messages and both ends of their protocol (`WatchCommand`, `PhoneUpdate`, `WatchStatus`, `WatchResult`, `WatchMessageCoding`, `WatchCommandServer` with the `WatchLink` protocol, `WatchRemote` with the `PhoneLink` protocol), the storage and battery warnings (`DeviceStatus`, `DeviceStatusReading`, `PhotoSizeEstimate`, `SeriesGuard`) and `SeriesScreenKeeper` with the `ScreenControlling` protocol, and the Live Activity (`LiveActivityCoordinator`, `LiveActivityContent`, the `LiveActivityPresenting` and `BackgroundTimeRequesting` protocols) | Foundation |
 | `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter | `NopeCore`, AVFoundation, Photos |
 | `NopeDevelop` | RAW development and encoding: `RAWDeveloper` (Core Image, system encoders, `EncodingSettings`) and `ImageIOReadBack` | `NopeCore`, Core Image, ImageIO |
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
@@ -101,10 +101,18 @@ burst, interval series (its waits included) or astro run, and `.comparing` while
 is open; a series wins over its own photos. `canChangeLens` is true when there is no blocker, and
 it is the one rule for every way of changing the lens: `.selectLens` does nothing while it is
 false, `isBusyForPresets` is its negation (a preset may switch the lens), Siri's Switch Lens
-answers `ShortcutOutcome.lensBusy` ("nope. is busy. The lens didn't change."), and Take Photo or
+answers `ShortcutOutcome.lensBusy` ("Photivra Nope Camera is busy. The lens didn't change."), and Take Photo or
 Take Bracket with a lens answers `.busy` before switching. `NopeUI` disables every lens control
 but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, drawn dimmed at
 once for a series and after `NopeMotion.busyDimDelay` (0.5 s) for a single photo.
+
+The photo size follows the same rule (`CameraModel+PhotoSize.swift`; docs/design/lens-while-busy.md,
+section 9), because a new size restarts the camera too. `photoSizeChangeBlocker`
+(`PhotoSizeChangeBlocker`) is `.runningSeries` during a series (a focus bracket included) and
+`.takingPhoto` while a photo is taken or saved. `.setPhotoSizes` never restarts the camera then:
+the newest size waits and is applied once the camera is free and the app is in the foreground.
+Siri's Set Photo Size answers `.busy`, and Settings › Photo Size dims its sizes with the reason
+during a series.
 
 The capture backend checks too: each `PhotoSettingsPlan` names the camera it was made for
 (`deviceID`), and `SystemCaptureHardware` starts a capture only while that camera is attached
@@ -129,17 +137,39 @@ pinch can't switch lenses, the dial, Q or a sheet is open, or the lens can't be 
 target after 0.25 s without change or when the fingers lift, and keeps the lens label
 (`LensPinchLabel`) for 0.8 s; the lens row shows the target while the label does.
 
+### Two front cameras (docs/plans/notes-1.1/FL.md)
+
+`LensCatalog` names front lenses only on a device with two or more front cameras whose
+`displayVideoZoomFactorMultiplier` values differ (0.5 and 1 on the iPad Air (5th generation)),
+and sorts them after the rear lenses; with one front camera, or a missing or equal multiplier, a
+front lens has no name, as before. The iPhone Duo's outer and inner ultra wide cameras (iOS 27.1)
+are discovered as front lenses, each marked with the display it sits beside (`Lens.display`).
+`NopeCore` holds the rules: `Lens.frontChoices(in:)` (the front lenses offered as a choice),
+`Lens.defaultFront(in:display:)` (the front lens beside the display the camera is shown on,
+otherwise the 1× front lens), `Lens.frontUltraWide(in:)`,
+`CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:display:)` (Switch Camera returns to
+the front lens and the rear lens last used; on a foldable iPhone, to the front camera beside the
+display), `CameraSwitch.lensFollowing(display:lenses:selected:)` (the front camera follows a
+change of display) and `CameraSwitch.lensGroup(lenses:selected:)` (the lens buttons show the
+front lenses while one is in use). The interface says which display it is on with
+`CameraIntent.setDisplay(_:)`; `NopeUI`'s `CameraDisplay` reads it from the hinge
+(docs/plans/notes-1.1/FL.md). Siri and Shortcuts name lenses with `ShortcutLens`, where `.front`
+is the default front lens and `.frontUltraWide` the wider one. Pinch stays rear-only.
+
 ### The AVFoundation backend
 
 ```
  AVFoundationCaptureBackend (actor, tested with fakes)
    ├─ LensCatalog: physical cameras only, first Bayer RAW format, labels, order
-   ├─ CapturePolicy: ProcessingSwitches (.speed, no ProRAW, no zero shutter lag, no deferred
-   │                 delivery, constant color or distortion correction, zoom 1.0) and photo plans
+   ├─ CapturePolicy: ProcessingSwitches (.speed, no ProRAW, no deferred delivery, constant
+   │                 color or distortion correction, zoom 1.0; zero shutter lag only for a
+   │                 Bayer RAW session, with each photo checked to be one unprocessed frame)
+   │                 and photo plans
    └─ CaptureHardware protocol
         └─ SystemCaptureHardware (AVCaptureSession on a serial queue; device-only, excluded
            from the coverage gate): applies the plan, prepares the output, waits for
-           captureReadiness, captures, and reports interruptions and thermal state
+           captureReadiness, captures, and reports interruptions and thermal state and
+           whether the photo output can take a photo silently (shutterSoundSuppressionSupported)
 ```
 
 ### Manual controls
@@ -209,7 +239,8 @@ when the camera opens and when the option changes.
   #57) sets `.far`, and the two replace each other. **Focus on Faces** (Settings, off by default, issue
   #80) leaves face-driven autofocus and auto exposure to the system, or turns both off
   (`DeviceControls.followsFaces`). The **photo size** of a lens without Bayer RAW
-  (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts.
+  (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts;
+  a new size while a photo or series is taken waits until the camera is free (`CameraModel.photoSizeChangeBlocker`).
 - The **close-up hint** suggests the ultra
   wide lens when the lens stays at its nearest position while autofocus searches; the app never
   switches lenses itself. The **magnifier** scales the preview view only.
@@ -242,18 +273,32 @@ when the camera opens and when the option changes.
 - **Interval shooting** calls the same capture path as the shutter; it works in full auto (each
   photo a full-auto photo) and with manual controls on (each photo with the manual settings), and
   turning manual controls off doesn't stop a series. It starts from the Interval drive mode's
-  shutter (`DriveMode.interval`), Start in the Interval sheet or Pro Tools (the same
-  `IntervalSection` in `NopeUI`), or Siri; the shutter stops a running series in any mode. Its
+  shutter (`DriveMode.interval`), Start in the Interval sheet (`IntervalSection` in
+  `NopeUI`), or Siri; the shutter stops a running series in any mode. Its
   timer exists only while a series runs, and the camera screen stops it when it disappears.
   `ManualControlsModel` holds the series and counts only photos taken and saved;
   `CameraModel.takeIntervalPhoto()` takes each one. While the app is out of the foreground or the
   camera is paused (`seriesShouldPause`, the same rule as an astro run) the photo waits and the
   series is marked paused (`IntervalProgress.isPaused`); it also waits while another photo is
   being taken or saved. A photo cut short by a pause is taken again, also when its error arrives
-  before the pause (`failureWasAPause()` waits `CameraModel.pauseAfterErrorSeconds` for it); any
+  before the pause (`failureWasAPause()` waits `CameraModel.pauseAfterErrorSeconds` for it), or,
+  with `IntervalSettings.retakesInterruptedPhotos` off, counted as missed
+  (`IntervalProgress.missed`) and keeps its place in the schedule; any
   other failure ends the series, as stopped, also when it fails at or after a timed series' end
   (issue #105). A series doesn't start while Astro is on or the self-timer or a burst runs
   (`CameraModel.intervalBlocker`).
+- **Options** (issue #213, `IntervalSettings`, stored in presets): a start delay
+  (`startDelay`) counts down with the self-timer's `Countdown` before the first photo and again
+  after a pause, and a timed series' time starts at the first photo, after it
+  (`ManualControlsModel.beginIntervalTime()`); leaving the app during it pauses the series, and
+  Stop cancels it. Before each photo `SeriesGuard` tests the battery (`stopsOnLowBattery`, at
+  `AstroModel.stopBatteryLevel` and not charging) and the storage (`checksStorage`, the upper
+  `PhotoSizeEstimate`), and ends the series as `IntervalEnd.batteryLow` or `.storageFull`; an
+  unknown status (the Lock Screen camera) never stops it. `IntervalEstimate`
+  (`CameraModel.intervalEstimate`) gives the sheet's bounds: the least time, the most photos and
+  storage, and the photos that fit now. `ManualControlsModel.lastIntervalResult` holds how the
+  last series ended, with its photos taken and missed; the Live Activity carries both
+  (`LiveActivityContent.missed` and `stopReason`).
 - **Start to start** (issue #123, owner decision): each photo starts one interval after the last
   one really started (`takeIntervalPhoto()` returns the moment, after any wait for the camera),
   measured on the monotonic clock; the series waits on `CameraModel.clock` until then. A photo
@@ -326,24 +371,41 @@ work. In burst mode a press requests the first photo at once and starts a burst 
 ends after the photo being taken, so a tap gives one photo. Outside burst mode a hardware button takes a photo on release,
 as the system Camera app does. `.drive(.startBurst)` starts a burst that needs no holding
 (`BurstStart.started`), for Start Burst, the VoiceOver action and Voice Control; the shutter,
-`.drive(.stopBurst)` or a hardware release ends it. With a Burst Limit
-(`.drive(.setBurstLimit(_:))`, from `NopeSettings.burstLimit`; issue #121) a press, assistive
-activation and Start Burst take that many photos instead (`BurstStart.limited`, with the count
-in `BurstProgress.limit` and `BurstResult.limit`): coming up doesn't end it, a second press stops
-it after the photo being taken, and reaching the count ends it as `BurstEnd.countReached`. Siri
-and Shortcuts keep their own count.
+`.drive(.stopBurst)` or a hardware release ends it. Assistive activation (`.capture`) takes one
+photo. Siri and Shortcuts keep their own count (`BurstStart.counted`). 1.0.0's setting for a
+fixed count per press is removed (issue #180): `NopeSettings` deletes its stored key at launch
+(`NopeSettings.Key.retiredKeys`), and a snapshot or a 1.0.0 preset that holds it applies without
+it.
+
+Shooting Modes (issue #172) chooses which modes the drive strip shows
+(`NopeSettings.hiddenDriveModes`, `ShootingMode`). `DriveModeVisibility` holds the rules: Single
+and the mode in use are always shown, and the order never changes. A hidden mode leaves the
+strip only; Siri, Shortcuts, the watch and presets reach it as before, and no preset stores the
+choice. Hiding the mode in use from Settings sends `CameraModel.leaveHiddenShootingMode(hidden:settings:)`,
+which moves the camera to Single unless photos are being taken.
 
 A burst is single frames through `capturePhoto`, each saved through the same `PhotoSaver` as any
 photo (allowlist, read-back, a signature per file); nothing is merged. Each frame is saved while
 the next one is taken, so at most two frames are in memory (no deeper saving buffer: BURST.md,
 decision 4, waits for a device measurement). The speed is `drive.burstSpeed`
-(`.drive(.setBurstSpeed(_:))`, for the session only, Fast at launch): Fast requests each frame as
+(`.drive(.setBurstSpeed(_:))`, Fast until the stored speed is restored): Fast requests each frame as
 soon as the camera is ready; Slow waits until at least `BurstSpeed.minimumFrameInterval` (0.5 s)
 after the previous frame's start, with the drive's injected sleep, and checks again whether to
 stop after the wait. A Siri or Shortcuts count (`BurstStart.counted`) always runs at Fast.
 `CameraModel.burstSpeeds` leaves Slow out on a lens where a Fast burst in this session measured
 under `DriveModel.slowBurstMinimumFastRate` (3 a second), and `CameraModel.burstSpeed` is the
 speed a burst on the selected lens uses.
+
+The self-timer's delay is `drive.timerDelay` (`.drive(.setTimerDelay(_:))`; a Timer mode chosen
+outside a bracket gives its delay too). The delay, the burst speed and whether Timer is the chosen
+mode (`CameraModel.rememberedDrive`) are remembered across launches and saved in presets (issue
+#265): the app stores each change with `NopeSettings.storeRememberedDrive(_:changedFrom:)`, and at
+launch, as the Lock Screen camera does from its settings copy, sends
+`CameraModel.restoreDrive(from:)`, which reopens Timer (from Single, unless Timer is hidden) but
+never Burst, Bracket or Interval; before it, the app forgets a Timer hidden since
+(`NopeSettings.forgetTimerStartIfHidden()`). A new install and an update from 1.0.0 store nothing and start at
+3 seconds, Fast and Single. `SettingsPresets` applies a preset's delay and speed after its camera
+setup; a preset from before 1.1.0 holds no delay, and its Timer mode gives it.
 
 `drive.burstProgress` carries the count, who began the burst, the rate measured over the last
 `DriveModel.rateWindow` photos from the third on (`rate`), and `isSaving` once the last photo is
@@ -393,8 +455,10 @@ Q, the Control Center and Lock Screen control, Siri and Shortcuts, all through
 turned on is recorded in the shared store (`NopeSettings.isNightModeFromAstro`, under a key outside
 the settings prefix, so presets and the Lock Screen snapshot never carry it), so a change from
 another process clears it; applying a preset or snapshot clears it. The helper
-alone (`CameraIntent.astro`, as a preset turns it on) never changes night mode. `NopeUI` shows it as the Astro word of the drive strip
-with its mode card and an Astro Settings sheet, and keeps the screen awake and dimmed while frames run
+alone (`CameraIntent.astro`, as a preset turns it on) never changes night mode. `NopeUI` shows it as the Astro switch at the head of Interval
+Shooting (issue #214), which replaces the interval rows with Astro's settings (`AstroSections`)
+while it is on, with its mode card, and the drive strip shows Interval selected
+(`DriveModeVisibility.current()`); Astro is not a shooting mode of its own. It keeps the screen awake and dimmed while frames run
 (`SeriesScreenKeeper`).
 
 ### Storage and battery
@@ -476,7 +540,7 @@ without opening the app. The app registers its `ShortcutInbox` and `NopeSettings
 The camera screen performs requests one at a time, each in its own child task: a request that
 arrives while another runs (for example during a Siri self-timer) waits for it, and if it has
 waited `ShortcutInbox.startTimeoutSeconds` it ends with `ShortcutOutcome.busyWithEarlierRequest`
-("nope. is still doing an earlier request. Nothing changed.") rather than claiming the camera
+("Photivra Nope Camera is still doing an earlier request. Nothing changed.") rather than claiming the camera
 isn't running. Turning the light off and stopping a series (`ShortcutRequest.isInstant`) never
 wait: the inbox hands them over at once, alongside the request in progress. Only one camera
 screen serves the inbox; a cancelled server ends only its own wait, never the one that replaced
@@ -490,8 +554,8 @@ false), `TurnOnLightIntent` and `TurnOffLightIntent`
 (`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
 `StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and
-`.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Pro Tools no longer starts a
-series in 1.0.0).
+`.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Manual Tools, called Pro Tools
+in 1.0.0, no longer starts a series).
 `TakeBracketIntent` is a separate action from Take Photo, because a bracket and a burst are
 different captures with different limits: it asks for 3, 5 or 7 frames, a step of 1/3, 2/3,
 1 or 2 stops and an order (Darkest First by default; `BracketShortcut` moves any value to the
@@ -574,7 +638,13 @@ clock changed (`NSSystemClockDidChange`) the coordinator sends content with date
 are local only: no push type, no push token, no network. The coordinator also asks iOS for time to
 finish saving (`BackgroundTimeRequesting`, `UIApplication.beginBackgroundTask`) while photos are
 still being taken or saved out of the foreground. When the app leaves the foreground the camera
-screen cancels a running self-timer, since the camera can't take its photo then.
+screen cancels a running self-timer, since the camera can't take its photo then. Each start and
+update carries a stale date (`LiveActivityContent.staleDate(sentAt:nextChange:leftScreenAt:)`,
+issue #150): 30 seconds after the next expected update or change while a run is going, 30
+seconds after the end of a countdown or of a paused series that stops after a time, 60 seconds
+after each update while saving, and 10 minutes after the app left the screen while otherwise
+paused; an ended activity has none. After it, the activity
+shows a warning triangle with "May be out of date", the last count it knew and no Stop button.
 
 The activity's layouts (Lock Screen and Dynamic Island) are in the `NopeControls` widget
 extension, the app's one WidgetKit extension: a Live Activity is drawn by a widget extension, and
@@ -606,9 +676,12 @@ The person's settings live in one place that every target of the app can read: t
   `SharedSettingsStore` (`groupIdentifier(infoDictionary:)`, `defaults(groupIdentifier:)`,
   `migrate(from:domainName:to:)`, `changeSignalName(groupIdentifier:)`, `isSettingsKey(_:)`);
   `SettingsChangeSignaling` and `DarwinSettingsChangeSignal`; `SharedSettingsSync`;
-  `NopeSettings.reload()`, `makeSnapshot()` and `apply(_:)`; `NopeSettingsSnapshot`. The app-side
-  glue for every target is `App/Shared/SharedSettings.swift` (`SharedSettings.store()`,
-  `appStore()`, `changeSignal`, `publishToLockScreenCamera(_:)`) and `NopeControlKind`.
+  `NopeSettings.reload()`, `makeSnapshot()` and `apply(_:)`; `NopeSettingsSnapshot`; the Lock
+  Screen camera's copy (`LockScreenCopyStatus.swift`, issue #134): `LockScreenCopyHandOff`,
+  `LockScreenCopyOutcome`, `LockScreenCopyStatus`, `LockScreenSettingsCopy` and
+  `NopeSettings.applyLockScreenCopy(_:)`. The app-side glue for every target is
+  `App/Shared/SharedSettings.swift` (`SharedSettings.store()`, `appStore()`, `changeSignal`,
+  `publishToLockScreenCamera(_:)`, `SystemLockScreenCopyHandOff`) and `NopeControlKind`.
 - **Moving old settings.** The app's first launch with the App Group copies every
   `NopeSettings.` key from its standard `UserDefaults` once (`migrate`), keeping any value a
   control already wrote. Extensions never migrate: their own stores are empty.
@@ -624,17 +697,26 @@ The person's settings live in one place that every target of the app can read: t
   `SetNightModeControlIntent` (a `SetValueIntent`, hidden from Shortcuts), which then posts the
   signal and updates the Lock Screen camera's copy.
 - **The Lock Screen camera can't open the App Group** (Apple: a capture extension "can't read from
-  or write to the App Group's shared container"). The app writes a `NopeSettingsSnapshot` (a
-  property list of every `NopeSettings.` key, well under Apple's 4 KB `appContext` limit, checked
-  by a test) to `OpenCameraIntent.updateAppContext(_:)` at launch and after every change; the
-  extension shows black until it has read and applied it, so it never starts in the wrong mode.
-  Its changes last until it closes.
-- **Later targets.** A widget extension joins the same App Group (an entitlement and the Info.plist
-  key) and uses `SharedSettings.store()` and `changeSignal`. The Live Activity needs no settings of
-  its own: night mode travels in its content state. A Watch app can't
-  share an App Group with the iPhone (each device has its own containers): on the watch, the Watch
-  app and its own extensions can share a group the same way, and the iPhone would send a
-  `NopeSettingsSnapshot` across with WatchConnectivity.
+  or write to the App Group's shared container"). The app hands it a copy of the settings through
+  `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
+  returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
+  `NopeSettings.` key) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most half
+  of Apple's 4 KB `appContext` limit, and a copy over the limit is never sent. Every hand-off is
+  read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
+  read-back shows the change didn't arrive, Settings shows a notice with Try Again
+  (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows
+  black until it has applied its copy (`NopeSettings.applyLockScreenCopy(_:)`), so it never
+  starts in the wrong mode; with no copy, or one that can't be read, it uses the first-launch
+  settings (every optional detail removed, signing off), and no older value stays. Its own
+  changes last until it closes.
+- **Other targets.** A widget extension joins the same App Group (an entitlement and the
+  Info.plist key) and uses `SharedSettings.store()` and `changeSignal`. The Live Activity needs no
+  settings of its own: night mode travels in its content state. The Apple Watch app reads no
+  settings: it can't share an App Group with the iPhone (each device has its own containers), and
+  it exchanges only commands, the camera's status and results with the iPhone over
+  WatchConnectivity ("Apple Watch remote shutter"
+  below).
 
 ### Settings presets (issue #72)
 
@@ -739,17 +821,17 @@ angle as the Exif orientation and doesn't rotate pixels (`AVCaptureSession.h`,
 
 ### Viewfinder overlays
 
-Guides and live aids drawn over the picture (issues #40, #47, #51 and #52), each off by default
+Guides and live aids drawn over the picture (issues #40, #47, #51, #52 and #207), each off by default
 and each its own switch in `NopeSettings.overlays` (`OverlayOptions`; Settings, "Viewfinder
 Overlays"; Grid, Level, Focus Peaking and the readout are also tiles in Q, and the live aids in
-Pro Tools).
+Manual Tools).
 Nothing they show is written to a photo, stored or logged, and nothing takes touches.
 
 - **Grid** (`GridStyle`): rule of thirds, 4 × 4 or a centered square (the golden ratio and
   golden spiral grids were removed in 1.0.0, issue #76). The lines come from `GridGeometry` in
   unit coordinates; `NopeUI` draws them as thin white lines on a dark outline.
-- **Level** (`LevelModel`, `LevelTracker`): a horizon bar, or a top-down level when the device
-  points straight down, from gravity readings of a `GravitySource`. The app target supplies Core
+- **Level** (`LevelModel`, `LevelTracker`): a horizon bar, a top-down level when the device
+  points straight down, or an up level when it points straight up (issue #152), from gravity readings of a `GravitySource`. The app target supplies Core
   Motion device motion (`MotionGravitySource`, no permission needed) through
   `EnvironmentValues.cameraGravitySource`; updates run only while the level is shown. A tap
   (`NopeHaptic.levelReached`, `.alignment`) and a low-priority VoiceOver announcement ("Level")
@@ -759,8 +841,8 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   is taken, during a burst, countdown, interval series or Astro, or with the camera not
   running); `LevelOverlay` adds a sheet over the camera and an inactive app, and only plays it
   (`docs/design/level-haptic.md`).
-- **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking and
-  the histogram with clipping indicators. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
+- **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
+  the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
   with the manual controls and outside clean view). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
@@ -771,6 +853,26 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   when they appear and disappear (`LiveViewModel.interfaceDidAppear()`/`interfaceDidDisappear()`);
   the analysis and readout stop only when no copy of them is left, because a layout change can
   replace the overlays with a new copy that has already asked for the same aids.
+- **Zebras and false color** (issue #207; `docs/design/release-1.1-final.md`, section 12): two
+  more needs of the same analysis, `LiveAnalysisNeeds.zebras` and `.falseColor`, measured from
+  the same sampled grid at the same rate, so they add no frames and no second output. Like focus
+  peaking they are measured whenever their switch is on (`OverlayOptions.showsZebras`,
+  `zebraLevel`, `showsFalseColor`), also in full auto and clean view; with both on, only false
+  color is measured and drawn. `ExposureBands.swift` holds the one rule: each cell is classified
+  by comparing its own brightness with fixed bounds (`ExposureBand.band(forLuma:)`,
+  `ZebraLevel.includes(_:)`), never through a table indexed by brightness, and the Clipping zebra
+  level and the two clipped bands use the histogram's own thresholds, so all three agree cell for
+  cell (`ExposureBandsTests`). `ZebraMap` keeps the cells' brightness, so the stripes follow a
+  new Zebra Level at once (`LiveViewModel.zebraLevel`, set by `ViewfinderOverlays`);
+  `FalseColorMap` holds each cell's band and the share of each band, which the legend reads to
+  VoiceOver. In `NopeUI`, `ExposureAidsLayer` draws them on the picture under focus peaking (inside
+  `FocusPeakingLayer`, so the magnifier enlarges them too): zebras as still diagonal stripes in the
+  cells at or above the level, false color as a 160 × 120 image (gray by brightness outside the
+  bands) scaled with smoothing; in Night Mode and with Differentiate Without Color each band also
+  gets a pattern (`ExposurePattern`). The legend (`FalseColorLegend`) is on the picture's edge
+  opposite the histogram, or under the picture at accessibility sizes (`LiveAidsPanel`); the
+  panel's zebra line (`ZebraLine`) says the level. Nothing about either aid reaches a capture
+  request, metadata or a file; their measured cost is in `docs/POWER.md`.
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
@@ -811,8 +913,8 @@ chooses the arrangement from the space and the text size:
   reduced window the camera shows the multitasking pause.
 - **Accessibility text sizes (scrolling), in every window:** the iPhone bands in a scroll view
   with a shorter picture (landscape in a wide window) and the enlarged manual controls list. The
-  column isn't used at these sizes: it has no room for that list, and offered only All Auto and
-  Pro Tools. `CameraScreen` draws the viewfinder outside the scroll view, so the scroll view
+  column isn't used at these sizes: it has no room for that list, and offered only the Manual
+  Tools button. `CameraScreen` draws the viewfinder outside the scroll view, so the scroll view
   reports its frame with the picture's (`ViewfinderAnchors.clip`) and the viewfinder is masked
   to it (`ViewfinderAnchors.visibleFrame(of:in:)`): it never runs into the pinned shutter row or
   past the top when the picture scrolls.
@@ -852,9 +954,15 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
    │    replacementMetadata(for:) = MetadataPlan.properties(for:from:)   (built from the allowlist)
    │  RAW only: the system's own DNG is flattened once to copy its RAW image data (reference)
    ▼
+ SaveQueue (NopeCore, single photos; issue #129): saved one at a time, in capture order, and
+   │  each result reported in that order
+   ▼
  PhotoSaver (NopeCore)
    1. files: the DNG, plus HEIF/JPEG from RAWDeveloper (NopeDevelop), as SaveSettings.formats
-      say; a lens without RAW gives its processed fallback file
+      say; a lens without RAW gives its processed fallback file; then the DNG's preview
+      (DNGPreviewing: DNGPreviewWriter, NopeDevelop; issue #131), made from its own RAW data and
+      added in a SubIFDs directory, checked by the read-back below; a DNG whose preview fails it
+      is checked and saved as the camera wrote it
    2. read-back of every file: ImageIOReadBack = MetadataFileReader (every tag, block and XMP
       property) + ImageIO's keys; MetadataVerifier against MetadataPlan.allowlist(for:signed:);
       for the DNG, its RAW image data must equal the reference. Any violation: nothing is saved
@@ -876,9 +984,10 @@ never for offset tags), and `ImageIOReadBack` reports ImageIO's pixel size and b
 (`ImageProperties`). `PhotoDetails` turns these into plain facts; it estimates nothing, so a
 value the file doesn't hold is left out. `PhotoSaver` and `CameraModel` time each step with an
 injected monotonic clock (`ContinuousClock`), so tests use a scripted one. The camera screen
-shows the thumbnail in the last-photo slot: a tap opens the Last Photo viewer, and its
-accessibility actions offer Open in Photos (through `EnvironmentValues.openPhotosApp`) and Photo
-Details.
+shows the thumbnail in the last-photo slot: a tap opens the Photos app (through
+`EnvironmentValues.openPhotosApp`) or the Last Photo viewer, as `NopeSettings.lastPhotoOpens`
+chooses (issue #263). With Viewer, its accessibility actions offer Open in Photos and Photo
+Details; with Photos, touch and hold and the action Open Viewer open the viewer.
 
 **Last Photo viewer (docs/design/BUILD-SPEC.md, 3.14).** `PhotoViewer.swift` presents
 `PhotoViewerScreen` in a full-screen cover while `CameraModel.isViewerOpen` is true: the
@@ -1067,7 +1176,7 @@ Simulator (docs/TESTING.md). Release builds always use `AVFoundationCaptureBacke
 ## Appearance
 
 The camera screen and its own sheets (the format details, What's in This Photo, Compare, the
-astro and interval settings, Pro Tools) are always dark: a camera is used in every light, and a
+astro and interval settings, Manual Tools) are always dark: a camera is used in every light, and a
 dark frame doesn't change how a scene looks. Settings and its pages, Presets (from Settings or
 Q), Honesty, About and Licenses, first run and the camera access screens
 follow the system's light or dark setting, as a sheet on iPhone and a popover on iPad (owner

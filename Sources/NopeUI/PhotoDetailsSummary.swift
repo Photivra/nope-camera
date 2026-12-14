@@ -194,7 +194,7 @@ struct PhotoSummaryCard: View {
             return Row(id: .kind, symbol: "camera", tone: .plain, title: kind(of: details), detail: nil)
         }
         return Row(
-            id: .kind, symbol: "exclamationmark.triangle.fill", tone: .warning,
+            id: .kind, symbol: NoticeSeverity.warning.systemImage, tone: .warning,
             title: String(localized: "Processed by this iPhone", table: "Honesty", bundle: .module, comment: "Summary row in the photo details: the phone's camera processed this photo, because the lens can't save RAW. Shown with a warning symbol. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft wording for the Honesty review."),
             detail: String(localized: "This lens can't save RAW", table: "Honesty", bundle: .module, comment: "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Draft wording for the Honesty review."))
     }
@@ -251,7 +251,7 @@ struct PhotoSummaryCard: View {
     static func locationRow(_ holdsLocation: Bool) -> Row {
         holdsLocation
             ? Row(
-                id: .location, symbol: "exclamationmark.triangle.fill", tone: .warning,
+                id: .location, symbol: NoticeSeverity.warning.systemImage, tone: .warning,
                 title: String(localized: "Location is in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Draft wording for the Honesty review."),
                 detail: nil)
             : Row(
@@ -275,9 +275,9 @@ struct PhotoSummaryCard: View {
         case 0:
             return String(localized: "RAW: one frame of sensor data", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the photo is a RAW file, one frame of the sensor's data. It must not be read as 'no processing': it says only what the file is. RAW is a file format name. Draft wording for the Honesty review.")
         case 1:
-            return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by nope.", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that nope. developed from it. RAW is a file format name. Keep nope. unchanged. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
         default:
-            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by nope.", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that nope. developed from it. RAW is a file format name. Keep nope. unchanged. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
         }
     }
 
@@ -293,10 +293,8 @@ struct PhotoSummaryCard: View {
         /// The row.
         var body: some View {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-                Image(systemName: row.symbol)
-                    .foregroundStyle(style)
+                SymbolMark(symbol: row.symbol, style: style, isWarning: row.tone == .warning)
                     .frame(width: symbolColumn)
-                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                     Text(verbatim: row.title)
                     if let detail = row.detail {
@@ -324,9 +322,48 @@ struct PhotoSummaryCard: View {
     }
 }
 
+/// The symbol that leads a fact of Photo Details: the notices' warning mark (``NoticeMark``)
+/// when the fact is a warning, so Photo Details draws the same mark as every notice
+/// (docs/design/NOTICES.md: no view outside the notice parts draws a severity mark); otherwise
+/// the fact's own symbol in its color. Hidden from VoiceOver: the words carry the state.
+struct SymbolMark: View {
+    /// The fact's own SF Symbol, drawn when it isn't a warning.
+    let symbol: String
+
+    /// The symbol's color when it isn't a warning.
+    let style: AnyShapeStyle
+
+    /// Whether the fact is a warning.
+    let isWarning: Bool
+
+    /// Creates the mark.
+    ///
+    /// - Parameters:
+    ///   - symbol: The fact's own SF Symbol, drawn when it isn't a warning.
+    ///   - style: The symbol's color when it isn't a warning.
+    ///   - isWarning: Whether the fact is a warning.
+    init(symbol: String, style: AnyShapeStyle, isWarning: Bool) {
+        self.symbol = symbol
+        self.style = style
+        self.isWarning = isWarning
+    }
+
+    /// The warning mark, or the symbol.
+    var body: some View {
+        if isWarning {
+            NoticeMark(.warning)
+        } else {
+            Image(systemName: symbol)
+                .foregroundStyle(style)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// A line of words led by a symbol that VoiceOver skips: the words carry the state. An
 /// `HStack` on the first baseline rather than a `Label`, whose wrapped text the accessibility
-/// audit reported as clipped inside a list row.
+/// audit reported as clipped inside a list row. A warning is led by the notices' warning mark
+/// (``SymbolMark``).
 struct SymbolLine: View {
     /// The words.
     let text: Text
@@ -337,24 +374,28 @@ struct SymbolLine: View {
     /// The symbol's color.
     let style: AnyShapeStyle
 
+    /// Whether the line is a warning, led by the notices' warning mark (``NoticeMark``) in place
+    /// of ``symbol``.
+    let isWarning: Bool
+
     /// Creates the line.
     ///
     /// - Parameters:
     ///   - text: The words.
     ///   - symbol: The SF Symbol name.
     ///   - style: The symbol's color.
-    init(text: Text, symbol: String, style: AnyShapeStyle) {
+    ///   - isWarning: Whether the symbol is a warning. Defaults to `false`.
+    init(text: Text, symbol: String, style: AnyShapeStyle, isWarning: Bool = false) {
         self.text = text
         self.symbol = symbol
         self.style = style
+        self.isWarning = isWarning
     }
 
     /// The line.
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-            Image(systemName: symbol)
-                .foregroundStyle(style)
-                .accessibilityHidden(true)
+            SymbolMark(symbol: symbol, style: style, isWarning: isWarning)
             text.fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -362,13 +403,14 @@ struct SymbolLine: View {
 
 /// Words and formats shared by the groups of What's in This Photo.
 enum PhotoDetailsText {
-    /// A lens's short name: its zoom factor, such as "1×", or its kind ("Front") without one.
+    /// A lens's short name: its zoom factor, such as "1×", or its name without one and for every
+    /// front lens ("Front", "Front Ultra Wide"), whose zoom factor would read as a rear lens's.
     ///
     /// - Parameter lens: The lens.
     /// - Returns: The name.
     static func name(of lens: Lens) -> String {
-        lens.magnification.map { $0.formatted(.number.precision(.fractionLength(0...1))) + "×" }
-            ?? LensName.string(for: lens.kind)
+        guard lens.kind != .front, let magnification = lens.magnification else { return LensName.string(for: lens) }
+        return magnification.formatted(.number.precision(.fractionLength(0...1))) + "×"
     }
 
     /// A file's size in pixels, such as "4032 × 3024 pixels", or `nil` without one.
@@ -393,7 +435,7 @@ enum PhotoDetailsText {
 
     /// "Not in the files", the note under a value the files don't hold.
     static var notInFiles: Text {
-        Text("Not in the files", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by nope. in memory. Must stay true if those values stop being kept. Draft wording for the Honesty review.")
+        Text("Not in the files", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by the app in memory. Must stay true if those values stop being kept. Draft wording for the Honesty review.")
     }
 
     /// "As written in the files.", the footer of the Exposure and Lens and Camera groups.

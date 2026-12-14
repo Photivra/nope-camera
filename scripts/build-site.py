@@ -12,7 +12,9 @@ The pages say nothing the repository doesn't (section 13):
 - the support page's device list is README.md, "Requirements";
 - the accessibility page's status is store/accessibility-status.json;
 - the app version is MARKETING_VERSION in Config/Base.xcconfig, and the release date is its
-  CHANGELOG.md entry.
+  CHANGELOG.md entry;
+- the manual's pages, /help/, are built from manual/ by scripts/site_manual.py, from the same parse
+  as the app's Help (docs/design/manual-1.1.md, section 10).
 
 The build refuses to publish a policy that still has a [bracketed] item or the word "draft" (in
 any case). --preview skips that rule, and, while such markers remain, the policy's app version
@@ -23,7 +25,8 @@ markers, and the listing's accessibility sentence (below).
 
 "Last updated" dates are UTC days. Each must be a real YYYY-MM-DD date, not after today (UTC),
 and not more than one day older than the newest change to the text it dates, taken from git in
-UTC. The one day covers a pull request merged on the UTC day after its date was written.
+UTC. The one day covers a pull request merged on the UTC day after its date was written. A change
+of the date alone isn't a change of the text.
 
 The App Store description may name VoiceOver, Voice Control or text sizes only once
 store/accessibility-status.json records a manual pass on an iPhone (docs/store/README.md, C11).
@@ -35,6 +38,7 @@ import argparse
 import datetime
 import hashlib
 import html
+import importlib.util
 import json
 import os
 import pathlib
@@ -46,12 +50,31 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
+
+
+def load_site_manual():
+    """scripts/site_manual.py, by its path, as the other scripts load their helpers."""
+    spec = importlib.util.spec_from_file_location("site_manual", ROOT / "scripts" / "site_manual.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 CSP = (
     "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; "
     "manifest-src 'self'; base-uri 'none'; form-action 'none'"
 )
-CLAIM_IDS = {f"C{n}" for n in range(1, 13)}
+# The claims of docs/store/README.md that a site text may name: C1 to C12, and the claims added for
+# 1.1.0 whose proof is recorded there (docs/design/marketing-1.1.md, section 8: a claim joins this
+# set only when its row is in that table, so a text naming an unrecorded claim fails the build).
+CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32"}
+HONESTY = "Sources/NopeUI/Resources/Honesty.xcstrings"
+ABOUT = "Sources/NopeUI/AboutScreen.swift"
+# The home page's pictures: the store's captures without their caption bands, written with
+# site/assets/home/manifest.json when the store set is made (docs/design/marketing-1.1.md, 6.4).
+HOME_PICTURES = "site/assets/home"
+CAPTIONS = "store/screenshots/captions/en-US.json"
 
 # The public pages, in sitemap order: (path, output file, content file).
 PAGES = [
@@ -107,6 +130,32 @@ def release_date(version):
     return datetime.date.fromisoformat(match.group(1))
 
 
+# The year of the site's first publication: the first year of its copyright notice.
+FIRST_COPYRIGHT_YEAR = 2026
+
+
+def copyright_years(year):
+    """The notice's years: the first year alone, or the first year to `year` with an en dash.
+
+    `year` is the build's year (UTC), so the site's notice moves on each January 1 when the site
+    is rebuilt (issue #209): 2026 gives "2026", 2027 gives "2026–2027"."""
+    if year <= FIRST_COPYRIGHT_YEAR:
+        return str(FIRST_COPYRIGHT_YEAR)
+    return f"{FIRST_COPYRIGHT_YEAR}\u2013{year}"
+
+
+def copyright_notice(year):
+    """The site's copyright text, after "©": the years up to `year`, then the holder.
+
+    The holder comes from store/metadata/en-US/copyright.txt; its year (or range) is the App
+    Store's, which changes only with an app release, so the site writes its own years."""
+    line = read("store/metadata/en-US/copyright.txt").strip()
+    match = re.fullmatch(r"[0-9]{4}(?:\u2013[0-9]{4})? (.+)", line)
+    if not match:
+        fail(f"store/metadata/en-US/copyright.txt: {line!r} isn't a year (or a range) and a holder")
+    return f"{copyright_years(year)} {match.group(1)}"
+
+
 def commit():
     try:
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
@@ -124,10 +173,15 @@ def readme_section(title):
 
 
 def description_txt():
-    """The App Store description: the first line, the groups, and the last line."""
+    """The App Store description: the first line, the pronunciation line under it (or None), the
+    groups, and the last line."""
     text = read("store/metadata/en-US/description.txt").strip()
     blocks = [b.strip() for b in re.split(r"\n\s*\n", text)]
     first, last = blocks[0], blocks[-1]
+    first_lines = first.splitlines()
+    if len(first_lines) > 2:
+        fail("description.txt: the first paragraph is the lead and, on a line of its own, the pronunciation")
+    pronunciation = first_lines[1].strip() if len(first_lines) == 2 else None
     groups = []
     for block in blocks[1:-1]:
         lines = block.splitlines()
@@ -139,7 +193,7 @@ def description_txt():
         if not items:
             fail(f"description.txt: the group {heading!r} has no statements")
         groups.append((heading, items))
-    return first, groups, last
+    return first_lines[0].strip(), pronunciation, groups, last
 
 
 # ---------------------------------------------------------------------------------------------
@@ -283,6 +337,19 @@ def policy_body(text):
     return parts[1] if len(parts) == 2 else text
 
 
+def policy_text(text):
+    """The policy's dated text: its body without the "Last updated" date itself.
+
+    Changing only that date doesn't change what the date is about, so it doesn't count as a change
+    of the text (a merge that only moves the date must not make the date stale)."""
+    return re.sub(r"(?m)^(Effective date: .+?\.) Last updated: .+?\.( App version: .+?\.)$", r"\1\2", policy_body(text))
+
+
+def page_text(text):
+    """A content file's dated text: the file without its "lastUpdated" line (as policy_text)."""
+    return re.sub(r'(?m)^[ \t]*"lastUpdated": "[^"\n]*",?[ \t]*\n', "", text)
+
+
 def policy_markers(text):
     """The items that stop publication: [brackets] that aren't links, and "draft" in any case."""
     markers = []
@@ -311,7 +378,7 @@ def build_policy(path, version, preview):
             fail(f"{path}: the policy's app version ({policy_version}) isn't the app's ({version}). "
                  'Each release changes the policy\'s "App version" and "Last updated" (docs/RELEASING.md)')
         iso_date(path, "Effective date", effective)
-        check_last_updated(path, updated, [last_change(path, policy_body)])
+        check_last_updated(path, updated, [last_change(path, policy_text)])
     blocks = markdown_blocks(body, path)
     if not blocks or blocks[0][:2] != ("h", 1):
         fail(f"{path}: the policy must start with its # title")
@@ -490,7 +557,7 @@ def build(out, preview):
     version = app_version()
     released = release_date(version)
     sha = commit()
-    copyright_line = read("store/metadata/en-US/copyright.txt").strip()
+    copyright_line = copyright_notice(utc_today().year)
     available = bool(config.get("available")) and bool(config.get("appStoreId"))
     badge_path = SITE / config["badge"]
     if config.get("available") and not config.get("appStoreId"):
@@ -525,11 +592,14 @@ def build(out, preview):
     notfound = content("404")
 
     check_listing_accessibility()
-    pages["/"] = page_home(home, config, version, available, badge)
+    pages["/"] = page_home(home, common, config, version, available, badge, out)
     pages["/privacy/"] = page_privacy(privacy, config, version, preview)
-    pages["/support/"] = page_support(support, version)
+    pages["/support/"] = page_support(support, common, version)
     pages["/accessibility/"] = page_accessibility(accessibility, version)
     pages["/404.html"] = page_404(notfound)
+    help_pages, help_listed, write_llms = load_site_manual().build(
+        sys.modules[__name__], out, base, version, released, content("help"), common_text, plain(home["description"]))
+    pages.update(help_pages)
 
     # The CSS, with the fonts' hashed names.
     css = tailwind()
@@ -581,8 +651,9 @@ def build(out, preview):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html_text, encoding="utf-8")
 
-    public = [path for path, _, _ in PAGES]
+    public = [path for path, _, _ in PAGES] + help_listed
     write_sitemap(out, base, public, released)
+    (out / "llms.txt").write_text(write_llms(pages, public), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     write_manifest(out, icon_svg, touch_icon)
     write_security_txt(out, base, config, released)
@@ -603,15 +674,21 @@ def check_app_store_id(site_id):
 def nav_items(t, current=None, footer=False):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]), ("https://github.com/Photivra/nope-camera", t["footSource"])]
+                 ("/accessibility/", t["footAccessibility"]), ("/help/", t["navHelp"]),
+                 ("https://github.com/Photivra/nope-camera", t["footSource"])]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
     else:
         links = [("/privacy/", t["navPrivacy"]), ("/support/", t["navSupport"]),
-                 ("/accessibility/", t["navAccessibility"]), ("https://github.com/Photivra/nope-camera", t["navSource"])]
+                 ("/accessibility/", t["navAccessibility"]), ("/help/", t["navHelp"]),
+                 ("https://github.com/Photivra/nope-camera", t["navSource"])]
         cls = "inline-flex items-center min-h-11 px-2 font-semibold text-nav"
     items = []
     for href, label in links:
         mark = ' aria-current="page"' if href == current and not footer else ""
+        # Under /help/ the header's Help link marks the section the page is in.
+        if not mark and not footer and href == "/help/" and current and current.startswith("/help/"):
+            mark = ' aria-current="true"'
+
         items.append(f'<li><a class="{cls}" href="{href}"{mark}>{label}</a></li>')
     return "".join(items)
 
@@ -624,10 +701,12 @@ def head_meta(page, path, base, social, common):
     if path == "/404.html":
         tags.append('<meta name="robots" content="noindex">')
         return "\n".join(tags)
+    if page.get("robots"):
+        tags.append(f'<meta name="robots" content="{page["robots"]}">')
     url = base + path
     tags += [
         f'<link rel="canonical" href="{url}">',
-        '<meta property="og:type" content="website">',
+        f'<meta property="og:type" content="{page.get("ogType", "website")}">',
         '<meta property="og:site_name" content="Photivra Nope Camera">',
         f'<meta property="og:title" content="{html.escape(page["title"])}">',
         f'<meta property="og:description" content="{html.escape(description)}">',
@@ -639,20 +718,167 @@ def head_meta(page, path, base, social, common):
         '<meta property="og:locale" content="en_US">',
         '<meta name="twitter:card" content="summary_large_image">',
     ]
+    if page.get("head"):
+        tags.append(page["head"])
     return "\n".join(tags)
 
 
-def page_home(home, config, version, available, badge):
+def pronunciation_html(text):
+    """String 177 with its IPA marked as phonetic text (docs/design/release-1.1.md, section 35)."""
+    match = re.fullmatch(r"(.*?)(/[^/]+/)(.*)", text)
+    if not match:
+        fail(f"site/content/common.json: the pronunciation {text!r} has no /IPA/ part")
+    before, ipa, after = (html.escape(part, quote=False) for part in match.groups())
+    return f'{before}<span lang="en-fonipa">{ipa}</span>{after}'
+
+
+def check_pronunciation(common, listing_line):
+    """The three sources of the pronunciation agree (plan 3.57): the site's line, the description's
+    second line and the About screen's line."""
+    site_line = common["text"]["pronunciation"]["md"]
+    if listing_line != site_line:
+        fail(f"store/metadata/en-US/description.txt: the second line {listing_line!r} isn't the site's pronunciation "
+             f"{site_line!r} (site/content/common.json)")
+    literals = re.findall(r'"(Photivra \((?:[^"\\]|\\.)*)"', read(ABOUT))
+    if literals != [site_line]:
+        fail(f"{ABOUT}: the About screen's pronunciation line {literals} isn't the site's {site_line!r}")
+
+
+def honesty_keys():
+    """The English strings of the Honesty catalog (its keys are the English text)."""
+    return {normalize_quotes(key) for key in load_json(HONESTY)["strings"]}
+
+
+def check_honesty_sources(home, policy_path):
+    """The site's copy of Honesty string 328 is the app's entry, word for word (plan 3.73); each
+    sentence of the app's App Store totals entry (string 176) is in the privacy policy (plan 3.55)."""
+    keys = honesty_keys()
+    for name in ("noAiHeading", "noAiText"):
+        if normalize_quotes(home["text"][name]["md"]) not in keys:
+            fail(f"site/content/home.json: {name} isn't a string of {HONESTY}, word for word")
+    totals = [key for key in keys if key.startswith("The App Store gives the developer totals")]
+    if len(totals) != 1:
+        fail(f"{HONESTY}: no single entry on the App Store's totals (\"The App Store gives the developer totals…\")")
+    policy = " ".join(normalize_quotes(read(policy_path)).split())
+    for sentence in re.split(r"(?<=\.) ", totals[0]):
+        if sentence not in policy:
+            fail(f"{policy_path}: the privacy policy doesn't say {sentence!r}, as the Honesty screen does")
+
+
+def check_tagline(home):
+    """Each part of the tagline is followed by its scoped sentence, with claim ids (marketing 6.2)."""
+    for part in home["tagline"]:
+        if not re.fullmatch(r"\*\*[^*]+\? Nope\.\*\* \S.*", part["md"]) or part["claims"] == ["none"]:
+            fail(f"site/content/home.json: the tagline part {part['md']!r} needs its sentence after it, with claim ids")
+
+
+def home_figures():
+    """{figure number: entry} from site/assets/home/manifest.json, or {} before the store set exists.
+    Each entry names its store capture ("source"), its caption, the picture's natural size and its
+    files ({name: {"type", "width", "sha256"}}). A caption must be one of the store's captions."""
+    path = ROOT / HOME_PICTURES / "manifest.json"
+    if not path.exists():
+        return {}
+    figures = load_json(f"{HOME_PICTURES}/manifest.json").get("figures", {})
+    captions = load_json(CAPTIONS) if (ROOT / CAPTIONS).exists() else {}
+    allowed = {c for c in json.dumps(captions, ensure_ascii=False).split('"')}
+    for number, entry in figures.items():
+        if not (ROOT / entry["source"]).exists():
+            fail(f"{HOME_PICTURES}/manifest.json: figure {number}'s source {entry['source']} isn't a file of the store set")
+        if entry["caption"] not in allowed:
+            fail(f"{HOME_PICTURES}/manifest.json: figure {number}'s caption isn't a caption of {CAPTIONS}")
+        for name, file in entry["files"].items():
+            data = (ROOT / HOME_PICTURES / name).read_bytes() if (ROOT / HOME_PICTURES / name).exists() else b""
+            if hashlib.sha256(data).hexdigest() != file["sha256"]:
+                fail(f"{HOME_PICTURES}/{name} is missing or isn't the file manifest.json records")
+    return {int(n): e for n, e in figures.items()}
+
+
+def figure_html(entry, out, eager, alt):
+    """A <figure> with a WebP and PNG <picture> (no AVIF: the owner's decision of 2026-11-29) and the
+    store's caption as text."""
+    sources = {"webp": [], "png": []}
+    for name, file in sorted(entry["files"].items(), key=lambda item: item[1]["width"]):
+        url = hashed(ROOT / HOME_PICTURES / name, out, f"home/{name}")
+        sources[file["type"]].append(f"{url} {file['width']}w")
+    sizes = "(min-width: 48rem) 15rem, 100vw"
+    loading = ' fetchpriority="high"' if eager else ' loading="lazy" decoding="async"'
+    fallback = sources["png"][0].split(" ")[0]
+    return (f'<figure class="mt-8 max-w-[15rem]"><picture><source type="image/webp" srcset="{", ".join(sources["webp"])}" sizes="{sizes}">'
+            f'<img class="w-full h-auto" src="{fallback}" srcset="{", ".join(sources["png"])}" sizes="{sizes}" '
+            f'width="{entry["width"]}" height="{entry["height"]}" alt="{html.escape(alt)}"{loading}></picture>'
+            f'<figcaption class="mt-2 text-small text-muted">{html.escape(entry["caption"], quote=False)}</figcaption></figure>', fallback)
+
+
+def page_home(home, common, config, version, available, badge, out):
     t = texts(home, "site/content/home.json")
     check_readme_phrases(home["devices"], "site/content/home.json")
-    first, groups, last = description_txt()
-    names = home["groups"]
-    group_html = []
+    check_tagline(home)
+    check_honesty_sources(home, config["policy"])
+    first, pronunciation, groups, last = description_txt()
+    pronunciation_line = pronunciation_html(common["text"]["pronunciation"]["md"])
+    check_pronunciation(common, pronunciation)
+    sections_map = home["groups"]
+    figures = home_figures()
+    shown = []  # (figure number, entry) in page order, for the structured data
+
+    def figure(number):
+        # The first picture on the page loads eagerly, with high priority; the others lazily.
+        entry = figures.get(number)
+        if not entry:
+            return ""
+        markup, url = figure_html(entry, out, not shown, entry.get("alt", entry["caption"]))
+        shown.append((entry, url))
+        return markup
+
+    def statements(items, set_apart=None):
+        plain_items, apart = [], ""
+        for item in items:
+            if set_apart and item.startswith(set_apart["starts"]):
+                apart = (f'<p class="mt-6 max-w-[42rem] p-6 bg-surface rounded-large forced-colors:border">'
+                         f'<strong class="block">{t[set_apart["label"]]}</strong>{inline(item, "description.txt")}</p>')
+            else:
+                plain_items.append(f'<li class="mb-2.5">{inline(item, "description.txt")}</li>')
+        if set_apart and not apart:
+            fail(f"site/content/home.json: no statement starts with {set_apart['starts']!r} to set apart")
+        return f'<ul class="statements list-disc pl-5 max-w-[42rem]">{"".join(plain_items)}</ul>{apart}'
+
+    hero = figure(1)
+    for heading, _ in groups:
+        if heading not in sections_map:
+            fail(f"description.txt: the group {heading!r} has no section in site/content/home.json")
+    asides = {}
     for heading, items in groups:
-        if heading not in names:
-            fail(f"description.txt: the group {heading!r} has no sentence-case name in site/content/home.json")
-        lis = "".join(f'<li class="mb-2.5">{inline(item, "description.txt")}</li>' for item in items)
-        group_html.append(f'<div><h3 class="mb-2 font-semibold text-h3 tracking-[-0.01em]">{html.escape(names[heading])}</h3><ul class="list-disc pl-5">{lis}</ul></div>')
+        entry = sections_map[heading]
+        if "aside" in entry and any(sections_map[h].get("id") == entry["aside"] for h, _ in groups):
+            link = f'<p class="mt-2 text-small">{t[entry["link"]]}</p>' if entry.get("link") else ""
+            asides.setdefault(entry["aside"], []).append(
+                f'<div id="{entry["id"]}"><h3 class="mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-{entry["id"]}">{t[entry["headline"]]}</h3>'
+                f'{statements(items)}{link}</div>')
+    section_html = []
+    for heading, items in groups:
+        entry = sections_map[heading]
+        if "aside" in entry and entry["aside"] in asides:
+            continue
+        sid = entry["id"]
+        lede = f'<p class="mb-6 max-w-[42rem] text-muted text-lead">{t[entry["lede"]]}</p>' if entry.get("lede") else ""
+        body = statements(items, entry.get("setApart"))
+        if entry.get("honesty"):
+            body += (f'<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">{t["noAiHeading"]}</h3>'
+                     f'<p class="max-w-[42rem]">{t["noAiText"]}</p>'
+                     f'<p class="mt-6 text-small text-muted">{t["sameWords"]}</p>')
+        if sid in asides:
+            body = f'<div class="grid gap-x-12 gap-y-8 md:grid-cols-2"><div>{body}</div>{"".join(asides[sid])}</div>'
+            if figures:
+                body += f'<p class="mt-6 text-small text-muted">{md(home["text"]["captured"], "home", version=version)}</p>'
+        section_html.append(
+            f'<section class="py-12 md:py-16 border-t border-rule" id="{sid}" aria-labelledby="h-{sid}"><div class="{WRAP}">'
+            f'<h2 class="mb-4 font-bold text-h2 tracking-[-0.02em]" id="h-{sid}">{t[entry["headline"]]}</h2>'
+            f'{lede}{body}{figure(entry.get("figure"))}</div></section>')
+    ids = [sections_map[h].get("id") for h, _ in groups]
+    tagline = "".join(
+        f'<li><a class="inline-flex items-center min-h-11" href="#{part["section"]}">{md(part, "home")}</a></li>'
+        for part in home["tagline"] if part["section"] in ids)
     if available:
         # HTML's width and height are whole pixels; Apple's badge says 119.66407 × 40.
         width, height = svg_size(f"site/{config['badge']}")
@@ -660,19 +886,25 @@ def page_home(home, config, version, available, badge):
         get = (f'<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4"><a class="inline-block m-2.5" href="{store_url}">'
                f'<img class="h-10 w-auto" src="{badge}" width="{round(width)}" height="{round(height)}" alt="{html.escape(plain(home["text"]["badgeLabel"]))}"></a>'
                f'<p class="text-small text-muted max-w-[19rem]">{t["badgeLine"]}</p></div>')
+        closing = f'<p class="mt-4"><a href="{store_url}">{t["closing"]}</a></p>'
     else:
         get = (f'<div class="mt-8 max-w-[34rem] px-5 py-4 border border-rule rounded-small">'
                f'<p><strong class="block">{t["notYetTitle"]}</strong>{t["notYet"]}</p></div>')
+        closing = ""
     devices = "".join(f'<li class="mb-2.5">{md(d, "home")}</li>' for d in home["devices"])
     main = fill("home.html", {
         **t,
         "wrap": WRAP,
         "wordmark": svg_inline("site/assets/wordmark.svg", "wordmark block"),
+        "pronunciation": pronunciation_line,
         "lead": inline(first, "description.txt"),
         "get": get,
-        "groups": "".join(group_html),
+        "heroFigure": hero,
+        "tagline": tagline,
+        "sections": "".join(section_html),
         "devices": devices,
         "license": inline(last, "description.txt"),
+        "closing": closing,
     })
     jsonld = {
         "@context": "https://schema.org",
@@ -680,11 +912,13 @@ def page_home(home, config, version, available, badge):
             {"@type": "WebSite", "name": "Photivra Nope Camera", "url": f"https://{config['domain']}/"},
             {
                 "@type": "MobileApplication",
+                # The help pages' TechArticle data names the app as its subject by this id.
+                "@id": f"https://{config['domain']}/#app",
                 "name": "Photivra Nope Camera",
                 "operatingSystem": "iOS",
                 "applicationCategory": "PhotographyApplication",
                 "softwareVersion": version,
-                "description": first,
+                "description": re.split(r"(?<=\.) ", first)[0],
                 "url": f"https://{config['domain']}/",
                 "license": "https://www.gnu.org/licenses/gpl-3.0.html",
                 "isAccessibleForFree": True,
@@ -693,8 +927,11 @@ def page_home(home, config, version, available, badge):
             },
         ],
     }
+    app = jsonld["@graph"][1]
+    if shown:
+        app["screenshot"] = [{"@type": "ImageObject", "url": f"https://{config['domain']}{url}", "caption": e["caption"]}
+                             for e, url in shown]
     if available:
-        app = jsonld["@graph"][1]
         app["downloadUrl"] = f"https://apps.apple.com/us/app/id{config['appStoreId']}"
         app["offers"] = {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
     data = json.dumps(jsonld, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -707,7 +944,8 @@ def page_home(home, config, version, available, badge):
 
 
 def notice_holder():
-    match = re.search(r"^Copyright \(C\) [0-9]{4} (.+)$", read("NOTICE"), re.M)
+    # One year or a range ("2026" or "2026-2027", issue #209); the holder is what follows.
+    match = re.search(r"^Copyright \(C\) [0-9]{4}(?:-[0-9]{4})? (.+)$", read("NOTICE"), re.M)
     if not match:
         fail("NOTICE: no copyright line")
     return match.group(1).strip()
@@ -731,11 +969,11 @@ def page_privacy(privacy, config, version, preview):
     return {"title": plain(privacy["title"]), "description": plain(privacy["description"]), "main": main}
 
 
-def page_support(support, version):
+def page_support(support, common, version):
     source = "site/content/support.json"
     t = texts(support, source)
     check_readme_phrases([support["text"]["tested"]], source)
-    check_last_updated(source, support["lastUpdated"], [last_change(source)])
+    check_last_updated(source, support["lastUpdated"], [last_change(source, page_text)])
     requirements = readme_section("Requirements")
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", requirements) if p.strip()]
     intro = paragraphs[0]
@@ -753,6 +991,7 @@ def page_support(support, version):
         "metaDl": META_DL,
         "questions": questions,
         "devices": devices,
+        "pronunciation": pronunciation_html(common["text"]["pronunciation"]["md"]),
         "lastUpdatedValue": html.escape(support["lastUpdated"]),
         "versionValue": version,
         "lastUpdatedLabel": md({"md": "Last updated"}),
@@ -805,7 +1044,7 @@ def page_accessibility(page, version):
     source = "site/content/accessibility.json"
     t = texts(page, source)
     status = accessibility_status()
-    check_last_updated(source, page["lastUpdated"], [last_change(source), last_change("store/accessibility-status.json")])
+    check_last_updated(source, page["lastUpdated"], [last_change(source, page_text), last_change("store/accessibility-status.json")])
     rows = [(t["automatedLabel"], t["automatedValue"])]
     labels = {"iPhone": "By hand on an iPhone", "iPad": "By hand on an iPad", "Apple Watch": "On an Apple Watch"}
     declared_html = []

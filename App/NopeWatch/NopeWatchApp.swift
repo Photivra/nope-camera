@@ -24,9 +24,18 @@ struct NopeWatchApp: App {
         WindowGroup {
             RemoteShutterView(remote: remote)
                 .task { await connect() }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await remote.refresh() } }
+                // On watchOS the scene is inactive while the wrist is down (Always On), so this is
+                // also the screen being off.
+                .onChange(of: scenePhase, initial: true) { old, phase in
+                    remote.isActive = phase == .active
+                    if phase == .active, old != .active { Task { await remote.refresh() } }
                 }
+                // Asks again on the schedule while the watch shows Connecting or can't reach the
+                // phone and the app is active; a change of either ends it (issue #170).
+                .task(id: remote.asksAgain) { await remote.keepAsking() }
+                #if DEBUG
+                .modifier(SimulatedConditions())
+                #endif
         }
     }
 
@@ -36,6 +45,9 @@ struct NopeWatchApp: App {
         if let session = Self.link as? WatchSessionLink {
             session.connect(to: remote)
         } else {
+            #if DEBUG
+            (Self.link as? SimulatedPhone)?.remote = remote
+            #endif
             await remote.refresh()
         }
     }
@@ -49,3 +61,26 @@ struct NopeWatchApp: App {
         return WatchSessionLink()
     }
 }
+
+#if DEBUG
+/// Debug builds only: conditions the watch UI tests can't set on the Simulator, each from a
+/// launch argument. `-NopeSimulatedLuminanceReduced` draws the screen as with the wrist down in
+/// Always On (`isLuminanceReduced`), which a UI test can't cause (docs/design/release-1.1.md,
+/// 26.7).
+struct SimulatedConditions: ViewModifier {
+    /// The launch argument for Always On with the wrist down.
+    static let luminanceReducedArgument = "-NopeSimulatedLuminanceReduced"
+
+    /// Whether this launch simulates the wrist down.
+    private let isLuminanceReduced = ProcessInfo.processInfo.arguments.contains(Self.luminanceReducedArgument)
+
+    /// The content, with the simulated conditions.
+    func body(content: Content) -> some View {
+        if isLuminanceReduced {
+            content.environment(\.isLuminanceReduced, true)
+        } else {
+            content
+        }
+    }
+}
+#endif

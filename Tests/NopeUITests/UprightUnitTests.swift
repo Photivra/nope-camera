@@ -40,4 +40,14 @@ struct UprightUnitTests {
         let current = CGSize(width: 122, height: 59)
         #expect(UprightUnit.settledSize(current, measured: CGSize(width: 121, height: 58.33)) == current)
     }
+
+    @Test func aHuggingViewTakesItsIdealHeightUpToTheOfferedHeightAndTheLimit() {
+        #expect(HuggingHeight.height(ideal: 424, offered: nil, maxHeight: .infinity) == 424)
+        #expect(HuggingHeight.height(ideal: 424, offered: nil, maxHeight: 394) == 394)
+        #expect(HuggingHeight.height(ideal: 424, offered: 300, maxHeight: 394) == 300)
+        #expect(HuggingHeight.height(ideal: 200, offered: 300, maxHeight: 394) == 200)
+        #expect(HuggingHeight().maxHeight == .infinity)
+        #expect(UprightUnit(sidewaysWidth: 300).sidewaysMaxHeight == nil)
+        #expect(UprightUnit(sidewaysWidth: 300, sidewaysMaxHeight: 394).sidewaysMaxHeight == 394)
+    }
 }

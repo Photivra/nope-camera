@@ -1,0 +1,139 @@
+name: ui tests on demand
+
+# Runs chosen UI tests on a chosen device, each a chosen number of times, with no retry
+# (docs/TESTING.md, "On-demand UI tests"; issue #162). It is started by hand only, from the
+# Actions tab or with `gh workflow run`; it is not a required check, not the release proof, and
+# doesn't replace the one full run of a release. It has no secrets and only reads the
+# repository. The inputs reach the steps as environment variables and are checked by the scripts
+# (scripts/ui-test-run-lib.sh --only-testing and --iteration-args,
+# scripts/run-ui-test-shard.sh --device-for); nothing in them is evaluated.
+#
+# Same runner image, Xcode and Simulators as build.yml (the device is read from build.yml's env),
+# and the same scripts. Unlike build.yml it builds against the published C2PA library that
+# Package.swift pins by checksum, as the owner's Mac proof does, so it needs no c2pa-lib job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch, tag or commit to test
+        required: true
+        default: main
+        type: string
+      tests:
+        description: Test identifiers (Target/Class/testName), separated by spaces or commas
+        required: true
+        type: string
+      device:
+        description: Device, as in build.yml
+        required: true
+        default: iPhone
+        type: choice
+        options: [iPhone, iPad, watch]
+      os:
+        description: OS major version (26 is the oldest supported; build.yml has no iPad job on 26)
+        required: true
+        default: "27"
+        type: choice
+        options: ["27", "26"]
+      repeat:
+        description: Runs of each test, 1 to 20 (no retry)
+        required: true
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+# GitHub runs a bash step with -eo pipefail, so a failure before a pipe (a refused device in
+# `--device-for … | tee`) fails the step. The default shell on macOS runners is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  # As in build.yml (scripts/test-ui-test-shards.sh checks that they match).
+  SIMULATOR_RUNTIMES_ON_DISK_IMAGES: com.apple.CoreSimulator.SimRuntime.watchOS-27-0 com.apple.CoreSimulator.SimRuntime.tvOS-27-0
+
+jobs:
+  ui-tests:
+    name: ui-tests on demand
+    runs-on: xcode-27
+    # The longest the runner allows: twenty runs of a long test, with a runtime download.
+    timeout-minutes: 360
+    env:
+      TESTS: ${{ inputs.tests }}
+      DEVICE: ${{ inputs.device }}
+      OS_MAJOR: ${{ inputs.os }}
+      NOPE_UI_TEST_REPEAT: ${{ inputs.repeat }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+      - name: Check the inputs and choose the Simulator build.yml uses
+        id: device
+        run: |
+          scripts/ui-test-run-lib.sh --iteration-args >/dev/null
+          scripts/ui-test-run-lib.sh --only-testing "$TESTS"
+          scripts/run-ui-test-shard.sh --device-for "$DEVICE" "$OS_MAJOR" | tee -a "$GITHUB_OUTPUT"
+      - name: Add the Simulator runtime and the device, as build.yml's iOS and watchOS 26 jobs do
+        if: steps.device.outputs.type != ''
+        env:
+          PLATFORM: ${{ steps.device.outputs.platform }}
+          VERSION: ${{ steps.device.outputs.os }}
+          TYPE: ${{ steps.device.outputs.type }}
+          NAME: ${{ steps.device.outputs.name }}
+        run: scripts/add-simulator-runtime.sh "$PLATFORM" "$VERSION" "$TYPE" "$NAME"
+
+      # iPhone and iPad: one build for the iPhone Simulator, as build.yml's ui-build job makes.
+      - name: Build the app and the UI tests
+        if: inputs.device != 'watch'
+        run: |
+          build=$(scripts/run-ui-test-shard.sh --device-for iPhone 27 | sed -n 's/^destination=//p')
+          xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeApp \
+            -destination "$build" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+      - name: Run the chosen UI tests with accessibility audits
+        if: inputs.device != 'watch'
+        env:
+          NAME: ${{ steps.device.outputs.name }}
+          SIMULATOR_OS: ${{ steps.device.outputs.os }}
+        run: scripts/run-ui-test-shard.sh --only "$TESTS" "$NAME" DerivedData/Build/Products ui-tests-on-demand.xcresult
+
+      # The watch: as build.yml's watch jobs.
+      - name: Find the watch Simulator and start booting it
+        id: watch
+        if: inputs.device == 'watch'
+        env:
+          DESTINATION: ${{ steps.device.outputs.destination }}
+        run: scripts/prepare-simulator.sh --start "$DESTINATION"
+      - name: Build the watch app and its UI tests
+        if: inputs.device == 'watch'
+        env:
+          UDID: ${{ steps.watch.outputs.udid }}
+        run: >
+          xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch
+          -destination "id=$UDID" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+      - name: Run the chosen watch UI tests with accessibility audits
+        if: inputs.device == 'watch'
+        env:
+          DESTINATION: ${{ steps.device.outputs.destination }}
+        run: scripts/run-watch-ui-tests.sh --only "$TESTS" "$DESTINATION" DerivedData ui-tests-on-demand.xcresult
+
+      - name: Upload the per-test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-ui-tests-on-demand
+          path: ui-tests-on-demand-results.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Upload the result bundle
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests-on-demand-xcresult
+          path: ui-tests-on-demand.xcresult
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,8 @@
+# Source files outside the app allowed to use URLSession, one path per line. Every other banned
+# API of scripts/check-security.sh still applies to them, and nothing listed here may be part of
+# the app, its extensions or the watch app (AGENTS.md, "No network, no analytics").
+# Adding a line is a reviewed decision: see AGENTS.md, "Security checks".
+# The store page tool's one networking file: the maintainer's command-line tool for the App Store
+# Connect API, run only by .github/workflows/store-page.yml, its own Swift package, never linked
+# into the app (issue #161; Tools/StorePage/README.md).
+Tools/StorePage/Sources/StorePageKit/URLSessionTransport.swift

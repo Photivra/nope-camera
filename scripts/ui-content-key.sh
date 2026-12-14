@@ -8,9 +8,11 @@
 # The inputs are the git object ids of everything the UI tests build from or run with: the tree
 # ids of the app and its tests, the package and its pinned dependencies, the configuration and
 # the vendored and built-from-source libraries ("-" for a path the commit doesn't have), and the
-# blob id of every file under scripts/ except the four proof scripts (owner-mac-ui-proof.sh,
-# check-owner-mac-proof.sh, test-owner-mac-proof.sh and this one). The workflow files, the
-# documentation and the proof scripts are not inputs, so a change to them alone keeps the key.
+# blob id of every file under scripts/ except the proof scripts (owner-mac-ui-proof.sh,
+# check-owner-mac-proof.sh, test-owner-mac-proof.sh, mac-proof-probe.sh, test-mac-proof-probe.sh
+# and this one), the smoke list and its script (ui-smoke-tests.sh and .txt), and the local
+# affected-tests choice (affected_tests.py, affected-tests-rules.txt, test-affected-tests.sh). None of them changes what the full UI suite runs. The workflow files,
+# the documentation and these scripts are not inputs, so a change to them alone keeps the key.
 # The lines are collected first and then hashed, so a failing git call never hashes part of them.
 # Run it in the repository's top directory.
 set -euo pipefail
@@ -21,7 +23,7 @@ rev=${1:-HEAD}
 git rev-parse --verify --quiet "$rev^{commit}" >/dev/null || { echo "error: $rev is not a commit" >&2; exit 2; }
 
 paths=(App Sources Tests Config Vendor Tools c2pa-lib Package.swift Package.resolved)
-not_inputs='^scripts/(owner-mac-ui-proof|check-owner-mac-proof|test-owner-mac-proof|ui-content-key)\.sh$'
+not_inputs='^scripts/(owner-mac-ui-proof|check-owner-mac-proof|test-owner-mac-proof|ui-content-key|mac-proof-probe|test-mac-proof-probe|ui-smoke-tests|test-affected-tests)\.sh$|^scripts/(ui-smoke-tests|affected-tests-rules)\.txt$|^scripts/affected_tests\.py$'
 
 inputs() {
   echo "nope-ui-content-key v2"

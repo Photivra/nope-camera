@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Sections, in order: Remove All Optional Details with its explanation; Location, with the
 /// access notice and Open Settings under it when access is refused; Other Details, one switch
-/// per other optional item with what turning it off costs; Standard File Tags (outside the
+/// per other optional item with what turning it off costs, and Neutral File Names under Date and
+/// Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
 /// master switch, on by default); Always Saved, the items every file keeps, each locked with the
 /// reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 /// `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -73,27 +74,32 @@ struct PrivacySettingsView: View {
         settings.setMetadataItem(item, isIncluded: isOn)
     }
 
-    /// Why Location can't be turned on, with a button to the Settings app.
+    /// Why Location can't be turned on, as a note line with the warning mark (a limit applies;
+    /// need F, form 6, docs/design/NOTICES.md), with a button to the Settings app.
     ///
     /// - Parameter access: The location access, denied or restricted.
     @ViewBuilder
     private func locationAccessRows(_ access: LocationAccess) -> some View {
         if access == .restricted {
-            Text(
-                "Location access isn't allowed on this device, so photos can't include a location.", tableName: "Honesty",
-                bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English.")
-                .font(.footnote)
+            NoticeLine(
+                severity: .warning,
+                sentence: String(
+                    localized: "Location access isn't allowed on this device, so photos can't include a location.", table: "Honesty",
+                    bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English."))
+            .accessibilityIdentifier("settings.details.locationAccess")
         } else {
-            Text(
-                "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
-                tableName: "Honesty", bundle: .module,
-                comment: "Shown under the Location switch when the person declined location access. Keep \"nope.\" unchanged. Must not claim more than the English.")
-                .font(.footnote)
+            NoticeLine(
+                severity: .warning,
+                sentence: String(
+                    localized: "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+                    table: "Honesty", bundle: .module,
+                    comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English."))
+            .accessibilityIdentifier("settings.details.locationAccess")
             if let openAppSettings {
                 Button {
                     openAppSettings()
                 } label: {
-                    Text("Open Settings", bundle: .module, comment: "Button that opens nope.'s page in the system Settings app, where camera or photo library access can be allowed. Keep \"nope.\" unchanged.")
+                    Text("Open Settings", bundle: .module, comment: "Button that opens the app's page in the system Settings app, where camera or photo library access can be allowed.")
                 }
                 // Primary text: the tinted text of a form button failed the contrast audit on
                 // the dark grouped background.
@@ -144,7 +150,12 @@ struct PrivacySettingsView: View {
     /// it right under it.
     private var locationSection: some View {
         Section {
-            itemToggle(.location)
+            VStack(alignment: .leading, spacing: 0) {
+                itemToggle(.location)
+                LearnMoreLink(screen: SettingsID.detailsLocation.rawValue)
+                    .font(.footnote)
+            }
+            .id(SettingsID.detailsLocation)
             if let location, location.access == .denied || location.access == .restricted {
                 locationAccessRows(location.access)
             }
@@ -156,15 +167,35 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// One switch per other optional item, each with what turning it off costs.
+    /// One switch per other optional item, each with what turning it off costs, and Neutral
+    /// File Names under Date and Time.
     private var itemsSection: some View {
         Section {
             ForEach(otherItems, id: \.self) { item in
                 itemToggle(item)
+                if item == .dateAndTime {
+                    neutralFileNamesToggle
+                }
             }
         } header: {
             Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each Photo, above the switches for the optional details other than Location.")
         }
+    }
+
+    /// Neutral File Names (issue #133; docs/design/release-1.1.md, section 8): every name the app
+    /// gives a file random, also when the file holds its date and time. It is not a detail in the
+    /// file, so it is shown whether Date and Time is on or off, and Remove All Optional Details
+    /// leaves it as it is. Its explanation is string 292, which says the app names its saves to
+    /// Photos and that Photos may show or keep its own name (plan, 4.5, row R7).
+    private var neutralFileNamesToggle: some View {
+        ExplainedToggle(
+            isOn: Binding(get: { settings.neutralFileNames }, set: { settings.setNeutralFileNames($0) }),
+            title: Text(SettingsText.neutralFileNames),
+            explanation: Text(
+                "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review."))
+        .settingsRow(.detailsNeutralFileNames)
     }
 
     /// The Standard File Tags switch (`MetadataSettings.writesStandardFileTags`): fixed values the
@@ -184,7 +215,7 @@ struct PrivacySettingsView: View {
                         tableName: "Honesty", bundle: .module,
                         comment: "Explains the Standard File Tags switch. Must not claim more than the English."))
             }
-            .settingsRow(.detailsStandardFileTags)
+            .settingsRow(.detailsStandardFileTags, learnMore: nil)
         }
     }
 
@@ -212,14 +243,18 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// The settings row's value: "All Optional Removed", "Custom, Location On" or "Custom", so
-    /// the list answers whether a location is written without opening the page.
+    /// The settings row's value: "Required Only", "Custom, Location On" or "Custom", so the list
+    /// answers whether a location is written without opening the page. "Required Only" (string
+    /// 420, decision 108) replaced "All Optional Removed" so that the title and the value fit on
+    /// one line of a 402-point iPhone at the default size (issue #220, finding 3.4).
     ///
     /// - Parameter metadata: The metadata settings.
     /// - Returns: The summary text.
     static func summary(of metadata: MetadataSettings) -> Text {
         if metadata.removesAllOptionalDetails {
-            Text("All Optional Removed", tableName: "Honesty", bundle: .module, comment: "Settings row value: the master switch is on and no optional details are saved.")
+            Text(
+                "Required Only", tableName: "Honesty", bundle: .module,
+                comment: "Row value: the master switch is on and no optional details are saved. Replaces \"All Optional Removed\"; must not say more than it. Draft for the Honesty review (string 420).")
         } else if metadata.isOn(.location) {
             Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is one of them. One whole value, not Custom joined to another phrase.")
         } else {
@@ -245,7 +280,7 @@ struct PrivacySettingsView: View {
         case .systemVersion: LocalizedStringResource("iOS Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the operating system version. iOS is a product name; keep it unchanged.")
         case .makerNotes: LocalizedStringResource("Maker Notes", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the camera maker's private notes in the file.")
         case .nameAndCopyright: LocalizedStringResource("Your Name and Copyright", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item.")
-        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that nope. made the file.")
+        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that the app made the file.")
         }
     }
 
@@ -261,7 +296,7 @@ struct PrivacySettingsView: View {
         case .timeZone: LocalizedStringResource("Off: the photo's local time can't be converted to other time zones.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the time zone costs.")
         case .cameraMakeAndModel: LocalizedStringResource("Off: the file doesn't name the device.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the camera model costs.")
         case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs.")
-        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so nope. writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"nope.\" unchanged.")
+        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
         case .lensCorrections: LocalizedStringResource("Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off lens correction instructions costs.")
         case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs.")
         case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see.")

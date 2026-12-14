@@ -24,20 +24,20 @@ extension NopeAppUITests {
     @MainActor
     private func chooseFocusType(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let segment = app.segmentedControls.buttons["Focus"]
-        if segment.waitForExistence(timeout: 3) {
+        if segment.appears(timeout: 3) {
             segment.tap()
         } else {
             // At accessibility sizes Type is a row that opens its choices.
             chooseInBracketSettings(app, "Type", "Focus", file: file, line: line)
         }
-        XCTAssertTrue(element(app, containing: "Focus Range").waitForExistence(timeout: 5), "no focus sections", file: file, line: line)
+        XCTAssertTrue(element(app, containing: "Focus Range").appears(timeout: 5), "no focus sections", file: file, line: line)
     }
 
     /// Taps Brighten Screen if the series has dimmed the screen.
     @MainActor
     private func brightenIfDimmed(_ app: XCUIApplication) {
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 2) { brighten.tap() }
+        if brighten.appears(timeout: 2) { brighten.tap() }
     }
 
     /// Bracket Settings offers Type; Focus shows the range, frames, step, order, start delay,
@@ -81,19 +81,19 @@ extension NopeAppUITests {
         chooseFocusBracket(app)
         app.buttons["Nearest Focus"].tap()
         let dial = app.descendants(matching: .any)["FocusRangeDial"]
-        XCTAssertTrue(dial.waitForExistence(timeout: 5))
+        XCTAssertTrue(dial.appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Tap the nearest thing you want sharp").exists)
         for _ in 0..<3 { app.buttons["Increase"].tap() }
-        XCTAssertTrue(element(app, containing: "0.03").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "0.03").appears(timeout: 5))
         try audit(app)
         app.buttons["Set Nearest Focus"].tap()
-        XCTAssertTrue(app.buttons["Nearest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Nearest Focus"].appears(timeout: 5))
         XCTAssertEqual(app.buttons["Nearest Focus"].value as? String, "0.03")
         app.buttons["Farthest Focus"].tap()
-        XCTAssertTrue(app.buttons["Set Farthest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Farthest Focus"].appears(timeout: 5))
         app.buttons["Decrease"].tap()
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.buttons["Farthest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Farthest Focus"].appears(timeout: 5))
         XCTAssertEqual(app.buttons["Farthest Focus"].value as? String, "1.00")
     }
 
@@ -114,10 +114,10 @@ extension NopeAppUITests {
         try auditBracketSettings(app, afterScrolling: true)
         closeBracketSettings(app)
         app.buttons["Nearest Focus"].tap()
-        XCTAssertTrue(app.buttons["Set Nearest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Nearest Focus"].appears(timeout: 5))
         for _ in 0..<3 { app.buttons["Increase"].tap() }
         app.buttons["Set Nearest Focus"].tap()
-        XCTAssertTrue(app.buttons["Nearest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Nearest Focus"].appears(timeout: 5))
         XCTAssertEqual(app.buttons["Nearest Focus"].value as? String, "0.03")
         openBracketSettings(app)
         scrollUntilHittable(app, whole)
@@ -164,19 +164,26 @@ extension NopeAppUITests {
     func testFocusBracketRunsAndStops() throws {
         // Each save takes half a second here.
         let app = launch("astro")
-        chooseFocusBracket(app, frames: "20")
+        // Fifty frames (about 25 seconds), so the series is still running after the audit.
+        chooseFocusBracket(app, frames: "50")
         app.buttons["Take Photo"].tap()
         brightenIfDimmed(app)
         let stop = app.buttons["Stop Bracket"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Frame ").waitForExistence(timeout: 5))
+        XCTAssertTrue(stop.appears(timeout: 10))
+        XCTAssertTrue(element(app, containing: "Frame ").appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Focus 0.").exists)
         XCTAssertTrue(waitForValue(app.buttons["Take Photo"], containing: "Press to stop"))
-        XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
+        if isPad {
+            // On iPad the mode switch is set aside while a series runs; the card takes its place
+            // (issue #224).
+            XCTAssertTrue(app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
+        } else {
+            XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
+        }
         try audit(app, checksContrast: false)
         stop.tap()
-        XCTAssertTrue(element(app, containing: "Bracket stopped:").waitForExistence(timeout: 15))
-        XCTAssertTrue(element(app, containing: "of 20 photos saved").exists)
+        XCTAssertTrue(element(app, containing: "Bracket stopped:").appears(timeout: 15))
+        XCTAssertTrue(element(app, containing: "of 50 photos saved").exists)
         XCTAssertTrue(element(app, containing: "Focus is back to Auto").exists)
         XCTAssertTrue(bracketLastPhoto(app, says: "Saved"))
     }
@@ -185,16 +192,18 @@ extension NopeAppUITests {
     @MainActor
     func testFocusBracketPausesAndContinues() throws {
         let app = launch("astro")
-        chooseFocusBracket(app, frames: "12")
+        // Fifty frames (about 25 seconds), so the series is still running when the app leaves.
+        chooseFocusBracket(app, frames: "50")
         app.buttons["Take Photo"].tap()
         brightenIfDimmed(app)
-        XCTAssertTrue(app.buttons["Stop Bracket"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Stop Bracket"].appears(timeout: 10))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
-        brightenIfDimmed(app)
-        XCTAssertTrue(element(app, containing: "12 photos saved").waitForExistence(timeout: 40), "the series didn't continue")
+        // Not brightened again: the series can end, and the cover go, before a tap lands, and
+        // the end card is read without it.
+        XCTAssertTrue(element(app, containing: "50 photos saved").appears(timeout: 90), "the series didn't continue")
     }
 
     /// The end cards: every photo saved, and the frames whose focus the lens reported off their
@@ -204,8 +213,9 @@ extension NopeAppUITests {
         let app = launch("focusShort")
         chooseFocusBracket(app, frames: "3")
         app.buttons["Take Photo"].tap()
-        brightenIfDimmed(app)
-        XCTAssertTrue(element(app, containing: "3 photos saved").waitForExistence(timeout: 20))
+        // Not brightened: the three frames end about half a second after the tap, and nothing
+        // here needs the screen bright.
+        XCTAssertTrue(element(app, containing: "3 photos saved").appears(timeout: 20))
         XCTAssertTrue(element(app, containing: "frames were not at their planned focus").exists)
         XCTAssertTrue(element(app, containing: "Focus is back to Auto").exists)
         try audit(app)
@@ -219,9 +229,9 @@ extension NopeAppUITests {
         let app = launch("manual")
         chooseFocusBracket(app)
         let flip = app.buttons["Switch Camera"]
-        XCTAssertTrue(flip.waitForExistence(timeout: 5))
+        XCTAssertTrue(flip.appears(timeout: 5))
         flip.tap()
-        XCTAssertTrue(bracketWord(app, "Single").waitForExistence(timeout: 10))
+        XCTAssertTrue(bracketWord(app, "Single").appears(timeout: 10))
         waitUntil(timeout: .seconds(10)) { !bracketWord(app).exists }
         XCTAssertFalse(bracketWord(app).exists, "the front camera's focus can't be set")
         XCTAssertTrue(bracketWord(app, "Single").isSelected)
@@ -250,8 +260,8 @@ extension NopeAppUITests {
         XCTAssertTrue(scrollDetails(app, to: element(app, containing: "not a distance")))
         app.buttons["Done"].firstMatch.tap()
         let photo = app.descendants(matching: .any)["ViewerPhoto"]
-        XCTAssertTrue(photo.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["BracketChip"].waitForExistence(timeout: 5))
+        XCTAssertTrue(photo.appears(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["BracketChip"].appears(timeout: 5))
         XCTAssertTrue(photo.label.contains("Focus bracket, frame 3 of 3, focus 1.00."), photo.label)
     }
 
@@ -261,26 +271,26 @@ extension NopeAppUITests {
     func testFocusBracketAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.largestTextSize)
         let word = app.buttons["Bracket"]
-        XCTAssertTrue(word.waitForExistence(timeout: 20))
+        XCTAssertTrue(word.appears(timeout: 20))
         scrollUntilHittable(app, word)
         word.tap()
         let card = bracketCard(app)
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
-        // The scrolling camera can still be settling after the word's tap; try the card again.
-        // After the swipe that brought the word into view the card can sit mostly above the
-        // window, with only its lower strip on screen behind the status bar, where a tap does
-        // nothing; it is scrolled down below the status bar first.
-        for _ in 0..<3 where !app.navigationBars["Bracket Settings"].exists {
-            scrollUntilHittable(app, card)
-            scrollBelowTheStatusBar(app, card)
-            card.tap()
-            _ = app.navigationBars["Bracket Settings"].waitForExistence(timeout: 5)
+        XCTAssertTrue(card.appears(timeout: 5))
+        // The selected word opens Bracket Settings (`DriveStrip`). The card is not used: after
+        // the swipe that brought the word into view it can sit above the window, and
+        // scrollUntilHittable only swipes up, away from it. The scrolling camera can still be
+        // settling after the first tap; the word is tried again.
+        let sheet = app.navigationBars["Bracket Settings"]
+        for _ in 0..<3 where !sheet.exists {
+            scrollUntilHittable(app, word)
+            word.tap()
+            _ = sheet.appears(timeout: 10)
         }
-        XCTAssertTrue(app.navigationBars["Bracket Settings"].exists)
+        XCTAssertTrue(sheet.exists)
         // The Type row, its title over its value, grows with the text (about 44 points high at
         // the default size).
         let typeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Type")).firstMatch
-        XCTAssertTrue(typeRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(typeRow.appears(timeout: 5))
         XCTAssertGreaterThan(typeRow.frame.height, 110, "the Type row doesn't grow")
         // The audit's skip for this row's texts finds them by these identifiers only.
         for identifier in Self.measuredTypeRowIdentifiers {
@@ -293,31 +303,6 @@ extension NopeAppUITests {
         try auditScrollingScreen(app)
     }
 
-    /// The space at the top of the window that the status bar covers, with a margin: on an
-    /// iPhone with the Dynamic Island the status bar area is about 60 points high.
-    static let statusBarClearance: CGFloat = 70
-
-    /// Scrolls the scrolling camera down, by dragging the element's visible part, until the whole
-    /// element is below the status bar (``statusBarClearance``). An element whose top is already
-    /// there is left as it is.
-    @MainActor
-    func scrollBelowTheStatusBar(_ app: XCUIApplication, _ element: XCUIElement) {
-        let window = app.windows.firstMatch.frame
-        let top = window.minY + Self.statusBarClearance
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        var drags = 0
-        while element.exists && element.frame.minY < top && element.frame.maxY > top && drags < 6 {
-            let frame = element.frame
-            let start = CGPoint(x: frame.midX, y: (top + min(frame.maxY, window.maxY)) / 2)
-            // Slow, with a hold at the end, so the scroll view doesn't keep moving after the drag.
-            let distance = min(top - frame.minY + 20, window.height * 0.4)
-            origin.withOffset(CGVector(dx: start.x, dy: start.y)).press(
-                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: start.x, dy: start.y + distance)),
-                withVelocity: .slow, thenHoldForDuration: 0.2)
-            drags += 1
-        }
-    }
-
     /// Right to left: the card, the dial and Bracket Settings mirror and pass the audit.
     @MainActor
     func testFocusBracketRightToLeft() throws {
@@ -325,7 +310,7 @@ extension NopeAppUITests {
         chooseFocusBracket(app)
         try audit(app)
         app.buttons["Farthest Focus"].tap()
-        XCTAssertTrue(app.buttons["Set Farthest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Farthest Focus"].appears(timeout: 5))
         try audit(app)
         app.buttons["Cancel"].tap()
         openBracketSettings(app)
@@ -342,7 +327,7 @@ extension NopeAppUITests {
         XCTAssertEqual(bracketNonRedPixels(app, outside: viewfinderFrame), 0, "white, blue or other colors remain")
         try audit(app)
         app.buttons["Nearest Focus"].tap()
-        XCTAssertTrue(app.buttons["Set Nearest Focus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Nearest Focus"].appears(timeout: 5))
         XCTAssertEqual(bracketNonRedPixels(app, outside: viewfinderFrame), 0, "the dial isn't all red")
         app.buttons["Cancel"].tap()
         openBracketSettings(app)
@@ -363,7 +348,7 @@ extension NopeAppUITests {
         try auditBracketSettings(app)
         closeBracketSettings(app)
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(element(app, containing: "3 photos saved").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "3 photos saved").appears(timeout: 20))
     }
 
     /// The share of the picture from a card's top down to the picture's lower edge.

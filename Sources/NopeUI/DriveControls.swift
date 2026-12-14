@@ -47,28 +47,17 @@ enum DriveText {
         case .timer(let delay):
             return Text("Self-timer: \(spokenSeconds(delay.seconds))", bundle: .module, comment: "VoiceOver value of the shutter when the self-timer is on. The value is a number of seconds in words, such as 3 seconds, formatted by the system.")
         case .burst:
-            return burstValue(model.burstSpeed, limit: model.drive.burstLimit.frameCount)
+            return burstValue(model.burstSpeed)
         case .interval:
             return Text("Interval shooting. Press to start the series.", bundle: .module, comment: "VoiceOver value of the shutter in the interval drive mode: one press starts a series of photos at a fixed interval.")
         }
     }
 
-    /// The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.", and with a
-    /// Burst Limit "Burst, fast, 10 photos." (docs/design/finish-1.0.md, 5.3).
+    /// The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.".
     ///
-    /// - Parameters:
-    ///   - speed: The burst speed.
-    ///   - limit: The photos a press takes with a Burst Limit, or `nil`.
-    static func burstValue(_ speed: BurstSpeed, limit: Int? = nil) -> Text {
-        if let limit {
-            return switch speed {
-            case .fast:
-                Text("Burst, fast, \(limit) photos.", bundle: .module, comment: "VoiceOver value of the shutter in burst mode at the Fast speed with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-            case .slow:
-                Text("Burst, slow, \(limit) photos.", bundle: .module, comment: "VoiceOver value of the shutter in burst mode at the Slow speed (up to 2 photos a second) with a Burst Limit: one press takes this many photos. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-            }
-        }
-        return switch speed {
+    /// - Parameter speed: The burst speed.
+    static func burstValue(_ speed: BurstSpeed) -> Text {
+        switch speed {
         case .fast:
             Text("Burst, fast.", bundle: .module, comment: "VoiceOver value of the shutter in burst mode at the Fast speed: photos are taken as fast as the camera is ready while the shutter is held.")
         case .slow:
@@ -81,20 +70,7 @@ enum DriveText {
     /// - Parameter model: The camera model.
     static func shutterHint(_ model: CameraModel) -> Text? {
         guard model.drive.mode == .burst, !model.astro.isOn, !model.drive.isBusy else { return nil }
-        if let limit = model.drive.burstLimit.frameCount {
-            return Text("Double tap to take \(limit) photos. Double tap again to stop.", bundle: .module, comment: "VoiceOver hint of the shutter in burst mode with a Burst Limit: a double tap takes this many photos, and a second double tap stops the burst early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-        }
         return Text("Double tap for one photo. Double tap and hold for a burst.", bundle: .module, comment: "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.")
-    }
-
-    /// What VoiceOver hears when a burst ends: why it stopped by itself (``endMessage(_:)``),
-    /// or for a burst with a Burst Limit its summary, "4 of 10 photos saved"; otherwise `nil`.
-    ///
-    /// - Parameter result: How the burst ended.
-    static func endAnnouncement(_ result: BurstResult) -> String? {
-        if let message = endMessage(result) { return message }
-        guard result.start == .limited, result.hasSummary, let limit = result.limit else { return nil }
-        return ModeCardText.photosSaved(result.saved, of: limit)
     }
 
     /// What to announce when a burst ends other than by the person, or `nil`.
@@ -116,6 +92,14 @@ enum DriveText {
             nil
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The guard of bursts the Apple Watch starts (`WatchBurstGuard`, issue #181), so the burst
+    /// card can say when the phone ended one because the watch stayed out of reach (string 168).
+    /// `nil` by default, as in the Lock Screen camera and previews; the app sets its watch link's
+    /// guard.
+    @Entry public var watchBurstGuard: WatchBurstGuard?
 }
 
 /// The large countdown number in the middle of the picture while the self-timer, or Astro's start
@@ -193,24 +177,30 @@ struct AstroRun: Equatable {
 /// docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 /// has none while idle: the shutter shows the delay, and the strip names the mode.
 ///
-/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+/// It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``),
 /// so which card shows is tested without drawing.
 enum ModeCardState: Equatable {
-    /// The self-timer counts down: "Photo in 3s" and Cancel Timer.
+    /// Timer is chosen and nothing runs: "Photo after 3 seconds" over "Press the shutter to
+    /// start.". The whole card is the button Timer Settings, which opens the Self-Timer sheet
+    /// (issue #225; docs/design/release-1.1-final.md, section 8).
+    case timerIdle(SelfTimerDelay)
+
+    /// The self-timer counts down: "Photo in 3s" and Cancel, named Cancel Timer.
     case timerCountdown(remaining: Int)
+
+    /// The self-timer counts down before a burst the Apple Watch started: "Burst in 10s" and
+    /// Cancel Timer (`WatchBurstGuard/isCountingDownToBurst`).
+    case burstCountdown(remaining: Int)
 
     /// Astro's start delay counts down before the first frame: "First frame in 8s" and Stop
     /// Frames.
     case astroCountdown(remaining: Int)
 
-    /// Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst; with
-    /// a Burst Limit (issue #121), the count in the title ("Fast burst · 10 photos"), "A press
-    /// takes 10 photos. Press again to stop." and no button, since a press starts the burst.
-    case burstIdle(BurstSpeed, limit: Int? = nil)
+    /// Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst.
+    case burstIdle(BurstSpeed)
 
     /// A burst takes photos: "Photos taken: 12", the measured rate, and "Release to stop" while
-    /// the shutter holds it, or Stop Burst. A limited burst shows "3 of 10", the rate with
-    /// "Press to stop", a bar by photos taken, and Stop Burst.
+    /// the shutter holds it, or Stop Burst.
     case burstRunning(BurstProgress)
 
     /// A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
@@ -222,16 +212,25 @@ enum ModeCardState: Equatable {
     case burstEnded(BurstResult)
 
     /// Interval is chosen and no series runs: "Every 10 seconds, 10 photos", or "Every 10
-    /// seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings.
-    case intervalIdle(IntervalSettings)
+    /// seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings. After a
+    /// series that missed photos or stopped for the battery or the storage, its second line says
+    /// so until the next action (issue #213).
+    case intervalIdle(IntervalSettings, ended: IntervalResult?)
+
+    /// An interval series' start delay counts down (issue #213): "Photo in 3s", in place of its
+    /// progress, and Stop.
+    case intervalCountdown(remaining: Int)
 
     /// An interval series runs or is paused: the count, or for a series that stops after a time
     /// the count and the time left, a progress bar and Stop.
     case intervalRunning(IntervalProgress)
 
     /// Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-    /// Settings.
-    case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?)
+    /// Settings, which opens Interval Shooting with Astro's settings (issue #214). After a run
+    /// that ended by itself (finished, or stopped for the storage, the battery or the camera),
+    /// its second line says so in place of the estimate until the next action, as the interval
+    /// card does (``AstroText/endMessage(_:)``; owner decision, 2026-12-06).
+    case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult? = nil)
 
     /// Astro's frames run or are paused: the frame, a progress bar and Stop Frames.
     case astroRunning(AstroRun)
@@ -243,54 +242,67 @@ enum ModeCardState: Equatable {
     /// depends on bringing the controls back.
     var isRunning: Bool {
         switch self {
-        case .timerCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalRunning, .astroRunning: true
-        case .burstIdle, .burstEnded, .intervalIdle, .astroReady: false
+        case .timerCountdown, .burstCountdown, .astroCountdown, .burstRunning, .burstSaving, .intervalCountdown,
+            .intervalRunning, .astroRunning:
+            true
+        case .timerIdle, .burstIdle, .burstEnded, .intervalIdle, .astroReady: false
         case .bracket(let bracket): bracket.isRunning
         }
     }
 
     /// The card for the camera's state, or `nil` for none. A running series or countdown comes
     /// first; an idle card shows only while the controls are shown (not in clean view). In
-    /// burst mode: running, saving, ended (until the next action), idle.
+    /// burst mode: running, saving, ended (until the next action), idle. Single has no card: it
+    /// has nothing to say or set (issue #225).
     ///
     /// - Parameters:
     ///   - mode: The drive mode.
     ///   - countdownRemaining: The self-timer's seconds left, or `nil` when it isn't counting.
+    ///   - isCountdownToBurst: Whether the countdown is before a burst the Apple Watch started,
+    ///     not before a photo.
     ///   - burst: The running burst, or `nil`.
     ///   - endedBurst: A burst whose summary or end message still shows, or `nil`.
     ///   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
-    ///   - burstLimit: The photos a press takes with a Burst Limit, or `nil`, for the idle card.
     ///   - intervalProgress: The running interval series, or `nil`.
     ///   - intervalSettings: The next interval series.
+    ///   - endedInterval: A series whose end message still shows, or `nil`.
     ///   - isAstroOn: Whether Astro is on.
     ///   - astroRun: Astro's running frames, or `nil`.
     ///   - astroStartDelay: Astro's start delay.
     ///   - astroEstimate: What Astro's next run will take, or `nil`.
+    ///   - endedAstro: An astro run whose end message still shows, or `nil`.
     ///   - showsControls: Whether the controls are shown (not clean view).
     /// - Returns: The card, or `nil`.
     static func resolve(
-        mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?,
-        burstSpeed: BurstSpeed = .fast, burstLimit: Int? = nil, intervalProgress: IntervalProgress?,
-        intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?,
-        astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool
+        mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?,
+        burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?,
+        intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?,
+        astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, endedAstro: BurstResult? = nil, showsControls: Bool
     ) -> ModeCardState? {
-        if let intervalProgress { return .intervalRunning(intervalProgress) }
+        if let intervalProgress {
+            // The series' start delay is the self-timer's countdown (issue #213).
+            if let countdownRemaining { return .intervalCountdown(remaining: countdownRemaining) }
+            return .intervalRunning(intervalProgress)
+        }
         // After a pause, Astro runs its start delay again; the card keeps the run's progress.
         if let astroRun { return .astroRunning(astroRun) }
         if let countdownRemaining {
-            return isAstroOn ? .astroCountdown(remaining: countdownRemaining) : .timerCountdown(remaining: countdownRemaining)
+            if isAstroOn { return .astroCountdown(remaining: countdownRemaining) }
+            return isCountdownToBurst ? .burstCountdown(remaining: countdownRemaining) : .timerCountdown(remaining: countdownRemaining)
         }
         if let burst {
             return burst.isSaving ? .burstSaving(saved: burst.saved, taken: burst.taken) : .burstRunning(burst)
         }
         guard showsControls else { return nil }
         if isAstroOn {
-            return .astroReady(frameCount: astroEstimate?.frameCount ?? 0, startDelay: astroStartDelay, estimate: astroEstimate)
+            return .astroReady(
+                frameCount: astroEstimate?.frameCount ?? 0, startDelay: astroStartDelay, estimate: astroEstimate, ended: endedAstro)
         }
         switch mode {
-        case .interval: return .intervalIdle(intervalSettings)
-        case .burst: return endedBurst.map { .burstEnded($0) } ?? .burstIdle(burstSpeed, limit: burstLimit)
-        case .single, .timer: return nil
+        case .interval: return .intervalIdle(intervalSettings, ended: endedInterval)
+        case .burst: return endedBurst.map { .burstEnded($0) } ?? .burstIdle(burstSpeed)
+        case .timer(let delay): return .timerIdle(delay)
+        case .single: return nil
         }
     }
 
@@ -303,17 +315,22 @@ enum ModeCardState: Equatable {
         result.hasSummary || DriveText.endMessage(result) != nil
     }
 
-    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+    /// The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``).
     ///
     /// - Parameters:
     ///   - model: The camera model.
+    ///   - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    ///     started (`WatchBurstGuard/isCountingDownToBurst`).
     ///   - endedBurst: A burst whose summary or end message still shows, or `nil`.
     ///   - showsControls: Whether the controls are shown.
     ///   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
+    ///   - endedInterval: An interval series whose end message still shows, or `nil`.
+    ///   - endedAstro: An astro run whose end message still shows, or `nil`.
     /// - Returns: The card, or `nil`.
     @MainActor
     static func current(
-        _ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil
+        _ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool,
+        savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil, endedAstro: BurstResult? = nil
     ) -> ModeCardState? {
         // A bracket's card, unless a series runs (a series started by Siri while a bracket is on).
         if model.manual.intervalProgress == nil, model.astro.progress == nil, model.drive.burstProgress == nil,
@@ -328,13 +345,13 @@ enum ModeCardState: Equatable {
         }
         let ready = resolve(
             mode: model.drive.mode, countdownRemaining: model.drive.countdown.remainingSeconds,
-            burst: model.drive.burstProgress, endedBurst: endedBurst, burstSpeed: model.burstSpeed,
-            burstLimit: model.drive.burstLimit.frameCount, intervalProgress: model.manual.intervalProgress,
-            intervalSettings: model.manual.interval, isAstroOn: astro.isOn, astroRun: run,
-            astroStartDelay: astro.startDelay, astroEstimate: estimate, showsControls: showsControls)
+            isCountdownToBurst: isCountdownToBurst, burst: model.drive.burstProgress, endedBurst: endedBurst,
+            burstSpeed: model.burstSpeed, intervalProgress: model.manual.intervalProgress,
+            intervalSettings: model.manual.interval, endedInterval: endedInterval, isAstroOn: astro.isOn, astroRun: run,
+            astroStartDelay: astro.startDelay, astroEstimate: estimate, endedAstro: endedAstro, showsControls: showsControls)
         // The frame count is Astro's own, whether or not the camera can estimate the run yet.
-        if case .astroReady(_, let delay, let estimate) = ready {
-            return .astroReady(frameCount: astro.frameCount, startDelay: delay, estimate: estimate)
+        if case .astroReady(_, let delay, let estimate, let ended) = ready {
+            return .astroReady(frameCount: astro.frameCount, startDelay: delay, estimate: estimate, ended: ended)
         }
         return ready
     }
@@ -474,14 +491,33 @@ enum ModeCardText {
         _ progress: IntervalProgress, at now: ContinuousClock.Instant, width: Duration.UnitsFormatStyle.UnitWidth = .abbreviated
     ) -> String {
         let left = timeLeftDuration(progress.secondsLeft(at: now) ?? 0, width: width)
+        if progress.missed > 0 { return intervalTimeProgressWithMissed(progress, left: left) }
         if progress.isPaused {
             return String(
                 localized: "Paused: \(progress.taken) photos taken · \(left) left", bundle: .module,
-                comment: "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Keep \"nope.\" unchanged.")
+                comment: "Interval shooting that stops after a time, paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back, and its time keeps running meanwhile. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system.")
         }
         return String(
             localized: "\(progress.taken) photos taken · \(left) left", bundle: .module,
             comment: "Interval shooting progress for a series that stops after a time: how many photos are taken so far, and the time left. The number is a count of photos; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system.")
+    }
+
+    /// "12 photos taken, 1 missed · 1 hr, 12 min left", or paused: a series that stops after a
+    /// time with photos missed (issue #213, the pattern of string 319).
+    ///
+    /// - Parameters:
+    ///   - progress: The series' progress, with photos missed.
+    ///   - left: The time left, formatted.
+    private static func intervalTimeProgressWithMissed(_ progress: IntervalProgress, left: String) -> String {
+        if progress.isPaused {
+            return String(
+                localized: "Paused: \(progress.taken) photos taken, \(progress.missed) missed · \(left) left", table: "Honesty",
+                bundle: .module,
+                comment: "Interval card for a series that stops after a time, paused (the camera is paused or the app is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Must not claim more than the English.")
+        }
+        return String(
+            localized: "\(progress.taken) photos taken, \(progress.missed) missed · \(left) left", table: "Honesty", bundle: .module,
+            comment: "Interval card for a series that stops after a time, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The numbers are the photos taken and the photos missed; the placeholder is the time left, such as \"1 hr, 12 min\", formatted by the system. Must not claim more than the English.")
     }
 
     /// "Ends at 9:41 PM", or with the day when the series ends on another day: "Ends at Tue 9:41
@@ -504,15 +540,59 @@ enum ModeCardText {
         Text("Interval Settings", bundle: .module, comment: "Action of the interval pill on the camera: opens the time between photos and the number of photos.")
     }
 
-    /// "3 of 10 photos taken", or "Paused: 3 of 10 photos taken".
+    /// "3 of 10 photos taken", or "Paused: 3 of 10 photos taken"; with photos missed (issue
+    /// #213), "3 of 10 photos taken, 1 missed" (string 319).
     ///
     /// - Parameter progress: The series' progress.
     static func intervalProgress(_ progress: IntervalProgress) -> Text {
         let total = progress.total ?? progress.taken
+        if progress.missed > 0 { return intervalProgressWithMissed(progress, total: total) }
         return if progress.isPaused {
-            Text("Paused: \(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or nope. is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2. Keep \"nope.\" unchanged.")
+            Text("Paused: \(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress while the series is paused because the camera is paused (for example by a call) or the app is in the background: it continues when the camera is back. Both numbers are counts of photos; the second is at least 2.")
         } else {
             Text("\(progress.taken) of \(total) photos taken", bundle: .module, comment: "Interval shooting progress: how many photos of the series are taken so far. Both numbers are counts of photos; the second is at least 2.")
+        }
+    }
+
+    /// "3 of 10 photos taken, 1 missed", or paused (string 319).
+    ///
+    /// - Parameters:
+    ///   - progress: The series' progress, with photos missed.
+    ///   - total: The photos in the series.
+    private static func intervalProgressWithMissed(_ progress: IntervalProgress, total: Int) -> Text {
+        if progress.isPaused {
+            Text(
+                "Paused: \(progress.taken) of \(total) photos taken, \(progress.missed) missed", tableName: "Honesty", bundle: .module,
+                comment: "Interval card on the camera while a series is paused (the camera is paused or the app is in the background), when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Must not claim more than the English.")
+        } else {
+            Text(
+                "\(progress.taken) of \(total) photos taken, \(progress.missed) missed", tableName: "Honesty", bundle: .module,
+                comment: "Interval card on the camera while a series runs, when photos were missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first two numbers are the photos taken of the series' photos; the third is the photos missed. Must not claim more than the English.")
+        }
+    }
+
+    /// What to say when an interval series ends with photos missed, or stops for the battery or
+    /// the storage (strings 320 and 321), or `nil`: a series that finished with none missed, or
+    /// that the person, the camera or a failed photo stopped, is reported as before.
+    ///
+    /// - Parameter result: How the series ended.
+    static func intervalEndMessage(_ result: IntervalResult) -> String? {
+        switch result.end {
+        case .finished where result.missed > 0:
+            String(
+                localized: "Interval series finished. Photos saved: \(result.taken). Missed: \(result.missed).", table: "Honesty",
+                bundle: .module,
+                comment: "Interval card and VoiceOver announcement when a series ends with photos missed: cut short by a pause and not taken again because Retake Interrupted Photos is off. The first number is the photos saved, the second the photos missed. Must not claim more than the English.")
+        case .finished, .stopped:
+            nil
+        case .batteryLow:
+            String(
+                localized: "Interval series stopped: the battery is low. Photos saved: \(result.taken)", table: "Honesty", bundle: .module,
+                comment: "Interval card and VoiceOver announcement when a series stops before a photo because the battery is nearly empty and not charging (Stop When Battery Is Low). The number is how many photos were saved. Must not claim more than the English.")
+        case .storageFull:
+            String(
+                localized: "Interval series stopped: storage is full. Photos saved: \(result.taken)", table: "Honesty", bundle: .module,
+                comment: "Interval card and VoiceOver announcement when a series stops before a photo that might not fit in the free storage (Check Storage Before Each Photo). The number is how many photos were saved. Must not claim more than the English.")
         }
     }
 
@@ -560,6 +640,19 @@ enum ModeCardText {
             comment: "Astro card on the camera, before the frames start: the start delay (a duration such as \"10 seconds\"), the total time of all frames (such as \"20 s\"), and the most storage they can use (such as \"486 MB\"). All three values are formatted by the system.")
     }
 
+    /// The Astro card's second line: why the last run ended, while the card keeps it
+    /// (``AstroText/endMessage(_:)``, the sentence VoiceOver hears), otherwise the summary
+    /// (``astroSummary(startDelay:estimate:)``).
+    ///
+    /// - Parameters:
+    ///   - startDelay: Astro's start delay.
+    ///   - estimate: What the next run will take, or `nil`.
+    ///   - ended: The run whose end the card shows, or `nil`.
+    /// - Returns: The line, or `nil`.
+    static func astroDetail(startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult?) -> String? {
+        ended.flatMap(AstroText.endMessage) ?? astroSummary(startDelay: startDelay, estimate: estimate)
+    }
+
     /// "First frame in 8s" (figure drive-astro-countdown).
     ///
     /// - Parameter seconds: The seconds left.
@@ -597,6 +690,15 @@ enum ModeCardText {
     /// - Parameter seconds: The seconds left.
     static func photoIn(_ seconds: Int) -> Text {
         Text("Photo in \(DriveText.shortSeconds(seconds))", bundle: .module, comment: "Self-timer progress on the camera: the photo is taken after this many seconds. The value is a short number of seconds, such as 3s, formatted by the system.")
+    }
+
+    /// "Burst in 10s": the self-timer's countdown before a burst the Apple Watch started.
+    ///
+    /// - Parameter seconds: The seconds left.
+    static func burstIn(_ seconds: Int) -> String {
+        String(
+            localized: "Burst in \(DriveText.shortSeconds(seconds))", bundle: .module,
+            comment: "Card on the camera while the self-timer counts down before a burst started from the Apple Watch: the burst starts after this many seconds and takes photos until it is stopped. The value is a short number of seconds, such as 10s, formatted by the system.")
     }
 
     /// "Photos taken: 12".
@@ -646,59 +748,26 @@ enum ModeCardText {
         }
     }
 
-    /// The idle card's title with a Burst Limit: "Fast burst · 10 photos" or "Slow burst · 10
-    /// photos" (docs/design/finish-1.0.md, 5.2).
-    ///
-    /// - Parameters:
-    ///   - speed: The burst speed.
-    ///   - limit: The photos a press takes.
-    static func burstIdleTitle(_ speed: BurstSpeed, limit: Int) -> Text {
-        switch speed {
-        case .fast:
-            Text("Fast burst · \(limit) photos", bundle: .module, comment: "Burst card on the camera, before a burst, with a Burst Limit: the speed in use and the photos one press takes. Photos are taken as fast as the camera is ready. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-        case .slow:
-            Text("Slow burst · \(limit) photos", bundle: .module, comment: "Burst card on the camera, before a burst, with a Burst Limit: the speed in use (up to 2 photos a second) and the photos one press takes. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-        }
-    }
-
-    /// "A press takes 10 photos. Press again to stop."
-    ///
-    /// - Parameter limit: The photos a press takes.
-    static func burstIdleDetail(limit: Int) -> Text {
-        Text("A press takes \(limit) photos. Press again to stop.", bundle: .module, comment: "Burst card on the camera, before a burst, with a Burst Limit: one press of the shutter or a volume button takes this many photos, and a second press stops early. The number is the limit, 3 to 50. Draft wording for the Honesty review (issue #121).")
-    }
-
-    /// The running card's title: "Photos taken: 12", or "3 of 10" for a limited burst.
+    /// The running card's title: "Photos taken: 12".
     ///
     /// - Parameter progress: The burst's progress.
     static func burstRunningTitle(_ progress: BurstProgress) -> Text {
-        guard let limit = progress.limit else { return burstTaken(progress.taken) }
-        return Text("\(progress.taken) of \(limit)", bundle: .module, comment: "Burst card on the camera while a burst with a Burst Limit runs: the photos taken so far of the photos it will take, such as 3 of 10. Draft wording for the Honesty review (issue #121).")
-    }
-
-    /// "Press to stop".
-    static var pressToStop: String {
-        String(localized: "Press to stop", bundle: .module, comment: "Burst card on the camera while a burst with a Burst Limit runs: a second press of the shutter or a volume button stops it after the photo being taken. Draft wording for the Honesty review (issue #121).")
-    }
-
-    /// "4 of 10 photos saved", for a burst with a Burst Limit. In the Honesty table: it states
-    /// how many of the photos asked for were saved.
-    ///
-    /// - Parameters:
-    ///   - saved: The photos saved.
-    ///   - limit: The photos the press asked for.
-    static func photosSaved(_ saved: Int, of limit: Int) -> String {
-        String(localized: "\(saved) of \(limit) photos saved", table: "Honesty", bundle: .module, comment: "Burst card on the camera and VoiceOver after a burst with a Burst Limit: how many photos it saved of the photos one press asked for, such as 10 of 10 or 4 of 10. Draft wording for the Honesty review (issue #121).")
+        burstTaken(progress.taken)
     }
 
     /// The ended card's title: why the burst stopped by itself, or the photos saved ("12
-    /// photos saved", or "4 of 10 photos saved" with a Burst Limit).
+    /// photos saved").
     ///
     /// - Parameter result: How the burst ended.
     static func burstEndedTitle(_ result: BurstResult) -> String {
-        if let message = DriveText.endMessage(result) { return message }
-        if result.start == .limited, let limit = result.limit { return photosSaved(result.saved, of: limit) }
-        return photosSaved(result.saved)
+        DriveText.endMessage(result) ?? photosSaved(result.saved)
+    }
+
+    /// "The burst ended because the watch lost its connection." (string 168): under the summary
+    /// of a burst the Apple Watch started and the phone ended when the watch stayed out of reach
+    /// (`WatchBurstGuard`, issue #181; docs/design/release-1.1.md, 26.5).
+    static var endedByLostLink: String {
+        String(localized: "The burst ended because the watch lost its connection.", table: "Honesty", bundle: .module, comment: "Burst card on the phone, under the burst's summary, and announced to VoiceOver: a burst started from the Apple Watch was ended by the phone because the watch stayed out of reach for a few seconds. Every photo taken was saved. Must not claim more than the English.")
     }
 
     /// "Hold the shutter. A tap takes one photo."
@@ -725,7 +794,6 @@ enum ModeCardText {
         let howToStop: String
         switch progress.start {
         case .held: howToStop = releaseToStop
-        case .limited: howToStop = pressToStop
         case .started, .counted: return rate
         }
         return rate.map { joined($0, howToStop) } ?? howToStop
@@ -748,19 +816,28 @@ enum ModeCardText {
     }
 
     /// The ended card's detail: the time and the rate after a summary or the limit, the photos
-    /// saved after the other stops, or `nil`.
+    /// saved after the other stops, or `nil`; with ``endedByLostLink`` after them when the phone
+    /// ended a watch burst because the watch stayed out of reach (string 168).
+    ///
+    /// - Parameters:
+    ///   - result: How the burst ended.
+    ///   - endedByLostLink: Whether the phone ended it for the watch's lost link
+    ///     (`WatchBurstGuard.endedByLostLink(_:)`).
+    static func burstEndedDetail(_ result: BurstResult, endedByLostLink: Bool) -> String? {
+        let detail = burstEndedDetail(result)
+        guard endedByLostLink else { return detail }
+        return detail.map { "\($0)\n\(Self.endedByLostLink)" } ?? Self.endedByLostLink
+    }
+
+    /// The ended card's detail without the watch's line (see
+    /// ``burstEndedDetail(_:endedByLostLink:)``).
     ///
     /// - Parameter result: How the burst ended.
     static func burstEndedDetail(_ result: BurstResult) -> String? {
         switch result.end {
         case .stopped, .limitReached:
             return burstTiming(result)
-        case .countReached where result.start == .limited:
-            // A Burst Limit's count reached: "10 of 10 photos saved" has the time and rate.
-            return burstTiming(result)
         case .storageFull, .cameraStopped:
-            // A limited burst says how many of its count were saved, also when none was.
-            if result.start == .limited, let limit = result.limit { return photosSaved(result.saved, of: limit) }
             return result.saved > 0 ? photosSaved(result.saved) : nil
         case .countReached, .batteryLow, .failed:
             return nil
@@ -777,34 +854,73 @@ enum ModeCardText {
         return result.rate.map { joined(duration, burstRate($0)) } ?? duration
     }
 
-    /// "Cancel Timer".
+    /// "Cancel Timer": the VoiceOver and Voice Control name of Cancel while the self-timer counts
+    /// down.
     static var cancelTimer: Text {
         Text("Cancel Timer", bundle: .module, comment: "Button that stops the self-timer without taking a photo.")
     }
 
-    /// "Stop Burst".
+    /// "Cancel", the visible word of the button on a countdown's card that has taken no photo
+    /// (docs/design/release-1.1-final.md, section 7).
+    static var cancel: Text {
+        Text(String(localized: "Mode card: Cancel", defaultValue: "Cancel", bundle: .module, comment: "Button on a shooting mode's card while the self-timer counts down before a photo or a burst: stops the countdown; no photo is taken. Its VoiceOver name is Cancel Timer."))
+    }
+
+    /// "Stop" (string 440): the visible word of the one button on every running card. VoiceOver
+    /// and Voice Control use each mode's own name (decision 96 (a)), with this word as an input
+    /// label.
+    static var stop: Text {
+        // Keyed: "Stop" alone is already the interval sheet's Stop, with its own comment.
+        Text(String(localized: "Mode card: Stop", defaultValue: "Stop", bundle: .module, comment: "The one button on a running shooting-mode card. Ends the series; photos already taken are kept."))
+    }
+
+    /// "Stop Burst": the VoiceOver and Voice Control name of Stop while a burst runs.
     static var stopBurst: Text {
         Text("Stop Burst", bundle: .module, comment: "Button that stops a running burst. Every photo already taken is saved.")
     }
 
-    /// "Stop", for an interval series.
+    /// "Stop Interval" (string 449): the VoiceOver and Voice Control name of Stop while an
+    /// interval series runs.
     static var stopInterval: Text {
-        Text("Stop", bundle: .module, comment: "Button that stops interval shooting.")
+        Text("Stop Interval", bundle: .module, comment: "VoiceOver and Voice Control name of Stop while an interval series runs.")
     }
 
-    /// "Stop Frames".
+    /// "Stop Frames": the VoiceOver and Voice Control name of Stop while Astro's frames run.
     static var stopFrames: Text {
         Text("Stop Frames", bundle: .module, comment: "Button that stops the night sky helper's frames. Every frame already taken is saved.")
+    }
+
+    /// The Timer card's title, "Photo after 3 seconds" (string 441).
+    ///
+    /// - Parameter delay: The self-timer's delay.
+    static func photoAfter(_ delay: SelfTimerDelay) -> String {
+        String(
+            localized: "Photo after \(DriveText.spokenSeconds(delay.seconds))", bundle: .module,
+            comment: "What the shutter will do with Timer selected; the placeholder is a duration such as \"3 seconds\", formatted by the system.")
+    }
+
+    /// "Press the shutter to start." (string 442), under the Timer card's title.
+    static var timerIdleDetail: String {
+        String(localized: "Press the shutter to start.", bundle: .module, comment: "Under \"Photo after 3 seconds\" on the Timer card.")
+    }
+
+    /// "Timer Settings" (string 443), the Timer card's VoiceOver and Voice Control name.
+    static var timerSettings: Text {
+        Text("Timer Settings", bundle: .module, comment: "Name of the Timer card's button, which opens the Self-Timer sheet.")
     }
 }
 
 /// The selected drive mode's card on the picture's lower edge (docs/design/BUILD-SPEC.md, 3.5;
-/// docs/design/drive.html): idle, it names what the shutter will do; running, it shows progress
-/// and a button that stops it. One card at a time, from ``ModeCardState``.
+/// docs/design/release-1.1-final.md, sections 7 and 8): idle, it names what the shutter will do
+/// and opens the mode's options; running, it shows progress and one Stop. One card at a time,
+/// from ``ModeCardState``.
 ///
-/// - Interval and Astro, idle: the whole card is one button that opens their settings.
-/// - Running: the count, a progress bar where the end is known, and Stop. It stays in clean view
-///   until the run ends, so stopping never depends on a gesture; the shutter stops it too.
+/// - Timer, Interval and Astro, idle: the whole card is one button that opens their settings.
+///   Burst's idle card opens the Burst sheet where the lens offers more than one speed, and keeps
+///   Start Burst as its own button. Single has no card.
+/// - Running: the count, a progress bar where the end is known, and Stop (``ModeCardStopButton``),
+///   or Cancel for a countdown that has taken no photo. It stays in clean view until the run
+///   ends, so stopping never depends on a gesture; the shutter stops it too.
 /// - A burst that stopped by itself says why until the next action: another photo, a new mode,
 ///   lens or Astro.
 struct ModeCards: View {
@@ -814,20 +930,36 @@ struct ModeCards: View {
     /// Whether the controls are shown (not clean view).
     let showsControls: Bool
 
-    /// Opens Interval Settings.
+    /// Opens Interval Settings, also from Astro's card: Astro's settings are in Interval Shooting
+    /// (issue #214).
     let openIntervalSettings: () -> Void
-
-    /// Opens Astro Settings.
-    let openAstroSettings: () -> Void
 
     /// Opens Bracket Settings.
     let openBracketSettings: () -> Void
 
+    /// Opens the Self-Timer sheet (``SelfTimerSheet``), from the Timer card.
+    let openTimerOptions: () -> Void
+
+    /// Opens the Burst sheet (``BurstSheet``), from the Burst card where the lens offers more
+    /// than one speed.
+    let openBurstOptions: () -> Void
+
     /// A burst whose summary or end message the card shows until the next action.
     @State private var endedBurst: BurstResult?
 
+    /// An interval series whose end message the card shows until the next action (issue #213).
+    @State private var endedInterval: IntervalResult?
+
+    /// An astro run whose end message Astro's card shows until the next action (owner decision,
+    /// 2026-12-06).
+    @State private var endedAstro: BurstResult?
+
     /// The last bracket saved, whose card shows until the next action.
     @State private var savedBracket: BracketCardState?
+
+    /// The guard of bursts the Apple Watch starts, or `nil` where there is no watch link (the
+    /// Lock Screen camera, previews): it says when the phone ended a watch burst for a lost link.
+    @Environment(\.watchBurstGuard) private var watchBurstGuard
 
     /// Creates the cards.
     ///
@@ -835,22 +967,27 @@ struct ModeCards: View {
     ///   - model: The camera model.
     ///   - showsControls: Whether the controls are shown.
     ///   - openIntervalSettings: Opens Interval Settings.
-    ///   - openAstroSettings: Opens Astro Settings.
     ///   - openBracketSettings: Opens Bracket Settings.
+    ///   - openTimerOptions: Opens the Self-Timer sheet.
+    ///   - openBurstOptions: Opens the Burst sheet.
     init(
         model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void,
-        openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}
+        openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {},
+        openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.showsControls = showsControls
         self.openIntervalSettings = openIntervalSettings
-        self.openAstroSettings = openAstroSettings
         self.openBracketSettings = openBracketSettings
+        self.openTimerOptions = openTimerOptions
+        self.openBurstOptions = openBurstOptions
     }
 
     /// The card for now.
     private var state: ModeCardState? {
-        ModeCardState.current(model, endedBurst: endedBurst, showsControls: showsControls, savedBracket: savedBracket)
+        ModeCardState.current(
+            model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: endedBurst,
+            showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval, endedAstro: endedAstro)
     }
 
     /// The card, or nothing.
@@ -862,6 +999,12 @@ struct ModeCards: View {
         }
         .onChange(of: model.drive.lastBurst) { _, result in
             endedBurst = result.flatMap { ModeCardState.showsEnd($0) ? $0 : nil }
+        }
+        // A watch burst the phone ended for a lost link keeps its card to say so (string 168),
+        // also when it took fewer photos than a summary needs. The guard records it just after
+        // the burst ends.
+        .onChange(of: watchBurstGuard?.lastEndedBurst) { _, ended in
+            if let ended, ended == model.drive.lastBurst { endedBurst = ended }
         }
         // The next action clears a burst's end message.
         .onChange(of: model.drive.mode) { endedBurst = nil }
@@ -887,6 +1030,30 @@ struct ModeCards: View {
         .onChange(of: model.manual.intervalProgress?.isBehindSchedule == true) { _, isBehind in
             if isBehind { AccessibilityNotification.Announcement(ModeCardText.behindScheduleString).post() }
         }
+        // A series that missed photos, or stopped for the battery or the storage, says so on its
+        // card until the next action, and VoiceOver hears it once (issue #213).
+        .onChange(of: model.manual.lastIntervalResult) { _, result in
+            let message = result.flatMap(ModeCardText.intervalEndMessage)
+            endedInterval = message == nil ? nil : result
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+        .onChange(of: model.drive.mode) { endedInterval = nil }
+        .onChange(of: model.selectedLensID) { endedInterval = nil }
+        .onChange(of: model.astro.isOn) { endedInterval = nil }
+        .onChange(of: model.manual.interval) { endedInterval = nil }
+        // An astro run that ended by itself says so on Astro's card until the next action, as an
+        // interval series does (owner decision, 2026-12-06). VoiceOver hears it from
+        // ``AstroFeedback``, which announces the same sentence.
+        .onChange(of: model.astro.lastRun) { _, result in
+            endedAstro = result.flatMap { AstroText.endMessage($0) == nil ? nil : $0 }
+        }
+        .onChange(of: model.astro.isOn) { endedAstro = nil }
+        .onChange(of: model.selectedLensID) { endedAstro = nil }
+        .onChange(of: model.astro.frameCount) { endedAstro = nil }
+        .onChange(of: model.astro.startDelay) { endedAstro = nil }
+        .onChange(of: model.drive.countdown.isRunning) { _, isRunning in
+            if isRunning { endedAstro = nil }
+        }
     }
 
     /// One state's card.
@@ -894,34 +1061,38 @@ struct ModeCards: View {
     /// - Parameter state: The state.
     @ViewBuilder private func card(for state: ModeCardState) -> some View {
         switch state {
+        case .timerIdle(let delay):
+            SettingsCard(
+                title: ModeCardText.photoAfter(delay), detail: ModeCardText.timerIdleDetail, name: ModeCardText.timerSettings,
+                action: openTimerOptions)
         case .timerCountdown(let remaining):
             ModeCard(title: ModeCardText.photoIn(remaining)) {
-                stopButton(ModeCardText.cancelTimer, isDestructive: false) { send(.drive(.cancelTimer)) }
+                ModeCardCancelButton(title: ModeCardText.cancel, name: ModeCardText.cancelTimer) { send(.drive(.cancelTimer)) }
+            }
+        case .burstCountdown(let remaining):
+            // The watch's Start Burst with a delay: the self-timer counts down, then the burst
+            // starts. Cancel ends it before any photo, as on the watch.
+            ModeCard(title: Text(verbatim: ModeCardText.burstIn(remaining))) {
+                ModeCardCancelButton(title: ModeCardText.cancel, name: ModeCardText.cancelTimer) { send(.drive(.cancelTimer)) }
             }
         case .astroCountdown(let remaining):
             ModeCard(title: ModeCardText.firstFrame(in: remaining)) {
-                stopButton(ModeCardText.stopFrames) { send(.drive(.cancelTimer)) }
+                ModeCardStopButton(name: ModeCardText.stopFrames) { send(.drive(.cancelTimer)) }
             }
-        case .burstIdle(let speed, let limit?):
-            // A press already starts the limited burst, so the card has no button.
-            ModeCard(title: ModeCardText.burstIdleTitle(speed, limit: limit), detail: ModeCardText.burstIdleDetail(limit: limit)) {
-                EmptyView()
-            }
-        case .burstIdle(let speed, nil):
-            ModeCard(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail) {
-                stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
-            }
+        case .burstIdle(let speed):
+            // The rest of the card opens the Burst sheet only where there is a speed to choose.
+            BurstIdleCard(
+                speed: speed, openOptions: model.burstSpeeds.count > 1 ? openBurstOptions : nil,
+                startBurst: { send(.drive(.startBurst)) })
         case .burstRunning(let progress):
-            // One element for VoiceOver, updated politely: the count, then the rate. A limited
-            // burst reads "3 of 10" and has a bar by photos taken.
+            // One element for VoiceOver, updated politely: the count, then the rate.
             ModeCard(
                 title: ModeCardText.burstRunningTitle(progress),
-                detail: ModeCardText.burstRunningDetail(progress).map { Text(verbatim: $0) },
-                fractionDone: progress.limit.map { Double(progress.taken) / Double(max($0, 1)) }
+                detail: ModeCardText.burstRunningDetail(progress).map { Text(verbatim: $0) }
             ) {
                 // A held burst ends when the shutter comes up; the others need a button.
                 if progress.start != .held {
-                    stopButton(ModeCardText.stopBurst) { send(.drive(.stopBurst)) }
+                    ModeCardStopButton(name: ModeCardText.stopBurst) { send(.drive(.stopBurst)) }
                 }
             }
         case .burstSaving(let saved, let taken):
@@ -931,23 +1102,27 @@ struct ModeCards: View {
             ) { EmptyView() }
         case .burstEnded(let result):
             // Start Burst stays on the card, so a burst never needs a hold, even before the next
-            // action clears the summary (docs/design/BURST.md, 4.2); with a Burst Limit a press
-            // starts the next burst, so there is none.
+            // action clears the summary (docs/design/BURST.md, 4.2). A watch burst the phone
+            // ended for a lost link says so under the summary (string 168).
             ModeCard(
                 title: Text(verbatim: ModeCardText.burstEndedTitle(result)),
-                detail: ModeCardText.burstEndedDetail(result).map { Text(verbatim: $0) }
+                detail: ModeCardText.burstEndedDetail(result, endedByLostLink: watchBurstGuard?.endedByLostLink(result) == true)
+                    .map { Text(verbatim: $0) }
             ) {
-                if result.start != .limited {
-                    stopButton(ModeCardText.startBurst, isDestructive: false) { send(.drive(.startBurst)) }
-                }
+                StartBurstButton { send(.drive(.startBurst)) }
             }
-        case .intervalIdle(let settings):
+        case .intervalIdle(let settings, let ended):
             SettingsCard(
-                title: ModeCardText.intervalSummary(settings), detail: ModeCardText.intervalIdleDetail(settings),
+                title: ModeCardText.intervalSummary(settings),
+                detail: ended.flatMap(ModeCardText.intervalEndMessage) ?? ModeCardText.intervalIdleDetail(settings),
                 name: ModeCardText.intervalSettings, action: openIntervalSettings)
+        case .intervalCountdown(let remaining):
+            ModeCard(title: ModeCardText.photoIn(remaining)) {
+                ModeCardStopButton(name: ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+            }
         case .intervalRunning(let progress) where progress.isTimed:
             IntervalTimeCard(progress: progress, nextPhoto: NextPhotoTiming(progress), clock: model.clock) {
-                stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+                ModeCardStopButton(name: ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
             }
         case .intervalRunning(let progress):
             ModeCard(
@@ -955,39 +1130,24 @@ struct ModeCards: View {
                 detail: progress.isPaused ? nil : NextPhotoTiming(progress).map { NextPhotoDetail(timing: $0, clock: model.clock) },
                 fractionDone: progress.fractionDone(at: model.clock.now())
             ) {
-                stopButton(ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
+                ModeCardStopButton(name: ModeCardText.stopInterval) { send(.manual(.stopInterval)) }
             }
-        case .astroReady(let frameCount, let startDelay, let estimate):
+        case .astroReady(let frameCount, let startDelay, let estimate, let ended):
             SettingsCard(
                 title: ModeCardText.astroFrames(frameCount),
-                detail: ModeCardText.astroSummary(startDelay: startDelay, estimate: estimate), name: AstroText.settings,
-                action: openAstroSettings)
+                detail: ModeCardText.astroDetail(startDelay: startDelay, estimate: estimate, ended: ended),
+                name: AstroText.settings, action: openIntervalSettings)
         case .astroRunning(let run):
             ModeCard(
                 title: ModeCardText.astroProgress(run),
                 detail: run.isPaused ? nil : run.exposureSecondsLeft.map { ModeCardText.exposureLeft($0) },
                 fractionDone: run.fractionDone
             ) {
-                stopButton(ModeCardText.stopFrames) { send(.astro(.stop)) }
+                ModeCardStopButton(name: ModeCardText.stopFrames) { send(.astro(.stop)) }
             }
         case .bracket(let bracket):
             BracketCard(state: bracket, openSettings: openBracketSettings, send: send) { send(.drive(.cancelTimer)) }
         }
-    }
-
-    /// A small capsule that stops what runs: red for Stop, plain for Cancel Timer.
-    ///
-    /// - Parameters:
-    ///   - title: The button's name.
-    ///   - isDestructive: Whether it stops a run (red) rather than cancelling a timer.
-    ///   - action: Stops it.
-    private func stopButton(_ title: Text, isDestructive: Bool = true, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            title
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .buttonStyle(NopeCapsuleStyle(role: isDestructive ? .destructive : nil, isCompact: true, idleFill: .tile))
     }
 
     /// Sends an intent to the camera.
@@ -1123,9 +1283,24 @@ struct NextPhotoDetail: View {
     }
 }
 
-/// One mode card: the title and an optional detail line, an accessory (usually a Stop capsule)
-/// trailing, and a progress bar under them when the end is known. `NopeRadius.large`, on
-/// `NopeMaterial.backing`, outlined in night mode and with Increase Contrast.
+/// The measures of a mode card's anatomy (docs/design/release-1.1-final.md, section 7).
+enum ModeCardMetrics {
+    /// The progress bar's thickness, in points: ``NopeSize/modeCardBar``, 4 (design 7,
+    /// "Progress").
+    static let barHeight: CGFloat = NopeSize.modeCardBar
+
+    /// The least width of Stop and Cancel, in points: two 44-point targets, 88 (design 7,
+    /// "Stop"), so the one button is the same size in every mode.
+    static let actionMinWidth: CGFloat = 2 * NopeSize.minTarget
+}
+
+/// One mode card (docs/design/release-1.1-final.md, section 7): 16 points of padding on every
+/// side; a text column of the title over an optional detail; an accessory (Stop, Cancel or Start
+/// Burst) trailing, centered on the text column; and a 4-point progress bar the width of the
+/// content, 12 points under it, where the end is known. At accessibility text sizes the text
+/// takes the full width, the bar is under it, and the accessory is a full-width button under the
+/// bar. `NopeRadius.large`, on `NopeMaterial.backing`, outlined in night mode and with Increase
+/// Contrast.
 struct ModeCard<Detail: View, Accessory: View>: View {
     /// What the mode does or how far it is.
     let title: Text
@@ -1138,6 +1313,9 @@ struct ModeCard<Detail: View, Accessory: View>: View {
 
     /// The trailing control.
     let accessory: Accessory
+
+    /// The text size: at accessibility sizes the accessory goes under the text.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates a card.
     ///
@@ -1155,27 +1333,346 @@ struct ModeCard<Detail: View, Accessory: View>: View {
 
     /// The card.
     var body: some View {
-        VStack(alignment: .leading, spacing: NopeSpace.xs) {
-            HStack(spacing: NopeSpace.s) {
-                ModeCardLines(title: title, detail: detail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: NopeSpace.s) {
+            if dynamicTypeSize.isAccessibilitySize {
+                lines
+                bar
                 accessory
-            }
-            if let fractionDone {
-                ProgressView(value: min(max(fractionDone, 0), 1))
-                    .progressViewStyle(.linear)
-                    .tint(NopeColor.label)
-                    // The title says the same in words.
-                    .accessibilityHidden(true)
+            } else {
+                HStack(spacing: NopeSpace.s) {
+                    lines
+                    accessory
+                }
+                bar
             }
         }
-        .padding(.leading, NopeSpace.m)
-        .padding(.trailing, NopeSpace.xs)
-        .padding(.vertical, NopeSpace.xs)
-        .frame(minHeight: NopeSize.capsule + 2 * NopeSpace.xs)
+        .padding(NopeSpace.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(ModeCardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ModeCard")
+    }
+
+    /// The text column. Its words change as the mode runs: VoiceOver reads it again on focus
+    /// rather than on a timer (design 7, "Accessibility").
+    private var lines: some View {
+        ModeCardLines(title: title, detail: detail)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    /// The bar, where the end is known.
+    @ViewBuilder private var bar: some View {
+        if let fractionDone {
+            ModeCardBar(fractionDone: fractionDone)
+        }
+    }
+}
+
+/// A running card's progress bar (design 7, "Progress"): 4 points thick, the width of the card's
+/// content, the done part in the label color over a track in the secondary label color. It is
+/// drawn rather than a `ProgressView`, whose thickness is the system's and can't be set to the
+/// design's 4 points. Hidden from VoiceOver: the card's title says the same in words.
+struct ModeCardBar: View {
+    /// How much is done, from 0 to 1; values outside are clamped.
+    let fractionDone: Double
+
+    /// Creates the bar.
+    ///
+    /// - Parameter fractionDone: How much is done, from 0 to 1.
+    init(fractionDone: Double) {
+        self.fractionDone = fractionDone
+    }
+
+    /// The bar.
+    var body: some View {
+        GeometryReader { proxy in
+            // A stack, so the done part starts on the leading edge in either text direction.
+            HStack(spacing: 0) {
+                Capsule()
+                    .fill(NopeColor.label)
+                    .frame(width: proxy.size.width * min(max(fractionDone, 0), 1))
+                Spacer(minLength: 0)
+            }
+            .background(Capsule().fill(CameraColor(NopeColor.labelSecondary).opacity(0.4)))
+        }
+        .frame(height: ModeCardMetrics.barHeight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The one Stop of every running card (design 7, "Stop"; decision 96 (a)): 44 points high and at
+/// least 88 wide, the stop fill with the dark mark ink and the stop square, and the word "Stop"
+/// (string 440). VoiceOver and Voice Control use the mode's own name ("Stop Burst", "Stop
+/// Frames", "Stop Bracket", "Stop Interval"), and Voice Control also answers to "Stop". In night
+/// mode it is the filled red control with the stop square: shape, not color, marks it.
+struct ModeCardStopButton: View {
+    /// The mode's own name for the button, for VoiceOver and Voice Control.
+    let name: Text
+
+    /// Stops the run.
+    let action: () -> Void
+
+    /// Creates the button.
+    ///
+    /// - Parameters:
+    ///   - name: The mode's own name for it, such as "Stop Burst".
+    ///   - action: Stops the run.
+    init(name: Text, action: @escaping () -> Void) {
+        self.name = name
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            Label {
+                ModeCardText.stop
+            } icon: {
+                Image(systemName: "stop.fill")
+            }
+            .labelStyle(.titleAndIcon)
+        }
+        .buttonStyle(ModeCardActionStyle(kind: .stop))
+        .accessibilityLabel(name)
+        .accessibilityInputLabels([name, ModeCardText.stop])
+        // One identifier for every mode's Stop, so a test finds the card's one button whatever
+        // the mode's name for it is.
+        .accessibilityIdentifier("Stop")
+    }
+}
+
+/// Cancel on a countdown's card that has taken no photo (design 7, "Cancel"): Stop's place and
+/// size, the neutral capsule, and the word "Cancel".
+struct ModeCardCancelButton: View {
+    /// The visible word.
+    let title: Text
+
+    /// The name for VoiceOver and Voice Control, or `nil` to use the visible word.
+    let name: Text?
+
+    /// Stops the countdown.
+    let action: () -> Void
+
+    /// Creates the button.
+    ///
+    /// - Parameters:
+    ///   - title: The visible word.
+    ///   - name: The name for VoiceOver and Voice Control, such as "Cancel Timer", or `nil`.
+    ///   - action: Stops the countdown.
+    init(title: Text, name: Text? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.name = name
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            title
+        }
+        .buttonStyle(ModeCardActionStyle(kind: .cancel))
+        .accessibilityLabel(name ?? title)
+        .accessibilityInputLabels(name.map { [$0, title] } ?? [title])
+    }
+}
+
+/// Start Burst, on Burst's idle and ended cards: a compact capsule, full width under the text at
+/// accessibility text sizes.
+struct StartBurstButton: View {
+    /// Starts a burst.
+    let action: () -> Void
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the button.
+    ///
+    /// - Parameter action: Starts a burst.
+    init(action: @escaping () -> Void) {
+        self.action = action
+    }
+
+    /// The button.
+    var body: some View {
+        Button(action: action) {
+            ModeCardText.startBurst
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
+        }
+        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+    }
+}
+
+/// Burst's idle card (issue #225; design 8, "Burst"): the speed and what the shutter does, and
+/// Start Burst as its own button. Where the lens offers more than one speed, the rest of the card
+/// is the target that opens the Burst sheet, with the forward mark; with one speed there is no
+/// mark and nothing to open.
+struct BurstIdleCard: View {
+    /// The speed a burst uses now.
+    let speed: BurstSpeed
+
+    /// Opens the Burst sheet, or `nil` where the lens offers one speed.
+    let openOptions: (() -> Void)?
+
+    /// Starts a burst.
+    let startBurst: () -> Void
+
+    /// The text size: at accessibility sizes Start Burst goes under the text.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the card.
+    ///
+    /// - Parameters:
+    ///   - speed: The speed a burst uses now.
+    ///   - openOptions: Opens the Burst sheet, or `nil` for none.
+    ///   - startBurst: Starts a burst.
+    init(speed: BurstSpeed, openOptions: (() -> Void)?, startBurst: @escaping () -> Void) {
+        self.speed = speed
+        self.openOptions = openOptions
+        self.startBurst = startBurst
+    }
+
+    /// The card.
+    var body: some View {
+        if let openOptions {
+            VStack(alignment: .leading, spacing: NopeSpace.s) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    optionsButton(openOptions, showsMark: true)
+                    StartBurstButton(action: startBurst)
+                } else {
+                    HStack(spacing: NopeSpace.s) {
+                        optionsButton(openOptions, showsMark: false)
+                        StartBurstButton(action: startBurst)
+                        // The mark is part of the target, not a second control.
+                        Button(action: openOptions) {
+                            ModeCardForwardMark()
+                        }
+                        .buttonStyle(ModeCardButtonStyle())
+                        .accessibilityHidden(true)
+                    }
+                }
+            }
+            .padding(NopeSpace.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(ModeCardBackground())
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("ModeCard")
+        } else {
+            ModeCard(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail) {
+                StartBurstButton(action: startBurst)
+            }
+        }
+    }
+
+    /// The text column as the button that opens the Burst sheet; at accessibility sizes with the
+    /// forward mark on its first line.
+    ///
+    /// - Parameters:
+    ///   - action: Opens the Burst sheet.
+    ///   - showsMark: Whether the mark is drawn inside it.
+    private func optionsButton(_ action: @escaping () -> Void, showsMark: Bool) -> some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
+                ModeCardLines(title: ModeCardText.burstIdleTitle(speed), detail: ModeCardText.burstIdleDetail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if showsMark { ModeCardForwardMark() }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(ModeCardButtonStyle())
+        // The card's words are the button's name; the hint says what it opens, as on the
+        // selected word (design 8).
+        .accessibilityHint(DriveWord.opensSettingsHint)
+    }
+}
+
+/// The forward mark of an idle card that opens options: where Stop is on a running card
+/// (design 7, "Idle").
+struct ModeCardForwardMark: View {
+    /// Creates the mark. It holds no state.
+    init() {}
+
+    /// The mark, hidden from VoiceOver: the card's button says what it opens.
+    var body: some View {
+        Image(systemName: "chevron.forward")
+            .font(NopeFont.status)
+            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+            .frame(minWidth: NopeSize.minTarget)
+            .accessibilityHidden(true)
+    }
+}
+
+/// How Stop and Cancel are drawn on a mode card (design 7): a capsule 44 points high and at least
+/// 88 wide, in ``NopeFont/status``; full width and ``NopeSize/scrollingRowButton`` (64) high at
+/// accessibility text sizes, as the scrolling layout's row buttons.
+struct ModeCardActionStyle: ButtonStyle {
+    /// Which button.
+    enum Kind: Equatable, Sendable {
+        /// Stop: the stop fill with the dark mark ink; the night red with black in night mode.
+        case stop
+
+        /// Cancel: the neutral capsule of a card's buttons.
+        case cancel
+    }
+
+    /// Which button.
+    let kind: Kind
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Creates the style.
+    ///
+    /// - Parameter kind: Which button.
+    init(kind: Kind) {
+        self.kind = kind
+    }
+
+    /// The appearance of the button in a state (``NopeControlAppearance``).
+    ///
+    /// - Parameters:
+    ///   - kind: Which button.
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: Stop's filled mark (night red in night mode), or the neutral capsule.
+    static func appearance(of kind: Kind, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance {
+        switch kind {
+        case .stop:
+            isNightMode ? .filled(isNightMode: true) : .stopFilled
+        case .cancel:
+            NopeControlAppearance.resolve(
+                isSelected: false, idleFill: .tile, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        }
+    }
+
+    /// The styled button.
+    ///
+    /// - Parameter configuration: The button's label and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        let appearance = Self.appearance(of: kind, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        configuration.label
+            .font(NopeFont.status)
+            .foregroundStyle(appearance.label)
+            .lineLimit(isLarge ? nil : 1)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, NopeSpace.m)
+            .frame(
+                minWidth: ModeCardMetrics.actionMinWidth, maxWidth: isLarge ? .infinity : nil,
+                minHeight: isLarge ? NopeSize.scrollingRowButton : NopeSize.minTarget)
+            .fixedSize(horizontal: !isLarge, vertical: true)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+            .contentShape(.hoverEffect, .capsule)
+            .hoverEffect(.highlight)
+            .modifier(NopePressEffect(isPressed: configuration.isPressed))
     }
 }
 
@@ -1226,9 +1723,11 @@ struct ModeCardLines<Detail: View>: View {
     }
 }
 
-/// An idle card that is one button: Interval Settings or Astro Settings. It shows what the
-/// shutter will do and a chevron; VoiceOver reads the button's name, then the card's text as its
-/// value.
+/// An idle card that is one button: Timer Settings, Interval Settings, Astro Settings or Bracket
+/// Settings. It shows what the shutter will do, with the mode card's padding and text column, and
+/// the forward mark where a running card has Stop (design 7, "Idle"); at accessibility text sizes
+/// the lines wrap and the mark stays on the first line (design 8). VoiceOver reads the button's
+/// name, then the card's text as its value.
 struct SettingsCard: View {
     /// What the shutter will do.
     let title: String
@@ -1241,6 +1740,9 @@ struct SettingsCard: View {
 
     /// Opens the settings.
     let action: () -> Void
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the card.
     ///
@@ -1259,17 +1761,12 @@ struct SettingsCard: View {
     /// The card.
     var body: some View {
         Button(action: action) {
-            HStack(spacing: NopeSpace.s) {
+            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .firstTextBaseline : .center, spacing: NopeSpace.s) {
                 ModeCardLines(title: Text(verbatim: title), detail: detail.map { Text(verbatim: $0) })
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward")
-                    .font(NopeFont.status)
-                    .foregroundStyle(CameraColor(NopeColor.labelSecondary))
-                    .frame(minWidth: NopeSize.minTarget, minHeight: NopeSize.minTarget)
+                ModeCardForwardMark()
             }
-            .padding(.leading, NopeSpace.m)
-            .padding(.trailing, NopeSpace.xs)
-            .padding(.vertical, NopeSpace.xxs)
+            .padding(NopeSpace.m)
             .modifier(ModeCardBackground())
             .contentShape(.rect(cornerRadius: NopeRadius.large))
         }
@@ -1338,6 +1835,9 @@ struct DriveFeedback: ViewModifier {
     /// The drive model.
     let drive: DriveModel
 
+    /// The guard of bursts the Apple Watch starts, or `nil`: a burst it ended is announced.
+    @Environment(\.watchBurstGuard) private var watchBurstGuard
+
     /// Creates the feedback.
     ///
     /// - Parameter drive: The drive model.
@@ -1363,14 +1863,14 @@ struct DriveFeedback: ViewModifier {
                 if start == .started {
                     Self.announce(String(localized: "Burst started.", bundle: .module, comment: "Announced to VoiceOver when a burst starts."))
                 }
-                // With a Burst Limit the count is said once, at the start: saying each photo would
-                // talk over itself at several a second (docs/design/finish-1.0.md, 5.3).
-                if start == .limited, let limit = drive.burstProgress?.limit {
-                    Self.announce(String(localized: "Burst started, \(limit) photos.", bundle: .module, comment: "Announced to VoiceOver when a burst with a Burst Limit starts. The number is the photos it will take, 3 to 50. Draft wording for the Honesty review (issue #121)."))
-                }
             }
             .onChange(of: drive.lastBurst) { _, result in
-                if let result, let message = DriveText.endAnnouncement(result) { Self.announce(message) }
+                if let result, let message = DriveText.endMessage(result) { Self.announce(message) }
+            }
+            // Once, after the summary: the guard records the burst it ended just after the burst
+            // itself ends (string 168).
+            .onChange(of: watchBurstGuard?.lastEndedBurst) { _, ended in
+                if let ended, ended == drive.lastBurst { Self.announce(ModeCardText.endedByLostLink) }
             }
     }
 

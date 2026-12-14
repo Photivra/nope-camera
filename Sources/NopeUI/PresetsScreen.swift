@@ -29,7 +29,8 @@ struct PresetsScreen: View {
     /// The preset being renamed, whose Rename Preset page is pushed, or `nil`.
     @State private var renaming: UUID?
 
-    /// Where Settings is, to scroll to a row search opened, or `nil` outside Settings.
+    /// Where Settings is, to scroll to a row search opened and to push the preset name page, or
+    /// `nil` outside Settings.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
     /// What assistants did since the app opened, or `nil` in the Lock Screen camera: told when
@@ -63,7 +64,7 @@ struct PresetsScreen: View {
                     PresetRow(
                         preset: preset,
                         apply: { apply(.saved(preset.id)) },
-                        rename: { renaming = preset.id },
+                        rename: { rename(preset.id) },
                         delete: { presets.delete(preset.id) })
                 }
             } header: {
@@ -74,16 +75,12 @@ struct PresetsScreen: View {
                 }
             }
             Section {
-                NavigationLink {
-                    PresetNameScreen(presets: presets, camera: camera, editing: nil)
-                } label: {
-                    Text(SettingsText.saveCurrentSettings)
-                }
-                .settingsRow(.saveCurrentSettings)
+                saveLink
+                    .settingsRow(.saveCurrentSettings)
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    Text("A preset holds every setting: photos, privacy, camera, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. Location is the name of the privacy switch.")
-                    Text("nope. doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets. Must not claim more than the English.")
+                    Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
+                    Text("Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets. Must not claim more than the English.")
                 }
             }
         }
@@ -91,6 +88,8 @@ struct PresetsScreen: View {
         .navigationDestination(item: $renaming) { id in
             if let preset = presets.saved.first(where: { $0.id == id }) {
                 PresetNameScreen(presets: presets, camera: camera, editing: preset)
+                    .withoutLockScreenCopyCard()
+                    .nightBarBack()
             }
         }
         .modifier(SettingsScrollTarget(navigation: navigation, page: .presets))
@@ -100,7 +99,41 @@ struct PresetsScreen: View {
         }
     }
 
-    /// What the last apply did, its notices and Undo.
+    /// Save Current Settings. In Settings it pushes the name page as a value of Settings' stack
+    /// (``PresetNamePage``), so the page and its typed name stay when Settings changes its
+    /// presentation (item 42 of the 1.1 bug list); in the Presets sheet, which keeps its
+    /// presentation, the page is the link's own destination.
+    @ViewBuilder private var saveLink: some View {
+        if navigation != nil {
+            NavigationLink(value: PresetNamePage(editing: nil)) {
+                Text(SettingsText.saveCurrentSettings)
+            }
+        } else {
+            NavigationLink {
+                PresetNameScreen(presets: presets, camera: camera, editing: nil)
+                    .withoutLockScreenCopyCard()
+                    .nightBarBack()
+            } label: {
+                Text(SettingsText.saveCurrentSettings)
+            }
+        }
+    }
+
+    /// Pushes Rename Preset for a saved preset: in Settings on Settings' stack, as Save Preset
+    /// (``saveLink``), and in the Presets sheet on its own.
+    ///
+    /// - Parameter id: The preset.
+    private func rename(_ id: UUID) {
+        if let navigation {
+            navigation.pushPresetName(editing: id)
+        } else {
+            renaming = id
+        }
+    }
+
+    /// What the last apply did, its notices and Undo. Each notice, and a failed Undo, is a note
+    /// line under the result (need F, form 6; docs/design/NOTICES.md), with its severity's mark
+    /// (``PresetText/severity(of:)``).
     ///
     /// - Parameter result: The last result.
     private func resultSection(_ result: PresetApplyResult) -> some View {
@@ -109,12 +142,10 @@ struct PresetsScreen: View {
                 Text(PresetText.summary(of: result))
                     .font(.headline)
                 ForEach(result.notices, id: \.self) { notice in
-                    Text(PresetText.notice(notice))
-                    .font(.footnote)
+                    NoticeLine(severity: PresetText.severity(of: result), sentence: PresetText.notice(notice))
                 }
                 if undoFailed {
-                    Text(PresetText.undoFailed)
-                        .font(.footnote)
+                    NoticeLine(severity: .failure, sentence: PresetText.undoFailed)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -187,6 +218,10 @@ struct PresetRow: View {
     /// Whether the delete confirmation is shown.
     @State private var confirmsDelete = false
 
+    /// The height of the preset's name as drawn, in points: 44 until it is measured, so the
+    /// first layout reaches into nothing.
+    @State private var nameHeight: CGFloat = NopeSize.minTarget
+
     /// Creates the row.
     ///
     /// - Parameters:
@@ -205,8 +240,13 @@ struct PresetRow: View {
     var body: some View {
         HStack(spacing: NopeSpace.xs) {
             Button(action: apply) {
+                // The row's height, not only the name's, is the target: the name alone was 20
+                // points high (issue #234; docs/design/release-1.1-final.md, 27).
                 Text(verbatim: preset.name)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                        nameHeight = height
+                    }
+                    .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget, alignment: .leading)
                     .contentShape(.rect)
             }
             .foregroundStyle(.primary)
@@ -244,6 +284,12 @@ struct PresetRow: View {
                 Text("Deleting a preset doesn't change your current settings.", bundle: .module, comment: "Shown under the Delete Preset button.")
             }
         }
+        // The 44-point targets reach into the row's own padding instead of adding to it, so
+        // the row is as tall as the list's other rows; it was 22 points taller (issue #262;
+        // docs/design/release-1.1-final.md, 34). The reach stays inside the list's own padding
+        // around a row's content: with it the row measured 52 points, as Save Current
+        // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
+        .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 confirmsDelete = true
@@ -255,6 +301,15 @@ struct PresetRow: View {
             }
         }
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
+    }
+
+    /// How far the row's 44-point targets reach above and below the name: half of what they
+    /// are taller than it, or nothing when the name is 44 points high or more.
+    ///
+    /// - Parameter nameHeight: The name's height as drawn, in points.
+    /// - Returns: The reach above, and the same below, in points.
+    nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat {
+        max(0, NopeSize.minTarget - nameHeight) / 2
     }
 }
 
@@ -293,6 +348,7 @@ struct PresetsSheet: View {
                         DoneButton { dismiss() }
                     }
                 }
+                .sheetHelpButton("sheet.presets")
         }
     }
 }
@@ -311,6 +367,11 @@ struct PresetNameScreen: View {
     /// The name as typed.
     @State private var name: String
 
+    /// Where the typed name is also kept outside the page, so it stays when Settings changes its
+    /// presentation and the page is built again (``SettingsNavigation/presetNameDraft``), or
+    /// `nil` in the Presets sheet, which keeps its presentation.
+    private let draft: Binding<String?>?
+
     /// Whether the name field has focus.
     @FocusState private var isNameFocused: Bool
 
@@ -323,11 +384,14 @@ struct PresetNameScreen: View {
     ///   - presets: The presets.
     ///   - camera: The camera, or `nil`.
     ///   - editing: The preset to rename, or `nil` for a new one.
-    init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?) {
+    ///   - draft: Where the typed name is also kept, and read back when the page is built again,
+    ///     or `nil` for none.
+    init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?, draft: Binding<String?>? = nil) {
         self.presets = presets
         self.camera = camera
         self.editing = editing
-        _name = State(initialValue: editing?.name ?? "")
+        self.draft = draft
+        _name = State(initialValue: draft?.wrappedValue ?? editing?.name ?? "")
     }
 
     /// The problem with the name, or `nil` when it can be saved.
@@ -347,6 +411,7 @@ struct PresetNameScreen: View {
                         get: { name },
                         set: { typed in
                             name = typed.replacingOccurrences(of: "\n", with: "")
+                            draft?.wrappedValue = name
                             if typed.contains("\n") { save() }
                         }),
                     prompt: Text("For example, Astro", bundle: .module, comment: "Placeholder of the preset name field."),
@@ -357,9 +422,12 @@ struct PresetNameScreen: View {
                 .focused($isNameFocused)
                 .submitLabel(.done)
             } footer: {
-                // Shown only once something is typed: an empty new name isn't an error yet.
+                // Shown only once something is typed: an empty new name isn't an error yet. A
+                // note line with the warning mark (need F, form 6): the name can't be saved as
+                // it is.
                 if let problem, !(problem == .empty && name.isEmpty) {
-                    Text(PresetText.problem(problem))
+                    NoticeLine(severity: .warning, sentence: PresetText.problem(problem))
+                        .accessibilityIdentifier("settings.presets.nameProblem")
                 }
             }
         }
@@ -441,7 +509,7 @@ enum PresetText {
     /// - Returns: The localized value.
     static func savedCount(_ count: Int) -> Text {
         count == 0
-            ? Text("None Saved", bundle: .module, comment: "Value of the Presets row in Settings and of the Presets tile in Q: no preset is saved yet.")
+            ? Text("None Saved", bundle: .module, comment: "Value of the Presets row in Settings: no preset is saved yet. The Presets tile in the Quick Menu says None instead.")
             : Text("\(count) Saved", bundle: .module, comment: "Value of the Presets row in Settings and of the Presets tile in Q: how many presets are saved. Use plural rules.")
     }
 
@@ -464,6 +532,16 @@ enum PresetText {
         return String(localized: "“\(name)” applied.", bundle: .module, comment: "Shown after a saved settings preset was applied. The placeholder is the preset's name, in the language's quotation marks.")
     }
 
+    /// The severity of an apply's notices: a warning when the preset was applied and a limit
+    /// applied to part of it (a lens, a value, location access, a camera that isn't on); a
+    /// failure when nothing changed (docs/design/NOTICES.md, "Choosing a form").
+    ///
+    /// - Parameter result: The result.
+    /// - Returns: The severity of each of its notices.
+    static func severity(of result: PresetApplyResult) -> NoticeSeverity {
+        result.isApplied ? .warning : .failure
+    }
+
     /// What a notice tells the person.
     ///
     /// - Parameter notice: The notice.
@@ -471,7 +549,7 @@ enum PresetText {
     static func notice(_ notice: PresetNotice) -> String {
         switch notice {
         case .locationNotAllowed:
-            String(localized: "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.", table: "Honesty", bundle: .module, comment: "Shown after applying a settings preset that includes Location when location access is off. Keep \"nope.\" unchanged. Must not claim more than the English.")
+            String(localized: "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.", table: "Honesty", bundle: .module, comment: "Shown after applying a settings preset that includes Location when location access is off. Must not claim more than the English.")
         case .lensUnavailable:
             String(localized: "This device has no lens like the preset's, so the lens didn't change.", bundle: .module, comment: "Shown after applying a settings preset saved with a lens this device doesn't have.")
         case .cameraValuesAdjusted:
@@ -513,5 +591,15 @@ extension QuickControls {
         return QuickControlItem(
             id: "presets", title: PresetText.title, systemImage: "square.stack.3d.up",
             kind: .button { isShown.wrappedValue = true })
+    }
+}
+
+extension View {
+    /// Leaves out the Lock Screen copy card on a page pushed from a Settings page that would
+    /// otherwise take the page height its parent measured (``LockScreenCopyNoticeInset``): Save
+    /// Preset and Rename Preset, where the card would sit above the focused name field, measured
+    /// against another page. The card shows again on Presets when the page closes.
+    func withoutLockScreenCopyCard() -> some View {
+        environment(\.lockScreenCopyNoticePageHeight, nil)
     }
 }

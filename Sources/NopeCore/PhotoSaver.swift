@@ -8,15 +8,20 @@ import Foundation
 /// 1. Build the files. A Bayer RAW photo's DNG already has its metadata built from the
 ///    allowlist by the capture backend; HEIF and JPEG are developed from it
 ///    (``PhotoDeveloping``). A lens without RAW gives its processed fallback file.
-/// 2. Read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
+/// 2. Give the DNG its preview for file browsers (``DNGPreviewing``, issue #131), when the
+///    developer can make one, and read it back. A preview that can't be made, or a file with it
+///    that fails the read-back, leaves the DNG as the camera wrote it: the photo is saved
+///    without a preview. The RAW image data is the same either way, which the read-back checks.
+///    Then read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
 ///    Any violation rejects the whole photo: nothing is saved (AGENTS.md, "Fail closed").
 /// 3. Sign each file (``PhotoSigning``), when signing is on and a signer exists, and check the
 ///    signed file the same way. A signed file that fails is never saved: the unsigned file,
 ///    which passed, is saved instead, and the status says it isn't signed
 ///    (``SignatureStatus/UnsignedReason/signedFileFailedCheck``).
 /// 4. Add the files to Photos with add-only access (``PhotoLibrary``), a RAW and its processed
-///    file as one asset (``PhotoLibraryAsset/assets(for:pairing:)``, with the person's
-///    ``SaveSettings/rawPairing``).
+///    file as one asset (``PhotoLibraryAsset/assets(for:pairing:name:)``, with the person's
+///    ``SaveSettings/rawPairing``), named by the files' read-back (``ExportFileName``, issue
+///    #133).
 /// 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
 ///    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
 ///    saved files, in memory.
@@ -36,6 +41,15 @@ public struct PhotoSaver: Sendable {
     let previewer: (any PhotoPreviewing)?
     /// Reads the monotonic clock, for the timings in the details.
     private let now: @Sendable () -> ContinuousClock.Instant
+
+    /// Writes the files a share hands to the share sheet, and removes them (issue #132), or
+    /// `nil` when this pipeline can't share: then Share… is not offered.
+    public let shareStaging: (any SharedFileStaging)?
+
+    /// Checks that a copy's image data is the saved file's and every byte is accounted for:
+    /// ``ShareWithoutDetails/imageDataMatches(saved:copy:)``, unless a Debug build's simulated
+    /// pipeline, whose files aren't images, gives its own, as it gives its own reader.
+    private let copyImageDataCheck: @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool
 
     /// Whether a save makes the preview for ``SessionPhotos`` at all: `true`, except in a
     /// Debug build launched to measure what previews cost a burst (issue #104; docs/TESTING.md,
@@ -59,12 +73,22 @@ public struct PhotoSaver: Sendable {
     ///   - now: Reads the clock for the timings. Tests pass a scripted one.
     ///   - makesPreviews: Whether a save makes the preview; `false` only to measure what
     ///     previews cost (issue #104).
+    ///   - shareStaging: Writes the files a share hands to the share sheet, or `nil` for a
+    ///     pipeline that doesn't share.
+    ///   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
+    ///     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
+    ///     another.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
         library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil,
         previewer: (any PhotoPreviewing)? = nil,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true,
+        shareStaging: (any SharedFileStaging)? = nil,
+        copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
+            ShareWithoutDetails.imageDataMatches
     ) {
+        self.shareStaging = shareStaging
+        self.copyImageDataCheck = copyImageDataCheck
         self.makesPreviews = makesPreviews
         self.developer = developer
         self.signer = signer
@@ -112,8 +136,10 @@ public struct PhotoSaver: Sendable {
     }
 
     /// Saves one photo, as ``save(_:settings:captureDuration:distortionCorrection:)`` does, and
-    /// also returns its compressed preview for ``SessionPhotos``. ``CameraModel`` saves
-    /// every photo this way; the files are dropped here.
+    /// also returns its compressed preview for ``SessionPhotos``; the files are dropped here.
+    /// ``CameraModel`` saves with
+    /// ``saveReturningFiles(_:settings:captureDuration:distortionCorrection:makesPreview:previewPixelSize:)``
+    /// instead, since every photo's files are held for sharing (decision of 2026-12-09, item 32).
     ///
     /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     ///
@@ -149,13 +175,16 @@ public struct PhotoSaver: Sendable {
     ///     `nil`.
     ///   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     ///     keeps none.
+    ///   - previewPixelSize: The preview's longest side, in pixels: the full size unless a
+    ///     burst asks for less (``BurstPreviewSize``).
     /// - Returns: What was saved, the saved files in the order they were built, and the
     ///   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
     ///   previewer, or when the file can't be decoded).
     /// - Throws: The same errors as ``save(_:settings:captureDuration:distortionCorrection:)``.
     func saveReturningFiles(
         _ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?,
-        distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true
+        distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true,
+        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
     ) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?) {
         let plan = plan(for: settings.metadata)
         var timings = SaveTimings(capture: captureDuration)
@@ -163,26 +192,17 @@ public struct PhotoSaver: Sendable {
         var status = SignatureStatus.signed
         var finished: [PhotoDetails.CheckedFile] = []
         for file in files {
-            // Fail closed: the unsigned file must pass before anything else happens to it.
-            let unsigned = try check(file, signed: false, plan: plan, rawImageData: photo.rawImageData, timings: &timings)
-            switch await sign(file, isOn: settings.metadata.signsPhotos, timings: &timings) {
-            case .signed(let signedFile):
-                // A signed file is saved only if it passes too; otherwise the unsigned file,
-                // which did, is saved instead and the status says so (issue #66).
-                if let readBack = try? check(
-                    signedFile, signed: true, plan: plan, rawImageData: photo.rawImageData, timings: &timings)
-                {
-                    finished.append(PhotoDetails.CheckedFile(file: signedFile, readBack: readBack))
-                    continue
-                }
-                if status == .signed { status = .unsigned(.signedFileFailedCheck) }
-            case .notSigned(let reason):
-                if status == .signed { status = .unsigned(reason) }
-            }
-            finished.append(PhotoDetails.CheckedFile(file: file, readBack: unsigned))
+            let result = try await finish(
+                file, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
+                timings: &timings)
+            if let reason = result.unsignedReason, status == .signed { status = .unsigned(reason) }
+            finished.append(result.checked)
         }
+        // The name comes from the files as written, never from the settings (issue #133).
+        let name = ExportFileName.name(for: finished.map(\.readBack.file.inventory), neutral: settings.neutralFileNames)
         let start = now()
-        try await library.add(PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing))
+        try await library.add(
+            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name))
         timings.save = now() - start
         var metadata: [PhotoFormat: MetadataInventory] = [:]
         for checked in finished { metadata[checked.file.format] = checked.readBack.file.inventory }
@@ -199,8 +219,163 @@ public struct PhotoSaver: Sendable {
                 // details for the session only (docs/PRIVACY.md, "Last photo and its details").
                 capture: PhotoDetails.CaptureReport(photo)))
         let savedFiles = finished.map(\.file)
-        let preview = makesPreview && makesPreviews ? previewer.flatMap { maker in quickest(of: savedFiles).flatMap(maker.preview(of:)) } : nil
+        let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: previewPixelSize) : nil
         return (saved, savedFiles, preview)
+    }
+
+    /// Makes a preview of a photo's saved files, from the one quickest to read, as a save does:
+    /// for a burst's last frame, whose full-size preview is made after the burst
+    /// (``BurstPreviewSize``).
+    ///
+    /// - Parameters:
+    ///   - files: The files exactly as they were added to Photos.
+    ///   - maximumPixelSize: The preview's longest side, in pixels.
+    /// - Returns: The preview, or `nil` without a previewer, when previews are off, or when the
+    ///   file can't be decoded.
+    func preview(of files: [PhotoFile], maximumPixelSize: Int) -> PhotoPreview? {
+        guard makesPreviews, let previewer, let file = quickest(of: files) else { return nil }
+        return previewer.preview(of: file, maximumPixelSize: maximumPixelSize)
+    }
+
+    /// Makes the copies without optional details of one photo's saved files, and checks each
+    /// one (issue #132; docs/design/release-1.1.md, 7.4).
+    ///
+    /// Each copy is made by the developer (``DetailFreeCopying``) for the plan of
+    /// ``ShareWithoutDetails/settings(from:)``, then read back with the project's own reader. It
+    /// passes only when the read-back has no violation of that plan's unsigned allowlist (for a
+    /// DNG, with the saved file's RAW image data unchanged), holds no optional detail, and its
+    /// image data equals the saved file's byte for byte with every byte accounted for
+    /// (``ShareWithoutDetails/imageDataMatches(saved:copy:)``) and is in the same format. One
+    /// file that fails fails the photo: nothing is shared (AGENTS.md, "Fail closed").
+    ///
+    /// The work is synchronous and can take a moment for a large DNG: call it off the main
+    /// actor.
+    ///
+    /// - Parameters:
+    ///   - files: The saved files, as they were added to Photos.
+    ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
+    /// - Returns: The copies, or why there are none.
+    public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
+        guard let copier = developer as? any DetailFreeCopying, !files.isEmpty else { return .failed(.couldNotMake) }
+        let plan = plan(for: ShareWithoutDetails.settings(from: metadata))
+        var copies: [ShareWithoutDetails.Copy] = []
+        for file in files {
+            guard let saved = try? reader.readBack(file), let copy = copier.detailFreeCopy(of: file, plan: plan) else {
+                return .failed(.couldNotMake)
+            }
+            guard copy.format == file.format else { return .failed(.readBackFailed) }
+            guard let readBack = try? reader.readBack(copy),
+                MetadataVerifier.violations(
+                    in: readBack, allowlist: plan.allowlist(for: copy.format, signed: false),
+                    expectedRawImageData: saved.file.rawImageData
+                ).isEmpty,
+                !ShareWithoutDetails.holdsAnOptionalDetail(readBack.file.inventory),
+                copyImageDataCheck(file, copy)
+            else { return .failed(.readBackFailed) }
+            copies.append(
+                ShareWithoutDetails.Copy(
+                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory))
+        }
+        return .copies(copies)
+    }
+
+    /// Checks, signs and checks again one built file, giving a DNG its preview first.
+    ///
+    /// The order is fixed (plan 1.1.0, 3.15): the preview, then the read-back of the file with
+    /// it, then the signature (whose slot the signer makes in the file with the preview, so the
+    /// signature covers it), then the signed file's read-back. A preview never costs a photo or
+    /// its signature: a DNG whose preview can't be made or fails the read-back is checked and
+    /// signed without one, and so is one that can be signed only without it.
+    ///
+    /// - Parameters:
+    ///   - file: A built file.
+    ///   - signs: Whether the person has signing on.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned.
+    ///   - timings: The timings, which get the read-back's and the signer's time.
+    /// - Returns: The file to save with its read-back, and why it isn't signed, or `nil` when it is.
+    /// - Throws: ``CaptureError/metadataNotAllowed`` if the file fails the read-back without a
+    ///   preview: then nothing of the photo is saved.
+    private func finish(
+        _ file: PhotoFile, signs: Bool, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+    ) async throws(CaptureError) -> Finished {
+        if let previewed = previewed(file, plan: plan, rawImageData: rawImageData, timings: &timings) {
+            let result = await signAndCheck(
+                previewed, signs: signs, plan: plan, rawImageData: rawImageData, timings: &timings)
+            guard result.unsignedReason == .failed || result.unsignedReason == .signedFileFailedCheck else { return result }
+            // Signing failed with the preview: the file without it is tried, and kept only if it
+            // is signed; otherwise the file with the preview is saved unsigned, as any file is.
+            guard let plain = try? check(file, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+            else { return result }
+            let retried = await signAndCheck(
+                PhotoDetails.CheckedFile(file: file, readBack: plain), signs: signs, plan: plan,
+                rawImageData: rawImageData, timings: &timings)
+            return retried.unsignedReason == nil ? retried : result
+        }
+        // Fail closed: the unsigned file must pass before anything else happens to it.
+        let unsigned = try check(file, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+        return await signAndCheck(
+            PhotoDetails.CheckedFile(file: file, readBack: unsigned), signs: signs, plan: plan,
+            rawImageData: rawImageData, timings: &timings)
+    }
+
+    /// A DNG with its preview for file browsers, read back and passed, or `nil`: for a HEIF or
+    /// JPEG, with a developer that makes no previews, when the preview can't be made, and when
+    /// the file with it fails the read-back (fail closed: the DNG is then saved without one).
+    ///
+    /// - Parameters:
+    ///   - file: A built file.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned, which the file with the preview
+    ///     must still hold byte for byte.
+    ///   - timings: The timings, which get the preview's time (made or not) and the read-back's.
+    /// - Returns: The file with the preview and its read-back, or `nil`.
+    private func previewed(
+        _ file: PhotoFile, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
+    ) -> PhotoDetails.CheckedFile? {
+        guard file.format == .raw, let writer = developer as? any DNGPreviewing else { return nil }
+        let start = now()
+        let made = writer.addingPreview(to: file)
+        timings.add(now() - start, to: \.preview)
+        guard let withPreview = made,
+            let readBack = try? check(withPreview, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
+        else { return nil }
+        return PhotoDetails.CheckedFile(file: withPreview, readBack: readBack)
+    }
+
+    /// Signs a file that passed the read-back, and checks the signed file.
+    ///
+    /// - Parameters:
+    ///   - unsigned: The file and its passing read-back.
+    ///   - signs: Whether the person has signing on.
+    ///   - plan: The metadata plan.
+    ///   - rawImageData: The RAW image data the camera returned.
+    ///   - timings: The timings, which get the signer's and the read-back's time.
+    /// - Returns: The signed file when it passes; otherwise the unsigned file and why it isn't
+    ///   signed.
+    private func signAndCheck(
+        _ unsigned: PhotoDetails.CheckedFile, signs: Bool, plan: MetadataPlan, rawImageData: Data?,
+        timings: inout SaveTimings
+    ) async -> Finished {
+        switch await sign(unsigned.file, isOn: signs, timings: &timings) {
+        case .signed(let signedFile):
+            // A signed file is saved only if it passes too; otherwise the unsigned file, which
+            // did, is saved instead and the status says so (issue #66).
+            if let readBack = try? check(signedFile, signed: true, plan: plan, rawImageData: rawImageData, timings: &timings) {
+                return Finished(checked: PhotoDetails.CheckedFile(file: signedFile, readBack: readBack), unsignedReason: nil)
+            }
+            return Finished(checked: unsigned, unsignedReason: .signedFileFailedCheck)
+        case .notSigned(let reason):
+            return Finished(checked: unsigned, unsignedReason: reason)
+        }
+    }
+
+    /// One file ready to save.
+    private struct Finished {
+        /// The file and its passing read-back.
+        let checked: PhotoDetails.CheckedFile
+        /// Why the file isn't signed, or `nil` when it is.
+        let unsignedReason: SignatureStatus.UnsignedReason?
     }
 
     /// The last-photo thumbnail, from the file that is quickest to read.
@@ -300,4 +475,22 @@ public struct PhotoSaver: Sendable {
         /// No signed file, for this reason.
         case notSigned(SignatureStatus.UnsignedReason)
     }
+}
+
+/// Adds a small preview for file browsers to a DNG (issue #131), so Finder, Files and other
+/// browsers can show a thumbnail of a RAW file.
+///
+/// `NopeDevelop`'s `RAWDeveloper` makes one (`DNGPreviewWriter`): a JPEG picture made from the
+/// file's own RAW data, placed in a directory of its own; the RAW image data and every other
+/// byte's meaning stay as they were. ``PhotoSaver`` asks its developer for one when the developer
+/// conforms, before the file is read back and signed, so the signature covers the preview. The
+/// file with the preview is read back like any file (``DNGPreviewRules``); one that fails is
+/// dropped and the DNG saved without a preview.
+public protocol DNGPreviewing: Sendable {
+    /// The DNG with its preview.
+    ///
+    /// - Parameter dng: The DNG as the camera wrote it.
+    /// - Returns: The same file with a preview added, or `nil` when none can be made or placed
+    ///   safely. Never throws: a missing preview never fails a save.
+    func addingPreview(to dng: PhotoFile) -> PhotoFile?
 }

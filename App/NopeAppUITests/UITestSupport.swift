@@ -39,6 +39,54 @@ extension Duration {
     }
 }
 
+extension XCUIDevice {
+    /// Sets the orientation a test needs again when the device no longer reports it, and says
+    /// whether it had changed. A real iPhone reports its own turns while a test runs (picked up
+    /// to unlock it, put down on its side), and the camera turns its overlay with them
+    /// (`DeviceOrientation`), so a portrait test would audit the sideways layout, whose turned
+    /// text the audit measures unturned (docs/TESTING.md, item 52 of the 1.1 bug list). A
+    /// Simulator turns only when a test turns it.
+    ///
+    /// Only a turn to another side counts: a device lying face up or face down, or one whose
+    /// orientation is unknown, keeps its layout and is left alone.
+    ///
+    /// - Parameter wanted: The orientation the test needs.
+    /// - Returns: Whether the orientation had changed and was set again.
+    @MainActor
+    @discardableResult
+    func restore(_ wanted: UIDeviceOrientation) -> Bool {
+        let found = orientation
+        guard found.isLandscape || found.isPortrait, found != wanted else { return false }
+        NSLog("Device orientation is %ld, the test needs %ld: setting it again", found.rawValue, wanted.rawValue)
+        orientation = wanted
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "The layout turns back")], timeout: 1)
+        return true
+    }
+}
+
+extension XCUIElement {
+    /// Waits until the element exists, and says whether it did: the UI tests' wait in place of
+    /// `waitForExistence(timeout:)`, with the same timeout (issue #157; docs/TESTING.md, "Shorter
+    /// UI test shards").
+    ///
+    /// It checks `exists` at once and returns when the element is already there; otherwise it
+    /// polls every 0.2 seconds against a deadline on the monotonic clock
+    /// (``waitUntil(timeout:poll:_:)``). In the 1.0.0 release run 96% of the 5,861
+    /// `waitForExistence(timeout:)` calls found the element at XCTest's first check, about a
+    /// second after the wait started; this returns as soon as the element is there. Waits for an
+    /// element to go away keep `waitForNonExistence(timeout:)`, and an element that can go away by
+    /// itself is tapped with ``XCTestCase/tapIfStillThere(_:)``.
+    ///
+    /// - Parameter timeout: The longest wait, in seconds.
+    /// - Returns: Whether the element exists before the time runs out.
+    @MainActor
+    @discardableResult
+    func appears(timeout: TimeInterval) -> Bool {
+        if exists { return true }
+        return waitUntil(timeout: .milliseconds(Int((timeout * 1000).rounded()))) { exists }
+    }
+}
+
 /// Helpers shared by the UI test classes for the slower CI runner (docs/TESTING.md, "UI test
 /// shards").
 extension XCUIApplication {
@@ -77,10 +125,13 @@ extension XCUIApplication {
     ///   - types: The audit types.
     ///   - file: The file a failure is reported in.
     ///   - line: The line a failure is reported at.
+    ///   - reported: Given every issue of the audit that is judged, before any is set aside by
+    ///     measurement, for a test that keeps evidence of what the audit reported.
     ///   - handler: Returns `true` to ignore an issue, as for `performAccessibilityAudit`.
     @MainActor
     func performCompleteAccessibilityAudit(
         for types: XCUIAccessibilityAuditType = .all, file: StaticString = #filePath, line: UInt = #line,
+        reported reportedIssues: (([XCUIAccessibilityAuditIssue]) -> Void)? = nil,
         _ handler: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool
     ) throws {
         // One complete audit: every issue it reports, without judging them.
@@ -126,6 +177,7 @@ extension XCUIApplication {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "The screen settles")], timeout: 3)
             reported = try audited()
         }
+        reportedIssues?(reported)
         for issue in reported {
             if isSetAsideByMeasuredContrast(issue) { continue }
             if try handler(issue) { continue }
@@ -174,5 +226,73 @@ extension XCUIAccessibilityAuditIssue {
         guard element != nil else { return "\(compactDescription): no element" }
         guard let current = currentElement else { return "\(compactDescription): an element no longer on screen" }
         return "\(compactDescription): \"\(current.label)\" (identifier \"\(current.identifier)\") at \(current.frame)"
+    }
+}
+
+extension XCTestCase {
+    /// Taps an element that can go away by itself, such as Cancel Timer when the countdown ends
+    /// or Stop Burst when the burst reaches its last photo: the tap happens only while the
+    /// element is still there and hittable, and its going away first is not a failure.
+    ///
+    /// `if element.exists { element.tap() }` leaves a gap between the two queries: `tap()` waits
+    /// for the app to be idle and then looks the element up again, and when it has gone by then
+    /// XCTest records "Failed to get matching snapshot: No matches found" (CI on pull request
+    /// #89, `testTheCloseUpSwitchIsDisabledDuringTheCountdown`). Here only that failure, an
+    /// element no longer found, is expected (`XCTExpectFailure`, not strict); any other failure
+    /// in the tap is recorded as usual and fails the test. `continueAfterFailure` is true for the
+    /// tap alone, so an expected failure doesn't stop the test, and is put back afterwards.
+    ///
+    /// Use it only where the element goes away on its own; a control that stays until it is
+    /// tapped is tapped directly, so a missing one fails the test. The test checks the outcome
+    /// it needs afterwards (the countdown or burst has ended either way).
+    ///
+    /// - Parameter element: The element to tap.
+    @MainActor
+    func tapIfStillThere(_ element: XCUIElement) {
+        guard element.exists else { return }
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { issue in isElementGoneIssue(issue) }
+        let continued = continueAfterFailure
+        continueAfterFailure = true
+        defer { continueAfterFailure = continued }
+        XCTExpectFailure("The element went away by itself before the tap.", options: options) {
+            guard element.isHittable else { return }
+            element.tap()
+        }
+    }
+}
+
+/// Whether a recorded failure is XCTest not finding an element any more: the only failure
+/// ``XCTestCase/tapIfStillThere(_:)`` expects.
+///
+/// - Parameter issue: The recorded failure.
+/// - Returns: `true` for "Failed to get matching snapshot" and "No matches found".
+func isElementGoneIssue(_ issue: XCTIssue) -> Bool {
+    let text = issue.compactDescription
+    return text.contains("Failed to get matching snapshot") || text.contains("No matches found")
+}
+
+/// Whether a change of the light or dark setting took as long as XCTest waits for one.
+///
+/// A healthy Simulator changes the setting in well under a tenth of a second. One that has
+/// stopped passing the setting to running apps takes XCTest's two seconds each time, and a
+/// screen that follows the system then keeps the old setting (docs/TESTING.md, "UI tests and
+/// accessibility audits"). Booting the Simulator again ends it; `scripts/run-ui-test-shard.sh`
+/// does that for a Simulator that was already booted.
+@MainActor
+enum StuckAppearance {
+    /// The time from which a change counts as having run into XCTest's limit.
+    static let limit = Duration.milliseconds(1900)
+
+    /// Whether a change in this test run took that long.
+    static var wasSeen = false
+
+    /// A note for a failed appearance assertion, or nothing.
+    static var note: String {
+        wasSeen
+            ? " (a change of the light or dark setting took 2 seconds, XCTest's limit: this Simulator may no longer pass"
+                + " the setting to running apps; boot it again)"
+            : ""
     }
 }

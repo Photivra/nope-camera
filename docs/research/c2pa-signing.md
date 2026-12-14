@@ -80,7 +80,7 @@ For each photo:
    - **Manifest contents:** a `c2pa.created` action with the camera-capture digital source type, and no time when the date is off.
 4. Discard the key.
 
-**User-facing wording:** "Content Credentials prove this file hasn't been changed since nope. saved it. They don't prove who took it. Viewers show the signer as unrecognized, because each photo is signed anonymously."
+**User-facing wording:** "Content Credentials prove this file hasn't been changed since Photivra Nope Camera saved it. They don't prove who took it. Viewers show the signer as unrecognized, because each photo is signed anonymously."
 
 ## Open risks
 

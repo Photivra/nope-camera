@@ -9,20 +9,70 @@ import Testing
 struct DriveCardsTests {
     /// The card for a state; every value not given is idle.
     private func card(
-        mode: DriveMode = .single, countdown: Int? = nil, burst: BurstProgress? = nil, endedBurst: BurstResult? = nil,
-        burstSpeed: BurstSpeed = .fast, burstLimit: Int? = nil, interval: IntervalProgress? = nil, isAstroOn: Bool = false,
-        astroRun: AstroRun? = nil, estimate: AstroEstimate? = nil, showsControls: Bool = true
+        mode: DriveMode = .single, countdown: Int? = nil, isCountdownToBurst: Bool = false, burst: BurstProgress? = nil,
+        endedBurst: BurstResult? = nil, burstSpeed: BurstSpeed = .fast, interval: IntervalProgress? = nil,
+        endedInterval: IntervalResult? = nil, isAstroOn: Bool = false, astroRun: AstroRun? = nil,
+        estimate: AstroEstimate? = nil, endedAstro: BurstResult? = nil, showsControls: Bool = true
     ) -> ModeCardState? {
         ModeCardState.resolve(
-            mode: mode, countdownRemaining: countdown, burst: burst, endedBurst: endedBurst, burstSpeed: burstSpeed,
-            burstLimit: burstLimit, intervalProgress: interval,
-            intervalSettings: .standard, isAstroOn: isAstroOn, astroRun: astroRun, astroStartDelay: .tenSeconds,
-            astroEstimate: estimate, showsControls: showsControls)
+            mode: mode, countdownRemaining: countdown, isCountdownToBurst: isCountdownToBurst, burst: burst, endedBurst: endedBurst, burstSpeed: burstSpeed,
+            intervalProgress: interval,
+            intervalSettings: .standard, endedInterval: endedInterval, isAstroOn: isAstroOn, astroRun: astroRun,
+            astroStartDelay: .tenSeconds, astroEstimate: estimate, endedAstro: endedAstro, showsControls: showsControls)
     }
 
-    @Test func singleAndTimerHaveNoIdleCard() {
+    /// Single has nothing to say or set; Timer's idle card names the delay and opens the
+    /// Self-Timer sheet (issue #225).
+    @Test func singleHasNoCardAndTimerHasAnIdleCard() {
         #expect(card(mode: .single) == nil)
-        #expect(card(mode: .timer(.threeSeconds)) == nil)
+        #expect(card(mode: .timer(.threeSeconds)) == .timerIdle(.threeSeconds))
+        #expect(card(mode: .timer(.tenSeconds)) == .timerIdle(.tenSeconds))
+        #expect(card(mode: .timer(.threeSeconds), showsControls: false) == nil, "the idle card hides in clean view")
+        #expect(!ModeCardState.timerIdle(.threeSeconds).isRunning)
+        // A countdown takes the idle card's place.
+        #expect(card(mode: .timer(.threeSeconds), countdown: 2) == .timerCountdown(remaining: 2))
+    }
+
+    /// The Timer card's words (strings 441 to 443), and Stop's and Cancel's words and names
+    /// (strings 440 and 449; decision 96 (a)).
+    @MainActor
+    @Test func timerCardAndStopWords() throws {
+        #expect(ModeCardText.photoAfter(.threeSeconds) == "Photo after 3 seconds")
+        #expect(ModeCardText.photoAfter(.tenSeconds) == "Photo after 10 seconds")
+        #expect(ModeCardText.timerIdleDetail == "Press the shutter to start.")
+        #expect(try FactWords.english(ModeCardText.timerSettings) == "Timer Settings")
+        #expect(try FactWords.english(ModeCardText.stop) == "Stop")
+        #expect(try FactWords.english(ModeCardText.cancel) == "Cancel")
+        #expect(try FactWords.english(ModeCardText.stopInterval) == "Stop Interval")
+        #expect(try FactWords.english(ModeCardText.stopBurst) == "Stop Burst")
+        #expect(try FactWords.english(ModeCardText.stopFrames) == "Stop Frames")
+        #expect(try FactWords.english(ModeCardText.cancelTimer) == "Cancel Timer")
+    }
+
+    /// The words of the Self-Timer and Burst sheets (strings 444, 445, 447 and 448; string 446 was
+    /// removed by issue #265).
+    @MainActor
+    @Test func modeOptionsWords() throws {
+        #expect(try FactWords.english(ModeOptionsText.selfTimerTitle) == "Self-Timer")
+        #expect(try FactWords.english(ModeOptionsText.delay) == "Delay")
+        #expect(try FactWords.english(ModeOptionsText.burstTitle) == "Burst")
+        #expect(try FactWords.english(ModeOptionsText.speed) == "Speed")
+    }
+
+    /// Stop is the filled stop mark in every theme and the filled night red in night mode;
+    /// Cancel is the neutral capsule (docs/design/release-1.1-final.md, section 7).
+    @Test func stopIsFilledAndCancelIsNeutral() {
+        #expect(ModeCardActionStyle.appearance(of: .stop, isNightMode: false, increaseContrast: false) == .stopFilled)
+        #expect(ModeCardActionStyle.appearance(of: .stop, isNightMode: false, increaseContrast: true) == .stopFilled)
+        #expect(ModeCardActionStyle.appearance(of: .stop, isNightMode: true, increaseContrast: false) == .filled(isNightMode: true))
+        #expect(
+            ModeCardActionStyle.appearance(of: .cancel, isNightMode: false, increaseContrast: true)
+                == NopeControlAppearance.resolve(isSelected: false, idleFill: .tile, isNightMode: false, increaseContrast: true))
+        #expect(
+            ModeCardActionStyle.appearance(of: .cancel, isNightMode: true, increaseContrast: false)
+                == NopeControlAppearance.resolve(isSelected: false, idleFill: .tile, isNightMode: true, increaseContrast: false))
+        #expect(ModeCardMetrics.actionMinWidth == 88)
+        #expect(ModeCardMetrics.barHeight == 4)
     }
 
     @Test func burstIdleCardShowsTheSpeedAndHidesInCleanView() {
@@ -30,22 +80,6 @@ struct DriveCardsTests {
         #expect(card(mode: .burst, burstSpeed: .slow) == .burstIdle(.slow))
         #expect(card(mode: .burst, showsControls: false) == nil)
         #expect(!ModeCardState.burstIdle(.fast).isRunning)
-    }
-
-    @Test func aBurstLimitShowsInTheIdleCard() {
-        #expect(card(mode: .burst, burstLimit: 10) == .burstIdle(.fast, limit: 10))
-        #expect(card(mode: .burst, burstSpeed: .slow, burstLimit: 3) == .burstIdle(.slow, limit: 3))
-        #expect(card(mode: .burst, burstLimit: 10, showsControls: false) == nil)
-        let running = BurstProgress(taken: 3, saved: 2, start: .limited, limit: 10)
-        #expect(card(mode: .burst, burst: running, burstLimit: 10) == .burstRunning(running))
-        let ended = BurstResult(end: .countReached, saved: 10, start: .limited, limit: 10)
-        #expect(card(mode: .burst, endedBurst: ended, burstLimit: 10) == .burstEnded(ended))
-    }
-
-    @MainActor
-    @Test func aLimitedBurstKeepsItsSummary() {
-        #expect(ModeCardState.showsEnd(BurstResult(end: .countReached, saved: 10, start: .limited, limit: 10)))
-        #expect(ModeCardState.showsEnd(BurstResult(end: .stopped, saved: 1, start: .limited, limit: 10)))
     }
 
     @Test func burstCardsResolveRunningThenSavingThenEndedThenIdle() {
@@ -80,8 +114,81 @@ struct DriveCardsTests {
         #expect(card(mode: .single, interval: progress) == .intervalRunning(progress))
     }
 
+    @Test func anIntervalSeriesStartDelayShowsItsCountdownInPlaceOfItsProgress() {
+        let progress = IntervalProgress(taken: 0, total: 10)
+        #expect(card(mode: .interval, countdown: 3, interval: progress) == .intervalCountdown(remaining: 3))
+        #expect(card(mode: .interval, countdown: 3, interval: progress, showsControls: false) == .intervalCountdown(remaining: 3))
+    }
+
+    @Test func anIntervalSeriesEndKeepsItsCardUntilTheNextAction() {
+        let ended = IntervalResult(end: .batteryLow, taken: 4)
+        #expect(card(mode: .interval, endedInterval: ended) == .intervalIdle(.standard, ended: ended))
+        #expect(card(mode: .interval, endedInterval: ended, showsControls: false) == nil)
+    }
+
+    /// An astro run that ended by itself keeps its end on Astro's card until the next action, as
+    /// an interval series does (owner decision, 2026-12-06); a countdown or a run comes first.
+    @Test func anAstroRunsEndKeepsItsCardUntilTheNextAction() {
+        let ended = BurstResult(end: .storageFull, saved: 12)
+        let estimate = AstroEstimate(frameCount: 20, shutter: 1, bytes: 486_000_000, framesThatFit: nil)
+        #expect(
+            card(isAstroOn: true, estimate: estimate, endedAstro: ended)
+                == .astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: estimate, ended: ended))
+        #expect(card(isAstroOn: true, endedAstro: ended, showsControls: false) == nil)
+        #expect(card(countdown: 8, isAstroOn: true, endedAstro: ended) == .astroCountdown(remaining: 8))
+        let run = AstroRun(taken: 1, frameCount: 20, isPaused: false, shutter: 1)
+        #expect(card(isAstroOn: true, astroRun: run, endedAstro: ended) == .astroRunning(run))
+        #expect(!ModeCardState.astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: nil, ended: ended).isRunning)
+    }
+
+    /// The Astro card's second line is the sentence VoiceOver hears at the end of a run, while
+    /// the card keeps it, and otherwise the summary; a run the person stopped, or whose frame
+    /// failed, keeps the summary.
+    @MainActor
+    @Test func theAstroCardsSecondLineSaysHowTheRunEnded() {
+        let estimate = AstroEstimate(frameCount: 20, shutter: 1, bytes: 486_000_000, framesThatFit: nil)
+        let summary = ModeCardText.astroSummary(startDelay: .tenSeconds, estimate: estimate)
+        #expect(summary != nil)
+        #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: estimate, ended: nil) == summary)
+        #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: nil, ended: nil) == nil)
+        let cases: [(BurstEnd, String)] = [
+            (.limitReached, "Astro finished. Frames saved: 5"),
+            (.storageFull, "Astro stopped: storage is full. Frames saved: 5"),
+            (.batteryLow, "Astro stopped: the battery is low. Frames saved: 5"),
+            (.cameraStopped, "Astro stopped: the camera stopped. Frames saved: 5"),
+        ]
+        for (end, sentence) in cases {
+            let ended = BurstResult(end: end, saved: 5)
+            #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: estimate, ended: ended) == sentence)
+            #expect(AstroText.endMessage(ended) == sentence, "the card and VoiceOver say the same")
+        }
+        for end in [BurstEnd.stopped, .failed] {
+            #expect(ModeCardText.astroDetail(startDelay: .tenSeconds, estimate: estimate, ended: BurstResult(end: end, saved: 5)) == summary)
+        }
+    }
+
+    /// The delay before a burst the Apple Watch started names the burst; the self-timer's own
+    /// countdown, in any mode, still names a photo.
+    @Test func aWatchBurstsDelayNamesTheBurst() {
+        #expect(card(mode: .burst, countdown: 10, isCountdownToBurst: true) == .burstCountdown(remaining: 10))
+        #expect(card(mode: .burst, countdown: 9, isCountdownToBurst: true, showsControls: false) == .burstCountdown(remaining: 9))
+        #expect(card(mode: .burst, countdown: 10) == .timerCountdown(remaining: 10))
+        #expect(card(mode: .timer(.tenSeconds), countdown: 10) == .timerCountdown(remaining: 10))
+        // Astro's start delay stays Astro's, and no countdown has no countdown card.
+        #expect(card(countdown: 8, isCountdownToBurst: true, isAstroOn: true) == .astroCountdown(remaining: 8))
+        #expect(card(mode: .burst, isCountdownToBurst: true) == .burstIdle(.fast))
+        #expect(ModeCardState.burstCountdown(remaining: 1).isRunning)
+    }
+
+    @MainActor
+    @Test func theBurstCountdownSaysBurstAndTheSeconds() {
+        #expect(ModeCardText.burstIn(10) == "Burst in \(DriveText.shortSeconds(10))")
+        #expect(ModeCardText.burstIn(10).hasPrefix("Burst in 10"))
+        #expect(ModeCardText.burstIn(3).hasPrefix("Burst in 3"))
+    }
+
     @Test func idleCardsOpenTheirSettingsAndHideInCleanView() {
-        #expect(card(mode: .interval) == .intervalIdle(.standard))
+        #expect(card(mode: .interval) == .intervalIdle(.standard, ended: nil))
         #expect(card(mode: .interval, showsControls: false) == nil)
         let estimate = AstroEstimate(frameCount: 20, shutter: 1, bytes: 486_000_000, framesThatFit: nil)
         #expect(card(isAstroOn: true, estimate: estimate) == .astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: estimate))
@@ -94,7 +201,8 @@ struct DriveCardsTests {
         #expect(card(isAstroOn: true, astroRun: run, showsControls: false) == .astroRunning(run))
         #expect(ModeCardState.timerCountdown(remaining: 1).isRunning)
         #expect(ModeCardState.astroRunning(run).isRunning)
-        #expect(!ModeCardState.intervalIdle(.standard).isRunning)
+        #expect(!ModeCardState.intervalIdle(.standard, ended: nil).isRunning)
+        #expect(ModeCardState.intervalCountdown(remaining: 3).isRunning)
         #expect(!ModeCardState.astroReady(frameCount: 20, startDelay: .tenSeconds, estimate: nil).isRunning)
         #expect(!ModeCardState.burstEnded(BurstResult(end: .storageFull, saved: 2)).isRunning)
         #expect(ModeCardState.astroCountdown(remaining: 2).isRunning)
