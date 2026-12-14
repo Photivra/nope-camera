@@ -7,8 +7,8 @@ import SwiftUI
 /// photos aren't signed as the phone reported it, and whether the lost link ended a burst.
 ///
 /// It scrolls, with the Digital Crown as well as by touch, when its text is longer than the
-/// screen. It closes with the system's close button, its swipe and VoiceOver's escape gesture. A
-/// new result doesn't close it: the text is replaced, and the main screen announces the result.
+/// screen. It closes with the system's close button and VoiceOver's escape gesture. A new result
+/// doesn't close it: the text is replaced, and the main screen announces the result.
 struct LastResultSheet: View {
     /// The watch app's model.
     let remote: WatchRemote
