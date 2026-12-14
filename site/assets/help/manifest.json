@@ -1,0 +1,220 @@
+{
+  "shots": {
+    "camera-clean-view": {
+      "source": "3964b29c44fde6005e557f4b5a03fc0b9ee0465f87e6b0d420a64e5502c6b491",
+      "width": 402,
+      "height": 100,
+      "files": {
+        "camera-clean-view-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "a6bbb5ce79ab9fc3194f368b59a42ba2c0b72c4e2a1c7fcbc8ed67641896faa8"
+        },
+        "camera-clean-view-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "e3c50d150477cb802b39c7ed7b33ee495e0c0492d3e11447af7c85f9170a7a6b"
+        },
+        "camera-clean-view-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "3d2b07d10b99078594bea038046378e472d1d1c4b357801cff257bee826dfff3"
+        },
+        "camera-clean-view-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "4b6fb254e413e652441b542fa5a507c0d6307fc5e4a3eaa9f27b12dee3bede1d"
+        }
+      }
+    },
+    "camera-focus-lock": {
+      "source": "e097e34758f475f5ccd9e2afcff7e038e26d0b663f7173e00d8f63240d2f06b8",
+      "width": 402,
+      "height": 196,
+      "files": {
+        "camera-focus-lock-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "aab9dca8a1714418dcd283fe5d94f919930c15d29ad01f17bb6844abcf752cfc"
+        },
+        "camera-focus-lock-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "c3d6b4f50fc8939800395773acbe5f2a3a8e1a215a992655370b09290d1847fe"
+        },
+        "camera-focus-lock-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "2d92fb5d8307ab308ef0a730513c17fd3384ed0a90dda8f71c702e661a88fea7"
+        },
+        "camera-focus-lock-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "6c12abb768f60fee68683bd826d485038b4b5581dfc620037bd2f126bea894a6"
+        }
+      }
+    },
+    "camera-format-status": {
+      "source": "a5a49cd98e81bce8e75449fd65c039b1d8a8260e0b729551bf944aaeb5c4bdb2",
+      "width": 402,
+      "height": 68,
+      "files": {
+        "camera-format-status-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "7fa2d07d8974da445a1f766f2436099b70e93541a1c47683702040d52a71bfc9"
+        },
+        "camera-format-status-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "dc22e1e39f6a39f3b04d2214d60be6d08b76c68d93533d29a3b49a6816ed01ca"
+        },
+        "camera-format-status-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "48971b66f0bb4dfdf40f46d8acb9cc8a929adcb4c8eb44584ce7f8a9f18b0ba6"
+        },
+        "camera-format-status-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "e906762d783821090b49fd8e3215e3c12979e68c23659a678c0e0efc79a192df"
+        }
+      }
+    },
+    "camera-lens-row": {
+      "source": "21829307f7a3c9faabd7c92587db9d668c278a8748a6d59d75f21743f35437be",
+      "width": 402,
+      "height": 68,
+      "files": {
+        "camera-lens-row-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "7e35310f69f011b623e04c11f937e40f3ed3eab484d5c7dd40c53c102cef16cf"
+        },
+        "camera-lens-row-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "7622137f19c6309ce7f1ef7d6d0b7a1eb053ec968c8014194097c6e552cc6434"
+        },
+        "camera-lens-row-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "d7f35e0b17d3303d834153bc9295a2004c77a8dd8dabd06b15a154d17cda2584"
+        },
+        "camera-lens-row-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "262e7f3587f3a01353a5aa036c1eaea0654277f7fb081ff92e7ee8a2f920b274"
+        }
+      }
+    },
+    "camera-night-mode": {
+      "source": "12fd31787a7ed16aa3445e608b6f85ad791077f28ce1f73d8899b7503d1e8e28",
+      "width": 402,
+      "height": 207,
+      "files": {
+        "camera-night-mode-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "e42244675306da17de300a3eff86e7789d3957eb6c70f7dd9cdb50f033273623"
+        },
+        "camera-night-mode-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "aa6cf82a5ee6573dc6bfec5696e85c50cb45e7dfd5facf695f10f7847dc0c7c3"
+        },
+        "camera-night-mode-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "c54beecb8d7d61a4898178794c4082ed5d8812c09bcb5f80476a4105293628ff"
+        },
+        "camera-night-mode-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "bd4f6630e9021275906a7b8bc7ca36baf64c839c6c09a925230ba3381aab9df1"
+        }
+      }
+    },
+    "camera-shutter-row": {
+      "source": "d707f9b52936d27d9316c966941ea94e344946ff3fe466f0267aed8c9be76a96",
+      "width": 402,
+      "height": 100,
+      "files": {
+        "camera-shutter-row-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "ca1c1cac5cfd866bb30b5407ad21a842910aada0f530c96ebf92b7a467281888"
+        },
+        "camera-shutter-row-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "c2236c4d01927af545a1edd7a8e102c15c84d62a0566514233bdc9737ea5b3b9"
+        },
+        "camera-shutter-row-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "044926a79826376492bdd76045bb3e68bb6cb1102396bd0bd69069be5ca354f4"
+        },
+        "camera-shutter-row-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "9a99f8561436759ac1f4ce5346b6c1f70273b587312a623f88f821e6f80eaf51"
+        }
+      }
+    },
+    "quick-menu-panel": {
+      "source": "9ddc64e56cce65b282a4792345044ea590f668d3c4846746d99b5384b50253f1",
+      "width": 402,
+      "height": 376,
+      "files": {
+        "quick-menu-panel-402.webp": {
+          "type": "webp",
+          "width": 402,
+          "sha256": "324f37453bc05467cb6d2f080f2d9351e3f2e2da627688f778fb82d44747a21f"
+        },
+        "quick-menu-panel-402.png": {
+          "type": "png",
+          "width": 402,
+          "sha256": "0c7f816ba9dd681d71d3a9c0be72add91c7381d8af0093f83db0093accd0e75e"
+        },
+        "quick-menu-panel-804.webp": {
+          "type": "webp",
+          "width": 804,
+          "sha256": "3aee4388b1eb832fe830226f3a39bcfd6c8441572b21197042f23d4bbe3ee30f"
+        },
+        "quick-menu-panel-804.png": {
+          "type": "png",
+          "width": 804,
+          "sha256": "27fe5b253e6c5bd5fc6fe4ec6e35c42f35da4ec8c1477d4ac60307b5d4ec67d4"
+        }
+      }
+    },
+    "watch-ready": {
+      "source": "1eb33c82af6287b84543637b7d7e7b9aad292312457e667204c128026a2dc1fd",
+      "width": 208,
+      "height": 248,
+      "files": {
+        "watch-ready-208.webp": {
+          "type": "webp",
+          "width": 208,
+          "sha256": "3de3f52313bc9bc6e0e1a9480d9830c714116ed2e5da7509cbfc9955c7a2ab25"
+        },
+        "watch-ready-208.png": {
+          "type": "png",
+          "width": 208,
+          "sha256": "20585daa11de1e30b0a02bd51688b46e5fa434975fda28c90a9d1b820180d6ba"
+        },
+        "watch-ready-416.webp": {
+          "type": "webp",
+          "width": 416,
+          "sha256": "a183411d7a8c7dd0007ab06d35e46bf00ce00aeef658c20694e55af4c267bdd3"
+        },
+        "watch-ready-416.png": {
+          "type": "png",
+          "width": 416,
+          "sha256": "446c08868997646a195b77c808a1902862cc5abc093f84d6bdb4f405ca38692e"
+        }
+      }
+    }
+  }
+}

@@ -15,7 +15,7 @@ struct OpenAssistantAccessIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope.'s Settings at Assistant Access, where you choose which assistants and Shortcuts can use nope. It changes nothing.",
-            comment: "Describes nope.'s Open Assistant Access action in the Shortcuts app. Assistant Access is the name of the page in nope.'s Settings. Keep \"nope.\" unchanged. Draft for the Honesty review."))
+            comment: "Describes nope.'s Open Assistant Access action in the Shortcuts app. Assistant Access is the name of the page in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review."))
 
     /// The page is in the app, so the app opens.
     static let supportedModes: IntentModes = .foreground(.immediate)

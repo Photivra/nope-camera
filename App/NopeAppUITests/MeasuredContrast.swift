@@ -21,6 +21,23 @@ enum MeasuredContrast {
     /// contrast for text, 7:1 (success criterion 1.4.6).
     static let setAsideMinimum = 7.0
 
+    /// The lowest measured ratio at which a contrast finding on a control that isn't enabled is
+    /// set aside: 3:1, the floor of a disabled control's text and symbols in normal colors and
+    /// Night Mode (issue #142, decision 51; docs/design/tokens.md, "Disabled controls"). With
+    /// Increase Contrast outside Night Mode the floor is 4.5:1; the UI tests can't turn that
+    /// setting on, and `DisabledContrastUITests` measures its look in the button gallery.
+    static let disabledSetAsideMinimum = 3.0
+
+    /// The lowest measured ratio at which a contrast finding is set aside, for an element that
+    /// is or isn't enabled. No finding is set aside without a measurement: a disabled control
+    /// below its floor fails the audit like any other.
+    ///
+    /// - Parameter isEnabled: Whether the element the finding is on is enabled.
+    /// - Returns: ``setAsideMinimum`` for an enabled element, ``disabledSetAsideMinimum`` otherwise.
+    static func setAsideMinimum(isEnabled: Bool) -> Double {
+        isEnabled ? setAsideMinimum : disabledSetAsideMinimum
+    }
+
     /// The share of a frame's pixels that must reach a contrast for it to count as the
     /// foreground's: 0.5%, far less than the strokes of a line of text cover in its frame.
     static let foregroundShare = 0.005
@@ -109,32 +126,47 @@ enum MeasuredContrast {
 
 extension XCUIApplication {
     /// Whether a contrast finding is set aside because the element, measured from a screenshot
-    /// of its frame, has a contrast of at least ``MeasuredContrast/setAsideMinimum`` (7:1). Each
-    /// finding set aside is written to the test log with the element, the measured ratio and the
-    /// iOS version, and its screenshot is attached to the test result.
+    /// of its frame, has a contrast of at least ``MeasuredContrast/setAsideMinimum`` (7:1), or,
+    /// for a control that isn't enabled, at least ``MeasuredContrast/disabledSetAsideMinimum``
+    /// (3:1, the floor of a disabled control; issue #142). Each finding set aside is written to
+    /// the test log with the element, the measured ratio and the iOS version, and its screenshot
+    /// is attached to the test result.
     ///
     /// Only a contrast finding on an element that exists and lies wholly in the window is
-    /// measured; any other finding, and one below 7:1, is never set aside.
+    /// measured; any other finding, and one below its minimum, is never set aside. A disabled
+    /// control has no other exemption: the audit helpers dropped every contrast finding on one
+    /// until 1.1.0. The element's part is
+    /// cut from a screenshot of the app at the frame read in one snapshot
+    /// (``XCUIAccessibilityAuditIssue/currentElement``): a screenshot of the element itself
+    /// looks it up again and fails the test if it went in between ("Findings on an element that
+    /// is gone", docs/TESTING.md).
     ///
     /// - Parameter issue: A finding of the accessibility audit.
     @MainActor
     func isSetAsideByMeasuredContrast(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        guard issue.auditType == .contrast, let live = issue.element, let element = issue.currentElement else { return false }
+        guard issue.auditType == .contrast, let element = issue.currentElement else { return false }
         let frame = element.frame
         guard !frame.isEmpty, windows.firstMatch.frame.contains(frame) else { return false }
-        let screenshot = live.screenshot()
-        guard let image = screenshot.image.cgImage, let measured = MeasuredContrast.ratio(of: image) else { return false }
+        let appFrame = self.frame
+        guard let whole = screenshot().image.cgImage, appFrame.width > 0 else { return false }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let cut = CGRect(
+            x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
+            height: frame.height * scale
+        ).integral
+        guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else { return false }
         let system = "iOS \(UIDevice.current.systemVersion)"
-        guard measured >= MeasuredContrast.setAsideMinimum else {
+        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: element.isEnabled)
+        guard measured >= minimum else {
             NSLog(
                 "Contrast finding kept: \"%@\" (%@) at %@, measured %.2f:1, below %.0f:1, %@", element.label,
-                element.identifier, "\(frame)", measured, MeasuredContrast.setAsideMinimum, system)
+                element.identifier, "\(frame)", measured, minimum, system)
             return false
         }
         NSLog(
             "Contrast finding set aside: %@ on \"%@\" (%@) at %@, measured %.2f:1, %@", issue.compactDescription,
             element.label, element.identifier, "\(frame)", measured, system)
-        let attachment = XCTAttachment(screenshot: screenshot)
+        let attachment = XCTAttachment(image: UIImage(cgImage: image))
         attachment.name = String(format: "Contrast set aside, %.2f to 1, %@: %@", measured, system, element.label)
         attachment.lifetime = .keepAlways
         XCTContext.runActivity(named: "Contrast finding set aside: \(element.label), \(String(format: "%.2f", measured)):1, \(system)") {

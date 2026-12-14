@@ -40,14 +40,18 @@ public struct PhotoPreview: Equatable, Sendable {
 ///
 /// `NopeDevelop` implements it with ImageIO (`ImageIOPreviewer`). ``PhotoSaver`` makes one
 /// preview per saved photo, after it is in Photos, from the file that is quickest to read: the
-/// HEIF or JPEG when there is one, otherwise the DNG.
+/// HEIF or JPEG when there is one, otherwise the DNG. A burst's frames get smaller previews
+/// (``BurstPreviewSize``).
 public protocol PhotoPreviewing: Sendable {
-    /// Makes a compressed preview of a saved file.
+    /// Makes a compressed preview of a saved file, at most a given size.
     ///
-    /// - Parameter file: A file that was just saved.
-    /// - Returns: The preview, upright, at most ``SessionPhotos/previewMaximumPixelSize`` on its
-    ///   longest side, or `nil` if the file can't be read. A missing preview never fails the save.
-    func preview(of file: PhotoFile) -> PhotoPreview?
+    /// - Parameters:
+    ///   - file: A file that was just saved.
+    ///   - maximumPixelSize: The longest side of the preview, in pixels, at most
+    ///     ``SessionPhotos/previewMaximumPixelSize``.
+    /// - Returns: The preview, upright, or `nil` if the file can't be read. A missing preview
+    ///   never fails the save.
+    func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
 
     /// Decodes a preview into pixels.
     ///
@@ -58,4 +62,15 @@ public protocol PhotoPreviewing: Sendable {
     ///     faster and uses less memory.
     /// - Returns: The pixels, or `nil` if the data can't be decoded.
     func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
+}
+
+extension PhotoPreviewing {
+    /// Makes a compressed preview of a saved file at the full preview size,
+    /// ``SessionPhotos/previewMaximumPixelSize``.
+    ///
+    /// - Parameter file: A file that was just saved.
+    /// - Returns: The preview, or `nil` if the file can't be read.
+    public func preview(of file: PhotoFile) -> PhotoPreview? {
+        preview(of: file, maximumPixelSize: SessionPhotos.previewMaximumPixelSize)
+    }
 }

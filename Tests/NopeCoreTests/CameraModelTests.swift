@@ -198,10 +198,17 @@ struct CameraModelTests {
         #expect(await library.isHolding, "the save didn't reach the add to Photos")
         #expect(model.captureStatus == .saving)
         #expect(!model.canCapture)
+        // Since 1.1.0 the shutter takes the next photo while the last one saves (issue #129,
+        // step 3), up to two waiting; at the limit a press takes nothing, as during a 1.0.0 save.
+        let second = Task { await model.send(.capture) }
+        await waitUntil { model.saveQueue.photoCount == 2 }
+        #expect(await backend.captureRequests.count == 2)
+        #expect(!model.canPressShutter)
         await model.send(.capture)
-        #expect(await backend.captureRequests.count == 1)
+        #expect(await backend.captureRequests.count == 2)
         await library.release()
         await capture.value
+        await second.value
         #expect(model.captureStatus != .saving)
         #expect(model.canCapture)
     }

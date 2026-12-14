@@ -7,5 +7,9 @@
 		<key>EXExtensionPointIdentifier</key>
 		<string>com.apple.securecapture</string>
 	</dict>
+	<key>NopeSourceCommit</key>
+	<string>$(NOPE_SOURCE_COMMIT)</string>
+	<key>NopeSourceModified</key>
+	<string>$(NOPE_SOURCE_MODIFIED)</string>
 </dict>
 </plist>

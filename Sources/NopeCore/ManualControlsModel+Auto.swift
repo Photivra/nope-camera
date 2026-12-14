@@ -51,6 +51,59 @@ extension ManualControlsModel {
         await applyCurrentControls()
     }
 
+    /// Moves the metering spot to a point of the Light Meter's picture (issue #243; design 20,
+    /// decision 130): the tapped point becomes the one point auto exposure and Spot meter at,
+    /// without moving focus (``FocusTarget/movesFocus`` off). With manual controls on or off: in
+    /// full auto the page's Spot applies while it is open (``lightMeterMetering``). Does nothing
+    /// unless ``canMoveMeteringSpot``.
+    ///
+    /// - Parameters:
+    ///   - viewfinderPoint: The point in the picture, as drawn.
+    ///   - devicePoint: The same point in the camera's coordinates.
+    func moveMeteringSpot(to viewfinderPoint: FramePoint, devicePoint: FramePoint) async {
+        guard canMoveMeteringSpot else { return }
+        focusTarget = FocusTarget(
+            viewfinderPoint: viewfinderPoint, devicePoint: devicePoint, isLocked: false, movesFocus: false)
+        await applyCurrentControls()
+    }
+
+    /// Records whether the Light Meter page is open. When it closes, a spot placed on its picture
+    /// goes back to the middle (design 20, decision 131): nothing on the camera screen would
+    /// show the camera metering off-center.
+    ///
+    /// With manual controls off (issue #245; design 22, owner decision of 2026-12-09), opening the
+    /// page sets Metering to the page's ``lightMeterMetering`` where the lens offers it, otherwise
+    /// Center, and closing it returns Metering to Center. The controls are applied once, and only
+    /// when something changed. Closing keeps Center even if the camera refuses it, so the next
+    /// change sends Center again.
+    ///
+    /// - Parameter isOpen: Whether the page is open now.
+    func setLightMeterOpen(_ isOpen: Bool) async {
+        let wasOpen = isLightMeterOpen
+        isLightMeterOpen = isOpen
+        let droppedSpot = !isOpen && dropMeteringSpot()
+        let metering: MeteringMode? =
+            isEnabled || isOpen == wasOpen
+            ? nil : isOpen && capabilities.meteringModes.contains(lightMeterMetering) ? lightMeterMetering : .center
+        if let metering, metering != settings.metering {
+            let previous = settings
+            settings.metering = metering
+            await apply(restoringOnFailure: isOpen ? previous : settings)
+        } else if droppedSpot {
+            await applyCurrentControls()
+        }
+    }
+
+    /// Clears a spot placed on the Light Meter's picture, and leaves a point tapped on the
+    /// camera's picture as it is. The caller applies the controls.
+    ///
+    /// - Returns: Whether there was one.
+    func dropMeteringSpot() -> Bool {
+        guard focusTarget?.movesFocus == false else { return false }
+        focusTarget = nil
+        return true
+    }
+
     /// Returns focus and exposure to continuous auto at the center.
     func unlockFocus() async {
         guard focusTarget != nil else { return }
@@ -133,9 +186,11 @@ extension ManualControlsModel {
     // MARK: - Camera events
 
     /// Returns autofocus and exposure to the center when the scene changed, unless they are
-    /// locked (`AVCaptureDevice.subjectAreaDidChangeNotification`, issue #35).
+    /// locked (`AVCaptureDevice.subjectAreaDidChangeNotification`, issue #35), or the Light Meter
+    /// is open: the spot stays where it was placed while the person points the phone (issue
+    /// #243; design 20, decision 131).
     func subjectAreaDidChange() async {
-        guard let focusTarget, !focusTarget.isLocked else { return }
+        guard let focusTarget, !focusTarget.isLocked, !isLightMeterOpen else { return }
         await unlockFocus()
     }
 

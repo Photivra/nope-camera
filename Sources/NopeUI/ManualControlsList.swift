@@ -5,7 +5,8 @@ import SwiftUI
 /// order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
 /// Text"; docs/design/BUILD-SPEC.md, 3.12).
 ///
-/// It shows the same values as the readout row and sends the same intents.
+/// It shows the same values as the readout row and sends the same intents, and the meter scale
+/// as its last row (``MeterRow``).
 struct ManualControlsList: View {
     /// The camera model.
     let model: CameraModel
@@ -22,6 +23,9 @@ struct ManualControlsList: View {
         VStack(alignment: .leading, spacing: NopeSpace.m) {
             ForEach(ManualControl.allCases, id: \.self) { control in
                 ControlRow(model: model, control: control)
+            }
+            if model.manual.showsMeterScale, let reading = model.manual.reading {
+                MeterRow(offset: reading.exposureOffset)
             }
         }
         .padding(NopeSpace.s)
@@ -81,5 +85,32 @@ struct ControlRow: View {
                     .foregroundStyle(CameraStyle.secondaryText)
             }
         }
+    }
+}
+
+/// The meter scale as a row of the list (issue #184; release-1.1.md, 36.5): "Meter" with the
+/// offset as its value and the scale's VoiceOver words, shown with the shutter or ISO set by hand.
+struct MeterRow: View {
+    /// The camera's offset from its meter, in EV.
+    let offset: Double
+
+    /// Creates the row.
+    ///
+    /// - Parameter offset: The camera's offset from its meter, in EV.
+    init(offset: Double) {
+        self.offset = offset
+    }
+
+    /// The row.
+    var body: some View {
+        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+            Text("Meter", bundle: .module, comment: "VoiceOver name of the exposure meter: how the exposure compares with the camera's reading.")
+                .font(.headline)
+            MeterNumber(offset: offset)
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: MeterText.spoken(offset)))
+        .accessibilityIdentifier("meterRow")
     }
 }

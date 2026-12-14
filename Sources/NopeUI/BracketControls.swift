@@ -348,12 +348,7 @@ struct BracketCard: View {
                 name: BracketText.settings, action: openSettings)
         case .countdown(let remaining, let bracket):
             ModeCard(title: BracketText.bracketIn(remaining), detail: Text(verbatim: BracketText.framesAndOffsets(bracket))) {
-                Button(action: cancel) {
-                    BracketText.cancel
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                ModeCardCancelButton(title: BracketText.cancel, action: cancel)
             }
         case .taking(let total):
             ModeCard(title: Text(verbatim: BracketText.taking(total))) { EmptyView() }
@@ -366,12 +361,7 @@ struct BracketCard: View {
             ModeCard(title: BracketText.saved(count), detail: Text(verbatim: BracketText.offsets(offsets))) { EmptyView() }
         case .focusCountdown(let remaining, let settings):
             ModeCard(title: BracketText.bracketIn(remaining), detail: Text(verbatim: FocusBracketText.countdownDetail(settings))) {
-                Button(action: cancel) {
-                    BracketText.cancel
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                ModeCardCancelButton(title: BracketText.cancel, action: cancel)
             }
         case .focusIdle, .focusRange, .focusRunning, .focusPaused, .focusEnded:
             FocusBracketCard(state: state, send: send, openSettings: openSettings)
@@ -477,18 +467,16 @@ struct BracketSheet: View {
                 } else {
                     exposureSections
                 }
-                // Done is a row of the form, not a bar button, as in Pro Tools: the audit can't
-                // measure the contrast of the glass bar button.
-                Section {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
-                    }
-                }
             }
             .navigationTitle(BracketText.settings)
             .navigationBarTitleDisplayMode(.inline)
+            // Done is in the top bar after the "?", as on every sheet (decision 128 (a)).
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    DoneButton { dismiss() }
+                }
+            }
+            .sheetHelpButton("sheet.bracket")
         }
     }
 
@@ -511,11 +499,14 @@ struct BracketSheet: View {
                     // the text, and a picker row squeezes the title beside a long value.
                     NavigationLink {
                         BracketTypeList(selection: selection)
+                            .nightBarBack()
                     } label: {
                         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                             // Identified for the UI tests' audit, which measures this row's
                             // two texts instead of trusting its Dynamic Type finding on them.
+                            // The disabled color where the lens offers one kind only (issue #142).
                             typeLabel
+                                .nopeRowLabel()
                                 .accessibilityIdentifier("bracketSettings.type.title")
                             typeName(selection.wrappedValue)
                                 .foregroundStyle(CameraStyle.secondaryText)
@@ -588,52 +579,50 @@ struct BracketSheet: View {
 
     /// Frames: 3, 5 or 7, as the lens allows.
     private var framesPicker: some View {
-        Picker(selection: Binding(get: { bracket.frameCount }, set: { setBracket(bracket.with(frameCount: $0)) })) {
-            ForEach(manual.bracketFrameCounts, id: \.self) { count in
-                Text(verbatim: count.formatted()).tag(count)
-            }
-        } label: {
-            Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes.")
+        SettingsChoiceRow(
+            title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
+            selection: Binding(get: { bracket.frameCount }, set: { setBracket(bracket.with(frameCount: $0)) }),
+            choices: [manual.bracketFrameCounts], page: .pushedByRow(notes: [])
+        ) { count in
+            Text(verbatim: count.formatted())
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// Step: 1/3, 2/3, 1 or 2 EV.
     private var stepPicker: some View {
-        Picker(selection: Binding(get: { bracket.step }, set: { setBracket(bracket.with(step: $0)) })) {
-            ForEach(BracketSettings.steps, id: \.self) { step in
-                Text(verbatim: ControlText.step(step)).tag(step)
-            }
-        } label: {
-            Text("Step", bundle: .module, comment: "Picker for the exposure difference between bracketed photos.")
+        SettingsChoiceRow(
+            title: Text("Step", bundle: .module, comment: "Picker for the exposure difference between bracketed photos."),
+            selection: Binding(get: { bracket.step }, set: { setBracket(bracket.with(step: $0)) }),
+            choices: [BracketSettings.steps], page: .pushedByRow(notes: [])
+        ) { step in
+            Text(verbatim: ControlText.step(step))
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// Order: darkest, metered or brightest first.
     private var orderPicker: some View {
-        Picker(selection: Binding(get: { bracket.order }, set: { setBracket(bracket.with(order: $0)) })) {
-            ForEach(BracketOrder.allCases, id: \.self) { order in
-                Text(verbatim: BracketText.name(order)).tag(order)
-            }
-        } label: {
-            Text("Order", bundle: .module, comment: "Picker in Bracket Settings, and a setting of the Take Bracket action: the order in which the frames are taken.")
+        SettingsChoiceRow(
+            title: Text("Order", bundle: .module, comment: "Picker in Bracket Settings, and a setting of the Take Bracket action: the order in which the frames are taken."),
+            selection: Binding(get: { bracket.order }, set: { setBracket(bracket.with(order: $0)) }),
+            choices: [BracketOrder.allCases], page: .pushedByRow(notes: [])
+        ) { order in
+            Text(verbatim: BracketText.name(order))
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// Start Delay: off, 3 or 10 seconds, the self-timer's delays.
     private var startDelayPicker: some View {
-        Picker(selection: Binding(get: { model.bracketStartDelay }, set: { setStartDelay($0) })) {
-            Text(String(localized: "Start Delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Start Delay in Bracket Settings: the bracket is taken at once."))
-                .tag(SelfTimerDelay?.none)
-            ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(SelfTimerDelay?.some(delay))
+        SettingsChoiceRow(
+            title: Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it."),
+            selection: Binding(get: { model.bracketStartDelay }, set: { setStartDelay($0) }),
+            choices: [[SelfTimerDelay?.none] + SelfTimerDelay.allCases.map { SelfTimerDelay?.some($0) }], page: .pushedByRow(notes: [])
+        ) { delay in
+            if let delay {
+                Text(verbatim: DriveText.spokenSeconds(delay.seconds))
+            } else {
+                Text(String(localized: "Start Delay: Off", defaultValue: "Off", bundle: .module, comment: "Choice of Start Delay in Bracket Settings: the bracket is taken at once."))
             }
-        } label: {
-            Text("Start Delay", bundle: .module, comment: "Picker in the night sky helper's settings: how long the self-timer waits before the first frame, so touching the phone doesn't shake it.")
         }
-        .pickerStyle(.navigationLink)
     }
 
     /// What the frames are planned from, and which value changes from frame to frame.
@@ -747,18 +736,12 @@ struct BracketFrameRow: View {
                 .foregroundStyle(CameraStyle.secondaryText)
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 Text(verbatim: offsetText)
+                // The frame's limit is a note line with the warning mark (issue #221, form 6).
                 if let limitText {
-                    Text(verbatim: limitText)
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
+                    NoticeLine(severity: .warning, sentence: limitText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if frame.isLimited {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(CameraStyle.warning)
-                    .accessibilityHidden(true)
-            }
             Text(verbatim: exposureText)
                 .monospacedDigit()
                 .foregroundStyle(CameraStyle.secondaryText)
@@ -774,7 +757,7 @@ struct BracketFrameRow: View {
             localized: "Frame \(frame.number), \(offsetText), \(ControlText.shutter(frame.frame.exposureDuration)), ISO \(ControlText.value(frame.frame.iso, of: .iso))",
             bundle: .module,
             comment: "VoiceOver label of a frame in Bracket Settings: the frame's number, its exposure offset such as \"-1 EV\", its shutter speed such as \"1/250\", and its ISO.")
-        return [sentence, limitText].compactMap(\.self).joined(separator: ". ")
+        return [sentence, limitText.map(NoticeSeverity.warning.spokenLabel)].compactMap(\.self).joined(separator: ". ")
     }
 }
 
@@ -850,14 +833,14 @@ struct BracketDetailsSection: View {
         } footer: {
             if place.focus != nil {
                 Text(
-                    "Focus is a position on this lens’s own scale from 0 to 1, not a distance. Kept by nope. until it closes; not written to the files.",
+                    "Focus is a position on this lens’s own scale from 0 to 1, not a distance. Kept by Photivra Nope Camera until it closes; not written to the files.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Footer of the Bracket group in the photo details of a focus bracket's frame. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: no distance is known, and the values are in memory only.")
+                    comment: "Footer of the Bracket group in the photo details of a focus bracket's frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is known, and the values are in memory only.")
             } else {
                 Text(
-                    "Kept by nope. until it closes, to group the frames here. Not written to the files; in Photos each frame is a separate photo.",
+                    "Kept by Photivra Nope Camera until it closes, to group the frames here. Not written to the files; in Photos each frame is a separate photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Footer of the Bracket group in the photo details. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English: the values are in memory only.")
+                    comment: "Footer of the Bracket group in the photo details. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the values are in memory only.")
             }
         }
     }

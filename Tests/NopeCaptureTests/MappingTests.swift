@@ -34,6 +34,27 @@ struct DeviceMappingTests {
         #expect(CameraDeviceDescription.DeviceType(type) == expected)
     }
 
+    @Test func theDuoFrontCameraTypesAreKnown() throws {
+        // The SDK's constants (iOS 27.1) have the raw values the app compares with.
+        guard #available(iOS 27.1, *) else { return }
+        #expect(CameraDeviceDescription.DeviceType.outerUltraWideType == .builtInOuterUltraWideCamera)
+        #expect(CameraDeviceDescription.DeviceType.innerUltraWideType == .builtInInnerUltraWideCamera)
+        #expect(CameraDeviceDescription.DeviceType(.builtInOuterUltraWideCamera) == .outerUltraWide)
+        #expect(CameraDeviceDescription.DeviceType(.builtInInnerUltraWideCamera) == .innerUltraWide)
+    }
+
+    @Test func discoveryAsksForTheDuoFrontCamerasWhenTheyExist() throws {
+        let base: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera]
+        #expect(CameraDeviceDescription.DeviceType.discoveryTypes(includesDuoTypes: false) == base)
+        let withDuo = CameraDeviceDescription.DeviceType.discoveryTypes(includesDuoTypes: true)
+        #expect(
+            withDuo
+                == base + [CameraDeviceDescription.DeviceType.outerUltraWideType, CameraDeviceDescription.DeviceType.innerUltraWideType])
+        // No virtual device type is ever asked for.
+        #expect(!withDuo.contains(.builtInTripleCamera))
+        #expect(!withDuo.contains(.builtInDualWideCamera))
+    }
+
     @Test(arguments: [
         (AVCaptureDevice.Position.back, CameraDeviceDescription.Position.back),
         (.front, .front),

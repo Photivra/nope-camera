@@ -34,7 +34,7 @@ struct LocalizationTests {
 struct CameraScreenTests {
     @Test func screenCanBeCreatedForAModel() {
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .notDetermined))
-        let store = UserDefaults(suiteName: "CameraScreenTests")!
+        let store = MemoryDefaults(name: "CameraScreenTests")
         _ = CameraScreen(model: model, settings: NopeSettings(defaults: store))
         #expect(model.state == .starting)
     }
@@ -50,6 +50,46 @@ struct AboutScreenTests {
     func bundledLegalTextsMatchTheRepository(resource: String, repositoryFile: String) throws {
         let original = try String(contentsOf: Self.repositoryRoot.appending(path: repositoryFile), encoding: .utf8)
         #expect(LegalTextView.text(named: resource) == original)
+    }
+
+    /// Notices and Trademarks shows the notice, then the third-party license texts: every Swift
+    /// package pinned in Package.resolved and every crate in c2pa-lib/CRATES.md, the Rust
+    /// standard library included, has its entry.
+    @Test func noticesCarryTheThirdPartyLicenseTexts() throws {
+        #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"])
+        let swiftNotices = LegalTextView.text(named: "THIRD-PARTY-NOTICES")
+        let c2paLicenses = LegalTextView.text(named: "C2PA-LIBRARY-LICENSES")
+        #expect(swiftNotices.contains("BoringSSL"))
+        let resolved = try Data(contentsOf: Self.repositoryRoot.appending(path: "Package.resolved"))
+        let pins = try #require(
+            (try JSONSerialization.jsonObject(with: resolved) as? [String: Any])?["pins"] as? [[String: Any]])
+        #expect(!pins.isEmpty)
+        for pin in pins {
+            let identity = try #require(pin["identity"] as? String)
+            let version = try #require((pin["state"] as? [String: Any])?["version"] as? String)
+            #expect(swiftNotices.contains("\n\(identity) \(version) "), "\(identity) \(version)")
+        }
+        let crates = try String(
+            contentsOf: Self.repositoryRoot.appending(path: "c2pa-lib/CRATES.md"), encoding: .utf8)
+        let rows = crates.components(separatedBy: "\n").filter { $0.hasPrefix("| ") && !$0.hasPrefix("| Crate |") }
+        #expect(rows.count > 1)
+        for row in rows {
+            let cells = row.components(separatedBy: " | ")
+            let name = String(cells[0].dropFirst(2))
+            let entry = name.hasPrefix("Rust standard library") ? "Rust \(cells[1]) " : "\(name) \(cells[1]):"
+            #expect(c2paLicenses.contains("\n\(entry)"), "\(entry)")
+        }
+        let shown = LegalTextView(resources: LegalTextView.noticeResources, title: Text(verbatim: "Notices")).paragraphs
+        #expect(shown.first == LegalTextView.paragraphs(of: LegalTextView.text(named: "NOTICE")).first)
+        #expect(shown.count > LegalTextView.paragraphs(of: c2paLicenses).count)
+        // The Rust standard library's crates stay a list of lines on screen, one crate each.
+        let stdList = try #require(LegalTextView.paragraphs(of: c2paLicenses).first { $0.hasPrefix("addr2line: ") })
+        let stdRows = stdList.components(separatedBy: "\n")
+        #expect(stdRows.count > 1)
+        #expect(stdRows.contains("cfg-if: MIT OR Apache-2.0 (toolchain's notice)"))
+        for row in stdRows {
+            #expect(row.count < LegalTextView.wrappedLineLength && row.contains(": "), "\(row)")
+        }
     }
 
     @Test func sourceLinkIsHTTPS() {
@@ -108,18 +148,50 @@ struct AboutScreenTests {
         #expect(LegalTextView.paragraphs(of: "  \(wrapped)\n  end") == ["\(wrapped.trimmingCharacters(in: .whitespaces)) end"])
     }
 
-    @Test func versionReadsTheInfoDictionary() {
-        #expect(AboutScreen.version(from: ["CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "7"]) == "0.1.0 (7)")
-        #expect(AboutScreen.version(from: ["CFBundleShortVersionString": "0.1.0"]) == "0.1.0")
-        #expect(AboutScreen.version(from: ["CFBundleVersion": "7"]) == "(7)")
-        #expect(AboutScreen.version(from: [:]).isEmpty)
+    @Test func versionTextNamesTheBuildNumber() {
+        #expect(AboutScreen.versionText(BuildInfo(info: ["CFBundleShortVersionString": "1.1.0", "CFBundleVersion": "7"])) == "1.1.0 (build 7)")
+        #expect(AboutScreen.versionText(BuildInfo(info: ["CFBundleShortVersionString": "1.1.0"])) == "1.1.0")
+        #expect(AboutScreen.versionText(BuildInfo(info: ["CFBundleVersion": "7"])) == "7")
+        #expect(AboutScreen.versionText(BuildInfo(info: [:])).isEmpty)
+    }
+
+    @Test func commitWithChangesNamesTheShortHash() {
+        #expect(String(localized: AboutScreen.commitWithChanges("1a2b3c4")) == "1a2b3c4, with uncommitted changes")
+        #expect(String(localized: AboutScreen.commitTitle) == "Built from Commit")
+        #expect(String(localized: AboutScreen.commitNotRecorded) == "Not recorded")
+    }
+
+    /// The copyright line is built from the bundled notice's own line (issue #209; design,
+    /// section 43), with the years up to the year passed in, the clock's on screen. A bundled line
+    /// the app can't read fails here, so it can't ship.
+    @Test func copyrightLineComesFromTheBundledNotice() throws {
+        let notice = try #require(AboutScreen.copyrightNotice)
+        #expect(notice.firstYear == CopyrightNotice.projectFirstYear)
+        #expect(AboutScreen.copyrightLine(inYear: 2026) == "© 2026 \(notice.holder)")
+        #expect(AboutScreen.copyrightLine(inYear: 2029) == "© 2026\u{2013}2029 \(notice.holder)")
+        #expect(AboutScreen.copyrightLine(inYear: 2024) == "© 2026 \(notice.holder)")
+        #expect(AboutScreen.copyrightSpokenLabel(notice) != nil)
+        #expect(AboutScreen.copyrightSpokenLabel(nil) == nil)
+    }
+
+    /// String 177 (issue #183): the same line the site and the store description show;
+    /// `scripts/site_checks.py` compares the three sources.
+    @Test func thePronunciationIsString177() {
+        #expect(AboutScreen.pronunciation == "Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)")
+    }
+
+    @Test func copyrightIsSpokenAsWords() throws {
+        let one = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2026, holder: "Holder"))
+        let range = try #require(CopyrightNotice(firstYear: 2026, lastYear: 2027, holder: "Holder"))
+        #expect(String(localized: AboutScreen.copyrightSpokenText(one)) == "Copyright 2026 Holder")
+        #expect(String(localized: AboutScreen.copyrightSpokenText(range)) == "Copyright 2026 to 2027 Holder")
     }
 }
 
 @MainActor
 struct SettingsTextTests {
     @Test func formatSummaryListsAvailableFormats() {
-        let store = UserDefaults(suiteName: "SettingsTextTests")!
+        let store = MemoryDefaults(name: "SettingsTextTests")
         store.removePersistentDomain(forName: "SettingsTextTests")
         let settings = NopeSettings(defaults: store)
         #expect(FormatsSettingsView.summary(of: settings, deviceSupportsBayerRAW: false) == "HEIF")
@@ -154,7 +226,7 @@ struct CameraLayoutTests {
         let landscape = CGSize(width: 874, height: 402)
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: false, isRegularSize: false) == .column)
         // At accessibility sizes every window scrolls: the column has no room for the enlarged
-        // manual controls list, so it offered only All Auto and Pro Tools.
+        // manual controls list, so it offered only the Manual Tools button.
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: true, isRegularSize: false) == .scrolling)
         let iPadLandscape = CGSize(width: 1180, height: 820)
         #expect(CameraLayout.arrangement(for: iPadLandscape, isAccessibilitySize: false, isRegularSize: true) == .column)
@@ -307,7 +379,7 @@ struct CaptureFeedbackTests {
 struct RegistryTests {
     /// A context with a manual-capable simulated camera and fresh settings.
     static func context(suite: String) -> CameraControlContext {
-        let store = UserDefaults(suiteName: suite)!
+        let store = MemoryDefaults(name: suite)
         store.removePersistentDomain(forName: suite)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
         return CameraControlContext(model: model, settings: NopeSettings(defaults: store))
@@ -394,36 +466,15 @@ struct DriveTextTests {
         #expect(ModeCardText.burstEndedDetail(BurstResult(end: .countReached, saved: 3, start: .counted)) == nil)
     }
 
-    @Test func burstLimitCardWords() {
-        #expect(ModeCardText.pressToStop == "Press to stop")
-        #expect(ModeCardText.photosSaved(4, of: 10) == "4 of 10 photos saved")
-        // Running: "3 of 10", the rate and "Press to stop".
-        let running = BurstProgress(taken: 3, saved: 2, start: .limited, rate: 2.6, limit: 10)
-        #expect(ModeCardText.burstRunningDetail(running) == "2.6 a second · Press to stop")
-        #expect(ModeCardText.burstRunningDetail(BurstProgress(taken: 1, saved: 0, start: .limited, limit: 10)) == "Press to stop")
-        #expect(ModeCardText.burstRunningDetail(BurstProgress(taken: 3, saved: 2, start: .counted, rate: 2)) == "2.0 a second")
-        // Ended: "10 of 10 photos saved" with the time and rate, or the reason with "4 of 10".
-        let full = BurstResult(end: .countReached, saved: 10, start: .limited, duration: .seconds(3.6), rate: 2.5, limit: 10)
-        #expect(ModeCardText.burstEndedTitle(full) == "10 of 10 photos saved")
-        #expect(ModeCardText.burstEndedDetail(full) == "3.6 seconds · 2.5 a second")
-        let early = BurstResult(end: .stopped, saved: 4, start: .limited, duration: .seconds(1.2), rate: 2.5, limit: 10)
-        #expect(ModeCardText.burstEndedTitle(early) == "4 of 10 photos saved")
-        let storage = BurstResult(end: .storageFull, saved: 4, start: .limited, limit: 10)
-        #expect(ModeCardText.burstEndedTitle(storage) == "Burst stopped: storage is full.")
-        #expect(ModeCardText.burstEndedDetail(storage) == "4 of 10 photos saved")
-        let none = BurstResult(end: .cameraStopped, saved: 0, start: .limited, limit: 10)
-        #expect(ModeCardText.burstEndedDetail(none) == "0 of 10 photos saved")
-        #expect(ModeCardText.burstEndedTitle(BurstResult(end: .stopped, saved: 12, start: .held)) == "12 photos saved")
-    }
-
-    @MainActor
-    @Test func burstLimitAnnouncements() {
-        let full = BurstResult(end: .countReached, saved: 10, start: .limited, limit: 10)
-        #expect(DriveText.endAnnouncement(full) == "10 of 10 photos saved")
-        #expect(DriveText.endAnnouncement(BurstResult(end: .storageFull, saved: 4, start: .limited, limit: 10)) == "Burst stopped: storage is full.")
-        #expect(DriveText.endAnnouncement(BurstResult(end: .stopped, saved: 12, start: .held)) == nil, "the shutter's taps say it")
-        #expect(DriveText.endAnnouncement(BurstResult(end: .countReached, saved: 3, start: .counted)) == nil, "Siri says it")
-        #expect(DriveText.endAnnouncement(BurstResult(end: .stopped, saved: 0, start: .limited, limit: 10)) == nil)
+    /// String 168: a burst the phone ended for the watch's lost link says so under its detail.
+    @Test func aBurstEndedForTheWatchsLostLinkSaysSo() {
+        let lost = "The burst ended because the watch lost its connection."
+        #expect(ModeCardText.endedByLostLink == lost)
+        let summary = BurstResult(end: .stopped, saved: 12, start: .started, duration: .seconds(4.2), rate: 2.6)
+        #expect(ModeCardText.burstEndedDetail(summary, endedByLostLink: true) == "4.2 seconds · 2.6 a second\n\(lost)")
+        #expect(ModeCardText.burstEndedDetail(summary, endedByLostLink: false) == "4.2 seconds · 2.6 a second")
+        let one = BurstResult(end: .stopped, saved: 1, start: .started)
+        #expect(ModeCardText.burstEndedDetail(one, endedByLostLink: true) == lost)
     }
 
     @Test func secondsUseSystemFormatting() {

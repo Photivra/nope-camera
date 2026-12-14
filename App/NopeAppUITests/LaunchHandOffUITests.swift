@@ -20,14 +20,14 @@ extension NopeAppUITests {
     @MainActor
     func launchSlowStart(_ extraArguments: [String] = [], file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
         let app = launch("slowStart", extraArguments: extraArguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20), "the camera isn't ready", file: file, line: line)
-        XCTAssertTrue(startIndicator(app).waitForExistence(timeout: 5), "no first start indicator", file: file, line: line)
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20), "the camera isn't ready", file: file, line: line)
+        XCTAssertTrue(startIndicator(app).appears(timeout: 5), "no first start indicator", file: file, line: line)
         return app
     }
 
     /// Asserts what the first start shows: one element "Starting the camera…", no spinner, and
-    /// the mark's frame, 78 × 54 points, centered across the window and 3 points above its
-    /// center, within a point (the screenshot's pixels).
+    /// the mark's frame, 78 × 54 points, centered on the window's center across and down, within
+    /// a point (the screenshot's pixels; docs/design/icon.html, updated 2026-12-09).
     @MainActor
     func assertFirstStart(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let indicator = startIndicator(app)
@@ -41,7 +41,7 @@ extension NopeAppUITests {
         XCTAssertEqual(box.width, 78, accuracy: 1, "the mark's width", file: file, line: line)
         XCTAssertEqual(box.height, 54, accuracy: 1, "the mark's height", file: file, line: line)
         XCTAssertEqual(box.midX, window.midX, accuracy: 1, "the mark isn't centered across the window", file: file, line: line)
-        XCTAssertEqual(box.midY, window.midY - 3, accuracy: 1, "the mark isn't 3 points above the window's center", file: file, line: line)
+        XCTAssertEqual(box.midY, window.midY, accuracy: 1, "the mark isn't centered down the window", file: file, line: line)
         // The words are under the mark, inside the window.
         let indicatorFrame = indicator.frame
         XCTAssertGreaterThanOrEqual(indicatorFrame.minX, window.minX - 0.5, file: file, line: line)
@@ -132,11 +132,13 @@ extension NopeAppUITests {
         try auditScrollingScreen(large)
         // The scenario's camera starts when the app first goes to the background.
         XCUIDevice.shared.press(.home)
+        // In the background before it comes back, so the camera's start is triggered.
+        XCTAssertTrue(large.wait(for: .runningBackgroundSuspended, timeout: 10) || large.state == .runningBackground)
         large.activate()
         XCTAssertTrue(startIndicator(large).waitForNonExistence(timeout: 10), "the indicator didn't end")
-        XCTAssertTrue(large.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
         let firstRow = large.buttons["Wide"]
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "the lens rows didn't appear after the first start")
+        XCTAssertTrue(firstRow.appears(timeout: 10), "the lens rows didn't appear after the first start")
         large.terminate()
 
         useAppearance(.dark)
@@ -172,7 +174,7 @@ extension NopeAppUITests {
         XCTAssertNotNil(pixels, "the screenshot couldn't be read")
         for name in ["Take Photo", "Quick Menu"] {
             let button = app.buttons[name]
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "no \(name)")
+            XCTAssertTrue(button.appears(timeout: 5), "no \(name)")
             let frame = button.frame
             XCTAssertTrue(window.contains(frame), "\(name) isn't whole inside the window: \(frame) in \(window)")
             XCTAssertGreaterThanOrEqual(frame.width, 44, name)
@@ -204,7 +206,7 @@ extension NopeAppUITests {
         XCTAssertTrue(indicator.exists, "the first start ended during the test")
         XCTAssertEqual(indicator.label, "Starting the camera…")
         XCTAssertLessThan(indicator.frame.height, withWords - 40, "the words show over Q: \(indicator.frame)")
-        XCTAssertTrue(app.descendants(matching: .any)["quickMenu"].waitForExistence(timeout: 5), "Q's list isn't there")
+        XCTAssertTrue(app.descendants(matching: .any)["quickMenu"].appears(timeout: 5), "Q's list isn't there")
         let done = app.buttons["quick.done"]
         XCTAssertTrue(done.exists, "Q's list has no Done")
         XCTAssertTrue(done.isHittable, "Q's list can't be pressed")
@@ -226,18 +228,21 @@ extension NopeAppUITests {
         let app = launchSlowStart()
         // The scenario's camera starts when the app first goes to the background.
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
         app.activate()
         XCTAssertTrue(startIndicator(app).waitForNonExistence(timeout: 10), "the indicator didn't end")
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCTAssertLessThan(lightShare(app), 0.1, "the camera isn't black after the first start")
 
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCTAssertFalse(startIndicator(app).exists, "the indicator came back after the background")
 
         let ultraWide = app.buttons["Ultra Wide"]
-        XCTAssertTrue(ultraWide.waitForExistence(timeout: 10))
+        XCTAssertTrue(ultraWide.appears(timeout: 10))
+        // The return's transition first: a tap during it didn't change the lens.
+        settle()
         ultraWide.tap()
         XCTAssertTrue(ultraWide.waitForSelection(), "the lens didn't change")
         XCTAssertFalse(startIndicator(app).exists, "the indicator came back after a lens change")
@@ -248,7 +253,7 @@ extension NopeAppUITests {
     @MainActor
     func testFirstRunEndsTheFirstStart() throws {
         let app = launch("allow")
-        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Continue"].appears(timeout: 10))
         XCTAssertTrue(startIndicator(app).waitForNonExistence(timeout: 5), "the indicator shows over first run")
         XCTAssertTrue(app.buttons["Settings"].exists, "first run has no Settings button")
     }

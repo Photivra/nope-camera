@@ -7,9 +7,21 @@ enum IntervalPhotoOutcome: Equatable, Sendable {
     /// clock, after any wait for the camera: the next photo is due one interval later.
     case taken(startedAt: ContinuousClock.Instant)
 
+    /// The photo was cut short by a pause and isn't taken again
+    /// (``IntervalSettings/retakesInterruptedPhotos`` off, issue #213): it is counted as missed
+    /// and keeps its place. `startedAt` is when it started: the next photo is due one interval
+    /// later.
+    case missed(startedAt: ContinuousClock.Instant)
+
     /// The series stops after a time, and the time was up while the photo waited for the camera:
     /// the series finished.
     case timeUp
+
+    /// The series stopped before the photo, for the battery or the storage (``SeriesGuard``).
+    case stopped(SeriesStop)
+
+    /// The start delay was cancelled: the series stopped before the photo.
+    case canceled
 
     /// The photo couldn't be taken or saved, or the camera stopped for good: the series stopped,
     /// and the camera says why.
@@ -41,10 +53,25 @@ public final class ManualControlsModel {
     public private(set) var isEnabled = false
 
     /// The person's settings. ``ManualSettings/automatic`` (full auto) by default.
+    ///
+    /// With manual controls off they stay automatic, except exposure compensation set with the
+    /// Exposure control, and the Light Meter's Metering while its page is open
+    /// (``lightMeterMetering``).
     public internal(set) var settings = ManualSettings.automatic
 
-    /// What the camera is using now, or `nil` before the first reading or while manual controls
-    /// are off.
+    /// The Metering chosen on the Light Meter page with manual controls off (issue #245; design
+    /// 22, owner decision of 2026-12-09). The camera uses it only while the page is open: opening
+    /// the page sets ``settings``' Metering to it, where the lens offers it, and closing the page
+    /// returns the camera to Center, so full-auto photos are metered as before. The page keeps it
+    /// until the app closes; it is not stored, and presets and Factory Defaults don't hold it.
+    /// ``MeteringMode/center`` at first.
+    public private(set) var lightMeterMetering = MeteringMode.center
+
+    /// What the camera is using now, or `nil` before the first reading, and while manual
+    /// controls are off unless the Light Meter page is open: Q's Light Meter tile opens the page
+    /// in full auto too, which shows this reading (issue #245; docs/design/release-1.1-final.md,
+    /// section 22, decision 133). In full auto it is cleared again when the page closes, so
+    /// nothing else on the camera screen starts reading it.
     public private(set) var reading: ExposureReading?
 
     /// The exposure bracket for the next press of the shutter, or `nil` when bracketing is off.
@@ -63,9 +90,23 @@ public final class ManualControlsModel {
     /// The running interval series, or `nil` when none is running.
     public private(set) var intervalProgress: IntervalProgress?
 
+    /// How the last interval series ended, with its counts, or `nil` before the first one ends.
+    /// Cleared when the next starts.
+    public private(set) var lastIntervalResult: IntervalResult?
+
     /// How the last interval series ended, or `nil` before the first one ends. Cleared when the
     /// next starts.
-    public private(set) var lastIntervalEnd: IntervalEnd?
+    public var lastIntervalEnd: IntervalEnd? {
+        lastIntervalResult?.end
+    }
+
+    /// The settings of the running series, or of the last one: the options a series reads
+    /// before each photo are the ones it started with, even if ``interval`` changes meanwhile.
+    private(set) var runningInterval = IntervalSettings.standard
+
+    /// Whether the running series has taken, or tried to take, its first photo, after its start
+    /// delay: the delay before the first photo is counted only once.
+    private(set) var intervalHasBegun = false
 
     /// The selected lens, or `nil` before the camera is ready.
     public private(set) var lens: Lens?
@@ -92,8 +133,25 @@ public final class ManualControlsModel {
 
     /// Where autofocus and auto exposure are aimed after a tap, and whether they are locked
     /// there, or `nil` for continuous auto at the center. Cleared when the scene changes (unless
-    /// locked), on a lens change and by All Auto.
+    /// locked, or while the Light Meter is open), on a lens change and by All Auto. A spot placed
+    /// on the Light Meter's picture is one too (``FocusTarget/movesFocus`` off), also cleared when
+    /// Metering changes and when the Light Meter closes (issue #243).
     public internal(set) var focusTarget: FocusTarget?
+
+    /// Whether the Light Meter page is open (``CameraIntent/setLightMeterOpen(_:)``): a change of
+    /// scene then leaves the tapped point where it is, so a person can place the spot and then
+    /// point the phone (issue #243; design 20, decision 131).
+    ///
+    /// In full auto (issue #245; design 22, decision 133) the page keeps ``reading`` while it is
+    /// open: opening it starts from the camera's last full-auto reading, which belongs to this
+    /// lens and exposure (``resetReadingAids()`` drops it on a change), because the hardware sends
+    /// a reading only when a value changes; closing it clears the reading again.
+    var isLightMeterOpen = false {
+        didSet {
+            guard isLightMeterOpen != oldValue, !isEnabled else { return }
+            reading = isLightMeterOpen ? lastReading : nil
+        }
+    }
 
     /// Whether autofocus is limited to near subjects (Close-Up). Off by default; reset by All
     /// Auto.
@@ -352,19 +410,21 @@ public final class ManualControlsModel {
     /// Applies the backend's readings until its stream ends. Interfaces
     /// run it in a `.task` while the camera is visible. Returns at once without manual controls.
     ///
-    /// ``reading`` shows a reading only while manual controls are on; in full auto the readings
-    /// drive the fast shutter rule and the hints (``record(_:)``).
+    /// ``reading`` shows a reading only while manual controls are on or the Light Meter page is
+    /// open (issue #245); in full auto the readings drive the fast shutter rule and the hints
+    /// (``record(_:)``).
     public func observeReadings() async {
         guard let backend else { return }
         for await reading in backend.exposureReadings {
-            if isEnabled { self.reading = reading }
+            if isEnabled || isLightMeterOpen { self.reading = reading }
             await record(reading)
         }
     }
 
     /// Handles one intent. ``CameraModel/send(_:)`` calls it.
     ///
-    /// Settings intents have no effect while manual controls are off. Interval shooting and
+    /// Settings intents have no effect while manual controls are off, except Metering on the open
+    /// Light Meter page (``lightMeterMetering``). Interval shooting and
     /// bracketing work in full auto too (each photo is then a full-auto photo, and a bracket is
     /// planned around the camera's reading), so they always apply.
     ///
@@ -408,6 +468,10 @@ public final class ManualControlsModel {
         case .setExposureMode(let mode):
             if exposureModes.contains(mode) { setExposureMode(mode, in: &next) }
         case .setMetering(let mode):
+            if !isEnabled {
+                await setLightMeterMetering(mode)
+                return
+            }
             if capabilities.meteringModes.contains(mode) { next.metering = mode }
         case .setExposureLock(let locked):
             if !locked || canLockExposure { next.exposureLocked = locked }
@@ -421,6 +485,8 @@ public final class ManualControlsModel {
             }
         }
         guard isEnabled, next != settings else { return }
+        // The spot goes back to the middle when Metering changes (design 20, decision 131).
+        if next.metering != settings.metering { _ = dropMeteringSpot() }
         let previous = settings
         settings = next
         await apply(restoringOnFailure: previous)
@@ -429,10 +495,33 @@ public final class ManualControlsModel {
 
     // MARK: - Rules
 
-    /// Turns manual controls on or off. Off returns everything to automatic; a running interval
-    /// series continues, with full-auto photos from then on, and a bracket stays on, planned
-    /// around the camera's reading from then on. Either way the fast shutter rule and the
-    /// steady hint start again from new readings (``resetReadingAids()``).
+    /// Sets Metering from the Light Meter page with manual controls off (``lightMeterMetering``).
+    /// Ignored while the page is closed and for a mode the lens doesn't offer. A preset never
+    /// sends it in full auto, so neither a preset nor a Shortcut can set it. The spot goes back to the middle when Metering changes (design 20,
+    /// decision 131). The choice is kept only when the camera takes it.
+    ///
+    /// - Parameter mode: The mode.
+    private func setLightMeterMetering(_ mode: MeteringMode) async {
+        guard isLightMeterOpen, capabilities.meteringModes.contains(mode) else { return }
+        guard mode != settings.metering else {
+            lightMeterMetering = mode
+            return
+        }
+        _ = dropMeteringSpot()
+        let previous = settings
+        settings.metering = mode
+        await apply(restoringOnFailure: previous)
+        lightMeterMetering = settings.metering
+    }
+
+    /// Turns manual controls on or off. Either way every manual setting starts again from
+    /// ``ManualSettings/automatic``: off returns everything to automatic, and on starts with every
+    /// control on Auto and Exposure Mode P, also when exposure compensation was set in full auto
+    /// with the Exposure control (issue #247; design 24, decision 137): it goes back to 0. A
+    /// running interval series continues, with full-auto photos from then on, and a bracket
+    /// stays on, planned around the camera's reading from then on. Either way the fast shutter
+    /// rule and the steady hint start again from new readings (``resetReadingAids()``), and a
+    /// spot placed on the Light Meter goes back to the middle.
     ///
     /// - Parameter enabled: Whether manual controls are on.
     private func setEnabled(_ enabled: Bool) async {
@@ -441,15 +530,14 @@ public final class ManualControlsModel {
         let wasLimited = longestAutoShutter != nil
         resetReadingAids()
         defer { updateSteadyHint() }
-        guard !enabled else {
-            // Full auto's limit doesn't apply to manual controls; P is the camera's own exposure.
-            if wasLimited { await applyCurrentControls() }
-            return
-        }
-        reading = nil
+        if !enabled { reading = nil }
         let previous = settings
         settings = .automatic
-        if previous != settings || longestAutoShutter != nil { await apply(restoringOnFailure: previous) }
+        let droppedSpot = dropMeteringSpot()
+        // Full auto's limit doesn't apply to manual controls (P is the camera's own exposure), and
+        // comes back without them.
+        let limitChanged = enabled ? wasLimited : longestAutoShutter != nil
+        if previous != settings || droppedSpot || limitChanged { await apply(restoringOnFailure: previous) }
     }
 
     /// Turns bracketing on with settings the lens supports, or off. A bracket turned on becomes
@@ -624,29 +712,48 @@ public final class ManualControlsModel {
         guard intervalProgress == nil else { return }
         let series = interval
         let duration: Duration? = series.stopAfter == .time ? .seconds(series.duration) : nil
-        let deadline = duration.map { clock.now() + $0 }
-        lastIntervalEnd = nil
+        // With a start delay, the time starts at the first photo, after the delay (issue #213;
+        // `beginIntervalTime()`).
+        let deadline = series.startDelay == nil ? duration.map { clock.now() + $0 } : nil
+        lastIntervalResult = nil
+        runningInterval = series
+        intervalHasBegun = false
         intervalProgress = IntervalProgress(
             taken: 0, total: series.stopAfter == .numberOfPhotos ? series.count : nil, deadline: deadline,
             duration: duration)
         intervalTask = Task {
             var taken = 0
-            var isFinished = false
-            while true {
+            var missed = 0
+            var end = IntervalEnd.stopped
+            series: while true {
                 let outcome = await capture()
                 guard !Task.isCancelled else { return }
-                guard case .taken(let started) = outcome else {
+                let started: ContinuousClock.Instant
+                switch outcome {
+                case .taken(let startedAt):
+                    taken += 1
+                    started = startedAt
+                case .missed(let startedAt):
+                    // A missed photo keeps its place in the series (issue #213).
+                    missed += 1
+                    started = startedAt
+                case .timeUp:
                     // Only a time that was up while the series waited finishes it; a photo that
                     // failed stops it, also when it failed at or after the end (issue #105).
-                    isFinished = outcome == .timeUp
-                    break
+                    end = .finished
+                    break series
+                case .stopped(let stop):
+                    end = stop.intervalEnd
+                    break series
+                case .canceled, .failed:
+                    break series
                 }
-                taken += 1
                 let nextStart = started + .seconds(series.interval)
                 let isBehind = clock.now() >= nextStart
-                intervalProgress = intervalProgress?.with(taken: taken, nextPhotoStart: nextStart, isBehindSchedule: isBehind)
-                guard hasTimeForAnotherPhoto(series, taken: taken, nextStart: nextStart, deadline: deadline) else {
-                    isFinished = true
+                intervalProgress = intervalProgress?.with(
+                    taken: taken, missed: missed, nextPhotoStart: nextStart, isBehindSchedule: isBehind)
+                guard hasTimeForAnotherPhoto(series, done: taken + missed, nextStart: nextStart) else {
+                    end = .finished
                     break
                 }
                 // Behind schedule, the next photo starts at once.
@@ -657,26 +764,41 @@ public final class ManualControlsModel {
                     return
                 }
             }
-            lastIntervalEnd = isFinished ? .finished : .stopped
-            intervalProgress = nil
-            intervalTask = nil
+            endInterval(IntervalResult(end: end, taken: taken, missed: missed))
         }
     }
 
-    /// Whether a series takes another photo after this one: fewer than its count are taken, or,
-    /// for a series that stops after a time, the next photo's start is before the end.
+    /// Records how the running series ended, and clears it.
+    ///
+    /// - Parameter result: How it ended, with its counts.
+    private func endInterval(_ result: IntervalResult) {
+        lastIntervalResult = result
+        intervalProgress = nil
+        intervalTask = nil
+        intervalHasBegun = false
+    }
+
+    /// Whether a series takes another photo after this one: fewer than its count are taken or
+    /// missed, or, for a series that stops after a time, the next photo's start is before the end.
     ///
     /// - Parameters:
     ///   - series: The series' settings.
-    ///   - taken: The photos taken so far.
+    ///   - done: The photos taken and missed so far.
     ///   - nextStart: When the next photo is due to start, on the monotonic clock.
-    ///   - deadline: When a series that stops after a time ends, on the monotonic clock, or `nil`.
     /// - Returns: Whether to take another photo.
-    private func hasTimeForAnotherPhoto(
-        _ series: IntervalSettings, taken: Int, nextStart: ContinuousClock.Instant, deadline: ContinuousClock.Instant?
-    ) -> Bool {
-        guard let deadline else { return taken < series.count }
+    private func hasTimeForAnotherPhoto(_ series: IntervalSettings, done: Int, nextStart: ContinuousClock.Instant) -> Bool {
+        guard let deadline = intervalProgress?.deadline else { return done < series.count }
         return nextStart < deadline
+    }
+
+    /// Marks the running series' first photo as begun, after its start delay, and starts the time
+    /// of a series that stops after a time and has a start delay (issue #213): its time starts at
+    /// the first photo. Does nothing after the first call for the series.
+    func beginIntervalTime() {
+        guard !intervalHasBegun, let progress = intervalProgress else { return }
+        intervalHasBegun = true
+        guard progress.deadline == nil, let duration = progress.duration else { return }
+        intervalProgress = progress.with(deadline: clock.now() + duration)
     }
 
     /// Whether the manual shutter time is longer than the series' interval, so its photos follow
@@ -705,10 +827,8 @@ public final class ManualControlsModel {
 
     /// Stops the running interval series, if any.
     private func stopInterval() {
-        guard intervalProgress != nil else { return }
+        guard let progress = intervalProgress else { return }
         intervalTask?.cancel()
-        intervalTask = nil
-        intervalProgress = nil
-        lastIntervalEnd = .stopped
+        endInterval(IntervalResult(end: .stopped, taken: progress.taken, missed: progress.missed))
     }
 }

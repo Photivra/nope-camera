@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// Four words are drive modes of `NopeCore` (`DriveMode`); Bracket is the exposure bracket
 /// (`ManualControlsModel.bracket`) with the mode Single, or the self-timer for its start delay
-/// (docs/design/BRACKETING.md, section 3); Astro is the astro helper, which has its own shutter.
-/// The words are an interface's names for existing intents; they hold no rules.
+/// (docs/design/BRACKETING.md, section 3). Astro has no word: it is a switch in Interval Shooting
+/// (issue #214), and Interval is selected while it is on. The words are an interface's names for
+/// existing intents; they hold no rules.
 enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     /// One photo per press: `DriveMode/single`.
     case single
@@ -20,53 +21,65 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
     /// An exposure bracket: `ManualControlsModel.bracket`, with Single or the self-timer.
     case bracket
 
-    /// An interval series: `DriveMode/interval`.
+    /// An interval series: `DriveMode/interval`, and the astro helper while it is on.
     case interval
-
-    /// The astro helper (issue #60).
-    case astro
 
     /// The word itself, so the cases can be listed with `ForEach`.
     var id: Self { self }
+
+    /// The word of a mode of the camera's row.
+    ///
+    /// - Parameter mode: The mode (`NopeCore`'s name for it, which Shooting Modes stores).
+    init(_ mode: ShootingMode) {
+        switch mode {
+        case .single: self = .single
+        case .timer: self = .timer
+        case .burst: self = .burst
+        case .bracket: self = .bracket
+        case .interval: self = .interval
+        }
+    }
+
+    /// The mode of the camera's row the word names.
+    var shootingMode: ShootingMode {
+        switch self {
+        case .single: .single
+        case .timer: .timer
+        case .burst: .burst
+        case .bracket: .bracket
+        case .interval: .interval
+        }
+    }
 
     /// The word that shows what the shutter does now.
     ///
     /// - Parameters:
     ///   - mode: The drive mode.
     ///   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    ///     mode.
+    ///     mode, and Interval is selected (issue #214).
     ///   - isBracketOn: Whether a bracket is on (`CameraModel.isBracketOn`); Single and Timer
     ///     are then the bracket's start delay, so Bracket is selected.
     /// - Returns: The selected word.
     static func selected(mode: DriveMode, isAstroOn: Bool, isBracketOn: Bool = false) -> DriveWord {
-        if isAstroOn { return .astro }
-        switch mode {
-        case .single: return isBracketOn ? .bracket : .single
-        case .timer: return isBracketOn ? .bracket : .timer
-        case .burst: return .burst
-        case .interval: return .interval
-        }
+        DriveWord(ShootingMode.current(mode: mode, isAstroOn: isAstroOn, isBracketOn: isBracketOn))
     }
 
-    /// The words the strip offers: the four drive modes, Bracket where the lens can take a
-    /// bracket or one is on, and Astro where the astro helper can be used or is on.
+    /// The words the strip offers: the four drive modes, and Bracket where the lens can take a
+    /// bracket or one is on.
     ///
-    /// - Parameters:
-    ///   - offersAstro: Whether Astro is offered.
-    ///   - offersBracket: Whether Bracket is offered.
+    /// - Parameter offersBracket: Whether Bracket is offered.
     /// - Returns: The words, in display order.
-    static func offered(offersAstro: Bool, offersBracket: Bool = false) -> [DriveWord] {
+    static func offered(offersBracket: Bool = false) -> [DriveWord] {
         allCases.filter { word in
             switch word {
-            case .astro: offersAstro
             case .bracket: offersBracket
             case .single, .timer, .burst, .interval: true
             }
         }
     }
 
-    /// The drive mode the word chooses, or `nil` for Bracket and Astro, which are turned on with
-    /// their own intents.
+    /// The drive mode the word chooses, or `nil` for Bracket, which is turned on with its own
+    /// intent.
     ///
     /// - Parameter timerDelay: The self-timer's delay for ``timer``.
     /// - Returns: The mode, or `nil`.
@@ -76,7 +89,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .timer: .timer(timerDelay)
         case .burst: .burst
         case .interval: .interval
-        case .bracket, .astro: nil
+        case .bracket: nil
         }
     }
 
@@ -88,7 +101,6 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .burst: "square.stack.3d.down.right"
         case .bracket: "square.3.layers.3d"
         case .interval: "timer"
-        case .astro: "moon.stars"
         }
     }
 
@@ -105,15 +117,13 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
             Text(verbatim: BracketText.word)
         case .interval:
             Text(String(localized: "Drive strip: Interval", defaultValue: "Interval", bundle: .module, comment: "Drive mode word in the strip above the shutter: a series of photos at a fixed interval. A short word; the strip holds five."))
-        case .astro:
-            AstroText.title
         }
     }
 
-    /// The VoiceOver hint of the selected Interval or Astro word: choosing it again opens its
-    /// settings.
+    /// The VoiceOver hint of the selected Timer, Burst, Interval or Astro word, and of the cards
+    /// that open the same settings: choosing it again opens its settings.
     @MainActor static var opensSettingsHint: Text {
-        Text("Opens its settings.", bundle: .module, comment: "VoiceOver hint on the selected Interval or Astro word of the drive strip above the shutter: activating the word again opens that mode's settings.")
+        Text("Opens its settings.", bundle: .module, comment: "VoiceOver hint on the selected Timer, Burst, Interval or Astro word of the drive strip above the shutter, and on the Burst card: activating it opens that mode's settings.")
     }
 
     /// The word as a string, for the VoiceOver announcement of a new mode.
@@ -129,36 +139,53 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
             BracketText.word
         case .interval:
             String(localized: "Drive strip: Interval", defaultValue: "Interval", bundle: .module, comment: "Drive mode word in the strip above the shutter: a series of photos at a fixed interval. A short word; the strip holds five.")
-        case .astro:
-            String(localized: "Astro", bundle: .module, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software.")
         }
     }
 }
 
-/// The drive strip above the shutter: Single, Timer, Burst, Bracket, Interval and Astro, exactly
-/// one selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
-/// tray and the Astro switch, and with them the Drive and Astro pills.
+/// The drive strip above the shutter: Single, Timer, Burst, Bracket and Interval, exactly one
+/// selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
+/// tray, and with it the Drive pill. Astro is a switch in Interval Shooting (issue #214): while it
+/// is on, Interval is selected.
 ///
 /// - Choosing a word sets that mode; choosing another word while Astro is on turns Astro off
 ///   first, and while Bracket is on turns the bracket off first. Choosing Interval only selects
 ///   it: the shutter starts the series. Choosing Bracket turns on the session's last bracket
 ///   with its start delay; it doesn't open Bracket Settings by itself.
-/// - Tapping the selected word again: Timer opens a menu of 3 and 10 seconds; Burst a menu of
-///   its speeds, Fast and Slow (docs/design/BURST.md, 3.2), where the lens offers both;
-///   Bracket, Interval and Astro open their settings; Single does nothing.
+/// - Tapping the selected word again opens the mode's options, as a tap on its card does (issue
+///   #225; docs/design/release-1.1-final.md, section 8): Timer the Self-Timer sheet; Burst the
+///   Burst sheet, where the lens offers more than one speed; Bracket and Interval their settings
+///   (Interval Shooting shows Astro's while it is on). Single does nothing. No word opens a
+///   pop-up menu (decision 95 (a)).
 /// - While a countdown, burst, interval series or astro run is going, the other words are
 ///   disabled.
+/// - It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
+///   `DriveModeVisibility`): a hidden mode leaves the row unless the camera is in it, Single is
+///   always shown, and the order never changes. With only Single shown the row stays, with its
+///   one word, so the layout doesn't change.
 /// - It never truncates a word: the words get less padding, then scroll sideways, keeping the
-///   selected word in view.
+///   selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
+///   the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
+///   the row fit (docs/design/release-1.1.md, 25.2). A scrolling row fades toward an edge that
+///   hides words (`View.edgeFade(axis:)`).
 ///
 /// A selection haptic confirms each change, and VoiceOver announces the new mode.
+///
+/// A slide along the words selects a mode (issue #239; docs/design/release-1.1-final.md,
+/// section 17; ``SelectionSlide``): an outline follows the finger from word to word, and the mode
+/// changes once, on lift, as a tap on that word would. Lifting on the selected word changes
+/// nothing and opens nothing. Where the words don't all fit, a slide selects too, and the row
+/// moves under a finger held near one of its ends while words lie beyond it (decision 126); a
+/// slide no longer scrolls the row freely. While the drive is busy no slide runs, and the
+/// scrolling layout's rows have none.
 struct DriveStrip: View {
     /// How the strip is drawn for its place on the camera.
     enum Presentation: Equatable {
         /// Words on the black row above the shutter (stacked layout).
         case words
 
-        /// Words in a capsule with the backing, on the lower edge of the picture (column layout).
+        /// Words in a capsule with the backing, as wide as the mode card above it, on the lower
+        /// edge of the picture (column layout).
         case backedWords
 
         /// Symbols only, each turned upright: the stacked layout with the iPhone held sideways,
@@ -172,24 +199,40 @@ struct DriveStrip: View {
     /// The camera model.
     let model: CameraModel
 
-    /// The person's settings: choosing Astro turns night mode on, as the astro switch did.
+    /// The person's settings: leaving Astro returns night mode to what it was, and Shooting
+    /// Modes decides which words show.
     let settings: NopeSettings
 
     /// How the strip is drawn.
     let presentation: Presentation
 
-    /// The self-timer delay Timer chooses: the last one chosen in this session, 3 seconds at
-    /// first. It isn't stored (BUILD-SPEC.md, section 6, item 8).
-    @Binding var timerDelay: SelfTimerDelay
+    /// The self-timer delay Timer chooses: the camera's (`DriveModel.timerDelay`), which the
+    /// Self-Timer sheet sets and the app stores (issue #265).
+    private var timerDelay: SelfTimerDelay {
+        model.drive.timerDelay
+    }
 
-    /// Opens the interval settings.
+    /// Opens the interval settings, which hold the Astro switch.
     let openIntervalSettings: () -> Void
-
-    /// Opens the astro settings.
-    let openAstroSettings: () -> Void
 
     /// Opens Bracket Settings.
     let openBracketSettings: () -> Void
+
+    /// Opens the Self-Timer sheet.
+    let openTimerOptions: () -> Void
+
+    /// Opens the Burst sheet.
+    let openBurstOptions: () -> Void
+
+    /// The scrolling row's position, moved by a slide near one of its ends (decision 126).
+    @State private var scrollPosition = ScrollPosition()
+
+    /// The scrolling row's offset from its leading end, its content's length and its visible
+    /// length, along the row, in points.
+    @State private var scrollGeometry = ScrollLengths(offset: 0, content: 0, visible: 0)
+
+    /// The strip's layout direction: the scrolling row's offset is measured from its leading end.
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// Creates the strip.
     ///
@@ -197,22 +240,28 @@ struct DriveStrip: View {
     ///   - model: The camera model.
     ///   - settings: The person's settings.
     ///   - presentation: How the strip is drawn.
-    ///   - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
     ///   - openIntervalSettings: Opens the interval settings.
-    ///   - openAstroSettings: Opens the astro settings.
     ///   - openBracketSettings: Opens Bracket Settings.
+    ///   - openTimerOptions: Opens the Self-Timer sheet.
+    ///   - openBurstOptions: Opens the Burst sheet.
     init(
-        model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>,
-        openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void,
-        openBracketSettings: @escaping () -> Void = {}
+        model: CameraModel, settings: NopeSettings, presentation: Presentation,
+        openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {},
+        openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.settings = settings
         self.presentation = presentation
-        self._timerDelay = timerDelay
         self.openIntervalSettings = openIntervalSettings
-        self.openAstroSettings = openAstroSettings
         self.openBracketSettings = openBracketSettings
+        self.openTimerOptions = openTimerOptions
+        self.openBurstOptions = openBurstOptions
+    }
+
+    /// Whether the lens offers more than one burst speed, so the selected Burst word and the
+    /// Burst card open the Burst sheet.
+    private var offersBurstSpeeds: Bool {
+        model.burstSpeeds.count > 1
     }
 
     /// The selected word.
@@ -220,11 +269,13 @@ struct DriveStrip: View {
         DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn)
     }
 
-    /// The words offered.
+    /// The words shown: the ones offered, less the modes hidden in Shooting Modes, except the
+    /// selected one.
     private var words: [DriveWord] {
-        DriveWord.offered(
-            offersAstro: model.canUseAstro || model.astro.isOn,
-            offersBracket: model.offersBracket)
+        let offered = DriveWord.offered(offersBracket: model.offersBracket)
+        return DriveModeVisibility.shown(
+            offered: offered.map(\.shootingMode), hidden: settings.hiddenDriveModes, current: selected.shootingMode
+        ).map(DriveWord.init)
     }
 
     /// Whether a countdown, burst, bracket, interval series or astro run is going, so only the
@@ -238,6 +289,8 @@ struct DriveStrip: View {
     var body: some View {
         content
             .accessibilityElement(children: .contain)
+            // For the UI tests that measure the strip against the mode card above it.
+            .accessibilityIdentifier("driveStrip")
             .accessibilityLabel(Text("Drive", bundle: .module, comment: "Quick control on the camera: a menu that chooses what the shutter does: one photo, a self-timer, or a burst."))
             .sensoryFeedback(NopeHaptic.driveModeChanged, trigger: selected)
             .onChange(of: selected) { _, word in
@@ -251,13 +304,19 @@ struct DriveStrip: View {
         case .words:
             fittedWords
         case .backedWords:
+            // The full width it is given, the words centered: a mode card above it has the same
+            // leading and trailing edges (docs/design/release-1.1-final.md, section 7).
             fittedWords
                 .padding(.horizontal, NopeSpace.xxs)
+                .frame(maxWidth: .infinity)
                 .nopeBackground(.backing, in: Capsule())
         case .symbols:
-            HStack(spacing: NopeSpace.xxs) {
-                ForEach(words) { word in control(for: word, padding: NopeSpace.xs) }
+            // 8 points between the symbols' shapes, as between the words (design, 25.2); a
+            // symbol's capsule can be narrower than its 44-point target, so this is the least gap.
+            HStack(spacing: NopeSpace.xs) {
+                ForEach(words) { word in control(for: word, padding: NopeSpace.xs).selectionSlideItem(word) }
             }
+            .modifier(slide)
         case .rows:
             // 12 points apart, as every row of the scrolling layout (docs/design/screens/ax-camera).
             VStack(spacing: NopeSpace.s) {
@@ -267,95 +326,125 @@ struct DriveStrip: View {
     }
 
     /// The words at their roomiest padding that fits, then tighter, then scrolling sideways
-    /// with the selected word kept in view.
+    /// with the selected word kept in view, centered, so it is clear of the edge fade (design,
+    /// 25.2: its filled capsule is never drawn half faded).
     private var fittedWords: some View {
         ViewThatFits(in: .horizontal) {
             wordRow(padding: NopeSpace.s)
+                .modifier(slide)
             wordRow(padding: NopeSpace.xs)
+                .modifier(slide)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     wordRow(padding: NopeSpace.xs)
                 }
                 .scrollIndicators(.hidden)
+                .scrollPosition($scrollPosition)
+                .onScrollGeometryChange(for: ScrollLengths.self) { geometry in
+                    ScrollLengths(
+                        offset: geometry.contentOffset.x + geometry.contentInsets.leading,
+                        content: geometry.contentSize.width,
+                        visible: geometry.containerSize.width - geometry.contentInsets.leading - geometry.contentInsets.trailing)
+                } action: { _, lengths in
+                    scrollGeometry = lengths
+                }
+                .edgeFade(axis: .horizontal)
+                .accessibilityIdentifier("driveStripScroll")
                 .onAppear { proxy.scrollTo(selected, anchor: .center) }
                 .onChange(of: selected) { _, word in proxy.scrollTo(word, anchor: .center) }
+                // The slide is on the visible row, so the frames it reads are where the words are
+                // drawn now, and the row moves under the finger near its ends. It comes after the
+                // identifier, which must stay on the scroll view's own element.
+                .modifier(scrollingSlide)
             }
         }
     }
 
-    /// The words in one row.
+    /// Whether a slide may run: more than one word shown, and the drive not busy.
+    private var slides: Bool {
+        words.count > 1 && !isBusy
+    }
+
+    /// The slide for a row that fits.
+    private var slide: SelectionSlideRow<DriveWord> {
+        SelectionSlideRow(axis: .horizontal, isEnabled: slides, selectedID: selected, space: "driveStripSlide") { word in
+            chooseBySlide(word)
+        }
+    }
+
+    /// The slide for the scrolling row, which moves the row near its ends.
+    private var scrollingSlide: SelectionSlideRow<DriveWord> {
+        SelectionSlideRow(
+            axis: .horizontal, isEnabled: slides, selectedID: selected, space: "driveStripSlide",
+            scroll: { edge, distance in scroll(toward: edge, by: distance) }
+        ) { word in
+            chooseBySlide(word)
+        }
+    }
+
+    /// Moves the scrolling row by a distance so the words beyond an end come in, never past the
+    /// row's ends. The offset is measured from the leading end, so in right-to-left layout the
+    /// left end is the trailing one.
+    ///
+    /// - Parameters:
+    ///   - edge: The end, on screen, whose words should come in.
+    ///   - distance: How far to move, in points.
+    private func scroll(toward edge: SelectionSlide.Edge, by distance: CGFloat) {
+        let towardLeadingEnd = (edge == .minimum) == (layoutDirection == .leftToRight)
+        let offset = scrollGeometry.offset + (towardLeadingEnd ? -distance : distance)
+        scrollPosition.scrollTo(x: scrollGeometry.clamped(offset))
+    }
+
+    /// Chooses a word at the end of a slide: the mode changes as a tap on that word would, but the
+    /// selected word opens nothing, and nothing changes while the drive is busy (design 17).
+    ///
+    /// - Parameter word: The word under the finger on lift.
+    private func chooseBySlide(_ word: DriveWord) {
+        guard word != selected, !isBusy else { return }
+        choose(word)
+    }
+
+    /// The words in one row, ``NopeSpace/xs`` apart.
     ///
     /// - Parameter padding: The space on each side of a word, inside its capsule.
     private func wordRow(padding: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: NopeSpace.xs) {
             ForEach(words) { word in
                 control(for: word, padding: padding)
                     .id(word)
+                    .selectionSlideItem(word)
             }
         }
     }
 
-    /// One word's control: a button, or for the selected Timer, the menu of delays, and for the
-    /// selected Burst, the menu of speeds.
+    /// One word's control: a button. VoiceOver hears the selected Timer's delay and the selected
+    /// Burst's speed as the word's value ("Timer, 3 seconds"; design 8).
     ///
     /// - Parameters:
     ///   - word: The word.
     ///   - padding: The space on each side of the word, inside its capsule.
     @ViewBuilder private func control(for word: DriveWord, padding: CGFloat) -> some View {
         let isSelected = word == selected
-        Group {
-            if word == .timer, isSelected {
-                Menu {
-                    Picker(selection: Binding(get: { timerDelay }, set: { chooseTimerDelay($0) })) {
-                        ForEach(SelfTimerDelay.allCases, id: \.self) { delay in
-                            Text(verbatim: DriveText.spokenSeconds(delay.seconds)).tag(delay)
-                        }
-                    } label: {
-                        word.title
-                    }
-                } label: {
-                    label(for: word)
-                }
-                .accessibilityValue(Text(verbatim: DriveText.spokenSeconds(timerDelay.seconds)))
-            } else if word == .burst, isSelected, model.burstSpeeds.count > 1 {
-                Menu {
-                    Section {
-                        ForEach(model.burstSpeeds, id: \.self) { speed in
-                            // A toggle shows the check on the speed in use; a menu row's second
-                            // text is its subtitle.
-                            Toggle(isOn: Binding(get: { model.burstSpeed == speed }, set: { if $0 { chooseBurstSpeed(speed) } })) {
-                                BurstSpeedText.name(speed)
-                                BurstSpeedText.detail(speed)
-                            }
-                        }
-                    } header: {
-                        BurstSpeedText.menuTitle
-                    }
-                } label: {
-                    label(for: word)
-                }
-                .accessibilityValue(BurstSpeedText.name(model.burstSpeed))
-            } else {
-                Button {
-                    choose(word)
-                } label: {
-                    label(for: word)
-                }
-            }
+        Button {
+            choose(word)
+        } label: {
+            label(for: word)
         }
+        .accessibilityValue(spokenValue(for: word, isSelected: isSelected))
         .modifier(DriveWordStyling(isSelected: isSelected, padding: padding, isRow: presentation == .rows))
         .disabled(isBusy && !isSelected)
         .accessibilityLabel(word.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        // The selected Interval or Astro opens its settings on a second tap, which nothing on
-        // the word shows (docs/design/ACCESSIBILITY.md, the drive strip).
+        // The selected Interval opens its settings on a second tap, which nothing on the word
+        // shows (docs/design/ACCESSIBILITY.md, the drive strip).
         .accessibilityHint(hint(for: word, isSelected: isSelected))
         .accessibilityShowsLargeContentViewer {
             Label { word.title } icon: { Image(systemName: word.systemImage) }
         }
     }
 
-    /// The VoiceOver hint of a word: the selected Bracket, Interval or Astro opens its settings.
+    /// The VoiceOver hint of a word: the selected Timer, Bracket and Interval open their
+    /// settings, and the selected Burst where the lens offers more than one speed.
     ///
     /// - Parameters:
     ///   - word: The word.
@@ -364,8 +453,24 @@ struct DriveStrip: View {
         guard isSelected else { return Text(verbatim: "") }
         switch word {
         case .bracket: return BracketText.opensSettingsHint
-        case .interval, .astro: return DriveWord.opensSettingsHint
-        case .single, .timer, .burst: return Text(verbatim: "")
+        case .interval, .timer: return DriveWord.opensSettingsHint
+        case .burst: return offersBurstSpeeds ? DriveWord.opensSettingsHint : Text(verbatim: "")
+        case .single: return Text(verbatim: "")
+        }
+    }
+
+    /// The VoiceOver value of a word: the selected Timer's delay in words, the selected Burst's
+    /// speed, nothing otherwise.
+    ///
+    /// - Parameters:
+    ///   - word: The word.
+    ///   - isSelected: Whether it is selected.
+    private func spokenValue(for word: DriveWord, isSelected: Bool) -> Text {
+        guard isSelected else { return Text(verbatim: "") }
+        switch word {
+        case .timer: return Text(verbatim: DriveText.spokenSeconds(timerDelay.seconds))
+        case .burst: return BurstSpeedText.name(model.burstSpeed)
+        case .single, .bracket, .interval: return Text(verbatim: "")
         }
     }
 
@@ -405,9 +510,10 @@ struct DriveStrip: View {
         guard word != selected else {
             switch word {
             case .interval: openIntervalSettings()
-            case .astro: openAstroSettings()
             case .bracket: openBracketSettings()
-            case .single, .timer, .burst: break
+            case .timer: openTimerOptions()
+            case .burst: if offersBurstSpeeds { openBurstOptions() }
+            case .single: break
             }
             return
         }
@@ -415,13 +521,7 @@ struct DriveStrip: View {
         let settings = settings
         let delay = timerDelay
         Task {
-            if word == .astro {
-                // Turns night mode on too (issue #60), and leaving Astro turns it off again if
-                // Astro turned it on; the helper turns manual controls on itself. It turns a
-                // bracket off.
-                await model.setAstro(true, settings: settings)
-                return
-            }
+            // Leaving Astro turns night mode off again if Astro turned it on (issue #60).
             if model.astro.isOn { await model.setAstro(false, settings: settings) }
             if word == .bracket {
                 // The session's type: the last exposure bracket with its start delay, or the
@@ -434,26 +534,37 @@ struct DriveStrip: View {
             if let mode = word.mode(timerDelay: delay) { await model.send(.drive(.setMode(mode))) }
         }
     }
+}
 
-    /// Chooses the burst speed from the Burst menu, for this session.
+/// The scrolling drive row's lengths along the row, in points, for moving it under a slide.
+struct ScrollLengths: Equatable {
+    /// How far the row is scrolled from its leading end.
+    var offset: CGFloat
+
+    /// The length of the words' row.
+    var content: CGFloat
+
+    /// The length of the visible part.
+    var visible: CGFloat
+
+    /// Creates the lengths.
     ///
-    /// - Parameter speed: The speed.
-    private func chooseBurstSpeed(_ speed: BurstSpeed) {
-        guard !isBusy else { return }
-        let model = model
-        Task { await model.send(.drive(.setBurstSpeed(speed))) }
+    /// - Parameters:
+    ///   - offset: How far the row is scrolled from its leading end.
+    ///   - content: The length of the words' row.
+    ///   - visible: The length of the visible part.
+    init(offset: CGFloat, content: CGFloat, visible: CGFloat) {
+        self.offset = offset
+        self.content = content
+        self.visible = visible
     }
 
-    /// Chooses the self-timer's delay from the Timer menu.
+    /// An offset kept between the row's two ends.
     ///
-    /// - Parameter delay: The delay.
-    private func chooseTimerDelay(_ delay: SelfTimerDelay) {
-        // The camera keeps its mode while a countdown or a photo is going, so the delay shown
-        // must not change then either.
-        guard !isBusy else { return }
-        timerDelay = delay
-        let model = model
-        Task { await model.send(.drive(.setMode(.timer(delay)))) }
+    /// - Parameter offset: The offset asked for, in points from the leading end.
+    /// - Returns: The offset, at least 0 and at most the hidden length.
+    func clamped(_ offset: CGFloat) -> CGFloat {
+        min(max(0, offset), max(0, content - visible))
     }
 }
 
@@ -510,6 +621,15 @@ struct DriveWordStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// What the word is drawn on: over the live picture (the backed words on iPad, the rows over
+    /// the picture on the smallest iPhones) a disabled word takes the lighter disabled color
+    /// (issue #250).
+    @Environment(\.nopeSurface) private var surface
+
+    /// Whether the word is drawn with the enabled look (``NopeDrawnEnabled``): the words that
+    /// aren't selected take the disabled color while the drive is busy (issue #142).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -525,13 +645,17 @@ struct DriveWordStyle: ButtonStyle {
     /// - Parameter configuration: The word's label and press state.
     func makeBody(configuration: Configuration) -> some View {
         let appearance = NopeControlAppearance.resolve(
-            isSelected: isSelected, idleFill: .none, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
+            increaseContrast: contrast == .increased, isOverPicture: surface == .picture)
         configuration.label
+            // While the slide's outline is on the word, the label color (issue #239).
+            .selectionSlideLabel(isSelected: isSelected)
             .font(NopeFont.status)
             .foregroundStyle(appearance.label)
             .padding(.horizontal, padding)
             .frame(minHeight: NopeSize.driveWord)
             .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
+            .selectionSlideOutline(in: Capsule())
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)
@@ -541,24 +665,31 @@ struct DriveWordStyle: ButtonStyle {
 
 /// The selected drive mode's name as a pill on the picture, while the iPhone is held sideways
 /// and the strip shows only symbols (BUILD-SPEC.md, 3.1). It is a label, not a control: the
-/// strip changes the mode.
+/// strip changes the mode. While Astro is on it says Astro, as before Astro moved into Interval
+/// Shooting (issue #214), so no state is hidden.
 struct DriveModePill: View {
     /// The selected word.
     let word: DriveWord
 
+    /// Whether the astro helper is on.
+    let isAstroOn: Bool
+
     /// Creates the pill.
     ///
-    /// - Parameter word: The selected word.
-    init(word: DriveWord) {
+    /// - Parameters:
+    ///   - word: The selected word.
+    ///   - isAstroOn: Whether the astro helper is on.
+    init(word: DriveWord, isAstroOn: Bool = false) {
         self.word = word
+        self.isAstroOn = isAstroOn
     }
 
     /// The pill.
     var body: some View {
         Label {
-            word.title
+            if isAstroOn { AstroText.title } else { word.title }
         } icon: {
-            Image(systemName: word.systemImage)
+            Image(systemName: isAstroOn ? "moon.stars" : word.systemImage)
         }
         .labelStyle(NopePillLabelStyle())
         .font(NopeFont.pill)
@@ -570,36 +701,32 @@ struct DriveModePill: View {
     }
 }
 
-/// The words for the burst speeds in the Burst menu (docs/design/BURST.md, 6). No rate is
-/// promised: Fast is "as fast as the camera is ready", and Slow is "up to" its figure.
+/// The words for the burst speeds in the Burst sheet (docs/design/BURST.md, 6;
+/// docs/design/release-1.1-final.md, section 8). No rate is promised: Fast is "as fast as the
+/// camera is ready", and Slow is "up to" its figure.
 @MainActor
 enum BurstSpeedText {
-    /// The menu's title, "Burst Speed".
-    static var menuTitle: Text {
-        Text("Burst Speed", bundle: .module, comment: "Title of the menu of the selected Burst word on the camera: how fast a burst takes its photos.")
-    }
-
     /// The speed's name: "Fast" or "Slow".
     ///
     /// - Parameter speed: The speed.
     static func name(_ speed: BurstSpeed) -> Text {
         switch speed {
         case .fast:
-            Text(String(localized: "Burst speed: Fast", defaultValue: "Fast", bundle: .module, comment: "Burst speed in the menu of the selected Burst word: photos are taken as fast as the camera is ready."))
+            Text(String(localized: "Burst speed: Fast", defaultValue: "Fast", bundle: .module, comment: "Burst speed in the Burst sheet, opened from the Burst card or the selected Burst word: photos are taken as fast as the camera is ready."))
         case .slow:
-            Text(String(localized: "Burst speed: Slow", defaultValue: "Slow", bundle: .module, comment: "Burst speed in the menu of the selected Burst word: up to 2 photos a second."))
+            Text(String(localized: "Burst speed: Slow", defaultValue: "Slow", bundle: .module, comment: "Burst speed in the Burst sheet, opened from the Burst card or the selected Burst word: up to 2 photos a second."))
         }
     }
 
-    /// The line under the speed's name in the menu.
+    /// The line under the speed's name in the Burst sheet.
     ///
     /// - Parameter speed: The speed.
     static func detail(_ speed: BurstSpeed) -> Text {
         switch speed {
         case .fast:
-            Text("As fast as the camera is ready", bundle: .module, comment: "Detail of the Fast burst speed in the Burst menu. It makes no claim about a rate.")
+            Text("As fast as the camera is ready", bundle: .module, comment: "Detail of the Fast burst speed in the Burst sheet. It makes no claim about a rate.")
         case .slow:
-            Text("Up to \(speed.maximumPhotosPerSecond ?? 2) photos a second", bundle: .module, comment: "Detail of the Slow burst speed in the Burst menu. The number is the most photos a second, 2; \"up to\": it can be fewer.")
+            Text("Up to \(speed.maximumPhotosPerSecond ?? 2) photos a second", bundle: .module, comment: "Detail of the Slow burst speed in the Burst sheet. The number is the most photos a second, 2; \"up to\": it can be fewer.")
         }
     }
 }

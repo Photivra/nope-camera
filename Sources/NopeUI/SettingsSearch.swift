@@ -23,7 +23,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case camera = "settings.camera"
     /// The Screen group: what the screen shows.
     case screen = "settings.screen"
-    /// The More group: How to Use nope., Accessibility, Honesty, About.
+    /// The More group: Quick Start, Help, Accessibility, Honesty, About.
     case more = "settings.more"
 
     // The Presets row and its page.
@@ -94,10 +94,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
     /// Standard File Tags.
     case detailsStandardFileTags = "settings.details.standardFileTags"
+    /// The Neutral File Names switch (issue #133), under Date and Time (decision 40).
+    case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
     case detailsAlwaysSaved = "settings.details.alwaysSaved"
     /// The Sign Each Photo switch.
     case signEachPhoto = "settings.signEachPhoto"
+    /// The When Sharing row and page (issue #132), after Sign Each Photo.
+    case whenSharing = "settings.whenSharing"
     /// The Assistant Access row and page (issue #82).
     case assistantAccess = "settings.assistantAccess"
     /// The Assistant Access switch, on its page.
@@ -111,15 +115,22 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case fastShutter = "settings.fastShutter"
     /// The Focus on Faces switch.
     case focusOnFaces = "settings.focusOnFaces"
+    /// The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
+    /// camera's row shows.
+    case shootingModes = "settings.shootingModes"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
-    /// The Burst Limit menu (issue #121), last in the Camera group.
-    case burstLimit = "settings.burstLimit"
+    /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
+    /// allow silence (issue #233).
+    case shutterSound = "settings.shutterSound"
 
     // Screen.
 
     /// The Start in Clean View switch.
     case startInCleanView = "settings.startInCleanView"
+    /// The Last Photo Opens menu (issue #263), after Start in Clean View: what a tap on Last
+    /// Photo opens. Not in the Lock Screen camera, which can't open Photos.
+    case lastPhotoOpens = "settings.lastPhotoOpens"
     /// The Viewfinder Overlays row and page.
     case overlays = "settings.overlays"
     /// Grid, on Viewfinder Overlays.
@@ -136,8 +147,16 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysLiveReadout = "settings.overlays.liveReadout"
     /// Keep Readout in Clean View, on Viewfinder Overlays (shown while the readout is on).
     case overlaysKeepReadout = "settings.overlays.keepReadout"
+    /// Zebras, on Viewfinder Overlays (issue #207; design 12.4).
+    case overlaysZebras = "settings.overlays.zebras"
+    /// Zebra Level, on Viewfinder Overlays (shown while zebras are on).
+    case overlaysZebraLevel = "settings.overlays.zebraLevel"
+    /// False Color, on Viewfinder Overlays.
+    case overlaysFalseColor = "settings.overlays.falseColor"
     /// The Show Processed Marker switch.
     case showProcessedMarker = "settings.showProcessedMarker"
+    /// The Show Steady Hint switch (issue #178), after Show Processed Marker.
+    case showSteadyHint = "settings.showSteadyHint"
     /// The Night Mode switch.
     case nightMode = "settings.nightMode"
     /// The Keep Night Mode After Astro switch.
@@ -153,28 +172,39 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     // More.
 
-    /// The How to Use nope. row (issue #117), first in More: opens the how-to-use guide.
+    /// The Quick Start row (issue #117; named by issue #237), first in More: opens the short
+    /// guide. The identifier keeps its 1.0 name, which no one sees.
     case howToUse = "settings.howToUse"
+    /// The Help row, under Quick Start: opens the user manual (`docs/design/manual-1.1.md`,
+    /// 6.1), where Help is offered (``SettingsSearch/Availability/offersHelp``).
+    case help = "settings.help"
     /// The Accessibility row and page.
     case accessibility = "settings.accessibility"
+    /// The Shutter Sound row on the Accessibility page (issue #128), which opens the switch in
+    /// Settings › Camera. Search doesn't list it: the switch has the keywords.
+    case accessibilityShutterSound = "settings.accessibility.shutterSound"
     /// The Honesty row and page.
     case honesty = "settings.honesty"
     /// The entry Lenses Never Switch on Their Own, on the Honesty page, which the camera's
     /// close-up hint opens (docs/design/device-feedback-1.0.md, section 3). Search doesn't list
     /// it: the Honesty row has its keywords.
     case honestyCloseUpFocus = "settings.honesty.closeUpFocus"
+    /// The entry The Shutter Sound, last in What iOS May Still Do on the Honesty page (issue
+    /// #128). Search lists it, by "sound" and "silent" among others.
+    case honestyShutterSound = "settings.honesty.shutterSound"
     /// The About and Licenses row and page.
     case about = "settings.about"
     /// The License page, under About and Licenses.
     case license = "settings.about.license"
     /// The Notices and Trademarks page, under About and Licenses.
     case noticesAndTrademarks = "settings.about.notices"
+    /// Send Feedback, in About's Feedback section (issue #144): opens Mail with a draft.
+    case sendFeedback = "settings.about.sendFeedback"
+    /// Report a Problem on GitHub, in About's Feedback section (issue #144).
+    case reportProblem = "settings.about.reportProblem"
     /// The Rate or Review link, last on About and Licenses, shown only once the app has an App
     /// Store ID (`docs/store/STORE-PAGE-PLAN.md`, section 12).
     case rateOrReview = "settings.about.rateOrReview"
-    /// The How to Use nope. row on About and Licenses (issue #117), which opens the same guide as
-    /// ``howToUse``. Search doesn't list it: the row in More has the keywords.
-    case aboutHowToUse = "settings.about.howToUse"
 
     /// The identifier of an optional detail's switch on Details in Each Photo, or `nil` for an
     /// item Settings doesn't offer (`MetadataItem/isOfferedInSettings`).
@@ -203,12 +233,13 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .details, .signEachPhoto, .assistantAccess, .fastShutter, .focusOnFaces, .pinch, .burstLimit, .startInCleanView,
-            .overlays, .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
-            .dimAfter, .liveActivity, .howToUse, .accessibility, .honesty, .about:
+            .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
+            .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
+            .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
-        case .honestyCloseUpFocus: .honesty
+        case .honestyCloseUpFocus, .honestyShutterSound: .honesty
+        case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
         case .copiesLook, .heifCompression, .heifBitDepth, .jpegCompression, .colorSpace, .copySize, .copiesRestoreDefaults:
@@ -216,12 +247,12 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
-            .detailsStandardFileTags, .detailsAlwaysSaved:
+            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
-            .overlaysLiveReadout, .overlaysKeepReadout:
+            .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .license, .noticesAndTrademarks, .rateOrReview, .aboutHowToUse: .about
+        case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
     }
 
@@ -239,17 +270,18 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsAlwaysSaved, .signEachPhoto, .assistantAccess,
-            .assistantAccessSwitch, .assistantAsk:
+            .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .pinch, .burstLimit: .camera
-        case .screen, .startInCleanView, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout,
-            .showProcessedMarker, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
-            .liveActivity:
+        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound: .camera
+        case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
+            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
+            .overlaysZebraLevel, .overlaysFalseColor,
+            .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
+            .dimAfter, .liveActivity:
             .screen
-        case .more, .howToUse, .accessibility, .honesty, .honestyCloseUpFocus, .about, .license, .noticesAndTrademarks,
-            .rateOrReview, .aboutHowToUse:
+        case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
+            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
         case .presets, .factoryDefaults, .saveCurrentSettings: nil
         }
@@ -290,10 +322,14 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case photoSize = "settings.photoSize"
     /// Details in Each Photo.
     case details = "settings.details"
+    /// When Sharing (issue #132).
+    case whenSharing = "settings.whenSharing"
     /// Assistant Access.
     case assistantAccess = "settings.assistantAccess"
     /// Fast Shutter.
     case fastShutter = "settings.fastShutter"
+    /// Shooting Modes (issue #172).
+    case shootingModes = "settings.shootingModes"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
     /// Accessibility.
@@ -310,6 +346,23 @@ enum SettingsPage: String, Hashable, CaseIterable {
     }
 }
 
+/// The page that names a new preset or renames a saved one, pushed above Presets in Settings.
+///
+/// It is a value in Settings' navigation stack, not a link's own destination, so it stays when
+/// Settings changes its presentation: on iPad, Night Mode turned on moves Settings from its
+/// popover to a sheet, which is built anew (item 42 of the 1.1 bug list).
+struct PresetNamePage: Hashable {
+    /// The preset being renamed, or `nil` for a new one.
+    let editing: UUID?
+
+    /// Creates the page's value.
+    ///
+    /// - Parameter editing: The preset to rename, or `nil` to name a new one.
+    init(editing: UUID?) {
+        self.editing = editing
+    }
+}
+
 /// Where Settings is and what it shows: the pushed pages, the search text and the row to scroll
 /// to.
 ///
@@ -319,8 +372,69 @@ enum SettingsPage: String, Hashable, CaseIterable {
 /// Settings opens at its list again, as before.
 @MainActor @Observable
 final class SettingsNavigation {
-    /// The pages pushed above the Settings list.
-    var path: [SettingsPage] = []
+    /// The Settings pages pushed above the Settings list, under any page of Help.
+    private var pages: [SettingsPage] = []
+
+    /// What the navigation stack shows above the Settings list: the Settings pages, then the
+    /// preset name page (``PresetNamePage``) or the pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
+    /// pages, which Help's links push themselves; `docs/design/manual-1.1.md`, 5.2).
+    private(set) var stack = NavigationPath()
+
+    /// The Settings pages pushed above the Settings list. Setting it shows those pages and closes
+    /// any page of Help above them.
+    var path: [SettingsPage] {
+        get { pages }
+        set {
+            pages = newValue
+            stack = NavigationPath(newValue)
+            presetNameDraft = nil
+        }
+    }
+
+    /// The name being typed on Save Preset or Rename Preset (``PresetNamePage``), kept here so
+    /// it stays when Settings changes its presentation, or `nil` while neither page has one.
+    var presetNameDraft: String?
+
+    /// Takes the stack as the navigation stack changed it: Back, or a link that pushed a page of
+    /// Help or the preset name page. Settings pages are pushed only through ``path``, so the
+    /// stack grows only by those pages, and a Settings page leaves it only from the top. Any
+    /// page pushed or closed ends a typed preset name: the name page starts empty, and a name
+    /// written after the page closed isn't shown the next time. A new presentation of Settings
+    /// gives a stack of the same length, which keeps the name.
+    ///
+    /// - Parameter newStack: The stack.
+    func stackChanged(to newStack: NavigationPath) {
+        if newStack.count != stack.count { presetNameDraft = nil }
+        stack = newStack
+        if newStack.count < pages.count { pages = Array(pages.prefix(newStack.count)) }
+    }
+
+    /// Pushes the preset name page above Presets: Save Preset, or Rename Preset for a saved
+    /// preset. It starts with no typed name.
+    ///
+    /// - Parameter id: The preset to rename, or `nil` to name a new one.
+    func pushPresetName(editing id: UUID?) {
+        presetNameDraft = nil
+        stack.append(PresetNamePage(editing: id))
+    }
+
+    /// Pushes a Help topic opened from a "?" or Learn More on a Settings page or row, above the
+    /// page.
+    ///
+    /// - Parameters:
+    ///   - topic: The topic.
+    ///   - screen: The identifier of the page or row whose control opened it.
+    func pushHelpTopic(_ topic: ManualTopicID, from screen: String) {
+        stack.append(HelpTopicPage(topic: topic, screen: screen))
+    }
+
+    /// Pushes Help's home page above the Settings page shown.
+    ///
+    /// - Parameter search: The search to show on it: Settings search's text for "Search Help
+    ///   for", or none.
+    func pushHelpHome(search: String = "") {
+        stack.append(HelpHomePage(search: search))
+    }
 
     /// The search text.
     var searchText = ""
@@ -353,6 +467,13 @@ final class SettingsNavigation {
     ///
     /// - Parameter id: The result's item.
     func openSearchResult(_ id: SettingsID) {
+        // The Help row opens Help, above the list; the search stays, for Back.
+        if id == .help {
+            path = []
+            scrollTarget = nil
+            pushHelpHome()
+            return
+        }
         if id.navigationPath.isEmpty { searchText = "" }
         path = id.navigationPath
         scrollTarget = id.scrollTarget
@@ -517,20 +638,29 @@ enum SettingsText {
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps.")
     /// "Sign Each Photo".
     static let signEachPhoto = LocalizedStringResource("Sign Each Photo", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo.")
+    /// "When Sharing" (string 101).
+    static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
+    /// "Neutral File Names" (string 110).
+    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.")
     /// "Assistant Access" (issue #82).
-    static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use nope.'s actions. A name in nope.'s Settings.")
+    static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use the app's actions. A name in the app's Settings.")
     /// "Ask First", on the Assistant Access page.
-    static let askFirst = LocalizedStringResource("Ask First", table: "Honesty", bundle: bundle, comment: "Section header and setting on nope.'s Assistant Access page: when nope. asks before an assistant's action runs. A name in nope.'s Settings.")
+    static let askFirst = LocalizedStringResource("Ask First", table: "Honesty", bundle: bundle, comment: "Section header and setting on the app's Assistant Access page: when the app asks before an assistant's action runs. A name in the app's Settings.")
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
     /// "Focus on Faces".
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Switch: autofocus and auto exposure follow faces the camera finds. Replaces Face Detection; also the name of the Shortcuts action Set Focus on Faces.")
     /// "Pinch".
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
-    /// "Burst Limit" (issue #121).
-    static let burstLimit = LocalizedStringResource("Burst Limit", bundle: bundle, comment: "Menu in Settings › Camera and its Voice Control name: how many photos one press of the shutter takes in Burst (Off, 3, 5, 10, 20 or 50). Burst is the drive mode's name; use its translation. Draft wording for the Honesty review (issue #121).")
+    /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
+    /// Accessibility page (strings 1 and 7).
+    static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
+    /// "Shooting Modes" (issue #172, string 169).
+    static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Start in Clean View".
     static let startInCleanView = LocalizedStringResource("Start in Clean View", bundle: bundle, comment: "Switch: the camera opens with only the viewfinder and the shutter.")
+    /// "Last Photo Opens" (issue #263, string 517).
+    static let lastPhotoOpens = LocalizedStringResource("Last Photo Opens", bundle: bundle, comment: "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.")
     /// "Viewfinder Overlays".
     static let overlays = LocalizedStringResource("Viewfinder Overlays", bundle: bundle, comment: "Settings row and screen title: the grid, level, focus peaking, histogram and live readout drawn over the viewfinder.")
     /// "Grid".
@@ -549,10 +679,12 @@ enum SettingsText {
     static let keepReadout = LocalizedStringResource("Keep Readout in Clean View", bundle: bundle, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: shows the Processed marker on the camera before taking a photo with a lens that can't save RAW.")
+    /// "Show Steady Hint" (issue #178, string 172).
+    static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".
-    static let nightMode = LocalizedStringResource("Night Mode", bundle: bundle, comment: "Switch and its Voice Control name: shows nope.'s screens in red on black for working in the dark. Keep \"nope.\" unchanged.")
+    static let nightMode = LocalizedStringResource("Night Mode", bundle: bundle, comment: "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark.")
     /// "Keep Night Mode After Astro".
-    static let keepNightModeAfterAstro = LocalizedStringResource("Keep Night Mode After Astro", bundle: bundle, comment: "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of nope.'s features; use their translations.")
+    static let keepNightModeAfterAstro = LocalizedStringResource("Keep Night Mode After Astro", bundle: bundle, comment: "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.")
     /// "Red Viewfinder".
     static let redViewfinder = LocalizedStringResource("Red Viewfinder", bundle: bundle, comment: "Switch: in night mode, the live camera picture on screen is shown in red too.")
     /// "Keep Screen On".
@@ -564,7 +696,7 @@ enum SettingsText {
     /// "Accessibility".
     static let accessibility = LocalizedStringResource("Accessibility", bundle: bundle, comment: "Settings row and screen title: taking photos without looking at the screen (hardware buttons, haptics, spoken feedback).")
     /// "Honesty".
-    static let honesty = LocalizedStringResource("Honesty", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: what nope. does and doesn't do, and what it can't control.")
+    static let honesty = LocalizedStringResource("Honesty", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: what the app does and doesn't do, and what it can't control.")
     /// "Lenses Never Switch on Their Own": the Honesty entry on close-up focus, its heading and
     /// its name in Settings (docs/design/device-feedback-1.0.md, section 3).
     static let honestyCloseUpFocus = LocalizedStringResource(
@@ -576,8 +708,12 @@ enum SettingsText {
     static let license = LocalizedStringResource("License", bundle: bundle, comment: "Title of the screen showing the full license text.")
     /// "Notices and Trademarks".
     static let noticesAndTrademarks = LocalizedStringResource("Notices and Trademarks", bundle: bundle, comment: "Row and screen title for the copyright, trademark and third-party notices.")
-    /// "How to Use nope.": the guide's title, on its rows in More and About (issue #117).
+    /// "Quick Start": the guide's title, on its row in More (issues #117 and #237).
     static let howToUse = GuideText.title
+    /// "Send Feedback", on About (issue #144).
+    static let sendFeedback = LocalizedStringResource("Send Feedback", bundle: bundle, comment: "Row on the About screen that opens the mail app with a message to the project's address. The app sends nothing itself.")
+    /// "Report a Problem on GitHub", on About (issue #144).
+    static let reportProblem = LocalizedStringResource("Report a Problem on GitHub", bundle: bundle, comment: "Row on the About screen that opens the project's issues on GitHub in the browser. GitHub is a product name; keep it unchanged.")
     /// "Rate or Review".
     static let rateOrReview = LocalizedStringResource("Rate or Review", bundle: bundle, comment: "Link on the About screen that opens the App Store's page for writing a rating or review of the app. A label, not a request: it names what the page offers.")
 
@@ -622,15 +758,19 @@ enum SettingsText {
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
         case .detailsStandardFileTags: standardFileTags
+        case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
         case .signEachPhoto: signEachPhoto
+        case .whenSharing: whenSharing
         case .assistantAccess, .assistantAccessSwitch: assistantAccess
         case .assistantAsk: askFirst
         case .fastShutter: fastShutter
         case .focusOnFaces: focusOnFaces
+        case .shootingModes: shootingModes
         case .pinch: pinch
-        case .burstLimit: burstLimit
+        case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
+        case .lastPhotoOpens: lastPhotoOpens
         case .overlays: overlays
         case .overlaysGrid: grid
         case .overlaysGridStyle: gridStyle
@@ -639,7 +779,11 @@ enum SettingsText {
         case .overlaysHistogram: histogram
         case .overlaysLiveReadout: liveReadout
         case .overlaysKeepReadout: keepReadout
+        case .overlaysZebras: FalseColorText.zebrasTitle
+        case .overlaysZebraLevel: FalseColorText.zebraLevelTitle
+        case .overlaysFalseColor: FalseColorText.falseColorTitle
         case .showProcessedMarker: showProcessedMarker
+        case .showSteadyHint: showSteadyHint
         case .nightMode: nightMode
         case .keepNightModeAfterAstro: keepNightModeAfterAstro
         case .redViewfinder: redViewfinder
@@ -649,11 +793,15 @@ enum SettingsText {
         case .accessibility: accessibility
         case .honesty: honesty
         case .honestyCloseUpFocus: honestyCloseUpFocus
+        case .honestyShutterSound: ShutterSoundText.honestyTitle
         case .about: about
         case .license: license
         case .noticesAndTrademarks: noticesAndTrademarks
+        case .sendFeedback: sendFeedback
+        case .reportProblem: reportProblem
         case .rateOrReview: rateOrReview
-        case .howToUse, .aboutHowToUse: howToUse
+        case .howToUse: howToUse
+        case .help: ManualText.help
         }
     }
 
@@ -688,6 +836,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Remove All Optional Details", defaultValue: "metadata, EXIF, strip", bundle: bundle, comment: "Settings search keywords for Remove All Optional Details, separated by commas. Not shown on screen.")
         case .signEachPhoto:
             LocalizedStringResource("Search keywords: Sign Each Photo", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each Photo, separated by commas. Not shown on screen. Content Credentials and C2PA are names; keep them unchanged.")
+        case .whenSharing:
+            LocalizedStringResource("Search keywords: When Sharing", defaultValue: "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop", bundle: bundle, comment: "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.")
+        case .detailsNeutralFileNames:
+            LocalizedStringResource("Search keywords: Neutral File Names", defaultValue: "name, file name, filename, random, rename", bundle: bundle, comment: "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).")
         case .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             LocalizedStringResource("Search keywords: Assistant Access", defaultValue: "siri, shortcuts, assistant, voice, automation, AI, intelligence, ask, confirm", bundle: bundle, comment: "Settings search keywords for Assistant Access, separated by commas. Not shown on screen. Siri and Shortcuts are Apple's names.")
         case .fastShutter:
@@ -695,13 +847,19 @@ enum SettingsText {
         case .focusOnFaces:
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces, separated by commas. Not shown on screen.")
         case .pinch:
-            LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that nope. has no zoom; keep a word for zoom.")
-        case .burstLimit:
-            LocalizedStringResource("Search keywords: Burst Limit", defaultValue: "burst, limit, count, frames, series, continuous", bundle: bundle, comment: "Settings search keywords for Burst Limit, separated by commas. Not shown on screen: list the words people in your language would type to find how many photos one press takes in Burst.")
+            LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
+        case .shutterSound, .accessibilityShutterSound:
+            LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
+        case .honestyShutterSound:
+            LocalizedStringResource("Search keywords: The Shutter Sound", defaultValue: "sound, silent, shutter, mute, country, region", bundle: bundle, comment: "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).")
+        case .shootingModes:
+            LocalizedStringResource("Search keywords: Shooting Modes", defaultValue: "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro", bundle: bundle, comment: "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).")
         case .nightMode, .redViewfinder:
             LocalizedStringResource("Search keywords: Night Mode", defaultValue: "red, dark", bundle: bundle, comment: "Settings search keywords for Night Mode and Red Viewfinder, separated by commas. Not shown on screen.")
         case .keepNightModeAfterAstro:
             LocalizedStringResource("Search keywords: Keep Night Mode After Astro", defaultValue: "red, dark, night sky, stars", bundle: bundle, comment: "Settings search keywords for Keep Night Mode After Astro, separated by commas. Not shown on screen.")
+        case .lastPhotoOpens:
+            LocalizedStringResource("Search keywords: Last Photo Opens", defaultValue: "viewer, photos app, thumbnail, review, camera roll, gallery", bundle: bundle, comment: "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).")
         case .startInCleanView:
             LocalizedStringResource("Search keywords: Start in Clean View", defaultValue: "hide controls, minimal", bundle: bundle, comment: "Settings search keywords for Start in Clean View, separated by commas. Not shown on screen.")
         case .keepScreenOn:
@@ -711,11 +869,28 @@ enum SettingsText {
         case .liveActivity:
             LocalizedStringResource("Search keywords: Live Activity", defaultValue: "Lock Screen, Dynamic Island", bundle: bundle, comment: "Settings search keywords for Live Activity, separated by commas. Not shown on screen. Lock Screen and Dynamic Island are iOS names: use the names iOS shows in this language.")
         case .honesty:
-            LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears.")
+            LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens, AI, machine learning, delete, backup, update, shared, App Store, downloads", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why the app never changes lenses for a close-up, that it adds no AI image processing or machine learning (issue #216), the limits no app can get around: deleting, copies shared elsewhere, backups and updates (issue #137), and the App Store's totals (issue #168). AI and App Store: use the usual term and Apple's name in this language.")
         case .howToUse:
-            LocalizedStringResource("Search keywords: How to Use nope.", defaultValue: "help, guide, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the How to Use nope. row, which opens the app's how-to-use guide, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app.")
+            // "how to use" keeps the guide's 1.0 name findable (issue #237).
+            LocalizedStringResource("Search keywords: Quick Start", defaultValue: "how to use, guide, tour, help, how, instructions, tutorial, start", bundle: bundle, comment: "Settings search keywords for the Quick Start row, which opens the short guide to the camera, separated by commas. Not shown on screen: list the words people in your language would type to find help on using the app. \"how to use\" was the guide's name before; keep a translation of it.")
+        case .help:
+            LocalizedStringResource("Search keywords: Help", defaultValue: "manual, user guide, instructions, how to, help, questions", bundle: bundle, comment: "Settings search keywords for the Help row, which opens the app's user manual, separated by commas. Not shown on screen: list the words people in your language would type to find the manual.")
+        case .about:
+            LocalizedStringResource("Search keywords: About", defaultValue: "version, build, commit, source code, open source, copyright, credits", bundle: bundle, comment: "Settings search keywords for the About page, separated by commas. Not shown on screen: the page shows the app's version and build, the source commit it was built from, the license, notices and credits, and ways to send feedback.")
         case .rateOrReview:
-            LocalizedStringResource("Search keywords: Rate or Review", defaultValue: "rate, review, rating, feedback, App Store", bundle: bundle, comment: "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.")
+            LocalizedStringResource("Search keywords: Rate or Review", defaultValue: "rate, review, rating, App Store", bundle: bundle, comment: "Settings search keywords for the Rate or Review link on the About screen, separated by commas. Not shown on screen. App Store is Apple's name: use its name in the language's iOS.")
+        case .sendFeedback:
+            LocalizedStringResource("Search keywords: Send Feedback", defaultValue: "feedback, email, mail, contact", bundle: bundle, comment: "Settings search keywords for the Send Feedback row on the About screen, separated by commas. Not shown on screen.")
+        case .reportProblem:
+            LocalizedStringResource("Search keywords: Report a Problem on GitHub", defaultValue: "bug, issue, problem, report, GitHub", bundle: bundle, comment: "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.")
+        case .showSteadyHint:
+            LocalizedStringResource("Search keywords: Show Steady Hint", defaultValue: "tripod, steady, shake, blur, hint", bundle: bundle, comment: "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).")
+        case .overlaysZebras:
+            LocalizedStringResource("Search keywords: Zebras", defaultValue: "stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure", bundle: bundle, comment: "Settings search keywords for Zebras on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the stripes over the brightest parts of the preview (issue #207).")
+        case .overlaysZebraLevel:
+            LocalizedStringResource("Search keywords: Zebra Level", defaultValue: "stripes, threshold, clipping, percent, brightness", bundle: bundle, comment: "Settings search keywords for Zebra Level on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how bright a part of the preview must be to get stripes (issue #207).")
+        case .overlaysFalseColor:
+            LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
         case .showProcessedMarker:
             LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker, separated by commas. Not shown on screen. RAW is a file format name.")
         default:
@@ -769,6 +944,9 @@ struct CameraPointer: Identifiable, Equatable {
         case besideLenses
         /// The drive strip, above the shutter.
         case aboveShutter
+        /// Interval Shooting's sheet, opened from the drive strip above the shutter: Astro's
+        /// switch, since Astro left the drive strip (issue #214).
+        case inIntervalShooting
         /// A tile of Q.
         case inQ
 
@@ -778,7 +956,9 @@ struct CameraPointer: Identifiable, Equatable {
             case .besideLenses:
                 LocalizedStringResource("On the camera, beside the lenses", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The Manual Controls button sits beside the lens buttons.")
             case .aboveShutter:
-                LocalizedStringResource("On the camera, above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval, Astro) are in a row above the shutter.")
+                LocalizedStringResource("On the camera, above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval) are in a row above the shutter.")
+            case .inIntervalShooting:
+                LocalizedStringResource("On the camera, in Interval Shooting above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.")
             case .inQ:
                 LocalizedStringResource("In Q", bundle: SettingsText.bundle, comment: "Settings search: the control is a tile of the Q panel on the camera, opened with the Q button. Keep the letter Q.")
             }
@@ -846,9 +1026,9 @@ struct CameraPointer: Identifiable, Equatable {
                 place: .aboveShutter),
             CameraPointer(
                 id: "astro",
-                title: LocalizedStringResource("Astro", bundle: bundle, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single RAW frames for stacking in other software."),
+                title: LocalizedStringResource("Astro", bundle: bundle, comment: "Quick control, pill and its Voice Control name on the camera: the helper for night sky photos, which takes a series of single frames for stacking in other software."),
                 keywords: LocalizedStringResource("Search keywords: Astro", defaultValue: "stars, night sky, stacking", bundle: bundle, comment: "Settings search keywords for the camera's Astro mode, separated by commas. Not shown on screen."),
-                place: .aboveShutter),
+                place: .inIntervalShooting),
             CameraPointer(
                 id: "flash",
                 title: LocalizedStringResource("Flash", bundle: bundle, comment: "Camera menu and its Voice Control name: when the flash fires (Off, Auto, On)."),
@@ -879,10 +1059,10 @@ struct CameraPointer: Identifiable, Equatable {
                 keywords: LocalizedStringResource("Search keywords: Magnify", defaultValue: "zoom, loupe, focus check", bundle: bundle, comment: "Settings search keywords for the camera's Magnify control, separated by commas. Not shown on screen."),
                 place: .inQ),
             CameraPointer(id: "grid", title: SettingsText.grid, keywords: nil, place: .inQ),
-            CameraPointer(id: "level", title: SettingsText.level, keywords: LocalizedStringResource("Search keywords: Level", defaultValue: "horizon, straight, tap, haptic, vibration", bundle: bundle, comment: "Settings search keywords for the Level, separated by commas. Not shown on screen."), place: .inQ),
+            CameraPointer(id: "level", title: SettingsText.level, keywords: LocalizedStringResource("Search keywords: Level", defaultValue: "horizon, straight, tap, haptic, vibration, up, ceiling, sky", bundle: bundle, comment: "Settings search keywords for the Level, separated by commas. Not shown on screen."), place: .inQ),
             CameraPointer(
                 id: "compare",
-                title: LocalizedStringResource("Compare", bundle: bundle, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: nope.'s photo next to the phone-processed version, which isn't saved."),
+                title: LocalizedStringResource("Compare", bundle: bundle, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved."),
                 keywords: LocalizedStringResource("Search keywords: Compare", defaultValue: "comparison, side by side, phone processing", bundle: bundle, comment: "Settings search keywords for the camera's Compare switch, separated by commas. Not shown on screen."),
                 place: .inQ),
         ]
@@ -927,6 +1107,19 @@ enum SettingsSearch {
         /// Whether About shows the Rate or Review link: only once the app has an App Store ID
         /// (``AboutScreen/rateURL(appStoreID:)``).
         var offersRateOrReview = false
+        /// Whether Settings shows the Help row: where Help is offered
+        /// (``SwiftUICore/EnvironmentValues/offersHelp``) and its file can be read. Help's own
+        /// search leaves it out, as it lists settings, not Help itself
+        /// (`docs/design/manual-1.1.md`, 20.3).
+        var offersHelp = false
+        /// Whether Settings › Camera has the Shutter Sound switch: where the system allows silence
+        /// (`DeviceCapabilities.allowsSilentCapture`). Where iOS always plays the sound there is
+        /// no row (issue #233), so search doesn't list one.
+        var offersShutterSoundRow = true
+        /// Whether Settings › Screen has the Last Photo Opens menu: where the app can open Photos
+        /// (``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
+        /// (issue #263).
+        var offersLastPhotoOpens = true
 
         /// Creates the availability.
         ///
@@ -942,11 +1135,16 @@ enum SettingsSearch {
         ///   - offersPinch: Whether the device has two or more rear lenses, so Pinch applies.
         ///   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
         ///   - offersRateOrReview: Whether About shows the Rate or Review link.
+        ///   - offersHelp: Whether Settings shows the Help row.
+        ///   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
+        ///     switch exists; `true` when not known.
+        ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
-            offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false
+            offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
+            offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -959,6 +1157,9 @@ enum SettingsSearch {
             self.offersPinch = offersPinch
             self.offersAssistantAccessPage = offersAssistantAccessPage
             self.offersRateOrReview = offersRateOrReview
+            self.offersHelp = offersHelp
+            self.offersShutterSoundRow = offersShutterSoundRow
+            self.offersLastPhotoOpens = offersLastPhotoOpens
         }
 
         /// Whether the item exists here.
@@ -978,6 +1179,9 @@ enum SettingsSearch {
             case .pinch: offersPinch
             case .assistantAccess, .assistantAccessSwitch, .assistantAsk: offersAssistantAccessPage
             case .rateOrReview: offersRateOrReview
+            case .help: offersHelp
+            case .shutterSound: offersShutterSoundRow
+            case .lastPhotoOpens: offersLastPhotoOpens
             default: true
             }
         }
@@ -985,7 +1189,8 @@ enum SettingsSearch {
 
     /// The items search lists: every row and page, without the group headers.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .aboutHowToUse].contains($0)
+        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .accessibilityShutterSound]
+            .contains($0)
     }
 
     /// The words of a search, split at white space.
@@ -1112,6 +1317,15 @@ struct SettingsSearchResults: View {
     /// Opens an item.
     let open: (SettingsID) -> Void
 
+    /// Pushes Help's home page with the search, for "Search Help for".
+    @Environment(\.openHelpHome) private var openHelpHome
+
+    /// How many Help topics the Help section lists (`docs/design/manual-1.1.md`, 20.3).
+    static let helpTopicCount = 3
+
+    /// The manual, where Settings shows Help.
+    private var manual: Manual? { availability.offersHelp ? ManualLibrary.bundled : nil }
+
     /// Creates the results.
     ///
     /// - Parameters:
@@ -1127,12 +1341,13 @@ struct SettingsSearchResults: View {
     /// The results, or the empty state.
     var body: some View {
         let (pointers, settings) = SettingsSearch.results(for: query, availability: availability)
-        if pointers.isEmpty && settings.isEmpty {
+        let topics = helpTopics
+        if pointers.isEmpty && settings.isEmpty && topics.isEmpty {
             ContentUnavailableView.search(text: query)
                 // Its own background, so the sheet's, which night mode's red can't reach, doesn't
                 // show through in Night Mode (issue #88).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.background)
+                .background(NopeColor.pageStyle)
         } else {
             NopeForm {
                 if !pointers.isEmpty {
@@ -1158,7 +1373,71 @@ struct SettingsSearchResults: View {
                         }
                     }
                 }
+                if let manual, !topics.isEmpty {
+                    helpSection(topics, in: manual)
+                }
             }
+            // A new list for each set of results, not the last one changed in place. On iPad,
+            // "mail" typed after another search left the one setting it finds, Send Feedback,
+            // undrawn and not offered to VoiceOver: its section was an empty space above Help
+            // (iPad Air 11-inch (M4) Simulator, iOS 27.2, 9 times of 10; docs/TESTING.md, "UI test
+            // repairs from the 1.1.0 Mac proof"); with a list of its own it is drawn.
+            .id(Self.listIdentity(pointers: pointers, settings: settings, topics: topics))
+        }
+    }
+
+    /// What names one set of results: every result's identifier, in order, by section.
+    ///
+    /// - Parameters:
+    ///   - pointers: The camera controls found.
+    ///   - settings: The settings found.
+    ///   - topics: The Help topics found.
+    /// - Returns: The identity of the list that shows them.
+    static func listIdentity(pointers: [CameraPointer], settings: [SettingsID], topics: [ManualSearch.Result]) -> [[String]] {
+        [pointers.map(\.id), settings.map(\.rawValue), topics.map(\.topic.rawValue)]
+    }
+
+    /// The first Help topics the same search finds (`docs/design/manual-1.1.md`, 20.3, decision
+    /// M4), or none where Settings shows no Help.
+    private var helpTopics: [ManualSearch.Result] {
+        guard let manual else { return [] }
+        return Array(
+            ManualSearch.results(for: query, in: manual, lacking: availability.lacking(in: manual)).prefix(Self.helpTopicCount))
+    }
+
+    /// Help, after the settings: the first topics found, each opening the topic where it matched,
+    /// and "Search Help for", which opens Help's home page with the same search. Shown only when
+    /// a topic is found.
+    ///
+    /// - Parameters:
+    ///   - topics: The topics found.
+    ///   - manual: The manual.
+    private func helpSection(_ topics: [ManualSearch.Result], in manual: Manual) -> some View {
+        Section {
+            ForEach(topics) { result in
+                let topic = manual.topic(result.topic)
+                let words = ManualSearch.words(of: query)
+                NavigationLink(value: ManualPage.topic(result.topic, anchor: result.anchor)) {
+                    ManualRowLabel(
+                        title: Text(ManualSearchResults.marked(topic?.title ?? "", words: words)),
+                        lines: [
+                            topic.flatMap { manual.group($0.group) }.map { Text(verbatim: $0.title) },
+                            Text(ManualSearchResults.marked(result.line, words: words)),
+                            result.lacksFeature ? Text(ManualText.notOnThisDevice) : nil,
+                        ])
+                }
+                .accessibilityIdentifier("settings.search.help.\(result.topic.rawValue)")
+            }
+            Button {
+                openHelpHome?(search: query)
+            } label: {
+                SettingsValueRow(title: Text(HelpText.searchHelpFor(query)), value: nil, mark: .chevron)
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.search.help.searchHelp")
+        } header: {
+            Text(ManualText.help)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 

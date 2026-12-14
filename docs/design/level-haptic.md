@@ -20,6 +20,7 @@ The app already plays a haptic when the level becomes level. It was built with t
 | Stops being level | Tilt above 1.5° | `LevelTracker.releaseTolerance` |
 | Horizon level | One angle: how far the device is turned from the nearest upright or sideways position. Pointing the lens up or down is not measured | `LevelTracker.horizonState` |
 | Top-down level | Two angles, pitch and roll. Level when the larger is within the tolerance. Starts within 25° of straight down, ends beyond 35° | `LevelTracker.flatState`, `flatEntryAngle`, `flatExitAngle` |
+| Up level | Two angles, pitch and roll, the edge tipped toward the person below positive. Level when the larger is within the tolerance. Starts within 25° of straight up, ends beyond 35° | `LevelTracker.pointingUpState`, `flatEntryAngle`, `flatExitAngle` |
 | Readings | 20 a second, only while the level is shown | `MotionGravitySource.updateInterval` |
 | Switch | Level is off by default (Q tile, or Settings › Viewfinder Overlays) | `OverlayOptions.showsLevel` |
 | VoiceOver | Reads "Level" or "Tilted 3° clockwise" as the level's value on request. Nothing is announced when it changes | `LevelText` |
@@ -57,7 +58,8 @@ Why the minimum time is added: a hand held near 1.2° can drift past 1.5° and b
 
 - **Horizon level** (the device held up): one angle, the rotation about the lens. The tap marks that angle reaching level in any of the four positions (upright, either side, upside down). Tilting the lens up or down is not shown by the horizon level, so it has no tap.
 - **Top-down level** (pointing straight down): pitch and roll together. One tap when both are within the tolerance. No separate tap for each axis: the inner circle meeting the ring is one event on screen, so it is one event in the hand.
-- **Changing between the two:** the rule is unchanged, false to true gives a tap. Going from a level horizon to a level top-down view gives none, because level never ended.
+- **Up level** (pointing straight up, issue #152): the top-down level's figure and rules. Seen from below, the inner circle moves toward the edge tipped toward the person. One tap when both axes are within the tolerance, with the same hold-backs; VoiceOver says "Pointing straight up, level".
+- **Changing between the three:** the rule is unchanged, false to true gives a tap. Going from a level horizon to a level top-down view gives none, because level never ended.
 
 ## 3. Which feedback
 
@@ -70,7 +72,7 @@ Why the minimum time is added: a hand held near 1.2° can drift past 1.5° and b
 | `.selection` | No | Means a value changing. The app uses it for the lens, the drive mode and Manual Controls |
 | `.impact(weight: .light)` | No | The app's "photo saved" and "countdown second" tap. A level tap that feels like a saved photo misleads someone not looking at the screen |
 | `.impact` | No | The shutter press |
-| `.success` | No | All Auto. A notification pattern is also too long for an event that can repeat |
+| `.success` | No | Set All Controls to Auto (All Auto before 1.1.0). A notification pattern is also too long for an event that can repeat |
 | `.impact(flexibility: .rigid, intensity: 0.6)` | Fallback | A short, crisp tap unlike the others in the app. Use it only if the device check finds `.alignment` cannot be felt on iPhone (section 10, check 1). Built and unit-tested as `NopeHaptic.LevelTap.rigidFallback`; switching is the one line `NopeHaptic.levelTap` in `DesignTokens.swift` (owner decision, 2026-11-18) |
 
 The same feedback for both levels: one meaning, one feel. Two feels would need to be learned, and the screen already shows which level is in use.
@@ -89,14 +91,14 @@ New, except where marked. A tap that is held back is dropped, never played later
 | Astro running (`astro.isRunning`) | No tap | Long exposures on a support |
 | The camera is not running (`sessionStatus` is not `.running`: paused, interrupted, starting) | No tap | The picture is not live, so there is nothing to level |
 | A sheet, popover or full-screen cover is over the camera (Settings, Formats, What's in This Photo, Compare, Presets) | No tap | The level is not what the person is looking at |
-| The app is not active (`scenePhase` is not `.active`) | No tap | Same |
+| The app is not active (`sceneActivity` is not `.active`: the system's scene phase in the app; the Lock Screen camera counts as active while it runs) | No tap | Same |
 | Level is off | No tap, no motion updates | Existing: the overlay and its readings do not exist |
 | Device without motion sensors | No level, no tap | Existing |
 | Clean view | The level stays, and so does the tap | Existing: guides stay in clean view |
 | Q open | The tap stays | The picture is still visible, and Level is switched there. The first-reading rule means switching Level on gives no tap |
 | Magnify, Night Mode, Red Viewfinder | The tap stays | They change what is drawn, not the event |
 
-The app has no silent or discreet mode, so there is nothing else to follow. The shutter sound follows the system; the haptics follow the system haptics setting (section 5).
+The app has no silent or discreet mode, so there is nothing else to follow. The shutter sound is the system's, asked to be silent unless Shutter Sound is on (issue #128); the level's tap is not a sound and doesn't follow that setting. The haptics follow the system haptics setting (section 5).
 
 After a held-back period ends (the exposure finishes, the sheet closes), the next tap needs a new entry: if the device is already level, nothing plays.
 

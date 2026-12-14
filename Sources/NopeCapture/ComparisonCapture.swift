@@ -30,9 +30,11 @@ protocol ComparisonHardware: Sendable {
 extension ProcessingSwitches {
     /// The switches for the comparison shot's second photo: the phone's processing at its
     /// highest setting for apps, `.quality` prioritization, which lets the system combine several
-    /// frames where the device does that. Every other switch is the session's
-    /// (``leastProcessing``): they are configured once for the session, so the app's own photos
-    /// stay exactly as they are. This photo is never saved (issue #55).
+    /// frames where the device does that. Every other switch is ``leastProcessing``'s. Zero
+    /// shutter lag and responsive capture, which a Bayer RAW session has on where the device
+    /// offers them (``bayerRAWSession``), are turned off for this photo and put back after it
+    /// (docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
+    /// app's own photos stay exactly as they are. This photo is never saved (issue #55).
     static let phoneProcessing = ProcessingSwitches(
         qualityPrioritization: .quality,
         appleProRAW: false,
@@ -50,7 +52,8 @@ extension ProcessingSwitches {
 extension CapturePolicy {
     /// The settings of the comparison shot's second photo: one processed photo at `.quality`
     /// prioritization, with the request's flash mode, as HEIF (JPEG on a lens whose fallback is
-    /// JPEG, which offers no HEVC).
+    /// JPEG, which offers no HEVC). It follows Shutter Sound as every photo does
+    /// (`CaptureRequest.silent`; docs/design/release-1.1.md, section 2.2).
     ///
     /// - Parameter request: the app's request.
     /// - Returns: The plan.
@@ -59,7 +62,7 @@ extension CapturePolicy {
         return PhotoSettingsPlan(
             rawPixelFormat: nil, processedFormat: format,
             switches: ProcessingSwitches.phoneProcessing.withFlashMode(request.flashMode.captureFlashMode),
-            deviceID: request.lens.id)
+            deviceID: request.lens.id, silent: request.silent)
     }
 }
 

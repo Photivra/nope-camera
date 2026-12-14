@@ -64,10 +64,10 @@ extension NopeAppUITests {
     @MainActor
     private func startTenSecondTimer(_ app: XCUIApplication) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         chooseDrive(app, "Timer: 10s")
         shutter.tap()
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5))
     }
 
     /// The longest delay a Siri or Shortcuts request may ask for (`PhotoShortcut.maximumDelaySeconds`).
@@ -87,7 +87,7 @@ extension NopeAppUITests {
                 "-NopeSimulatedShortcut", String(Self.longestCountdownSeconds), "-NopeSettings.assistantAccess", "YES",
                 "-NopeSettings.assistantAsk", "never",
             ] + extraArguments)
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 20))
         return app
     }
 
@@ -95,48 +95,36 @@ extension NopeAppUITests {
     @MainActor
     private func startIntervalSeries(_ app: XCUIApplication) {
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         chooseDrive(app, "Interval")
         shutter.tap()
-        XCTAssertTrue(element(app, containing: "photos taken").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, containing: "photos taken").appears(timeout: 20))
         let brighten = app.buttons["Brighten Screen"]
-        if brighten.waitForExistence(timeout: 10) {
+        if brighten.appears(timeout: 10) {
             brighten.tap()
             _ = brighten.waitForNonExistence(timeout: 3)
         }
     }
 
     /// 4. During a self-timer countdown every lens button and Switch Camera stays in place; only
-    /// the lens in use is enabled. After Cancel Timer all are enabled again. The accessibility
-    /// audit of the countdown runs in a 60-second countdown, because an audit can outlast the
-    /// shutter's ten seconds.
+    /// the lens in use is enabled. After Cancel Timer all are enabled again, in the same places.
+    /// It all runs in a 60-second countdown, because the checks and the accessibility audit can
+    /// outlast the shutter's ten seconds.
     @MainActor
     func testLensControlsAreDisabledInPlaceDuringTheCountdown() throws {
-        let app = launch("slowSaving")
-        let inUse = lensControl(app, Self.lensInUse)
-        XCTAssertTrue(inUse.waitForExistence(timeout: 20))
-        assertLensControlsAreFree(app)
-        let frames = (Self.otherLensNames + [Self.lensInUse]).map { lensControl(app, $0).frame } + [app.buttons["Switch Camera"].frame]
-
-        startTenSecondTimer(app)
+        let app = launchCountingDown()
+        func controlFrames() -> [CGRect] {
+            (Self.otherLensNames + [Self.lensInUse]).map { lensControl(app, $0).frame } + [app.buttons["Switch Camera"].frame]
+        }
         assertLensControlsAreBusy(app)
-        let busyFrames = (Self.otherLensNames + [Self.lensInUse]).map { lensControl(app, $0).frame } + [app.buttons["Switch Camera"].frame]
-        XCTAssertEqual(busyFrames, frames, "nothing moved")
-
-        app.buttons["Cancel Timer"].tap()
-        XCTAssertTrue(app.buttons["Cancel Timer"].waitForNonExistence(timeout: 5))
-        assertLensControlsAreFree(app)
-        let freeFrames = (Self.otherLensNames + [Self.lensInUse]).map { lensControl(app, $0).frame } + [app.buttons["Switch Camera"].frame]
-        XCTAssertEqual(freeFrames, frames, "nothing moved")
-
-        let countingDown = launchCountingDown()
-        assertLensControlsAreBusy(countingDown)
-        try audit(countingDown)
-        let cancel = countingDown.buttons["Cancel Timer"]
+        let busyFrames = controlFrames()
+        try audit(app)
+        let cancel = app.buttons["Cancel Timer"]
         XCTAssertTrue(cancel.exists, "the audit ended during the countdown")
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
-        assertLensControlsAreFree(countingDown)
+        assertLensControlsAreFree(app)
+        XCTAssertEqual(controlFrames(), busyFrames, "nothing moved")
     }
 
     /// 5. The same during an interval series, the waits between photos included: at the default
@@ -146,11 +134,11 @@ extension NopeAppUITests {
         for arguments in [[], Self.nightModeOn, Self.rightToLeft] {
             let app = launch("slowSaving", extraArguments: arguments)
             startIntervalSeries(app)
-            XCTAssertTrue(element(app, containing: "Next photo in").waitForExistence(timeout: 15), "a wait between photos")
+            XCTAssertTrue(element(app, containing: "Next photo in").appears(timeout: 15), "a wait between photos")
             assertLensControlsAreBusy(app)
             try audit(app)
             app.buttons["Stop"].tap()
-            XCTAssertFalse(element(app, containing: "photos taken").waitForExistence(timeout: 5))
+            XCTAssertTrue(element(app, containing: "photos taken").waitForNonExistence(timeout: 5))
             assertLensControlsAreFree(app)
         }
     }
@@ -167,7 +155,7 @@ extension NopeAppUITests {
         // iPad: an open contrast finding over the picture and at the largest size (docs/TESTING.md).
         try auditScrollingScreen(app, checksContrast: !isPad)
         app.buttons["Stop"].tap()
-        XCTAssertFalse(element(app, containing: "photos taken").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "photos taken").waitForNonExistence(timeout: 5))
         assertLensControlsAreFree(app, hasSwitchCamera: false)
     }
 
@@ -177,7 +165,7 @@ extension NopeAppUITests {
     func testTheCloseUpSwitchIsDisabledDuringTheCountdown() throws {
         let app = launch("tooClose")
         let switchLens = app.buttons["Switch to Ultra Wide"]
-        XCTAssertTrue(switchLens.waitForExistence(timeout: 20))
+        XCTAssertTrue(switchLens.appears(timeout: 20))
         XCTAssertTrue(switchLens.isEnabled)
         startTenSecondTimer(app)
         XCTAssertTrue(switchLens.exists)
@@ -187,7 +175,7 @@ extension NopeAppUITests {
         try audit(app)
         // The audit can outlast the countdown; then its photo ends the busy state instead.
         let cancel = app.buttons["Cancel Timer"]
-        if cancel.exists { cancel.tap() }
+        tapIfStillThere(cancel)
         XCTAssertTrue(waitUntil(switchLens, isEnabled: true, timeout: 30))
     }
 
@@ -201,9 +189,9 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(ultraWide, isEnabled: false))
         ultraWide.tap()
         app.buttons["Switch Camera"].tap()
+        XCTAssertTrue(app.buttons["Cancel Timer"].exists, "the countdown goes on")
         XCTAssertTrue(lensControl(app, Self.lensInUse).isSelected)
         XCTAssertFalse(ultraWide.isSelected)
-        XCTAssertTrue(app.buttons["Cancel Timer"].exists, "the countdown goes on")
         // No audit here: this test waits for the 10-second countdown's own photo, and an audit
         // can outlast the countdown. testLensControlsAreDisabledInPlaceDuringTheCountdown audits
         // the same disabled controls in a 60-second countdown.

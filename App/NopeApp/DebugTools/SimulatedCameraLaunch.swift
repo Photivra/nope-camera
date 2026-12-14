@@ -3,6 +3,7 @@
 // Debug configuration; Release builds always use the device's cameras.
 
 import Foundation
+import NopeCapture
 import NopeCore
 import SwiftUI
 
@@ -97,13 +98,18 @@ enum SimulatedCameraLaunch {
         /// and only P and M; the front camera has no manual focus. Pair it with
         /// `-NopeSettings.showsManualControls YES` to show the controls.
         case manual
-        /// Access already allowed; each save takes half a second, so a burst runs long enough
-        /// for the UI tests to see and stop it.
+        /// Access already allowed; each save takes half a second, so a photo stays saving long
+        /// enough for the UI tests to see it. A burst's frames are taken while earlier ones save,
+        /// so to see a burst run, use `burst`.
         case slowSaving
         /// As `slowSaving`, and each photo takes 0.4 seconds to take, so a tap on the shutter in
         /// burst mode ends before a second photo, and holding it takes a burst at a measurable
         /// rate (docs/design/BURST.md).
         case burst
+        /// As `burst`, and the fourth photo fails, so a held burst ends by itself under the finger
+        /// with "No Photo Taken"; later photos succeed, so one taken after it would show (issue 29b
+        /// of the 1.1 device findings).
+        case burstFailsLater
         /// As `manual`, and each save takes half a second, so the astro helper's frames run long
         /// enough for the UI tests to see and stop them.
         case astro
@@ -119,7 +125,7 @@ enum SimulatedCameraLaunch {
         /// As `aids`, in light too low for a handheld shutter: "Hold it steady or use a tripod".
         case dimLight
         /// As `aids`, with the wide lens stuck at its nearest focus while autofocus searches, a
-        /// reading every quarter second for three seconds: the ultra wide suggestion.
+        /// reading every quarter second for thirty seconds: the ultra wide suggestion.
         case tooClose
         /// As `aids`, the realistic close-up: autofocus searches while the wide lens sweeps in to
         /// its nearest position, then the lens rests there and the search has ended
@@ -131,10 +137,37 @@ enum SimulatedCameraLaunch {
         /// Access already allowed; the comparison shot's second photo, with the phone's
         /// processing, always fails (issue #55).
         case comparisonFails
+        /// Access already allowed; each photo takes 25 seconds to take, longer than a Siri or
+        /// Shortcuts request waits for it (issue #149: its limit is 15 seconds for one photo
+        /// with these lenses, which report no exposure range), so the request says it couldn't
+        /// confirm the photo while the camera goes on taking and saving it.
+        case slowCapture
         /// Access already allowed; the camera stays starting until the app first goes to the
         /// background (``HeldStartBackend``), so the UI tests see the first start's indicator
         /// for as long as they need (docs/design/LAUNCH-SCREEN.md, 6.3). No picture.
         case slowStart
+        /// As `manual`, with the Light Meter's readings (issue #184): ISO 400 at 1/250 s on the
+        /// wide lens, 1.3 stops over the meter for two seconds, then 0.7 under for two, in turn
+        /// for five minutes (``SimulatedMeterReading``).
+        case lightMeter
+        /// As `manual`, with the wide lens at its highest ISO and longest shutter and the scene
+        /// 3 stops darker still: the Light Meter's "Too dark to meter".
+        case lightMeterDark
+        /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
+        /// page shows the camera's message and no reading.
+        case lightMeterInterrupted
+        /// Access already allowed; two front cameras, as on the iPad Air (5th generation)
+        /// (docs/plans/notes-1.1/FL.md): a rear ultra wide and wide with Bayer RAW, and a front
+        /// ultra wide (0.5×) and front (1×) camera, neither with Bayer RAW.
+        case twoFront
+        /// Access already allowed; the cameras of a foldable iPhone: a rear wide lens with Bayer
+        /// RAW, and the inner and outer front cameras
+        /// ('builtInOuterUltraWideCamera', 'builtInInnerUltraWideCamera') with no name, so no
+        /// choice of front lens (docs/plans/notes-1.1/FL.md). The outer one has Bayer RAW and the
+        /// inner one doesn't, only so that the UI tests can tell them apart by the format the
+        /// viewfinder names: what the Duo's front cameras offer is not known. Pair it with
+        /// `-NopeSimulatedDisplay` (``SimulatedDisplay``) on a Simulator with one display.
+        case duo
         /// Access declined.
         case denied
         /// Access allowed, but no camera.
@@ -163,6 +196,24 @@ enum SimulatedCameraLaunch {
             id: "simulated-front-no-raw", kind: .front, bayerRAWFormat: nil,
             photoDimensions: [PhotoDimensions(width: 4032, height: 3024), PhotoDimensions(width: 8064, height: 6048)]),
     ]
+    /// The `twoFront` scenario's lenses: two rear lenses with Bayer RAW, and two front lenses
+    /// without it, named by their system zoom multipliers as on the iPad Air (5th generation).
+    static let twoFrontLenses: [Lens] = [
+        Lens(id: "simulated-ultra-wide", kind: .ultraWide, bayerRAWFormat: "rgg4", magnification: 0.5),
+        Lens(id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1),
+        Lens(id: "simulated-front-ultra-wide", kind: .front, bayerRAWFormat: nil, magnification: 0.5),
+        Lens(id: "simulated-front", kind: .front, bayerRAWFormat: nil, magnification: 1),
+    ]
+
+    /// The `duo` scenario's lenses: a rear wide lens, then the inner and outer front cameras,
+    /// each marked with its display. The inner one is first, so that without a display Switch
+    /// Camera takes it, and only the display makes it take the outer one.
+    static let duoLenses: [Lens] = [
+        Lens(id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1),
+        Lens(id: "simulated-front-inner", kind: .front, bayerRAWFormat: nil, display: .inner),
+        Lens(id: "simulated-front-outer", kind: .front, bayerRAWFormat: "bgg4", display: .outer),
+    ]
+
     /// The `UserDefaults` suite that holds settings during UI tests.
     static let settingsSuiteName = "NopeUITestSettings"
 
@@ -171,21 +222,35 @@ enum SimulatedCameraLaunch {
     /// signing messages pass it.
     static let signingArgument = "-NopeSimulatedSigning"
 
-    /// The launch argument that leaves the how-to-use guide's invitation card unanswered in the
+    /// The launch argument that leaves the Quick Start guide's invitation card unanswered in the
     /// emptied settings store, so the camera shows it: `-NopeSimulatedGuideCard`. Without it the
     /// invitation starts answered, so the card doesn't change the camera of the other UI tests
     /// (issue #117).
     static let guideCardArgument = "-NopeSimulatedGuideCard"
 
+    /// The launch argument that lets the app decide Last Photo Opens on the emptied settings store
+    /// as at its first launch of 1.1.0 (issue #263): `-NopeSimulatedLastPhotoInstall new` for a
+    /// new install, `-NopeSimulatedLastPhotoInstall update` for a store 1.0.0 wrote (its marker,
+    /// ``SharedSettingsStore/migrationKey``, is put in first). Without it the store holds Viewer,
+    /// so the UI tests that open the viewer from Last Photo keep doing so.
+    static let lastPhotoInstallArgument = "-NopeSimulatedLastPhotoInstall"
+
+    /// The launch argument that keeps the UI test settings store as the previous launch left it,
+    /// instead of emptying it: `-NopeSimulatedKeepSettings`. A test that relaunches the app to
+    /// check what is remembered passes it to the second launch (issue #265).
+    static let keepSettingsArgument = "-NopeSimulatedKeepSettings"
+
     /// An emptied settings store for a UI test launch, or `nil` without a scenario, so UI tests
     /// always start from the default settings and never change the real ones. With
+    /// ``keepSettingsArgument``, the store is kept as the previous launch left it. With
     /// ``signingArgument``, signing is turned on in it; with `-NopeSimulatedSaveSettings <base64 json>`
     /// (``SimulatedFileTags/saveSettingsArgument``), the save settings are that JSON. The guide's
-    /// invitation is answered unless ``guideCardArgument`` is given.
+    /// invitation is answered unless ``guideCardArgument`` is given. Last Photo Opens is Viewer
+    /// unless ``lastPhotoInstallArgument`` is given.
     @MainActor static func settingsStore() -> UserDefaults? {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains(argument), let store = UserDefaults(suiteName: settingsSuiteName) else { return nil }
-        store.removePersistentDomain(forName: settingsSuiteName)
+        if !arguments.contains(keepSettingsArgument) { store.removePersistentDomain(forName: settingsSuiteName) }
         if let index = arguments.firstIndex(of: SimulatedFileTags.saveSettingsArgument), index + 1 < arguments.count {
             // Base64, so the arguments domain reads it as a plain string: JSON text there made it
             // ignore the other arguments of the launch, such as the text size.
@@ -193,6 +258,12 @@ enum SimulatedCameraLaunch {
         }
         if arguments.contains(signingArgument) { NopeSettings(defaults: store).setSignsPhotos(true) }
         if !arguments.contains(guideCardArgument) { GuideInvitation(defaults: store).dismiss() }
+        if let index = arguments.firstIndex(of: lastPhotoInstallArgument), index + 1 < arguments.count {
+            if arguments[index + 1] == "update" { store.set(true, forKey: SharedSettingsStore.migrationKey) }
+            SharedSettingsStore.decideLastPhotoOpens(in: store)
+        } else {
+            NopeSettings(defaults: store).setLastPhotoOpens(.viewer)
+        }
         return store
     }
 
@@ -206,14 +277,17 @@ enum SimulatedCameraLaunch {
     /// The launch argument that colors the simulated viewfinder: `-NopeSimulatedViewfinder`.
     static let viewfinderArgument = "-NopeSimulatedViewfinder"
 
-    /// The simulated viewfinder's color from the launch arguments (`white` or `yellow`), or
-    /// `nil` for the default dark gray.
+    /// The simulated viewfinder's color from the launch arguments (`white`, `yellow` or
+    /// `black`), or `nil` for the default dark gray. White and black are the two uniform scenes
+    /// that bound every scene behind a background over the picture (`OverlayContrastUITests`,
+    /// issue #250).
     static var viewfinderColor: Color? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: viewfinderArgument), index + 1 < arguments.count else { return nil }
         switch arguments[index + 1] {
         case "white": return .white
         case "yellow": return Color(red: 1, green: 1, blue: 0)
+        case "black": return .black
         default: return nil
         }
     }
@@ -249,25 +323,37 @@ enum SimulatedCameraLaunch {
                 addsUnexpectedTag: scenario == .metadataRejected,
                 fullTags: SimulatedFileTags.fromLaunchArguments(appVersion: appVersion)),
             library: SimulatedPhotoLibrary(
-                allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst].contains(scenario) ? 0.5 : 0,
+                allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst, .burstFailsLater].contains(scenario) ? 0.5 : 0,
                 successfulAdds: [.firstSaveOnly, .manualFirstSaveOnly].contains(scenario) ? 1 : nil),
             appVersion: appVersion, thumbnailer: SimulatedThumbnailer(),
-            // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`).
-            previewer: ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera") ? nil : SimulatedPreviewer())
+            // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`), and
+            // shares nothing (issue #132).
+            previewer: isLockScreenCamera ? nil : SimulatedPreviewer(),
+            shareStaging: isLockScreenCamera ? nil : ShareStaging(),
+            copyImageDataCheck: SimulatedDeveloper.copyImageDataMatches)
     }
-    /// Every manual control, as on a recent rear wide camera with iOS 27.
+
+    /// Whether this launch simulates the Lock Screen camera: `-NopeSimulatedLockScreenCamera`.
+    private static var isLockScreenCamera: Bool {
+        ProcessInfo.processInfo.arguments.contains("-NopeSimulatedLockScreenCamera")
+    }
+    /// Every manual control, as on a recent rear wide camera with iOS 27, including a focus and
+    /// an exposure point (`isFocusPointOfInterestSupported`, `isExposurePointOfInterestSupported`),
+    /// as the `aids` scenario's rear lenses have, so a tap or a press on the picture shows the
+    /// focus square and Lock.
     static let fullManual = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
         supportsAperturePriority: true, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center, .spot, .wholeFrame])
+        meteringModes: [.center, .spot, .wholeFrame], supportsFocusPoint: true, supportsExposurePoint: true)
 
-    /// Manual exposure without priority modes, as before iOS 27.
+    /// Manual exposure without priority modes, as before iOS 27, with a focus and an exposure
+    /// point, as on a rear camera with autofocus.
     static let basicManual = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: false, supportsISOPriority: false,
         supportsAperturePriority: false, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center])
+        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true)
 
     /// The lenses of the `manual` scenario.
     static let manualLenses: [Lens] = [
@@ -343,7 +429,10 @@ enum SimulatedCameraLaunch {
         whiteBalance: WhiteBalance(temperature: 5200), isAdjustingFocus: true)
 
     /// The close-up sweep: searching from the middle of the range in to its nearest position in
-    /// five readings, then resting there, not searching, for three seconds.
+    /// five readings, then resting there, not searching, for thirty seconds (120 readings). The
+    /// detector needs two seconds of the rest within four seconds of the last search; the long
+    /// rest keeps enough of it when the model drops readings on a slow start. If the start
+    /// drops all five searching readings, the hint still doesn't come.
     static let closeUpSweepReadings: [ExposureReading] =
         [0.6, 0.45, 0.3, 0.15, 0.08].map { position in
             ExposureReading(
@@ -354,19 +443,57 @@ enum SimulatedCameraLaunch {
             repeating: ExposureReading(
                 iso: 100, exposureDuration: 1.0 / 120.0, exposureOffset: 0, lensPosition: 0, aperture: 1.8,
                 whiteBalance: WhiteBalance(temperature: 5200), isAdjustingFocus: false),
-            count: 12)
+            count: 120)
 
     /// The time between two simulated readings: a quarter second, the most a device sends.
     static let readingInterval = 0.25
 
+    /// The launch argument that makes the simulated camera's light change:
+    /// `-NopeSimulatedLightSteps`. With the `manual`, `astro` and `manualFirstSaveOnly`
+    /// scenarios, the camera's automatic ISO, shutter speed, white balance and focus step through
+    /// short and long values (``lightStepReadings``), so the UI tests can check that the readout
+    /// row holds still while the values change (docs/design/release-1.1-final.md, section 2A). It
+    /// simulates a condition, changing light; it is not a feature switch.
+    static let lightStepsArgument = "-NopeSimulatedLightSteps"
+
+    /// Whether the launch arguments ask for changing light (``lightStepsArgument``).
+    static var stepsLight: Bool {
+        ProcessInfo.processInfo.arguments.contains(lightStepsArgument)
+    }
+
+    /// The readings of changing light on the `manual` lenses: from the shortest values the wide
+    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near) to the
+    /// longest (ISO 12,096, 1 s, 10,000 K, Middle) and a middle step, repeated for a minute at
+    /// ``lightStepInterval``.
+    static let lightStepReadings: [ExposureReading] = {
+        let short = ExposureReading(
+            iso: 54, exposureDuration: 0.000_014, exposureOffset: 0, lensPosition: 0.1, aperture: 1.48,
+            whiteBalance: WhiteBalance(temperature: 2500))
+        let middle = ExposureReading(
+            iso: 400, exposureDuration: 1.0 / 125.0, exposureOffset: 0, lensPosition: 0.9, aperture: 2.8,
+            whiteBalance: WhiteBalance(temperature: 5200))
+        let long = ExposureReading(
+            iso: 12_096, exposureDuration: 1, exposureOffset: 0, lensPosition: 0.5, aperture: 4,
+            whiteBalance: WhiteBalance(temperature: 10_000))
+        return Array(repeating: [short, middle, long, middle], count: 30).flatMap { $0 }
+    }()
+
+    /// How many photos the `burstFailsLater` scenario takes before one fails: 3, so the burst runs
+    /// for a moment before it ends by itself.
+    static let burstFramesBeforeFailure = 3
+
+    /// The time between two light steps: half a second, so a UI test sees each step.
+    static let lightStepInterval = 0.5
+
     /// The simulated backend for the scenario in the launch arguments, or `nil` without one.
     static func backend() -> (any CaptureBackend)? {
         guard let scenario else { return nil }
-        let capabilities = DeviceCapabilities(lenses: lenses)
+        let capabilities = DeviceCapabilities(lenses: lenses, allowsSilentCapture: !SimulatedShutterSound.isRequired)
         switch scenario {
         case .allow:
             return SimulatedCaptureBackend(
-                permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities)
+                permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities,
+                requestLog: SimulatedShutterSound.requestLog)
         case .interrupted:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.inUseElsewhere)])
@@ -383,17 +510,34 @@ enum SimulatedCameraLaunch {
         case .noRAW:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: lensesWithoutRAW))
+        case .twoFront:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: twoFrontLenses))
+        case .duo:
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: duoLenses))
         case .lightUnavailable:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, torchAvailable: false)
         case .comparisonFails:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, comparisonError: .captureFailed)
         case .metadataRejected, .photosDenied, .firstSaveOnly, .signingFails, .signedFileRejected, .slowSaving:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities)
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: capabilities, deliversPreview: SimulatedCameraPreview.isDelivered)
         case .burst:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4)
-        case .manual, .astro, .manualFirstSaveOnly:
+        case .burstFailsLater:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses))
+                permission: .authorized, capabilities: capabilities, captureSeconds: 0.4,
+                failingCapture: burstFramesBeforeFailure + 1)
+        case .slowCapture:
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 25)
+        case .manual, .astro, .manualFirstSaveOnly:
+            guard stepsLight else {
+                return SimulatedCaptureBackend(
+                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses))
+            }
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
+                readingSequence: lightStepReadings, readingInterval: lightStepInterval)
         case .focusShort:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), focusShortfall: 0.05)
@@ -409,12 +553,19 @@ enum SimulatedCameraLaunch {
         case .tooClose:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses), reading: tooCloseReading,
-                // Three seconds, more than the two the close-up detector needs.
-                readingCount: 12, readingInterval: readingInterval)
+                // Thirty seconds of readings, longer than the UI tests wait for the hint, though
+                // the close-up detector needs only two. The model drops the readings that arrive
+                // before the lens is known and those taken before full auto's shutter limit
+                // applies, so on a slow start the earlier 12 readings left less than two seconds
+                // counted and the hint never came (CI on pull request #89). Once shown, the hint
+                // stays while these readings go on; Dismiss keeps it hidden until the lens changes.
+                readingCount: 120, readingInterval: readingInterval)
         case .closeUpSweep:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
                 readingSequence: closeUpSweepReadings, readingInterval: readingInterval)
+        case .lightMeter, .lightMeterDark, .lightMeterInterrupted:
+            return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
             return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities))
         case .denied:

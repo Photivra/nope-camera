@@ -14,7 +14,36 @@ struct StatusLineTests {
         #expect(FormatChip.presentation(for: Self.raw, showsProcessedMarker: true) == .raw)
         #expect(FormatChip.presentation(for: Self.raw, showsProcessedMarker: false) == .raw)
         #expect(FormatChip.files(for: Self.raw, savedFormats: [.raw, .heif]) == [.raw, .heif])
-        #expect(FormatChip.spokenValue(for: Self.raw, savedFormats: [.raw, .heif]) == "single-frame RAW, RAW + HEIF")
+        #expect(FormatChip.spokenValue(for: Self.raw, savedFormats: [.raw, .heif]) == "single-frame RAW with a HEIF copy, RAW + HEIF")
+    }
+
+    /// The format's name says which files the photo is saved as and how they are made (item 53 of
+    /// the 1.1.0 release checks): with RAW off it names the saved file first, and RAW only as the
+    /// frame the file came from. A lens without RAW keeps its processing wording.
+    @Test(arguments: [
+        ([PhotoFormat.raw], "single-frame RAW"),
+        ([], "single-frame RAW"),
+        ([.raw, .heif], "single-frame RAW with a HEIF copy"),
+        ([.raw, .jpeg], "single-frame RAW with a JPEG copy"),
+        ([.raw, .heif, .jpeg], "single-frame RAW with HEIF and JPEG copies"),
+        ([.heif], "HEIF from one RAW frame"),
+        ([.jpeg], "JPEG from one RAW frame"),
+        ([.heif, .jpeg], "HEIF and JPEG from one RAW frame"),
+    ])
+    func theFormatNameNamesTheSavedFiles(formats: [PhotoFormat], name: String) {
+        #expect(FormatChip.spokenName(for: Self.raw, savedFormats: formats) == name)
+        #expect(FormatChip.spokenValue(for: Self.raw, savedFormats: formats) == "\(name), \(FormatChip.names(of: formats))")
+        #expect(FormatChip.spokenName(for: .processedFallback(.heif), savedFormats: formats) == "HEIF with some device processing")
+        #expect(FormatChip.spokenName(for: .processedFallback(.jpeg), savedFormats: formats) == "JPEG with some device processing")
+    }
+
+    /// The format sheet says "saved as RAW" only while RAW is chosen (issue #197, decision 65):
+    /// with RAW off, the sentence says only the copies are saved.
+    @Test(arguments: zip(
+        [[.raw], [.raw, .heif], [.raw, .jpeg], [.raw, .heif, .jpeg], [.heif], [.jpeg], [.heif, .jpeg]] as [Set<PhotoFormat>],
+        [true, true, true, true, false, false, false]))
+    func theFormatSheetSaysRAWOnlyWhileRAWIsChosen(formats: Set<PhotoFormat>, saysRAW: Bool) {
+        #expect(FormatChip.savesRAW(formats) == saysRAW)
     }
 
     @Test func processedShowsTheMarkerOrTheFileButAlwaysSaysProcessed() {
@@ -55,7 +84,7 @@ struct StatusLineTests {
     }
 
     @Test func noPillRepeatsTheManualControlsButtonOrTheDriveStrip() async {
-        let store = UserDefaults(suiteName: "StatusLineTests.pills")!
+        let store = MemoryDefaults(name: "StatusLineTests.pills")
         store.removePersistentDomain(forName: "StatusLineTests.pills")
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
         let context = CameraControlContext(model: model, settings: NopeSettings(defaults: store))

@@ -12,8 +12,11 @@ extension EnvironmentValues {
     @Entry var cameraIsCovered = false
 }
 
-/// The guides and live aids drawn over the viewfinder: the grid and the level, and, at standard
-/// text sizes, the histogram and the live camera readout (``LiveAidsPanel``).
+/// The guides drawn over the viewfinder, the grid and the level, and the live analysis that
+/// the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
+/// the false-color legend (``FalseColorLegend``) are laid out with everything else over the
+/// picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
+/// 3.1); the guides lie under everything.
 ///
 /// Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 /// #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
@@ -32,20 +35,12 @@ struct ViewfinderOverlays: View {
     /// Where the level's readings come from, or `nil` without motion sensors.
     @Environment(\.cameraGravitySource) private var gravitySource
 
-    /// The current text size; at accessibility sizes the panel moves below the picture.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Which way up the person holds the iPhone, for the panel's corner.
-    @Environment(\.cameraUprightRotation) private var rotation
-
-    /// The layout direction, to put the panel on a physical corner.
-    @Environment(\.layoutDirection) private var layoutDirection
-
     /// Whether a sheet is over the camera, which holds the level's tap back.
     @Environment(\.cameraIsCovered) private var isCovered
 
-    /// Whether the app is active, which the level's tap needs.
-    @Environment(\.scenePhase) private var scenePhase
+    /// Whether the app is active, which the level's tap needs
+    /// (``SwiftUICore/EnvironmentValues/sceneActivity``; the Lock Screen camera counts as active).
+    @Environment(\.sceneActivity) private var sceneActivity
 
     /// The level.
     @State private var level = LevelModel()
@@ -83,14 +78,16 @@ struct ViewfinderOverlays: View {
     /// a sheet over the camera, or the app not being active (docs/design/level-haptic.md,
     /// section 4).
     private var holdsBackLevelTap: Bool {
-        model.holdsBackLevelTap || isCovered || scenePhase != .active
+        model.holdsBackLevelTap || isCovered || sceneActivity != .active
     }
 
     /// The overlays.
     var body: some View {
         ZStack {
             // Drawn shapes only, so nothing here is an accessibility element. (Marking them
-            // hidden made SwiftUI expose an unlabeled element instead.)
+            // hidden made SwiftUI expose an unlabeled element instead.) The clear layer keeps the
+            // overlays the picture's size when no guide is on.
+            Color.clear
             if options.showsGrid {
                 GridOverlay(style: options.gridStyle)
                     .allowsHitTesting(false)
@@ -100,37 +97,21 @@ struct ViewfinderOverlays: View {
                     .allowsHitTesting(false)
                     .task { await level.run(gravitySource) }
             }
-            if !dynamicTypeSize.isAccessibilitySize {
-                LiveAidsPanel(model: model, settings: settings)
-                    .allowsHitTesting(false)
-                    .uprightUnit()
-                    .padding(NopeSpace.xs)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: panelAlignment)
-            }
         }
         .onAppear { model.live.interfaceDidAppear() }
+        .onChange(of: options.zebraLevel, initial: true) { _, level in model.live.setZebraLevel(level) }
         .task(id: needs) { await model.live.setNeeds(needs) }
         .task(id: showsStats) { await model.live.setShowsStats(showsStats) }
         // Stops the aids only when no copy of the overlays is left: a layout change replaces
         // them with a new copy, which has already asked for what it shows.
         .onDisappear { Task { await model.live.interfaceDidDisappear() } }
     }
-
-    /// The corner that is the person's top trailing corner: the screen's in portrait, and the
-    /// one that is up and to the right while the iPhone is on its side.
-    private var panelAlignment: Alignment {
-        let isRightToLeft = layoutDirection == .rightToLeft
-        switch rotation {
-        case .portrait: return .topTrailing
-        case .landscapeLeft: return isRightToLeft ? .bottomLeading : .bottomTrailing
-        case .landscapeRight: return isRightToLeft ? .topTrailing : .topLeading
-        }
-    }
 }
 
-/// Focus peaking over the live picture, while the live analysis measures it. The camera puts it
-/// on the picture itself, under the focus magnifier's enlargement, so the highlight stays on the
-/// edges it marks.
+/// Focus peaking over the live picture, while the live analysis measures it, above zebras or
+/// false color (``ExposureAidsLayer``; docs/design/release-1.1-final.md, 12.2). The camera puts
+/// it on the picture itself, under the focus magnifier's enlargement, so the highlight stays on
+/// the edges it marks.
 struct FocusPeakingLayer: View {
     /// The camera model.
     let model: CameraModel
@@ -142,11 +123,14 @@ struct FocusPeakingLayer: View {
         self.model = model
     }
 
-    /// The highlight, or nothing.
+    /// Zebras or false color, and the highlight over them, or nothing.
     var body: some View {
-        if model.live.needs.contains(.focusPeaking), let map = model.live.analysis?.focusPeaking {
-            FocusPeakingOverlay(map: map)
-                .allowsHitTesting(false)
+        ZStack {
+            ExposureAidsLayer(model: model)
+            if model.live.needs.contains(.focusPeaking), let map = model.live.analysis?.focusPeaking {
+                FocusPeakingOverlay(map: map)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }
@@ -173,8 +157,8 @@ struct GridOverlay: View {
     /// add nothing to the accessibility tree.
     var body: some View {
         let shape = GridShape(style: style)
-        shape.stroke(.white.opacity(0.9), lineWidth: Self.lineWidth)
-            .background(shape.stroke(.black.opacity(0.6), lineWidth: Self.outlineWidth))
+        shape.stroke(NopeColor.pictureGuide.opacity(0.9), lineWidth: Self.lineWidth)
+            .background(shape.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: Self.outlineWidth))
     }
 
     /// The grid's lines at a size.
@@ -266,12 +250,15 @@ struct PeakingShape: Shape {
     }
 }
 
-/// The level (issue #40): a horizon bar that stays on the real horizon and turns solid and
-/// thicker when the device is level, or, when the device points straight down, a top-down level
-/// whose inner circle fills when level.
+/// The level (issues #40 and #152): a horizon bar that stays on the real horizon and turns solid
+/// and thicker when the device is level, or, when the device points straight down or straight
+/// up, a two-axis level whose inner circle fills when level. The up level is the top-down
+/// level's figure; its angles are measured so the circle moves the way the tilt looks on the
+/// screen from below (`LevelState.pointingUp`).
 ///
 /// A tap (``NopeHaptic/levelReached``) marks the moment it becomes level, and VoiceOver says
-/// "Level" (or "Pointing straight down, level") at the same moment, at low priority. When they
+/// "Level" (or "Pointing straight down, level", or "Pointing straight up, level") at the same
+/// moment, at low priority. When they
 /// play is decided by `LevelTapRule` in `NopeCore`; this view only plays them. VoiceOver also
 /// reads the state on request, as the element's value; the tilt isn't announced as it changes,
 /// and nothing is announced on leaving level.
@@ -314,8 +301,8 @@ struct LevelOverlay: View {
                 switch state {
                 case .horizon(let rotation, _, let isLevel):
                     horizon(length: min(proxy.size.width, proxy.size.height) * Self.barShare, rotation: rotation, isLevel: isLevel)
-                case .flat(let pitch, let roll, let isLevel):
-                    flat(pitch: pitch, roll: roll, isLevel: isLevel)
+                case .flat(let pitch, let roll, let isLevel), .pointingUp(let pitch, let roll, let isLevel):
+                    twoAxis(pitch: pitch, roll: roll, isLevel: isLevel)
                 case nil:
                     EmptyView()
                 }
@@ -350,9 +337,9 @@ struct LevelOverlay: View {
             }
             .rotationEffect(.degrees(-90 * (rotation / 90).rounded()))
             Capsule()
-                .fill(.white)
+                .fill(NopeColor.pictureGuide)
                 .frame(width: length, height: isLevel ? 4 : 2)
-                .overlay(Capsule().stroke(.black.opacity(0.6), lineWidth: 1))
+                .overlay(Capsule().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
                 .opacity(isLevel ? 1 : 0.8)
                 .rotationEffect(.degrees(-rotation))
         }
@@ -361,30 +348,32 @@ struct LevelOverlay: View {
     /// A short fixed mark beside the horizon bar.
     private var mark: some View {
         Rectangle()
-            .fill(.white)
+            .fill(NopeColor.pictureGuide)
             .frame(width: 16, height: 2)
-            .overlay(Rectangle().stroke(.black.opacity(0.6), lineWidth: 1))
+            .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
     }
 
-    /// The top-down level: a fixed ring, and an inner circle that moves toward the raised side.
+    /// The top-down and the up level: a fixed ring, and an inner circle that moves toward the
+    /// side tipped toward the person (the raised side pointing down; the lowered side, toward
+    /// the person below, pointing up).
     ///
     /// - Parameters:
-    ///   - pitch: How far the top edge is raised, in degrees.
-    ///   - roll: How far the right edge is raised, in degrees.
+    ///   - pitch: How far the top edge is tipped toward the person, in degrees.
+    ///   - roll: How far the right edge is tipped toward the person, in degrees.
     ///   - isLevel: Whether the device is level.
-    private func flat(pitch: Double, roll: Double, isLevel: Bool) -> some View {
+    private func twoAxis(pitch: Double, roll: Double, isLevel: Bool) -> some View {
         let offset = CGSize(
             width: max(min(CGFloat(roll) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset),
             height: max(min(CGFloat(-pitch) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset))
         return ZStack {
             Circle()
-                .stroke(.white, lineWidth: 2)
-                .background(Circle().stroke(.black.opacity(0.6), lineWidth: 4))
+                .stroke(NopeColor.pictureGuide, lineWidth: 2)
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
                 .frame(width: 48, height: 48)
             Circle()
-                .fill(isLevel ? Color.white : Color.clear)
-                .overlay(Circle().stroke(.white, lineWidth: 2))
-                .background(Circle().stroke(.black.opacity(0.6), lineWidth: 4))
+                .fill(isLevel ? NopeColor.pictureGuide : Color.clear)
+                .overlay(Circle().stroke(NopeColor.pictureGuide, lineWidth: 2))
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
                 .frame(width: 24, height: 24)
                 .offset(offset)
         }
@@ -414,23 +403,40 @@ enum LevelText {
                 return Text("Pointing straight down, level", bundle: .module, comment: "VoiceOver value of the top-down level when the device points straight down and is level.")
             }
             return Text("Pointing down, not level", bundle: .module, comment: "VoiceOver value of the top-down level when the device points down but is tilted.")
+        case .pointingUp(_, _, let isLevel):
+            if isLevel {
+                return Text("Pointing straight up, level", bundle: .module, comment: "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.")
+            }
+            return Text("Pointing up, not level", bundle: .module, comment: "VoiceOver value of the up level when the device points up, at a ceiling or the sky, but is tilted.")
         }
     }
 
-    /// Says "Level", or "Pointing straight down, level" for the top-down level, to VoiceOver as
-    /// the level becomes level. Queued at low priority, so it never interrupts a capture result,
-    /// a countdown second or a warning.
+    /// Says "Level", or "Pointing straight down, level" for the top-down level, or "Pointing
+    /// straight up, level" for the up level, to VoiceOver as the level becomes level. Queued at
+    /// low priority, so it never interrupts a capture result, a countdown second or a warning.
     ///
     /// - Parameter state: The level state that was just reached.
     static func announceReached(_ state: LevelState) {
+        AccessibilityNotification.Announcement(announcement(for: state)).post()
+    }
+
+    /// The words said as the level becomes level, the same as the level's value at that moment,
+    /// at low priority.
+    ///
+    /// - Parameter state: The level state that was just reached.
+    /// - Returns: The announcement.
+    static func announcement(for state: LevelState) -> AttributedString {
         var announcement: AttributedString
-        if case .flat = state {
+        switch state {
+        case .flat:
             announcement = AttributedString(localized: "Pointing straight down, level", bundle: .module, comment: "VoiceOver value of the top-down level when the device points straight down and is level.")
-        } else {
+        case .pointingUp:
+            announcement = AttributedString(localized: "Pointing straight up, level", bundle: .module, comment: "VoiceOver value of the up level when the device points straight up, at a ceiling or the sky, and is level. Also announced at the moment it becomes level.")
+        case .horizon:
             announcement = AttributedString(localized: "Level", bundle: .module, comment: "Name of the horizon level shown over the viewfinder, and of its switch.")
         }
         announcement.accessibilitySpeechAnnouncementPriority = .low
-        AccessibilityNotification.Announcement(announcement).post()
+        return announcement
     }
 
     /// An angle in whole degrees, such as "3°".

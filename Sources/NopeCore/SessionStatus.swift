@@ -32,6 +32,14 @@ public enum SessionStatus: Equatable, Sendable {
     /// Keep the shutter disabled. Selecting another lens tries again.
     case noPicture
 
+    /// The app paused the camera after a period without use, to save battery (issue #179;
+    /// docs/design/release-1.1.md, 37.2 and 37.3; ``IdlePause``). Show the pause symbol and
+    /// "Camera paused to save battery. Tap to resume." in the picture's place, as one button
+    /// that sends ``CameraIntent/resumeCamera``, and let a touch anywhere on the camera screen
+    /// send the same intent. The touch that resumes does nothing else and takes no photo. A
+    /// watch, Siri or Shortcuts request resumes the camera by itself.
+    case pausedWhileIdle
+
     /// Whether a photo can be taken now: `true` only while ``running``.
     public var canCapture: Bool {
         self == .running

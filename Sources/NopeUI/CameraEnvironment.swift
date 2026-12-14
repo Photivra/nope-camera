@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// Which way up the person holds an iPhone whose camera layout stays in portrait, so icons and
@@ -113,6 +114,19 @@ extension EnvironmentValues {
     /// ``systemColorScheme``. `nil` (the default) makes the camera screen ask with
     /// `preferredColorScheme(_:)`.
     @Entry public var windowAppearance: WindowAppearanceAction?
+
+    /// Where the screens learn whether their scene is active (issue #136):
+    /// `SceneActivitySource.system` by default, the app's scene phase. The Lock Screen camera
+    /// sets `SceneActivitySource.shownWhileRunning`, because the scene phase it is given stays
+    /// `background` while it is on screen, which would keep the privacy cover over its camera.
+    @Entry public var sceneActivitySource: SceneActivitySource = .system
+
+    /// Whether the scene is active, in the background, or in between, as the screens act on it:
+    /// the system's scene phase read through ``sceneActivitySource``. The screens read this and
+    /// never `scenePhase` itself.
+    var sceneActivity: PrivacyCoverRule.ScenePhase {
+        sceneActivitySource.phase(reported: PrivacyCoverModifier.phase(of: scenePhase))
+    }
 }
 
 /// An action the app target supplies to the camera screen, such as opening Settings. Call it
@@ -172,6 +186,11 @@ struct UprightUnit: ViewModifier {
     /// The width the content wraps at while sideways, or `nil` for its natural width.
     let sidewaysWidth: CGFloat?
 
+    /// The most the content may be tall while sideways, before turning, in points: the room
+    /// across the window it turns into. `nil` for no limit. Only content that scrolls (or
+    /// otherwise fits a smaller height) should be given one.
+    let sidewaysMaxHeight: CGFloat?
+
     /// Which way up the person holds the device.
     @Environment(\.cameraUprightRotation) private var rotation
 
@@ -180,10 +199,14 @@ struct UprightUnit: ViewModifier {
 
     /// Creates the modifier.
     ///
-    /// - Parameter sidewaysWidth: The width the content wraps at while sideways, or `nil` for
-    ///   its natural width.
-    init(sidewaysWidth: CGFloat?) {
+    /// - Parameters:
+    ///   - sidewaysWidth: The width the content wraps at while sideways, or `nil` for its
+    ///     natural width.
+    ///   - sidewaysMaxHeight: The most the content may be tall while sideways, in points, or
+    ///     `nil` for no limit.
+    init(sidewaysWidth: CGFloat?, sidewaysMaxHeight: CGFloat? = nil) {
         self.sidewaysWidth = sidewaysWidth
+        self.sidewaysMaxHeight = sidewaysMaxHeight
     }
 
     /// The content, turned when the device is on its side.
@@ -220,7 +243,14 @@ struct UprightUnit: ViewModifier {
     ///
     /// - Parameter content: The content.
     @ViewBuilder private func sized(_ content: Content) -> some View {
-        if let sidewaysWidth {
+        if let sidewaysWidth, let sidewaysMaxHeight {
+            // Turned, the content's height runs across the window; without a limit a tall panel
+            // ran past both sides of it (424 points on a 402-point window; iPhone 18 Pro
+            // Simulator, iOS 27.2, OverlapUITests testMatrixLandscapeLeft).
+            HuggingHeight(maxHeight: sidewaysMaxHeight) { content }
+                .frame(width: sidewaysWidth)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if let sidewaysWidth {
             content.frame(width: sidewaysWidth).fixedSize(horizontal: false, vertical: true)
         } else {
             content.fixedSize()
@@ -231,9 +261,12 @@ struct UprightUnit: ViewModifier {
 extension View {
     /// Turns this block upright as one unit while the iPhone is on its side.
     ///
-    /// - Parameter sidewaysWidth: The width text wraps at while sideways, or `nil` for the
-    ///   natural width.
-    func uprightUnit(sidewaysWidth: CGFloat? = nil) -> some View {
-        modifier(UprightUnit(sidewaysWidth: sidewaysWidth))
+    /// - Parameters:
+    ///   - sidewaysWidth: The width text wraps at while sideways, or `nil` for the natural
+    ///     width.
+    ///   - sidewaysMaxHeight: The most the block may be tall while sideways, before turning, in
+    ///     points, or `nil` for no limit. Give one only to a block that scrolls.
+    func uprightUnit(sidewaysWidth: CGFloat? = nil, sidewaysMaxHeight: CGFloat? = nil) -> some View {
+        modifier(UprightUnit(sidewaysWidth: sidewaysWidth, sidewaysMaxHeight: sidewaysMaxHeight))
     }
 }

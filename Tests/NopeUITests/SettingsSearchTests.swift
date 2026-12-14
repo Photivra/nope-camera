@@ -148,6 +148,25 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.settings(matching: "", availability: .init()).isEmpty)
     }
 
+    /// Astro is a switch in Interval Shooting since it left the drive strip (issue #214), and the
+    /// result says so.
+    @Test func astroPointsToIntervalShooting() {
+        let astro = SettingsSearch.pointers(matching: "astro")
+        #expect(astro.map(\.id) == ["astro"])
+        #expect(astro.first?.place == .inIntervalShooting)
+        #expect(String(localized: CameraPointer.Place.inIntervalShooting.text) == "On the camera, in Interval Shooting above the shutter")
+        #expect(SettingsSearch.pointers(matching: "burst").first?.place == .aboveShutter)
+        #expect(ManualIndexView.cameraPlace(of: "camera.astro") == .inIntervalShooting)
+    }
+
+    /// About is found by the words on its page: the version, the build and the source commit.
+    @Test func aboutIsFoundByItsKeywords() {
+        #expect(SettingsText.keywords(of: .about) != nil)
+        for word in ["version", "build", "commit", "copyright"] {
+            #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.about), "\(word)")
+        }
+    }
+
     @Test func everyWordNarrowsAndAnyWordWidens() {
         // Every word: one result.
         #expect(SettingsSearch.settings(matching: "focus on faces", availability: .init()) == [.focusOnFaces])
@@ -159,6 +178,26 @@ struct SettingsSearchTests {
         #expect(mixed.pointers.map(\.id).contains("selfTimer"))
         #expect(mixed.settings.contains(.fastShutter))
         #expect(SettingsSearch.results(for: "zqxj", availability: .init()).settings.isEmpty)
+    }
+
+    /// The results list is built anew when its results change, and kept while they don't
+    /// (``SettingsSearchResults/listIdentity(pointers:settings:topics:)``).
+    @Test func resultsListIdentityFollowsTheResults() {
+        func identity(_ query: String, topics: [ManualSearch.Result] = []) -> [[String]] {
+            let found = SettingsSearch.results(for: query, availability: .init())
+            return SettingsSearchResults.listIdentity(pointers: found.pointers, settings: found.settings, topics: topics)
+        }
+        // "ma" finds many settings and "mail" one: two lists.
+        #expect(identity("mail") == [[], [SettingsID.sendFeedback.rawValue], []])
+        #expect(identity("ma") != identity("mail"))
+        #expect(identity("mail") == identity("mail"))
+        // The camera's controls, the settings and the Help topics each count, by section.
+        let mixed = identity("shutter flash manual")
+        #expect(mixed[0].contains("manualControls"))
+        #expect(mixed[1].contains(SettingsID.fastShutter.rawValue))
+        let topic = ManualSearch.Result(topic: "report-a-problem", match: .title, line: "", anchor: nil, lacksFeature: false)
+        #expect(identity("mail", topics: [topic]) == [[], [SettingsID.sendFeedback.rawValue], ["report-a-problem"]])
+        #expect(identity("mail", topics: [topic]) != identity("mail"))
     }
 
     @Test func everyPointerHasAPlace() {
@@ -194,11 +233,42 @@ struct SettingsSearchTests {
         #expect(!SettingsSearch.Availability(offersKeepScreenOn: false).offers(.keepScreenOn))
     }
 
+    /// Last Photo Opens (issue #263, string 527): found by its title and keywords in Settings ›
+    /// Screen, after Start in Clean View, and not in the Lock Screen camera, which can't open
+    /// Photos.
+    @Test func lastPhotoOpensIsFoundByItsTitleAndKeywords() {
+        for word in ["Last Photo Opens", "viewer", "photos app", "thumbnail", "review", "camera roll", "gallery"] {
+            #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.lastPhotoOpens), "\(word)")
+            #expect(
+                !SettingsSearch.settings(matching: word, availability: .init(offersLastPhotoOpens: false)).contains(.lastPhotoOpens),
+                "\(word)")
+        }
+        #expect(String(localized: SettingsText.lastPhotoOpens) == "Last Photo Opens")
+        #expect(SettingsID.lastPhotoOpens.rawValue == "settings.lastPhotoOpens")
+        #expect(SettingsID.lastPhotoOpens.group == .screen)
+        #expect(SettingsID.lastPhotoOpens.page == nil)
+        #expect(SettingsID.lastPhotoOpens.navigationPath.isEmpty)
+        #expect(SettingsID.lastPhotoOpens.scrollTarget == .lastPhotoOpens)
+        #expect(SettingsSearch.place(of: .lastPhotoOpens) == "Screen")
+        #expect(SettingsSearch.Availability().offers(.lastPhotoOpens))
+        #expect(!SettingsSearch.Availability(offersLastPhotoOpens: false).offers(.lastPhotoOpens))
+        // After Start in Clean View, as the row is in Settings › Screen.
+        let order = SettingsID.allCases
+        #expect(order.firstIndex(of: .lastPhotoOpens) == order.firstIndex(of: .startInCleanView).map { $0 + 1 })
+    }
+
+    @Test func lastPhotoOpensNamesItsChoices() {
+        #expect(LastPhotoOpens.allCases.map(LastPhotoOpensText.string) == ["Photos", "Viewer"])
+        #expect(
+            String(localized: LastPhotoOpensText.explanation)
+                == "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….")
+    }
+
     /// Rate or Review is found by its keywords on About, only where the app has an App Store ID
     /// (`docs/store/STORE-PAGE-PLAN.md`, 12.1).
     @Test func rateOrReviewIsFoundByItsKeywordsOnlyWithAnID() {
         let withID = SettingsSearch.Availability(offersRateOrReview: true)
-        for word in ["rate", "review", "rating", "feedback", "App Store"] {
+        for word in ["rate", "review", "rating", "App Store"] {
             #expect(SettingsSearch.settings(matching: word, availability: withID).contains(.rateOrReview), "\(word)")
             #expect(!SettingsSearch.settings(matching: word, availability: .init()).contains(.rateOrReview), "\(word)")
         }
@@ -214,15 +284,75 @@ struct SettingsSearchTests {
         #expect(String(localized: SettingsText.rateOrReview) == "Rate or Review")
     }
 
+    /// Send Feedback and Report a Problem on GitHub are found by their keywords on About, and
+    /// "feedback" no longer lists Rate or Review (issue #144, owner decision 2).
+    @Test func theFeedbackRowsAreFoundByTheirKeywords() {
+        let withID = SettingsSearch.Availability(offersRateOrReview: true)
+        for word in ["feedback", "email", "mail", "contact"] {
+            #expect(SettingsSearch.settings(matching: word, availability: withID).contains(.sendFeedback), "\(word)")
+        }
+        for word in ["bug", "issue", "problem", "report", "GitHub"] {
+            #expect(SettingsSearch.settings(matching: word, availability: withID).contains(.reportProblem), "\(word)")
+        }
+        #expect(!SettingsSearch.settings(matching: "feedback", availability: withID).contains(.rateOrReview))
+        for (id, raw, title) in [
+            (SettingsID.sendFeedback, "settings.about.sendFeedback", "Send Feedback"),
+            (.reportProblem, "settings.about.reportProblem", "Report a Problem on GitHub"),
+        ] {
+            #expect(id.rawValue == raw)
+            #expect(id.page == .about)
+            #expect(id.group == .more)
+            #expect(id.navigationPath == [.about])
+            #expect(SettingsSearch.Availability().offers(id))
+            #expect(SettingsSearch.place(of: id) == "More › About and Licenses")
+            #expect(String(localized: SettingsText.title(of: id)) == title)
+        }
+    }
+
+    /// The Level is also found by the words for pointing up (issue #152).
+    @Test func theLevelIsFoundByTheWordsForPointingUp() {
+        for word in ["up", "ceiling", "sky", "horizon"] {
+            #expect(SettingsSearch.pointers(matching: word).map(\.id).contains("level"), "\(word)")
+        }
+    }
+
     @Test func everyRowIsFoundByItsOwnTitle() {
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersLiveActivity: true, offersAstro: true, offersPinch: true,
-            offersRateOrReview: true)
+            offersRateOrReview: true, offersHelp: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")
         }
+    }
+
+    /// Zebras, Zebra Level and False Color (issue #207) are found on Viewfinder Overlays, and
+    /// a result opens that page at its row.
+    @Test func theExposureAidsAreFoundOnViewfinderOverlays() {
+        let zebras = SettingsSearch.settings(matching: "Zebra", availability: SettingsSearch.Availability())
+        #expect(zebras.contains(.overlaysZebras))
+        #expect(zebras.contains(.overlaysZebraLevel))
+        #expect(SettingsSearch.settings(matching: "False Color", availability: SettingsSearch.Availability()).contains(.overlaysFalseColor))
+        for id in [SettingsID.overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor] {
+            #expect(SettingsSearch.place(of: id) == "Screen › Viewfinder Overlays", "\(id)")
+            #expect(id.navigationPath == [.overlays], "\(id)")
+            #expect(id.scrollTarget == id, "\(id)")
+        }
+    }
+
+    /// The exposure aids' search keywords (docs/design/release-1.1-final.md, 32): words
+    /// people type that aren't on screen. No "IRE": the levels are shares of preview brightness.
+    @Test func theExposureAidsAreFoundByTheirKeywords() {
+        func found(_ word: String) -> [SettingsID] {
+            SettingsSearch.settings(matching: word, availability: SettingsSearch.Availability())
+        }
+        #expect(found("stripes").contains(.overlaysZebras))
+        #expect(found("stripes").contains(.overlaysZebraLevel))
+        #expect(found("overexposed").contains(.overlaysZebras))
+        #expect(found("false colour").contains(.overlaysFalseColor))
+        #expect(found("middle gray").contains(.overlaysFalseColor))
+        #expect(!found("IRE").contains(.overlaysZebraLevel))
     }
 
     @Test func itemsTheDeviceDoesNotShowAreNotFound() {
@@ -233,7 +363,7 @@ struct SettingsSearchTests {
             ("Presets", SettingsID.presets), ("Photo Size", .photoSize), ("Mirror", .mirrorFrontCamera),
             ("gps", .detailsLocation), ("Processed", .showProcessedMarker), ("Live Activity", .liveActivity),
             ("Keep Night Mode", .keepNightModeAfterAstro), ("Keep Screen On", .keepScreenOn), ("auto-lock", .keepScreenOn),
-            ("Rate or Review", .rateOrReview), ("review", .rateOrReview),
+            ("Rate or Review", .rateOrReview), ("review", .rateOrReview), ("manual", .help),
         ] {
             #expect(!SettingsSearch.settings(matching: query, availability: none).contains(id), "\(id)")
         }
@@ -261,6 +391,132 @@ struct SettingsSearchTests {
         options.showsFocusPeaking = true
         options.showsHistogram = true
         #expect(OverlaySettingsView.onNames(of: options).count == 5)
+    }
+
+    /// The guide is Quick Start (issue #237): "how to use", its 1.0 name, still finds it, as do
+    /// "guide" and "tour", and the result shows the new name; the old name is no keyword of any
+    /// other row's title.
+    @Test func howToUseFindsQuickStart() {
+        for availability in [SettingsSearch.Availability(), SettingsSearch.Availability(offersHelp: true)] {
+            for query in ["how to use", "guide", "tour", "quick start"] {
+                #expect(SettingsSearch.settings(matching: query, availability: availability).contains(.howToUse), "\(query)")
+            }
+        }
+        #expect(String(localized: SettingsText.title(of: .howToUse)) == "Quick Start")
+        let keywords = SettingsSearch.keywords(from: String(localized: SettingsText.keywords(of: .howToUse)!))
+        #expect(keywords.prefix(3) == ["how to use", "guide", "tour"])
+        #expect(!SettingsSearch.searchable.contains { String(localized: SettingsText.title(of: $0)).contains("nope.") })
+    }
+
+    /// The Help row's place and keywords (`docs/design/manual-1.1.md`, 6.1 and 20.2, R29). Search
+    /// doesn't list it until the row is drawn in More.
+    @Test func theHelpRowHasItsKeywordsAndIsListedWhereHelpIsOffered() throws {
+        #expect(SettingsID.help.rawValue == "settings.help")
+        let order = SettingsID.allCases
+        let help = try #require(order.firstIndex(of: .help))
+        #expect(order[help - 1] == .howToUse, "directly under Quick Start")
+        #expect(SettingsID.help.page == nil)
+        #expect(SettingsID.help.group == .more)
+        #expect(SettingsID.help.navigationPath.isEmpty)
+        #expect(SettingsID.help.scrollTarget == .help)
+        #expect(SettingsSearch.place(of: .help) == "More")
+        #expect(String(localized: SettingsText.title(of: .help)) == "Help")
+        // Only where Settings shows the row: not in the Lock Screen camera, and not in Help's own
+        // search, which leaves Help out (docs/design/manual-1.1.md, 20.3).
+        #expect(!SettingsSearch.Availability().offers(.help))
+        #expect(SettingsSearch.Availability(offersHelp: true).offers(.help))
+        let keywords = SettingsSearch.keywords(from: String(localized: try #require(SettingsText.keywords(of: .help))))
+        #expect(keywords == ["manual", "user guide", "instructions", "how to", "help", "questions"])
+        // Each keyword, and the title, finds the row by the search's own matching.
+        for word in keywords + ["Help"] {
+            #expect(
+                SettingsSearch.matches(SettingsSearch.words(of: word), title: "Help", keywords: keywords, requiresAll: true),
+                "\(word)")
+        }
+        #expect(SettingsSearch.searchable.contains(.help))
+        #expect(SettingsSearch.settings(matching: "manual", availability: .init(offersHelp: true)).contains(.help))
+        #expect(!SettingsSearch.settings(matching: "manual", availability: .init()).contains(.help))
+    }
+
+    @Test func helpIsPushedAboveTheSettingsPages() {
+        let navigation = SettingsNavigation()
+        navigation.path = [.formats]
+        navigation.pushHelpTopic("shoot-raw", from: "settings.formats")
+        #expect(navigation.stack.count == 2)
+        #expect(navigation.path == [.formats], "the Settings pages stay under Help")
+        navigation.pushHelpHome(search: "raw")
+        #expect(navigation.stack.count == 3)
+        // Back pops Help first, then the page.
+        var popped = navigation.stack
+        popped.removeLast(2)
+        navigation.stackChanged(to: popped)
+        #expect(navigation.path == [.formats])
+        popped.removeLast()
+        navigation.stackChanged(to: popped)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.stack.isEmpty)
+        // Opening a setting closes Help: the stack is the setting's pages again.
+        navigation.pushHelpHome()
+        navigation.open(.detailsLocation)
+        #expect(navigation.path == [.details])
+        #expect(navigation.stack.count == 1)
+        // The Help row opens Help's home page above the list; a search stays, for Back.
+        navigation.searchText = "manual"
+        navigation.openSearchResult(.help)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.stack.count == 1)
+        #expect(navigation.searchText == "manual")
+        #expect(navigation.scrollTarget == nil)
+        navigation.open(.help)
+        #expect(navigation.searchText.isEmpty)
+        #expect(navigation.stack.count == 1)
+        navigation.reset()
+        #expect(navigation.stack.isEmpty)
+    }
+
+    /// Item 42 of the 1.1 bug list: the preset name page is a value of Settings' stack, above
+    /// Presets, and its typed name is kept outside the page until the page closes.
+    @Test func thePresetNamePageAndItsTypedNameStayInTheStack() {
+        let navigation = SettingsNavigation()
+        navigation.path = [.presets]
+        navigation.presetNameDraft = "Old"
+        navigation.pushPresetName(editing: nil)
+        #expect(navigation.stack.count == 2)
+        #expect(navigation.path == [.presets])
+        #expect(navigation.presetNameDraft == nil, "a pushed name page starts empty")
+        navigation.presetNameDraft = "Astro"
+        // A new stack of the same length, as a new presentation reads it, keeps the name.
+        navigation.stackChanged(to: navigation.stack)
+        #expect(navigation.presetNameDraft == "Astro")
+        // Back to Presets closes the page and drops its name.
+        var popped = navigation.stack
+        popped.removeLast()
+        navigation.stackChanged(to: popped)
+        #expect(navigation.path == [.presets])
+        #expect(navigation.presetNameDraft == nil)
+        // A name written after the page closed, then Save Preset pushed by its link: the new page
+        // starts empty.
+        navigation.presetNameDraft = "Late"
+        var pushed = navigation.stack
+        pushed.append(PresetNamePage(editing: nil))
+        navigation.stackChanged(to: pushed)
+        #expect(navigation.presetNameDraft == nil)
+        // Rename Preset, then a setting opened elsewhere: the page and its name go.
+        let id = UUID()
+        navigation.pushPresetName(editing: id)
+        navigation.presetNameDraft = "Night"
+        navigation.open(.formats)
+        #expect(navigation.stack.count == 1)
+        #expect(navigation.presetNameDraft == nil)
+        // Settings closed: the same.
+        navigation.path = [.presets]
+        navigation.pushPresetName(editing: id)
+        navigation.presetNameDraft = "Night"
+        navigation.reset()
+        #expect(navigation.stack.isEmpty)
+        #expect(navigation.presetNameDraft == nil)
+        #expect(PresetNamePage(editing: id) == PresetNamePage(editing: id))
+        #expect(PresetNamePage(editing: nil) != PresetNamePage(editing: id))
     }
 
     @Test func signatureRowIsInformationWhenSigningIsOff() {

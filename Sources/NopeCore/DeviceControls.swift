@@ -95,6 +95,16 @@ public struct DeviceControls: Equatable, Sendable {
     /// The tapped point, or `nil` for the camera's default (the center).
     public let pointOfInterest: PointOfInterest?
 
+    /// Where Spot meters, in the camera's coordinates, or `nil` for the middle (issue #243;
+    /// design 20): the tapped point, while Metering is Spot. A backend centers the smallest
+    /// exposure region there (`AVCaptureDevice.exposureRectOfInterest`), limited to the frame,
+    /// in place of the default-size region a tapped point gets in Center. It is set with a
+    /// custom exposure too, because the camera still meters then: its offset from the meter
+    /// (`exposureTargetOffset`) is read at the spot. It is kept while exposure is locked, so the
+    /// square drawn stays where the locked reading was taken; setting the region starts no
+    /// exposure operation (`AVCaptureDevice.h`, `exposureRectOfInterest`).
+    public let meteringSpot: FramePoint?
+
     /// Whether autofocus is limited to near subjects (`autoFocusRangeRestriction = .near`).
     public let nearFocusLimit: Bool
 
@@ -130,16 +140,19 @@ public struct DeviceControls: Equatable, Sendable {
     ///     ignored while `nearFocusLimit` is on.
     ///   - followsFaces: Whether detected faces steer autofocus and auto exposure. Defaults to
     ///     `true`.
+    ///   - meteringSpot: Where Spot meters, in the camera's coordinates, or `nil` for the middle.
+    ///     Defaults to `nil`; ignored unless `metering` is Spot.
     public init(
         exposure: Exposure, focus: Focus, whiteBalance: WhiteBalanceControl, metering: MeteringMode,
         pointOfInterest: PointOfInterest? = nil, nearFocusLimit: Bool = false, longestAutoExposure: Double? = nil,
-        farFocusLimit: Bool = false, followsFaces: Bool = true
+        farFocusLimit: Bool = false, followsFaces: Bool = true, meteringSpot: FramePoint? = nil
     ) {
         self.exposure = exposure
         self.focus = focus
         self.whiteBalance = whiteBalance
         self.metering = metering
         self.pointOfInterest = pointOfInterest
+        self.meteringSpot = metering == .spot ? meteringSpot : nil
         self.nearFocusLimit = nearFocusLimit
         self.longestAutoExposure = longestAutoExposure
         self.farFocusLimit = farFocusLimit && !nearFocusLimit
@@ -160,6 +173,9 @@ public struct DeviceControls: Equatable, Sendable {
     ///   near and far focus limits need autofocus; the longest shutter needs auto exposure. Each
     ///   needs the lens to support it. Face detection is passed on as it is; the backend applies
     ///   it to whatever is automatic.
+    /// - In Spot, the tapped point is also where Spot meters (``meteringSpot``), on a lens with an
+    ///   exposure point. A point placed on the Light Meter's picture
+    ///   doesn't aim autofocus (``FocusTarget/movesFocus``).
     ///
     /// - Parameters:
     ///   - settings: The person's settings.
@@ -186,11 +202,14 @@ public struct DeviceControls: Equatable, Sendable {
         let autoExposes: Bool
         if case .automatic = exposure { autoExposes = true } else { autoExposes = false }
         pointOfInterest = assist.focusTarget.flatMap { target in
-            let focuses = autoFocuses && capabilities.supportsFocusPoint
+            let focuses = autoFocuses && capabilities.supportsFocusPoint && target.movesFocus
             let exposes = autoExposes && capabilities.supportsExposurePoint
             guard focuses || exposes else { return nil }
             return PointOfInterest(point: target.devicePoint, focuses: focuses, exposes: exposes, locks: target.isLocked)
         }
+        meteringSpot =
+            metering == .spot && capabilities.supportsExposurePoint
+            ? assist.focusTarget?.devicePoint : nil
         nearFocusLimit = assist.nearFocusLimit && autoFocuses && capabilities.supportsNearFocusLimit
         farFocusLimit = assist.farFocusLimit && !nearFocusLimit && autoFocuses && capabilities.supportsFarFocusLimit
         followsFaces = assist.followsFaces

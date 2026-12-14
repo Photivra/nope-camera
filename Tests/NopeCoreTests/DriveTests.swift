@@ -99,29 +99,41 @@ final class FakeScreen: ScreenControlling {
 }
 
 /// Waits, yielding, until the condition holds: at most 10,000 yields, then on the clock for up
-/// to five seconds more, so a busy test runner doesn't end the wait too early.
+/// to five seconds more, so a busy test runner doesn't end the wait too early. The wait is
+/// bounded: a condition that never holds ends it, and the main actor is free during the clock
+/// part (issue #199, `WaitUntilTests`).
+///
+/// - Parameters:
+///   - yields: The most yields before the wait goes on the clock.
+///   - sleeps: The most 10 ms sleeps after the yields.
+///   - condition: The condition to wait for.
 @MainActor
-func waitUntil(_ condition: () -> Bool) async {
-    for _ in 0..<10_000 where !condition() {
+func waitUntil(yields: Int = 10_000, sleeps: Int = 500, _ condition: () -> Bool) async {
+    for _ in 0..<yields {
+        if condition() { return }
         await Task.yield()
     }
-    for _ in 0..<500 where !condition() {
+    for _ in 0..<sleeps {
+        if condition() { return }
         try? await Task.sleep(for: .milliseconds(10))
     }
 }
 
-/// Waits as ``waitUntil(_:)`` does, then fails the test if the condition still doesn't hold, so
-/// a condition that never comes true ends the wait instead of hanging the run.
+/// Waits as ``waitUntil(yields:sleeps:_:)`` does, then fails the test if the condition still
+/// doesn't hold, so a condition that never comes true ends the wait instead of hanging the run.
 ///
 /// - Parameters:
 ///   - what: What the test waits for, for the failure message.
+///   - yields: The most yields before the wait goes on the clock.
+///   - sleeps: The most 10 ms sleeps after the yields.
 ///   - sourceLocation: Where the failure is reported.
 ///   - condition: The condition to wait for.
 @MainActor
 func waitOrFail(
-    _ what: String, sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool
+    _ what: String, yields: Int = 10_000, sleeps: Int = 500,
+    sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool
 ) async {
-    await waitUntil(condition)
+    await waitUntil(yields: yields, sleeps: sleeps, condition)
     let met = condition()
     #expect(met, "timed out waiting: \(what)", sourceLocation: sourceLocation)
 }
@@ -158,6 +170,8 @@ extension Optional where Wrapped == BurstResult {
 }
 
 /// The self-timer, burst and hardware buttons through `CameraModel` (issues #37, #39, #46).
+/// A time limit, so a hang fails with the test's name instead of stalling the run (issue #199).
+@Suite(.timeLimit(.minutes(1)))
 @MainActor
 struct DriveTests {
     static let wide = CameraModelTests.wideRAW
@@ -467,6 +481,102 @@ struct DriveTests {
         await tick(ticker)
     }
 
+    // MARK: - A late release after a canceled hold (issue #154)
+
+    /// How the app ends a hardware press that is down.
+    enum HoldCancel: CaseIterable, Sendable {
+        /// The hardware buttons were given back (an interruption, heat, the compare view).
+        case buttonsGivenBack
+        /// The app stopped being active.
+        case appInactive
+        /// The app went to the background.
+        case appInBackground
+    }
+
+    /// Ends the hardware press that is down, the way `cancel` says.
+    func cancelHold(_ cancel: HoldCancel, of model: CameraModel) async {
+        switch cancel {
+        case .buttonsGivenBack: model.hardwareButtonsTurnedOff()
+        case .appInactive: model.cancelShutterHolds()
+        case .appInBackground:
+            await model.send(.setInForeground(false))
+            await model.send(.setInForeground(true))
+        }
+    }
+
+    @Test(arguments: HoldCancel.allCases)
+    func aLateReleaseOfAPressThatClosedTheViewerTakesNoPhoto(_ cancel: HoldCancel) async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend: backend)
+        await model.send(.setViewerOpen(true))
+        await model.send(.drive(.hardwareButton(.pressed)))
+        #expect(!model.isViewerOpen, "the press closed the viewer")
+        await cancelHold(cancel, of: model)
+        // The system delivers the press's end after the cancel.
+        await model.send(.drive(.hardwareButton(.released)))
+        #expect(await backend.captureRequests.isEmpty, "a press that closed the viewer never takes a photo")
+        // The next press takes a photo as usual.
+        await model.send(.drive(.hardwareButton(.pressed)))
+        await model.send(.drive(.hardwareButton(.released)))
+        #expect(await backend.captureRequests.count == 1)
+    }
+
+    @Test(arguments: HoldCancel.allCases)
+    func aLateReleaseOfACanceledPressTakesNoPhoto(_ cancel: HoldCancel) async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend: backend)
+        await model.send(.drive(.hardwareButton(.pressed)))
+        await cancelHold(cancel, of: model)
+        await model.send(.drive(.hardwareButton(.released)))
+        #expect(await backend.captureRequests.isEmpty, "the press was canceled")
+    }
+
+    @Test func aLateNumberedReleaseAfterTheHoldsEndedIsDropped() async {
+        let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let model = await makeModel(backend: hooked)
+        await model.send(.drive(.setMode(.burst)))
+        await hooked.setOnCapture { [model] count in
+            if count == 2 { await model.cancelShutterHolds() }
+        }
+        await model.shutter(.pressed, from: .onScreen, press: 3)?.value
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 2))
+        #expect(model.shutter(.released, from: .onScreen, press: 3) == nil, "its release starts nothing")
+        #expect(!model.drive.isShutterHeld)
+    }
+
+    @Test func canceledPressesDropTheirReleaseButNotTheNextPresses() {
+        var holds = ShutterHolds()
+        let cancelsNothing = holds.cancel(.hardware)
+        #expect(!cancelsNothing, "nothing is down")
+        _ = holds.press(nil, from: .hardware)
+        let cancelsThePress = holds.cancel(.hardware)
+        #expect(cancelsThePress)
+        #expect(!holds.isHeld(.hardware))
+        var release = holds.release(nil, from: .hardware)
+        #expect(release == .stale)
+        release = holds.release(1, from: .hardware)
+        #expect(release == .stale)
+        // A release that comes before its next press is still kept.
+        release = holds.release(2, from: .hardware)
+        #expect(release == .early)
+        var press = holds.press(2, from: .hardware)
+        #expect(press == .new(number: 2, isReleased: true))
+        // A press that ends by its own release is not canceled.
+        press = holds.press(nil, from: .hardware)
+        #expect(press == .new(number: 3, isReleased: false))
+        release = holds.release(nil, from: .hardware)
+        #expect(release == .current)
+        release = holds.release(nil, from: .hardware)
+        #expect(release == .current)
+        // Ending every hold leaves a source that was up alone.
+        _ = holds.press(nil, from: .onScreen)
+        holds.releaseAll()
+        release = holds.release(nil, from: .onScreen)
+        #expect(release == .stale)
+        release = holds.release(nil, from: .hardware)
+        #expect(release == .current, "the hardware press had already come up")
+    }
+
     // MARK: - Burst
 
     @Test func burstStopsAtTheLimit() async {
@@ -570,10 +680,14 @@ struct DriveTests {
         await model.send(.drive(.startBurst))
         #expect(model.captureStatus == .failed(.saveFailed))
         #expect(model.drive.lastBurst?.end == .failed)
-        // The frame taken while the failing one was saving is still saved: nothing is dropped.
-        #expect(model.drive.lastBurst?.saved == failingAdd)
+        // Every frame taken while the failing one was saving is still saved: nothing is
+        // dropped (issue #179, the save buffer). How many that is depends on how long the
+        // failing save took.
+        let adds = await library.adds
+        #expect(adds >= failingAdd)
+        #expect(model.drive.lastBurst?.saved == adds - 1)
         // Last Photo shows the newest of them.
-        #expect(model.lastPressPhotos.count == failingAdd)
+        #expect(model.lastPressPhotos.count == adds - 1)
         #expect(model.lastPressPhotos.last == model.sessionPhotos.newest?.photo)
     }
 
@@ -616,6 +730,44 @@ struct DriveTests {
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))
         #expect(model.captureStatus == .failed(.captureFailed))
+    }
+
+    /// A frame fails after the next request has started beside it (issue #179, overlapping
+    /// requests), and the request in flight fails too: the burst reports the failure as any
+    /// failed frame is reported, with the first error, and keeps the photo taken before them
+    /// (issue #236). The request in flight is finished after the loop; its failure is recorded,
+    /// not passed over, and the first failure stays the one reported: the request in flight fails
+    /// with another error, which is not shown (`CameraModel+Drive.swift`, the run's in-flight
+    /// request).
+    @Test func aFrameInFlightThatFailsAfterAFailedFrameIsReported() async {
+        let backend = PacedBackend(failing: [2], errors: [3: .developmentFailed])
+        let library = FakeLibrary()
+        let clock = ManualClock()
+        let model = CameraModel(
+            backend: backend, saver: CameraModelTests.saver(library: library), sleep: { clock.sleep($0) },
+            now: { clock.now() })
+        await model.send(.start)
+        await model.send(.drive(.setMode(.burst)))
+        let events = Task { await model.observeEvents() }
+        let burst = Task { await model.send(.drive(.startBurst)) }
+        #expect(await waitUntilAsync { await backend.heldCount == 2 }, "two requests in flight")
+        await backend.releaseOldest()
+        #expect(await waitUntilAsync {
+            let requests = await backend.requests
+            let held = await backend.heldCount
+            return requests == 3 && held == 2
+        }, "the third request starts beside the second")
+        // The second fails while the third is in flight; then the third fails.
+        await backend.releaseOldest()
+        #expect(await waitUntilAsync { await backend.heldCount == 1 })
+        await backend.releaseOldest()
+        await burst.value
+        #expect(await backend.requests == 3, "no request starts after the failure")
+        #expect(model.captureStatus == .failed(.captureFailed))
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .failed, saved: 1))
+        #expect(await library.added.count == 1)
+        backend.finish()
+        await events.value
     }
 
     @Test func burstWithoutASaverSaysSo() async {

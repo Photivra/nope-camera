@@ -17,6 +17,99 @@ struct SimulatedDeveloper: PhotoDeveloping {
     }
 }
 
+/// Gives the simulated DNG its preview for file browsers, as the app's developer does for every
+/// DNG (issue #131): the placeholder bytes followed by ``previewBytes``, which
+/// ``SimulatedReadBack`` reports as the preview `DNGPreviewWriter` makes. `NopeDevelopTests` cover
+/// the real writer.
+extension SimulatedDeveloper: DNGPreviewing {
+    /// The simulated preview's data: 150,000 bytes, about what a 1024-pixel JPEG takes.
+    static let previewBytes = Data(repeating: 0, count: 150_000)
+
+    /// The simulated preview's longest side, the app's (`DNGPreviewRules.longestSide`).
+    static let previewLongestSide = DNGPreviewRules.longestSide
+
+    /// The placeholder DNG with the simulated preview appended.
+    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+        guard dng.data == SimulatedCaptureBackend.placeholderPhotoData else { return nil }
+        return PhotoFile(format: .raw, data: dng.data + Self.previewBytes)
+    }
+}
+
+/// Makes the simulated copy without optional details (issue #132): the placeholder bytes followed
+/// by ``copyMarker``, which ``SimulatedReadBack`` reports with only the tags a file needs. The
+/// launch argument `-NopeSimulatedShare <condition>` simulates the conditions the share's UI tests
+/// need (``SimulatedShare``). `NopeDevelopTests` and `NopeSigningTests` cover the real writer.
+extension SimulatedDeveloper: DetailFreeCopying {
+    /// The bytes appended to a simulated copy.
+    static let copyMarker = Data(" copy".utf8)
+
+    /// The bytes appended to a simulated copy that fails the read-back.
+    static let leakingCopyMarker = Data(" leaking copy".utf8)
+
+    /// The copy, after the simulated condition's delay, or `nil` when the condition is
+    /// ``SimulatedShare/fails``.
+    func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile? {
+        let condition = SimulatedShare.condition
+        if condition == .slow { Thread.sleep(forTimeInterval: SimulatedShare.slowSeconds) }
+        switch condition {
+        case .fails: return nil
+        case .readBackFails: return PhotoFile(format: file.format, data: file.data + Self.leakingCopyMarker)
+        case .slow, nil: return PhotoFile(format: file.format, data: file.data + Self.copyMarker)
+        }
+    }
+
+    /// The simulated check of a copy's image data: the copy is the saved bytes with a marker.
+    /// The files aren't images, so `CopyImageData` can't walk them.
+    ///
+    /// - Parameters:
+    ///   - saved: The saved file.
+    ///   - copy: The copy.
+    /// - Returns: Whether the copy begins with the saved file's bytes.
+    @Sendable static func copyImageDataMatches(saved: PhotoFile, copy: PhotoFile) -> Bool {
+        copy.data.starts(with: saved.data)
+    }
+}
+
+/// The share conditions the UI tests simulate: `-NopeSimulatedShare slow`, `fails` or
+/// `readBackFails`.
+enum SimulatedShare: String {
+    /// The copy takes ``slowSeconds``, so "Making the copy…" stays on screen.
+    case slow
+    /// The copy can't be made (string 239).
+    case fails
+    /// The copy fails the read-back (string 34).
+    case readBackFails
+
+    /// The launch argument: `-NopeSimulatedShare`.
+    static let argument = "-NopeSimulatedShare"
+
+    /// How long a slow copy takes: long enough for a UI test to see and audit the state.
+    static let slowSeconds: TimeInterval = 6
+
+    /// The condition in the launch arguments, or `nil` for none.
+    static var condition: SimulatedShare? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count else { return nil }
+        return SimulatedShare(rawValue: arguments[index + 1])
+    }
+
+    /// The launch argument `-NopeSimulatedShareName <name>`: every share's random name is that
+    /// name, so a UI test can check the share step with one name, such as one the audit once
+    /// reported as clipped (`ShareCopyUITests.swift`).
+    static let nameArgument = "-NopeSimulatedShareName"
+
+    /// Gives the model the name in the launch arguments, if any.
+    ///
+    /// - Parameter model: The camera model.
+    @MainActor
+    static func applyName(to model: CameraModel) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: nameArgument), index + 1 < arguments.count else { return }
+        let name = arguments[index + 1]
+        model.makesShareName = { name }
+    }
+}
+
 /// Reports a clean file for the first-launch settings, or one with a simulated future system
 /// tag, so the UI tests can show both the saved and the rejected states.
 struct SimulatedReadBack: MetadataReading {
@@ -40,22 +133,61 @@ struct SimulatedReadBack: MetadataReading {
             tags = [0x828D, 0x828E, 0xC612, 0xC621].map { MetadataInventory.Tag(directory: .primary, tag: $0) }
             tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel))
         }
+        let previewed = SimulatedCaptureBackend.placeholderPhotoData + SimulatedDeveloper.previewBytes
+        // A simulated copy without optional details (issue #132) holds only the tags a file
+        // needs; a leaking one also holds the future tag, so it fails.
+        for saved in [SimulatedCaptureBackend.placeholderPhotoData, previewed] {
+            let isLeaking = file.data == saved + SimulatedDeveloper.leakingCopyMarker
+            if file.data == saved + SimulatedDeveloper.copyMarker || isLeaking {
+                if isLeaking { tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag)) }
+                let hasPreview = file.format == .raw && saved == previewed
+                return MetadataReadBack(
+                    file: MetadataFileReader.Result(
+                        inventory: MetadataInventory(
+                            tags: tags + (hasPreview ? Self.previewTags : []), previews: hasPreview ? [Self.preview] : []),
+                        rawImageData: file.format == .raw ? SimulatedCaptureBackend.placeholderPhotoData : nil),
+                    imageIOKeys: [], image: file.format == .raw ? nil : Self.processedImage)
+            }
+        }
         if let fullTags {
             tags = fullTags.tags(for: file.format, replacing: tags)
         }
+        let hasPreview = file.format == .raw && file.data == previewed
+        if hasPreview { tags += Self.previewTags }
         // A file that isn't the placeholder was changed by a breaking signer: it fails.
-        if addsUnexpectedTag || file.data != SimulatedCaptureBackend.placeholderPhotoData {
+        if addsUnexpectedTag || (file.data != SimulatedCaptureBackend.placeholderPhotoData && !hasPreview) {
             tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag))
         }
         return MetadataReadBack(
             file: MetadataFileReader.Result(
-                inventory: MetadataInventory(tags: tags),
+                inventory: MetadataInventory(tags: tags, previews: hasPreview ? [Self.preview] : []),
                 rawImageData: file.format == .raw ? SimulatedCaptureBackend.placeholderPhotoData : nil),
             imageIOKeys: [],
             // A HEIF or JPEG reports a 12-megapixel size, as ImageIO does, so the Last Photo
             // viewer knows its preview is smaller than the photo.
             image: file.format == .raw ? nil : Self.processedImage)
     }
+}
+
+extension SimulatedReadBack {
+    /// The preview `DNGPreviewWriter` makes, as the project's reader reports it: a 1024 × 768
+    /// JPEG with the segments the system encoder writes.
+    static let preview = MetadataInventory.EmbeddedPreview(
+        newSubFileType: DNGPreviewRules.newSubFileType, width: SimulatedDeveloper.previewLongestSide,
+        height: SimulatedDeveloper.previewLongestSide * 3 / 4, bitsPerSample: DNGPreviewRules.bitsPerSample,
+        compression: DNGPreviewRules.compression, photometricInterpretation: DNGPreviewRules.photometricInterpretation,
+        samplesPerPixel: DNGPreviewRules.samplesPerPixel, byteCount: SimulatedDeveloper.previewBytes.count,
+        jpeg: MetadataInventory(blocks: ["jpeg:APP0:JFIF", "jpeg:DQT", "jpeg:SOF", "jpeg:DHT", "jpeg:SOS", "jpeg:EOI"]))
+
+    /// The preview's tags: `SubIFDs` in IFD0 and the preview's own directory.
+    static let previewTags: [MetadataInventory.Tag] =
+        [MetadataInventory.Tag(directory: .primary, tag: 0x014A)]
+        + [0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0115, 0x0116, 0x0117].map {
+            MetadataInventory.Tag(directory: .subImage, tag: $0)
+        }
+        + [
+            MetadataInventory.Tag(directory: .subImage, tag: 0x011C, values: [DNGPreviewRules.planarConfiguration]),
+        ]
 }
 
 /// The fuller tag set the UI tests of What's in This Photo use (`-NopeSimulatedFileTags full`,
@@ -223,8 +355,8 @@ struct SimulatedPreviewer: PhotoPreviewing {
     /// The picture's pixels.
     static let pixels = Data(Array(repeating: [UInt8]([70, 90, 120, 255]), count: width * height).joined())
 
-    /// Returns the same preview for every file.
-    func preview(of file: PhotoFile) -> PhotoPreview? {
+    /// Returns the same preview for every file and size.
+    func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
         PhotoPreview(width: Self.width, height: Self.height, data: Self.pixels)
     }
 
@@ -249,12 +381,27 @@ struct SimulatedPhotoLibrary: PhotoLibrary {
     /// The adds so far.
     private let adds = AddCount()
 
+    /// The launch argument that holds each add open for a number of seconds, so the UI tests
+    /// can see and audit a photo that is still saving (issue #129): `-NopeSimulatedSaveSeconds 15`.
+    static let saveSecondsArgument = "-NopeSimulatedSaveSeconds"
+
+    /// The seconds of ``saveSecondsArgument``, or 0 without it.
+    static var heldSaveSeconds: Double {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: saveSecondsArgument), index + 1 < arguments.count else { return 0 }
+        return Double(arguments[index + 1]) ?? 0
+    }
+
     /// Does nothing, or throws `CaptureError.photosAccessDenied`, or `saveFailed` past
-    /// ``successfulAdds``.
+    /// ``successfulAdds``. Each add takes ``addSeconds``, or ``heldSaveSeconds`` when longer; a
+    /// held add fails only at its end, so the UI tests can take the next photo while a save that
+    /// will fail is still running (issue #129, step 3).
     func add(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
+        let held = Self.heldSaveSeconds
+        if held > addSeconds { try? await Task.sleep(for: .seconds(held)) }
         guard allowsAdding else { throw .photosAccessDenied }
         if let successfulAdds, adds.next() > successfulAdds { throw .saveFailed }
-        if addSeconds > 0 { try? await Task.sleep(for: .seconds(addSeconds)) }
+        if addSeconds > 0, held <= addSeconds { try? await Task.sleep(for: .seconds(addSeconds)) }
     }
 }
 

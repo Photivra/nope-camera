@@ -12,7 +12,7 @@ extension NopeAppUITests {
 
     /// How long the simulated sequence stays tilted, in seconds, as
     /// `SimulatedGravity.levelAfterSeconds` in the app.
-    static let levelAfterSeconds: TimeInterval = 8
+    static let levelAfterSeconds: TimeInterval = 20
 
     /// The new sentence of the Level switch's explanation.
     static let levelTapSentence = "On iPhone, you feel a tap when it's level."
@@ -25,7 +25,7 @@ extension NopeAppUITests {
     @MainActor
     func launchLevel(_ sequence: String, scenario: String = "manual", extraArguments: [String] = []) -> XCUIApplication {
         let app = launch(scenario, extraArguments: ["-NopeSimulatedGravity", sequence] + Self.levelOn + extraArguments)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         return app
     }
 
@@ -33,7 +33,7 @@ extension NopeAppUITests {
     @MainActor
     func levelReads(_ app: XCUIApplication, _ value: String, timeout: TimeInterval = 20) -> Bool {
         app.otherElements.matching(NSPredicate(format: "label == 'Level' AND value == %@", value)).firstMatch
-            .waitForExistence(timeout: timeout)
+            .appears(timeout: timeout)
     }
 
     /// Waits for a number of seconds without touching the app.
@@ -63,10 +63,11 @@ extension NopeAppUITests {
         return element
     }
 
-    /// Opens a Settings row by its identifier, scrolling to it.
+    /// Opens a Settings row by its identifier, scrolling to it with ``settingsElement(_:_:)``, so
+    /// the row is below the iPad popover's navigation bar when it is tapped.
     @MainActor
     func openLevelSettingsRow(_ app: XCUIApplication, _ identifier: String) {
-        scrollIntoView(app, app.descendants(matching: .any).matching(identifier: identifier).firstMatch).tap()
+        settingsElement(app, identifier).tap()
     }
 
     /// The four audited variants of a Settings page: the default size, the largest accessibility
@@ -84,7 +85,7 @@ extension NopeAppUITests {
         let app = launchLevel("becomesLevel")
         XCTAssertTrue(levelReads(app, "Tilted 5° clockwise"))
         try audit(app)
-        XCTAssertTrue(levelReads(app, "Level"))
+        XCTAssertTrue(levelReads(app, "Level", timeout: 30))
         try audit(app)
     }
 
@@ -94,7 +95,7 @@ extension NopeAppUITests {
         let app = launchLevel("becomesFlatLevel")
         XCTAssertTrue(levelReads(app, "Pointing down, not level"))
         try audit(app)
-        XCTAssertTrue(levelReads(app, "Pointing straight down, level"))
+        XCTAssertTrue(levelReads(app, "Pointing straight down, level", timeout: 30))
         try audit(app)
     }
 
@@ -107,23 +108,23 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         pause(Self.levelAfterSeconds + 2)
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCTAssertTrue(levelReads(app, "Level", timeout: 10))
         app.terminate()
 
-        // A burst runs while the level becomes level; slow saving keeps it running, as in
-        // testBurstRunsUntilStoppedAndSavesEachFrame.
-        let burst = launchLevel("becomesLevel", scenario: "slowSaving")
+        // A burst runs while the level becomes level; photos taken at 0.4 seconds each keep it
+        // running, as in testBurstRunsUntilStoppedAndSavesEachFrame.
+        let burst = launchLevel("becomesLevel", scenario: "burst")
         XCTAssertTrue(levelReads(burst, "Tilted 5° clockwise"))
         chooseDrive(burst, "Burst")
         // In Burst, a tap on the shutter takes one photo (docs/design/BURST.md); Start Burst
         // starts the burst that runs until it is stopped.
         burst.buttons["Start Burst"].tap()
         let stop = burst.buttons["Stop Burst"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
-        XCTAssertTrue(levelReads(burst, "Level"))
-        if stop.exists { stop.tap() }
-        XCTAssertFalse(stop.waitForExistence(timeout: 10))
+        XCTAssertTrue(stop.appears(timeout: 5))
+        XCTAssertTrue(levelReads(burst, "Level", timeout: 30))
+        tapIfStillThere(stop)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
         XCTAssertTrue(levelReads(burst, "Level", timeout: 5))
     }
 
@@ -134,7 +135,7 @@ extension NopeAppUITests {
             let app = launch("denied", extraArguments: variant.arguments)
             openSettingsScreen(app)
             openLevelSettingsRow(app, "settings.overlays")
-            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 5), variant.name)
             let explanation = scrollIntoView(app, element(app, containing: Self.levelTapSentence))
             XCTAssertTrue(explanation.exists, "\(variant.name): the Level explanation says it taps")
             // iPad: Settings is a popover, whose headers the audit reports as low contrast
@@ -152,7 +153,7 @@ extension NopeAppUITests {
             let app = launch("denied", extraArguments: variant.arguments)
             openSettingsScreen(app)
             openLevelSettingsRow(app, "settings.accessibility")
-            XCTAssertTrue(app.navigationBars["Accessibility"].waitForExistence(timeout: 5), variant.name)
+            XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5), variant.name)
             let feedback = scrollIntoView(app, element(app, containing: Self.feedbackTapSentence))
             XCTAssertTrue(feedback.exists, "\(variant.name): the Feedback row mentions the level")
             try audit(app, afterScrolling: true, checksDynamicType: variant.checksDynamicType, checksContrast: !isPad)
@@ -168,7 +169,7 @@ extension NopeAppUITests {
         let level = app.descendants(matching: .any).matching(identifier: "settings.search.camera.level").firstMatch
         for (index, word) in ["haptic", "tap"].enumerated() {
             let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            XCTAssertTrue(field.appears(timeout: 5))
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
@@ -177,7 +178,7 @@ extension NopeAppUITests {
                 field.tap()
             }
             field.typeText(word + "\n")
-            XCTAssertTrue(level.waitForExistence(timeout: 5), "search for \"\(word)\" finds Level")
+            XCTAssertTrue(level.appears(timeout: 5), "search for \"\(word)\" finds Level")
             XCTAssertTrue(level.label.contains("Level"), level.label)
         }
     }

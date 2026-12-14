@@ -15,30 +15,30 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
         quickControl(app, "Light")
         let lightPill = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Light", "25%")).firstMatch
-        XCTAssertTrue(lightPill.waitForExistence(timeout: 5), "the Light pill shows the brightness")
+        XCTAssertTrue(lightPill.appears(timeout: 5), "the Light pill shows the brightness")
         closeTray(app)
         try audit(app)
         // The light stays on through a capture.
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Last Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["Last Photo"].appears(timeout: 10))
         XCTAssertTrue(lightPill.exists, "the light is still on after the photo")
         // A brightness from the pill's menu.
         lightPill.tap()
         let half = app.buttons["Brightness 50%"]
-        XCTAssertTrue(half.waitForExistence(timeout: 5))
+        XCTAssertTrue(half.appears(timeout: 5))
         half.tap()
         let halfPill = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Light", "50%")).firstMatch
-        XCTAssertTrue(halfPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(halfPill.appears(timeout: 5))
         // The pill stays in clean view, so the light can always be turned off in one place.
         quickControl(app, "Hide Controls")
-        XCTAssertTrue(app.buttons["Show Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5))
         XCTAssertTrue(halfPill.exists)
         try audit(app)
         halfPill.tap()
         let off = app.buttons["Turn Off Light"]
-        XCTAssertTrue(off.waitForExistence(timeout: 5))
+        XCTAssertTrue(off.appears(timeout: 5))
         off.tap()
-        XCTAssertFalse(halfPill.waitForExistence(timeout: 2))
+        XCTAssertTrue(halfPill.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
@@ -47,28 +47,28 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
         quickControl(app, "Flash")
         let flashOn = app.buttons["Flash On"]
-        XCTAssertTrue(flashOn.waitForExistence(timeout: 5))
+        XCTAssertTrue(flashOn.appears(timeout: 5))
         flashOn.tap()
         let flashPill = app.buttons["Flash On"]
-        XCTAssertTrue(flashPill.waitForExistence(timeout: 5), "the flash pill shows a flash that isn't off")
+        XCTAssertTrue(flashPill.appears(timeout: 5), "the flash pill shows a flash that isn't off")
         try audit(app)
         // The steady light replaces the flash: no flash pill while the light is on.
         app.buttons["Light"].tap()
         let lightPill = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Light", "25%")).firstMatch
-        XCTAssertTrue(lightPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(lightPill.appears(timeout: 5))
         XCTAssertFalse(flashPill.exists)
         closeTray(app)
         lightPill.tap()
         app.buttons["Turn Off Light"].tap()
         // The pill's action turns the flash off.
-        XCTAssertTrue(flashPill.waitForExistence(timeout: 5))
+        XCTAssertTrue(flashPill.appears(timeout: 5))
         flashPill.tap()
-        XCTAssertFalse(flashPill.waitForExistence(timeout: 2))
+        XCTAssertTrue(flashPill.waitForNonExistence(timeout: 5))
         // The ultra wide has neither: Q doesn't offer them.
         closeTray(app)
         app.buttons["Ultra Wide"].tap()
         quickMenuButton(app).tap()
-        XCTAssertTrue(app.buttons["Hide Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hide Controls"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["Light"].exists)
         XCTAssertFalse(app.buttons["Flash"].exists)
         XCTAssertTrue(app.buttons["Night Mode"].exists)
@@ -77,15 +77,15 @@ extension NopeAppUITests {
     @MainActor
     func testRefusedLightIsExplainedAndCanBeCleared() throws {
         let app = launch("lightUnavailable")
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         quickControl(app, "Light")
-        let warning = app.buttons["Light Unavailable"]
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        let warning = app.buttons["Warning. Light Unavailable"]
+        XCTAssertTrue(warning.appears(timeout: 5))
         XCTAssertTrue((warning.value as? String)?.contains("didn't allow it") == true)
         try audit(app)
         // Turning the switch off clears the warning.
         app.buttons["Light"].tap()
-        XCTAssertFalse(warning.waitForExistence(timeout: 2))
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
@@ -96,7 +96,8 @@ extension NopeAppUITests {
         quickControl(app, "Night Mode")
         XCTAssertTrue(app.buttons["Night Mode"].isSelected)
         closeTray(app)
-        XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
+        // The status bar's band too: the camera hides the bar in Night Mode (issue #176).
+        XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: app.otherElements["Viewfinder"].frame), 0, "white, blue or other colors remain")
         // The viewfinder keeps its natural colors by default.
         XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .white)
         try audit(app)
@@ -106,24 +107,24 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeCameraWithPhotoWarningAndLight() throws {
         let app = launch("signingFails", extraArguments: Self.signingOn + Self.nightModeOn)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         app.buttons["Take Photo"].tap()
-        XCTAssertTrue(app.buttons["Not Signed"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Warning. Not Signed"].appears(timeout: 10))
         quickControl(app, "Light")
-        XCTAssertTrue(app.buttons["Light"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(nonRedPixels(app, outside: app.otherElements["Viewfinder"].frame), 0)
+        XCTAssertTrue(app.buttons["Light"].firstMatch.appears(timeout: 5))
+        XCTAssertEqual(nonRedPixelsWithTheTopBand(app, outside: app.otherElements["Viewfinder"].frame), 0)
         try audit(app)
         app.terminate()
 
         let large = launch("signingFails", extraArguments: Self.signingOn + Self.nightModeOn + Self.largestTextSize)
-        XCTAssertTrue(large.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
         try auditScrollingScreen(large)
     }
 
     @MainActor
     func testRedViewfinderOption() throws {
         let app = launch("photosDenied", extraArguments: Self.redViewfinder + ["-NopeSimulatedViewfinder", "white"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         settle()
         XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .red)
     }
@@ -141,7 +142,7 @@ extension NopeAppUITests {
             "manual",
             extraArguments: Self.largestTextSize + ["-NopeSettings.showsManualControls", "YES", "-NopeSimulatedViewfinder", "white"])
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 10))
+        XCTAssertTrue(viewfinder.appears(timeout: 10))
         settle()
         let before = viewfinder.frame
         XCTAssertEqual(centerColor(app, of: before), .white)
@@ -161,15 +162,21 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeSettingsScreensPassAccessibilityAudits() throws {
         let app = launch("photosDenied", extraArguments: Self.nightModeOn)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         openSettings(app)
         let tint = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Red Viewfinder")).firstMatch
-        var swipes = 0
-        while !tint.isHittable && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
+        // Short drags inside Settings, not swipes across the app: on iPad the Night Mode sheet
+        // shows about 390 points of the list, and a swipe flung the lazy list past the row.
+        // Each drag moves the list 150 points, from 300 to 150 points under Settings' bar.
+        let bar = app.navigationBars["Settings"].frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        var drags = 0
+        while !(tint.exists && tint.isHittable) && drags < 40 {
+            origin.withOffset(CGVector(dx: bar.midX, dy: bar.maxY + 300))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: bar.midX, dy: bar.maxY + 150)))
+            drags += 1
         }
-        XCTAssertTrue(tint.exists, "the Red Viewfinder option shows while night mode is on")
+        XCTAssertTrue(tint.exists && tint.isHittable, "the Red Viewfinder option shows while night mode is on")
         XCTAssertEqual(nonRedPixels(app, outside: .zero), 0, "white, blue or other colors remain in Settings")
         app.buttons["Done"].tap()
         // As in testSettingsScreensPassAccessibilityAudits: Dynamic Type is checked at the
@@ -183,14 +190,14 @@ extension NopeAppUITests {
     @MainActor
     func testNightModeSettingsScreensAtTheLargestTextSize() throws {
         let large = launch("photosDenied", extraArguments: Self.nightModeOn + Self.largestTextSize)
-        XCTAssertTrue(large.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
         try auditSettingsScreens(large, checksContrast: !isPad)
     }
 
     @MainActor
     func testNightModeSettingsScreensRightToLeft() throws {
         let rightToLeft = launch("photosDenied", extraArguments: Self.nightModeOn + Self.rightToLeft)
-        XCTAssertTrue(rightToLeft.buttons["Take Photo"].waitForExistence(timeout: 10))
+        XCTAssertTrue(rightToLeft.buttons["Take Photo"].appears(timeout: 10))
         try auditSettingsScreens(rightToLeft, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -210,17 +217,25 @@ extension NopeAppUITests {
         let labels = Self.measuredDynamicTypeLabels
         var previous: [String: CGFloat] = [:]
         for category in categories {
-            let app = launch(
-                "photosDenied",
+            // Opened at launch: the page is opened by tapping in the Settings audit tests.
+            let app = launchOnSettingsPage(
+                "photosDenied", page: "settings.details", title: "Details in Each Photo",
                 extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
-            XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 10))
-            openSettings(app)
-            open(app, row: "Details in Each Photo")
-            XCTAssertTrue(app.navigationBars["Details in Each Photo"].waitForExistence(timeout: 5))
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
                 let text = app.staticTexts[label].firstMatch
-                XCTAssertTrue(text.waitForExistence(timeout: 5), "\(label) at \(category)")
+                // At the largest sizes on a 375 by 667 point iPhone (SE, 3rd generation) the
+                // header is below the list's lower edge, and the list makes no element for a row
+                // it hasn't laid out: drag it into view, a short step at a time.
+                var drags = 0
+                while !text.appears(timeout: 2) && drags < 6 {
+                    let list = app.windows.firstMatch
+                    list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(
+                        forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+                    drags += 1
+                }
+                XCTAssertTrue(text.exists, "\(label) at \(category)")
                 // The text's area: a line that wraps gets narrower and taller.
                 let area = text.frame.width * text.frame.height
                 if let before = previous[label] {
@@ -244,7 +259,9 @@ extension NopeAppUITests {
         case other
     }
 
-    /// The status bar's height, in points: the system draws it, outside the app's views.
+    /// The status bar's height, in points: the system draws it, outside the app's views. The
+    /// camera hides it in Night Mode (issue #176), so the camera's checks count this band too
+    /// (``nonRedPixelsWithTheTopBand(_:outside:)``); the other screens' checks still leave it out.
     private static var statusBarHeight: CGFloat { 60 }
 
     /// The band at the bottom where the system draws the home indicator, which is skipped: night
@@ -280,7 +297,37 @@ extension NopeAppUITests {
     /// outside the system's window corner control (``windowCorner(_:)``).
     @MainActor
     func nonRedPixels(_ app: XCUIApplication, outsideAll excluded: [CGRect]) -> Int {
-        countPixels(app, outside: excluded + [windowCorner(app)]) { red, green, blue in max(green, blue) > max(24, red / 4) }
+        countPixels(app, outside: excluded + [windowCorner(app)], test: Self.isNotRed)
+    }
+
+    /// Counts sampled screen pixels outside a frame that aren't black or red, as
+    /// ``nonRedPixels(_:outside:)`` does, with the status bar's band counted too: the camera
+    /// hides the status bar in Night Mode and draws its own red time and battery there (issue
+    /// #176), so nothing in that band may be white.
+    @MainActor
+    func nonRedPixelsWithTheTopBand(_ app: XCUIApplication, outside excluded: CGRect) -> Int {
+        countPixels(app, outside: [excluded, windowCorner(app)], from: 0, test: Self.isNotRed)
+    }
+
+    /// Counts the pixels inside a frame that aren't black or red, sampled every point, by the
+    /// rule of ``nonRedPixels(_:outside:)``; -1 when the screenshot can't be read.
+    @MainActor
+    func nonRedPixels(_ app: XCUIApplication, inside frame: CGRect) -> Int {
+        countPixels(app, inside: frame, test: Self.isNotRed)
+    }
+
+    /// Counts the visibly red pixels inside a frame, sampled every point: red high, green and
+    /// blue low. -1 when the screenshot can't be read.
+    @MainActor
+    func redPixels(_ app: XCUIApplication, inside frame: CGRect) -> Int {
+        countPixels(app, inside: frame) { red, green, blue in red > 96 && max(green, blue) < 24 }
+    }
+
+    /// Whether a pixel isn't black or red: green or blue more than a quarter of its red, and
+    /// visible. Anti-aliased edges and the system's glass highlights mix in a little green and
+    /// blue, which this allows.
+    private static func isNotRed(_ red: Int, _ green: Int, _ blue: Int) -> Bool {
+        max(green, blue) > max(24, red / 4)
     }
 
     /// At the largest text size the camera scrolls, and the viewfinder, drawn behind the
@@ -294,9 +341,9 @@ extension NopeAppUITests {
             "manual",
             extraArguments: ["-NopeSettings.showsManualControls", "YES", "-NopeSimulatedViewfinder", "yellow"]
                 + Self.largestTextSize)
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let scrollView = app.scrollViews.firstMatch
-        XCTAssertTrue(scrollView.waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollView.appears(timeout: 5))
         XCTAssertGreaterThan(yellowPixels(app, outside: scrollView.frame), -1)
         XCTAssertEqual(yellowPixels(app, outside: scrollView.frame), 0, "the viewfinder shows outside the scroll view")
         // Scroll the picture partly past the scroll view's top edge.
@@ -312,9 +359,9 @@ extension NopeAppUITests {
     @MainActor
     func testViewfinderFillsThePictureRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.rightToLeft + ["-NopeSimulatedViewfinder", "yellow"])
-        XCTAssertTrue(app.buttons["Take Photo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let viewfinder = app.otherElements["Viewfinder"]
-        XCTAssertTrue(viewfinder.waitForExistence(timeout: 5))
+        XCTAssertTrue(viewfinder.appears(timeout: 5))
         let frame = viewfinder.frame
         XCTAssertEqual(yellowPixels(app, outside: frame), 0, "the viewfinder shows outside the picture's frame")
         // Halfway down, just inside each side edge, where no control is drawn over the picture.
@@ -362,9 +409,11 @@ extension NopeAppUITests {
     }
 
     /// Counts sampled pixels of a screenshot that match a test.
+    ///
+    /// - Parameter top: Where the sampling starts, in points: below the status bar by default.
     @MainActor
     private func countPixels(
-        _ app: XCUIApplication, outside excluded: [CGRect], matching test: (Int, Int, Int) -> Bool
+        _ app: XCUIApplication, outside excluded: [CGRect], from top: CGFloat = statusBarHeight, test: (Int, Int, Int) -> Bool
     ) -> Int {
         settle()
         let image = XCUIScreen.main.screenshot().image
@@ -372,8 +421,54 @@ extension NopeAppUITests {
         let scale = image.scale
         var count = 0
         let size = app.windows.firstMatch.frame.size
-        for y in stride(from: Self.statusBarHeight, to: size.height - Self.homeIndicatorHeight, by: 4) {
+        for y in stride(from: top, to: size.height - Self.homeIndicatorHeight, by: 4) {
             for x in stride(from: CGFloat(0), to: size.width, by: 4) where !excluded.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) {
+                let (red, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
+                if test(red, green, blue) { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// Counts the light pixels in the band along the screen's top edge, as it is now: no wait for
+    /// animations, so a test can sample the screen while it changes (a turn of the iPad in Night
+    /// Mode, issue #176). A light pixel has green and blue above 100, as the system status bar's
+    /// white or gray text and symbols do; Night Mode's red and black and the simulated
+    /// viewfinder's dark gray never do. The screenshot is drawn upright first, so the band is the
+    /// top of the screen as the person holds it. Sampled every point; -1 when the screenshot can't
+    /// be read.
+    ///
+    /// - Parameter height: The band's height, in points.
+    @MainActor
+    func lightPixelsInTheTopBandNow(height: CGFloat) -> Int {
+        let screenshot = XCUIScreen.main.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screenshot.scale
+        let image = UIGraphicsImageRenderer(size: screenshot.size, format: format).image { _ in
+            screenshot.draw(at: .zero)
+        }
+        guard let pixels = Pixels(image) else { return -1 }
+        let scale = image.scale
+        var count = 0
+        for y in stride(from: CGFloat(0), to: height, by: 1) {
+            for x in stride(from: CGFloat(0), to: image.size.width, by: 1) {
+                let (_, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
+                if min(green, blue) > 100 { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// Counts the pixels inside a frame that match a test, sampled every point.
+    @MainActor
+    private func countPixels(_ app: XCUIApplication, inside frame: CGRect, test: (Int, Int, Int) -> Bool) -> Int {
+        settle()
+        let image = XCUIScreen.main.screenshot().image
+        guard let pixels = Pixels(image) else { return -1 }
+        let scale = image.scale
+        var count = 0
+        for y in stride(from: frame.minY, to: frame.maxY, by: 1) {
+            for x in stride(from: frame.minX, to: frame.maxX, by: 1) {
                 let (red, green, blue) = pixels.color(x: Int(x * scale), y: Int(y * scale))
                 if test(red, green, blue) { count += 1 }
             }

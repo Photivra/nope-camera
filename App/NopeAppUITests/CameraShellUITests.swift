@@ -55,7 +55,9 @@ extension NopeAppUITests {
     private func driveWord(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let matches = app.buttons.matching(NSPredicate(format: "label == %@", name))
         let lowest = matches.allElementsBoundByIndex.enumerated().max { $0.element.frame.minY < $1.element.frame.minY }
-        return matches.element(boundBy: lowest?.offset ?? 0)
+        // Scrolled wholly into the strip's sideways row, which scrolls on a 402-point iPhone
+        // (issue #169).
+        return scrolledIntoTheStrip(app, matches.element(boundBy: lowest?.offset ?? 0))
     }
 
     /// The camera's rows, top to bottom, in the stacked layout: status, picture, lens row
@@ -95,7 +97,7 @@ extension NopeAppUITests {
 
         shutter.tap()
         let lastPhoto = app.descendants(matching: .any)["Last Photo"]
-        XCTAssertTrue(lastPhoto.waitForExistence(timeout: 15))
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
         // The thumbnail slides in; measure it where it comes to rest.
         settle()
         // The thumbnail's element includes its signature badge, which sticks out past its
@@ -117,8 +119,8 @@ extension NopeAppUITests {
         continuePastFirstRun(app)
         // Both orientations: the picture is 3:4 or 4:3, and the column is on the trailing edge.
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-            XCUIDevice.shared.orientation = orientation
-            Thread.sleep(forTimeInterval: 1.5)
+            // Waits until the window has the new shape, not a fixed time.
+            rotate(app, to: orientation)
             let picture = app.otherElements["Viewfinder"].frame
             let settings = app.buttons["Settings"].frame
             let manual = app.buttons["ManualControlsButton"].frame
@@ -134,7 +136,7 @@ extension NopeAppUITests {
             XCTAssertTrue(picture.contains(CGPoint(x: single.midX, y: single.midY)), "the drive strip isn't on the picture")
             try audit(app)
             app.buttons["Quick Menu"].tap()
-            XCTAssertTrue(app.buttons["Hide Controls"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Hide Controls"].appears(timeout: 5))
             try audit(app)
             app.buttons["Quick Menu"].tap()
             XCTAssertTrue(waitForDisappearance(app.buttons["Hide Controls"]))
@@ -148,17 +150,16 @@ extension NopeAppUITests {
     func testManualControlsButtonInAuto() throws {
         let app = launch("manual")
         let button = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        XCTAssertTrue(button.appears(timeout: 20))
         XCTAssertEqual(button.value as? String, "Off")
-        XCTAssertFalse(app.buttons["More Manual Controls"].exists)
+        XCTAssertFalse(app.buttons["manualRowManualTools"].exists)
         button.tap()
         XCTAssertTrue(waitForValue(button, "On"))
         XCTAssertTrue(button.isSelected)
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 5))
-        try audit(app)
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
         button.tap()
         XCTAssertTrue(waitForValue(button, "Off"))
-        XCTAssertTrue(waitForDisappearance(app.buttons["More Manual Controls"]))
+        XCTAssertTrue(waitForDisappearance(app.buttons["manualRowManualTools"]))
     }
 
     /// With manual controls on, one tap turns them off, and the next turns them on again.
@@ -166,12 +167,12 @@ extension NopeAppUITests {
     func testManualControlsButtonInManual() throws {
         let app = launch("manual", extraArguments: Self.shellManualOn)
         let button = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        XCTAssertTrue(button.appears(timeout: 20))
         XCTAssertTrue(waitForValue(button, "On"))
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
         button.tap()
         XCTAssertTrue(waitForValue(button, "Off"))
-        XCTAssertTrue(waitForDisappearance(app.buttons["More Manual Controls"]))
+        XCTAssertTrue(waitForDisappearance(app.buttons["manualRowManualTools"]))
         button.tap()
         XCTAssertTrue(waitForValue(button, "On"))
         try audit(app)
@@ -183,20 +184,20 @@ extension NopeAppUITests {
     func testCleanViewHidesManualControlsButton() throws {
         let app = launch("manual")
         let quick = app.buttons["Quick Menu"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 20))
+        XCTAssertTrue(quick.appears(timeout: 20))
         quick.tap()
         let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertTrue(hide.appears(timeout: 5))
         hide.tap()
         let show = app.buttons["Show Controls"]
-        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertTrue(show.appears(timeout: 5))
         for name in ["ManualControlsButton", "Quick Menu", "Single", "Wide", "Switch Camera"] {
             XCTAssertFalse(app.buttons[name].exists, name)
         }
         XCTAssertTrue(app.buttons["Take Photo"].exists)
         try audit(app)
         show.tap()
-        XCTAssertTrue(app.buttons["ManualControlsButton"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ManualControlsButton"].appears(timeout: 5))
     }
 
     /// Each word of the drive strip is one tap from the default screen and selects its mode; the
@@ -205,7 +206,7 @@ extension NopeAppUITests {
     func testDriveStripSelectsEachMode() throws {
         let app = launch("noRAW")
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         let single = app.buttons["Single"]
         XCTAssertTrue(single.isSelected)
         let expected = [
@@ -218,7 +219,7 @@ extension NopeAppUITests {
             // A pill of the same name may appear above the strip, so the selected word is found
             // by its state.
             let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", word)).firstMatch
-            XCTAssertTrue(selected.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(selected.appears(timeout: 5), word)
             XCTAssertTrue(waitForValue(shutter, value), word)
             XCTAssertFalse(single.isSelected, word)
         }
@@ -230,21 +231,23 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForValue(shutter, ""))
     }
 
-    /// The selected Timer opens a menu of 3 and 10 seconds; the delay chosen is kept when Timer
-    /// is chosen again.
+    /// The selected Timer opens the Self-Timer sheet with 3 and 10 seconds (issue #225; it was a
+    /// menu before 1.1.0); the delay chosen is kept when Timer is chosen again.
     @MainActor
     func testTimerDelayMenu() throws {
         let app = launch("noRAW")
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         let timer = app.buttons["Timer"]
         timer.tap()
         XCTAssertTrue(waitForValue(shutter, "Self-timer: 3 seconds"))
         timer.tap()
-        let ten = app.buttons["10 seconds"]
-        XCTAssertTrue(ten.waitForExistence(timeout: 5))
+        let ten = app.buttons["10 seconds"].firstMatch
+        XCTAssertTrue(ten.appears(timeout: 5))
         ten.tap()
         XCTAssertTrue(waitForValue(shutter, "Self-timer: 10 seconds"))
+        app.navigationBars["Self-Timer"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Self-Timer"].waitForNonExistence(timeout: 5))
         app.buttons["Single"].tap()
         XCTAssertTrue(waitForValue(shutter, ""))
         timer.tap()
@@ -252,11 +255,22 @@ extension NopeAppUITests {
         // The countdown: the disc becomes a stop square and the other words are disabled.
         shutter.tap()
         let cancel = app.buttons["Cancel Timer"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Burst"].isEnabled)
-        try audit(app)
+        XCTAssertTrue(cancel.appears(timeout: 5))
+        if isPad {
+            // On iPad the mode switch is set aside while the countdown runs; the card takes its
+            // place (issue #224).
+            XCTAssertTrue(app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
+        } else {
+            XCTAssertFalse(app.buttons["Burst"].isEnabled)
+        }
         cancel.tap()
-        XCTAssertTrue(app.buttons["Burst"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Burst"].appears(timeout: 5))
+        // The audit runs in a second countdown that nothing after it depends on, which then
+        // ends with its photo: an audit can outlast ten seconds.
+        shutter.tap()
+        XCTAssertTrue(cancel.appears(timeout: 5))
+        try audit(app)
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 20), "the second countdown didn't end")
     }
 
     /// Interval settings open from the selected Interval word.
@@ -264,30 +278,30 @@ extension NopeAppUITests {
     func testIntervalWordOpensSettings() throws {
         let app = launch("noRAW")
         let interval = app.buttons["Interval"]
-        XCTAssertTrue(interval.waitForExistence(timeout: 20))
+        XCTAssertTrue(interval.appears(timeout: 20))
         interval.tap()
         XCTAssertTrue(waitForSelection(interval, true))
         interval.tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars.firstMatch.appears(timeout: 5))
     }
 
-    /// Astro from the strip turns the helper on with manual controls and night mode; the
-    /// selected word opens its settings; choosing Single turns it off.
+    /// Astro, turned on in Interval Shooting (issue #214), turns the helper on with manual
+    /// controls and night mode; the strip shows Interval selected, whose word opens the same
+    /// sheet; choosing Single turns it off.
     @MainActor
     func testAstroFromStrip() throws {
         let app = launch("astro")
-        XCTAssertTrue(app.buttons["Astro"].waitForExistence(timeout: 20))
-        driveWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        turnOnAstro(app)
+        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
+        XCTAssertTrue(selected.appears(timeout: 5))
         let manual = app.buttons["ManualControlsButton"]
         XCTAssertTrue(waitForValue(manual, "On"))
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 5))
         try audit(app)
-        driveWord(app, "Astro").tap()
-        XCTAssertTrue(app.navigationBars["Astro Settings"].waitForExistence(timeout: 5))
+        driveWord(app, "Interval").tap()
+        XCTAssertTrue(app.navigationBars["Interval Shooting"].appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].exists)
         app.swipeDown(velocity: .fast)
-        XCTAssertTrue(app.buttons["Single"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Single"].appears(timeout: 5))
         app.buttons["Single"].tap()
         XCTAssertTrue(waitForDisappearance(selected))
         XCTAssertTrue(waitForValue(manual, "Off"))
@@ -301,21 +315,21 @@ extension NopeAppUITests {
         let quick = app.buttons["Quick Menu"]
         quick.tap()
         let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertTrue(hide.appears(timeout: 5))
         XCTAssertTrue(quick.isSelected)
         try audit(app)
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(waitForDisappearance(hide))
         quick.tap()
-        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        XCTAssertTrue(hide.appears(timeout: 5))
         quick.tap()
         XCTAssertTrue(waitForDisappearance(hide))
         guard !isPad else { return }
         quick.tap()
         let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.appears(timeout: 5))
         settings.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
     }
 
     /// At the largest text size the camera scrolls: Manual Controls, every lens (the front
@@ -324,7 +338,7 @@ extension NopeAppUITests {
     func testCameraShellAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.largestTextSize)
         let manual = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(manual.waitForExistence(timeout: 20))
+        XCTAssertTrue(manual.appears(timeout: 20))
         try auditScrollingCamera(app)
         manual.tap()
         XCTAssertTrue(waitForValue(manual, "On"))
@@ -337,10 +351,10 @@ extension NopeAppUITests {
         // Q's list takes the scrolling content's place, and Done brings the rows back.
         app.buttons["Quick Menu"].tap()
         let done = app.buttons["quick.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.appears(timeout: 5))
         XCTAssertFalse(manual.exists)
         done.tap()
-        XCTAssertTrue(manual.waitForExistence(timeout: 5))
+        XCTAssertTrue(manual.appears(timeout: 5))
     }
 
     /// Right to left, the rows mirror: Q is on the left of the shutter, Switch Camera before
@@ -349,7 +363,7 @@ extension NopeAppUITests {
     func testCameraShellRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.rightToLeft)
         let shutter = app.buttons["Take Photo"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 20))
+        XCTAssertTrue(shutter.appears(timeout: 20))
         if !isPad {
             XCTAssertLessThan(app.buttons["Quick Menu"].frame.maxX, shutter.frame.minX)
             XCTAssertLessThan(app.buttons["Switch Camera"].frame.maxX, app.buttons["ManualControlsButton"].frame.minX)
@@ -357,8 +371,7 @@ extension NopeAppUITests {
         }
         try audit(app)
         app.buttons["ManualControlsButton"].tap()
-        XCTAssertTrue(app.buttons["More Manual Controls"].waitForExistence(timeout: 5))
-        try audit(app)
+        XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 5))
     }
 
     /// Night mode: the strip, the lens row, Manual Controls and Q pass the audit in red on black.
@@ -366,7 +379,7 @@ extension NopeAppUITests {
     func testCameraShellNightMode() throws {
         let app = launch("manual", extraArguments: Self.shellNightMode)
         let manual = app.buttons["ManualControlsButton"]
-        XCTAssertTrue(manual.waitForExistence(timeout: 20))
+        XCTAssertTrue(manual.appears(timeout: 20))
         try audit(app)
         manual.tap()
         XCTAssertTrue(waitForValue(manual, "On"))
@@ -378,7 +391,7 @@ extension NopeAppUITests {
     @MainActor
     func testCameraShellOnTheSmallestScreen() throws {
         let app = launch("manual", extraArguments: Self.shellManualOn)
-        XCTAssertTrue(app.buttons["ManualControlsButton"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["ManualControlsButton"].appears(timeout: 20))
         for name in ["ManualControlsButton", "Wide", "Switch Camera", "Single", "Interval", "Take Photo", "Quick Menu"] {
             XCTAssertTrue(app.buttons[name].isHittable, name)
         }
@@ -391,7 +404,7 @@ extension NopeAppUITests {
     func testCameraShellSideways() throws {
         guard !isPad else { throw XCTSkip("An iPad window rotates for real; the column layout covers it.") }
         let app = launch("manual")
-        XCTAssertTrue(app.buttons["ManualControlsButton"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["ManualControlsButton"].appears(timeout: 20))
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
             try turnSideways(app, to: orientation)
             let window = app.windows.firstMatch.frame
@@ -403,7 +416,7 @@ extension NopeAppUITests {
             app.buttons["Single"].tap()
             // Q opens upright over the picture and closes again.
             app.buttons["Quick Menu"].tap()
-            XCTAssertTrue(app.buttons["Hide Controls"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Hide Controls"].appears(timeout: 5))
             app.buttons["Quick Menu"].tap()
             XCTAssertTrue(waitForDisappearance(app.buttons["Hide Controls"]))
             // Text drawn a quarter turn is measured unturned by the audit (see

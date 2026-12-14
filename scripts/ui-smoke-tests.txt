@@ -1,0 +1,21 @@
+# The UI smoke tests (docs/TESTING.md, "The Mac proof and the smoke tests"). When a pull request
+# has a valid proof from the owner's Mac, build.yml skips the UI shards and runs only these tests
+# on GitHub's iPhone Simulator, so a clean runner still launches the app, takes and saves photos,
+# and opens the main screens. Each line is Class/test as in scripts/ui-test-shards.txt; # starts a
+# comment. Keep it short: about one quick test per main area, at most 20 tests.
+NopeAppUITests/testCameraShellOnTheSmallestScreen
+NopeAppUITests/testASinglePhotoWithoutAPreviewShowsTheNeutralTile
+NopeAppUITests/testAFailedSaveIsMarkedUntilTheMessageIsDismissed
+NopeAppUITests/testABurstShowsTheNeutralTile
+NopeAppUITests/testSettingsSearchFindsLocationByKeyword
+NopeAppUITests/testLockScreenViewerCloseIsWhereLastPhotoWas
+NopeAppUITests/testQuickMenuWithManualControls
+NopeAppUITests/testHelpTopicOpensAtItsHeading
+NopeAppUITests/testShareAsSavedNamesTheFilesByTheDateTheyHold
+NopeAppUITests/testLightMeterPageShowsTheLivePicture
+NopeAppUITests/testPresetsFromTheTrayInNightMode
+NopeAppUITests/testBurstIdleCardShowsSpeedAndStart
+NopeAppUITests/testRedViewfinderOption
+OverlayUITests/testHistogramIsNeverShownInFullAuto
+ExposureAidsUITests/testZebrasAtClipping
+ShortcutUITests/testACountTakesABurstThenSaysThePhotosWereSaved

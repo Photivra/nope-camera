@@ -38,6 +38,10 @@ struct NopeApp: App {
     /// App Group and in UI tests, whose settings are their own.
     private static let settingsSync = makeSettingsSync()
 
+    /// Whether the Lock Screen camera has the current settings copy (issue #134), which Settings
+    /// shows while it doesn't.
+    private static let lockScreenCopy = makeLockScreenCopyStatus()
+
     /// Whether the app is in the foreground, to read the shared settings again when it returns,
     /// and for the Live Activity.
     @Environment(\.scenePhase) private var scenePhase
@@ -62,12 +66,16 @@ struct NopeApp: App {
         session: assistantSession, settings: sharedSettings,
         deviceIsLocked: { !UIApplication.shared.isProtectedDataAvailable })
 
-    /// The invitation to the how-to-use guide (issue #117): one Boolean in the settings' store on
+    /// The invitation to the Quick Start guide (issue #117): one Boolean in the settings' store on
     /// the device, outside the settings themselves, so Factory Defaults doesn't bring the card back.
     private static let guideInvitation = GuideInvitation(settings: sharedSettings)
 
     /// The link to the Apple Watch app (issue #63), whose commands go through ``shortcuts``.
     private static let watchSession = PhoneWatchSession()
+
+    /// Whether Photos could be opened from Open in Photos and Open Photos (issue #148), kept in
+    /// memory only.
+    private static let photosOpenStatus = PhotosOpenStatus()
 
     /// Location tagging for photos (issue #43): off until the person turns Location on.
     @State private var location = LocationTagging(provider: Self.makeLocationProvider())
@@ -87,6 +95,7 @@ struct NopeApp: App {
     /// (App Intents, `AppDependencyManager`).
     /// Activates the link to the Apple Watch app (WatchConnectivity), so a watch command that
     /// launches the app is delivered.
+    /// Empties the app's temporary folders (``TemporaryFiles/sweep()``), before the camera starts.
     init() {
         let settings = Self.sharedSettings
         let shortcuts = Self.shortcuts
@@ -98,6 +107,16 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: assistantGate)
         _ = Self.settingsSync
         Self.watchSession.activate()
+        // Leave less behind (issue #135): delete what an earlier run left in the temporary
+        // folders, before the camera starts. Debug builds read the container scan first
+        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`).
+        #if DEBUG
+        ContainerScan.beforeSweep()
+        #endif
+        TemporaryFiles.app.sweep()
+        #if DEBUG
+        ContainerScan.afterSweep(.app)
+        #endif
     }
 
     /// The app's single window, showing the camera screen. iPad multiple windows are off for 1.0.0
@@ -124,9 +143,16 @@ struct NopeApp: App {
             case .none where LiveActivityGallery.isRequested:
                 // UI tests only: the Live Activity layouts (`-NopeLiveActivityGallery`).
                 LiveActivityGallery()
+            case .none where ContainerScan.isRequested:
+                // UI tests and device checks only: the files the last session left in the
+                // container (`-NopeContainerScan`, issue #135).
+                ContainerScanScreen(result: ContainerScan.found)
             case .none where ProcessInfo.processInfo.arguments.contains("-NopeButtonGallery"):
                 // UI tests only: every custom button type and state (`-NopeButtonGallery`).
                 NopeButtonGallery(isNightMode: UserDefaults.standard.bool(forKey: "NopeButtonGallery.night"))
+            case .none where NoticeGallery.isRequested:
+                // UI tests only: every notice form (`-NopeNoticeGallery`, issue #221).
+                NoticeGallery()
             case .none:
                 cameraScreen
             }
@@ -175,12 +201,26 @@ struct NopeApp: App {
             Viewfinder(source: source)
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
+        // On a foldable iPhone, the front camera beside the display the camera is shown on.
+        .modifier(FollowsDisplay(model: model))
         .environment(\.simulatesAssistiveTechnology, Self.simulatesAssistiveTechnology)
         // The Assistant Access hints, cards and session list (issue #82). The simulated Lock Screen
         // camera has none, as the capture extension has none.
         .environment(\.assistantSession, Self.simulatesLockScreenCamera ? nil : Self.assistantSession)
-        // The how-to-use guide's invitation card (issue #117). The Lock Screen camera shows none.
+        // The Quick Start guide's invitation card (issue #117). The Lock Screen camera shows none.
         .environment(\.guideInvitation, Self.simulatesLockScreenCamera ? nil : Self.guideInvitation)
+        // The notice in Settings while the Lock Screen camera hasn't received a change (issue
+        // #134). The Lock Screen camera shows none: it can't know a newer copy exists.
+        .environment(\.lockScreenCopyStatus, Self.simulatesLockScreenCamera ? nil : Self.lockScreenCopy)
+        // Help's "?" and Learn More (docs/design/manual-1.1.md, 20.4). The Lock Screen camera has
+        // no Help, as the capture extension leaves this off.
+        .environment(\.offersHelp, !Self.simulatesLockScreenCamera)
+        // The Lock Screen camera counts as active while it runs, so it is never covered (issue
+        // #136), as the capture extension sets.
+        .environment(\.sceneActivitySource, Self.simulatesLockScreenCamera ? .shownWhileRunning : .system)
+        // Help's pictures, decoded here: NopeUI can only find their files (item 43 of the 1.1
+        // bug list).
+        .environment(\.manualImages, .app)
         .modifier(FollowsWindowSizeClasses())
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())
@@ -199,16 +239,34 @@ struct NopeApp: App {
         // Photos app only when the person taps. Add-only access can't read the library, and iOS
         // has no documented way to open Photos at one asset, so this opens Photos with its
         // `photos-redirect:` URL, which isn't documented by Apple either (an owner decision;
-        // docs/TESTING.md, "On-device checks"; a failed open says nothing yet, issue #148). The
-        // Lock Screen camera has neither.
+        // docs/TESTING.md, "On-device checks"). When iOS answers that it did not open (the
+        // completion of `UIApplication.open(_:options:completionHandler:)` with `false`), the
+        // viewer or the camera says so (issue #148). The Lock Screen camera has neither.
         .environment(
             \.openPhotosApp,
             Self.simulatesLockScreenCamera
                 ? nil
-                : CameraAction {
+                : CameraAction { [model] in
+                    #if DEBUG
+                    // UI tests only: `-NopeSimulatedPhotosOpen fail` answers without opening Photos.
+                    if let answers = SimulatedPhotosOpen.answers {
+                        Self.photosOpenStatus.recordOpen(
+                            answers.next(), from: PhotosOpenStatus.Place.current(isViewerOpen: model.isViewerOpen))
+                        return
+                    }
+                    #endif
                     guard let url = URL(string: "photos-redirect://") else { return }
-                    UIApplication.shared.open(url)
+                    UIApplication.shared.open(url) { didOpen in
+                        // The place is read when iOS answers: if the viewer closed in between, the
+                        // message shows on the camera, where the person is, and not in the viewer
+                        // the next time it opens.
+                        Task { @MainActor in
+                            Self.photosOpenStatus.recordOpen(
+                                didOpen, from: PhotosOpenStatus.Place.current(isViewerOpen: model.isViewerOpen))
+                        }
+                    }
                 })
+        .environment(\.photosOpenStatus, Self.simulatesLockScreenCamera ? nil : Self.photosOpenStatus)
         .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
             let phase: ShutterPhase =
                 switch event.phase {
@@ -229,6 +287,18 @@ struct NopeApp: App {
         // the app does this, never the Lock Screen camera, whose camera screen must leave the
         // app's record alone (issue #108); the simulated Lock Screen camera skips it too.
         .task { if !Self.simulatesLockScreenCamera { model.forgetNightModeFromAstroAtLaunch(settings: settings) } }
+        // The Timer and Burst choices (issue #265): the stored delay and burst speed, and Timer
+        // when the camera was on it when last closed; each change on the camera is stored. Only the
+        // app stores them, never the Lock Screen camera, as for night mode above.
+        .task {
+            // A Timer the person hid since is not where the camera opens, now or once it is
+            // shown again (issue #265).
+            if !Self.simulatesLockScreenCamera { settings.forgetTimerStartIfHidden() }
+            await model.restoreDrive(from: settings)
+        }
+        .onChange(of: model.rememberedDrive) { old, choices in
+            if !Self.simulatesLockScreenCamera { settings.storeRememberedDrive(choices, changedFrom: old) }
+        }
         .environment(\.seriesScreenKeeper, screenKeeper)
         // Keep Screen On (issue #97): offered here, where the app has a keeper, and told about
         // touches and VoiceOver focus changes.
@@ -239,6 +309,8 @@ struct NopeApp: App {
         .environment(\.offersLiveActivity, ActivityAuthorizationInfo().areActivitiesEnabled)
         .task {
             SeriesActivityActions.stop = { [liveActivities, model] in await liveActivities.stopSeries(model) }
+            // The delay before a burst the watch started is the burst's countdown (issue #181).
+            liveActivities.watchBurstGuard = Self.watchSession.burstGuard
             await liveActivities.observe(model)
         }
         // Inactive (Control Center, a system alert) is still the foreground: the camera keeps
@@ -249,10 +321,14 @@ struct NopeApp: App {
         }
         .onChange(of: settings.showsLiveActivity, initial: true) { _, isOn in liveActivities.isEnabled = isOn }
         .onChange(of: settings.isNightModeOn, initial: true) { _, isOn in liveActivities.isNightMode = isOn }
+        // A burst's frames get previews the size of the screen (BurstPreviewSize).
+        .task { model.screenPixelSize = ScreenPixelSize.longSide() }
         // Siri and Shortcuts requests are performed while the camera screen is shown.
         .task { await model.serveShortcuts(from: Self.shortcuts, settings: settings, presets: presets) }
         // The Apple Watch app's shutter and status (issue #63), while the camera screen is shown.
         .task { await Self.watchSession.serve(model: model, inbox: Self.shortcuts) }
+        // The burst card says when the phone ended a watch burst for a lost link (string 168).
+        .environment(\.watchBurstGuard, Self.watchSession.burstGuard)
         #if DEBUG
         // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
         .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }
@@ -262,11 +338,29 @@ struct NopeApp: App {
         // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
+        // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
+        .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
+        // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
+        .task { await SimulatedDriveChange.run(model: model) }
+        // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.
+        .task { SimulatedShare.applyName(to: model) }
         .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
+        // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
+        .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }
         // UI tests only: `-NopeSimulatedPinchLabelSeconds <seconds>` keeps a pinch's lens label up.
         .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
         // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
         .modifier(SimulatedAppStore.Override())
+        // UI tests only: `-NopeSimulatedClock <HH:mm>` fixes the time Night Mode's indicator shows.
+        .modifier(SimulatedClock.Override())
+        // UI tests only: `-NopeSimulatedZoomDuringDrag` and `-NopeSimulatedDragCancel` do what a
+        // second finger or the system does during a swipe down in the viewer (issue #196).
+        .modifier(SimulatedViewerDrag.Override())
+        // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
+        // request, as if the scene weren't active (issue #136).
+        .modifier(SimulatedSceneInactive.Override())
+        .modifier(SimulatedHelp(settings: settings, model: model, presets: presets))  // UI tests: `-NopeSimulatedHelp <place>`
+        .environment(\.settingsAtLaunch, SimulatedSettingsPage.place)  // UI tests: `-NopeSimulatedSettingsPage <page>`
         #endif
         // The battery and Low Power Mode warnings follow the system's change notifications;
         // nothing polls (AGENTS.md, "Battery").
@@ -287,6 +381,8 @@ struct NopeApp: App {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
+        // Shutter Sound applies from the next photo (issue #128).
+        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         // Location runs only while the Location switch is on and the camera is running
         // (AGENTS.md, "Battery"); LocationTagging holds the rule.
         .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
@@ -327,15 +423,14 @@ struct NopeApp: App {
         .task(id: settings.torchLevel) {
             await model.send(.light(.setTorchLevel(settings.torchLevel)))
         }
-        // Burst Limit (issue #121): how many photos a press takes in Burst, applied when the
-        // camera opens and whenever the setting changes (in Settings or by a preset).
-        .task(id: settings.burstLimit) {
-            await model.send(.drive(.setBurstLimit(settings.burstLimit)))
-        }
         // A control's change normally arrives at once (`SharedSettingsSync`); reading the store
         // again on return to the foreground also covers a signal sent while the app was suspended.
+        // Without a change, the copy is handed over again: a retry while Settings shows the
+        // notice, and the confirmation of a control's own hand-off (issue #134).
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, Self.settingsSync != nil, settings.reload() { Self.settingsDidChange() }
+            if phase == .active, Self.settingsSync != nil {
+                if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
+            }
             #if DEBUG
             // UI tests: the simulated camera is interrupted in the background, as AVFoundation's is.
             SimulatedCameraLaunch.followScenePhase(phase == .background, backend: Self.backend)
@@ -398,6 +493,15 @@ struct NopeApp: App {
     /// - Returns: The sync, or `nil` without the App Group or in a UI test.
     private static func makeSettingsSync() -> SharedSettingsSync? {
         #if DEBUG
+        // UI tests with `-NopeSimulatedHandOff`: their own changes to a setting run the simulated
+        // hand-off (not the app's own launch writes, so a test starts without a notice), and
+        // nothing reaches the controls.
+        if SimulatedHandOff.behavior != nil {
+            let changed = SimulatedHandOff.settingsChangeFilter(settings: sharedSettings)
+            return SharedSettingsSync(settings: sharedSettings, signal: LocalSettingsChangeSignal()) {
+                if changed() { lockScreenCopy.settingsDidChange() }
+            }
+        }
         if SimulatedCameraLaunch.scenario != nil { return nil }
         #endif
         guard let signal = SharedSettings.changeSignal else { return nil }
@@ -407,10 +511,22 @@ struct NopeApp: App {
     }
 
     /// After a settings change here or in a control: refreshes the Night Mode control and hands the
-    /// settings to the Lock Screen camera. Never called in UI tests, so they can't change either.
+    /// settings to the Lock Screen camera, confirming they arrived (``lockScreenCopy``). Never
+    /// called in UI tests, so they can't change either.
     private static func settingsDidChange() {
         ControlCenter.shared.reloadControls(ofKind: NopeControlKind.nightMode)
-        Task { await SharedSettings.publishToLockScreenCamera(sharedSettings) }
+        lockScreenCopy.settingsDidChange()
+    }
+
+    /// The Lock Screen camera's copy status: the system's hand-off, or in Debug builds launched
+    /// with `-NopeSimulatedHandOff`, a simulated one (``SimulatedHandOff``).
+    ///
+    /// - Returns: The status.
+    private static func makeLockScreenCopyStatus() -> LockScreenCopyStatus {
+        #if DEBUG
+        if let simulated = SimulatedHandOff.status(settings: sharedSettings) { return simulated }
+        #endif
+        return LockScreenCopyStatus(settings: sharedSettings, handOff: SystemLockScreenCopyHandOff())
     }
 
     /// The location service for this launch: a simulated one for a UI test scenario in Debug
@@ -448,7 +564,7 @@ struct NopeApp: App {
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(),
             appVersion: version, thumbnailer: ImageIOThumbnailer(),
-            previewer: previewer, makesPreviews: makesPreviews)
+            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging())
     }
 
     /// Decodes both photos of the comparison shot for the compare view (issue #55): ImageIO, in
@@ -469,5 +585,15 @@ struct NopeApp: App {
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
         return AVFoundationCaptureBackend()
+    }
+}
+
+extension ManualImageProvider {
+    /// The manual's bundled pictures, decoded with UIKit, which reads the HEIC files that
+    /// `Image(_:bundle:)` couldn't find (``ManualImageProvider/bundled(decode:)``). Each file is
+    /// 780 pixels wide and drawn at two pixels a point, its natural size of 390 points
+    /// (`ManualFigure.naturalWidth`).
+    static let app = ManualImageProvider.bundled { url in
+        UIImage(contentsOfFile: url.path)?.cgImage.map { Image(decorative: $0, scale: 2) }
     }
 }

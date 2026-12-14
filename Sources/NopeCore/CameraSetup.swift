@@ -103,6 +103,28 @@ public struct CameraSetup: Codable, Equatable, Sendable {
     /// How long an interval series runs when it stops after a time, in seconds.
     public var intervalDuration: Double
 
+    /// The countdown before an interval series' first photo, in seconds: 0 for none, 3 or 10
+    /// (``IntervalSettings/startDelay``, issue #213). A preset saved before the option existed
+    /// reads as 0, its default; so does a value this version doesn't know.
+    public var intervalStartDelay: Int
+
+    /// Whether an interval series stops when the battery is low
+    /// (``IntervalSettings/stopsOnLowBattery``). Off in a preset saved before the option existed.
+    public var intervalStopsOnLowBattery: Bool
+
+    /// Whether an interval series checks the storage before each photo
+    /// (``IntervalSettings/checksStorage``). On in a preset saved before the option existed.
+    public var intervalChecksStorage: Bool
+
+    /// Whether an interval series takes a photo cut short by a pause again
+    /// (``IntervalSettings/retakesInterruptedPhotos``). On in a preset saved before the option
+    /// existed, the behavior of 1.0.0.
+    public var intervalRetakesInterruptedPhotos: Bool
+
+    /// Whether Interval Shooting shows the series' estimate (``IntervalSettings/showsEstimate``).
+    /// On in a preset saved before the option existed.
+    public var intervalShowsEstimate: Bool
+
     /// Whether the astro helper is on.
     public var astroIsOn: Bool
 
@@ -200,6 +222,11 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         intervalCount = IntervalSettings.standard.count
         intervalStopAfter = IntervalSettings.standard.stopAfter.rawValue
         intervalDuration = IntervalSettings.standard.duration
+        intervalStartDelay = IntervalSettings.standard.startDelay?.seconds ?? 0
+        intervalStopsOnLowBattery = IntervalSettings.standard.stopsOnLowBattery
+        intervalChecksStorage = IntervalSettings.standard.checksStorage
+        intervalRetakesInterruptedPhotos = IntervalSettings.standard.retakesInterruptedPhotos
+        intervalShowsEstimate = IntervalSettings.standard.showsEstimate
         astroIsOn = false
         astroFrameCount = AstroModel.defaultFrameCount
         astroStartDelay = SelfTimerDelay.tenSeconds.seconds
@@ -231,6 +258,18 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         intervalStopAfter =
             (try? container.decodeIfPresent(String.self, forKey: .intervalStopAfter)) ?? factory.intervalStopAfter
         intervalDuration = (try? container.decodeIfPresent(Double.self, forKey: .intervalDuration)) ?? factory.intervalDuration
+        intervalStartDelay =
+            (try? container.decodeIfPresent(Int.self, forKey: .intervalStartDelay)) ?? factory.intervalStartDelay
+        intervalStopsOnLowBattery =
+            (try? container.decodeIfPresent(Bool.self, forKey: .intervalStopsOnLowBattery))
+            ?? factory.intervalStopsOnLowBattery
+        intervalChecksStorage =
+            (try? container.decodeIfPresent(Bool.self, forKey: .intervalChecksStorage)) ?? factory.intervalChecksStorage
+        intervalRetakesInterruptedPhotos =
+            (try? container.decodeIfPresent(Bool.self, forKey: .intervalRetakesInterruptedPhotos))
+            ?? factory.intervalRetakesInterruptedPhotos
+        intervalShowsEstimate =
+            (try? container.decodeIfPresent(Bool.self, forKey: .intervalShowsEstimate)) ?? factory.intervalShowsEstimate
         astroIsOn = (try? container.decodeIfPresent(Bool.self, forKey: .astroIsOn)) ?? factory.astroIsOn
         astroFrameCount = (try? container.decodeIfPresent(Int.self, forKey: .astroFrameCount)) ?? factory.astroFrameCount
         astroStartDelay = (try? container.decodeIfPresent(Int.self, forKey: .astroStartDelay)) ?? factory.astroStartDelay
@@ -270,6 +309,16 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         case intervalStopAfter
         /// ``CameraSetup/intervalDuration``.
         case intervalDuration
+        /// ``CameraSetup/intervalStartDelay``.
+        case intervalStartDelay
+        /// ``CameraSetup/intervalStopsOnLowBattery``.
+        case intervalStopsOnLowBattery
+        /// ``CameraSetup/intervalChecksStorage``.
+        case intervalChecksStorage
+        /// ``CameraSetup/intervalRetakesInterruptedPhotos``.
+        case intervalRetakesInterruptedPhotos
+        /// ``CameraSetup/intervalShowsEstimate``.
+        case intervalShowsEstimate
         /// ``CameraSetup/astroIsOn``.
         case astroIsOn
         /// ``CameraSetup/astroFrameCount``.
@@ -312,13 +361,16 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         DriveMode.allCases.first { driveName($0) == name } ?? .single
     }
 
-    /// The interval series this setup holds. A stored end this version doesn't know reads as
-    /// ``IntervalSettings/StopAfter/numberOfPhotos``.
+    /// The interval series this setup holds, with its five options (issue #213). A stored end
+    /// this version doesn't know reads as ``IntervalSettings/StopAfter/numberOfPhotos``, and a
+    /// start delay it doesn't know as none.
     public var intervalSettings: IntervalSettings {
         IntervalSettings(
             interval: intervalSeconds, count: intervalCount,
             stopAfter: IntervalSettings.StopAfter(rawValue: intervalStopAfter) ?? .numberOfPhotos,
-            duration: intervalDuration)
+            duration: intervalDuration, startDelay: SelfTimerDelay(rawValue: intervalStartDelay),
+            stopsOnLowBattery: intervalStopsOnLowBattery, checksStorage: intervalChecksStorage,
+            retakesInterruptedPhotos: intervalRetakesInterruptedPhotos, showsEstimate: intervalShowsEstimate)
     }
 
     /// The manual settings this setup holds: every value except the locks, which belong to one
@@ -344,7 +396,9 @@ extension CameraModel {
         setup.focus = settings.focus
         setup.whiteBalance = settings.whiteBalance.map(CameraSetup.WhiteBalanceValue.init)
         setup.exposureCompensation = settings.exposureCompensation
-        setup.metering = settings.metering.rawValue
+        // With manual controls off, Metering is Center: the Light Meter's choice applies only
+        // while its page is open (`ManualControlsModel.lightMeterMetering`).
+        setup.metering = (manual.isEnabled ? settings.metering : .center).rawValue
         setup.nearFocusLimit = manual.nearFocusLimit
         setup.drive = CameraSetup.driveName(drive.mode)
         setup.bracket = manual.bracket.map(CameraSetup.BracketValue.init)
@@ -353,6 +407,11 @@ extension CameraModel {
         setup.intervalCount = manual.interval.count
         setup.intervalStopAfter = manual.interval.stopAfter.rawValue
         setup.intervalDuration = manual.interval.duration
+        setup.intervalStartDelay = manual.interval.startDelay?.seconds ?? 0
+        setup.intervalStopsOnLowBattery = manual.interval.stopsOnLowBattery
+        setup.intervalChecksStorage = manual.interval.checksStorage
+        setup.intervalRetakesInterruptedPhotos = manual.interval.retakesInterruptedPhotos
+        setup.intervalShowsEstimate = manual.interval.showsEstimate
         setup.astroIsOn = astro.isOn
         setup.astroFrameCount = astro.frameCount
         setup.astroStartDelay = astro.startDelay.seconds
@@ -402,21 +461,24 @@ extension CameraModel {
         if setup.astroIsOn { await send(.astro(.setOn(true))) }
         await applyManualValues(setup)
         var applied = cameraSetup
-        // A matching lens on another device, or the default lens for a preset without one, counts
-        // as the preset's lens.
-        if target?.id != setup.lens?.id { applied.lens = setup.lens }
+        // A matching lens, or the default lens for a preset without one, counts as the preset's
+        // lens: on another device, and on this one when the lens's name has changed since the
+        // preset was saved (0.6x became 0.5x in 1.1). A missing lens is reported on its own.
+        if target == nil || applied.lens?.id == target?.id { applied.lens = setup.lens }
         if applied != setup { notices.append(.cameraValuesAdjusted) }
         return notices
     }
 
     /// Sets the manual values, Close-Up and the bracket of a setup. Setting the shutter before
     /// ISO means that on a lens without shutter priority the saved ISO replaces the one the
-    /// shutter fixed, as the astro helper does.
+    /// shutter fixed, as the astro helper does. Metering is set only with manual controls on: in
+    /// full auto it belongs to the Light Meter page, so a preset never sets it, also while the
+    /// page is open (issue #245).
     ///
     /// - Parameter setup: The setup.
     private func applyManualValues(_ setup: CameraSetup) async {
         let values = setup.manualSettings
-        await send(.manual(.setMetering(values.metering)))
+        if manual.isEnabled { await send(.manual(.setMetering(values.metering))) }
         if let shutter = values.shutter { await send(.manual(.setValue(.shutter, shutter))) }
         if let iso = values.iso { await send(.manual(.setValue(.iso, iso))) }
         if let aperture = values.aperture { await send(.manual(.setValue(.aperture, aperture))) }

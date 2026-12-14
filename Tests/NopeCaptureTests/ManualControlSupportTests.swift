@@ -71,6 +71,40 @@ struct ManualControlSupportTests {
                 == MeteringRegion(x: 0.5, y: 0, width: 0, height: 1))
     }
 
+    @Test func spotRegionsAtAPointStayInTheFrameAtTheSmallestSize() {
+        // The middle, and a point well inside.
+        #expect(
+            MeteringRegion.region(for: .spot, minimumWidth: 0.2, minimumHeight: 0.1, spot: .center)
+                == MeteringRegion(x: 0.4, y: 0.45, width: 0.2, height: 0.1))
+        let inside = MeteringRegion.region(for: .spot, minimumWidth: 0.2, minimumHeight: 0.1, spot: FramePoint(x: 0.3, y: 0.7))
+        #expect(inside?.width == 0.2)
+        #expect(inside?.height == 0.1)
+        #expect(abs((inside?.x ?? 0) - 0.2) < 1e-12)
+        #expect(abs((inside?.y ?? 0) - 0.65) < 1e-12)
+        // Each edge and each corner: always inside the frame, always the smallest size.
+        let edges: [FramePoint] = [
+            FramePoint(x: 0, y: 0.5), FramePoint(x: 1, y: 0.5), FramePoint(x: 0.5, y: 0), FramePoint(x: 0.5, y: 1),
+            FramePoint(x: 0, y: 0), FramePoint(x: 1, y: 0), FramePoint(x: 0, y: 1), FramePoint(x: 1, y: 1),
+        ]
+        for point in edges {
+            let region = MeteringRegion.region(for: .spot, minimumWidth: 0.2, minimumHeight: 0.1, spot: point)
+            #expect(region?.width == 0.2)
+            #expect(region?.height == 0.1)
+            #expect((region?.x ?? -1) >= 0)
+            #expect((region?.y ?? -1) >= 0)
+            #expect((region?.x ?? 2) + 0.2 <= 1 + 1e-12)
+            #expect((region?.y ?? 2) + 0.1 <= 1 + 1e-12)
+        }
+        let corner = MeteringRegion.region(for: .spot, minimumWidth: 0.2, minimumHeight: 0.1, spot: FramePoint(x: 1, y: 0))
+        #expect(abs((corner?.x ?? 0) - 0.8) < 1e-12)
+        #expect(corner?.y == 0)
+        // The other modes ignore the spot.
+        #expect(MeteringRegion.region(for: .center, minimumWidth: 0.2, minimumHeight: 0.1, spot: FramePoint(x: 0, y: 0)) == nil)
+        #expect(
+            MeteringRegion.region(for: .wholeFrame, minimumWidth: 0.2, minimumHeight: 0.1, spot: FramePoint(x: 0, y: 0))
+                == MeteringRegion(x: 0, y: 0, width: 1, height: 1))
+    }
+
     @Test func gainsStayInTheCamerasRange() {
         let gains = WhiteBalanceGains(red: 0.5, green: 2, blue: 9)
         #expect(gains.limited(toMaximum: 4) == WhiteBalanceGains(red: 1, green: 2, blue: 4))

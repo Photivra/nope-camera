@@ -105,6 +105,59 @@ struct ManualControlsModelTests {
         #expect(await backend.applied.count == count)
     }
 
+    // MARK: - Manual Controls start on Auto (issue #247)
+
+    @Test func turningOnFromFullAutoStartsWithEveryControlOnAuto() async {
+        let (model, backend) = await makeModel(enabled: false)
+        // Exposure set in full auto, with Q's Exposure tile.
+        await model.send(.auto(.setExposureCompensation(1)))
+        #expect(model.manual.settings.exposureCompensation == 1)
+        #expect(await backend.applied.last?.exposure == .automatic(compensation: 1))
+        await send(model, .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+        #expect(model.manual.settings.exposureMode == .program)
+        #expect(model.manual.value(of: .exposureCompensation) == 0)
+        // The camera is asked for a compensation of 0.
+        #expect(await backend.applied.last?.exposure == .automatic(compensation: 0))
+    }
+
+    @Test func turningOnAgainAfterSettingValuesStartsOnAuto() async {
+        let (model, _) = await makeModel()
+        await send(
+            model, .setValue(.iso, 400), .setValue(.shutter, 1.0 / 250), .setValue(.focus, 0.3),
+            .setWhiteBalancePreset(.cloudy), .setMetering(.spot), .setFocusLock(true))
+        #expect(model.manual.settings != .automatic)
+        await send(model, .setEnabled(false), .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+        #expect(model.manual.settings.exposureMode == .program)
+        // Exposure set in full auto in between goes back to 0 too, every time.
+        await send(model, .setEnabled(false))
+        await model.send(.auto(.setExposureCompensation(-0.7)))
+        await send(model, .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+    }
+
+    @Test func turningOffThenOnAgainStartsOnAuto() async {
+        // Turning Manual Controls off (as Factory Defaults does) and an Exposure value set in full
+        // auto meanwhile leave nothing behind: the next turn on starts on Auto. A preset holds no
+        // manual value, so applying one sends no manual intent.
+        let (model, backend) = await makeModel()
+        await send(model, .setValue(.exposureCompensation, 2), .setValue(.iso, 800))
+        await send(model, .setEnabled(false))
+        #expect(model.manual.settings == .automatic)
+        await model.send(.auto(.setExposureCompensation(1)))
+        await send(model, .setEnabled(true))
+        #expect(model.manual.settings == .automatic)
+        #expect(await backend.applied.last?.exposure == .automatic(compensation: 0))
+    }
+
+    @Test func turningOnWithNothingCarriedInSendsNothingNew() async {
+        let (model, backend) = await makeModel(enabled: false)
+        let count = await backend.applied.count
+        await send(model, .setEnabled(true))
+        #expect(await backend.applied.count == count)
+    }
+
     @Test func readingsShowInAutoSlotsAndAreIgnoredWhileOff() async {
         let (model, backend) = await makeModel(enabled: false)
         await deliver(Fixtures.reading, to: model, from: backend)
@@ -120,6 +173,50 @@ struct ManualControlsModelTests {
         #expect(manual.value(of: .focus) == 0.8)
         #expect(manual.value(of: .whiteBalance) == 4000)
         #expect(manual.tint == 10)
+    }
+
+    /// Q's Light Meter tile opens the page in full auto (issue #245; design 22, decision 133):
+    /// the reading is kept while the page is open, and cleared when it closes, so nothing else
+    /// starts reading it.
+    @Test func fullAutoKeepsTheReadingOnlyWhileTheLightMeterIsOpen() async {
+        let (model, backend) = await makeModel(enabled: false)
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == nil, "no reading yet to start from")
+        await deliver(Fixtures.reading, to: model, from: backend)
+        #expect(model.manual.reading == Fixtures.reading)
+        #expect(model.manual.meterReading != nil)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.reading == nil)
+        #expect(model.manual.meterReading == nil)
+        #expect(!model.manual.isEnabled)
+    }
+
+    /// The hardware sends a reading only when a value changes, so the page opened in full auto
+    /// starts from the camera's last reading; a new lens drops it.
+    @Test func openingTheLightMeterInFullAutoStartsFromTheLastReading() async {
+        let (model, backend) = await makeModel(lenses: [Fixtures.wide, Fixtures.basicLens], enabled: false)
+        await deliver(Fixtures.reading, to: model, from: backend)
+        #expect(model.manual.reading == nil)
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == Fixtures.reading)
+        // Opening it again changes nothing.
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == Fixtures.reading)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.reading == nil)
+        await model.send(.selectLens("basic"))
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == nil, "the last reading belonged to the other lens")
+    }
+
+    /// With Manual Controls on, opening and closing the page leaves the reading as it was.
+    @Test func withManualControlsTheLightMeterLeavesTheReading() async {
+        let (model, backend) = await makeModel()
+        await deliver(Fixtures.reading, to: model, from: backend)
+        await model.send(.setLightMeterOpen(true))
+        #expect(model.manual.reading == Fixtures.reading)
+        await model.send(.setLightMeterOpen(false))
+        #expect(model.manual.reading == Fixtures.reading)
     }
 
     // MARK: - Availability

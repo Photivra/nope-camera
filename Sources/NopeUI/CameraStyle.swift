@@ -1,3 +1,4 @@
+import NopeCore
 import SwiftUI
 
 /// The camera screen's colors and backings, one meaning each (issue #68, "Colors").
@@ -24,6 +25,183 @@ enum CameraStyle {
     /// Secondary text, such as an explanation under a setting: the system's secondary style,
     /// and in night mode the full night red, because a dimmer red falls below 4.5:1 contrast.
     static var secondaryText: SecondaryText { SecondaryText() }
+
+    /// The words of a warning that stand beside its symbol on the page, such as the live aids
+    /// panel's note: amber with Standard, as in 1.0.0; the theme's text color in any other
+    /// theme, where the symbol carries the warning on its filled square (``WarningMark``;
+    /// docs/design/release-1.1.md, 13.11). Night red in night mode. Read in a body, so a theme
+    /// change draws it again.
+    static var warningWords: CameraColor {
+        CameraColor(NopeColor.isStandardTheme ? NopeColor.warning : NopeColor.label)
+    }
+}
+
+/// A warning symbol as each theme draws it (Appearance, issue #138; docs/design/release-1.1.md,
+/// 13.11): with Standard, and in night mode (which draws Standard), amber (``CameraStyle/warning``)
+/// exactly as 1.0.0. In any other theme amber on the theme's background can't be relied on (on
+/// orange, pink or white), so the symbol is black (``NopeColor/markInk``) on a small rounded
+/// square of ``NopeColor/warningFill``, the symbol's size plus ``NopeSpace/xxs`` on each side
+/// with a 4 pt corner. Inside a shape already filled as a warning (``WarningFilled``) the symbol
+/// is black with no square of its own. The fixed colors read the same on any background, custom
+/// ones included.
+///
+/// A place that drew `.foregroundStyle(CameraStyle.warning)` on a symbol draws `.warningMark()`
+/// instead: one line each.
+///
+/// **Three severities (issue #221; docs/design/release-1.1-final.md, 3.2; decision 92).** The
+/// same rules draw each ``NoticeSeverity``'s mark: a warning as above; a failure in
+/// ``NopeColor/destructive`` with Standard and on a square of ``NopeColor/stopFill`` in another
+/// theme; information in the text color in every theme, with no square, because nothing went
+/// wrong and the text color already holds its contrast on the theme's background. With Increase
+/// Contrast a square gets a 1-point outline in ``NopeColor/label``. In night mode all three are
+/// the night red and their shapes tell them apart. Notices draw their marks with ``NoticeMark``.
+struct WarningMark: ViewModifier {
+    /// Whether the symbol is a warning; `false` draws it in `otherwise`.
+    let isWarning: Bool
+
+    /// The symbol's style when it isn't a warning, and an information mark's style.
+    let otherwise: AnyShapeStyle?
+
+    /// The severity whose mark this is: ``NoticeSeverity/warning`` for every warning symbol.
+    let severity: NoticeSeverity
+
+    /// Whether the symbol is inside a shape filled as a warning.
+    @Environment(\.isInWarningFill) private var isInWarningFill
+
+    /// Whether Increase Contrast is on, for the square's outline.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the gallery draws Increase Contrast's look here.
+    @Environment(\.drawsIncreasedContrast) private var drawsIncreasedContrast
+
+    /// The corner of the square behind the symbol: 4 pt (13.11).
+    static let squareCorner: CGFloat = 4
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - isWarning: Whether the symbol is a warning.
+    ///   - otherwise: The symbol's style when it isn't one, and an information mark's style.
+    ///     `nil` keeps the inherited foreground style.
+    ///   - severity: The severity whose mark this is. Defaults to a warning.
+    init(isWarning: Bool = true, otherwise: AnyShapeStyle? = nil, severity: NoticeSeverity = .warning) {
+        self.isWarning = isWarning
+        self.otherwise = otherwise
+        self.severity = severity
+    }
+
+    /// The symbol in its severity's look for the theme drawn now.
+    ///
+    /// - Parameter content: The symbol.
+    func body(content: Content) -> some View {
+        if !isWarning || severity.markFill == nil {
+            content.foregroundStyle(otherwise ?? AnyShapeStyle(.foreground))
+        } else if isInWarningFill {
+            content.foregroundStyle(NopeColor.markInk)
+        } else if NopeColor.isStandardTheme {
+            content.foregroundStyle(CameraColor(severity.color))
+        } else {
+            let square = RoundedRectangle(cornerRadius: Self.squareCorner)
+            content
+                .foregroundStyle(NopeColor.markInk)
+                .padding(NopeSpace.xxs)
+                .background(severity.markFill ?? NopeColor.warningFill, in: square)
+                .overlay {
+                    if NoticeContrast.isIncreased(contrast, drawsIncreased: drawsIncreasedContrast) {
+                        square.strokeBorder(NopeColor.label, lineWidth: NopeSize.outline)
+                    }
+                }
+        }
+    }
+}
+
+/// A warning with its own shape as each theme draws it (docs/design/release-1.1.md, 13.11): the
+/// warning chip, the format status's Processed marker. With Standard, and in night mode, the
+/// look the place gives (`standard`), as 1.0.0. In any other theme the shape is filled with
+/// ``NopeColor/warningFill``, its words and symbol are black (``NopeColor/markInk``) and its
+/// outline is the theme's text color, 1.5 pt (``NopeSize/warningOutline``).
+struct WarningFilled<S: InsettableShape>: ViewModifier {
+    /// The shape.
+    let shape: S
+
+    /// The look with Standard and in night mode, and whenever ``isWarning`` is `false`.
+    let standard: NopeControlAppearance
+
+    /// Whether the content is a warning now; `false` keeps ``standard`` in every theme.
+    let isWarning: Bool
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - shape: The shape.
+    ///   - standard: The look with Standard and in night mode.
+    ///   - isWarning: Whether the content is a warning now.
+    init(shape: S, standard: NopeControlAppearance, isWarning: Bool = true) {
+        self.shape = shape
+        self.standard = standard
+        self.isWarning = isWarning
+    }
+
+    /// The content in its shape.
+    ///
+    /// - Parameter content: The content.
+    func body(content: Content) -> some View {
+        let isFilled = isWarning && !NopeColor.isStandardTheme
+        let appearance = isFilled ? NopeControlAppearance.warningFilled : standard
+        content
+            .foregroundStyle(appearance.label)
+            .environment(\.isInWarningFill, isFilled)
+            .modifier(NopeControlBackground(appearance: appearance, shape: shape))
+    }
+}
+
+extension NopeControlAppearance {
+    /// A warning drawn as a filled mark in a theme other than Standard (13.11): the warning fill,
+    /// black words and symbol, and a 1.5 pt outline in the theme's text color.
+    static var warningFilled: NopeControlAppearance {
+        NopeControlAppearance(
+            fill: .color(NopeColor.warningFill), label: NopeColor.markInk, secondaryLabel: NopeColor.markInk,
+            outline: NopeColor.label, outlineWidth: NopeSize.warningOutline)
+    }
+
+    /// A destructive button (Stop, Delete) drawn as a filled mark in a theme other than Standard
+    /// (13.11): the Stop fill, a black label, and a 1.5 pt outline in the theme's text color.
+    static var stopFilled: NopeControlAppearance {
+        NopeControlAppearance(
+            fill: .color(NopeColor.stopFill), label: NopeColor.markInk, secondaryLabel: NopeColor.markInk,
+            outline: NopeColor.label, outlineWidth: NopeSize.warningOutline)
+    }
+}
+
+extension View {
+    /// Draws a warning symbol as the theme needs: amber with Standard and in night mode, black on
+    /// a small amber square in any other theme (``WarningMark``).
+    func warningMark() -> some View {
+        modifier(WarningMark())
+    }
+
+    /// Draws a symbol as a warning when `isWarning`, and in `otherwise` when it isn't
+    /// (``WarningMark``), for a symbol whose meaning changes, such as a summary row's.
+    ///
+    /// - Parameters:
+    ///   - isWarning: Whether the symbol is a warning.
+    ///   - otherwise: Its style when it isn't.
+    func warningMark(when isWarning: Bool, otherwise: AnyShapeStyle) -> some View {
+        modifier(WarningMark(isWarning: isWarning, otherwise: otherwise))
+    }
+
+    /// Draws a warning's own shape as the theme needs: `standard` with Standard and in night
+    /// mode, filled with the warning fill in any other theme (``WarningFilled``).
+    ///
+    /// - Parameters:
+    ///   - shape: The shape.
+    ///   - standard: The look with Standard and in night mode, and while it isn't a warning.
+    ///   - isWarning: Whether the content is a warning now. Defaults to `true`.
+    func warningFilled<S: InsettableShape>(
+        in shape: S, standard: NopeControlAppearance, when isWarning: Bool = true
+    ) -> some View {
+        modifier(WarningFilled(shape: shape, standard: standard, isWarning: isWarning))
+    }
 }
 
 /// Presents content as a popover in a regular-width window (iPad) and as a sheet otherwise
@@ -163,7 +341,7 @@ struct CameraColor: ShapeStyle {
     ///
     /// - Parameter environment: The view's environment.
     func resolve(in environment: EnvironmentValues) -> Color {
-        environment.isNightMode ? .white : color
+        environment.isNightMode ? NopeColor.nightInk : color
     }
 }
 
@@ -185,25 +363,29 @@ enum NightStyle {
     /// night red. Tinted text and icons (a back button, a picker's checkmark, a button in a list)
     /// need it: a mid gray showed as about `#800000`, under 2:1 against black and the dark red
     /// rows, below WCAG 2.2's 3:1 for icons (1.4.11) and 4.5:1 for text (1.4.3).
-    static var controlTint: Color { .white }
+    static var controlTint: Color { NopeColor.nightInk }
 
     /// The tint of a switch's track and a slider's filled track in night mode, before the
     /// multiply: a dark gray, shown as a dark red, so the knob or thumb (white, shown as the full
     /// red) stands out from the track by at least 3:1 (WCAG 2.2, 1.4.11). Applied by
     /// ``NightModeSwitchStyle`` and `nightModeTrackTint()`.
-    static var trackTint: Color { Color(white: 0.3) }
+    static var trackTint: Color { NopeColor.nightTrackUnderMultiply }
 }
 
 /// The switch in night mode: on is a filled track with a dark knob, off is an outlined track
 /// with a red knob (`docs/design/BUILD-SPEC.md`, 3.10, "Night mode"), so on and off differ by
-/// more than the knob's side, as the 0.3.0 night-mode finding asked. Outside night mode it is
-/// the system's switch, unchanged. ``NightModeStyle`` applies it; a toggle with its own style
+/// more than the knob's side, as the 0.3.0 night-mode finding asked. In a theme other than
+/// Standard it is drawn the same way in the theme's colors (owner's decision, issue #138): on is
+/// a track in the text color with a knob in the background color, off is an outlined track with
+/// a knob in the text color. With Standard outside night mode it is the system's switch,
+/// unchanged. ``NightModeStyle`` applies it; a toggle with its own style
 /// keeps that style.
 struct NightModeSwitchStyle: ToggleStyle {
     /// Creates the style. It holds no state.
     init() {}
 
-    /// The toggle: the system's outside night mode, ``NightModeSwitch`` in it.
+    /// The toggle: ``NightModeSwitch``, which draws the system's switch with Standard outside
+    /// night mode.
     ///
     /// - Parameter configuration: The toggle's label and state.
     func makeBody(configuration: Configuration) -> some View {
@@ -225,11 +407,15 @@ struct NightModeSwitch: View {
     /// Whether the switch can be changed.
     @Environment(\.isEnabled) private var isEnabled
 
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// Whether Reduce Motion is on: the knob then moves without animation.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The track's size, the system switch's size (UIKit `UISwitch`, 51 × 31 points), so a
-    /// row's height doesn't change when night mode turns on.
+    /// The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
+    /// on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
+    /// ``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
     static let trackSize = CGSize(width: 51, height: 31)
 
     /// The space between the knob and the track's edge.
@@ -242,21 +428,103 @@ struct NightModeSwitch: View {
         self.configuration = configuration
     }
 
-    /// The system switch, or the night drawing.
-    var body: some View {
+    /// The colors of a switch drawn by the app, or `nil` for the system's switch.
+    struct Colors: Equatable {
+        /// The track's fill when on.
+        let onTrack: Color
+
+        /// The knob when on.
+        let onKnob: Color
+
+        /// The track's outline when off.
+        let offOutline: Color
+
+        /// The knob when off.
+        let offKnob: Color
+
+        /// Creates a switch's colors.
+        ///
+        /// - Parameters:
+        ///   - onTrack: The track's fill when on.
+        ///   - onKnob: The knob when on.
+        ///   - offOutline: The track's outline when off.
+        ///   - offKnob: The knob when off.
+        init(onTrack: Color, onKnob: Color, offOutline: Color, offKnob: Color) {
+            self.onTrack = onTrack
+            self.onKnob = onKnob
+            self.offOutline = offOutline
+            self.offKnob = offKnob
+        }
+    }
+
+    /// The colors of a disabled switch drawn by the app (issue #142; release-1.1.md, 18.1): the
+    /// track filled with the disabled fill, and the track's outline, the knob and the label in the
+    /// disabled color, on or off; in night mode the night values under the red multiply, in a
+    /// theme the palette's. No opacity. `nil` with Standard outside night mode, where the
+    /// system's switch keeps the system's disabled drawing.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The track's fill, the disabled color, or `nil` for the system's switch.
+    static func disabledColors(
+        isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool
+    ) -> (fill: Color, label: Color)? {
         if isNightMode {
+            return (NopeColor.nightDisabledFillUnderMultiply, NopeColor.nightDisabledLabelUnderMultiply)
+        }
+        guard !theme.isStandard else { return nil }
+        let palette = theme.palette
+        let label = increaseContrast ? palette.disabledLabelHighContrast : palette.disabledLabel
+        return (NopeColor.swatch(palette.disabledFill), NopeColor.swatch(label))
+    }
+
+    /// The colors to draw a switch with: night mode's whites and grays under the red multiply;
+    /// in a theme other than Standard, the theme's own colors (on: the text color with a knob in
+    /// the background color; off: an outline in the secondary text color, 4.5:1 or more on the
+    /// background in every provided theme, with a knob in the text color); with Standard, `nil`,
+    /// the system's switch.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    /// - Returns: The colors, or `nil` for the system's switch.
+    static func colors(isNightMode: Bool, theme: NopeTheme) -> Colors? {
+        if isNightMode {
+            return Colors(
+                onTrack: NopeColor.nightInk, onKnob: NopeColor.nightInkDark,
+                offOutline: NopeColor.nightOutlineUnderMultiply, offKnob: NopeColor.nightInk)
+        }
+        guard !theme.isStandard else { return nil }
+        let palette = theme.palette
+        return Colors(
+            onTrack: NopeColor.swatch(palette.label), onKnob: NopeColor.swatch(palette.background),
+            offOutline: NopeColor.swatch(palette.labelSecondary), offKnob: NopeColor.swatch(palette.label))
+    }
+
+    /// The system switch, or the drawn one.
+    var body: some View {
+        let theme = NopeThemeState.drawn.theme
+        if let colors = Self.colors(isNightMode: isNightMode, theme: theme) {
+            let disabled =
+                isEnabled
+                ? nil
+                : Self.disabledColors(isNightMode: isNightMode, theme: theme, increaseContrast: contrast == .increased)
             Button {
                 configuration.isOn.toggle()
             } label: {
                 HStack(spacing: NopeSpace.s) {
                     configuration.label
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    track
+                        .nopeRowLabel()
+                    track(colors, disabled: disabled)
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            .opacity(isEnabled ? 1 : NopeMotion.disabledOpacity)
+            // Not `.plain`, which fades a disabled button: the disabled colors replace that. No
+            // fade while pressed either, as the system's switch rows.
+            .buttonStyle(SwitchRowLabelButtonStyle())
             .accessibilityRepresentation {
                 Toggle(isOn: configuration.$isOn) { configuration.label }
             }
@@ -265,18 +533,27 @@ struct NightModeSwitch: View {
         }
     }
 
-    /// The track and knob: filled with a dark knob when on, outlined with a red knob when off.
-    private var track: some View {
+    /// The track and knob: filled with a knob in the other color when on, outlined when off.
+    /// Disabled, the track is filled with the disabled fill and its outline and the knob are in
+    /// the disabled color, on or off; only the knob's side tells on from off.
+    ///
+    /// - Parameters:
+    ///   - colors: The colors to draw with.
+    ///   - disabled: The disabled fill and color, or `nil` while the switch is enabled.
+    private func track(_ colors: Colors, disabled: (fill: Color, label: Color)?) -> some View {
         let isOn = configuration.isOn
         let knob = Self.trackSize.height - Self.knobInset * 2
+        let trackFill = disabled?.fill ?? (isOn ? colors.onTrack : Color.clear)
+        let outline = disabled?.label ?? colors.offOutline
+        let knobFill = disabled?.label ?? (isOn ? colors.onKnob : colors.offKnob)
         return ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(isOn ? Color.white : Color.clear)
+                .fill(trackFill)
             Capsule()
-                .strokeBorder(NopeColor.nightOutlineUnderMultiply, lineWidth: NopeSize.warningOutline)
-                .opacity(isOn ? 0 : 1)
+                .strokeBorder(outline, lineWidth: NopeSize.warningOutline)
+                .opacity(isOn && disabled == nil ? 0 : 1)
             Circle()
-                .fill(isOn ? Color.black : Color.white)
+                .fill(knobFill)
                 .frame(width: knob, height: knob)
                 .padding(Self.knobInset)
         }
@@ -311,9 +588,9 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// Whether night mode is on, for views that need a different color in it
-    /// (``CameraColor``). Set by ``NightModeStyle``.
-    @Entry var isNightMode = false
+    /// Whether the view is inside a shape filled as a warning (``WarningFilled``), so a warning
+    /// symbol in it is black with no square of its own (``WarningMark``).
+    @Entry var isInWarningFill = false
 }
 
 /// Draws a view in night mode's red on black when night mode is on, and leaves it unchanged
@@ -342,13 +619,13 @@ struct NightModeStyle: ViewModifier {
             // ``SecondaryText`` in the light appearance: the system's lighter gray failed the
             // contrast audit there (the Live Aids header at the largest text size).
             .foregroundStyle(
-                isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary),
-                isOn ? AnyShapeStyle(.white) : AnyShapeStyle(SecondaryText()),
-                isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.tertiary))
-            .tint(isOn ? NightStyle.controlTint : nil)
+                isOn ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
+                isOn ? AnyShapeStyle(NopeColor.nightInk) : AnyShapeStyle(SecondaryText()),
+                isOn ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.tertiaryStyle)
+            .tint(isOn ? NightStyle.controlTint : NopeColor.tint)
             .toggleStyle(NightModeSwitchStyle())
             .environment(\.isNightMode, isOn)
-            .colorMultiply(isOn ? NightStyle.red : .white)
+            .colorMultiply(isOn ? NightStyle.red : NopeColor.unmultiplied)
     }
 }
 
@@ -369,18 +646,25 @@ extension View {
 /// system's secondary gray as low contrast ("Contrast nearly passed") on Settings' white rows, so
 /// light uses ``lightGray``, as the design does (docs/design/settings.html).
 struct SecondaryText: ShapeStyle {
-    /// Secondary text in the light appearance: 5.2:1 on white and 4.8:1 on the grouped
-    /// background (#F2F2F7), above WCAG 2.2's 4.5:1 for body text.
-    static let lightGray = Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x72 / 255)
+    /// Secondary text in the light appearance (#66666B): 5.7:1 on white, 5.1:1 on the grouped
+    /// background (#F2F2F7) and 5.0:1 on the iPad Settings popover (#F0F0F0), above WCAG 2.2's
+    /// 4.5:1 for body text. The earlier #6D6D72 measured 4.52:1 on that popover.
+    static var lightGray: Color { NopeColor.labelSecondaryLight }
 
-    /// Creates the style. It holds no state.
+    /// The theme's secondary text, or `nil` with Standard. Read when the style is made, inside
+    /// the body that makes it, so the read is tracked and a theme change draws that body again;
+    /// a read inside ``resolve(in:)`` would not be tracked.
+    private let themed: Color? = NopeColor.isStandardTheme ? nil : NopeColor.labelSecondary
+
+    /// Creates the style, reading the theme drawn now.
     init() {}
 
     /// The style for the environment.
     ///
     /// - Parameter environment: The view's environment.
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        if environment.isNightMode { return AnyShapeStyle(Color.white) }
+        if environment.isNightMode { return AnyShapeStyle(NopeColor.nightInk) }
+        if let themed { return AnyShapeStyle(themed) }
         return environment.colorScheme == .light ? AnyShapeStyle(Self.lightGray) : AnyShapeStyle(.secondary)
     }
 }

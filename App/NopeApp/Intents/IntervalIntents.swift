@@ -19,7 +19,7 @@ struct StartIntervalIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope. and starts a series of photos at a fixed interval. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Start Interval Shooting action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Start Interval Shooting action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Runs in the background first, so a refused or cancelled request never opens the app;
     /// the app opens once the request is allowed (`continueInForeground`; issue #82, device
@@ -105,7 +105,7 @@ struct StopIntervalIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Stops nope.'s interval series. Photos already taken are kept. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Stop Interval Shooting action in the Shortcuts app. Keep \"nope.\" unchanged."))
+            comment: "Describes nope.'s Stop Interval Shooting action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// The app's inbox, which the camera screen serves.
     @Dependency private var inbox: ShortcutInbox

@@ -24,7 +24,7 @@ enum ExpectedTags {
                     0x0142, 0x0143, 0x0144, 0x0145, 0x8769, 0x828D, 0x828E, 0xC612, 0xC613, 0xC614, 0xC616, 0xC617,
                     0xC619, 0xC61A, 0xC61D, 0xC61F, 0xC620, 0xC621, 0xC622, 0xC628, 0xC62A, 0xC65A, 0xC65B, 0xC68D,
                     0xC6F7, 0xC761,
-                ]) .union(ids(.exif, [0x9000, 0xA002, 0xA003])).union(alwaysInRAW)
+                ]) .union(ids(.exif, [0x9000, 0xA002, 0xA003])).union(alwaysInRAW).union(preview)
         case .heif:
             ids(.primary, [0x0112, 0x011A, 0x011B, 0x0128, 0x0142, 0x0143, 0x0213, 0x8769])
                 .union(ids(.exif, [0x9000, 0x9101, 0xA000, 0xA001, 0xA002, 0xA003]))
@@ -33,6 +33,13 @@ enum ExpectedTags {
                 .union(ids(.exif, [0x9000, 0x9101, 0xA000, 0xA001, 0xA002, 0xA003]))
         }
     }
+
+    /// The DNG's preview for file browsers (issue #131; docs/PRIVACY.md, "Exact tags by format"):
+    /// `SubIFDs` in IFD0, and in the preview's directory `NewSubfileType`, `ImageWidth`,
+    /// `ImageLength`, `BitsPerSample`, `Compression`, `PhotometricInterpretation`, `StripOffsets`,
+    /// `SamplesPerPixel`, `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration`. Nothing else may be in it, for any switch.
+    static let preview = ids(.primary, [0x014A]).union(
+        ids(.subImage, [0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0115, 0x0116, 0x0117, 0x011C]))
 
     /// DateTime, Make, Model and Software: AVFoundation writes no DNG without them (issue #65),
     /// so a DNG always has them, empty when their switch is off.

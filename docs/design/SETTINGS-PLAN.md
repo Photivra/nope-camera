@@ -6,6 +6,8 @@ This file is kept as the record of the review and of the decisions. Sections 1 t
 
 A diagram of the tree is in [settings-tree.html](settings-tree.html).
 
+**Renamed in 1.1.0:** Pro Tools is now Manual Tools, and `ProToolsSheet.swift` is `ManualToolsSheet.swift` ([release-1.1-final.md](release-1.1-final.md), section 16). This record keeps the old name where it describes 1.0.0.
+
 Sources: issue 74 and its comments (menus and paths, no burying in Settings, two levels at most, accessibility, Siri names, Q), issues 75 to 81 (release 1.0.0), issues 82 and 83 (release 1.1.0, read only to leave room), the direction B set in this folder, and the code (`Sources/NopeUI/SettingsScreen.swift` and the pages it opens, `Sources/NopeCore/NopeSettings.swift`, `SaveSettings`, `MetadataSettings`, `OverlayOptions`, `DevelopedFileOptions`, `SettingsPresets`, the App Intents, the watch app, and the string catalogs).
 
 Scope rule: release 1.0.0 changes only the interface of features that already exist. Every proposal below moves, renames, merges or rewords an existing setting. None adds a capability.

@@ -7,8 +7,9 @@ import NopeCore
 ///
 /// `CGImageSourceCreateThumbnailAtIndex` decodes the file at a small size, turned upright by its
 /// orientation tag (`kCGImageSourceCreateThumbnailWithTransform`). The image is always made from
-/// the full image (`kCGImageSourceCreateThumbnailFromImageAlways`): the app's files embed no
-/// thumbnail. The result is drawn into an sRGB RGBA bitmap, the layout `PhotoThumbnail`
+/// the full image (`kCGImageSourceCreateThumbnailFromImageAlways`), never from a preview the
+/// file holds: the HEIF and JPEG files embed none, and a DNG's small preview for file browsers
+/// (issue #131) is not the photo. The result is drawn into an sRGB RGBA bitmap, the layout `PhotoThumbnail`
 /// describes.
 ///
 /// Privacy: nothing is cached or written to disk (`kCGImageSourceShouldCache` is off); the

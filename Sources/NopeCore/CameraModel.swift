@@ -3,9 +3,10 @@ import Observation
 
 /// The camera's state machine: the single object an interface talks to.
 ///
-/// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus`` and
-/// ``captureStatus``, and sends ``CameraIntent`` values through ``send(_:)``. It also runs
-/// ``observeEvents()`` for as long as it is visible. The model asks its ``CaptureBackend`` for
+/// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
+/// ``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
+/// and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for
+/// as long as it is visible. The model asks its ``CaptureBackend`` for
 /// facts and decides the next state; the interface holds no rules of its own (AGENTS.md, "One
 /// direction of flow").
 ///
@@ -21,9 +22,14 @@ public final class CameraModel {
     /// The identifier of the lens in use, once the camera is ready.
     public private(set) var selectedLensID: Lens.ID?
 
+    /// The display the camera screen is shown on, on a device with two displays, as the
+    /// interface last said (``CameraIntent/setDisplay(_:)``); `nil` when it isn't known or the
+    /// device has one display. Siri, Shortcuts and Switch Camera take the front lens beside it.
+    public private(set) var display: Lens.Display?
+
     /// Whether the camera is running, and if not, why. Meaningful while ``state`` is
     /// ``CameraState/ready(_:)``.
-    public private(set) var sessionStatus: SessionStatus = .stopped {
+    public internal(set) var sessionStatus: SessionStatus = .stopped {
         didSet { endFirstStartIfSettled() }
     }
 
@@ -47,9 +53,71 @@ public final class CameraModel {
     public internal(set) var captureStatus: CaptureStatus = .idle {
         didSet {
             // A new photo, burst or bracket starts afresh.
-            if captureStatus == .capturing { failedBracket = nil }
+            if captureStatus == .capturing {
+                failedBracket = nil
+                saveFailures = nil
+            }
+            // Earlier photos' results wait while the camera takes the next one (issue #129, step 3).
+            saveQueue.isCameraBusy = captureStatus == .capturing
+            settlePendingPhoto()
         }
     }
+
+    /// The photo the camera returned that is still being saved, or whose save just failed, or
+    /// `nil` (issue #129; design release-1.1.md, 3.2 to 3.4).
+    ///
+    /// It is set when the camera returns a single photo (a blank picture's retry, a comparison
+    /// shot's own photo and each interval photo included) or a bracket, with the newest frame's
+    /// preview, and it stays ``PendingPhoto/Phase/saving`` until ``captureStatus`` says how the
+    /// save ended: a confirmed save clears it; a failure leaves it ``PendingPhoto/Phase/notSaved``
+    /// until the next capture starts, without its preview when the files failed the metadata
+    /// check, or until the interface has closed the failure's message
+    /// (``dropNotSavedPhoto()``). A press that saved some photos before it failed (a bracket
+    /// stopped part-way) clears it, so Last Photo shows the photos saved, as in 1.0.0. A burst's
+    /// frames, a focus bracket's and an astro run's set none: the spot shows the neutral Saving
+    /// tile while they run, as the design says for a burst.
+    ///
+    /// While several single photos save (``saveQueue``), it is the newest one the camera
+    /// returned: an earlier photo's confirmed save leaves it. A failure reported for several
+    /// photos at once (``saveFailures``) shows the newest of them that was not saved.
+    ///
+    /// It never stands for a saved photo: ``sessionPhotos`` and ``lastPressPhotos`` hold saved
+    /// photos only, and ``captureStatus`` keeps its meaning for interfaces that ignore this.
+    public internal(set) var pendingPhoto: PendingPhoto?
+
+    /// The single photos the camera has returned whose results aren't reported yet, saved one at
+    /// a time in capture order while the next photo can be taken (issue #129, step 3; design
+    /// release-1.1.md, 3.4). An interface shows ``SaveQueue/photoCount`` on the Last Photo spot
+    /// from 2. Brackets, bursts, series and the comparison shot never wait in it: they start only
+    /// when it is empty (``canCapture``).
+    public let saveQueue = SaveQueue()
+
+    /// How many photos were not saved of those waiting together, when a failure was reported
+    /// while other photos were still saving (issue #129, step 3), or `nil`. It goes with
+    /// ``captureStatus`` ``CaptureStatus/failed(_:)``, whose error is the first failure's: an
+    /// interface says "2 of 3 photos were not saved: …" with it. `nil` for a failure of one photo
+    /// on its own, which is reported as in 1.0.0. Cleared when the next capture starts.
+    public internal(set) var saveFailures: SaveFailureCount?
+
+    /// How many captures are under way whose own result something reads from ``captureStatus``
+    /// when they end: a photo Siri, Shortcuts or the Apple Watch asked for, and the self-timer's
+    /// photo, whose Live Activity reports it. While it is above 0 the shutter's next photo waits
+    /// for every save, as in 1.0.0 (``canTakeNextPhoto``), so no other photo's result stands in
+    /// ``captureStatus`` when theirs is read: each reports its own photo after its save
+    /// (docs/plans/1.1.0.md, 3.5, step 3).
+    var ownResultCaptures = 0
+
+    /// The photos the camera has returned since the model was created, for
+    /// ``PendingPhoto/number``.
+    @ObservationIgnored var returnedPhotoCount = 0
+
+    /// How many exposures have dimmed the picture since the model was created: an interface
+    /// dims the picture for a moment each time it grows (design release-1.1.md, 3.2). The rule
+    /// is ``CaptureDimming``: at most once in any 0.5 seconds, and never while a burst runs.
+    public private(set) var exposureDimmings = 0
+
+    /// The dimming rule's record of the last dimming.
+    @ObservationIgnored var dimming = CaptureDimming()
 
     /// The exposure bracket being taken and saved, or `nil` when none is (docs/design/BRACKETING.md,
     /// section 4, "The card and the shutter").
@@ -69,6 +137,10 @@ public final class CameraModel {
     /// The formats and metadata choices used for the next photo. A Settings screen changes them
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
     public var saveSettings = SaveSettings()
+
+    /// Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
+    /// requested, so a change applies from the next photo (issue #128).
+    public var shutterSoundIsOn = false
 
     /// Location tagging (issue #43), which gives each photo its location while the Location
     /// switch is on, or `nil` when the app has no location service (previews, tests). The app
@@ -170,7 +242,19 @@ public final class CameraModel {
 
     /// The person's photo size for each lens (``CameraIntent/setPhotoSizes(_:)``), applied when
     /// the camera starts with a lens. Empty by default: every lens at its default size.
-    public private(set) var photoSizes: [Lens.ID: PhotoDimensions] = [:]
+    ///
+    /// It is always the sizes the camera was last started with for the selected lens: a change
+    /// that would restart the camera while it is busy waits in ``pendingPhotoSizes`` instead
+    /// (``photoSizeChangeBlocker``, item 51 of the 1.1.0 release bugs), so a restart for heat or
+    /// an error during a series starts the camera as the series' photos ask for.
+    public internal(set) var photoSizes: [Lens.ID: PhotoDimensions] = [:]
+
+    /// Photo sizes that arrived while the camera was busy and would have restarted it, applied
+    /// when it is free (``setPhotoSizes(_:)``); `nil` when none wait. The newest wins.
+    var pendingPhotoSizes: [Lens.ID: PhotoDimensions]?
+
+    /// The wait that applies ``pendingPhotoSizes`` once ``canChangePhotoSize`` is true, or `nil`.
+    @ObservationIgnored var pendingPhotoSizeWait: Task<Void, Never>?
 
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
@@ -192,6 +276,69 @@ public final class CameraModel {
     /// The latest change of the scene phase being applied (``sceneDidChange(isInBackground:)``),
     /// which the next change waits for, so the changes apply in the order they happened.
     @ObservationIgnored var sceneChange: Task<Void, Never>?
+
+    /// The idle pause's rule (issue #179; ``IdlePause``), applied by ``runIdleRules(pauseAfter:)``.
+    @ObservationIgnored var idlePause: IdlePause
+
+    /// When the person last did something or a photo was saved (``activityCount``), on the
+    /// monotonic clock, as ``runIdleRules(pauseAfter:)`` last saw it: the viewfinder rate counts
+    /// its idle time from it (``PreviewRateRule``).
+    @ObservationIgnored var lastActivityInstant: ContinuousClock.Instant
+
+    /// The idle pause's stop of the camera while it is under way, or `nil`: a start waits for
+    /// it (`startSession()`), so the two reach the camera in order.
+    @ObservationIgnored var idlePauseStop: Task<Void, Never>?
+
+    /// Whether something blocked the idle pause, or the camera wasn't running, when the idle
+    /// rules last ran: the end of either restarts the idle time (``applyIdleRules()``).
+    @ObservationIgnored var idleWasHeld = false
+
+    /// Whether VoiceOver or Switch Control is running, as the interface last said
+    /// (``CameraIntent/setAssistiveTechnologyRunning(_:)``). While it is `true` the camera never
+    /// pauses for being idle (plan 1.1.0, decision 73).
+    public internal(set) var isAssistiveTechnologyRunning = false
+
+    /// Whether the Light Meter page is open, as the interface last said
+    /// (``CameraIntent/setLightMeterOpen(_:)``). The camera never pauses for being idle then.
+    public internal(set) var isLightMeterOpen = false
+
+    /// Whether the Apple Watch app is in use: a ``WatchCommandServer`` serves it and the watch app
+    /// is reachable. The camera never pauses for being idle then (docs/design/release-1.1.md, 37.3).
+    public internal(set) var isWatchInUse = false
+
+    /// The viewfinder rate last asked of a ``PreviewRateBackend`` (plan 1.1.0, 3.56, part 6), or
+    /// ``PreviewRate/full`` while the camera isn't running, when the backend is at its full rate
+    /// by itself.
+    public internal(set) var previewRate: PreviewRate = .full
+
+    /// How many times the camera has said an exposure started (``CaptureEvent/exposureStarted``)
+    /// since the model was created: a burst at Fast starts its next request once the current
+    /// frame's exposure has begun (plan 1.1.0, 3.56, part 1; ``CaptureQueue``).
+    @ObservationIgnored var exposureStartCount = 0
+
+    /// The burst's wait for an exposure to start or a request to return, or `nil`.
+    @ObservationIgnored var exposureWait: ExposureWait?
+
+    /// The device's memory, in bytes, which bounds how many burst frames may wait to be saved
+    /// (``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
+    @ObservationIgnored var physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
+
+    /// Whether a burst keeps only one frame waiting to be saved, as in 1.0.0
+    /// (``SaveBufferPolicy/fewestFrames``), whatever the device's memory. The Lock Screen camera
+    /// sets it: it runs as an extension, whose memory limit is not the app's and is not measured
+    /// yet (device check 28), and a frame waiting in memory is lost if the system ends the
+    /// extension.
+    @ObservationIgnored public var keepsOneBurstFrameWaiting = false
+
+    /// The device screen's long side, in pixels (`UIScreen.nativeBounds`), which the app sets: a
+    /// burst's frames get previews of this size (``BurstPreviewSize``). `nil` until set: every
+    /// frame then gets the full size.
+    @ObservationIgnored public var screenPixelSize: Int?
+
+    /// Makes a share's random file name (``ShareCopy/start(files:photo:setting:neutralFileNames:random:)``):
+    /// ``NeutralFileName/make()`` unless a test sets another, as the UI tests do to show one name
+    /// whole in the share step (`-NopeSimulatedShareName`, Debug only).
+    @ObservationIgnored public var makesShareName: () -> String = NeutralFileName.make
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
@@ -271,6 +418,8 @@ public final class CameraModel {
         self.saver = saver
         self.clock = clock
         now = measure
+        idlePause = IdlePause(lastActivity: measure())
+        lastActivityInstant = measure()
         manual = ManualControlsModel(backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader)
@@ -312,11 +461,43 @@ public final class CameraModel {
         selectedLens.map(CaptureFormat.init(for:))
     }
 
-    /// Whether the shutter should be enabled: the camera is running, no photo is being taken
-    /// or saved, and the compare view isn't open.
+    /// Whether any capture can start now: the camera is running, no photo is being taken or
+    /// saved, and the compare view isn't open. Siri, Shortcuts, the Apple Watch, the self-timer,
+    /// brackets, bursts and series start only while it is `true`; a single photo from the shutter
+    /// may also start while earlier photos save (``canTakeNextPhoto``).
+    ///
+    /// Also `false` for the moment between the last waiting photo's result and the report of a
+    /// failure held for the photos before it (``SaveQueue/holdsFailure``), so no capture starts
+    /// under that report.
     public var canCapture: Bool {
-        sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving
-            && !comparison.isPresented
+        sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
+            && !saveQueue.holdsFailure && !comparison.isPresented
+    }
+
+    /// Whether the shutter's next photo can be taken now (issue #129, step 3): whenever a capture
+    /// can start (``canCapture``), and also while earlier single photos save, as soon as the
+    /// camera has returned the last one, when the next press takes one photo and the photos
+    /// waiting are under the limit (``SaveQueue/hasRoom(nextPhotoSize:)``, decision 10). Not after
+    /// a failure until the photos behind it have their results, and not while a photo that Siri,
+    /// Shortcuts, the Apple Watch or the self-timer took is being taken or saved: those report
+    /// their own photo's result, so no other photo joins it.
+    ///
+    /// An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
+    /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
+    public var canTakeNextPhoto: Bool {
+        if saveQueue.isEmpty { return canCapture }
+        guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
+            ownResultCaptures == 0
+        else { return false }
+        return saveQueue.hasRoom(nextPhotoSize: selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) })
+    }
+
+    /// Whether the shutter's next press takes one plain photo, the only capture that may wait in
+    /// ``saveQueue``: the Single drive mode, with no bracket, focus bracket, comparison shot,
+    /// astro helper, series or countdown.
+    private var nextPressTakesOnePhoto: Bool {
+        drive.mode == .single && !drive.isBusy && manual.bracket == nil && manual.intervalProgress == nil
+            && !isFocusBracketOn && !bracketing.isRunning && !astro.isOn && !comparisonAppliesToNextPhoto
     }
 
     /// Handles one intent from the interface and updates the model's state.
@@ -371,13 +552,32 @@ public final class CameraModel {
             if !isInForeground {
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
+                pendingPhoto?.preview = nil
+                saveQueue.dropPreviews()
                 // A shutter held down as the app left may never report coming up (issue #101).
                 cancelShutterHolds()
             }
+        case .dismissFailure:
+            dropNotSavedPhoto()
         case .releasePhotoPreviews:
             sessionPhotos.releasePreviews()
+            // Fewer photos wait to be saved while memory is low (decision 10).
+            saveQueue.memoryIsLow()
         case .setViewerOpen(let isOpen):
             isViewerOpen = isOpen
+        case .resumeCamera:
+            await resumeFromIdlePause(by: .touch)
+        case .setAssistiveTechnologyRunning(let isRunning):
+            isAssistiveTechnologyRunning = isRunning
+        case .setLightMeterOpen(let isOpen):
+            isLightMeterOpen = isOpen
+            await manual.setLightMeterOpen(isOpen)
+        case .setDisplay(let display):
+            self.display = display
+            let lenses = capabilities?.lenses ?? []
+            if let id = CameraSwitch.lensFollowing(display: display, lenses: lenses, selected: selectedLens) {
+                await selectLens(id)
+            }
         }
         await endStaleRangeEditing()
     }
@@ -387,19 +587,6 @@ public final class CameraModel {
     func countAction() {
         activityCount += 1
         actionCount += 1
-    }
-
-    /// Keeps the person's photo sizes, and reconfigures the camera when the selected lens's size
-    /// changed while it was started.
-    ///
-    /// - Parameter sizes: The chosen size for each lens.
-    private func setPhotoSizes(_ sizes: [Lens.ID: PhotoDimensions]) async {
-        let previous = selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) }
-        photoSizes = sizes
-        guard let lens = selectedLens, lens.photoSize(for: sizes[lens.id]) != previous, sessionStatus != .stopped else {
-            return
-        }
-        await startSession()
     }
 
     /// Applies the backend's events until its stream ends. Run it for as long as the camera
@@ -438,6 +625,9 @@ public final class CameraModel {
             await manual.subjectAreaDidChange()
         case .torchUnavailable:
             light.systemMadeTorchUnavailable()
+        case .exposureStarted:
+            exposureStarted()
+            if dimming.exposureStarted(at: now(), isBurstRunning: drive.burstProgress != nil) { exposureDimmings += 1 }
         }
     }
 
@@ -477,6 +667,13 @@ public final class CameraModel {
             await focus(at: point ?? manual.focusTarget?.viewfinderPoint ?? .center, locks: true)
         case .unlockFocusAndExposure:
             await manual.unlockFocus()
+        case .moveMeteringSpot(let point):
+            // The Light Meter's picture shows the viewfinder's frame, so its point converts as a
+            // tap on the viewfinder does.
+            guard let devicePoint = previewSource.map({ $0.devicePoint(forViewfinderPoint: point) }) ?? point else {
+                return
+            }
+            await manual.moveMeteringSpot(to: point, devicePoint: devicePoint)
         case .setExposureCompensation(let value):
             await manual.setExposureCompensation(value)
         case .stepExposureCompensation(let steps):
@@ -572,18 +769,48 @@ public final class CameraModel {
         await astroLensDidChange()
     }
 
+    /// The request for `lens`: the one place the camera's start and every photo build their
+    /// request, so a photo always asks for the photo size the camera was started with.
+    ///
+    /// The size is the person's choice for the lens (``photoSizes``, through
+    /// ``Lens/photoSize(for:)``). The backend takes a photo only when its request configures the
+    /// camera as the last start did (`AVFoundationCaptureBackend.capturePhoto(_:)` compares
+    /// `CapturePolicy.sessionConfiguration(for:)`, which includes the size, and throws
+    /// ``CaptureError/notRunning`` otherwise) rather than reconfiguring the camera between the
+    /// viewfinder and the photo.
+    ///
+    /// - Parameters:
+    ///   - lens: The lens; the selected one.
+    ///   - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
+    ///     camera uses: the session is not configured by it.
+    ///   - flashMode: When the flash fires. Defaults to off.
+    /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
+    ///   session is not configured by the silence or the flash either; they apply per photo.
+    func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off)
+        -> CaptureRequest
+    {
+        CaptureRequest(
+            lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
+            silent: !shutterSoundIsOn)
+    }
+
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
-    private func startSession() async {
+    func startSession() async {
+        // An idle pause still stopping the camera ends first; left out, its stop could arrive
+        // after this start and leave the camera stopped while the status says it runs.
+        if let stop = idlePauseStop { await stop.value }
         guard let lens = selectedLens else { return }
         guard !heatLevel.requiresPause else {
             sessionStatus = .pausedForHeat
             return
         }
         sessionStatus = .starting
+        // Every start puts the viewfinder back at its full rate (`SystemCaptureHardware`).
+        previewRate = .full
         manual.lensWillStart(lens)
         light.lensWillStart(lens)
         do {
-            try await backend.startSession(CaptureRequest(lens: lens, photoSize: lens.photoSize(for: photoSizes[lens.id])))
+            try await backend.startSession(captureRequest(for: lens))
             // An interruption or heat event may have arrived while starting; it wins.
             if sessionStatus == .starting { sessionStatus = .running }
             // Starting the camera returns its controls to automatic; apply the manual ones again.
@@ -622,7 +849,11 @@ public final class CameraModel {
     ///     (``PhotoShortcut/appliesBracketInApp``). The flash stays off while a bracket is on
     ///     either way, as the flash control is hidden then.
     func capture(onceBracket: BracketSettings? = nil, appliesBracketInApp: Bool = true) async {
-        guard canCapture, let lens = selectedLens else { return }
+        let bracket = onceBracket ?? (manual.intervalProgress == nil && appliesBracketInApp ? manual.bracket : nil)
+        // Only a single photo may start while earlier ones save (issue #129, step 3); a bracket
+        // or comparison shot waits for every save, as in 1.0.0.
+        let mayStart = bracket == nil && comparisonBackendForNextPhoto == nil ? canTakeNextPhoto : canCapture
+        guard mayStart, let lens = selectedLens else { return }
         deviceStatus.refresh()
         lastPressPhotos = []
         captureStatus = .capturing
@@ -630,10 +861,9 @@ public final class CameraModel {
         var plan = saver?.plan(for: settings.metadata) ?? MetadataPlan(settings: settings.metadata)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
-        let bracket = onceBracket ?? (manual.intervalProgress == nil && appliesBracketInApp ? manual.bracket : nil)
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
         let usesFlash = bracket == nil && manual.bracket == nil
-        let request = CaptureRequest(lens: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
+        let request = captureRequest(for: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
         if let bracket {
             guard let bracketBackend = backend as? any ManualCaptureBackend, let frames = await bracketPlanWhenReady(bracket)
             else {
@@ -648,6 +878,7 @@ public final class CameraModel {
             let start = now()
             let takenAt = wallClock()
             let photo = try await backend.capturePhoto(request)
+            beginPending(photo)
             if let comparisonBackend {
                 await saveComparing(
                     photo, started: start, takenAt: takenAt, request: request, settings: settings,
@@ -658,7 +889,7 @@ public final class CameraModel {
         } catch .blankPicture {
             await recoverFromBlankPicture(request, settings: settings)
         } catch {
-            captureStatus = .failed(error)
+            await reportCaptureFailure(error)
         }
     }
 
@@ -682,7 +913,17 @@ public final class CameraModel {
         return manual.bracketPlan(once: bracket)
     }
 
-    /// Saves a captured photo through the ``PhotoSaver``, and records the result.
+    /// Saves a captured single photo through the ``PhotoSaver`` and records the result, in turn
+    /// with the photos before it (``saveQueue``; issue #129, step 3).
+    ///
+    /// The photo waits in the queue from the moment the camera returned it, so the next photo can
+    /// be taken while it saves. Its save starts when the save before it has finished, and its
+    /// result is reported when every earlier result has been and the camera isn't taking a photo:
+    /// a confirmed save adds it to ``sessionPhotos`` and ``lastPressPhotos`` and reports
+    /// ``CaptureStatus/saved(_:)``; a failure is held until the photos behind it have their
+    /// results, then reported once for all of them (`reportFailure(_:error:)`). The call returns
+    /// once this photo's own result has been reported, so a caller that reads ``captureStatus``
+    /// then reads it.
     ///
     /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     ///
@@ -695,21 +936,94 @@ public final class CameraModel {
     private func save(
         _ photo: CapturedPhoto, lens: Lens, takenAt: Date, settings: SaveSettings, captureDuration: Duration
     ) async {
-        guard let saver else {
-            captureStatus = .failed(.savingUnavailable)
+        let ticket = saveQueue.enqueue(dimensions: photo.dimensions, pending: pendingPhoto)
+        captureStatus = .saving
+        await saveQueue.waitForTurnToSave(ticket)
+        let result: Result<(saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?), CaptureError>
+        // No screen-size preview is made while the app is in the background (issue #104): the
+        // viewer says the preview wasn't kept, as for one released.
+        let makesPreview = isInForeground
+        if let saver {
+            do {
+                result = .success(
+                    try await saver.saveReturningFiles(
+                        photo, settings: settings, captureDuration: captureDuration,
+                        distortionCorrection: distortionCorrection(of: photo), makesPreview: makesPreview))
+            } catch {
+                result = .failure(error)
+            }
+        } else {
+            result = .failure(.savingUnavailable)
+        }
+        saveQueue.saveFinished(ticket)
+        deviceStatus.refresh()
+        await saveQueue.waitForTurnToReport(ticket)
+        switch result {
+        case .success(let saved):
+            saveQueue.reportedSaved(ticket)
+            // Each photo is its own press: Last Photo, its badge and the watch read this photo.
+            lastPressPhotos = []
+            keepInSession((saved.saved, saved.preview), lens: lens, takenAt: takenAt, previewWasSkipped: !makesPreview)
+            // The saved files stay in memory so the photo can be shared (issue #132).
+            holdSavedFiles(saved.files)
+            captureStatus = .saved(saved.saved)
+            await reportHeldFailure(afterReporting: true)
+        case .failure(let error):
+            await reportFailure(ticket, error: error)
+        }
+    }
+
+    /// Reports a capture that failed before the camera returned a photo: at once when no photo
+    /// waits, as in 1.0.0; otherwise in turn after the photos before it, as one of them.
+    ///
+    /// - Parameter error: What went wrong.
+    private func reportCaptureFailure(_ error: CaptureError) async {
+        guard !saveQueue.isEmpty else {
+            captureStatus = .failed(error)
             return
         }
+        let ticket = saveQueue.enqueue(dimensions: nil, pending: nil)
+        // The camera is free again; the photos before it are still saving.
         captureStatus = .saving
-        do {
-            let result = try await saver.saveWithPreview(
-                photo, settings: settings, captureDuration: captureDuration,
-                distortionCorrection: distortionCorrection(of: photo))
-            keepInSession(result, lens: lens, takenAt: takenAt)
-            captureStatus = .saved(result.saved)
-        } catch {
-            captureStatus = .failed(error)
+        await saveQueue.waitForTurnToReport(ticket)
+        await reportFailure(ticket, error: error)
+    }
+
+    /// Reports a failure in its turn: it is held while photos behind it still wait, then reported
+    /// once for all of them, and the call returns once it has been.
+    ///
+    /// - Parameters:
+    ///   - ticket: The failed photo's ticket in ``saveQueue``.
+    ///   - error: What went wrong.
+    private func reportFailure(_ ticket: Int, error: CaptureError) async {
+        var notSaved = saveQueue.entries.first { $0.ticket == ticket }?.pending
+        // A file that failed the metadata check leaves nothing of the photo behind (design 3.2).
+        notSaved?.fail(dropsPreview: error == .metadataNotAllowed)
+        saveQueue.reportedFailure(ticket, error: error, notSavedPhoto: notSaved)
+        if saveQueue.isEmpty {
+            await reportHeldFailure(afterReporting: false)
+        } else {
+            await saveQueue.waitForFailureReport()
         }
-        deviceStatus.refresh()
+    }
+
+    /// Reports the held failure once nothing waits any more (design release-1.1.md, 3.4): the
+    /// first failure's error, with how many of the photos waiting together were not saved when
+    /// there were several (``saveFailures``), and the newest photo not saved in the spot.
+    ///
+    /// - Parameter afterReporting: Whether a saved photo was reported just before, so an
+    ///   interface gets a turn to read that result first: an interface that reads the status
+    ///   after it changes would otherwise see only the failure.
+    private func reportHeldFailure(afterReporting: Bool) async {
+        // Nothing can be added while a failure is held (``SaveQueue/hasRoom(nextPhotoSize:)``), so
+        // the failure read here is still the one reported after the yield.
+        guard saveQueue.isEmpty, let failure = saveQueue.heldFailure else { return }
+        if afterReporting { await Task.yield() }
+        saveFailures = failure.total > 1 ? SaveFailureCount(notSaved: failure.notSaved, total: failure.total) : nil
+        lastPressPhotos = []
+        pendingPhoto = failure.newestNotSaved
+        captureStatus = .failed(failure.firstError)
+        saveQueue.failureReported()
     }
 
     /// Handles a blank photo: stops the camera, starts it again, and retries the photo once.
@@ -729,19 +1043,20 @@ public final class CameraModel {
         await backend.stopSession()
         await startSession()
         guard sessionStatus == .running else {
-            captureStatus = .failed(.blankPicture)
+            await reportCaptureFailure(.blankPicture)
             return
         }
         do {
             let start = now()
             let takenAt = wallClock()
             let photo = try await backend.capturePhoto(request)
+            beginPending(photo)
             await save(photo, lens: request.lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch .blankPicture {
             sessionStatus = .noPicture
-            captureStatus = .failed(.blankPicture)
+            await reportCaptureFailure(.blankPicture)
         } catch {
-            captureStatus = .failed(error)
+            await reportCaptureFailure(error)
         }
     }
 
@@ -774,6 +1089,8 @@ public final class CameraModel {
             captureStatus = .failed(error)
             return
         }
+        // The newest frame the camera returned stands for the bracket until every frame is saved.
+        if let newest = photos.last { beginPending(newest, isBracket: true) }
         guard let saver else {
             captureStatus = .failed(.savingUnavailable)
             return
@@ -783,13 +1100,16 @@ public final class CameraModel {
         var saved: [SavedPhoto] = []
         for (photo, frame) in zip(photos, frames) {
             do {
-                let result = try await saver.saveWithPreview(
-                    photo, settings: settings, distortionCorrection: distortionCorrection(of: photo))
+                let result = try await saver.saveReturningFiles(
+                    photo, settings: settings, captureDuration: nil, distortionCorrection: distortionCorrection(of: photo))
                 // Privacy: the place is a session value; it is never written to the files.
                 let placed = result.saved.placed(
                     in: BracketPlace(
                         type: .exposure, frame: frame, count: total, offsets: bracket.offsets, order: bracket.order))
                 keepInSession((saved: placed, preview: result.preview), lens: request.lens, takenAt: takenAt)
+                // Each frame's files stay in memory so it can be shared, as a single photo's
+                // (decision of 2026-12-09, item 32).
+                holdSeriesFrameFiles(result.files)
                 saved.append(placed)
                 bracketProgress = BracketProgress(taken: photos.count, saved: saved.count, total: total)
             } catch {
@@ -801,6 +1121,55 @@ public final class CameraModel {
         captureStatus = .savedBracket(saved)
     }
 
+    /// Shows a photo the camera just returned as saving (``pendingPhoto``), with its preview while
+    /// the app is in the foreground. A photo of an interval series or an astro run isn't
+    /// announced when its save is slow: series have no per-photo speech.
+    ///
+    /// - Parameters:
+    ///   - photo: The photo the camera returned: one, or a bracket's newest frame.
+    ///   - isBracket: Whether it stands for a bracket's frames.
+    func beginPending(_ photo: CapturedPhoto, isBracket: Bool = false) {
+        returnedPhotoCount += 1
+        // Privacy: a preview that arrives in the background isn't kept, as for `sessionPhotos`.
+        pendingPhoto = PendingPhoto(
+            number: returnedPhotoCount, preview: isInForeground ? photo.preview : nil,
+            announcesSlowSave: manual.intervalProgress == nil && !astro.isRunning, isBracket: isBracket)
+    }
+
+    /// Drops a photo whose save failed (``PendingPhoto/Phase/notSaved``) once the interface has
+    /// closed the failure's message, by Dismiss or any other way, so nothing of it is left once
+    /// the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
+    /// kept. Call it when the message closes.
+    public func dropNotSavedPhoto() {
+        guard pendingPhoto?.phase == .notSaved else { return }
+        pendingPhoto = nil
+    }
+
+    /// Settles ``pendingPhoto`` after a change of ``captureStatus``: a new capture, a confirmed
+    /// save or nothing taken clears it; a failure marks it not saved, and drops its preview when
+    /// the files failed the metadata check (design release-1.1.md, 3.2), unless the press saved
+    /// some photos first, which then show as Last Photo; saving leaves it.
+    private func settlePendingPhoto() {
+        switch captureStatus {
+        case .saving:
+            return
+        case .capturing:
+            // Photos saving while the next is taken stay shown until the camera returns it.
+            if saveQueue.isEmpty { pendingPhoto = nil }
+        case .failed(let error) where lastPressPhotos.isEmpty:
+            // A failure held for the photos behind it arrives already marked (`reportFailure`).
+            if pendingPhoto?.phase == .saving { pendingPhoto?.fail(dropsPreview: error == .metadataNotAllowed) }
+        case .failed:
+            // A bracket that stopped part-way shows the frames it saved, as in 1.0.0
+            // (docs/design/BRACKETING.md, section 4): nothing of the press stands as not saved.
+            pendingPhoto = nil
+        case .idle, .saved, .savedBracket, .savedBurst:
+            // A newer photo still saving stays shown (issue #129, step 3).
+            if let number = pendingPhoto?.number, saveQueue.contains(number: number) { return }
+            pendingPhoto = nil
+        }
+    }
+
     /// Adds a saved photo and its preview to ``sessionPhotos``, and the photo to
     /// ``lastPressPhotos``. A preview made after the app left the foreground is released at
     /// once, so none outlasts the visit.
@@ -809,11 +1178,17 @@ public final class CameraModel {
     ///   - result: The saved photo and its preview.
     ///   - lens: The lens it was taken with.
     ///   - takenAt: When the shutter took it.
-    func keepInSession(_ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date) {
+    ///   - previewWasSkipped: Whether no preview was made because the save started while the
+    ///     app was in the background (issue #104): where previews are made at all, the viewer then
+    ///     says the preview wasn't kept.
+    func keepInSession(
+        _ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date, previewWasSkipped: Bool = false
+    ) {
         lastPressPhotos.append(result.saved)
         activityCount += 1
         sessionPhotos.add(
             result.saved, lens: lens, takenAt: takenAt, preview: isInForeground ? result.preview : nil,
-            previewWasReleased: !isInForeground && result.preview != nil)
+            previewWasReleased: (previewWasSkipped && saver?.makesPreviews == true && sessionPhotos.makesPreviews)
+                || (!isInForeground && result.preview != nil))
     }
 }

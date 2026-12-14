@@ -1,8 +1,9 @@
 import NopeCore
 import SwiftUI
 
-/// The viewfinder overlays: grid and its style, level, focus peaking, histogram and live camera
-/// readout, each its own switch, all off by default (issues #40, #47, #51 and #52). Settings
+/// The viewfinder overlays: grid and its style, level, focus peaking, histogram, live camera
+/// readout, zebras and their level, and false color, each its own switch, all off by default
+/// (issues #40, #47, #51, #52 and #207). Settings
 /// links to it from its Screen section, with a value that names what is on. Grid, Level, Focus
 /// Peaking and the readout are also Q tiles; each changes the same value.
 ///
@@ -21,6 +22,9 @@ struct OverlaySettingsView: View {
     /// The options.
     private var options: OverlayOptions { settings.overlays }
 
+    /// Whether the Zebra Level page is shown.
+    @State private var showsZebraLevel = false
+
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
@@ -37,7 +41,7 @@ struct OverlaySettingsView: View {
                 Toggle(isOn: Binding(get: { options.showsLevel }, set: { settings.setShowsLevel($0) })) {
                     SettingLabel(
                         title: Self.levelTitle,
-                        explanation: Text("A horizon bar, or a top-down level when you point straight down. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows.", bundle: .module, comment: "Explains the Level switch."))
+                        explanation: Text("A horizon bar, or a two-axis level when you point straight down or straight up. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows.", bundle: .module, comment: "Explains the Level switch."))
                 }
                 .settingsRow(.overlaysLevel)
             } header: {
@@ -47,34 +51,45 @@ struct OverlaySettingsView: View {
                 gridStyleSection
             }
             Section {
-                LiveAidToggles(settings: settings)
+                LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
             } header: {
-                Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram and the live camera readout.")
+                Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
             }
             // A row rather than a section footer: footers under switches were reported by the
             // accessibility audit as not following Dynamic Type (see CopiesSettingsView).
             Section {
-                Text("Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.", tableName: "Honesty", bundle: .module, comment: "Note under the focus peaking, histogram and live readout switches. Must not claim more than the English.")
+                Text("Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.", tableName: "Honesty", bundle: .module, comment: "Note under the focus peaking, histogram, live readout, zebras and false color switches. Must not claim more than the English.")
+                    .font(.footnote)
+                // Zebras and false color (issue #207; design 12.4, string 471).
+                Text("Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo.", tableName: "Honesty", bundle: .module, comment: "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.")
                     .font(.footnote)
             }
         }
         .navigationTitle(Self.rowTitle)
+        .zebraLevelPage(isPresented: $showsZebraLevel, settings: settings)
         .modifier(SettingsScrollTarget(navigation: navigation, page: .overlays))
     }
 
     /// The grid style, as an inline list that grows with the text size.
     private var gridStyleSection: some View {
         Section {
-            Picker(selection: Binding(get: { options.gridStyle }, set: { settings.setGridStyle($0) })) {
-                ForEach(GridStyle.allCases, id: \.self) { style in
-                    Self.name(of: style).tag(style)
-                }
-            } label: {
-                Text("Grid Style", bundle: .module, comment: "Picker for which guide lines the grid draws.")
+            // Only the choices, under the section's heading (issue #220, finding 3.1).
+            SettingsChoiceGroup(
+                title: Self.gridStyleTitle,
+                selection: Binding(get: { options.gridStyle }, set: { settings.setGridStyle($0) }),
+                choices: GridStyle.allCases
+            ) { style in
+                Self.name(of: style)
             }
-            .pickerStyle(.inline)
+        } header: {
+            Self.gridStyleTitle
         }
         .settingsRow(.overlaysGridStyle)
+    }
+
+    /// "Grid Style": the choices' heading, and their name for VoiceOver.
+    private static var gridStyleTitle: Text {
+        Text("Grid Style", bundle: .module, comment: "Picker for which guide lines the grid draws.")
     }
 
     /// The row and screen title, "Viewfinder Overlays".
@@ -139,20 +154,35 @@ struct OverlaySettingsView: View {
             (options.showsFocusPeaking, SettingsText.focusPeaking),
             (options.showsHistogram, SettingsText.histogram),
             (options.showsLiveReadout, SettingsText.liveReadout),
+            (options.showsZebras, FalseColorText.zebrasTitle),
+            (options.showsFalseColor, FalseColorText.falseColorTitle),
         ].filter(\.0).map(\.1)
     }
 }
 
-/// The focus peaking, histogram and live camera readout switches, in Settings and in Pro Tools.
+/// The focus peaking, histogram and live camera readout switches, and the zebras, their level
+/// and false color (issue #207; design 12.4), in Settings and in Manual Tools.
+///
+/// The Zebra Level row pushes a page rather than opening a menu: Manual Tools is over the camera,
+/// where an open system menu would be drawn bright in Night Mode (``SettingsChoiceRow``).
 struct LiveAidToggles: View {
     /// The settings to show and change.
     let settings: NopeSettings
 
+    /// Whether the Zebra Level page is shown. The form that holds the switches pushes it
+    /// (``SwiftUICore/View/zebraLevelPage(isPresented:settings:)``), as ``SettingsChoiceRow``
+    /// advises: a navigation destination on a row of a lazy form may be dropped when the row
+    /// scrolls away.
+    let showsZebraLevel: Binding<Bool>
+
     /// Creates the switches.
     ///
-    /// - Parameter settings: The settings to show and change.
-    init(settings: NopeSettings) {
+    /// - Parameters:
+    ///   - settings: The settings to show and change.
+    ///   - showsZebraLevel: Whether the Zebra Level page is shown; the form pushes it.
+    init(settings: NopeSettings, showsZebraLevel: Binding<Bool>) {
         self.settings = settings
+        self.showsZebraLevel = showsZebraLevel
     }
 
     /// The switches.
@@ -184,6 +214,57 @@ struct LiveAidToggles: View {
             }
             .settingsRow(.overlaysKeepReadout)
         }
+        exposureAidRows(options)
+    }
+
+    /// Zebras, Zebra Level while zebras are on, and False Color, each with its Settings search
+    /// entry (``SettingsID``).
+    ///
+    /// - Parameter options: The overlay options.
+    @ViewBuilder
+    private func exposureAidRows(_ options: OverlayOptions) -> some View {
+        Toggle(isOn: Binding(get: { options.showsZebras }, set: { settings.setShowsZebras($0) })) {
+            SettingLabel(
+                title: Text(FalseColorText.zebrasTitle),
+                explanation: Text("Stripes over the parts of the preview at or above the Zebra Level.", bundle: .module, comment: "Explains the Zebras switch. Zebra Level is the name of the row under it."))
+        }
+        .settingsRow(.overlaysZebras)
+        if options.showsZebras {
+            SettingsChoiceRow(
+                title: FalseColorText.zebraLevelTitle,
+                selection: Binding(get: { options.zebraLevel }, set: { settings.setZebraLevel($0) }),
+                choices: [ZebraLevel.allCases], page: .pushedByForm(isPresented: showsZebraLevel),
+                name: Self.name(of:))
+            .settingsRow(.overlaysZebraLevel)
+        }
+        Toggle(isOn: Binding(get: { options.showsFalseColor }, set: { settings.setShowsFalseColor($0) })) {
+            SettingLabel(
+                title: Text(FalseColorText.falseColorTitle),
+                explanation: Text("Shows the preview's brightness as colors, with a legend.", bundle: .module, comment: "Explains the False Color switch. While it is on, zebras are not drawn."))
+        }
+        .settingsRow(.overlaysFalseColor)
+    }
+
+    /// A zebra level's name, as the row's value and its page show it.
+    ///
+    /// - Parameter level: The level.
+    static func name(of level: ZebraLevel) -> Text {
+        Text(verbatim: FalseColorText.name(of: level))
+    }
+}
+
+extension View {
+    /// Pushes the Zebra Level page of ``LiveAidToggles`` while `isPresented` is `true`. Put it on
+    /// the form that holds the switches.
+    ///
+    /// - Parameters:
+    ///   - isPresented: Whether the page is shown; the row sets it.
+    ///   - settings: The settings to show and change.
+    func zebraLevelPage(isPresented: Binding<Bool>, settings: NopeSettings) -> some View {
+        settingsChoicePage(
+            isPresented: isPresented, title: FalseColorText.zebraLevelTitle,
+            selection: Binding(get: { settings.overlays.zebraLevel }, set: { settings.setZebraLevel($0) }),
+            choices: [ZebraLevel.allCases], name: LiveAidToggles.name(of:))
     }
 }
 
@@ -214,7 +295,7 @@ extension QuickControls {
     }
 
     /// Live camera readout: a menu of Off, On, and On that stays in clean view (issue #52), the
-    /// same choices as the switches in Settings and Pro Tools.
+    /// same choices as the switches in Settings and Manual Tools.
     ///
     /// - Parameter context: The model and settings.
     static func liveReadout(_ context: CameraControlContext) -> QuickControlItem? {
@@ -240,7 +321,7 @@ extension QuickControls {
                 }))
     }
 
-    /// Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Pro Tools
+    /// Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Manual Tools
     /// (`docs/design/BUILD-SPEC.md`, 3.6; decision 7.7), so it is two taps away in full auto
     /// too. Shown in full auto and with manual controls on, wherever the live aids can run.
     ///

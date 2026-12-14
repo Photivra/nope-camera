@@ -9,6 +9,7 @@ final class RecordingPreviewer: PhotoPreviewing, @unchecked Sendable {
     private let lock = NSLock()
     private var formats: [PhotoFormat] = []
     private var sizes: [Int?] = []
+    private var made: [Int] = []
 
     /// The preview every file gets.
     static let preview = PhotoPreview(width: 2, height: 1, data: Data([1, 2, 3]))!
@@ -19,9 +20,14 @@ final class RecordingPreviewer: PhotoPreviewing, @unchecked Sendable {
     var requested: [PhotoFormat] { lock.withLock { formats } }
     /// The sizes it decoded to.
     var decodedSizes: [Int?] { lock.withLock { sizes } }
+    /// The longest sides it made previews at.
+    var madeSizes: [Int] { lock.withLock { made } }
 
-    func preview(of file: PhotoFile) -> PhotoPreview? {
-        lock.withLock { formats.append(file.format) }
+    func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
+        lock.withLock {
+            formats.append(file.format)
+            made.append(maximumPixelSize)
+        }
         return Self.preview
     }
 
@@ -73,6 +79,21 @@ struct SessionPhotosTests {
         #expect(SessionPhotos.previewMaximumPixelSize == 3072)
         #expect(SessionPhotos.maximumPreviews == 20)
         #expect(SessionPhotos.maximumCount == 100)
+    }
+
+    /// A burst's last frame gets a larger preview in place of its first; a photo dropped, or
+    /// whose preview was released, gets none back.
+    @Test func aPreviewIsReplacedOnlyWhileItIsKept() {
+        let list = SessionPhotos(decoder: RecordingPreviewer(), countLimit: 5, previewLimit: 1)
+        let small = PhotoPreview(width: 4, height: 3, data: Data([1]))
+        let large = PhotoPreview(width: 8, height: 6, data: Data([2]))!
+        list.add(Self.saved(), lens: nil, takenAt: Date(), preview: small)
+        list.add(Self.saved(), lens: nil, takenAt: Date(), preview: small)
+        list.replacePreview(of: 1, with: large)
+        #expect(list.photo(id: 1)?.preview == nil, "a released preview doesn't come back")
+        list.replacePreview(of: 99, with: large)
+        list.replacePreview(of: 2, with: large)
+        #expect(list.photo(id: 2)?.preview == large)
     }
 
     @Test func aPreviewNeedsASizeAndData() {

@@ -42,9 +42,13 @@ public enum ShutterPhase: Equatable, Sendable {
 @available(*, deprecated, renamed: "ShutterPhase")
 public typealias HardwareButtonPhase = ShutterPhase
 
-/// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed is held for the
-/// session and not stored: each launch starts at ``fast``.
-public enum BurstSpeed: CaseIterable, Hashable, Sendable {
+/// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed chosen is stored
+/// (``NopeSettings/burstSpeed``, issue #265): a new install, and a device that ran 1.0.0, start at
+/// ``fast``.
+///
+/// The raw values are stored in the settings, presets and the Lock Screen camera's snapshot:
+/// never rename one.
+public enum BurstSpeed: String, CaseIterable, Hashable, Sendable {
     /// Each photo is requested as soon as the camera is ready for it. No rate is promised: the
     /// rate is the camera's and the saving's.
     case fast
@@ -79,18 +83,12 @@ public enum BurstStart: Hashable, Sendable {
     case held
 
     /// Start Burst, which needs no holding (``DriveIntent/startBurst``). It ends with the
-    /// shutter, Stop Burst or a limit.
+    /// shutter, Stop Burst or at ``DriveModel/maximumBurstFrames``.
     case started
 
     /// A set number of photos: a Siri or Shortcuts request (issue #62), or one photo for a press
     /// of the shutter that reports no phases (``CameraIntent/capture``). Always at ``BurstSpeed/fast``.
     case counted
-
-    /// A press of the shutter (on screen, a hardware button, assistive activation or Start
-    /// Burst) with a Burst Limit set (``DriveModel/burstLimit``, issue #121): it takes the
-    /// limit's count of photos at the session's speed and doesn't end when the shutter comes
-    /// up. A second press, Stop Burst or the other stops (storage, the camera) end it early.
-    case limited
 }
 
 /// A request about the drive mode, the self-timer or a burst, sent as ``CameraIntent/drive(_:)``.
@@ -123,22 +121,50 @@ public enum DriveIntent: Equatable, Sendable {
     case shutter(ShutterPhase)
 
     /// Start a burst that needs no holding, in burst mode: it ends with the shutter, Stop Burst
-    /// or a limit. Ignored outside burst mode, with the astro helper on, while a photo can't be
-    /// taken, and while a countdown or burst runs.
+    /// or at ``DriveModel/maximumBurstFrames``. Ignored outside burst mode, with the astro
+    /// helper on, while a photo can't be taken, and while a countdown or burst runs.
     case startBurst
 
-    /// Choose the burst speed for this session. Ignored while a countdown or burst runs.
+    /// Choose the burst speed (``DriveModel/burstSpeed``). Ignored while a countdown or burst
+    /// runs. The app stores the choice (``NopeSettings/burstSpeed``, issue #265).
     ///
     /// - Parameter speed: The speed.
     case setBurstSpeed(BurstSpeed)
 
-    /// Use the person's Burst Limit (``NopeSettings/burstLimit``, issue #121): with a limit, a
-    /// press of the shutter in burst mode takes that many photos, and a second press stops it
-    /// early. Send it when the camera screen appears and whenever the setting changes. A
-    /// running burst keeps the count it began with. Siri and Shortcuts keep their own count.
+    /// Choose the self-timer's delay (``DriveModel/timerDelay``): the one Timer uses. In Timer mode,
+    /// outside a bracket, the mode takes the new delay at once. Ignored while a countdown or burst
+    /// runs. The app stores the choice (``NopeSettings/timerDelay``, issue #265).
     ///
-    /// - Parameter limit: The limit, or ``BurstLimit/off``.
-    case setBurstLimit(BurstLimit)
+    /// - Parameter delay: The delay.
+    case setTimerDelay(SelfTimerDelay)
+}
+
+/// The Timer and Burst choices that are remembered between launches and saved in presets (issue
+/// #265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
+/// and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
+/// stored ones are ``NopeSettings/rememberedDrive``.
+public struct RememberedDrive: Equatable, Sendable {
+    /// The self-timer's delay.
+    public var timerDelay: SelfTimerDelay
+
+    /// The burst speed chosen.
+    public var burstSpeed: BurstSpeed
+
+    /// Whether Timer is the chosen mode, so the camera opens on it.
+    public var startsOnTimer: Bool
+
+    /// Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
+    /// Timer.
+    ///
+    /// - Parameters:
+    ///   - timerDelay: The self-timer's delay.
+    ///   - burstSpeed: The burst speed.
+    ///   - startsOnTimer: Whether Timer is the chosen mode.
+    public init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false) {
+        self.timerDelay = timerDelay
+        self.burstSpeed = burstSpeed
+        self.startsOnTimer = startsOnTimer
+    }
 }
 
 /// The progress of a running burst, or of an astro run.
@@ -160,10 +186,6 @@ public struct BurstProgress: Equatable, Sendable {
     /// can't start until they are.
     public let isSaving: Bool
 
-    /// The photos the press asked for with a Burst Limit set (``BurstStart/limited``), for "3 of
-    /// 10"; `nil` for every other burst.
-    public let limit: Int?
-
     /// Creates a progress value.
     ///
     /// - Parameters:
@@ -172,17 +194,12 @@ public struct BurstProgress: Equatable, Sendable {
     ///   - start: Who began the burst.
     ///   - rate: The measured photos a second, or `nil`.
     ///   - isSaving: Whether only saving is left.
-    ///   - limit: The photos a limited burst asked for, or `nil`.
-    public init(
-        taken: Int, saved: Int, start: BurstStart = .started, rate: Double? = nil, isSaving: Bool = false,
-        limit: Int? = nil
-    ) {
+    public init(taken: Int, saved: Int, start: BurstStart = .started, rate: Double? = nil, isSaving: Bool = false) {
         self.taken = taken
         self.saved = saved
         self.start = start
         self.rate = rate
         self.isSaving = isSaving
-        self.limit = limit
     }
 
     /// The same progress with some values changed.
@@ -196,7 +213,7 @@ public struct BurstProgress: Equatable, Sendable {
     func with(taken: Int? = nil, saved: Int? = nil, rate: Double?? = nil, isSaving: Bool? = nil) -> BurstProgress {
         BurstProgress(
             taken: taken ?? self.taken, saved: saved ?? self.saved, start: start, rate: rate ?? self.rate,
-            isSaving: isSaving ?? self.isSaving, limit: limit)
+            isSaving: isSaving ?? self.isSaving)
     }
 }
 
@@ -210,8 +227,7 @@ public enum BurstEnd: Equatable, Sendable {
 
     /// The burst took the number of frames asked for: a Siri or Shortcuts request's count (issue
     /// #62), fewer than ``DriveModel/maximumBurstFrames``, which Siri reports, so an interface
-    /// needn't announce it; or a Burst Limit's count (``BurstStart/limited``, issue #121), also
-    /// 50, which an interface shows as "10 of 10 photos saved".
+    /// needn't announce it.
     case countReached
 
     /// The next frame wouldn't fit in the device's free storage (issue #44).
@@ -249,10 +265,6 @@ public struct BurstResult: Equatable, Sendable {
     /// ``duration``; `nil` under three photos (docs/design/BURST.md, 3.3).
     public let rate: Double?
 
-    /// The photos a press with a Burst Limit asked for (``BurstStart/limited``), for "4 of 10
-    /// photos saved"; `nil` for every other burst.
-    public let limit: Int?
-
     /// Creates a result.
     ///
     /// - Parameters:
@@ -262,10 +274,9 @@ public struct BurstResult: Equatable, Sendable {
     ///   - start: Who began the burst.
     ///   - duration: The time from the first photo to the last, in the clock's units.
     ///   - rate: The photos a second, or `nil`.
-    ///   - limit: The photos a limited burst asked for, or `nil`.
     public init(
         end: BurstEnd, saved: Int, taken: Int? = nil, start: BurstStart = .started, duration: Duration = .zero,
-        rate: Double? = nil, limit: Int? = nil
+        rate: Double? = nil
     ) {
         self.end = end
         self.saved = saved
@@ -273,18 +284,14 @@ public struct BurstResult: Equatable, Sendable {
         self.start = start
         self.duration = duration
         self.rate = rate
-        self.limit = limit
     }
 
     /// Whether an interface shows a summary of this burst ("12 photos saved", the time and the
     /// rate) until the next action: a burst of two photos or more that the person ended, not a
-    /// Siri or Shortcuts count and not a failure. A burst of one photo is a photo. A burst with a
-    /// Burst Limit has one whenever it saved a photo and reached its count or was stopped: the
-    /// person asked for a count, so the summary says how many of it were saved ("4 of 10").
+    /// Siri or Shortcuts count and not a failure. A burst of one photo is a photo.
     public var hasSummary: Bool {
         switch start {
         case .counted: false
-        case .limited: (end == .stopped || end == .countReached) && saved >= 1
         case .held, .started: end == .stopped && saved >= 2
         }
     }
@@ -294,8 +301,11 @@ public struct BurstResult: Equatable, Sendable {
 ///
 /// ``CameraModel`` owns one as ``CameraModel/drive``. An interface reads it and sends
 /// ``DriveIntent`` values as ``CameraIntent/drive(_:)``; the shutter itself sends
-/// ``CameraIntent/capture``, and the model applies the mode. Single is the default, and the mode
-/// isn't stored: every launch starts in single (AGENTS.md, "Cognitive": no surprise modes).
+/// ``CameraIntent/capture``, and the model applies the mode. Single is the default. The model
+/// stores nothing itself: the app stores the delay, the speed and whether Timer was chosen in
+/// ``NopeSettings``, and gives them back at launch (``CameraModel/restoreDrive(from:)``, issue
+/// #265). Only Timer is opened again after a relaunch; every other mode starts in single
+/// (AGENTS.md, "Cognitive": no surprise modes; decision 149 (a)).
 @MainActor
 @Observable
 public final class DriveModel {
@@ -316,16 +326,16 @@ public final class DriveModel {
     /// How the last burst ended, or `nil` before the first one. Cleared when the next starts.
     public private(set) var lastBurst: BurstResult?
 
-    /// The burst speed chosen for this session: ``BurstSpeed/fast`` at launch, and never stored
-    /// (docs/design/BURST.md, decision 13). ``CameraModel/burstSpeed`` is the speed a burst on
-    /// the selected lens uses.
+    /// The burst speed chosen: ``BurstSpeed/fast`` until one is chosen or restored from the
+    /// settings (``CameraModel/restoreDrive(from:)``; issue #265, which replaces
+    /// docs/design/BURST.md, decision 13). ``CameraModel/burstSpeed`` is the speed a burst on the
+    /// selected lens uses: Slow chosen stays chosen on a lens that offers only Fast.
     public private(set) var burstSpeed = BurstSpeed.fast
 
-    /// The person's Burst Limit (``NopeSettings/burstLimit``, issue #121), as the interface last
-    /// sent it with ``DriveIntent/setBurstLimit(_:)``: ``BurstLimit/off`` until then. With a
-    /// limit, a press of the shutter in burst mode takes ``BurstLimit/frameCount`` photos
-    /// (``BurstStart/limited``).
-    public private(set) var burstLimit = BurstLimit.standard
+    /// The self-timer's delay: the one Timer uses (``DriveIntent/setTimerDelay(_:)``). 3 seconds
+    /// until one is chosen or restored from the settings (``CameraModel/restoreDrive(from:)``,
+    /// issue #265). A bracket's start delay is the bracket's own and doesn't change it.
+    public private(set) var timerDelay = SelfTimerDelay.threeSeconds
 
     /// The photos a second measured at Fast in this session's bursts, by lens: the last whole
     /// burst of three photos or more on each. Not stored. It decides whether Slow is offered
@@ -349,9 +359,6 @@ public final class DriveModel {
 
     /// Who began the burst that is about to start or runs.
     private var start = BurstStart.counted
-
-    /// The photos a limited burst that is about to start or runs asked for, or `nil`.
-    private var limit: Int?
 
     /// Whether a press has asked for a burst that hasn't begun yet: the press is handled at once
     /// and the burst starts in a task just after (issue #100), so a second press in between
@@ -422,6 +429,20 @@ public final class DriveModel {
         return start == .held && !isShutterHeld && progress.taken >= 1
     }
 
+    /// Whether the running burst stops after the frame in flight, before that frame has
+    /// returned: the person asked it to stop, or it is held and no shutter is down any more. A
+    /// held burst whose shutter came up before its first photo still takes that one photo
+    /// (``isBurstStopRequested``), and starts no second request beside it (``CaptureQueue``).
+    var stopsAfterFrameInFlight: Bool {
+        isStopRequestedByPerson || (start == .held && !isShutterHeld)
+    }
+
+    /// Whether the running burst is held (``BurstStart/held``): it overlaps its requests only
+    /// after its first photo, so a tap still takes one photo (``CaptureQueue``).
+    var isHeldBurst: Bool {
+        start == .held
+    }
+
     /// Whether a countdown or a burst runs, so the shutter stops it instead of taking a photo.
     public var isBusy: Bool {
         countdown.isRunning || burstProgress != nil
@@ -435,19 +456,21 @@ public final class DriveModel {
         self.mode = mode
     }
 
-    /// Keeps the person's Burst Limit for the next burst; a running one keeps its count.
-    ///
-    /// - Parameter limit: The limit.
-    func setBurstLimit(_ limit: BurstLimit) {
-        burstLimit = limit
-    }
-
-    /// Chooses the burst speed for the session, unless a countdown or burst runs.
+    /// Chooses the burst speed, unless a countdown or burst runs.
     ///
     /// - Parameter speed: The speed.
     func setBurstSpeed(_ speed: BurstSpeed) {
         guard !isBusy else { return }
         burstSpeed = speed
+    }
+
+    /// Chooses the self-timer's delay, unless a countdown or burst runs. The mode is left as it is;
+    /// ``CameraModel`` moves a Timer mode to the new delay.
+    ///
+    /// - Parameter delay: The delay.
+    func setTimerDelay(_ delay: SelfTimerDelay) {
+        guard !isBusy else { return }
+        timerDelay = delay
     }
 
     /// Whether Slow is offered on a lens: unless a burst at Fast on it measured under
@@ -473,13 +496,9 @@ public final class DriveModel {
     /// until it begins or ``abandonPreparedBurst()`` says it won't. A stop asked for in between
     /// (``requestBurstStop()``) applies to it.
     ///
-    /// - Parameters:
-    ///   - start: Who begins it.
-    ///   - limit: The photos a limited burst asks for, for its progress and result; `nil` for
-    ///     the others.
-    func prepareBurst(start: BurstStart, limit: Int? = nil) {
+    /// - Parameter start: Who begins it.
+    func prepareBurst(start: BurstStart) {
         self.start = start
-        self.limit = limit
         isStopRequestedByPerson = false
         isBurstPrepared = true
     }
@@ -496,7 +515,7 @@ public final class DriveModel {
         lastBurst = nil
         firstPhotoTime = nil
         recentPhotoTimes = []
-        burstProgress = BurstProgress(taken: 0, saved: 0, start: start, limit: limit)
+        burstProgress = BurstProgress(taken: 0, saved: 0, start: start)
     }
 
     /// Asks the running burst to stop after the frame being taken.
@@ -536,8 +555,7 @@ public final class DriveModel {
         let duration = firstPhotoTime.flatMap { first in last.map { $0 - first } } ?? .zero
         lastBurst = BurstResult(
             end: end, saved: burstProgress?.saved ?? 0, taken: taken, start: burstProgress?.start ?? start,
-            duration: duration, rate: Self.rate(photos: taken, first: firstPhotoTime, last: last),
-            limit: burstProgress?.limit ?? limit)
+            duration: duration, rate: Self.rate(photos: taken, first: firstPhotoTime, last: last))
         burstProgress = nil
         isStopRequestedByPerson = false
     }

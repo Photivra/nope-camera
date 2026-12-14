@@ -35,6 +35,8 @@ Contents: 1. Summary · 2. Rules the site follows · 3. Structure and addresses 
 | `https://nope.photivra.com/support/` | Support | Yes | The store's support URL |
 | `https://nope.photivra.com/accessibility/` | Accessibility | Yes | The store's optional Accessibility URL, once labels are declared |
 | `https://nope.photivra.com/404.html` | Not found | No (`noindex`) | GitHub Pages serves it for unknown addresses |
+| `https://nope.photivra.com/help/` and below | Help, the user manual (release 1.1.0): `/help/`, one page per topic at `/help/<id>/`, `/help/a-z/`; `/help/all/` (`noindex, follow`, not in the sitemap); a `noindex` page at the address of a removed topic; `/help/index.json` and `/help/<id>/index.md` | Yes, but `/help/all/` and removed topics | People who use the app; design `docs/design/manual-1.1.md`, section 10 |
+| `/llms.txt`, `/llms-full.txt` | The site's guide for software agents (release 1.1.0): every sitemap page, the help index and each topic's Markdown | | Software agents |
 | `/sitemap.xml`, `/robots.txt` | Generated at build | | Search engines |
 | `/.well-known/security.txt` | RFC 9116: `Contact:` the repository's private vulnerability reporting address first, then `mailto:hello@photivra.com`; `Expires:` one year after the release date; `Canonical:` its own address | | Decision 21 |
 
@@ -49,6 +51,18 @@ Every page address ends in a slash and is the page's one canonical address. The 
 
 ## 4. The landing page
 
+**From release 1.1.0** the landing page follows `docs/design/marketing-1.1.md`, section 6 (the
+owner's decisions of 2026-11-28 and 2026-11-29): the hero leads with "Unprocessed RAW. One frame
+per photo." and the pronunciation line under the name, the tagline becomes three in-page links
+each with its scoped sentence, and each group of the App Store description gets its own section
+(ids `raw`, `privacy`, `signed`, `manual`, `limits`, `where`) with a headline, one sentence, its
+statements word for word, and the store's picture when the set exists. The Limits section also
+shows the app's Honesty entry "No AI Image Processing" word for word (issue #216). The outline
+and draft copy of 4.1 and 4.2 are the 1.0.0 page, kept for the record. Pictures are WebP with a
+PNG fallback (no AVIF, the owner's decision of 2026-11-29 for the manual, applied here too), read
+from `site/assets/home/manifest.json`; until the store set is captured the sections show no
+picture.
+
 Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-large-text`, `site-home-before`.
 
 ### 4.1 Outline, top to bottom
@@ -56,7 +70,7 @@ Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-la
 | # | Section | Content | Source of the words |
 |---|---|---|---|
 | 1 | Header | The app icon's mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code | |
-| 2 | Hero, on black in both themes | The wordmark lockup ("nope." with "Photivra Nope Camera" beneath, the page's one `h1`); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
+| 2 | Hero, on black | The wordmark lockup ("nope." with "Photivra Nope Camera" beneath, the page's one `h1`); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
 | 3 | What it does, and what it doesn't | Five groups of statements | `description.txt`, word for word (section 13) |
 | 4 | What it looks like | Four screenshots with captions, and one line saying where they were captured | The store's captures and caption strings |
 | 5 | This site keeps the same rules | No cookies, analytics or JavaScript; who hosts it and what the host receives; how to check | Draft below |
@@ -98,7 +112,7 @@ Footer:
 
 > Photivra Nope Camera 1.0.0. This site was built from the public source at commit *(short commit, linked)*. It sets no cookies, runs no JavaScript and loads nothing from other sites.
 >
-> An app from Photivra *(link to photivra.com)*. © 2026 Shackelford Creative, LLC. Photivra, Nope Camera, "nope." and the app icon are trademarks of Shackelford Creative, LLC. The source code is free software under the GNU General Public License, version 3.
+> An app from Photivra *(link to photivra.com)*. © 2026 Shackelford Creative, LLC. Photivra, Nope Camera, the wordmark and the app icon are trademarks of Shackelford Creative, LLC. The source code is free software under the GNU General Public License, version 3.
 >
 > Apple, the Apple logo, iPhone, iPad and Apple Watch are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. This product includes DNG technology under license by Adobe.
 
@@ -262,7 +276,7 @@ Draft copy, in the state of 2026-11-19 (no manual pass done):
 >
 > **Taking photos.** The volume buttons, and the Camera Control on iPhones that have one, take a photo. With a hardware keyboard, the Space bar takes a photo. Pinching to switch lenses is optional. The lens buttons do the same.
 >
-> **Self-timer and burst.** Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, use Start Burst, or set a Burst Limit so one press takes the series. VoiceOver says each second of the countdown.
+> **Self-timer and burst.** Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown.
 >
 > **Focus and exposure lock.** Tap the picture to focus there. Lock appears under the focus square for a few seconds. Touch and hold the picture to lock right away. With VoiceOver or Switch Control on, the focus square and Lock stay until the scene changes. VoiceOver also has the action Lock Focus and Exposure on the viewfinder.
 >
@@ -284,7 +298,7 @@ Draft copy, in the state of 2026-11-19 (no manual pass done):
 >
 > ## This site
 >
-> These pages are built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. They use no JavaScript and no motion, follow your light or dark setting and your text size, and can be read at 320 pixels wide and at 400% zoom without scrolling sideways. Every page is run through an automated accessibility check before it is published. That is a target and a check, not a statement of conformance: if a page doesn't work for you, report it in the same way.
+> These pages are built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. They use no JavaScript and no motion, use one dark theme with high contrast, follow your text size, and can be read at 320 pixels wide and at 400% zoom without scrolling sideways. Every page is run through an automated accessibility check before it is published. That is a target and a check, not a statement of conformance: if a page doesn't work for you, report it in the same way.
 
 How the page stays true:
 
@@ -305,25 +319,25 @@ Figure: `site-404`. "Page not found. There is no page at this address. The site 
 
 ### 8.1 The look
 
-The site looks like the app's first frame: the camera's black, the icon's mark, the teal period, white type. The hero is black in both themes, as the launch screen is black in every appearance ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)); under it the page follows the reader's light or dark setting. There is no other color, no gradient, no illustration, no animation.
+The site looks like the app's first frame: the camera's black, the icon's mark, the teal period, white type. The site has one theme, dark, whatever the reader's setting (1.1.0); the hero is black, as the launch screen is black in every appearance ([LAUNCH-SCREEN.md](LAUNCH-SCREEN.md)); under it the page follows the reader's light or dark setting. There is no other color, no gradient, no illustration, no animation.
 
 ### 8.2 Tokens
 
 One set of names, defined once in the site's Tailwind theme (section 14.2) and used by every class.
 
-| Token | Dark | Light | Use | From |
-|---|---|---|---|---|
-| `ground` | `#000000` | `#FFFFFF` | Page background | `NopeColor.launchBackground` (dark) |
-| `surface` | `#1C1C1E` | `#F2F2F7` | Cards, the dates table | The design pages' card colors |
-| `ink` | `#F2F2F7` | `#1C1C1E` | Text, links, icons | The design pages' ink |
-| `muted` | `#AEAEB2` | `#5F5F64` | Secondary text | `NopeColor.labelSecondary` (dark) |
-| `rule` | `#3A3A3C` | `#D1D1D6` | Hairlines between sections (decoration only) | The design pages' rule |
-| `focus` | `#40C8E0` | `#1C1C1E` | Focus outline | `NopeColor.fact` value (dark) |
-| `mark` | `#EDEDEE` | `#EDEDEE` | The wordmark and the mark, always on black | `NopeColor.mark` |
-| `period` | `#40C8E0` | `#40C8E0` | The wordmark's period, always on black | `NopeColor.markPeriod` |
-| `band` | `#000000` | `#000000` | The hero's ground | `NopeColor.launchBackground` |
+| Token | Color | Use | From |
+|---|---|---|---|
+| `ground` | `#000000` | Page background | `NopeColor.launchBackground` (dark) |
+| `surface` | `#1C1C1E` | Cards, the dates table | The design pages' card colors |
+| `ink` | `#F2F2F7` | Text, links, icons | The design pages' ink |
+| `muted` | `#AEAEB2` | Secondary text | `NopeColor.labelSecondary` (dark) |
+| `rule` | `#3A3A3C` | Hairlines between sections (decoration only) | The design pages' rule |
+| `focus` | `#40C8E0` | Focus outline | `NopeColor.fact` value (dark) |
+| `mark` | `#EDEDEE` | The wordmark and the mark, always on black | `NopeColor.mark` |
+| `period` | `#40C8E0` | The wordmark's period, always on black | `NopeColor.markPeriod` |
+| `band` | `#000000` | The hero's ground | `NopeColor.launchBackground` |
 
-- **Teal has one use on the site: the period of the wordmark and the mark** (and the dark theme's focus outline). In the app teal marks verified facts; the site makes no such marks, so there are no teal check marks, links or headings.
+- **Teal has one use on the site: the period of the wordmark and the mark** (and the focus outline). In the app teal marks verified facts; the site makes no such marks, so there are no teal check marks, links or headings.
 - Amber and Night Mode red are not site colors. They appear only inside a screenshot that shows them, and they are not defined in the theme.
 - Links are the text color, underlined; they never depend on color.
 - The mark is drawn from the icon's three paths with the period as sRGB `#40C8E0`. [`launch-mark.svg`](launch-mark.svg) must not be copied as is: its period is `#6AC5DD`, a value that only suits Xcode's asset compiler.
@@ -380,26 +394,26 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 - **Structure:** one `h1` on each page; headings in order with none skipped; `header`, `nav` (labeled "Site"), `main`, `footer` landmarks; the contents list on the privacy page is a labeled `nav`. Lists are lists, the dates are a description list.
 - **Skip link:** the first focusable element, "Skip to content", visible when focused.
 - **Keyboard:** everything is a link, in reading order. No keyboard traps are possible without scripts. The current page's link has `aria-current="page"` and a heavier underline.
-- **Visible focus:** a 3 px outline, offset 3 px, in the `focus` token, on `:focus-visible`; never removed. It has at least 3:1 against the ground in both themes (10.6:1 and 17.0:1).
+- **Visible focus:** a 3 px outline, offset 3 px, in the `focus` token, on `:focus-visible`; never removed. It has at least 3:1 against the ground (10.6:1).
 - **Contrast,** computed from the tokens:
 
-  | Pair | Dark | Light | Needs |
-  |---|---|---|---|
-  | `ink` on `ground` | 18.8:1 | 17.0:1 | 4.5:1 |
-  | `muted` on `ground` | 9.5:1 | 6.4:1 | 4.5:1 |
-  | `ink` on `surface` | 15.3:1 | 15.3:1 | 4.5:1 |
-  | `muted` on `surface` | 7.7:1 | 5.7:1 | 4.5:1 |
-  | `mark` on `band` | 18.0:1 | 18.0:1 | 3:1 |
-  | `period` on `band` | 10.6:1 | 10.6:1 | 3:1 |
+  | Pair | Ratio | Needs |
+  |---|---|---|
+  | `ink` on `ground` | 18.8:1 | 4.5:1 |
+  | `muted` on `ground` | 9.5:1 | 4.5:1 |
+  | `ink` on `surface` | 15.3:1 | 4.5:1 |
+  | `muted` on `surface` | 7.7:1 | 4.5:1 |
+  | `mark` on `band` | 18.0:1 | 3:1 |
+  | `period` on `band` | 10.6:1 | 3:1 |
 
   The `rule` hairlines are decoration and carry no information. The teal period never sits on white (2.0:1), which is one reason the hero stays black.
 - **Images:** every screenshot has alternative text tied to its caption's fact (section 4.4). The mark in the header is decorative (`aria-hidden`), next to the name in text. The wordmark's accessible name is "Photivra Nope Camera"; "nope." is hidden from assistive technology so the heading is read once.
 - **Text size and reflow:** sizes in `rem`; no fixed heights on text; no sideways scrolling at 320 px wide or at 200% and 400% zoom (figure `site-home-large-text`); text spacing may be overridden without loss.
 - **Motion:** none. No transitions, no smooth scrolling, no animated images. Any motion added later must sit behind `motion-safe:` and have a still equivalent.
-- **Themes:** `prefers-color-scheme` decides; `<meta name="color-scheme" content="dark light">`. Windows High Contrast (`forced-colors`) is honored: system colors replace the tokens, and the focus outline stays.
+- **Theme:** one, dark, whatever the reader's `prefers-color-scheme` (1.1.0); `<meta name="color-scheme" content="dark">`. Print still sets text dark on white. Windows High Contrast (`forced-colors`) is honored: system colors replace the tokens, and the focus outline stays.
 - **Language:** `lang="en-US"` on every page.
 - **Link text** says where the link goes ("Open an issue on GitHub", "privacy statement"); no "click here". Links that leave the site are plain links in the same tab.
-- **Checks:** the automated pass of section 14.3 on every page in both themes, and a manual pass before the first publication and after any layout change: VoiceOver in Safari on iPhone and on a Mac, keyboard only, 200% and 400% zoom, 320 px wide, both themes, and print preview. The result is recorded in `docs/TESTING.md`.
+- **Checks:** the automated pass of section 14.3 on every page, and a manual pass before the first publication and after any layout change: VoiceOver in Safari on iPhone and on a Mac, keyboard only, 200% and 400% zoom, 320 px wide, and print preview. The result is recorded in `docs/TESTING.md`.
 
 ## 10. Search and sharing
 
@@ -407,7 +421,7 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 
   | Page | `<title>` | Meta description |
   |---|---|---|
-  | `/` | Photivra Nope Camera: RAW photos, no tracking | Photivra Nope Camera takes photos with as little processing as the camera allows, can sign each one, and keeps nothing that tracks you. For iPhone and iPad. Free and open source. |
+  | `/` | Photivra Nope Camera: unprocessed RAW, no tracking | Photivra Nope Camera saves single-frame Bayer RAW (DNG), never ProRAW or merged frames. No network connections. Optional signing. Free and open source. |
   | `/privacy/` | Privacy policy · Photivra Nope Camera | The app doesn't collect any data. It has no accounts, no analytics, no ads and no crash reporting, and it makes no network connections. |
   | `/support/` | Support · Photivra Nope Camera | How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on. |
   | `/accessibility/` | Accessibility · Photivra Nope Camera | What Photivra Nope Camera has for VoiceOver, Voice Control, Switch Control, a keyboard and large text, what has been checked, and how to report a problem. |
@@ -416,15 +430,17 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 - **Canonical:** `<link rel="canonical">` on each page, `https`, with the trailing slash. Enforce HTTPS redirects `http`.
 - **Sitemap:** `sitemap.xml` in the sitemaps.org 0.9 format with the four pages, each with `lastmod` set to the date of the release the site was built from; `robots.txt` with `User-agent: *`, `Allow: /` and `Sitemap: https://nope.photivra.com/sitemap.xml`; `<link rel="sitemap" type="application/xml" href="/sitemap.xml">` in each page. All three are generated by the build from the list of pages, so they can't disagree with it.
 - **Open Graph and the large-image card:** `og:type` (`website`), `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` with its width, height and alternative text, `og:locale` (`en_US`), and `twitter:card` set to `summary_large_image`. These are read by a service when someone shares a link; they cause no request from a reader's browser.
-- **The social image:** one self-hosted PNG, 1200 × 630, the wordmark lockup on black with the tagline and the scoped sentence in Inter. No screenshot in it, no badge, no Apple artwork. Its alternative text: "nope. Photivra Nope Camera".
-- **Structured data** (JSON-LD), on the landing page only:
+- **Titles and descriptions, from 1.1.0:** a title of at most 60 characters outside `/help/`, and a meta description of 70 to 160 characters, unique, on every page (marketing design, 7.1).
+- **The social image:** one self-hosted PNG, 1200 × 630, the wordmark lockup on black with "Unprocessed RAW. One frame per photo." and "With as little processing as the camera allows." in Inter (from 1.1.0; 1.0.0 had the tagline). No screenshot in it, no badge, no Apple artwork. Its alternative text: "nope. Photivra Nope Camera".
+- **Structured data** (JSON-LD), on the landing page and, from release 1.1.0, the help pages (`BreadcrumbList` on each, `HowTo` on a task topic, `TechArticle` on the other topics; `docs/design/manual-1.1.md`, 10.2). On the landing page:
   - `WebSite`: the name and the address.
   - `MobileApplication`: `name` "Photivra Nope Camera", `operatingSystem` "iOS", `applicationCategory` "PhotographyApplication", `softwareVersion` from the build, `description` from the listing's first sentence, `url`, `license` (the GPL-3.0 address), `isAccessibleForFree`, `inLanguage` "en-US", and `publisher` as an `Organization` with the name from `NOTICE` and `url` `https://photivra.com/`.
   - Only when the app is available: `downloadUrl` (the App Store page) and `offers` with price 0 in USD.
+  - From 1.1.0: `screenshot`, one `ImageObject` for each picture on the page, with its caption.
   - **Never:** `aggregateRating`, `review`, award or feature lists, or screenshots that aren't on the page.
 - **Icons:** `favicon.ico` (32 px), an SVG icon, `apple-touch-icon.png` (180 px) and a minimal `manifest.webmanifest` (name, icons, black theme and background color, `display: browser`). All are the app icon, a brand asset, self-hosted.
 - **The Photivra site:** the footer links to `https://photivra.com/` ("An app from Photivra"). photivra.com links back and lists this site's sitemap in its `robots.txt`; that change is made in that site, not here.
-- **`llms.txt`** in the repository gains the site's address; the site itself doesn't need one for four pages.
+- **`llms.txt`** in the repository gains the site's address. From release 1.1.0 the site has its own `/llms.txt` and `/llms-full.txt`, written by the build with the help pages (`docs/design/manual-1.1.md`, 10.6 and 20.6).
 
 ## 11. Performance
 
@@ -441,6 +457,10 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 | Each screenshot below the fold | 60 KB |
 | **Landing page, everything** | **400 KB** |
 | Privacy page; support page; accessibility page | 80 KB each |
+| HTML of `/help/` and `/help/a-z/` (release 1.1.0) | 16 KB each |
+| HTML of `/help/all/` | 70 KB |
+| A help topic page: first view; everything | 110 KB; 200 KB (its HTML within the 12 KB page budget) |
+| A manual picture, in a format a phone loads | 45 KB |
 | JavaScript | 0 |
 | Requests to other hosts | 0 |
 | The social image (not loaded by pages) | 120 KB |
@@ -476,7 +496,9 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 | What the site says | Single source | How it gets to the site | What stops a drift |
 |---|---|---|---|
 | The privacy policy | `docs/store/privacy-policy-draft.md` (renamed when published) | Converted to HTML by the build | No hand-kept HTML copy exists; the build fails on a `[bracket]`, on "DRAFT", on Markdown it doesn't know, and on a "Last updated" date older than the file's last text change |
-| The statements on the landing page | `store/metadata/en-US/description.txt` | The first line, the groups and the last line are read from the file | The build fails on a heading it has no sentence-case name for; one human review of the listing covers both |
+| The statements on the landing page | `store/metadata/en-US/description.txt` | The first line, the groups and the last line are read from the file | The build fails on a heading it has no section entry for in `home.json`; the check fails on a statement that isn't a bullet of the file; one human review of the listing covers both |
+| The pronunciation line (from 1.1.0) | `site/content/common.json` | Shown under the name on the home page and on the support page, its IPA marked `lang="en-fonipa"` | The build fails unless the description's second line and the About screen's line (`AboutScreen.swift`) are the same string (issue #183) |
+| The Honesty entry "No AI Image Processing" and the App Store's totals (from 1.1.0) | `Sources/NopeUI/Resources/Honesty.xcstrings` | The entry is kept in `home.json` | The build fails unless the entry is a string of the Honesty catalog, word for word, and unless each sentence of the app's App Store totals entry is in the privacy policy (issues #216, #168) |
 | Titles, descriptions and other site-only sentences | `site/content/` (one file per page) | Templates | Each text names the claim ids (C1 to C12) it relies on, or `"none"` for a text that relies on no listing claim (it states no fact about the app, or its fact is checked against README.md, the app's Accessibility screen strings or `store/accessibility-status.json`); the check fails on a text with no claims list or an empty one (whether `"none"` is right is a human review), and [`docs/store/README.md`](../store/README.md)'s claim table gains a "Site" column |
 | Screenshots and captions | The store's captures and caption strings | Resized by the build | A screenshot whose gate is open isn't in the store set, so it isn't on the site |
 | The accessibility page | The strings of `AccessibilitySettingsView`; `store/accessibility-status.json` | Sentences kept in `site/content/`, the status read from the file | The check fails on a sentence without a matching app string, and on a feature or a pass the status file doesn't hold (section 7.1) |
@@ -504,6 +526,8 @@ site/
   package-lock.json
 scripts/build-site.py  builds _site/ (Python standard library only)
 scripts/check-site.sh  the checks of 14.3; scripts/test-check-site.sh tests them
+scripts/site_manual.py the help pages (release 1.1.0), from manual/ through scripts/manual_tool.py;
+                       templates help-*.html, site-only sentences in site/content/help.json
 .github/workflows/pages.yml
 ```
 
@@ -514,7 +538,7 @@ scripts/check-site.sh  the checks of 14.3; scripts/test-check-site.sh tests them
 Maintainer's decision, 2026-11-19: the site's CSS is Tailwind CSS, compiled at build time.
 
 - **The Tailwind CLI, an exact version, as a development dependency of a site-only package** (`site/package.json` with its lockfile). It runs in the build and writes one minified CSS file containing only the classes found in the templates and the generated HTML. **Never the CDN or Play script:** no runtime, no external request.
-- **The theme is the token table of section 8.2.** The colors are CSS variables that change with `prefers-color-scheme`, exposed to Tailwind as theme colors (`bg-ground`, `text-ink`, `text-muted`, `border-rule`, `bg-surface`, `outline-focus`, `fill-mark`, `fill-period`, `bg-band`), so pages rarely need a `dark:` class. Radii `small` (12 px) and `large` (24 px), the font family, and the type sizes of 8.3 are theme values; spacing is Tailwind's default scale, which already holds the app's steps.
+- **The theme is the token table of section 8.2.** The colors are CSS variables (one set, the dark theme's, since 1.1.0), exposed to Tailwind as theme colors (`bg-ground`, `text-ink`, `text-muted`, `border-rule`, `bg-surface`, `outline-focus`, `fill-mark`, `fill-period`, `bg-band`), so pages rarely need a `dark:` class. Radii `small` (12 px) and `large` (24 px), the font family, and the type sizes of 8.3 are theme values; spacing is Tailwind's default scale, which already holds the app's steps.
 - **One token source, where practical.** The app's tokens live in Swift (`DesignTokens.swift`, listed in [tokens.md](tokens.md)). The site's theme repeats six of those values. `check-site.sh` reads the values from `tokens.md` and fails if the site's `mark`, `period`, `band`, dark `ground`, dark `muted` or the two radii differ. Generating both from one file is possible later; for nine tokens a check is smaller than a generator.
 - **Variants kept:** `focus-visible:` for the outline, `motion-safe:` for any motion ever added, `print:` for the print layout, `forced-colors:` where a border must survive, and the one `md:` breakpoint.
 - **Preflight** (Tailwind's base reset) is kept; its bytes are inside the 10 KB budget. The output keeps Tailwind's license banner.
@@ -532,8 +556,10 @@ All run on the built `_site/`, on the runner, against a local server on `127.0.0
 | Links | A broken internal link or anchor; a missing file; `http:` anywhere. External links are checked for form only, not fetched | `check-site.sh` |
 | Search | A page without exactly one `h1`, a unique title, a description, a canonical address that is `https` with a trailing slash, `lang="en-US"`, the sitemap link; a sitemap that doesn't list exactly the public pages; `robots.txt` without the sitemap line; `404.html` in the sitemap or without `noindex`; JSON-LD that doesn't parse, or that holds a rating, a review, or an offer while the app isn't available | `check-site.sh` |
 | Truth | A `[bracket]` or "draft" (any case) in the policy page; the policy's version differing from the app's; a stale, future or malformed "Last updated" (UTC days, one day of tolerance); a text without claim ids or `"none"`; the listing naming accessibility features before an iPhone manual pass; device lines differing from the README; an accessibility sentence without its app string, or a status the status file doesn't hold; token values differing from `tokens.md`; the badge shown without `available`; a host name banned by AGENTS.md rule 6 | `check-site.sh` |
-| Accessibility | Any violation at WCAG 2.2 A or AA, on every page, in both themes and at 320 px | axe-core in a headless browser |
+| Accessibility | Any violation at WCAG 2.2 A or AA, on every page, at 1280 and 320 px, with a black page ground whatever the reader's setting | axe-core in a headless browser |
 | Size | Any budget of section 11 exceeded | `check-site.sh` |
+| Manual (release 1.1.0) | A help topic page whose text, title, summary, hash, structured data or Markdown copy is not its topic's; a help page without its landmarks, with a skipped or empty heading, a title over 90 characters or a description outside 70 to 160; a description shared by two pages; an image without width, height and alternative text; a topic linked from fewer than two other topics, or a help page more than two links from `/help/`; a stray folder or file under `help/`; `/help/index.json`, `/llms.txt` or `/llms-full.txt` not matching the built pages; and `scripts/check-manual.sh --site`, the hash of every page against the app's file | `check-site.sh` |
+| Home (release 1.1.0) | Outside `/help/`: a title over 60 characters, a description outside 70 to 160 or shared, a skipped heading level, a `section` not named by a heading, an image without alternative text, width and height, a picture without WebP and PNG sources and `sizes`, other than exactly one eager picture with `fetchpriority="high"`, more than one App Store badge; `og:title` or `og:description` differing from the page's; a social image that isn't 1200 × 630; on `/`, a statement that isn't a bullet of `description.txt`, a description group without its section, a tagline part without its sentence and claims, a figure caption that isn't a store caption, structured data with a `featureList`, a `softwareVersion` other than the app's or a screenshot not on the page; on every page, "No AI" without its scope ("in your RAW photos" or "the app adds"); the repository's `llms.txt` without the site's address; IPA outside `lang="en-fonipa"` (marketing design, 7.5) | `check-site.sh` |
 | Lighthouse | Scores under the floor on any page: performance 95, accessibility 100, best practices 95, search 100 (mobile profile, three runs, the median) | Lighthouse, run locally |
 
 `scripts/test-check-site.sh` gives each rule of `check-site.sh` a passing and a failing page, as the repository's other checks have. The automated accessibility check doesn't replace the manual pass of section 9.
@@ -542,8 +568,8 @@ All run on the built `_site/`, on the runner, against a local server on `127.0.0
 
 `.github/workflows/pages.yml`, GitHub-hosted runners, every action pinned by commit SHA, as the repository's other workflows are.
 
-- **Runs on:** a pushed release tag (`v` and three numbers, so pre-release tags don't publish); by hand (`workflow_dispatch`, with the ref to build); and on pull requests that touch `site/`, the policy, the listing text, the README or the site scripts, where it builds and checks but doesn't deploy.
-- **Build job** (`contents: read` only): check out; install Node at a pinned version; `npm ci --ignore-scripts` in `site/`; `scripts/build-site.py`; `scripts/test-check-site.sh`; `scripts/check-site.sh` and the other checks of 14.3; upload `_site/` as the Pages artifact.
+- **Runs on:** a pushed release tag (`v` and three numbers, so pre-release tags don't publish); by hand (`workflow_dispatch`, with the ref to build); each January 1 at 00:17 UTC (`schedule`, building and publishing `main` only when its build, with the same build date, matches the live site's build apart from the copyright years and the commit stamp; the live site is the commit of the newest successful `github-pages` deployment, read from the GitHub API, and `scripts/site_release_guard.py` builds and compares both; otherwise, or with no live site found or a live commit that doesn't build, it fails and lists the pages and files that differ, and the maintainer runs it by hand), so the footer's copyright years ("2026", then "2026–2027" and so on, to the build's year in UTC) reach the new year without a code change (issue #209); and on pull requests that touch `site/`, the policy, the listing text, the README or the site scripts, where it builds and checks but doesn't deploy.
+- **Build job** (`contents: read`, and `deployments: read` for the January 1 guard): check out; install Node at a pinned version; `npm ci --ignore-scripts` in `site/`; in the January 1 run, the guard; `scripts/build-site.py`; `scripts/test-check-site.sh`; `scripts/check-site.sh` and the other checks of 14.3; upload `_site/` as the Pages artifact.
 - **Deploy job** (needs the build job; `pages: write` and `id-token: write`; environment `github-pages`): deploy the artifact. It first checks that the Pages address is `https://nope.photivra.com/`, and stops if it isn't.
 - One deployment at a time (a concurrency group); a running deployment is not cancelled.
 - **No preview deployment.** A pull request is reviewed from the build's uploaded artifact, opened locally. Nothing unreleased is published anywhere.
@@ -584,7 +610,7 @@ Decided by the maintainer on 2026-11-19. Decisions 2 and 11 differ from the reco
 | 1 | Accept this design as the site for 1.0.0 | Accepted |
 | 2 | Pages: `/`, `/privacy/`, `/support/` and a not-found page; `/accessibility/` after the manual pass and the Nutrition Labels; `/press/` later | **Four pages now:** `/`, `/privacy/`, `/support/`, `/accessibility/` and a not-found page. `/press/` later. The accessibility page is built in 1.0.0 and states the manual pass's status as it is (section 7.1) |
 | 3 | No JavaScript at all, with the JSON-LD data block as the one allowed `<script>` element | Yes: no JavaScript; the JSON-LD data block is the one `<script>` element |
-| 4 | The hero is black in both themes, with the lockup, the tagline and the scoped sentence | Yes |
+| 4 | The hero is black, with the lockup, the tagline and the scoped sentence | Yes |
 | 5 | The tagline on the landing page | Yes, always directly above "as little processing as the camera allows" |
 | 6 | Landing page statements are taken word for word from `description.txt` | Yes |
 | 7 | Body font: self-hosted Inter, or the reader's system font | Inter, self-hosted |

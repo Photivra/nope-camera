@@ -10,13 +10,21 @@ enum DimAfterText {
     /// - Parameter choice: The choice.
     /// - Returns: Its name.
     static func name(_ choice: DimAfter) -> Text {
+        Text(verbatim: string(choice))
+    }
+
+    /// The name of a choice as plain text, as the system menu takes it (``name(_:)``).
+    ///
+    /// - Parameter choice: The choice.
+    /// - Returns: Its name, localized.
+    static func string(_ choice: DimAfter) -> String {
         switch choice {
         case .oneMinute: minutes(1)
         case .twoMinutes: minutes(2)
         case .fiveMinutes: minutes(5)
         case .never:
-            Text(
-                LocalizedStringResource(
+            String(
+                localized: LocalizedStringResource(
                     "Dim After: Never", defaultValue: "Never", bundle: SettingsText.bundle,
                     comment: "Dim After menu choice: Keep Screen On never dims the screen by itself (it still dims in Low Power Mode and when the phone is hot). Draft wording for the Honesty review (issue #119)."))
         }
@@ -25,21 +33,21 @@ enum DimAfterText {
     /// A number of minutes as a menu choice.
     ///
     /// - Parameter count: The minutes.
-    private static func minutes(_ count: Int) -> Text {
-        Text(
-            "\(count) Minutes", bundle: .module,
+    private static func minutes(_ count: Int) -> String {
+        String(
+            localized: "\(count) Minutes", bundle: .module,
             comment: "Dim After menu choice: the screen dims after this many minutes without a touch or photo. The number is a count of minutes, with plural variants.")
     }
 
     /// The note under the row, for every choice.
-    static let note = Text(
-        "With Keep Screen On, the screen dims after this long without a touch or photo.", bundle: .module,
+    static let note = LocalizedStringResource(
+        "With Keep Screen On, the screen dims after this long without a touch or photo.", bundle: SettingsText.bundle,
         comment: "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).")
 
     /// The note's addition with Never chosen: what Never costs, and when the screen still dims.
-    static let neverNote = Text(
+    static let neverNote = LocalizedStringResource(
         "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
-        tableName: "Honesty", bundle: .module,
+        table: "Honesty", bundle: SettingsText.bundle,
         comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review (issue #119).")
 }
 
@@ -47,7 +55,7 @@ enum DimAfterText {
 /// 2 Minutes (the default), 5 Minutes or Never, with its note under it and, with Never, what
 /// Never costs. Always shown and usable where Keep Screen On is offered, whether the switch is on
 /// or off, so no row appears or disappears when a switch changes. VoiceOver reads the note with
-/// the row.
+/// the row. Laid out by the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220).
 struct DimAfterSettingRow: View {
     /// The settings.
     let settings: NopeSettings
@@ -61,25 +69,18 @@ struct DimAfterSettingRow: View {
 
     /// The menu with its label and note.
     var body: some View {
-        Picker(selection: Binding(get: { settings.dimAfter }, set: { settings.setDimAfter($0) })) {
-            ForEach(DimAfter.allCases, id: \.self) { choice in
-                DimAfterText.name(choice).tag(choice)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                Text(SettingsText.dimAfter)
-                Group {
-                    DimAfterText.note
-                    if settings.dimAfter == .never {
-                        DimAfterText.neverNote
-                    }
-                }
+        // Learn More, once for Keep Screen On and Dim After, under Dim After
+        // (`docs/design/manual-1.1.md`, 20.4).
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsChoiceRow(
+                title: SettingsText.dimAfter,
+                selection: Binding(get: { settings.dimAfter }, set: { settings.setDimAfter($0) }), choices: [DimAfter.allCases],
+                details: settings.dimAfter == .never ? [DimAfterText.note, DimAfterText.neverNote] : [DimAfterText.note],
+                menuName: DimAfterText.string)
+            .settingsContainerRow(.dimAfter)
+            LearnMoreLink(screen: SettingsID.dimAfter.rawValue)
                 .font(.footnote)
-                .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .fixedSize(horizontal: false, vertical: true)
         }
-        .pickerStyle(.menu)
-        .settingsContainerRow(.dimAfter)
+        .id(SettingsID.dimAfter)
     }
 }

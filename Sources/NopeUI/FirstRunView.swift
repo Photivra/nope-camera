@@ -1,12 +1,15 @@
+import NopeCore
 import SwiftUI
 
 /// The first screen before camera access is asked (issue #68, "First run"; docs/design/BUILD-SPEC.md,
 /// 3.8, figures `first-run` and `first-run-light`): the app's name, three statements about what it
 /// does, and Continue, which shows the system camera prompt in context. A note says Photos access
-/// is asked the first time a photo is saved. It follows the system's light or dark appearance.
+/// is asked the first time a photo is saved, with Learn More under it (Help's topic
+/// `camera-access`). It follows the system's light or dark appearance.
 ///
 /// The statements are honesty claims, so they live in `Honesty.xcstrings`; the second says that
-/// signing is the person's choice and off until they turn it on (issue #80). At large text sizes
+/// photos can be cryptographically signed, and that signing is the person's choice and off until
+/// they turn it on (issues #80 and #139; `docs/design/release-1.1.md`, section 16). At large text sizes
 /// the text scrolls and Continue stays pinned below it, full width, so nothing is clipped.
 struct FirstRunView: View {
     /// Asks for camera access.
@@ -39,20 +42,24 @@ struct FirstRunView: View {
                                 comment: "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero."))
                         statement(
                             Text(
-                                "You can sign each photo, so changes can be detected. Signing is off until you turn it on.",
+                                "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.",
                                 tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent human must review every translation before release."))
+                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release."))
                         statement(
                             Text(
-                                "nope. never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 3 of 3. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English."))
+                                "Photivra Nope Camera never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,
+                                comment: "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
                     }
-                    Text(
-                        "Next, iOS asks for camera access. Photos access is asked the first time you save.", bundle: .module,
-                        comment: "Note under Continue on the first-run screen. iOS is a product name; keep it unchanged.")
-                        .font(.footnote)
-                        .foregroundStyle(CameraStyle.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(
+                            "Next, iOS asks for camera access. Photos access is asked the first time you save.", bundle: .module,
+                            comment: "Note under Continue on the first-run screen. iOS is a product name; keep it unchanged.")
+                            .foregroundStyle(CameraStyle.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        // Help's topic `camera-access`, under the explanation (manual-1.1.md, 20.4).
+                        LearnMoreLink(screen: .cameraAccess)
+                    }
+                    .font(.footnote)
                     Spacer(minLength: 0)
                 }
                 .padding(NopeSpace.l)
@@ -70,7 +77,7 @@ struct FirstRunView: View {
                 .padding(.horizontal, NopeSpace.l)
                 .padding(.vertical, NopeSpace.s)
                 .frame(maxWidth: .infinity)
-                .background(.background)
+                .background(NopeColor.pageStyle)
             }
         }
     }

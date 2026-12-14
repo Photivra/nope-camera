@@ -155,51 +155,41 @@ struct PhotoKitRequestShapeTests {
     }
 }
 
-struct ResourceStagingTests {
-    static func directory() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
+/// The names given to Photos (issue #133; docs/plans/1.1.0.md, 3.10): every resource of an asset
+/// gets the asset's base name with its own extension, staged or from memory.
+struct PhotoKitFileNameTests {
+    private let name = ExportFileName(base: "2026-11-22 14.03.07", isDated: true)
 
-    @Test func stagesWithTheFormatsExtensionAndRemovesAfterwards() throws {
-        let directory = try Self.directory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let staging = ResourceStaging(directory: directory)
-        let heif = try staging.stage(PhotoFile(format: .heif, data: Data([1, 2])))
-        let jpeg = try staging.stage(PhotoFile(format: .jpeg, data: Data([3])))
-        #expect(heif.pathExtension == "heic")
-        #expect(jpeg.pathExtension == "jpg")
-        #expect(heif.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL)
-        #expect(try Data(contentsOf: heif) == Data([1, 2]))
-        #expect(heif != jpeg)
-        // A file Photos already moved is skipped.
-        try FileManager.default.removeItem(at: jpeg)
-        staging.remove([heif, jpeg])
-        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
-    }
-
-    @Test func stagingFailsWhenTheDirectoryIsMissing() {
-        let staging = ResourceStaging(directory: URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)"))
-        #expect(throws: (any Error).self) { try staging.stage(PhotoFile(format: .heif, data: Data([1]))) }
-    }
-
-    /// A staged file can be written and read while the device is locked (the Lock Screen
-    /// camera, a save that ends after the screen locks): protected until the first unlock, not
-    /// with complete protection.
-    @Test func stagedFilesAreProtectedUntilTheFirstUnlock() throws {
-        #expect(ResourceStaging.protection == .completeFileProtectionUntilFirstUserAuthentication)
-        let directory = try Self.directory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let url = try ResourceStaging(directory: directory).stage(PhotoFile(format: .heif, data: Data([1])))
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        // The Simulator may not report a protection class; a device does.
-        if let protection = attributes[.protectionKey] as? FileProtectionType {
-            #expect(protection == .completeUntilFirstUserAuthentication)
+    @Test func aPairSharesOneBaseNameWithItsOwnExtensions() {
+        let raw = PhotoFile(format: .raw, data: Data([1]))
+        let jpeg = PhotoFile(format: .jpeg, data: Data([2]))
+        let change = PhotoKitMapping.prepare([PhotoLibraryAsset(primary: raw, alternate: jpeg, name: name)]) { _ in
+            URL(fileURLWithPath: "/staged/a.jpg")
         }
+        #expect(change.requests.flatMap { $0.map(\.fileName) } == ["2026-11-22 14.03.07.dng", "2026-11-22 14.03.07.jpg"])
     }
 
-    @Test func theDefaultDirectoryIsTheTemporaryDirectory() {
-        #expect(ResourceStaging().directory == FileManager.default.temporaryDirectory)
+    @Test func aSplitPairKeepsItsNames() {
+        let assets = PhotoLibraryAsset.assets(
+            for: [PhotoFile(format: .raw, data: Data([1])), PhotoFile(format: .heif, data: Data([2]))],
+            name: ExportFileName(base: "8F3K2QXD", isDated: false))
+        let change = PhotoKitMapping.prepare(assets) { _ throws -> URL in throw CocoaError(.fileWriteNoPermission) }
+        #expect(change.unpairedBecauseStagingFailed)
+        #expect(change.requests.flatMap { $0.map(\.fileName) } == ["8F3K2QXD.dng", "8F3K2QXD.heic"])
+    }
+
+    @Test func everyAssetOfOnePhotoGetsTheName() {
+        let files = [PhotoFormat.raw, .heif, .jpeg].map { PhotoFile(format: $0, data: Data([1])) }
+        let assets = PhotoLibraryAsset.assets(for: files, name: name)
+        #expect(assets.allSatisfy { $0.name == name })
+        #expect(PhotoKitMapping.resources(for: assets[1]).map(\.fileName) == ["2026-11-22 14.03.07.jpg"])
+    }
+
+    @Test func withoutANameNoneIsGiven() {
+        let assets = PhotoLibraryAsset.assets(for: [PhotoFile(format: .heif, data: Data([1]))])
+        #expect(assets.map(\.name) == [nil])
+        #expect(PhotoKitMapping.prepare(assets) { _ in URL(fileURLWithPath: "/x") }.requests == [
+            [PhotoKitMapping.PreparedResource(type: .photo, typeIdentifier: "public.heic", source: .data(Data([1])))]
+        ])
     }
 }

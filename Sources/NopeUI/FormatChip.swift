@@ -111,7 +111,7 @@ struct FormatChip: View {
                 title
             }
         }
-        .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture))
+        .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture, isWarning: presentation == .processedMarker))
         // For tests: what the status shows, which its label and value don't say.
         .accessibilityIdentifier(presentation.identifier)
         .accessibilityLabel(Self.accessibilityName)
@@ -128,9 +128,9 @@ struct FormatChip: View {
                 .foregroundStyle(CameraStyle.fact)
                 .accessibilityHidden(true)
         case .processedMarker:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(CameraStyle.warning)
-                .accessibilityHidden(true)
+            // The status chip's warning mark (issue #221, form 1), hidden from VoiceOver: the
+            // value says "Processed".
+            NoticeMark(.warning)
         case .processedName:
             EmptyView()
         }
@@ -145,7 +145,7 @@ struct FormatChip: View {
         case .processedMarker:
             Text(
                 "Processed", tableName: "Honesty", bundle: .module,
-                comment: "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+                comment: "Format status on the camera, with an amber triangle, before a photo on a lens that can't save RAW: the phone processes that lens's photos. The same word starts \"Processed: no RAW on this lens\"; use the same translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
         case .processedName:
             Text(verbatim: Self.names(of: Self.files(for: format, savedFormats: savedFormats)))
         }
@@ -172,9 +172,10 @@ struct FormatChip: View {
         }
     }
 
-    /// The format status's VoiceOver value: "single-frame RAW, RAW + HEIF", or "Processed: no RAW
-    /// on this lens, HEIF" for a lens without RAW, whether the marker shows or not
-    /// (docs/design/ACCESSIBILITY.md, "VoiceOver order").
+    /// The format status's VoiceOver value: the format name, then the files, such as
+    /// "single-frame RAW with a HEIF copy, RAW + HEIF", or "Processed: no RAW on this lens, HEIF"
+    /// for a lens without RAW, whether the marker shows or not (docs/design/ACCESSIBILITY.md,
+    /// "VoiceOver order").
     ///
     /// - Parameters:
     ///   - format: The format of the next photo.
@@ -182,12 +183,22 @@ struct FormatChip: View {
     /// - Returns: The value.
     static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         let files = names(of: files(for: format, savedFormats: savedFormats))
-        guard !format.isBayerRAW else { return "\(spokenName(for: format)), \(files)" }
+        guard !format.isBayerRAW else { return "\(spokenName(for: format, savedFormats: savedFormats)), \(files)" }
         let processed = String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
             bundle: .module,
-            comment: "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release.")
+            comment: "VoiceOver value of the Processed marker on the camera, read before the format, for example \"Processed: no RAW on this lens, HEIF\". RAW is a file format name. Not the title-case chip text \"Processed: No RAW on This Lens\", which has its own key. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
         return "\(processed), \(files)"
+    }
+
+    /// Whether the format sheet's explanation says the photo is saved as RAW: only while RAW is
+    /// among the chosen formats (issue #197, decision 65). With RAW off, a lens that gives Bayer
+    /// RAW saves only the copies developed from its frame.
+    ///
+    /// - Parameter formats: The chosen formats.
+    /// - Returns: `true` if RAW is among them.
+    static func savesRAW(_ formats: Set<PhotoFormat>) -> Bool {
+        formats.contains(.raw)
     }
 
     /// The formats' short names joined with plus signs, such as "RAW + HEIF". The names are the
@@ -206,18 +217,46 @@ struct FormatChip: View {
         .joined(separator: " + ")
     }
 
-    /// The format's name for VoiceOver, as a sentence fragment.
+    /// The next photo's format name, as a sentence fragment that names the files the person
+    /// gets and how they are made (item 53 of the 1.1.0 release checks, owner decision of
+    /// 2026-12-11): for a lens that gives Bayer RAW, "single-frame RAW", "single-frame RAW with
+    /// a HEIF copy", "single-frame RAW with HEIF and JPEG copies", or with RAW off "HEIF from one
+    /// RAW frame" or "HEIF and JPEG from one RAW frame"; for a lens without RAW, "HEIF with some
+    /// device processing". Spoken in the viewfinder's and the format status's VoiceOver values,
+    /// and shown in the live readout's Lens line.
     ///
-    /// - Parameter format: A capture format.
-    /// - Returns: For example "single-frame RAW" or "HEIF with some device processing".
-    static func spokenName(for format: CaptureFormat) -> String {
+    /// With RAW off the copies are still developed from one RAW frame that isn't saved
+    /// (`PhotoSaver`), so the saved file is named first and RAW only as the frame it came from.
+    ///
+    /// - Parameters:
+    ///   - format: A capture format.
+    ///   - savedFormats: The selected formats, in display order. Used only for a lens that gives
+    ///     Bayer RAW; none counts as RAW only.
+    /// - Returns: The name.
+    static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         switch format {
         case .bayerRAW:
-            String(localized: "single-frame RAW", table: "Honesty", bundle: .module, comment: "Spoken format name in the viewfinder description. RAW is a file format name.")
+            let copies = savedFormats.filter { $0 != .raw }
+            guard !copies.isEmpty else {
+                return String(localized: "single-frame RAW", table: "Honesty", bundle: .module, comment: "Spoken and shown format name of the next photo, in the viewfinder's VoiceOver value, the Photo Format chip's VoiceOver value and the live readout's Lens line, while only RAW is saved. RAW is a file format name. Must not claim more than the English: one frame, nothing about processing. Honesty wording: a fluent speaker must review every translation before release.")
+            }
+            let keepsRAW = savedFormats.contains(.raw)
+            switch (keepsRAW, copies.count) {
+            case (true, 1):
+                let copy = names(of: copies)
+                return String(localized: "single-frame RAW with a \(copy) copy", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and one copy are saved. The placeholder is the copy's file format, HEIF or JPEG; it is not translated. The copy is a HEIF or JPEG the app develops from the same RAW frame; use the word for 'copy' used elsewhere in this table. RAW is a file format name. Must not claim more than the English: one frame; don't say the copy is RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            case (true, _):
+                return String(localized: "single-frame RAW with HEIF and JPEG copies", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and both copies are saved. RAW, HEIF and JPEG are file format names. The copies are developed by the app from the same RAW frame. Must not claim more than the English: one frame; don't say the copies are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            case (false, 1):
+                let file = names(of: copies)
+                return String(localized: "\(file) from one RAW frame", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW is off and one format is saved. The placeholder is the saved file's format, HEIF or JPEG; it is not translated. The saved file is a HEIF or JPEG the app develops from one RAW frame; the RAW itself is not saved. Must not claim more than the English: name the saved file first; one frame, never merged; don't say the saved file is RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            case (false, _):
+                return String(localized: "HEIF and JPEG from one RAW frame", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW is off and both HEIF and JPEG are saved. Both files are developed by the app from the same single RAW frame; the RAW itself is not saved. HEIF, JPEG and RAW are file format names. Must not claim more than the English: one frame, never merged; don't say the saved files are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.")
+            }
         case .processedFallback(.heif):
-            String(localized: "HEIF with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. HEIF is a file format name.")
+            return String(localized: "HEIF with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. HEIF is a file format name.")
         case .processedFallback(.jpeg):
-            String(localized: "JPEG with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. JPEG is a file format name.")
+            return String(localized: "JPEG with some device processing", table: "Honesty", bundle: .module, comment: "Spoken format name for the no-RAW fallback. JPEG is a file format name.")
         }
     }
 }
@@ -229,32 +268,38 @@ struct FormatStatusStyle: ButtonStyle {
     /// Whether the status is drawn over the picture.
     let isOnPicture: Bool
 
+    /// Whether the status is the Processed marker, a warning with its own shape: filled as a
+    /// warning in a theme other than Standard (``WarningFilled``; docs/design/release-1.1.md,
+    /// 13.11).
+    let isWarning: Bool
+
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// Creates the style.
     ///
-    /// - Parameter isOnPicture: Whether the status is drawn over the picture.
-    init(isOnPicture: Bool) {
+    /// - Parameters:
+    ///   - isOnPicture: Whether the status is drawn over the picture.
+    ///   - isWarning: Whether the status is the Processed marker. Defaults to `false`.
+    init(isOnPicture: Bool, isWarning: Bool = false) {
         self.isOnPicture = isOnPicture
+        self.isWarning = isWarning
     }
 
     /// The styled status.
     ///
     /// - Parameter configuration: The label and press state.
     func makeBody(configuration: Configuration) -> some View {
+        let standard = NopeControlAppearance(
+            fill: isOnPicture ? .material(.backing) : .none, label: NopeColor.label,
+            secondaryLabel: NopeColor.labelSecondary,
+            outline: isOnPicture && contrast == .increased ? NopeColor.labelSecondary : nil)
+        let isFilled = isWarning && !NopeColor.isStandardTheme
         configuration.label
             .font(NopeFont.status)
-            .foregroundStyle(NopeColor.label)
-            .padding(.horizontal, isOnPicture ? NopeSpace.s : 0)
+            .padding(.horizontal, isOnPicture || isFilled ? NopeSpace.s : 0)
             .frame(minHeight: NopeSize.pill)
-            .modifier(
-                NopeControlBackground(
-                    appearance: NopeControlAppearance(
-                        fill: isOnPicture ? .material(.backing) : .none, label: NopeColor.label,
-                        secondaryLabel: NopeColor.labelSecondary,
-                        outline: isOnPicture && contrast == .increased ? NopeColor.labelSecondary : nil),
-                    shape: Capsule()))
+            .warningFilled(in: Capsule(), standard: standard, when: isWarning)
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)
@@ -325,6 +370,7 @@ struct FormatDetailsSheet: View {
                         DoneButton { dismiss() }
                     }
                 }
+                .sheetHelpButton("sheet.formatDetails")
         }
         .onDisappear {
             guard let settingsToOpen else { return }
@@ -380,7 +426,7 @@ struct FormatDetailsSheet: View {
                     localized: "Photo Format sheet: choices are for the other lenses",
                     defaultValue: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.",
                     table: "Honesty", bundle: .module,
-                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent human must review every translation before release."))
+                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             }
             Section {
                 ExplainedToggle(
@@ -431,15 +477,26 @@ struct FormatDetailsSheet: View {
     /// What the next photo is, in plain words, after a teal seal or an amber warning symbol.
     private var summary: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-            Image(systemName: format.isBayerRAW ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(format.isBayerRAW ? CameraStyle.fact : CameraStyle.warning)
-                .accessibilityHidden(true)
+            if format.isBayerRAW {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(CameraStyle.fact)
+                    .accessibilityHidden(true)
+            } else {
+                NoticeMark(.warning)
+            }
             Group {
-                if format.isBayerRAW {
+                if format.isBayerRAW, FormatChip.savesRAW(settings.formats) {
                     Text(
                         "Each photo is one frame from the sensor, saved as RAW with as little processing as this phone allows. HEIF and JPEG copies are developed from it.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the format chip on the camera. RAW, HEIF and JPEG are file format names. Must not claim more than the English: as little processing as the phone allows, not zero.")
+                        comment: "Explains the format chip on the camera while RAW is among the chosen formats. RAW, HEIF and JPEG are file format names. Must not claim more than the English: as little processing as the phone allows, not zero.")
+                } else if format.isBayerRAW {
+                    // Issue #197, decision 65: with RAW off, the file saved is a copy, so the
+                    // sentence doesn't say "saved as RAW".
+                    Text(
+                        "Each photo is one frame from the sensor. RAW is off, so Photivra Nope Camera saves only the HEIF or JPEG copies it develops from that frame, with no frames merged.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Draft for the Honesty review.")
                 } else {
                     Text(
                         "This lens can't save unprocessed RAW. Its photos have some device processing.",
@@ -455,7 +512,9 @@ struct FormatDetailsSheet: View {
 }
 
 /// The confirm button of a sheet: the system checkmark, named "Done" for VoiceOver and Voice
-/// Control, with the Large Content Viewer at accessibility text sizes.
+/// Control, with the Large Content Viewer at accessibility text sizes, and a target at least 44
+/// by 44 points. On every sheet it is in the top bar, after the "?"
+/// (docs/design/release-1.1-final.md, 19).
 struct DoneButton: View {
     /// Closes the sheet.
     let action: () -> Void
@@ -471,11 +530,13 @@ struct DoneButton: View {
     var body: some View {
         Button(action: action) {
             Label {
-                Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Pro Tools.")
+                Text("Done", bundle: .module, comment: "Button that closes a sheet, such as Settings or Manual Tools.")
             } icon: {
                 Image(systemName: "checkmark")
             }
             .labelStyle(.iconOnly)
+            // The bar item's own frame was 36 by 36 (issue #234, Appearance's Done).
+            .nopeHitTarget()
         }
         .accessibilityShowsLargeContentViewer()
     }

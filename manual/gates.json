@@ -1,0 +1,77 @@
+{
+  "light-meter": {
+    "state": "shipped",
+    "decides": "Research step R16 and decision 59, issue 184: built by group LM (decision 59 (a), no research phase); device check 33 can still take it out",
+    "covers": "the topic light-meter"
+  },
+  "raw-preview": {
+    "state": "shipped",
+    "decides": "Research step R11 and decision 52, issue 131: built by group L (decision 52 (a), no research phase); device check 19 can still take it out",
+    "covers": "the topic raw-preview"
+  },
+  "camera-paused": {
+    "state": "shipped",
+    "decides": "Research step R15, issue 179: built by group CP part 2 (no research phase)",
+    "covers": "the topic camera-paused"
+  },
+  "share-dng": {
+    "state": "shipped",
+    "decides": "Research step R9, issue 132: a DNG copy without optional details, built by group G (decision 7, no research phase); device check 15 can still take it out",
+    "covers": "the DNG part of share-a-copy"
+  },
+  "photos-file-names": {
+    "state": "shipped",
+    "decides": "Research step R7, issue 133: the name the app gives each photo it saves to Photos, built by group G (no research phase); device check 13 records what Photos keeps",
+    "covers": "the names in Photos part of file-names"
+  },
+  "save-while-saving": {
+    "state": "shipped",
+    "decides": "Issue 129, step 3: built by group E (decision 8, the limit of release-1.1.md, section 40); device check 12 can still change the limit",
+    "covers": "shooting during a save, in take-a-photo"
+  },
+  "watch-status-layout": {
+    "state": "shipped",
+    "decides": "Issue 171 (decision 56), group V",
+    "covers": "the status layout in watch-remote and watch-status"
+  },
+  "watch-burst": {
+    "state": "shipped",
+    "decides": "Issue 181 (group V): the watch's Start Burst and Stop",
+    "covers": "the topic watch-burst, and the Burst sentence in watch-remote"
+  },
+  "accessibility-pass": {
+    "state": "shipped",
+    "decides": "Owner decision 2026-12-07: ships after the Simulator accessibility pass recorded in docs/TESTING.md, \"Accessibility pass on the Simulator (1.1.0)\"; a VoiceOver pass by hand on an iPhone is still recommended",
+    "covers": "the topics voiceover and voice-switch-keyboard"
+  },
+  "share-a-copy": {
+    "state": "shipped",
+    "decides": "Issue 132 (group G): Share… and When Sharing",
+    "covers": "the topic share-a-copy"
+  },
+  "file-names": {
+    "state": "shipped",
+    "decides": "Issue 133 (group G): file names and Neutral File Names",
+    "covers": "the topic file-names"
+  },
+  "lock-screen-settings": {
+    "state": "shipped",
+    "decides": "Issue 134 (group H): the Lock Screen camera's settings copy and its notice; device check 14",
+    "covers": "the topic lock-screen-settings"
+  },
+  "system-bars": {
+    "state": "shipped",
+    "decides": "Issue 175 (group Z): the status bar and the Home indicator in clean view",
+    "covers": "the bars part of clean-view"
+  },
+  "night-status": {
+    "state": "shipped",
+    "decides": "Issue 176 (group Z): Night Mode's own time and battery, on the camera and in the Last Photo viewer (group O)",
+    "covers": "the time and battery part of night-mode"
+  },
+  "exposure-aids": {
+    "state": "shipped",
+    "decides": "Issue 207 (group EA): plan 1.1.0-final, 3.10 and section 8; design section 12. Shipped in 1.1.0 by the owner's decision of 2026-12-13, before the device check of zebras and false color (docs/TESTING.md, \"Zebras and false color on a device\"); that check can still take them out",
+    "covers": "the topic zebras-and-false-color, and its parts in viewfinder-overlays and manual-tools"
+  }
+}

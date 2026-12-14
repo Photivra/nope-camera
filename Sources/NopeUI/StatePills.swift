@@ -25,6 +25,18 @@ struct CameraControlContext {
     /// Whether the presets sheet is open, for the Presets tray item. The camera screen sets it.
     var showsPresets: Binding<Bool> = .constant(false)
 
+    /// Whether the Appearance sheet is open, for the Appearance tile (issue #138), or `nil` where
+    /// the look can't be changed (the Lock Screen camera, where the theme of its settings copy
+    /// applies and the tile is left out: docs/design/release-1.1.md, 13.5). The camera screen
+    /// sets it.
+    var showsAppearance: Binding<Bool>?
+
+    /// Whether the Light Meter opened from Q's tile is shown as a sheet of its own (issue #245;
+    /// docs/design/release-1.1-final.md, section 22), or `nil` where no sheet can be presented
+    /// for it, which leaves the tile out. The camera screen sets it, in the app and in the Lock
+    /// Screen camera, where Manual Tools already presents the same page.
+    var showsLightMeter: Binding<Bool>?
+
     /// Whether the Interval sheet is open, for the Drive menu and the Interval pill. The camera
     /// screen sets it; a constant `false` elsewhere.
     var showsIntervalSettings: Binding<Bool> = .constant(false)
@@ -460,6 +472,7 @@ struct StatePillButton: View {
         .accessibilityValue(pill.value ?? Text(verbatim: ""))
         .accessibilityInputLabels([pill.label, pill.text])
         .accessibilityShowsLargeContentViewer()
+        .accessibilityIdentifier("statePill.\(pill.id)")
     }
 
     /// The symbol and short text.

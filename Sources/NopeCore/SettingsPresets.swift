@@ -226,6 +226,16 @@ public final class SettingsPresets {
     /// can't be read.
     var beforeLastApply: SettingsPreset?
 
+    /// Whether the last apply changed Shutter Sound and Shooting Modes, so
+    /// ``undo(camera:location:)`` puts them back: only Factory Defaults does (docs/plans/1.1.0.md,
+    /// decision 5; docs/design/release-1.1.md, section 27). After a saved preset, undo keeps them
+    /// as they are now, as the apply did.
+    private var undoRestoresShutterSound = false
+
+    /// Whether the last apply changed When Sharing, so ``undo(camera:location:)`` puts it back:
+    /// only Factory Defaults applied in the app does (docs/plans/1.1.0.md, 3.9).
+    private var undoRestoresWhenSharing = false
+
     /// The "Manual controls" option (``NopeSettings/showsManualControls``) the last apply or
     /// undo set up on the camera itself, until ``handlesManualControlsChange(to:)`` reports it.
     private var manualControlsSetUp: Bool?
@@ -280,6 +290,14 @@ public final class SettingsPresets {
     @discardableResult
     public func saveCurrent(named name: String, camera: CameraModel?) throws -> SettingsPreset {
         if let problem = problem(withName: name) { throw problem }
+        // The look is written even while it is the default, so this preset holds it and isn't
+        // taken for one from before 1.1.0 (docs/design/release-1.1.md, 13.5).
+        settings.storeLook()
+        // The camera's Timer and Burst choices, which the app stores as they change, are stored
+        // now too, so the preset holds the camera's own, with the delay even at its default
+        // (issue #265).
+        if let camera { settings.storeRememberedDrive(camera.rememberedDrive) }
+        settings.storeTimerDelay()
         let preset = SettingsPreset(
             name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory)
         saved.append(preset)
@@ -310,6 +328,30 @@ public final class SettingsPresets {
     }
 
     /// Applies a preset: every setting, then the camera's state.
+    ///
+    /// Shutter Sound is never stored in a preset and never changed by a saved one, so applying a
+    /// preset never makes the phone start or stop making a sound; Factory Defaults turns it on,
+    /// the default (docs/plans/1.1.0.md, decision 5; issue #233). When Sharing is the same: no preset stores or changes
+    /// it, and Factory Defaults applied in the app sets it to As Saved (3.9); it is a Privacy
+    /// setting, so Factory Defaults applied through an assistant leaves it as it is. Neutral File
+    /// Names is never stored and never changed, by Factory Defaults either (decision 40). Shooting
+    /// Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved preset never
+    /// changes which controls exist; Factory Defaults shows every mode again
+    /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
+    /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
+    /// (docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
+    /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
+    ///
+    /// The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
+    /// presets and applied with them, also through an assistant. A preset saved before 1.1.0
+    /// holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
+    /// two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+    ///
+    /// The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
+    /// presets and applied with them, after the camera's own setup, also through an assistant
+    /// (issue #265; docs/design/release-1.1-final.md, section 37). A preset saved before 1.1.0
+    /// holds no delay: its Timer mode gives the delay, and any other mode leaves 3 seconds.
+    /// Factory Defaults gives 3 seconds, Fast and Single.
     ///
     /// Assistant Access is never stored in a preset and never changed by one; Factory Defaults
     /// applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
@@ -348,17 +390,27 @@ public final class SettingsPresets {
         guard camera?.isBusyForPresets != true, !isApplying else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.cameraBusy]))
         }
+        // What Undo restores holds the camera's Timer and Burst choices and its delay, as a saved
+        // preset does (issue #265).
+        if let camera { settings.storeRememberedDrive(camera.rememberedDrive) }
+        settings.storeTimerDelay()
         let before = try? SettingsPreset(
             name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory)
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
+        let keepsShutterSound = choice != .factoryDefaults
+        let keepsWhenSharing = keepsAssistantAccess
+        let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
-                keepsAssistantAccess: keepsAssistantAccess)
+                keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
+                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
         beforeLastApply = before
+        undoRestoresShutterSound = !keepsShutterSound
+        undoRestoresWhenSharing = !keepsWhenSharing
         return finish(
             PresetApplyResult(
                 choice: choice, name: name, isApplied: true, notices: notices, keptPrivacySettings: keepsPrivacySettings))
@@ -378,10 +430,13 @@ public final class SettingsPresets {
     public func undo(camera: CameraModel?, location: LocationTagging?) async -> Bool {
         guard let before = beforeLastApply, camera?.isBusyForPresets != true, !isApplying else { return false }
         beforeLastApply = nil
-        // Undo never changes Assistant Access: it changes on its own page only.
+        // Undo never changes Assistant Access: it changes on its own page only. Shutter Sound,
+        // Shooting Modes, Last Photo Opens and When Sharing come back only from Factory Defaults,
+        // the one apply that changed them.
         guard
             await replaceSettings(
-                with: before, camera: camera, location: location, keepsPrivacySettings: false, keepsAssistantAccess: true)
+                with: before, camera: camera, location: location, keepsPrivacySettings: false, keepsAssistantAccess: true,
+                keepsShutterSound: !undoRestoresShutterSound, keepsWhenSharing: !undoRestoresWhenSharing)
                 != nil
         else { return false }
         lastResult = nil
@@ -417,20 +472,37 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
+    ///   - keepsShutterSound: Whether Shutter Sound, Shooting Modes and Last Photo Opens stay as
+    ///     they are.
+    ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
+    ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
+    ///     always returns the look it held.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
-        keepsAssistantAccess: Bool
+        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
         let metadata = settings.metadata
         let assistant = (isOn: settings.assistantAccess, ask: settings.assistantAsk)
+        let shutterSound = settings.shutterSound
+        let whenSharing = settings.whenSharing
+        let neutralFileNames = settings.neutralFileNames
+        let hiddenDriveModes = settings.hiddenDriveModes
+        let lastPhotoOpens = settings.lastPhotoOpens
+        let look = (appearance: settings.appearance, colors: settings.customColors)
         guard settings.apply(preset.settings) else { return nil }
+        // Read before the first wait: while the camera setup runs, the interface may store the
+        // camera's passing choices, such as a bracket's start delay before the bracket is on.
+        let remembered = settings.rememberedDrive
         settings.restore(
-            metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil)
+            metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
+            shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
+            neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
+            lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).
@@ -445,7 +517,12 @@ public final class SettingsPresets {
             if !isOn { notices.append(.locationNotAllowed) }
         }
         guard let camera else { return notices + [.cameraNotReady] }
-        return notices + (await camera.applyCameraSetup(preset.camera, manualControlsOn: settings.showsManualControls))
+        let cameraNotices = await camera.applyCameraSetup(preset.camera, manualControlsOn: settings.showsManualControls)
+        // The delay and the burst speed (issue #265), then what the camera ended with is stored:
+        // the delay an older preset's Timer mode gave, and whether the camera is on Timer.
+        await camera.applyRememberedDrive(of: preset, remembered: remembered)
+        settings.storeRememberedDrive(camera.rememberedDrive)
+        return notices + cameraNotices
     }
 
     /// Keeps a result as ``lastResult`` and returns it.

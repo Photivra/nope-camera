@@ -2,7 +2,8 @@ import XCTest
 
 /// UI tests for settings presets (issue #72): saving, applying, Factory Defaults, undo, renaming
 /// and deleting, from Settings and from Q, the quick menu, with accessibility audits at the
-/// default and largest text sizes, right to left and in night mode.
+/// default and largest text sizes, right to left and in night mode; and their notices, note lines
+/// with a severity mark (issue #221).
 ///
 /// Settings are changed through the interface here, not with launch arguments: a launch argument
 /// overrides the stored value, so Factory Defaults couldn't be seen to reset it.
@@ -12,7 +13,7 @@ extension NopeAppUITests {
     func openPresetsInSettings(_ app: XCUIApplication) {
         openSettings(app)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
     }
 
     /// Scrolls the list until a button is on screen, then taps it. A row above the visible part
@@ -39,11 +40,14 @@ extension NopeAppUITests {
     func savePreset(_ app: XCUIApplication, named name: String) {
         tapListButton(app, "Save Current Settings")
         let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
+        // Focused first: typing needs the keyboard, which a field shown with focus may not have
+        // yet on a slow runner.
+        field.tap()
         field.typeText(name)
         app.navigationBars["Save Preset"].buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons[name].appears(timeout: 5))
     }
 
     /// The Mirror Front Camera switch in Settings, scrolled into view.
@@ -65,22 +69,31 @@ extension NopeAppUITests {
     }
 
     /// Scrolls Settings back to its first row, Presets, and opens it.
+    ///
+    /// In short drags inside the iPad's popover, not swipes across the app: a swipe flung the
+    /// list, which was still moving when the row was tapped, and Presets didn't open (iPad Air
+    /// 11-inch (M4) Simulator, iOS 27.2).
     @MainActor
     func openPresetsRow(_ app: XCUIApplication) {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch
-        var swipes = 0
-        while !(row.exists && row.isHittable) && swipes < 8 {
-            app.swipeDown()
-            swipes += 1
+        let popover = app.popovers.firstMatch
+        let page: XCUIElement = popover.exists ? popover : app
+        var drags = 0
+        while !(row.exists && row.isHittable) && drags < 40 {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)))
+            drags += 1
         }
+        settle()
         row.tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
     }
 
-    /// Goes back one screen.
+    /// Goes back one screen, with the back button: the system's, or in Night Mode the night one,
+    /// which has the system's identifier.
     @MainActor
     func backOneScreen(_ app: XCUIApplication) {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
     }
 
     @MainActor
@@ -97,14 +110,14 @@ extension NopeAppUITests {
         XCTAssertEqual(mirror.value as? String, "1")
         openPresetsRow(app)
         tapListButton(app, "Save Current Settings")
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields.firstMatch.appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         backOneScreen(app)
         savePreset(app, named: "Selfie")
 
         // Factory Defaults turns it off; the saved preset is kept.
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         XCTAssertTrue(app.buttons["Selfie"].exists)
         XCTAssertTrue(app.buttons["Undo"].exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -114,12 +127,12 @@ extension NopeAppUITests {
         // The preset turns it on again, and Undo turns it back off.
         openPresetsRow(app)
         app.buttons["Selfie"].tap()
-        XCTAssertTrue(element(app, containing: "“Selfie” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Selfie” applied.").appears(timeout: 5))
         backOneScreen(app)
         XCTAssertEqual(mirrorSwitch(app).value as? String, "1")
         openPresetsRow(app)
         app.buttons["Undo"].tap()
-        XCTAssertFalse(app.buttons["Undo"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["Undo"].appears(timeout: 2))
         backOneScreen(app)
         XCTAssertEqual(mirrorSwitch(app).value as? String, "0")
 
@@ -128,26 +141,26 @@ extension NopeAppUITests {
         openPresetsRow(app)
         tapListButton(app, "More for Selfie")
         let rename = app.buttons["Rename"]
-        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        XCTAssertTrue(rename.appears(timeout: 5))
         rename.tap()
-        XCTAssertTrue(app.navigationBars["Rename Preset"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
         let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         // Tap the field's trailing end, so the cursor is after the name, and add an "s".
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText("s")
         app.navigationBars["Rename Preset"].buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Selfies"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Selfies"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         tapListButton(app, "More for Selfies")
         let delete = app.buttons["Delete"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertTrue(delete.appears(timeout: 5))
         delete.tap()
         let confirm = app.buttons["Delete Preset"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirm.appears(timeout: 5))
         confirm.tap()
-        XCTAssertTrue(element(app, containing: "No saved presets yet").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "No saved presets yet").appears(timeout: 5))
         XCTAssertFalse(app.buttons["More for Selfies"].exists)
     }
 
@@ -160,9 +173,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Night Mode"].isSelected)
         // Presets is further along Q, which stays open after a switch.
         let presets = app.buttons["Presets"]
-        XCTAssertTrue(presets.waitForExistence(timeout: 5))
+        XCTAssertTrue(presets.appears(timeout: 5))
         presets.tap()
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         settle()
         // The white viewfinder keeps its natural colors behind the sheet; it shows at the sheet's
         // rounded top corners, so its frame is left out of the check.
@@ -172,14 +185,35 @@ extension NopeAppUITests {
         // Settings screens (testSettingsScreensPassAccessibilityAudits).
         try audit(app, checksDynamicType: false)
 
+        // Save Current Settings raises the keyboard, and the camera behind the sheet keeps its
+        // place: the band along the top, where the white viewfinder would show above the sheet,
+        // is as it was. The camera used to be laid out again above the keyboard, and on iPhone
+        // the picture filled that band. The band is the upper half of the space above the list's
+        // bar, so a sheet that settles a little differently on another iPad size stays out of
+        // it; the sheet may move, but not into the band.
+        let listTop = app.navigationBars["Presets"].frame.minY
+        let band = listTop / 2
+        let bandBefore = lightPixelsInTheTopBandNow(height: band)
+        tapListButton(app, "Save Current Settings")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.appears(timeout: 5))
+        settle()
+        XCTAssertLessThan(
+            keyboard.frame.minY, app.windows.firstMatch.frame.maxY,
+            "the software keyboard isn't on screen, and this check needs it (a Simulator that has seen a hardware keyboard minimizes it)")
+        XCTAssertGreaterThan(app.navigationBars["Save Preset"].frame.minY, band, "the sheet moved into the band when the keyboard rose")
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: band), bandBefore, "the camera behind the sheet moved when the keyboard rose")
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+
         // Applying from Q works as in Settings: Factory Defaults turns night mode off.
         factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         app.buttons["Done"].tap()
         let quick = quickMenuButton(app)
-        XCTAssertTrue(quick.waitForExistence(timeout: 5))
+        XCTAssertTrue(quick.appears(timeout: 5))
         if !quick.isSelected { quick.tap() }
-        XCTAssertTrue(app.buttons["Night Mode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Night Mode"].appears(timeout: 5))
         XCTAssertFalse(app.buttons["Night Mode"].isSelected)
     }
 
@@ -188,11 +222,11 @@ extension NopeAppUITests {
         let app = launch("allow", extraArguments: Self.largestTextSize)
         continuePastFirstRun(app)
         quickControl(app, "Presets")
-        XCTAssertTrue(app.navigationBars["Presets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
         savePreset(app, named: "Bugs at night")
         tapListButton(app, "Bugs at night")
-        XCTAssertTrue(element(app, containing: "“Bugs at night” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Bugs at night” applied.").appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
     }
 
@@ -203,7 +237,37 @@ extension NopeAppUITests {
         openPresetsInSettings(app)
         savePreset(app, named: "Astro")
         app.buttons["Astro"].tap()
-        XCTAssertTrue(element(app, containing: "“Astro” applied.").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, containing: "“Astro” applied.").appears(timeout: 5))
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+    }
+
+    /// An apply's notice and a name's problem are note lines with the warning mark (issue #221;
+    /// docs/design/NOTICES.md, need F): VoiceOver reads "Warning" before the words.
+    @MainActor
+    func testPresetNoticesAreNoteLines() throws {
+        // With camera access off the camera isn't on, so Factory Defaults applies the settings
+        // but not the lens and camera values.
+        let app = launch("denied")
+        openSettingsScreen(app)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
+        factoryDefaults(app).tap()
+        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
+        XCTAssertTrue(
+            element(app, containing: "Warning. The camera isn't on, so the lens and camera values didn't change.").appears(timeout: 5),
+            "the notice is a note line with the warning mark")
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+
+        // A name already in use: the problem under the field.
+        savePreset(app, named: "Astro")
+        tapListButton(app, "Save Current Settings")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.appears(timeout: 5))
+        field.tap()
+        field.typeText("Astro")
+        let problem = app.descendants(matching: .any).matching(identifier: "settings.presets.nameProblem").firstMatch
+        XCTAssertTrue(problem.appears(timeout: 5))
+        XCTAssertEqual(problem.label, "Warning. Another preset has this name.")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 }

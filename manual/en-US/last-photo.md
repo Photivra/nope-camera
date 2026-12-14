@@ -1,0 +1,50 @@
+---
+id: last-photo
+title: Look at the last photo
+summary: Open Photos from Last Photo, or the app's viewer of the photos you took since it opened, to zoom in and page through them.
+kind: task
+keywords: last photo, viewer, review, playback, thumbnail, zoom, preview, gallery, camera roll, photos app, touch and hold
+index: Last Photo; Last Photo Opens = settings.lastPhotoOpens; Photos, open from Last Photo > #open; Open Viewer > #open; Viewer (see); Open in Photos > #view; Close, in the viewer > #view; Details, in the viewer > #view; Photos couldn't be opened, in the viewer > #notes; Photos Couldn't Be Opened, on the camera > #notes; New Photo > #notes; Open Photos, beside the shutter > #notes; Zoom, in the viewer > #view
+settings: settings.lastPhotoOpens
+since: 1.0.0
+related: whats-in-this-photo, where-photos-go, take-a-photo
+tests: PhotoViewerTests, SessionPhotosTests, ThumbnailTests, PhotosOpenStatusTests, PhotoViewerUITests, LastPhotoTapTests, LastPhotoOpensUITests
+---
+
+The small picture beside the shutter is **{ui:Last Photo}**.
+
+## Open Photos or the viewer {#open}
+
+A tap on **{ui:Last Photo}** opens what [Last Photo Opens](settings:settings.lastPhotoOpens) chooses:
+
+- **{ui:Last Photo Opens: Photos}**: the Photos app. Touch and hold to open the viewer instead,
+  or use the VoiceOver action **{ui:Open Viewer}**. While a countdown, series or photo is under
+  way, a tap doesn't leave the app.
+- **{ui:Last Photo Opens: Viewer}**: the viewer of this session's photos.
+
+## Choose what Last Photo opens {#choose}
+
+In Settings › Screen, set [Last Photo Opens](settings:settings.lastPhotoOpens); it applies at
+once. A new install starts with {fact:lastPhoto.opensDefault}; after an update from
+version 1.0, it keeps opening the viewer.
+
+## View your photos {#view}
+
+1. Open the viewer on the newest photo.
+2. Swipe left or right to go to another photo.
+3. Double-tap or pinch to zoom. Tap the photo to hide the controls.
+4. Tap the facts ending in **{ui:Details}** to see
+   [what's in this photo](topic:whats-in-this-photo), **{ui:Share…}** to
+   [share it](topic:share-a-copy), or **{ui:Open in Photos}**.
+5. Tap **{ui:Close}** or swipe down. Swiping is off while zoomed in or at the largest text sizes.
+
+## Good to know {#notes}
+
+- {ui:A screen-size preview, not the full photo.}
+- Only the newest {fact:lastPhoto.previews} of the last {fact:lastPhoto.sessionLimit} keep a
+  preview; older ones show **{ui:Saved in Photos}**.
+- If a new photo arrives, tap **{ui:New Photo}**.
+- If Photos doesn't open from Last Photo, **{ui:Open Photos}** or the viewer, the app says so.
+- Leaving the app closes the viewer and clears the previews.
+- The Lock Screen camera has no previews, **{ui:Share…}** or **{ui:Open in Photos}**, and
+  Last Photo opens the viewer.

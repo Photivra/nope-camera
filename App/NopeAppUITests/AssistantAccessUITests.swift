@@ -14,7 +14,7 @@ extension NopeAppUITests {
     static let assistantRowNote = "For Siri, Shortcuts and other assistants."
 
     /// The off answer.
-    static let assistantOffAnswer = "Assistant Access is off. You can turn it on in nope. › Settings › Privacy."
+    static let assistantOffAnswer = "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy."
 
     /// Access on, with a question before every action.
     static let assistantOnEveryAction = ["-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "everyAction"]
@@ -27,7 +27,7 @@ extension NopeAppUITests {
     func openAssistantAccessPage(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         openSettingsScreen(app, file: file, line: line)
         settingsElement(app, "settings.assistantAccess").tap()
-        XCTAssertTrue(app.navigationBars["Assistant Access"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Assistant Access"].appears(timeout: 5), file: file, line: line)
     }
 
     /// The element of an Ask First choice.
@@ -88,8 +88,8 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
         XCTAssertTrue(askChoice(app, "everyAction").exists)
         XCTAssertTrue(isSelected(never))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.assistantAccess")
         XCTAssertTrue(row.label.contains("Never Ask"), row.label)
     }
@@ -139,8 +139,10 @@ extension NopeAppUITests {
         ]
         var previous: CGFloat?
         for category in categories {
-            let app = launch("denied", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
-            openAssistantAccessPage(app)
+            // Opened at launch: the page is opened by tapping in the other tests of this file.
+            let app = launchOnSettingsPage(
+                "denied", page: "settings.assistantAccess", title: "Assistant Access",
+                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
             let row = settingsElement(app, "settings.assistantAccess.switch")
             XCTAssertTrue(row.exists, category)
             // The row's height: the title, the switch and the explanation, all growing.
@@ -167,10 +169,9 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: ["-NopeSettings.isNightModeOn", "YES"])
         openAssistantAccessPage(app)
         settle()
-        // The back button is the system's glass, outside night mode's reach on every pushed
-        // Settings page (as on Fast Shutter); the iPad window corner is left out by the count.
-        let back = app.navigationBars.buttons.element(boundBy: 0).frame.insetBy(dx: -6, dy: -6)
-        let pixels = nonRedPixels(app, outside: back)
+        // The back button included: Night Mode draws it in the night red (items 30 and 35); the
+        // iPad window corner is left out by the count.
+        let pixels = nonRedPixelsOnPage(app)
         if pixels != 0 {
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Assistant Access page, night mode"
@@ -188,9 +189,9 @@ extension NopeAppUITests {
             openSettingsScreen(app)
             searchSettings(app, for: word)
             let result = app.buttons["settings.search.settings.assistantAccess"]
-            XCTAssertTrue(result.waitForExistence(timeout: 5), word)
+            XCTAssertTrue(result.appears(timeout: 5), word)
             result.tap()
-            XCTAssertTrue(app.navigationBars["Assistant Access"].waitForExistence(timeout: 5), word)
+            XCTAssertTrue(app.navigationBars["Assistant Access"].appears(timeout: 5), word)
         }
     }
 
@@ -205,7 +206,7 @@ extension NopeAppUITests {
         // Not a link: tapping it opens nothing.
         XCTAssertFalse(row.elementType == .button && row.isEnabled && row.label.contains(Self.assistantRowNote))
         row.tap()
-        XCTAssertFalse(app.navigationBars["Assistant Access"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.navigationBars["Assistant Access"].appears(timeout: 2))
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -228,18 +229,18 @@ extension NopeAppUITests {
         // Take Photo, a burst, a bracket, Switch Lens, Apply Preset and Start Interval Shooting.
         let app = launchAssistantRequests("0,burst2,bracket3,lens-ultraWide,preset-factory,interval", [])
         let answer = assistantAnswer(app)
-        XCTAssertTrue(answer.waitForExistence(timeout: 30))
+        XCTAssertTrue(answer.appears(timeout: 30))
         XCTAssertEqual(answer.label, Self.assistantOffAnswer)
         // All six were refused, and none took a photo or changed the lens.
         let card = app.descendants(matching: .any).matching(identifier: "assistant.refusalCard").firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "refused 6 requests since it opened").exists)
         XCTAssertFalse(app.descendants(matching: .any)["Last Photo"].exists, "no photo was taken")
         XCTAssertFalse(app.staticTexts["Interval shooting started."].exists)
         try audit(app, checksDynamicType: false, checksContrast: false)
         // Settings opens the page, where each request is listed as refused.
         app.buttons["assistant.refusalCard.settings"].tap()
-        XCTAssertTrue(app.navigationBars["Assistant Access"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Assistant Access"].appears(timeout: 5))
         let line = settingsElement(app, "settings.assistantAccess.session.line")
         XCTAssertTrue(line.exists)
         XCTAssertEqual(line.label, "Start Interval Shooting. Refused.")
@@ -251,9 +252,9 @@ extension NopeAppUITests {
     func testTheRefusalCardClosesUntilTheNextRefusal() throws {
         let app = launchAssistantRequests("lens-ultraWide", [])
         let card = app.descendants(matching: .any).matching(identifier: "assistant.refusalCard").firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 30))
+        XCTAssertTrue(card.appears(timeout: 30))
         XCTAssertTrue(element(app, containing: "refused 1 request since it opened.").exists, "the singular")
-        app.buttons["assistant.refusalCard.close"].tap()
+        card.buttons["Dismiss"].tap()
         waitUntil(timeout: .seconds(5)) { !card.exists }
         XCTAssertFalse(card.exists)
     }
@@ -263,7 +264,7 @@ extension NopeAppUITests {
         let app = launchAssistantRequests(
             "lens-ultraWide", Self.assistantOnEveryAction + ["-NopeSimulatedAssistantAnswer", "cancel"])
         let answer = assistantAnswer(app)
-        XCTAssertTrue(answer.waitForExistence(timeout: 30))
+        XCTAssertTrue(answer.appears(timeout: 30))
         // The system answers a cancelled question; the app adds no answer of its own (issue #126).
         XCTAssertEqual(answer.label, "No answer: the question was canceled.")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch.exists)
@@ -276,12 +277,12 @@ extension NopeAppUITests {
     func testAnActionThatRanIsShownOnTheCameraAndListed() throws {
         let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnEveryAction)
         let answer = assistantAnswer(app)
-        XCTAssertTrue(answer.waitForExistence(timeout: 30))
+        XCTAssertTrue(answer.appears(timeout: 30))
         XCTAssertEqual(answer.label, "Now using the ultra wide camera.")
         let notice = app.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 5))
-        XCTAssertTrue(notice.label.contains("Siri or Shortcuts"), notice.label)
-        XCTAssertTrue(notice.label.contains("Now using the ultra wide camera."), notice.label)
+        XCTAssertTrue(notice.appears(timeout: 5))
+        // A hint (issue #221, form 3): one line that leads with who ran the action.
+        XCTAssertTrue(element(app, containing: "Siri or Shortcuts. Now using the ultra wide camera.").exists)
         try audit(app, checksDynamicType: false, checksContrast: false)
         openAssistantAccessPage(app)
         let line = settingsElement(app, "settings.assistantAccess.session.line")
@@ -289,27 +290,27 @@ extension NopeAppUITests {
     }
 
     /// The hint never leaves on a timer (ACCESSIBILITY.md; third review of 1.0.0, S7): it is
-    /// still there after longer than the old 12 seconds, Close closes it, and on a second launch
+    /// still there after longer than the old 12 seconds, Dismiss closes it, and on a second launch
     /// the next action on the camera closes it.
     @MainActor
     func testTheHintStaysUntilCloseOrTheNextAction() throws {
         let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnEveryAction)
         let notice = app.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 30))
+        XCTAssertTrue(notice.appears(timeout: 30))
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Longer than the old timer")], timeout: 14)
         XCTAssertTrue(notice.exists, "the hint left on a timer")
-        let close = app.buttons["assistant.notice.close"]
+        // The hint's Dismiss, the notices' shared close button.
+        let close = notice.buttons["Dismiss"]
         XCTAssertTrue(close.exists)
-        XCTAssertEqual(close.label, "Close")
         close.tap()
-        XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "Close didn't close the hint")
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "Dismiss didn't close the hint")
         app.terminate()
 
         let again = launchAssistantRequests("lens-ultraWide", Self.assistantOnEveryAction)
         let hint = again.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch
-        XCTAssertTrue(hint.waitForExistence(timeout: 30))
+        XCTAssertTrue(hint.appears(timeout: 30))
         let wide = again.buttons["Wide"]
-        XCTAssertTrue(wide.waitForExistence(timeout: 5))
+        XCTAssertTrue(wide.appears(timeout: 5))
         wide.tap()
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5), "the next action didn't close the hint")
     }
@@ -317,7 +318,7 @@ extension NopeAppUITests {
     @MainActor
     func testWithNeverAnActionRunsWithoutAsking() throws {
         let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnNever)
-        XCTAssertTrue(assistantAnswer(app).waitForExistence(timeout: 30))
+        XCTAssertTrue(assistantAnswer(app).appears(timeout: 30))
         XCTAssertEqual(assistantAnswer(app).label, "Now using the ultra wide camera.")
         openAssistantAccessPage(app)
         XCTAssertEqual(settingsElement(app, "settings.assistantAccess.session.line").label, "Switch Lens. Ran without asking.")
@@ -328,10 +329,10 @@ extension NopeAppUITests {
         let five = Array(repeating: "lens-ultraWide", count: 5).joined(separator: ",")
         let app = launchAssistantRequests(five, Self.assistantOnEveryAction)
         let tip = app.descendants(matching: .any).matching(identifier: "assistant.tip").firstMatch
-        XCTAssertTrue(tip.waitForExistence(timeout: 40))
+        XCTAssertTrue(tip.appears(timeout: 40))
         XCTAssertTrue(element(app, containing: "You’ve confirmed 5 assistant requests.").exists)
         try audit(app, checksDynamicType: false, checksContrast: false)
-        app.buttons["assistant.tip.close"].tap()
+        tip.buttons["Dismiss"].tap()
         waitUntil(timeout: .seconds(5)) { !tip.exists }
         XCTAssertFalse(tip.exists, "closed for good")
     }
@@ -341,10 +342,15 @@ extension NopeAppUITests {
         for arguments in [["-NopeSettings.isNightModeOn", "YES"], Self.largestTextSize] {
             let app = launchAssistantRequests("lens-ultraWide", arguments)
             let card = app.descendants(matching: .any).matching(identifier: "assistant.refusalCard").firstMatch
-            XCTAssertTrue(card.waitForExistence(timeout: 30))
+            XCTAssertTrue(card.appears(timeout: 30))
             XCTAssertTrue(app.buttons["assistant.refusalCard.settings"].exists)
-            XCTAssertTrue(app.buttons["assistant.refusalCard.close"].exists)
+            XCTAssertTrue(card.buttons["Dismiss"].exists)
             if arguments == Self.largestTextSize {
+                // Settings and Dismiss inside the window: a lone action wraps (issue #221).
+                assertInsideWindowWidth(app, [
+                    ("Settings", app.buttons["assistant.refusalCard.settings"]),
+                    ("Dismiss", card.buttons["Dismiss"]),
+                ])
                 try auditScrollingScreen(app)
             } else {
                 try audit(app, checksDynamicType: false, checksContrast: false)

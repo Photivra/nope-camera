@@ -20,7 +20,8 @@ Your interface depends on `NopeCore` only. It does three things:
    In the ready state, render `sessionStatus`, `captureStatus`, `selectedLensID` and
    `captureFormat` (say plainly when it is the processed fallback; when `captureStatus` is
    `.saved`, always say whether the photo is signed), and enable the shutter only
-   when `canCapture` is true and your lens controls only when `canChangeLens` is true.
+   when `canCapture` is true and your lens controls only when `canChangeLens` is true. Disable
+   photo size controls during a series (`photoSizeChangeBlocker == .runningSeries`) and say why.
 3. **Holds no rules.** Don't decide privacy, formats, exposure or what the device supports. If
    you need a decision, it belongs in `NopeCore` as state or a capability value.
 
@@ -61,8 +62,15 @@ series stops after a number of photos or a time (`IntervalSettings.stopAfter`); 
 show the time left from `intervalProgress.secondsLeft(at: model.clock.now())` and the end time
 from `endDate(clock: model.clock)` (its end is a moment of the monotonic clock, keeps running
 while the series is paused, and doesn't move when the device's time is changed), and while `intervalBlocker` is set, disable Start
-and say why. Send `.manual(...)` intents to change them; the
-model keeps the combination valid for the lens. Offer "All Auto" whenever
+and say why. Offer the series' options (`IntervalSettings.startDelay`, `stopsOnLowBattery`,
+`checksStorage`, `retakesInterruptedPhotos`, `showsEstimate`); show the battery and storage
+options only where `deviceStatus.canRead`, the estimate from `intervalEstimate` as bounds ("at
+least", "at most", "up to", "about"), the start delay's countdown from
+`drive.countdown.remainingSeconds` with Stop, `intervalProgress.missed` beside the count, and
+how the last series ended from `manual.lastIntervalResult`. Astro is not a drive mode: offer it
+as a switch where you offer interval shooting (`deviceOffersAstro`, `canUseAstro`), turned on
+and off with `setAstro(_:settings:)`. Send `.manual(...)` intents to change them; the
+model keeps the combination valid for the lens. Offer "Set All Controls to Auto" whenever
 `manual.settings.isAutomatic` is false. The full-auto aids (tap to focus and the lock, exposure
 compensation, Close-Up, Far Focus, Focus on Faces, the fast shutter choice and the magnifier) are `.auto(AutoControlIntent)`
 intents that work with manual controls off; see the DocC article for what to show. Show Close-Up
@@ -84,9 +92,15 @@ also pass the on-screen shutter's touch to `model.shutter(.pressed, from: .onScr
 when it goes down and `.released` or `.cancelled`, with the same press number, when it comes up
 or the finger slides off, and skip that touch's `.capture`: holding takes a burst and a tap one
 photo. Call it with no `Task` in between, so a release can't overtake its press (issue #100). Offer `.drive(.startBurst)` as a button and an accessibility action, so no one has to hold
-the shutter, and the speeds in `burstSpeeds` with `.drive(.setBurstSpeed(_:))`. Send the
-person's Burst Limit with `.drive(.setBurstLimit(_:))`; with a limit, a press takes
-`burstProgress.limit` photos, so show "3 of 10" and a way to stop it. Show
+the shutter, and the speeds in `burstSpeeds` with `.drive(.setBurstSpeed(_:))`. Choose Timer
+with `drive.timerDelay`, and change the delay with `.drive(.setTimerDelay(_:))`. To keep these
+across launches, as the app does (issue #265), send `model.restoreDrive(from: settings)` once the
+settings are read (after `settings.forgetTimerStartIfHidden()`) and store each change of `model.rememberedDrive` with
+`settings.storeRememberedDrive(_:changedFrom:)`. Offer only the
+modes the person shows (`DriveModeVisibility.shown(offered:hidden:current:)` with
+`NopeSettings.hiddenDriveModes` and `CameraModel.currentShootingMode`), and show "Hold it steady
+or use a tripod." while `showsSteadyHint` is `true`; it is `false` when the person turned the hint
+off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`). Show
 `burstProgress.rate` only when it isn't `nil`, and dim the shutter while
 `burstProgress.isSaving` (`canPressShutter` does). Pass a `DeviceStatusReading` to `CameraModel` and show
 `storageWarning` and `deviceStatus.batteryWarning`. During an interval series, call
@@ -99,19 +113,31 @@ To take requests from Siri and Shortcuts, run `serveShortcuts(from:settings:pres
 ## The standard camera layout
 
 `NopeUI`'s camera screen is one interface on this contract, following the approved layout in
-[`design/camera.html`](design/camera.html). If you extend it rather than replace it, add camera
-toggles to `QuickControls.builders`, non-default states to `StatePills.builders` and persistent
-warnings to `CameraWarnings.builders`; the layout places them. The app target supplies four
-environment values: `cameraUprightRotation` (which way up the iPhone is held),
+[`design/camera.html`](design/camera.html). Its tiles, pills and warning chips come from three
+registries inside `NopeUI`: `QuickControls.builders`, `StatePills.builders` and
+`CameraWarnings.builders`. In 1.1 they are internal, so an app that imports `NopeUI` can't add to
+them. To extend the layout, change them in your copy of `NopeUI`'s source: camera toggles in the
+first, non-default states in the second, persistent warnings in the third; the layout places
+them. The app target supplies four
+environment values for the camera: `cameraUprightRotation` (which way up the iPhone is held),
 `cameraPresentsSheet` (so the app can rotate sheets while the camera stays in portrait),
 `openAppSettings` (Open Settings buttons; leave it `nil` and they are hidden) and
 `openPhotosApp` (Open in Photos in the Last Photo viewer and among the thumbnail's VoiceOver
 actions, and Open Photos in the Last Photo spot before the first photo since the app opened;
 leave it `nil`, as the Lock Screen camera does, and both are hidden and the spot starts empty).
-A tap on the thumbnail opens the Last Photo viewer (`PhotoViewer.swift`), which shows
+A host whose scene phase isn't reliable sets a fifth, `sceneActivitySource`, to
+`.shownWhileRunning`: its screens then count as active while they run, and the privacy cover is
+never drawn. The Lock Screen camera does this; the app leaves the default, `.system`.
+A tap on the thumbnail opens the Photos app or the Last Photo viewer, as
+`NopeSettings.lastPhotoOpens` chooses (`LastPhotoSpot.tap`; touch and hold opens the viewer with
+Photos chosen; issue #263). The viewer (`PhotoViewer.swift`) shows
 `CameraModel.sessionPhotos` and tells the model it is open with `CameraIntent.setViewerOpen(_:)`.
 Each `SavedPhoto` carries its `thumbnail` and `details`, and each `SessionPhoto` its preview, for
 your own last-photo view.
+Help's pictures need a fifth value, `manualImages`: `NopeUI` finds the bundled files
+(`ManualImageProvider.bundled(decode:)`) but imports only SwiftUI, and SwiftUI's `Image(_:bundle:)`
+didn't find them, so the app decodes each file (the app's own provider reads it with `UIImage`).
+Leave it unset and each picture draws its alternative text.
 
 ## Rules that still apply
 

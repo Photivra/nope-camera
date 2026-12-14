@@ -1,18 +1,28 @@
 #!/usr/bin/env bash
 # Runs the Apple Watch app's UI tests in CI from a build made with xcodebuild build-for-testing:
 #
-#   scripts/run-watch-ui-tests.sh "<xcodebuild destination>" <derived data dir> <result bundle>
+#   scripts/run-watch-ui-tests.sh [--only "<ids>"] "<xcodebuild destination>" <derived data dir> <result bundle>
 #
 # It boots the watch Simulator and its paired iPhone, each step with a time limit, and launches
 # the watch app once (scripts/prepare-simulator.sh); when that fails or runs out of time it is
-# an infrastructure failure and is done once more. It then runs the NopeWatch scheme's tests
-# with test-without-building, and handles a failed run as the iPhone and iPad shards do
-# (scripts/ui-test-run-lib.sh): a test failure is never run again; an infrastructure failure is
-# run again once, without the tests that already passed. It writes the classification to the
-# job summary and the per-test results to <result>-results.jsonl.
+# an infrastructure failure: the Simulator's runtimes and devices are logged, and when this job
+# added the watchOS runtime and the watch (scripts/add-simulator-runtime.sh, as the watchOS 26
+# job does), they are added again before it prepares once more, so a runtime or device that went
+# away is added back, not looked up (issue #163). It then runs the NopeWatch scheme's tests (with
+# --only, the given test identifiers, Target/Class/testName) with test-without-building, and
+# handles a failed run as the iPhone and iPad shards do (scripts/ui-test-run-lib.sh): a failed
+# test runs once more, and a pass then is recorded as flaky; an infrastructure failure is run
+# again once, without the tests that already passed. It writes the classification to the job
+# summary and the per-test results to <result>-results.jsonl.
 set -euo pipefail
 
-[[ $# -eq 3 ]] || { echo "usage: $0 <destination> <derived data dir> <result bundle>" >&2; exit 2; }
+only=
+if [[ ${1:-} == --only ]]; then
+  [[ $# -ge 2 ]] || { echo "usage: $0 [--only \"<ids>\"] <destination> <derived data dir> <result bundle>" >&2; exit 2; }
+  only=$2
+  shift 2
+fi
+[[ $# -eq 3 ]] || { echo "usage: $0 [--only \"<ids>\"] <destination> <derived data dir> <result bundle>" >&2; exit 2; }
 destination=$1 derived=$2 result=$3
 scripts=$(cd "$(dirname "$0")" && pwd)
 set --
@@ -21,6 +31,7 @@ source "$scripts/ui-test-run-lib.sh"
 
 app="$derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
 [[ -d $app ]] || { echo "error: $app not found" >&2; exit 1; }
+field() { sed -nE "s/.*(^|,)$1=([^,]*).*/\2/p" <<<"$destination"; }
 
 udid=
 prepare() {
@@ -39,7 +50,24 @@ reboot() {
   "$scripts/with-timeout.sh" 180 xcrun simctl shutdown all 2>/dev/null || true
 }
 
+# When this job added the watchOS runtime and the watch, adds them again; prepare then finds the
+# watch by name on the runtime.
+readd() {
+  local name os type
+  name=$(field name) os=$(field OS)
+  type=$(recorded_runtime watchOS "$os" "$name")
+  [[ -n $type ]] || return 0
+  echo "Adding the watchOS $os Simulator runtime and $name again (scripts/add-simulator-runtime.sh)"
+  "$scripts/add-simulator-runtime.sh" watchOS "$os" "$type" "$name" || return 1
+  "$scripts/wait-for-simulator-runtimes.sh"
+}
+
 tests=()
+if [[ -n $only ]]; then
+  listed=$(only_testing "$only") || exit 2
+  while IFS= read -r arg; do [[ -n $arg ]] && tests+=("$arg"); done <<<"$listed"
+fi
 xcodebuild_args=()
-job_label="ui-tests-watch" device_label=$(sed -nE 's/.*(^|,)name=([^,]*).*/\2/p' <<<"$destination") shard_label="1/1"
+job_label="ui-tests-watch" device_label=$(field name) shard_label="1/1"
+[[ -z $only ]] || job_label="ui-tests on demand ($device_label)" shard_label=only
 run_classified

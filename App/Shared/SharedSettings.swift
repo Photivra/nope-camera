@@ -19,7 +19,8 @@ enum SharedSettings {
     /// camera.
     static let groupIdentifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 
-    /// Logs failures to hand the settings to the Lock Screen camera; no value is logged.
+    /// Logs a control's hand-off to the Lock Screen camera that wasn't confirmed; no setting is
+    /// logged.
     private static let logger = Logger(subsystem: "com.photivra.nope", category: "SharedSettings")
 
     /// The App Group's settings store, or `nil` in a target without the App Group.
@@ -29,15 +30,18 @@ enum SharedSettings {
         groupIdentifier.flatMap(SharedSettingsStore.defaults(groupIdentifier:))
     }
 
-    /// The app's settings store: the shared one, with the settings of earlier versions copied in
-    /// once from the app's own `UserDefaults`; or the app's own if the App Group is missing.
+    /// The app's settings store: the shared one, with Last Photo Opens decided once from whether
+    /// 1.0.0 used it, then the settings of earlier versions copied in once from the app's own
+    /// `UserDefaults`; or the app's own if the App Group is missing, where Last Photo Opens reads
+    /// as its default, Photos.
     ///
-    /// Only the app calls this (see ``SharedSettingsStore/migrate(from:domainName:to:)``).
+    /// Only the app calls this (see ``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
     ///
     /// - Returns: The store for the app's `NopeSettings`.
     static func appStore() -> UserDefaults {
         guard let shared = store(), let domain = Bundle.main.bundleIdentifier else { return .standard }
-        SharedSettingsStore.migrate(from: .standard, domainName: domain, to: shared)
+        // Reads the 1.0.0 marker before the copy writes it (issue #263).
+        SharedSettingsStore.prepareAppStore(from: .standard, domainName: domain, to: shared)
         return shared
     }
 
@@ -47,26 +51,55 @@ enum SharedSettings {
         groupIdentifier.map { DarwinSettingsChangeSignal(name: SharedSettingsStore.changeSignalName(groupIdentifier: $0)) }
     }
 
-    /// Hands a copy of the settings to the Lock Screen camera, which reads it when it opens
-    /// (`CameraCaptureIntent.updateAppContext(_:)`, App Intents, iOS 18).
+    /// Hands a copy of the settings to the Lock Screen camera, which reads it when it opens, and
+    /// reads it back (``LockScreenCopyOutcome/handOver(_:using:)``, issue #134).
     ///
-    /// Apple documents writing the app context from the app and the capture extension; the
-    /// controls call this too after they change a setting, which is an assumption to verify on a
-    /// device (docs/TESTING.md, "On-device checks"). A failure is logged; the Lock Screen camera
-    /// then opens with the copy it had.
+    /// The controls call this after they change a setting: they can't show anything, so the
+    /// outcome is logged, and the app confirms the copy the next time it is in the foreground
+    /// (``LockScreenCopyStatus/returnedToForeground()``). The app itself uses a
+    /// ``LockScreenCopyStatus``, which Settings shows. Apple documents writing the app context from
+    /// the app and the capture extension; that a control's write arrives is an assumption to
+    /// verify on a device (docs/TESTING.md, "On-device checks").
     ///
     /// - Parameter settings: The settings to copy.
     @MainActor
     static func publishToLockScreenCamera(_ settings: NopeSettings) async {
+        let outcome = await LockScreenCopyOutcome.handOver({ try settings.makeSnapshot() }, using: SystemLockScreenCopyHandOff())
+        if outcome != .confirmed {
+            logger.error("Settings snapshot handed to the Lock Screen camera was not confirmed")
+        }
+    }
+}
+
+/// The system's hand-off to the Lock Screen camera: the "Open nope." intent's app context
+/// (`CameraCaptureIntent.updateAppContext(_:)` and `appContext`, App Intents, iOS 18), at most
+/// 4 KB, which the Lock Screen camera reads when it opens (issue #134).
+///
+/// That reading the app context back in the app returns what the Lock Screen camera gets is
+/// device check 14 (docs/plans/1.1.0.md, R8). If the read throws, the hand-off counts as sent and
+/// unconfirmed, and Settings shows nothing (``LockScreenCopyOutcome/unconfirmed``).
+struct SystemLockScreenCopyHandOff: LockScreenCopyHandOff {
+    /// Writes the copy into the intent's app context.
+    ///
+    /// - Parameter snapshot: The copy.
+    /// - Throws: The system's error.
+    func send(_ snapshot: NopeSettingsSnapshot) async throws {
+        try await OpenCameraIntent.updateAppContext(LockScreenSettingsCopy(snapshot))
+    }
+
+    /// Reads the intent's app context.
+    ///
+    /// - Returns: The copy, or `nil` when there is none.
+    /// - Throws: ``LockScreenSettingsCopy/Unreadable`` for a copy that is there but can't be
+    ///   decoded, damaged or failing its checksum, as the Lock Screen camera would find it
+    ///   (`try?`, so its first-launch settings); the system's error otherwise. Whether the system
+    ///   passes a decoding error through unchanged is part of device check 14; if it wraps it, the
+    ///   hand-off counts as unconfirmed and Settings shows nothing.
+    func readBack() async throws -> NopeSettingsSnapshot? {
         do {
-            let snapshot = try settings.makeSnapshot()
-            guard try snapshot.encodedSize() <= NopeSettingsSnapshot.appContextLimit else {
-                logger.error("Settings snapshot is over the app context limit")
-                return
-            }
-            try await OpenCameraIntent.updateAppContext(snapshot)
-        } catch {
-            logger.error("Settings snapshot not handed to the Lock Screen camera: \(error, privacy: .private)")
+            return try await OpenCameraIntent.appContext?.snapshot
+        } catch is DecodingError {
+            throw LockScreenSettingsCopy.Unreadable()
         }
     }
 }

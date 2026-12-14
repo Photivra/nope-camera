@@ -23,6 +23,12 @@ import SwiftUI
 /// the extension closes. It shows no button that would open another app.
 @main
 struct NopeCaptureExtension: LockedCameraCaptureExtension {
+    /// Empties the extension's temporary folders before the camera starts (issue #135): what an
+    /// earlier run left, for example when the Lock Screen camera closed during a save.
+    init() {
+        TemporaryFiles.app.sweep()
+    }
+
     /// The extension's one scene: the camera screen.
     var body: some LockedCameraCaptureExtensionScene {
         LockedCameraCaptureUIScene { _ in
@@ -38,7 +44,7 @@ struct NopeCaptureExtension: LockedCameraCaptureExtension {
 /// and the storage and battery warnings, whose system reader uses app-only UIKit API.
 struct LockedCameraView: View {
     /// The camera model, with the device's cameras and the full save pipeline.
-    @State private var model = CameraModel(backend: AVFoundationCaptureBackend(), saver: Self.makeSaver())
+    @State private var model = Self.makeModel()
 
     /// The extension's own settings, in its own container, which the system erases when the
     /// extension closes: the copy from the app once ``hasSettings`` is `true`.
@@ -48,21 +54,34 @@ struct LockedCameraView: View {
     /// (a white screen in night mode) before they arrive.
     @State private var hasSettings = false
 
-    /// Black until the settings from the app are applied, then the camera screen.
+    /// The background (black with Standard) until the settings from the app are applied, then the
+    /// camera screen.
     var body: some View {
         if hasSettings {
             camera
         } else {
-            Color.black
+            // The drawn theme's background (issue #138; Standard's black until the copy's theme
+            // is drawn), so no black band shows around the camera in another theme.
+            Self.background(NopeThemeState.drawn.palette.background)
                 .ignoresSafeArea()
                 .task {
-                    // No copy yet (the app hasn't run since it was installed): the defaults.
-                    if let snapshot = try? await OpenCameraIntent.appContext {
-                        settings.apply(snapshot)
-                    }
+                    // No copy yet (the app hasn't run since it was installed), or one that
+                    // can't be read: the first-launch settings, every optional detail removed and
+                    // signing off (issue #134).
+                    settings.applyLockScreenCopy(try? await OpenCameraIntent.appContext?.snapshot)
                     hasSettings = true
                 }
         }
+    }
+
+    /// A theme's background color for the placeholder; the app's interface draws its colors
+    /// through `NopeUI`'s tokens, which the extension's own code can't reach.
+    ///
+    /// - Parameter rgb: The color.
+    /// - Returns: The color as SwiftUI draws it.
+    private static func background(_ rgb: NopeRGB) -> Color {
+        let components = rgb.components
+        return Color(.sRGB, red: components.red, green: components.green, blue: components.blue)
     }
 
     /// The camera screen, with the hardware shutter buttons.
@@ -71,6 +90,11 @@ struct LockedCameraView: View {
             Viewfinder(source: source)
         }
         .environment(\.cameraGravitySource, MotionGravitySource())
+        // The scene phase SwiftUI reports here stays background while the camera is on screen
+        // (measured on iOS 27.2.1), which kept the privacy cover over the running camera. The
+        // extension is suspended when dismissed, so it counts as active while it runs, and it
+        // has no picture in the app switcher to cover (issue #136).
+        .environment(\.sceneActivitySource, .shownWhileRunning)
         // Settings follows the system's light or dark setting, as in the app.
         .modifier(ProvidesSystemAppearance())
         // The volume buttons and the Camera Control are the shutter while the camera runs, as in
@@ -93,6 +117,8 @@ struct LockedCameraView: View {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = save
         }
+        // Shutter Sound from the settings copy; off without one (issue #128).
+        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         .task(id: settings.showsManualControls) {
             await model.send(.manual(.setEnabled(settings.showsManualControls)))
         }
@@ -114,11 +140,20 @@ struct LockedCameraView: View {
         .task(id: settings.torchLevel) {
             await model.send(.light(.setTorchLevel(settings.torchLevel)))
         }
-        // Burst Limit (issue #121): how many photos a press takes in Burst, applied when the
-        // camera opens and whenever the setting changes (in Settings or by a preset).
-        .task(id: settings.burstLimit) {
-            await model.send(.drive(.setBurstLimit(settings.burstLimit)))
-        }
+        // The app's Timer and Burst choices from the settings copy (issue #265). Nothing is
+        // stored here: the extension's container is erased when it closes.
+        .task { await model.restoreDrive(from: settings) }
+    }
+
+    /// The camera model. A burst keeps one frame waiting to be saved here, as in 1.0.0, not the
+    /// app's deeper buffer (`SaveBufferPolicy`): an extension's memory limit is not the app's and
+    /// is not measured yet (device check 28), and a frame waiting in memory is lost if the system
+    /// ends the extension.
+    @MainActor
+    private static func makeModel() -> CameraModel {
+        let model = CameraModel(backend: AVFoundationCaptureBackend(), saver: makeSaver())
+        model.keepsOneBurstFrameWaiting = true
+        return model
     }
 
     /// The same save pipeline as the app's: the RAW developer, the ImageIO read-back, add-only

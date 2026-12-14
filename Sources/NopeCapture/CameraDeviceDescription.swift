@@ -15,6 +15,13 @@ struct CameraDeviceDescription: Equatable, Sendable {
         case ultraWide
         /// `builtInTelephotoCamera`.
         case telephoto
+        /// `builtInOuterUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+        /// the outer display, one of its two front cameras (`AVCaptureDevice.h`; Apple,
+        /// "Choosing a camera by the direction it faces").
+        case outerUltraWide
+        /// `builtInInnerUltraWideCamera` (iOS 27.1): on iPhone Duo, the physical camera above
+        /// the inner display, the other of its two front cameras.
+        case innerUltraWide
         /// Any other type, including virtual multi-camera, TrueDepth and LiDAR devices.
         case other
 
@@ -26,8 +33,39 @@ struct CameraDeviceDescription: Equatable, Sendable {
             case .builtInWideAngleCamera: self = .wideAngle
             case .builtInUltraWideCamera: self = .ultraWide
             case .builtInTelephotoCamera: self = .telephoto
+            case Self.outerUltraWideType: self = .outerUltraWide
+            case Self.innerUltraWideType: self = .innerUltraWide
             default: self = .other
             }
+        }
+
+        /// `AVCaptureDevice.DeviceType.builtInOuterUltraWideCamera`, named by its raw value so
+        /// that the app, which supports iOS 26, can compare with it without an availability
+        /// check; the type exists from iOS 27.1 on (`AVCaptureDevice.h`). A unit test checks the
+        /// raw value against the SDK's constant.
+        static let outerUltraWideType = AVCaptureDevice.DeviceType(rawValue: "AVCaptureDeviceTypeBuiltInOuterUltraWideCamera")
+
+        /// `AVCaptureDevice.DeviceType.builtInInnerUltraWideCamera`, named by its raw value as
+        /// ``outerUltraWideType`` is.
+        static let innerUltraWideType = AVCaptureDevice.DeviceType(rawValue: "AVCaptureDeviceTypeBuiltInInnerUltraWideCamera")
+
+        /// The physical camera types the app discovers (`AVCaptureDevice.DiscoverySession`), in
+        /// the order it asks for them. Virtual multi-camera devices are never asked for.
+        ///
+        /// On iPhone Duo the wide angle and ultra wide types return the *virtual* front camera at
+        /// the front, which the app drops; the physical front cameras are the outer and inner
+        /// ultra wide types (Apple, "Choosing a camera by the direction it faces";
+        /// `AVCaptureDevice.h`).
+        ///
+        /// - Parameter includesDuoTypes: Whether to ask for the iPhone Duo's outer and inner ultra
+        ///   wide types: `true` only from iOS 27.1 on, where they exist (``SystemCaptureHardware``
+        ///   decides).
+        /// - Returns: The types to discover.
+        static func discoveryTypes(includesDuoTypes: Bool) -> [AVCaptureDevice.DeviceType] {
+            let types: [AVCaptureDevice.DeviceType] = [
+                .builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera,
+            ]
+            return includesDuoTypes ? types + [outerUltraWideType, innerUltraWideType] : types
         }
     }
 
@@ -80,8 +118,8 @@ struct CameraDeviceDescription: Equatable, Sendable {
     /// Which side the camera faces.
     let position: Position
 
-    /// Whether the device is a virtual device built from several cameras. Never used: it can
-    /// fuse frames (AGENTS.md, "Honesty").
+    /// Whether the device is a virtual device built from several cameras. Never opened or
+    /// captured with: it can fuse frames (AGENTS.md, "Honesty").
     let isVirtual: Bool
 
     /// The RAW pixel formats the photo output offers with this camera, Apple ProRAW off.
@@ -132,6 +170,14 @@ struct CameraDeviceDescription: Equatable, Sendable {
     /// stabilization found (docs/design/device-feedback-1.0.md, section 4).
     let reportsStabilization: Bool
 
+    /// The camera's `displayVideoZoomFactorMultiplier`: the ratio by which the system's own
+    /// interfaces show its zoom factor ("if the videoZoomFactor property value is 1.0 and the
+    /// displayVideoZoomFactorMultiplier property value is 0.5, then multiplying 1.0 and 0.5
+    /// produces 0.5", `AVCaptureDevice.h`), or `nil` when not read. On the iPad Air (5th
+    /// generation) 'Front Ultra Wide Camera' reports 0.5 and 'Front Camera' 1.0 (device probe,
+    /// 2026-12-09). ``LensCatalog`` names front lenses with it when a device has two or more.
+    let displayVideoZoomFactorMultiplier: Double?
+
     /// Creates a camera description.
     ///
     /// - Parameters:
@@ -156,6 +202,8 @@ struct CameraDeviceDescription: Equatable, Sendable {
     ///     Defaults to −1.
     ///   - reportsStabilization: Whether the photo output supports lens stabilization with this
     ///     camera. Defaults to `false`.
+    ///   - displayVideoZoomFactorMultiplier: The camera's display zoom multiplier, or `nil`.
+    ///     Defaults to `nil`.
     init(
         uniqueID: String, deviceType: DeviceType, position: Position, isVirtual: Bool,
         rawPixelFormats: [RAWPixelFormat], supportsHEVC: Bool, isoRange: ClosedRange<Double>,
@@ -163,7 +211,7 @@ struct CameraDeviceDescription: Equatable, Sendable {
         photoDimensions: [PhotoDimensions], fieldOfViewDegrees: Double, canTurnOffDistortionCorrection: Bool = false,
         manualControls: ManualControlSupport = .none,
         flashModes: [FlashMode] = [], hasTorch: Bool = false, minimumFocusDistance: Int = -1,
-        reportsStabilization: Bool = false
+        reportsStabilization: Bool = false, displayVideoZoomFactorMultiplier: Double? = nil
     ) {
         self.uniqueID = uniqueID
         self.deviceType = deviceType
@@ -183,5 +231,28 @@ struct CameraDeviceDescription: Equatable, Sendable {
         self.hasTorch = hasTorch
         self.minimumFocusDistance = minimumFocusDistance
         self.reportsStabilization = reportsStabilization
+        self.displayVideoZoomFactorMultiplier = displayVideoZoomFactorMultiplier
+    }
+}
+
+/// One of the system's virtual multi-camera devices, read only for the zoom factors it assigns
+/// its cameras (``LensCatalog/systemMagnifications(wideID:virtualCameras:)``). Never opened or
+/// captured with (AGENTS.md, "Honesty").
+struct VirtualCameraDescription: Equatable, Sendable {
+    /// The `uniqueID` of each constituent camera, in `constituentDevices` order.
+    let constituentIDs: [String]
+
+    /// `virtualDeviceSwitchOverVideoZoomFactors`: the zoom factor at which each constituent
+    /// after the first takes over, one fewer than ``constituentIDs`` and in the same order.
+    let switchOverZoomFactors: [Double]
+
+    /// Creates a virtual camera description.
+    ///
+    /// - Parameters:
+    ///   - constituentIDs: The constituent cameras' `uniqueID`s, in order.
+    ///   - switchOverZoomFactors: The switch-over zoom factors, in order.
+    init(constituentIDs: [String], switchOverZoomFactors: [Double]) {
+        self.constituentIDs = constituentIDs
+        self.switchOverZoomFactors = switchOverZoomFactors
     }
 }

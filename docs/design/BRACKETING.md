@@ -2,6 +2,8 @@
 
 Design version: 1.0.0, direction B · Reach. Proposed 2026-11-18. The menu and exposure bracketing are for release 1.0.0; focus bracketing, first planned for release 1.1.0, is built in release 1.0.0 as well (owner decision, 2026-11-18, issue #90), as designed here. This document becomes part of the plan when the decisions in section 10 are made; until then [BUILD-SPEC.md](BUILD-SPEC.md) sections 3.4 and 3.5 stand. The drawings are in [bracketing.html](bracketing.html); each figure named below is `screens/<name>.html` with a PNG beside it. Tokens are in [tokens.md](tokens.md).
 
+**Renamed in 1.1.0:** Pro Tools is now Manual Tools, and `ProToolsSheet.swift` is `ManualToolsSheet.swift` ([release-1.1-final.md](release-1.1-final.md), section 16). This record keeps the old name where it describes 1.0.0.
+
 Contents: 1. Summary · 2. What the iPhone supports · 3. Where bracketing lives · 4. Exposure bracketing · 5. Focus bracketing · 6. Interaction and accessibility · 7. Build specification, 1.0.0: menu redesign with exposure bracketing · 8. Build specification, 1.0.0: focus bracketing · 9. Device checks · 10. Decisions for the owner · 11. When this is accepted
 
 ## 1. Summary
@@ -147,7 +149,7 @@ As for an exposure bracket. The chip reads "Focus bracket · frame 4 of 12 · fo
 | Shutter, volume buttons, Camera Control, Space | Takes the bracket, after the start delay. During the delay: cancels. During a focus bracket: stops after the current frame. Holding adds nothing |
 | Escape | Closes Bracket Settings or the focus dial (as Cancel) |
 | Apple Watch | Take Photo takes what the strip says, so the bracket; the results "Photos saved and signed" and "Photos saved, not all signed" exist. During a focus bracket the watch reports the camera busy. No watch screen changes |
-| Siri and Shortcuts | Take Bracket, once, without changing the bracket set in the app. 1.0.0 adds Order. 1.1.0 adds Type; with Focus: Frames and Range (As Set in nope., Whole Range) |
+| Siri and Shortcuts | Take Bracket, once, without changing the bracket set in the app. 1.0.0 adds Order. 1.1.0 adds Type; with Focus: Frames and Range (As Set in the App, Whole Range) |
 | Live Activity | None for an exposure bracket. A focus bracket uses the series activity: "Frame 4 of 12" |
 
 VoiceOver:
@@ -221,7 +223,7 @@ Tokens: the card and sheet use the tokens of the other mode cards and sheets; no
 7. Every frame is a single-frame RAW photo with the allowlist, the read-back and the signature state of any photo; the flash never fires.
 8. A bracket that fails while saving says how many photos were saved.
 9. Choosing Burst, Interval, Timer, Single or Astro turns the bracket off; choosing a lens that can't bracket selects Single.
-10. An idle card covers no more than an eighth of the picture on a 402 × 874 pt screen; the strip never truncates a word.
+10. An idle card covers no more than 0.16 of the picture on a 402 × 874 pt screen (an eighth in 1.0.0; raised in 1.1.0 by the mode card's approved 16-point padding, issue #224; release-1.1-final.md, section 7; `BracketUITests`); the strip never truncates a word.
 11. Presets saved by earlier versions with a bracket apply and show Bracket selected.
 12. VoiceOver, Voice Control, Switch Control and a keyboard can do all of the above; the accessibility audit passes on every state.
 
@@ -296,7 +298,7 @@ Each frame goes through the single-photo capture and the saver that exist, so th
 | Running, paused and end cards | `DriveControls.swift` | As section 5 |
 | Bracket word | `DriveStrip.swift` | Also shown where only a focus bracket can be taken; selected while `BracketModel` is on |
 | Viewer chip, Bracket group | `PhotoViewer.swift`, `PhotoDetailsSheet.swift` | The focus forms |
-| Take Bracket | `TakeBracketIntent.swift`, `ShortcutDialog.swift` | Parameter Type (Exposure, the default; Focus). With Focus: Frames (a number, moved to the nearest offered) and Range (As Set in nope., Whole Range); Step and Order apply to Exposure only. The parameter summary switches on Type |
+| Take Bracket | `TakeBracketIntent.swift`, `ShortcutDialog.swift` | Parameter Type (Exposure, the default; Focus). With Focus: Frames (a number, moved to the nearest offered) and Range (As Set in the App, Whole Range); Step and Order apply to Exposure only. The parameter summary switches on Type |
 | Live Activity | `App/NopeControls/SeriesLiveActivity.swift` | The focus series |
 
 ### Acceptance criteria
@@ -348,7 +350,7 @@ UI, each with an accessibility audit: `testBracketTypeFocus`, `testFocusRangeSet
 | Focus bracket · frame %lld of %lld · focus %@ | Viewer chip |
 | Reported by the lens · Planned Focus | Bracket group |
 | Focus is a position on this lens's own scale from 0 to 1, not a distance. Kept by nope. until it closes; not written to the files. | Honesty table; Bracket group footer |
-| Range · As Set in nope. · Whole Range | Take Bracket |
+| Range · As Set in the App · Whole Range | Take Bracket |
 
 All are drafts for the Honesty review. The store listing and README describe focus bracketing only after it ships and the device checks are recorded.
 

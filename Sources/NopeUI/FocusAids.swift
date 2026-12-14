@@ -94,17 +94,36 @@ struct FocusSquareLayer: View {
     /// fade, and `false` when that ends.
     let holdChanged: (Bool) -> Void
 
+    /// Which way up the person holds the iPhone: Lock turns upright with the other text over
+    /// the picture.
+    @Environment(\.cameraUprightRotation) private var rotation
+
+    /// Lock's own size, unturned, measured; a touch target until it is measured.
+    @State private var lockSize = CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget)
+
+    /// The free middle of the picture in the camera's space
+    /// (``SwiftUICore/NamedCoordinateSpace/camera``), which Lock is kept inside so it never lies
+    /// on the status, the aids or the bottom stack (``PictureOverlay``), or `nil` to keep it
+    /// inside the picture only.
+    let keptInside: CGRect?
+
     /// Creates the layer.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - part: The square or the lock button.
     ///   - isShown: Whether the square and Lock show now. Defaults to `true`.
+    ///   - keptInside: The free middle of the picture in the camera's space, which Lock is kept
+    ///     inside, or `nil` for the whole picture.
     ///   - holdChanged: Called when Lock starts or stops holding the fade.
-    init(model: CameraModel, part: Part, isShown: Bool = true, holdChanged: @escaping (Bool) -> Void = { _ in }) {
+    init(
+        model: CameraModel, part: Part, isShown: Bool = true, keptInside: CGRect? = nil,
+        holdChanged: @escaping (Bool) -> Void = { _ in }
+    ) {
         self.model = model
         self.part = part
         self.isShown = isShown
+        self.keptInside = keptInside
         self.holdChanged = holdChanged
     }
 
@@ -152,22 +171,74 @@ struct FocusSquareLayer: View {
                         await model.send(.auto(target.isLocked ? .unlockFocusAndExposure : .lockFocusAndExposure(at: nil)))
                     }
                 }
-                // Kept inside the picture, below the square, or above it near the bottom edge.
-                .position(
-                    x: min(max(x, Self.side), max(proxy.size.width - Self.side, Self.side)),
-                    y: y + Self.side < proxy.size.height - NopeSize.minTarget
-                        ? y + Self.side : max(y - Self.side, NopeSize.minTarget / 2))
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { lockSize = $0 }
+                // Upright with the status and the aids while the iPhone is on its side.
+                .rotationEffect(rotation.angle)
+                // Kept inside the free middle (or the picture), below the square, or above it
+                // near the lower edge.
+                .position(Self.lockPosition(
+                    square: CGPoint(x: x, y: y), area: area(in: proxy),
+                    lockSize: rotation.isSideways ? CGSize(width: lockSize.height, height: lockSize.width) : lockSize))
                 .transition(.opacity)
             }
         }
         .animation(NopeMotion.fade, value: isShown)
     }
 
+    /// The area Lock is kept inside, in the layer's coordinates: the free middle of the picture
+    /// where it is known and inside the layer, otherwise the whole layer.
+    ///
+    /// - Parameter proxy: The layer's geometry.
+    private func area(in proxy: GeometryProxy) -> CGRect {
+        let whole = CGRect(origin: .zero, size: proxy.size)
+        guard let keptInside else { return whole }
+        let origin = proxy.frame(in: NamedCoordinateSpace.camera).origin
+        let local = keptInside.offsetBy(dx: -origin.x, dy: -origin.y).intersection(whole)
+        return local.isNull || local.isEmpty ? whole : local
+    }
+
+    /// Where Lock goes for a square at a point: below the square, or above it when there is no
+    /// room below, clear of the square whatever Lock's height, with its center at least a square's side from the area's sides and Lock
+    /// inside the area's top and bottom. In an area too narrow for the square's side, Lock is
+    /// kept inside its sides, or centered when it is wider than the area.
+    ///
+    /// - Parameters:
+    ///   - square: The square's center, in the layer's coordinates.
+    ///   - area: The area Lock is kept inside, in the same coordinates.
+    ///   - lockSize: Lock's size on screen, turned with it. Defaults to a touch target's.
+    /// - Returns: Lock's center.
+    static func lockPosition(
+        square: CGPoint, area: CGRect, lockSize: CGSize = CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget)
+    ) -> CGPoint {
+        let halfWidth = lockSize.width / 2
+        let halfHeight = max(lockSize.height, NopeSize.minTarget) / 2
+        let margin = max(side, halfWidth)
+        let x =
+            clamped(square.x, area.minX + margin, area.maxX - margin)
+            ?? clamped(square.x, area.minX + halfWidth, area.maxX - halfWidth) ?? area.midX
+        // Clear of the square: a turned Lock is taller than the square's half side.
+        let offset = max(side, side / 2 + NopeSpace.xs + halfHeight)
+        let below = square.y + offset
+        let y = below < area.maxY - 2 * halfHeight ? below : square.y - offset
+        return CGPoint(x: x, y: clamped(y, area.minY + halfHeight, area.maxY - halfHeight) ?? area.minY + halfHeight)
+    }
+
+    /// A value kept between two bounds, or `nil` when the bounds cross.
+    ///
+    /// - Parameters:
+    ///   - value: The value.
+    ///   - low: The lower bound.
+    ///   - high: The upper bound.
+    /// - Returns: The value kept inside, or `nil`.
+    static func clamped(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat? {
+        low <= high ? min(max(value, low), high) : nil
+    }
+
     /// The square: white with a dark edge on both sides.
     private var square: some View {
         Rectangle()
-            .strokeBorder(Color.black.opacity(0.7), lineWidth: 4)
-            .overlay(Rectangle().inset(by: 1).strokeBorder(Color.white, lineWidth: 2))
+            .strokeBorder(NopeColor.pictureGuideEdge.opacity(0.7), lineWidth: 4)
+            .overlay(Rectangle().inset(by: 1).strokeBorder(NopeColor.pictureGuide, lineWidth: 2))
             .frame(width: Self.side, height: Self.side)
     }
 }
@@ -224,6 +295,7 @@ struct FocusLockButton: View {
         .accessibilityLabel(isLocked ? FocusText.unlock : FocusText.lock)
         .accessibilityInputLabels(isLocked ? [FocusText.unlock, Text(verbatim: "AE/AF")] : [FocusText.lock])
         .accessibilityShowsLargeContentViewer()
+        .accessibilityIdentifier("focusLock")
     }
 }
 
@@ -297,6 +369,19 @@ struct ViewfinderTouches: ViewModifier {
 
     /// The shortest vertical swipe that toggles clean view, in points.
     static var swipeDistance: CGFloat { 60 }
+
+    /// The clean-view swipe rule, shared by the picture and the empty area around the controls
+    /// (issue #166; docs/design/release-1.1.md, 30.1): a movement of at least ``swipeDistance``
+    /// that is more vertical than horizontal.
+    ///
+    /// - Parameter translation: The finger's movement from where it landed to where it lifted,
+    ///   in points.
+    /// - Returns: The vertical distance, positive downward, when the movement is a clean-view
+    ///   swipe; otherwise `nil` (a sideways drag, or one shorter than ``swipeDistance``).
+    static func cleanViewSwipe(_ translation: CGSize) -> CGFloat? {
+        guard abs(translation.height) >= swipeDistance, abs(translation.height) > abs(translation.width) else { return nil }
+        return translation.height
+    }
 
     /// Whether the swipe and hold are on. In the scrolling layout they would block scrolling,
     /// so only the tap remains there.
@@ -410,8 +495,8 @@ struct ViewfinderTouches: ViewModifier {
                 defer { didHold = false }
                 guard !didHold, !didPinch else { return }
                 let translation = value.translation
-                if abs(translation.height) >= Self.swipeDistance, abs(translation.height) > abs(translation.width) {
-                    swipe(translation.height)
+                if let height = Self.cleanViewSwipe(translation) {
+                    swipe(height)
                 } else if distance(translation) <= Self.tapSlop {
                     tap(value.location)
                 }
@@ -671,7 +756,7 @@ struct SteadyHint: View {
     var body: some View {
         Group {
             if isShown {
-                HintLabel(systemImage: "hand.raised", text: text, announces: false)
+                NoticeHint(systemImage: "hand.raised", sentence: text, announces: false)
                     .transition(.opacity)
             }
         }
@@ -694,54 +779,13 @@ struct SteadyHint: View {
     }
 }
 
-/// One hint: a symbol and a sentence on a dark backing, announced when it appears.
-struct HintLabel: View {
-    /// The SF Symbol.
-    let systemImage: String
-
-    /// The sentence.
-    let text: String
-
-    /// Whether the hint announces itself when it appears; `false` when its owner decides.
-    let announces: Bool
-
-    /// Creates a hint.
-    ///
-    /// - Parameters:
-    ///   - systemImage: The SF Symbol.
-    ///   - text: The sentence.
-    ///   - announces: Whether it is announced when it appears. Defaults to `true`.
-    init(systemImage: String, text: String, announces: Bool = true) {
-        self.systemImage = systemImage
-        self.text = text
-        self.announces = announces
-    }
-
-    /// The hint.
-    var body: some View {
-        Label {
-            Text(verbatim: text)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage)
-        }
-        .font(NopeFont.status)
-        .foregroundStyle(NopeColor.label)
-        .padding(.horizontal, NopeSpace.s)
-        .padding(.vertical, NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .combine)
-        .onAppear {
-            if announces { AccessibilityNotification.Announcement(text).post() }
-        }
-    }
-}
-
-/// "The subject may be too close to focus." with About Close-Up Focus, which opens the Honesty
-/// entry Lenses Never Switch on Their Own, a button that dismisses the suggestion and one that
-/// switches to the ultra wide lens (docs/design/device-feedback-1.0.md, section 3). The app
-/// never switches by itself. While the lens can't be changed (``LensBusyState``), only the switch
-/// button is disabled. The buttons wrap under one another when they don't fit beside each other.
+/// "The subject may be too close to focus." (docs/design/device-feedback-1.0.md, section 3),
+/// drawn as a hint (issue #221, form 3; release-1.1-final.md, 3.3): the close-up symbol and the
+/// sentence on the backing, its one action, Switch to the ultra wide lens, under the sentence, and
+/// Dismiss at the top trailing corner, which hides it until the lens changes. The app never
+/// switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
+/// Switch on Their Own: it is not an action on the photo, so it isn't in the action row. While the
+/// lens can't be changed (``LensBusyState``), only Switch is disabled.
 struct CloseUpSuggestion: View {
     /// The camera model.
     let model: CameraModel
@@ -751,6 +795,9 @@ struct CloseUpSuggestion: View {
 
     /// Opens Settings at an item, or `nil` where Settings can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// The lens controls' busy state, which disables Switch.
+    @Environment(\.lensBusy) private var busy
 
     /// Creates the suggestion.
     ///
@@ -765,45 +812,50 @@ struct CloseUpSuggestion: View {
     /// The sentence.
     private var text: String {
         String(
-            localized: "The subject may be too close to focus. Try \(LensName.string(for: lens.kind)).", bundle: .module,
+            localized: "The subject may be too close to focus. Try \(LensName.string(for: lens)).", bundle: .module,
             comment: "Hint on the camera when autofocus can't get close enough. The value is a lens name such as Ultra Wide.")
     }
 
     /// The name of About Close-Up Focus.
     static var aboutLabel: Text {
-        Text("About Close-Up Focus", bundle: .module, comment: "Information button on the camera's close-up hint: opens the Honesty entry that explains why nope. never changes lenses for a close-up. Keep nope. unchanged if it appears. Draft for the Honesty review.")
+        Text("About Close-Up Focus", bundle: .module, comment: "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Draft for the Honesty review.")
     }
 
     /// The suggestion.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
-            Label {
-                Text(verbatim: text)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "camera.macro")
+            NoticeHint(systemImage: "camera.macro", sentence: text, primary: switchLens) {
+                let model = model
+                Task { await model.send(.auto(.dismissCloseUpSuggestion)) }
             }
-            .font(NopeFont.status)
-            .accessibilityElement(children: .combine)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: NopeSpace.xs) {
-                    aboutButton
-                    Spacer(minLength: 0)
-                    dismissButton
-                    switchButton
-                }
-                VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    aboutButton
-                    dismissButton
-                    switchButton
-                }
-            }
+            // Switch is dimmed with the lens controls while they can't be used (issue #96).
+            .environment(\.drawsDisabledDimmed, busy.isDrawnDimmed)
+            .animation(NopeMotion.fade, value: busy)
+            aboutButton
         }
-        .foregroundStyle(NopeColor.label)
-        .padding(NopeSpace.s)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
-        .onAppear { AccessibilityNotification.Announcement(text).post() }
+    }
+
+    /// Switches to the suggested lens: the person's choice, never the app's. Disabled while the
+    /// lens can't be changed; the hint itself stays (issue #96).
+    private var switchLens: NoticeAction {
+        let model = model
+        let id = lens.id
+        return NoticeAction(
+            String(localized: "Switch to \(LensName.string(for: lens))", bundle: .module, comment: "Button in the close-up hint: switches to the suggested lens. The value is a lens name such as Ultra Wide."),
+            isEnabled: !busy.isDisabled, hint: busyHint
+        ) {
+            Task { await model.send(.selectLens(id)) }
+        }
+    }
+
+    /// Switch's VoiceOver hint while disabled: the busy lens controls' reason during a countdown,
+    /// burst, series or astro run (``LensBusyState/hint``, as a string for the notice's action);
+    /// `nil` otherwise.
+    private var busyHint: String? {
+        guard busy.blocker == .runningSeries else { return nil }
+        return String(
+            localized: "The camera is taking photos. Try again when it's done.", bundle: .module,
+            comment: "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.")
     }
 
     /// Opens the Honesty entry, where Settings can be opened. Not disabled while the lens is busy.
@@ -826,31 +878,6 @@ struct CloseUpSuggestion: View {
             }
             .accessibilityIdentifier("aboutCloseUpFocus")
         }
-    }
-
-    /// Hides the suggestion until the lens changes.
-    private var dismissButton: some View {
-        Button {
-            let model = model
-            Task { await model.send(.auto(.dismissCloseUpSuggestion)) }
-        } label: {
-            Text("Dismiss", bundle: .module, comment: "Button that closes the message about a photo that wasn't taken or saved.")
-        }
-        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
-    }
-
-    /// Switches to the suggested lens: the person's choice, never the app's.
-    private var switchButton: some View {
-        Button {
-            let model = model
-            let id = lens.id
-            Task { await model.send(.selectLens(id)) }
-        } label: {
-            Text("Switch to \(LensName.string(for: lens.kind))", bundle: .module, comment: "Button in the close-up hint: switches to the suggested lens. The value is a lens name such as Ultra Wide.")
-        }
-        .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
-        // Disabled while the lens can't be changed; the hint itself stays (issue #96).
-        .lensBusyControl()
     }
 }
 
@@ -882,7 +909,7 @@ enum FastShutterText {
     static var scopeNote: Text {
         Text(
             "Used only while Manual Controls are off.", tableName: "Honesty", bundle: .module,
-            comment: "Note under the Fast Shutter row in Settings: the choice is used only while nope.'s Manual Controls are off. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English.")
+            comment: "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English.")
     }
 }
 
@@ -945,49 +972,34 @@ struct FastShutterSettingsView: View {
                     // showed in full (iPhone 18 Pro Simulator, iOS 27.2).
                     Text(
                         "Manual Controls are on, so this choice is not used now.", tableName: "Honesty", bundle: .module,
-                        comment: "First row of the Fast Shutter page in Settings while nope.'s Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of nope.'s button; use its translation. Must not claim more than the English.")
+                        comment: "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English.")
                         .accessibilityIdentifier("settings.fastShutter.notUsedNow")
                 }
             }
             Section {
-                Picker(selection: Binding(get: { settings.fastShutter }, set: { settings.setFastShutter($0) })) {
-                    ForEach(FastShutter.allCases, id: \.self) { choice in
-                        FastShutterText.name(choice).tag(choice)
-                    }
-                } label: {
-                    FastShutterText.title
+                // Only the choices: the page's title names them (issue #220, finding 3.1).
+                SettingsChoiceGroup(
+                    title: FastShutterText.title,
+                    selection: Binding(get: { settings.fastShutter }, set: { settings.setFastShutter($0) }),
+                    choices: FastShutter.allCases
+                ) { choice in
+                    FastShutterText.name(choice)
                 }
-                .pickerStyle(.inline)
             }
             // Rows rather than a section footer, as on the Look screen, so they follow Dynamic Type.
             Section {
                 Text(
                     "Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of nope.'s button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: nope. sets a limit for the camera's auto exposure, which is lifted when there isn't enough light.")
+                    comment: "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light.")
                     .font(.footnote)
                 Text(
                     "With Manual Controls on, this choice is not used. A shutter you set is used as set. A shutter on Auto is chosen by the camera.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of nope.'s button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English.")
+                    comment: "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English.")
                     .font(.footnote)
             }
         }
         .navigationTitle(FastShutterText.title)
-    }
-
-    /// A navigation row to the setting, showing the current choice.
-    ///
-    /// - Parameter settings: The settings.
-    static func link(settings: NopeSettings) -> some View {
-        NavigationLink {
-            FastShutterSettingsView(settings: settings, manualControlsAreOn: settings.showsManualControls)
-        } label: {
-            LabeledContent {
-                FastShutterText.name(settings.fastShutter)
-            } label: {
-                FastShutterText.title
-            }
-        }
     }
 }

@@ -397,7 +397,34 @@ public struct IntervalSettings: Equatable, Sendable {
     /// How long the series runs when it stops after a time, in seconds.
     public let duration: Double
 
-    /// The default series: 10 photos, starting one every 10 seconds.
+    /// The countdown before the first photo, and again before the next photo when a paused
+    /// series continues, or `nil` for none, the default (issue #213). It is the self-timer's
+    /// countdown (``Countdown/run(seconds:)``), as Astro's start delay is. For a series that stops
+    /// after a time, the time starts at the first photo, after the delay.
+    public var startDelay: SelfTimerDelay?
+
+    /// Whether the series stops before the next photo when the battery is at or below
+    /// ``AstroModel/stopBatteryLevel`` and not charging (issue #213). Off by default, so a series
+    /// behaves as in 1.0.0 until the person chooses it. Only where the battery can be read
+    /// (``DeviceStatus/canRead``): the Lock Screen camera has no reader, and never stops for it.
+    public var stopsOnLowBattery: Bool
+
+    /// Whether the series stops before a photo whose files might not fit in the free storage
+    /// (the upper estimate, ``PhotoSizeEstimate``; issue #213). On by default. Off, nothing is
+    /// checked, and a photo that doesn't fit fails to save, which ends the series.
+    public var checksStorage: Bool
+
+    /// Whether a photo cut short by a pause (a call, another app, leaving the app) is taken again
+    /// when the series continues (issue #213). On by default, the behavior of 1.0.0. Off, the photo
+    /// is counted as missed (``IntervalProgress/missed``) and keeps its place in the series: the
+    /// next photo is on schedule, and a series of 10 with one missed saves 9.
+    public var retakesInterruptedPhotos: Bool
+
+    /// Whether Interval Shooting shows the series' estimate (``IntervalEstimate``; issue #213). On
+    /// by default. It changes only what the sheet shows, not the series.
+    public var showsEstimate: Bool
+
+    /// The default series: 10 photos, starting one every 10 seconds, with the options' defaults.
     public static let standard = IntervalSettings(interval: 10, count: 10)
 
     /// Creates interval settings, moving each value into its allowed range.
@@ -408,11 +435,42 @@ public struct IntervalSettings: Equatable, Sendable {
     ///   - stopAfter: What ends the series. ``StopAfter/numberOfPhotos`` by default.
     ///   - duration: How long the series runs, in seconds, used when it stops after a time.
     ///     ``standardDuration`` by default.
-    public init(interval: Double, count: Int, stopAfter: StopAfter = .numberOfPhotos, duration: Double = standardDuration) {
+    ///   - startDelay: The countdown before the first photo, or `nil` for none (the default).
+    ///   - stopsOnLowBattery: Whether a low battery stops the series. `false` by default.
+    ///   - checksStorage: Whether the series stops before a photo that might not fit. `true` by
+    ///     default.
+    ///   - retakesInterruptedPhotos: Whether a photo cut short by a pause is taken again. `true`
+    ///     by default.
+    ///   - showsEstimate: Whether Interval Shooting shows the estimate. `true` by default.
+    public init(
+        interval: Double, count: Int, stopAfter: StopAfter = .numberOfPhotos, duration: Double = standardDuration,
+        startDelay: SelfTimerDelay? = nil, stopsOnLowBattery: Bool = false, checksStorage: Bool = true,
+        retakesInterruptedPhotos: Bool = true, showsEstimate: Bool = true
+    ) {
         self.interval = interval.limited(to: Self.intervalRange)
         self.count = Swift.min(Swift.max(count, Self.countRange.lowerBound), Self.countRange.upperBound)
         self.stopAfter = stopAfter
         self.duration = duration.limited(to: Self.durationRange)
+        self.startDelay = startDelay
+        self.stopsOnLowBattery = stopsOnLowBattery
+        self.checksStorage = checksStorage
+        self.retakesInterruptedPhotos = retakesInterruptedPhotos
+        self.showsEstimate = showsEstimate
+    }
+
+    /// These settings with other values for the series' shape, keeping the five options.
+    ///
+    /// - Parameters:
+    ///   - interval: The time between photos, in seconds.
+    ///   - count: The number of photos.
+    ///   - stopAfter: What ends the series.
+    ///   - duration: How long the series runs, in seconds.
+    /// - Returns: The settings, each value inside its allowed range.
+    private func reshaped(interval: Double, count: Int, stopAfter: StopAfter, duration: Double) -> IntervalSettings {
+        IntervalSettings(
+            interval: interval, count: count, stopAfter: stopAfter, duration: duration, startDelay: startDelay,
+            stopsOnLowBattery: stopsOnLowBattery, checksStorage: checksStorage,
+            retakesInterruptedPhotos: retakesInterruptedPhotos, showsEstimate: showsEstimate)
     }
 
     /// The intervals an interface lists, in seconds: 1 second to 1 hour.
@@ -476,7 +534,7 @@ public struct IntervalSettings: Equatable, Sendable {
     /// - Parameter interval: The time between photos, in seconds.
     /// - Returns: The settings, each value inside its allowed range.
     public func with(interval: Double) -> IntervalSettings {
-        IntervalSettings(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
+        reshaped(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
     }
 
     /// These settings with another number of photos.
@@ -484,7 +542,7 @@ public struct IntervalSettings: Equatable, Sendable {
     /// - Parameter count: The number of photos.
     /// - Returns: The settings, each value inside its allowed range.
     public func with(count: Int) -> IntervalSettings {
-        IntervalSettings(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
+        reshaped(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
     }
 
     /// These settings with another end: a number of photos or a time. The count and the time
@@ -493,7 +551,7 @@ public struct IntervalSettings: Equatable, Sendable {
     /// - Parameter stopAfter: What ends the series.
     /// - Returns: The settings.
     public func with(stopAfter: StopAfter) -> IntervalSettings {
-        IntervalSettings(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
+        reshaped(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
     }
 
     /// These settings with another time.
@@ -501,7 +559,7 @@ public struct IntervalSettings: Equatable, Sendable {
     /// - Parameter duration: How long the series runs, in seconds.
     /// - Returns: The settings, each value inside its allowed range.
     public func with(duration: Double) -> IntervalSettings {
-        IntervalSettings(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
+        reshaped(interval: interval, count: count, stopAfter: stopAfter, duration: duration)
     }
 
     /// These settings with a time of whole hours and minutes, moved into ``durationRange``: no
@@ -514,6 +572,16 @@ public struct IntervalSettings: Equatable, Sendable {
     public func with(hours: Int, minutes: Int) -> IntervalSettings {
         with(duration: Double(hours * 3600 + minutes * 60))
     }
+
+    /// These settings with another start delay.
+    ///
+    /// - Parameter startDelay: The countdown before the first photo, or `nil` for none.
+    /// - Returns: The settings.
+    public func with(startDelay: SelfTimerDelay?) -> IntervalSettings {
+        var settings = self
+        settings.startDelay = startDelay
+        return settings
+    }
 }
 
 /// How far a running interval series has got.
@@ -521,6 +589,11 @@ public struct IntervalProgress: Equatable, Sendable {
     /// The photos taken so far. A photo is counted only once it is taken and saved; while the
     /// series is paused, nothing is taken or counted.
     public let taken: Int
+
+    /// The photos missed so far: cut short by a pause while
+    /// ``IntervalSettings/retakesInterruptedPhotos`` is off (issue #213). Each keeps its place in
+    /// the series, so ``taken`` and ``missed`` together count toward ``total``.
+    public let missed: Int
 
     /// The photos in the series, or `nil` for a series that stops after a time.
     public let total: Int?
@@ -530,7 +603,9 @@ public struct IntervalProgress: Equatable, Sendable {
     public let isPaused: Bool
 
     /// When a series that stops after a time ends, on the monotonic clock (``NopeClock/now``), or
-    /// `nil` for a series that stops after a number of photos. It is set when the series starts
+    /// `nil` for a series that stops after a number of photos, and before the first photo of a
+    /// series with a start delay, whose time starts at that photo (issue #213). It is set when the
+    /// series starts, or at that first photo,
     /// and keeps running while the series is paused and while the device sleeps
     /// (``IntervalSettings/StopAfter/time``); a change of the device's time doesn't move it
     /// (issue #106). Show it as a date with ``endDate(clock:)``.
@@ -561,11 +636,13 @@ public struct IntervalProgress: Equatable, Sendable {
     ///   - duration: How long a series that stops after a time runs, or `nil`.
     ///   - nextPhotoStart: When the next photo is due to start, on the monotonic clock, or `nil`.
     ///   - isBehindSchedule: Whether the last photo took longer than the interval.
+    ///   - missed: The photos missed so far. 0 by default.
     public init(
         taken: Int, total: Int?, isPaused: Bool = false, deadline: ContinuousClock.Instant? = nil, duration: Duration? = nil,
-        nextPhotoStart: ContinuousClock.Instant? = nil, isBehindSchedule: Bool = false
+        nextPhotoStart: ContinuousClock.Instant? = nil, isBehindSchedule: Bool = false, missed: Int = 0
     ) {
         self.taken = taken
+        self.missed = missed
         self.total = total
         self.isPaused = isPaused
         self.deadline = deadline
@@ -574,9 +651,10 @@ public struct IntervalProgress: Equatable, Sendable {
         self.isBehindSchedule = isBehindSchedule
     }
 
-    /// Whether the series stops after a time.
+    /// Whether the series stops after a time, also before its time starts: with a start delay,
+    /// the time starts at the first photo (``deadline`` is `nil` until then).
     public var isTimed: Bool {
-        deadline != nil
+        duration != nil
     }
 
     /// The time left of a series that stops after a time, in seconds, never less than 0, or
@@ -598,7 +676,7 @@ public struct IntervalProgress: Equatable, Sendable {
             let elapsed = duration - (deadline - now)
             return (elapsed / Swift.max(duration, .seconds(1))).limited(to: 0...1)
         }
-        return (Double(taken) / Double(Swift.max(total ?? 1, 1))).limited(to: 0...1)
+        return (Double(taken + missed) / Double(Swift.max(total ?? 1, 1))).limited(to: 0...1)
     }
 
     /// When a series that stops after a time ends, as a date on the wall clock for showing it
@@ -631,20 +709,32 @@ public struct IntervalProgress: Equatable, Sendable {
     func with(isPaused: Bool) -> IntervalProgress {
         IntervalProgress(
             taken: taken, total: total, isPaused: isPaused, deadline: deadline, duration: duration,
-            nextPhotoStart: nextPhotoStart, isBehindSchedule: isBehindSchedule)
+            nextPhotoStart: nextPhotoStart, isBehindSchedule: isBehindSchedule, missed: missed)
     }
 
-    /// This progress after another photo was taken, running.
+    /// This progress after another photo was taken or missed, running.
     ///
     /// - Parameters:
     ///   - taken: The photos taken so far.
+    ///   - missed: The photos missed so far.
     ///   - nextPhotoStart: When the next photo is due to start, on the monotonic clock.
     ///   - isBehindSchedule: Whether the photo took longer than the interval.
     /// - Returns: The progress.
-    func with(taken: Int, nextPhotoStart: ContinuousClock.Instant, isBehindSchedule: Bool) -> IntervalProgress {
+    func with(taken: Int, missed: Int, nextPhotoStart: ContinuousClock.Instant, isBehindSchedule: Bool) -> IntervalProgress {
         IntervalProgress(
             taken: taken, total: total, deadline: deadline, duration: duration, nextPhotoStart: nextPhotoStart,
-            isBehindSchedule: isBehindSchedule)
+            isBehindSchedule: isBehindSchedule, missed: missed)
+    }
+
+    /// This progress with its time starting now: a series that stops after a time and has a
+    /// start delay starts its time at the first photo, after the delay (issue #213).
+    ///
+    /// - Parameter deadline: When the series ends, on the monotonic clock.
+    /// - Returns: The progress.
+    func with(deadline: ContinuousClock.Instant) -> IntervalProgress {
+        IntervalProgress(
+            taken: taken, total: total, isPaused: isPaused, deadline: deadline, duration: duration,
+            nextPhotoStart: nextPhotoStart, isBehindSchedule: isBehindSchedule, missed: missed)
     }
 }
 
@@ -653,7 +743,43 @@ public enum IntervalEnd: Equatable, Sendable {
     /// It took its number of photos, or its time was up.
     case finished
 
-    /// It ended early: it was stopped, the camera stopped for good, or a photo couldn't be taken
-    /// or saved (the camera says why).
+    /// It ended early: it was stopped (also during its start delay), the camera stopped for good,
+    /// or a photo couldn't be taken or saved (the camera says why).
     case stopped
+
+    /// It stopped before a photo because the battery was at or below
+    /// ``AstroModel/stopBatteryLevel`` and not charging
+    /// (``IntervalSettings/stopsOnLowBattery``, issue #213).
+    case batteryLow
+
+    /// It stopped before a photo that might not have fit in the free storage
+    /// (``IntervalSettings/checksStorage``, issue #213). Every photo taken is saved.
+    case storageFull
+}
+
+/// How the last interval series ended, with its counts (``ManualControlsModel/lastIntervalResult``,
+/// issue #213): an interface announces a series that finished with photos missed, or stopped for
+/// the battery or the storage, and the card, the Live Activity and the watch can show the counts.
+public struct IntervalResult: Equatable, Sendable {
+    /// Why it ended.
+    public let end: IntervalEnd
+
+    /// The photos taken and saved.
+    public let taken: Int
+
+    /// The photos missed: cut short by a pause while
+    /// ``IntervalSettings/retakesInterruptedPhotos`` was off.
+    public let missed: Int
+
+    /// Creates a result.
+    ///
+    /// - Parameters:
+    ///   - end: Why it ended.
+    ///   - taken: The photos taken and saved.
+    ///   - missed: The photos missed.
+    public init(end: IntervalEnd, taken: Int, missed: Int = 0) {
+        self.end = end
+        self.taken = taken
+        self.missed = missed
+    }
 }

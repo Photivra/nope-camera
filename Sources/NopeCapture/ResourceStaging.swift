@@ -5,9 +5,11 @@ import NopeCore
 /// (``PhotoKitMapping/Resource/addsFromFile``), and deletes it again.
 ///
 /// Privacy (AGENTS.md, "Photos never linger"): the file is written under a random name in the
-/// app's temporary directory with ``protection``, and Photos moves it into the library
-/// (`PHAssetResourceCreationOptions.shouldMoveFile`). ``PhotoKitLibrary`` deletes whatever is
-/// left as soon as the change ends, whether or not it succeeded.
+/// app's staging folder (``TemporaryFiles/Folder/staging``) with ``protection``, and Photos moves
+/// it into the library (`PHAssetResourceCreationOptions.shouldMoveFile`). ``PhotoKitLibrary``
+/// deletes whatever is left as soon as the change ends, whether or not it succeeded, and the sweep
+/// at launch (``TemporaryFiles/sweep()``) deletes a file an earlier run couldn't, for example when
+/// the app was closed during the save (issue #135).
 struct ResourceStaging: Sendable {
     /// The file protection of a staged file: encrypted until the device is first unlocked after
     /// it starts (`NSFileProtectionCompleteUntilFirstUserAuthentication`). Complete protection
@@ -17,27 +19,29 @@ struct ResourceStaging: Sendable {
     /// moment the save takes.
     static let protection: Data.WritingOptions = .completeFileProtectionUntilFirstUserAuthentication
 
-    /// The directory the files are written to.
-    let directory: URL
+    /// The temporary folders the files are reserved in.
+    let files: TemporaryFiles
+
+    /// The directory the files are written to: the staging folder.
+    var directory: URL { files.url(of: .staging) }
 
     /// Creates a stager.
     ///
-    /// - Parameter directory: The directory to write to. Defaults to the app's temporary
-    ///   directory.
-    init(directory: URL = FileManager.default.temporaryDirectory) {
-        self.directory = directory
+    /// - Parameter files: The temporary folders. Defaults to the app's (``TemporaryFiles/app``).
+    init(files: TemporaryFiles = .app) {
+        self.files = files
     }
 
-    /// Writes a file with ``protection``, never over an existing file.
+    /// Writes a file with ``protection``, never over an existing file. The file stays reserved,
+    /// so a sweep doesn't delete it, until ``remove(_:)``.
     ///
     /// - Parameter file: The file to write.
     /// - Returns: Where it was written.
-    /// - Throws: The file system's error, for example while the device is locked. A file the
-    ///   failed write left behind, part of it written, is deleted first (Privacy: photos never
-    ///   linger; final review of 1.0.0, minor 2).
+    /// - Throws: The file system's error, for example while the device is locked or when the
+    ///   staging folder can't be created. A file the failed write left behind, part of it
+    ///   written, is deleted first (Privacy: photos never linger; final review of 1.0.0, minor 2).
     func stage(_ file: PhotoFile) throws -> URL {
-        let url = directory.appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(PhotoKitMapping.fileExtension(for: file.format))
+        let url = try files.reserve(in: .staging, pathExtension: PhotoKitMapping.fileExtension(for: file.format))
         do {
             // Not atomic: `.withoutOverwriting` can't be combined with `.atomic`.
             try file.data.write(to: url, options: [Self.protection, .withoutOverwriting])
@@ -48,12 +52,12 @@ struct ResourceStaging: Sendable {
         return url
     }
 
-    /// Deletes staged files. A file Photos already moved is skipped.
+    /// Deletes staged files and ends their reservations. A file Photos already moved is skipped.
     ///
     /// - Parameter urls: The staged files.
     func remove(_ urls: [URL]) {
-        for url in urls where FileManager.default.fileExists(atPath: url.path) {
-            try? FileManager.default.removeItem(at: url)
+        for url in urls {
+            files.release(url)
         }
     }
 }

@@ -270,7 +270,7 @@ extension PhotoDetails {
     }
 
     /// How a RAW and a copy were added to Photos: as one photo, the RAW with its paired copy,
-    /// and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:)``).
+    /// and any other copy as a photo of its own (``PhotoLibraryAsset/assets(for:pairing:name:)``).
     public struct PhotosPairing: Equatable, Sendable {
         /// The copy paired with the RAW.
         public let pairedFormat: PhotoFormat
@@ -301,6 +301,38 @@ extension PhotoDetails {
             self.init(
                 pairedFormat: alternate.format,
                 separateFormat: assets.first { $0.alternate == nil && $0.primary.format != .raw }?.primary.format)
+        }
+    }
+
+    /// A DNG's preview for file browsers, as What's in This Photo names it (issue #131;
+    /// docs/design/release-1.1.md, section 19): "JPEG, 1024 px", and its share of the file's size.
+    /// Both are read back from the saved file. The preview is a processed picture inside the RAW
+    /// file, so it is named wherever the file's contents are listed, and never called the photo.
+    public struct Preview: Equatable, Sendable {
+        /// The preview's longest side, in pixels.
+        public let longestSide: Int
+        /// The preview's size in the file, in bytes.
+        public let byteCount: Int
+
+        /// Creates the preview's details.
+        ///
+        /// - Parameters:
+        ///   - longestSide: The longest side, in pixels.
+        ///   - byteCount: The size in bytes.
+        public init(longestSide: Int, byteCount: Int) {
+            self.longestSide = longestSide
+            self.byteCount = byteCount
+        }
+
+        /// The details of a preview the read-back found, or `nil` without one or without its size.
+        ///
+        /// The read-back accepts only a JPEG preview (``DNGPreviewRules``), so its format isn't
+        /// kept.
+        ///
+        /// - Parameter preview: The read-back's preview, or `nil`.
+        init?(_ preview: MetadataInventory.EmbeddedPreview?) {
+            guard let preview, let longestSide = preview.longestSide else { return nil }
+            self.init(longestSide: longestSide, byteCount: preview.byteCount)
         }
     }
 

@@ -35,6 +35,19 @@ public final class NopeSettings {
     /// and honesty warnings. Off by default.
     public private(set) var startsInCleanView: Bool
 
+    /// What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue
+    /// #263; docs/design/release-1.1-final.md, section 35): the Photos app or the app's own viewer.
+    ///
+    /// A missing value reads as ``LastPhotoOpens/photos``, the default of a new install and of
+    /// Factory Defaults. People who update from 1.0.0 keep the viewer: at the app's first launch
+    /// of 1.1.0, ``SharedSettingsStore/prepareAppStore(from:domainName:to:)`` stores Viewer on a
+    /// store 1.0.0 wrote and Photos on any other, once; after that the stored choice is kept.
+    ///
+    /// It is how the camera screen behaves, not how a photo is taken, so no saved preset stores
+    /// or changes it (``Key/presetExcludedKeys``), as Shooting Modes. Factory Defaults sets
+    /// Photos. The Lock Screen camera, which can't open Photos, opens its viewer whatever it is.
+    public private(set) var lastPhotoOpens: LastPhotoOpens
+
     /// The viewfinder overlays: grid, level, focus peaking, histogram and live camera readout.
     /// Every overlay is off by default. Change them with the setters in `OverlayOptions.swift`
     /// or ``setOverlays(_:)``.
@@ -109,10 +122,104 @@ public final class NopeSettings {
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
 
-    /// How many photos one press takes in Burst (Burst Limit, issue #121). ``BurstLimit/off`` by
-    /// default. Stored, in presets and in the Lock Screen camera's snapshot; not yet read by the
-    /// burst itself (see ``BurstLimit``).
-    public private(set) var burstLimit: BurstLimit
+    /// The modes left out of the camera's row of shooting modes (Shooting Modes, issue #172;
+    /// docs/design/release-1.1.md, section 27). Empty by default: every mode is shown. It never
+    /// holds ``ShootingMode/single``, so the camera always has a mode.
+    ///
+    /// A hidden mode leaves the row only (``DriveModeVisibility``): its settings are kept, and it
+    /// still runs from Siri, Shortcuts, the Apple Watch and a preset. It is kept across updates,
+    /// is in the Lock Screen camera's snapshot, and is not stored in presets, so applying a saved
+    /// preset never changes which controls exist (``Key/presetExcludedKeys``). Factory Defaults
+    /// empties it. A stored mode this device doesn't offer is kept and has no effect.
+    public private(set) var hiddenDriveModes: Set<ShootingMode>
+
+    /// The self-timer's delay, remembered between launches (issue #265;
+    /// docs/design/release-1.1-final.md, section 37). ``SelfTimerDelay/threeSeconds`` by default,
+    /// for new installs and for people who update from 1.0.0, which stored no value: a missing or
+    /// unknown value reads as the default, and nothing is written at launch.
+    ///
+    /// The app stores the delay chosen on the camera (``DriveModel/timerDelay``) with
+    /// ``storeRememberedDrive(_:changedFrom:)``, and gives it back at launch with
+    /// ``CameraModel/restoreDrive(from:)``. It is in presets and in the Lock Screen camera's
+    /// snapshot; Factory Defaults returns to 3 seconds. A Siri, Shortcuts or Apple Watch request
+    /// with its own delay doesn't change it.
+    public private(set) var timerDelay: SelfTimerDelay
+
+    /// The burst speed, remembered between launches (issue #265, which replaces
+    /// docs/design/BURST.md, decision 13). ``BurstSpeed/fast`` by default, for new installs and for
+    /// people who update from 1.0.0: a missing or unknown value reads as the default. Slow stays
+    /// stored on a lens that offers only Fast, whose bursts use Fast (``CameraModel/burstSpeed``).
+    /// Stored, restored, in presets and in the snapshot as ``timerDelay`` is; Factory Defaults
+    /// returns to Fast. A counted burst from Siri, Shortcuts or the watch, always Fast, doesn't
+    /// change it.
+    public private(set) var burstSpeed: BurstSpeed
+
+    /// Whether the camera opens on Timer: it was on Timer when it was last closed (issue #265,
+    /// decision 149 (a)). Off by default ("Timer Off"), for new installs and for people who
+    /// update from 1.0.0. The camera opens on Timer, with the stored delay, only while this is on;
+    /// after Burst, Bracket, Interval or Single it opens on Single, as before. Stored as
+    /// ``timerDelay`` is, and in presets, though a preset's own drive mode
+    /// (``CameraSetup/drive``) decides the mode it applies; Factory Defaults turns it off.
+    public private(set) var startsOnTimer: Bool
+
+    /// Whether the camera shows "Hold it steady or use a tripod." when the shutter is slow for
+    /// hand-holding (Show Steady Hint, issue #178; docs/design/release-1.1.md, section 29). On by
+    /// default, for new installs and for people who update from 1.0.0, which stored no value.
+    /// Off hides that hint only (``CameraModel/showsSteadyHint``): the readout, Photo Details and
+    /// every warning are unchanged. Stored, in presets and in the Lock Screen camera's snapshot,
+    /// as Show Processed Marker is; Factory Defaults turns it on.
+    public private(set) var showsSteadyHint: Bool
+
+    /// The chosen appearance theme (Appearance, issue #138; docs/design/release-1.1.md, section
+    /// 13): one of the provided themes, or ``NopeTheme/Identifier/custom`` for the person's own
+    /// colors (``customColors``). ``NopeTheme/Identifier/standard`` by default, for new installs
+    /// and for people who update from 1.0.0, which stored no value.
+    ///
+    /// It changes the interface's colors only, never a photo. Night Mode draws with Standard
+    /// whatever is chosen (``NopeTheme/resolved(chosen:isNightMode:)``). It is in the Lock Screen
+    /// camera's snapshot, so that camera has the same look, and in presets: a preset saved in
+    /// 1.1.0 holds it and the custom colors, and one saved before holds neither and leaves the
+    /// look as it is (``SettingsPresets``). Factory Defaults returns to Standard. No Siri or
+    /// Shortcuts action changes it by itself. Use ``theme`` for the theme to draw.
+    public private(set) var appearance: NopeTheme.Identifier
+
+    /// The person's two custom colors, used while ``appearance`` is Custom and kept while
+    /// another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
+    /// default; Factory Defaults returns to them. They are not checked for contrast (decided:
+    /// docs/design/release-1.1.md, 13.1).
+    public private(set) var customColors: ThemeCustomColors
+
+    /// Whether the system plays its shutter sound for each photo (Shutter Sound, issues #128 and
+    /// #233). On by default, as the built-in Camera app behaves, for new installs and for people
+    /// who update from 1.0.0, which stored no value (docs/plans/1.1.0-final.md, decision 143): a
+    /// missing value reads as on, and nothing writes one at launch, so a stored choice, Off
+    /// included, is kept. On asks for nothing, so the system's own sound plays by its own rules,
+    /// and Silent Mode mutes it (issue #232). Off asks the system for silence, which the system
+    /// grants only where it allows it (``DeviceCapabilities/shutterSound(isOn:)``).
+    ///
+    /// It is in the Lock Screen camera's snapshot, which uses on when it has none. No saved
+    /// preset stores or changes it (decision 5; ``Key/presetExcludedKeys``). No action changes
+    /// it; Factory Defaults turns it on, also through Shortcuts.
+    public private(set) var shutterSound: Bool
+
+    /// What Share… in the app shares (When Sharing, issue #132): ``WhenSharing/asSaved`` by
+    /// default, for new installs and for people who update from 1.0.0, which stored no value
+    /// (docs/plans/1.1.0.md, 3.9).
+    ///
+    /// It is in the Lock Screen camera's snapshot. No saved preset stores or changes it
+    /// (``Key/presetExcludedKeys``); Factory Defaults sets it to As Saved. No Siri or Shortcuts
+    /// action changes it. It applies to Share… in the app only, not to sharing from the Photos
+    /// app.
+    public private(set) var whenSharing: WhenSharing
+
+    /// Whether every name the app gives a file is random, also when the file holds its date and
+    /// time (Neutral File Names, issue #133). Off by default: a name then holds the date and time
+    /// only when the file does (``ExportFileName``).
+    ///
+    /// It is not a detail in the file, so Remove All Optional Details leaves it unchanged. It is
+    /// in the Lock Screen camera's snapshot; no preset stores or changes it, and Factory Defaults
+    /// leaves it unchanged too (docs/plans/1.1.0.md, decision 40).
+    public private(set) var neutralFileNames: Bool
 
     /// Whether the camera shows the "Processed" marker before a photo is taken with a lens
     /// without Bayer RAW (issue #80). On by default. Off hides the marker only: the photo is
@@ -157,6 +264,9 @@ public final class NopeSettings {
         // string, which `bool(forKey:)` reads; a missing value is the default, off.
         showsManualControls = defaults.bool(forKey: Key.showsManualControls)
         startsInCleanView = defaults.bool(forKey: Key.startsInCleanView)
+        // A missing value (a fresh install before the app's first launch decided it, a control's
+        // store, a preset) or an unknown one is the default, Photos.
+        lastPhotoOpens = defaults.string(forKey: Key.lastPhotoOpens).flatMap(LastPhotoOpens.init(rawValue:)) ?? .photos
         overlays = OverlayOptions(defaults: defaults)
         // An unknown stored value, for example from a later version, falls back to the default.
         fastShutter = defaults.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
@@ -179,9 +289,35 @@ public final class NopeSettings {
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = defaults.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
-        // A missing value (settings or a preset from before the setting) or an unknown one is
-        // the default, Off.
-        burstLimit = defaults.string(forKey: Key.burstLimit).flatMap(BurstLimit.init(rawValue:)) ?? .standard
+        // A missing value is the default, every mode shown. A name this version doesn't know (a
+        // later version's mode) is dropped, and Single is never hidden.
+        hiddenDriveModes = DriveModeVisibility.storable(
+            Set((defaults.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
+        // A missing value (a fresh install, the settings of 1.0.0, a preset from before 1.1.0) or an
+        // unknown one is the default: 3 seconds, Fast, and not on Timer (issue #265).
+        timerDelay = SelfTimerDelay(rawValue: defaults.integer(forKey: Key.timerDelay)) ?? .threeSeconds
+        burstSpeed = defaults.string(forKey: Key.burstSpeed).flatMap(BurstSpeed.init(rawValue:)) ?? .fast
+        startsOnTimer = defaults.bool(forKey: Key.startsOnTimer)
+        // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
+        // setting) is the default, on.
+        showsSteadyHint = defaults.object(forKey: Key.showsSteadyHint) == nil || defaults.bool(forKey: Key.showsSteadyHint)
+        // A missing value (a fresh install, the settings of 1.0.0, a Lock Screen camera with no
+        // snapshot) or an unknown one (a later version's theme) is the default, Standard.
+        appearance = defaults.string(forKey: Key.appearance).flatMap(NopeTheme.Identifier.init(rawValue:)) ?? .standard
+        // A missing or unreadable color is Standard's.
+        customColors = ThemeCustomColors(
+            background: defaults.string(forKey: Key.customBackground).flatMap(ThemeCustomColors.color(from:))
+                ?? ThemeCustomColors.standard.background,
+            foreground: defaults.string(forKey: Key.customForeground).flatMap(ThemeCustomColors.color(from:))
+                ?? ThemeCustomColors.standard.foreground)
+        // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
+        // no snapshot) is the default, on (issue #233, decision 143). Reading writes nothing.
+        shutterSound = defaults.object(forKey: Key.shutterSound) == nil || defaults.bool(forKey: Key.shutterSound)
+        // A missing value (a fresh install or the settings of 1.0.0) or an unknown one is the
+        // default, As Saved.
+        whenSharing = defaults.string(forKey: Key.whenSharing).flatMap(WhenSharing.init(rawValue:)) ?? .asSaved
+        // A missing value is the default, off.
+        neutralFileNames = defaults.bool(forKey: Key.neutralFileNames)
         showsProcessedMarker =
             defaults.object(forKey: Key.showsProcessedMarker) == nil || defaults.bool(forKey: Key.showsProcessedMarker)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
@@ -191,7 +327,13 @@ public final class NopeSettings {
         // A missing value is the default, off; an unknown choice falls back to Every Action.
         assistantAccess = defaults.bool(forKey: Key.assistantAccess)
         assistantAsk = defaults.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
+        // Never encoded with the save settings; carried in them to the camera (issues #132,
+        // #133 and #178).
+        save.neutralFileNames = neutralFileNames
+        save.whenSharing = whenSharing
+        save.showsSteadyHint = showsSteadyHint
         migrateManualControlsOption()
+        removeRetiredSettings()
     }
 
     /// The formats each photo is saved in. Never empty; RAW only by default.
@@ -386,6 +528,15 @@ public final class NopeSettings {
         defaults.set(isOn, forKey: Key.startsInCleanView)
     }
 
+    /// Sets what a tap on Last Photo opens, and saves the change. Only the Settings row, Factory
+    /// Defaults and the app's first launch of 1.1.0 change it.
+    ///
+    /// - Parameter choice: The Photos app or the app's own viewer.
+    public func setLastPhotoOpens(_ choice: LastPhotoOpens) {
+        lastPhotoOpens = choice
+        defaults.set(choice.rawValue, forKey: Key.lastPhotoOpens)
+    }
+
     /// Replaces the viewfinder overlay options, and saves the change.
     ///
     /// - Parameter options: The new options.
@@ -520,6 +671,7 @@ public final class NopeSettings {
             update(\.save, from: stored),
             update(\.showsManualControls, from: stored),
             update(\.startsInCleanView, from: stored),
+            update(\.lastPhotoOpens, from: stored),
             update(\.overlays, from: stored),
             update(\.fastShutter, from: stored),
             update(\.flashMode, from: stored),
@@ -533,7 +685,16 @@ public final class NopeSettings {
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
             update(\.pinch, from: stored),
-            update(\.burstLimit, from: stored),
+            update(\.hiddenDriveModes, from: stored),
+            update(\.timerDelay, from: stored),
+            update(\.burstSpeed, from: stored),
+            update(\.startsOnTimer, from: stored),
+            update(\.showsSteadyHint, from: stored),
+            update(\.appearance, from: stored),
+            update(\.customColors, from: stored),
+            update(\.shutterSound, from: stored),
+            update(\.whenSharing, from: stored),
+            update(\.neutralFileNames, from: stored),
             update(\.showsProcessedMarker, from: stored),
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
@@ -572,12 +733,182 @@ public final class NopeSettings {
         defaults.set(action.rawValue, forKey: Key.pinch)
     }
 
-    /// Sets how many photos one press takes in Burst, and saves the change.
+    /// Shows or hides one mode in the camera's row of shooting modes, and saves the change.
+    /// Single can't be hidden: hiding it does nothing.
     ///
-    /// - Parameter limit: Off, or the number of photos.
-    public func setBurstLimit(_ limit: BurstLimit) {
-        burstLimit = limit
-        defaults.set(limit.rawValue, forKey: Key.burstLimit)
+    /// Hiding the mode the camera is in doesn't change the camera by itself: the interface
+    /// that hides it also sends ``CameraModel/leaveHiddenShootingMode(hidden:settings:)``.
+    ///
+    /// - Parameters:
+    ///   - mode: The mode.
+    ///   - isShown: Whether the row shows it.
+    public func setShootingMode(_ mode: ShootingMode, isShown: Bool) {
+        var hidden = hiddenDriveModes
+        if isShown { hidden.remove(mode) } else { hidden.insert(mode) }
+        setHiddenDriveModes(hidden)
+    }
+
+    /// Replaces the hidden modes, and saves the change. Single is left out.
+    ///
+    /// - Parameter hidden: The modes to leave out of the row.
+    func setHiddenDriveModes(_ hidden: Set<ShootingMode>) {
+        hiddenDriveModes = DriveModeVisibility.storable(hidden)
+        // Sorted, so the same choice is always stored the same way.
+        defaults.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+    }
+
+    /// The Timer and Burst choices as stored (issue #265).
+    public var rememberedDrive: RememberedDrive {
+        RememberedDrive(timerDelay: timerDelay, burstSpeed: burstSpeed, startsOnTimer: startsOnTimer)
+    }
+
+    /// Stores the camera's Timer and Burst choices (``CameraModel/rememberedDrive``) when they
+    /// changed (issue #265). Only a value that changed on the camera, and differs from the stored
+    /// one, is written: a value that stays at its default is never written, and a value the camera
+    /// didn't change keeps what a preset stored.
+    ///
+    /// - Parameters:
+    ///   - choices: The camera's choices now.
+    ///   - old: The camera's choices before the change, or `nil` to store every value that differs.
+    public func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil) {
+        if choices.timerDelay != timerDelay, old?.timerDelay != choices.timerDelay {
+            timerDelay = choices.timerDelay
+            defaults.set(timerDelay.rawValue, forKey: Key.timerDelay)
+        }
+        if choices.burstSpeed != burstSpeed, old?.burstSpeed != choices.burstSpeed {
+            burstSpeed = choices.burstSpeed
+            defaults.set(burstSpeed.rawValue, forKey: Key.burstSpeed)
+        }
+        if choices.startsOnTimer != startsOnTimer, old?.startsOnTimer != choices.startsOnTimer {
+            startsOnTimer = choices.startsOnTimer
+            defaults.set(startsOnTimer, forKey: Key.startsOnTimer)
+        }
+    }
+
+    /// Forgets that the camera was left on Timer when the person has hidden Timer since
+    /// (``hiddenDriveModes``), so the camera doesn't reopen on Timer once it is shown again
+    /// (issue #265). The app calls it at launch, before ``CameraModel/restoreDrive(from:)``; the
+    /// Lock Screen camera stores nothing.
+    public func forgetTimerStartIfHidden() {
+        guard startsOnTimer, hiddenDriveModes.contains(.timer) else { return }
+        defaults.removeObject(forKey: Key.startsOnTimer)
+        startsOnTimer = false
+    }
+
+    /// Writes the self-timer's delay even while it is the default, so a snapshot made now holds
+    /// it and isn't taken for a preset from before 1.1.0 (``holdsTimerDelay(_:)``, issue #265), as
+    /// ``storeLook()`` does for the look.
+    func storeTimerDelay() {
+        defaults.set(timerDelay.rawValue, forKey: Key.timerDelay)
+    }
+
+    /// Whether a preset's settings hold a self-timer delay: every preset saved by 1.1.0 or later
+    /// does (``storeTimerDelay()``), and one saved before 1.1.0 doesn't (``SettingsPresets``,
+    /// issue #265).
+    ///
+    /// - Parameter snapshot: The preset's settings.
+    /// - Returns: `true` when the snapshot stores a delay.
+    static func holdsTimerDelay(_ snapshot: NopeSettingsSnapshot) -> Bool {
+        let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        return values?[Key.timerDelay] != nil
+    }
+
+    /// Shows or hides the steady hint on the camera, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the camera shows "Hold it steady or use a tripod." when the
+    ///   shutter is slow for hand-holding.
+    public func setShowsSteadyHint(_ isOn: Bool) {
+        showsSteadyHint = isOn
+        save.showsSteadyHint = isOn
+        defaults.set(isOn, forKey: Key.showsSteadyHint)
+    }
+
+    /// The theme the person chose, with its colors: a provided theme, or Custom with
+    /// ``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
+    /// (``NopeThemeState/draw(_:isNightMode:)``).
+    public var theme: NopeTheme {
+        NopeTheme.provided(appearance)
+            ?? .custom(background: customColors.background, foreground: customColors.foreground)
+    }
+
+    /// Chooses a theme, and saves the change. The custom colors are kept, so Custom can be
+    /// returned to; choosing Custom applies them.
+    ///
+    /// - Parameter identifier: A provided theme, or Custom.
+    public func setAppearance(_ identifier: NopeTheme.Identifier) {
+        appearance = identifier
+        defaults.set(identifier.rawValue, forKey: Key.appearance)
+    }
+
+    /// Stores one of the two custom colors, selects Custom, and saves the change. The other
+    /// color keeps its stored value. The color is already 8-bit sRGB
+    /// (``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked one) and is not checked.
+    ///
+    /// - Parameters:
+    ///   - color: The color.
+    ///   - role: Which of the two it is.
+    public func setCustomColor(_ color: NopeRGB, for role: ThemeColorRole) {
+        var colors = customColors
+        switch role {
+        case .background: colors.background = color
+        case .foreground: colors.foreground = color
+        }
+        storeCustomColors(colors)
+        setAppearance(.custom)
+    }
+
+    /// Records the custom colors, and saves them.
+    ///
+    /// - Parameter colors: The two colors.
+    private func storeCustomColors(_ colors: ThemeCustomColors) {
+        customColors = colors
+        defaults.set(colors.background.description, forKey: Key.customBackground)
+        defaults.set(colors.foreground.description, forKey: Key.customForeground)
+    }
+
+    /// Writes the look (``appearance`` and ``customColors``) to the store even where it is still
+    /// the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
+    /// which leaves the look as it is (``SettingsPresets``).
+    func storeLook() {
+        setAppearance(appearance)
+        storeCustomColors(customColors)
+    }
+
+    /// Whether a snapshot holds a look: a preset saved in 1.1.0 or later does, one saved before
+    /// does not, and an unreadable one is treated as holding none.
+    ///
+    /// - Parameter snapshot: A snapshot or a preset's settings.
+    /// - Returns: `true` when it stores ``appearance``.
+    static func holdsLook(_ snapshot: NopeSettingsSnapshot) -> Bool {
+        let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        return values?[Key.appearance] != nil
+    }
+
+    /// Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
+    ///
+    /// - Parameter isOn: Whether the system plays its shutter sound for each photo.
+    public func setShutterSound(_ isOn: Bool) {
+        shutterSound = isOn
+        defaults.set(isOn, forKey: Key.shutterSound)
+    }
+
+    /// Sets what Share… in the app shares, and saves the change. Only the When Sharing page and
+    /// Factory Defaults change it.
+    ///
+    /// - Parameter choice: As Saved, Without Optional Details or Ask Each Time.
+    public func setWhenSharing(_ choice: WhenSharing) {
+        whenSharing = choice
+        save.whenSharing = choice
+        defaults.set(choice.rawValue, forKey: Key.whenSharing)
+    }
+
+    /// Turns Neutral File Names on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether every name the app gives a file is random.
+    public func setNeutralFileNames(_ isOn: Bool) {
+        neutralFileNames = isOn
+        save.neutralFileNames = isOn
+        defaults.set(isOn, forKey: Key.neutralFileNames)
     }
 
     /// Shows or hides the "Processed" marker, and saves the change.
@@ -630,15 +961,33 @@ public final class NopeSettings {
     }
 
     /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
-    /// Each Photo, all held in ``metadata``) and Assistant Access, after a preset replaced the
-    /// other settings. Privacy rule (`docs/design/assistant-access.md`, 7.4): a preset applied
-    /// through an assistant never changes a Privacy setting, and no preset changes Assistant
-    /// Access.
+    /// Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing,
+    /// Neutral File Names, Shooting Modes and Last Photo Opens, after a preset replaced the other
+    /// settings. Privacy rule
+    /// (`docs/design/assistant-access.md`, 7.4): a preset applied through an assistant never
+    /// changes a Privacy setting, and no preset changes Assistant Access. No saved preset changes
+    /// Shutter Sound (docs/plans/1.1.0.md, decision 5), When Sharing or Neutral File Names
+    /// either (3.9 and 3.10).
     ///
     /// - Parameters:
     ///   - metadata: The metadata settings to keep, or `nil` to keep the preset's.
     ///   - assistant: The Assistant Access values to keep, or `nil` to keep the preset's.
-    func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?) {
+    ///   - shutterSound: The Shutter Sound choice to keep, or `nil` to keep the preset's.
+    ///   - whenSharing: The When Sharing choice to keep, or `nil` to keep the preset's.
+    ///   - neutralFileNames: The Neutral File Names choice to keep, or `nil` to keep the
+    ///     preset's.
+    ///   - hiddenDriveModes: The Shooting Modes choice to keep, or `nil` to keep the preset's.
+    ///   - lastPhotoOpens: The Last Photo Opens choice to keep, or `nil` for the preset's, which
+    ///     holds none unless it is the settings from before an apply (Undo): Photos, the
+    ///     default, for Factory Defaults. Either way the choice is stored, so a later launch
+    ///     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
+    ///   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
+    ///     when a preset from before 1.1.0, which holds no look, is applied.
+    func restore(
+        metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
+        whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
+        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil
+    ) {
         if let metadata {
             save.metadata = metadata
             store()
@@ -646,6 +995,23 @@ public final class NopeSettings {
         if let assistant {
             setAssistantAccess(assistant.isOn)
             setAssistantAsk(assistant.ask)
+        }
+        if let shutterSound {
+            setShutterSound(shutterSound)
+        }
+        if let whenSharing {
+            setWhenSharing(whenSharing)
+        }
+        if let neutralFileNames {
+            setNeutralFileNames(neutralFileNames)
+        }
+        if let hiddenDriveModes {
+            setHiddenDriveModes(hiddenDriveModes)
+        }
+        setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
+        if let look {
+            storeCustomColors(look.colors)
+            setAppearance(look.appearance)
         }
     }
 
@@ -668,6 +1034,15 @@ public final class NopeSettings {
         defaults.removeObject(forKey: Key.legacyManualControls)
     }
 
+    /// Deletes the stored values of settings that were removed (``Key/retiredKeys``), once at
+    /// the first launch of the version that removed them and whenever an older snapshot brings
+    /// one back. A removed setting has no effect, so nothing tells the person.
+    private func removeRetiredSettings() {
+        for key in Key.retiredKeys where defaults.object(forKey: key) != nil {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     /// Writes the save settings to the store.
     private func store() {
         // Encoding a struct of Booleans, strings and sets of string-backed cases can't fail.
@@ -684,6 +1059,9 @@ public final class NopeSettings {
         static let legacyManualControls = "manualControlsEnabled"
         /// Whether the camera starts in clean view, a Boolean.
         static let startsInCleanView = "NopeSettings.startsInCleanView"
+        /// What a tap on Last Photo opens, a ``LastPhotoOpens`` raw value. Inside
+        /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
+        static let lastPhotoOpens = "NopeSettings.lastPhotoOpens"
         /// How fast a shutter full auto prefers, a ``FastShutter`` raw value.
         static let fastShutter = "NopeSettings.fastShutter"
         /// When the flash fires, a ``FlashMode`` raw value.
@@ -709,8 +1087,42 @@ public final class NopeSettings {
         static let followsFaces = "NopeSettings.followsFaces"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
-        /// How many photos one press takes in Burst, a ``BurstLimit`` raw value.
-        static let burstLimit = "NopeSettings.burstLimit"
+        /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
+        /// Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
+        /// it; presets leave it out (``presetExcludedKeys``).
+        static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
+        /// The self-timer's delay, a ``SelfTimerDelay`` raw value in seconds (issue #265). In the
+        /// snapshot and in presets.
+        static let timerDelay = "NopeSettings.timerDelay"
+        /// The burst speed, a ``BurstSpeed`` raw value (issue #265). In the snapshot and in presets.
+        static let burstSpeed = "NopeSettings.burstSpeed"
+        /// Whether the camera opens on Timer, a Boolean (issue #265). In the snapshot and in presets.
+        static let startsOnTimer = "NopeSettings.startsOnTimer"
+        /// Whether the steady hint is shown, a Boolean.
+        static let showsSteadyHint = "NopeSettings.showsSteadyHint"
+        /// The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.
+        static let appearance = "NopeSettings.appearance"
+        /// The custom background color, as `#RRGGBB`.
+        static let customBackground = "NopeSettings.customColors.background"
+        /// The custom text and buttons color, as `#RRGGBB`.
+        static let customForeground = "NopeSettings.customColors.foreground"
+        /// The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
+        /// #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
+        static let removedBurstLimit = "NopeSettings.burstLimit"
+        /// The keys of removed settings: deleted from the store at launch, and never written back
+        /// from a snapshot or a preset saved by an older version.
+        static let retiredKeys: Set<String> = [removedBurstLimit]
+        /// Whether Shutter Sound is on, a Boolean; missing reads as on, the default, and is
+        /// never written at launch (issue #233). Inside ``SharedSettingsStore/keyPrefix``, so
+        /// the Lock Screen camera's snapshot carries it; presets leave it out
+        /// (``presetExcludedKeys``).
+        static let shutterSound = "NopeSettings.shutterSound"
+        /// What Share… shares, a ``WhenSharing`` raw value. Inside
+        /// ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries it;
+        /// presets leave it out (``presetExcludedKeys``).
+        static let whenSharing = "NopeSettings.whenSharing"
+        /// Whether Neutral File Names is on, a Boolean. In the snapshot; presets leave it out.
+        static let neutralFileNames = "NopeSettings.neutralFileNames"
         /// Whether the "Processed" marker is shown, a Boolean.
         static let showsProcessedMarker = "NopeSettings.showsProcessedMarker"
         /// The photo size chosen for each lens, as JSON-encoded `[Lens.ID: PhotoDimensions]`.
@@ -723,5 +1135,97 @@ public final class NopeSettings {
         static let assistantAsk = "NopeSettings.assistantAsk"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
+        /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
+        /// applying a preset should never make the phone start or stop making a sound
+        /// (docs/plans/1.1.0.md, decision 5); When Sharing, so a preset never changes what a share
+        /// holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
+        /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
+        /// Opens, which is how the camera screen behaves, not how a photo is taken
+        /// (docs/design/release-1.1-final.md, 35.1).
+        static let presetExcludedKeys: Set<String> = assistantKeys.union([
+            shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens,
+        ])
+    }
+}
+
+/// What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue #263;
+/// docs/design/release-1.1-final.md, section 35).
+///
+/// The raw values are stored in the settings and the Lock Screen camera's snapshot: never rename
+/// one.
+public enum LastPhotoOpens: String, CaseIterable, Sendable {
+    /// The Photos app, at its own last place: iOS has no documented way to open Photos at one
+    /// photo. The default for a new install and Factory Defaults.
+    case photos
+    /// The app's own Last Photo viewer, as in 1.0.0: kept for people who update from it.
+    case viewer
+}
+
+/// What Share… in the app shares (When Sharing, issue #132; docs/design/release-1.1.md, 7.2).
+///
+/// The raw values are stored in the settings and the Lock Screen camera's snapshot: never
+/// rename one.
+public enum WhenSharing: String, CaseIterable, Sendable {
+    /// The saved file as it is, with every detail in it and its signature. The default.
+    case asSaved
+    /// A copy with the optional details removed, with no date and no signature
+    /// (``ShareWithoutDetails``).
+    case withoutOptionalDetails
+    /// The share step asks each time, with neither option chosen.
+    case askEachTime
+}
+
+/// Which of a custom theme's two colors (Appearance, issue #138; docs/design/release-1.1.md,
+/// 13.10, "The Custom Colors rows").
+public enum ThemeColorRole: CaseIterable, Sendable {
+    /// The background: the camera's rows, the viewer and pages.
+    case background
+    /// Text, symbols and buttons.
+    case foreground
+}
+
+/// The person's two custom colors (``NopeSettings/customColors``), stored as `#RRGGBB`.
+public struct ThemeCustomColors: Hashable, Sendable {
+    /// The background.
+    public var background: NopeRGB
+
+    /// The color for text and buttons.
+    public var foreground: NopeRGB
+
+    /// Creates the pair.
+    ///
+    /// - Parameters:
+    ///   - background: The background.
+    ///   - foreground: The color for text and buttons.
+    public init(background: NopeRGB, foreground: NopeRGB) {
+        self.background = background
+        self.foreground = foreground
+    }
+
+    /// Standard's two colors, black and white: the default, before any color is chosen and after
+    /// Factory Defaults (docs/design/release-1.1.md, 13.5).
+    public static let standard = ThemeCustomColors(
+        background: NopeTheme.standard.background, foreground: NopeTheme.standard.foreground)
+
+    /// One of the two colors.
+    ///
+    /// - Parameter role: Which one.
+    /// - Returns: The color.
+    public func color(for role: ThemeColorRole) -> NopeRGB {
+        switch role {
+        case .background: background
+        case .foreground: foreground
+        }
+    }
+
+    /// Reads a stored color.
+    ///
+    /// - Parameter text: The color as `#RRGGBB`, as ``NopeRGB/description`` writes it.
+    /// - Returns: The color, or `nil` for any other text.
+    static func color(from text: String) -> NopeRGB? {
+        guard text.count == 7, text.first == "#", text.dropFirst().allSatisfy(\.isHexDigit),
+            let value = UInt32(text.dropFirst(), radix: 16)
+        else { return nil }
+        return NopeRGB(hex: value)
     }
 }

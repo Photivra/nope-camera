@@ -14,7 +14,9 @@ import Foundation
 /// location or other personal data, and stays on the device.
 ///
 /// It copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts, so a setting added later
-/// is included without changing this type.
+/// is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
+/// Screen camera asks for silence exactly when the app does, and with no snapshot uses the
+/// default, off.
 public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
     /// The most bytes Apple allows in a `CameraCaptureIntent`'s `appContext` (LockedCameraCapture,
     /// "Creating a camera experience for the Lock Screen": "up to four KB").
@@ -41,25 +43,28 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
 }
 
 extension NopeSettings {
-    /// Copies every stored setting, including values given as launch arguments.
+    /// Copies every stored setting, including values given as launch arguments. A removed
+    /// setting (``Key/retiredKeys``) is never copied.
     ///
     /// - Returns: The snapshot.
     /// - Throws: An error from `PropertyListSerialization` if a stored value isn't a property
     ///   list value, which ``NopeSettings`` never stores.
     public func makeSnapshot() throws -> NopeSettingsSnapshot {
-        let values = defaults.dictionaryRepresentation().filter { SharedSettingsStore.isSettingsKey($0.key) }
+        let values = defaults.dictionaryRepresentation().filter { Self.isCopied($0.key) }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
 
-    /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except Assistant
-    /// Access, which no preset stores (`docs/design/assistant-access.md`, 3.5).
+    /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
+    /// preset stores (``Key/presetExcludedKeys``), such as Assistant Access
+    /// (`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md, decision 5)
+    /// and Shooting Modes (docs/design/release-1.1.md, section 27).
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     func makePresetSnapshot() throws -> NopeSettingsSnapshot {
         let values = defaults.dictionaryRepresentation().filter {
-            SharedSettingsStore.isSettingsKey($0.key) && !Key.assistantKeys.contains($0.key)
+            Self.isCopied($0.key) && !Key.presetExcludedKeys.contains($0.key)
         }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
@@ -71,8 +76,17 @@ extension NopeSettings {
     /// through the same rules as a stored one, so a value this version doesn't know falls back to
     /// the default (AGENTS.md, "Fail closed"). A snapshot that can't be read changes nothing.
     ///
+    /// A removed setting in the snapshot (from an older version or a preset it saved) is not
+    /// written back (``Key/retiredKeys``): the snapshot still applies, and the value is ignored.
+    ///
     /// Night mode then is the snapshot's, a choice the person made by applying it (a preset), so
     /// the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
+    ///
+    /// A snapshot without Last Photo Opens removes it, as a preset's does; the caller writes it
+    /// back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)``,
+    /// which always stores it. Left removed, the next launch would decide it again from 1.0.0's
+    /// marker (``SharedSettingsStore/decideLastPhotoOpens(in:)``), which every store holds after
+    /// its first 1.1.0 launch, and give Viewer.
     ///
     /// - Parameter snapshot: The snapshot, from ``makeSnapshot()``.
     /// - Returns: `true` when the snapshot could be read.
@@ -86,11 +100,20 @@ extension NopeSettings {
         where SharedSettingsStore.isSettingsKey(key) && values[key] == nil {
             defaults.removeObject(forKey: key)
         }
-        for (key, value) in values where SharedSettingsStore.isSettingsKey(key) {
+        for (key, value) in values where Self.isCopied(key) {
             defaults.set(value, forKey: key)
         }
         setNightModeFromAstro(false)
         reload()
         return true
+    }
+
+    /// Whether a snapshot carries a key: a settings key (``SharedSettingsStore/isSettingsKey(_:)``)
+    /// of a setting this version has, not a removed one (``Key/retiredKeys``).
+    ///
+    /// - Parameter key: A store key.
+    /// - Returns: `true` when snapshots copy and apply it.
+    static func isCopied(_ key: String) -> Bool {
+        SharedSettingsStore.isSettingsKey(key) && !Key.retiredKeys.contains(key)
     }
 }

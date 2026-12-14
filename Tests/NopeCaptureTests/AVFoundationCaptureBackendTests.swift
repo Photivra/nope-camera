@@ -12,6 +12,7 @@ actor FakeHardware: CaptureHardware {
     nonisolated let previewSource: any CameraPreviewSource = SimulatedPreviewSource()
     nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
     let cameras: [CameraDeviceDescription]
+    let virtualCameras: [VirtualCameraDescription]
     let configureError: CaptureError?
     let captureError: CaptureError?
     let pixelSample: [UInt8]?
@@ -26,10 +27,11 @@ actor FakeHardware: CaptureHardware {
     var bracketPhotoCount: Int?
 
     init(
-        cameras: [CameraDeviceDescription], configureError: CaptureError? = nil, captureError: CaptureError? = nil,
-        pixelSample: [UInt8]? = Array(0..<128)
+        cameras: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = [],
+        configureError: CaptureError? = nil, captureError: CaptureError? = nil, pixelSample: [UInt8]? = Array(0..<128)
     ) {
         self.cameras = cameras
+        self.virtualCameras = virtualCameras
         self.pixelSample = pixelSample
         self.configureError = configureError
         self.captureError = captureError
@@ -71,6 +73,13 @@ actor FakeHardware: CaptureHardware {
     }
 
     func discoverCameras() async -> [CameraDeviceDescription] { cameras }
+    func discoverVirtualCameras() async -> [VirtualCameraDescription] { virtualCameras }
+
+    /// The photo output's answer for silent capture; `false` simulates a device where the system
+    /// always plays the shutter sound (issue #128).
+    private(set) var silentCaptureSupported = true
+    func setSilentCaptureSupported(_ supported: Bool) { silentCaptureSupported = supported }
+    func shutterSoundSuppressionSupported() async -> Bool { silentCaptureSupported }
 
     private(set) var torchRequests: [Double?] = []
     /// Whether a camera input is attached, as `SystemCaptureHardware`'s `currentInput`.
@@ -166,6 +175,22 @@ struct AVFoundationCaptureBackendTests {
         #expect(capabilities.lens(withID: "tele")?.supportsBayerRAW == false)
     }
 
+    @Test func lensNamesComeFromTheSystemsVirtualCameras() async throws {
+        // iPhone 16 Pro Max: the field of view alone gives 0.6; the dual wide camera's
+        // switch-over factor gives the system's name, 0.5.
+        let cameras = [camera("wide", .wideAngle, fieldOfView: 74.6), camera("ultra", .ultraWide, fieldOfView: 106.2)]
+        let named = Self.makeBackend(
+            FakeHardware(cameras: cameras, virtualCameras: [virtualCamera(["ultra", "wide"], [2])]))
+        #expect(try await Self.lens(named, "ultra").magnification == 0.5)
+        let unnamed = Self.makeBackend(FakeHardware(cameras: cameras))
+        #expect(try await Self.lens(unnamed, "ultra").magnification == 0.6)
+    }
+
+    @Test func hardwareWithoutVirtualCamerasReportsNone() async {
+        // A hardware that doesn't list virtual cameras gets the protocol's default: none.
+        #expect(await FakeLiveHardware().discoverVirtualCameras().isEmpty)
+    }
+
     @Test func startConfiguresTheHardware() async throws {
         let hardware = FakeHardware(cameras: Self.cameras)
         let backend = Self.makeBackend(hardware)
@@ -240,6 +265,28 @@ struct AVFoundationCaptureBackendTests {
             try await backend.capturePhoto(CaptureRequest(lens: wide))
         }
         #expect(await hardware.plans.isEmpty)
+    }
+
+    /// A photo is taken only when its request asks for the photo size the session was started
+    /// with; a request that differs fails rather than reconfiguring the camera between the
+    /// viewfinder and the photo. `CameraModel` builds every request with the started size.
+    @Test func captureNeedsTheSessionsPhotoSize() async throws {
+        let hardware = FakeHardware(cameras: Self.cameras)
+        let backend = Self.makeBackend(hardware)
+        let tele = try await Self.lens(backend, "tele")
+        let large = try #require(tele.photoSizeChoices.last)
+        #expect(large != tele.defaultPhotoSize)
+        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large))
+        await #expect(throws: CaptureError.notRunning) {
+            try await backend.capturePhoto(CaptureRequest(lens: tele))
+        }
+        await #expect(throws: CaptureError.notRunning) {
+            try await backend.captureBracket(CaptureRequest(lens: tele), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
+        }
+        #expect(await hardware.plans.isEmpty)
+        _ = try await backend.capturePhoto(CaptureRequest(lens: tele, photoSize: large))
+        #expect(await hardware.plans.count == 1)
+        #expect(await hardware.configurations.map(\.maxPhotoDimensions) == [large])
     }
 
     @Test func captureReportsHardwareFailure() async throws {

@@ -3,7 +3,7 @@ import Testing
 
 @testable import NopeCore
 
-/// The how-to-use guide's invitation card (issue #117; `docs/design/finish-1.0.md`, 2.1): when
+/// The Quick Start guide's invitation card (issue #117; `docs/design/finish-1.0.md`, 2.1): when
 /// it shows, what puts it away, and that the answer is kept on the device, across a relaunch
 /// and Factory Defaults.
 @MainActor

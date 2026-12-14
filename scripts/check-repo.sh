@@ -31,6 +31,101 @@ if [[ -z "$version" || "$version" != "$released" ]]; then
   echo "MARKETING_VERSION in Config/Base.xcconfig (${version:-none}) must be the newest release in CHANGELOG.md (${released:-none})"; fail=1
 fi
 
+# Copyright years (issue #209; docs/design/release-1.1.md, section 43): NOTICE, its bundled copy,
+# store/metadata/en-US/copyright.txt and README.md's "License" name the same holder and the same
+# last year, and that year is the year of the newest dated release in CHANGELOG.md. The first
+# year is always 2026, and the holder starts with a letter. NOTICE writes the same years wherever
+# it says "Copyright (C)" (its copyright line and the sentence on the brand files).
+# scripts/set-copyright-year.sh writes all four.
+if ! python3 -I - <<'PY'
+import re, sys
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except OSError:
+        return None
+
+failures = []
+release = re.search(r"^## \[[0-9]+\.[0-9]+\.[0-9]+\] - ([0-9]{4})-[0-9]{2}-[0-9]{2}", read("CHANGELOG.md") or "", re.M)
+places = [  # file, the line's form, what the line looks like
+    ("NOTICE", r"Copyright \(C\) 2026(?:-([0-9]{4}))? ([^\W\d_].*)", "Copyright (C) 2026-<year> <holder>"),
+    ("store/metadata/en-US/copyright.txt", r"2026(?:–([0-9]{4}))? ([^\W\d_].*)", "2026–<year> <holder>"),
+    ("README.md", r"© 2026(?:–([0-9]{4}))? ([^\W\d_].*)", "© 2026–<year> <holder>"),
+]
+found = {}
+for path, form, shape in places:
+    text = read(path)
+    match = next((m for m in (re.fullmatch(form, line.strip()) for line in (text or "").splitlines()) if m), None)
+    if not match or (match.group(1) and int(match.group(1)) <= 2026):
+        failures.append(f"{path} has no copyright line \"{shape}\" (or \"2026 <holder>\" in 2026)")
+        continue
+    found[path] = (int(match.group(1) or 2026), match.group(2))
+notice_years = sorted(set(re.findall(r"Copyright \(C\) ([0-9]{4}(?:\S*[0-9]{4})?)", read("NOTICE") or "")))
+if len(notice_years) > 1:
+    failures.append("NOTICE writes different copyright years: " + ", ".join(notice_years))
+if read("Sources/NopeUI/Resources/NOTICE.txt") != read("NOTICE"):
+    failures.append("Sources/NopeUI/Resources/NOTICE.txt is not a copy of NOTICE")
+if found:
+    if len(set(found.values())) > 1:
+        failures.append("the copyright lines differ: " + "; ".join(f"{path}: {year} {holder}" for path, (year, holder) in found.items()))
+    if not release:
+        failures.append("CHANGELOG.md has no dated release to take the copyright year from")
+    else:
+        for path, (year, _) in found.items():
+            if year != int(release.group(1)):
+                failures.append(f"{path} ends the copyright in {year}, but the newest release in CHANGELOG.md is from {release.group(1)}")
+for failure in failures:
+    print(failure)
+if failures:
+    print("run scripts/set-copyright-year.sh to set the year in every place")
+    sys.exit(1)
+PY
+then fail=1; fi
+
+# Third-party license texts in the app (THIRD_PARTY.md): every crate in c2pa-lib/CRATES.md, the
+# Rust standard library among them, is in C2PA-LIBRARY-LICENSES.txt, and every Swift package
+# pinned in Package.resolved, at its version, is in THIRD-PARTY-NOTICES.txt. Their full content is
+# checked against the sources by scripts/third_party_notices.py in the c2pa-lib CI job.
+if ! python3 -I - <<'PY'
+import json, re, sys
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except OSError:
+        return None
+
+failures = []
+resources = "Sources/NopeUI/Resources/"
+c2pa, swift = read(resources + "C2PA-LIBRARY-LICENSES.txt"), read(resources + "THIRD-PARTY-NOTICES.txt")
+crates, resolved = read("c2pa-lib/CRATES.md"), read("Package.resolved")
+for path, text in [(resources + "C2PA-LIBRARY-LICENSES.txt", c2pa), (resources + "THIRD-PARTY-NOTICES.txt", swift),
+                   ("c2pa-lib/CRATES.md", crates), ("Package.resolved", resolved)]:
+    if not text:
+        failures.append(f"missing or empty: {path}")
+if c2pa and crates:
+    for name, version in re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|", crates, re.M):
+        if name == "Crate":
+            continue
+        wanted = f"Rust {version}" if name.startswith("Rust standard library") else f"{name} {version}"
+        if not re.search(r"(?m)^" + re.escape(wanted) + (" " if name.startswith("Rust standard library") else ":"), c2pa):
+            failures.append(f"C2PA-LIBRARY-LICENSES.txt has no entry for {wanted} (c2pa-lib/CRATES.md)")
+if swift and resolved:
+    for pin in json.loads(resolved).get("pins", []):
+        wanted = f"{pin['identity']} {pin['state'].get('version')}"
+        if not re.search(r"(?m)^" + re.escape(wanted) + " ", swift):
+            failures.append(f"THIRD-PARTY-NOTICES.txt has no entry for {wanted} (Package.resolved)")
+for failure in failures:
+    print(failure)
+if failures:
+    print("update them with scripts/check-c2pa-lib-licenses.sh <work-dir> --write and scripts/third_party_notices.py --write")
+    sys.exit(1)
+PY
+then fail=1; fi
+
 # Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
   while read -r sha; do
@@ -44,6 +139,19 @@ fi
 host_pattern='[a-z0-9-]*''staging''[a-z0-9-]*([.][a-z0-9-]+)*[.](com|dev|app|net|org|io)([^a-z0-9-]|$)'
 if hits=$(git grep -n -I -i -E "$host_pattern" -- . ':!scripts/check-repo.sh' 2>/dev/null) && [[ -n "$hits" ]]; then
   echo "private test deployment host names found (AGENTS.md rule 6):"; echo "$hits"; fail=1
+fi
+
+# Burst Limit was removed in 1.1.0 (issue #180; docs/plans/1.1.0.md, 3.48): its name is left
+# only in CHANGELOG.md and the plans.
+if hits=$(git grep -n -I -i -F "burst limit" -- . ':!CHANGELOG.md' ':!docs/plans/' ':!scripts/check-repo.sh' 2>/dev/null) && [[ -n "$hits" ]]; then
+  echo "the removed setting's name is still used outside CHANGELOG.md and docs/plans (issue #180):"; echo "$hits"; fail=1
+fi
+
+# Unit tests keep settings in memory (Tests/*/MemoryDefaults.swift; docs/TESTING.md, "Settings
+# in the unit tests"): hundreds of real suites run in parallel made the Simulator's preferences
+# daemon drop writes, and a test failed by chance (item 48 of the 1.1.0 release bugs).
+if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 'Tests/' ':!Tests/*/MemoryDefaults.swift' 2>/dev/null) && [[ -n "$hits" ]]; then
+  echo "a unit test uses a real UserDefaults store; use ScratchDefaults or MemoryDefaults:"; echo "$hits"; fail=1
 fi
 
 if [[ $fail -ne 0 ]]; then exit 1; fi

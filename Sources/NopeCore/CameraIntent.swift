@@ -61,7 +61,10 @@ public enum CameraIntent: Equatable, Sendable {
     /// Use the person's photo size for each lens (``NopeSettings/photoSizes``, issue #57). Send
     /// it when the camera screen appears and whenever the choice changes. When the selected
     /// lens's size changes, the camera is reconfigured; a size a lens doesn't offer
-    /// (``Lens/photoSizeChoices``) is ignored.
+    /// (``Lens/photoSizeChoices``) is ignored. While a photo or a series is being taken
+    /// (``CameraModel/photoSizeChangeBlocker``), a change that would reconfigure the camera
+    /// waits and is applied once the camera is free, so the photos already asked for are not
+    /// lost.
     ///
     /// - Parameter sizes: The chosen size for each lens.
     case setPhotoSizes([Lens.ID: PhotoDimensions])
@@ -84,6 +87,11 @@ public enum CameraIntent: Equatable, Sendable {
     /// Leaving the foreground releases them too, without this intent.
     case releasePhotoPreviews
 
+    /// The failure's message closed, by Dismiss or any other way: a photo whose save failed is
+    /// dropped (``CameraModel/dropNotSavedPhoto()``; design release-1.1.md, 3.4; decision 9).
+    /// Send it when the message closes.
+    case dismissFailure
+
     /// The Last Photo viewer opened (`true`) or closed (`false`): ``CameraModel/isViewerOpen``.
     /// Send it when the viewer is shown and when it is dismissed. While it is open, a hardware
     /// shutter press closes it and takes no photo (docs/design/BUILD-SPEC.md, 3.14, decision V1).
@@ -93,6 +101,40 @@ public enum CameraIntent: Equatable, Sendable {
     ///
     /// - Parameter isOpen: Whether the viewer is open now.
     case setViewerOpen(Bool)
+
+    /// Resumes a camera paused for being idle (``SessionStatus/pausedWhileIdle``; issue #179,
+    /// docs/design/release-1.1.md, 37.3). Send it for any touch on the camera screen while it is
+    /// paused, and from the paused message's button, however it is activated (a tap, VoiceOver,
+    /// Voice Control's "Resume", a keyboard). It does nothing else: no control is pressed and no
+    /// photo is taken. Ignored while the camera isn't paused for being idle.
+    case resumeCamera
+
+    /// Whether VoiceOver or Switch Control is running (``CameraModel/isAssistiveTechnologyRunning``).
+    /// While one is, the camera never pauses for being idle, and turning one on while it is
+    /// paused resumes it (plan 1.1.0, decision 73). Send it when the camera screen appears and
+    /// whenever either changes. Not for Voice Control: iOS gives apps no way to ask whether it
+    /// runs, and the paused message's Voice Control name resumes the camera (decision 73, as
+    /// changed by the owner on 2026-12-05).
+    ///
+    /// - Parameter isRunning: Whether either is running now.
+    case setAssistiveTechnologyRunning(Bool)
+
+    /// Whether the Light Meter page is open (issue #184), during which the camera never pauses
+    /// for being idle (docs/design/release-1.1.md, 37.3). Send it as the page appears and
+    /// disappears.
+    ///
+    /// - Parameter isOpen: Whether the page is open now.
+    case setLightMeterOpen(Bool)
+
+    /// Say which display the camera screen is shown on, on a device with two displays (the
+    /// iPhone Duo), so the front camera is the one beside it (``Lens/Display``,
+    /// ``CameraSwitch``). Send it as the camera screen appears and whenever the screen moves to
+    /// the other display; `nil` when it isn't known or the device has one display. While a front
+    /// lens beside the other display is in use, the front lens beside this one replaces it, when
+    /// the lens can be changed (``CameraModel/canChangeLens``).
+    ///
+    /// - Parameter display: The display, or `nil`.
+    case setDisplay(Lens.Display?)
 }
 
 extension CameraIntent {
@@ -102,9 +144,11 @@ extension CameraIntent {
     /// permission, the foreground, the photo sizes, releasing previews) isn't.
     public var isActivity: Bool {
         switch self {
-        case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews: false
+        case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews,
+            .setAssistiveTechnologyRunning, .setLightMeterOpen, .setDisplay:
+            false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
-            .setViewerOpen:
+            .setViewerOpen, .dismissFailure, .resumeCamera:
             true
         }
     }

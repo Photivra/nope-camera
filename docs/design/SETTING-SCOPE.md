@@ -17,7 +17,7 @@ Read in the code on 2026-11-18. Nothing here was measured on a device for this d
 | With Manual Controls on, the steady hint uses the handheld rule only, never the choice | `updateSteadyHint`, `AutoShutter.risksBlur` |
 | The Q tile and the pill are built only while Manual Controls are off | `QuickControls.fastShutter`, `StatePills.fastShutter` |
 | The Settings row and page, Settings search and the Shortcuts action are there whether Manual Controls are on or off | `SettingsScreen.cameraSection`, `FastShutterSettingsView`, `SettingsSearch.swift`, `SetFastShutterIntent` |
-| All Auto returns every manual control to Auto and leaves Manual Controls on; VoiceOver then says "Full auto" | `ManualControlsModel` (`.allAuto`), `ManualControlsView.swift` |
+| Set All Controls to Auto (All Auto before 1.1.0), in Manual Tools and as a VoiceOver action on each readout, returns every manual control to Auto and leaves Manual Controls on; VoiceOver then says "All controls on Auto" (decision 4) | `ManualControlsModel` (`.allAuto`), `ManualToolsSheet.swift`, `ManualControlsView.swift` |
 
 So the condition is one switch: Manual Controls. Astro turns Manual Controls on, so the choice is not used in Astro either.
 
@@ -67,7 +67,7 @@ Not changed: the names of the three choices, the tile's short values (Standard, 
 - **The page.** While Manual Controls are on, the top line is the first element and is read first, as static text. The three choices follow, each with the selected trait where it applies, then the two paragraphs as static text in order. Nothing is announced when the page opens beyond what focus reads.
 - **Text size.** At accessibility sizes the value is under the title and the note under the value; nothing is truncated (figures `scope-camera-largest`, `scope-page-largest`). At every size a value that does not fit beside the title sits under it, with the note last (`scope-camera-long`).
 - **Right to left.** The row mirrors; the note starts under the title at the leading edge; fractions keep their direction (`scope-camera-rtl`, `scope-page-rtl`).
-- **Night mode.** Red on black (`scope-camera-night`, `scope-page-night`). **Contrast.** The note uses the secondary text color of the explanations: #98989F on #1C1C1E (5.9:1) in dark, #6D6D72 on white (5.1:1) in light.
+- **Night mode.** Red on black (`scope-camera-night`, `scope-page-night`). **Contrast.** The note uses the secondary text color of the explanations: #98989F on #1C1C1E (5.9:1) in dark, #66666B on white (5.7:1) in light.
 - **Switch Control and the keyboard.** No new target. The row and the choices are reached as today.
 - **Siri and Shortcuts.** The action's description changes (wording 5). Its name, its choices and its answer do not.
 

@@ -58,6 +58,9 @@ public struct PhotoDetails: Equatable, Sendable {
         /// The compression quality a HEIF or JPEG copy was encoded with
         /// (``DevelopedFileOptions``); `nil` for the DNG and for a processed fallback.
         public let quality: CompressionQuality?
+        /// A DNG's preview for file browsers, as the read-back found it (issue #131); `nil` for
+        /// a DNG saved without one, and for HEIF and JPEG.
+        public let preview: Preview?
 
         /// Creates a file's details.
         ///
@@ -78,12 +81,13 @@ public struct PhotoDetails: Equatable, Sendable {
         ///   - rawStructure: A DNG's structure, or `nil`.
         ///   - colorSpace: A developed copy's color space, or `nil`.
         ///   - quality: A developed copy's compression quality, or `nil`.
+        ///   - preview: A DNG's preview, or `nil`.
         public init(
             format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?,
             colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool,
             processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String],
             entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil,
-            quality: CompressionQuality? = nil
+            quality: CompressionQuality? = nil, preview: Preview? = nil
         ) {
             self.format = format
             self.byteCount = byteCount
@@ -101,6 +105,7 @@ public struct PhotoDetails: Equatable, Sendable {
             self.rawStructure = rawStructure
             self.colorSpace = colorSpace
             self.quality = quality
+            self.preview = preview
         }
 
         /// The image's size in megapixels, as cameras state it: whole megapixels from 10 up
@@ -565,7 +570,8 @@ extension PhotoDetails {
             processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory),
             entries: entries(of: inventory), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
-            quality: isDeveloped ? options.quality(for: file.format) : nil)
+            quality: isDeveloped ? options.quality(for: file.format) : nil,
+            preview: isRAW ? Preview(inventory.previews.first) : nil)
     }
 
     /// The values of a tag in a directory, or none if the file doesn't have it.

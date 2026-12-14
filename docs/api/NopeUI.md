@@ -10,8 +10,21 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 @MainActor struct AboutScreen
 ```
 
-About and licenses: the version, the How to Use nope. row (issue #117), the GPL-3.0-only license text, the project's notices
+About and licenses: the version, the source commit the build was made from (issue #203), the
+GPL-3.0-only license text, the project's notices
 (including the Adobe DNG notice) and where the source code is.
+
+The first section (`docs/design/release-1.1.md`, section 42) reads "1.1.0 (build 7)" in the
+Version row, then Built from Commit with the short commit, a link that hands the commit's
+`https` address to the system, and the full hash under it as selectable text, so the system's
+own selection copies it (no clipboard code). With uncommitted changes the value says so; with
+no commit recorded (a build started from Xcode) the row is plain text, "Not recorded". The
+footer says what the value is, and that it is not proof that the app on the device matches
+that source (AGENTS.md, "Honesty": the wording never claims more than is true). The
+section ends with the copyright line, "© 2026–2027" and the holder (issue #209; design,
+section 43): the holder from the bundled notice's own line, and the years from 2026 to the
+current year on the device's clock when the screen is shown, so the line needs no new build in
+a new year.
 
 The license and notice texts are bundled copies of the repository's `LICENSE` and `NOTICE`
 (`Resources/GPL-3.0.txt` and `Resources/NOTICE.txt`); a unit test keeps them identical. They
@@ -20,6 +33,17 @@ notice"). The privacy policy and the source address are links: tapping one hands
 address to the system, which opens it in the browser. The app itself makes no network
 request and has no web view (AGENTS.md, "Prevention first"). App Review Guideline 5.1.1(i)
 asks for the privacy policy to be reachable within the app.
+
+The Feedback section (issue #144; `docs/design/release-1.1.md`, section 14), between Source
+Code and App Store, has two rows. Send Feedback hands the system one mail link to the project's
+address (`FeedbackMessage`) when the person taps it: the mail app opens a draft with a subject
+and two lines, the app's version and the system's version, which the person can edit or
+delete. The app sends nothing itself and links no mail framework. If the system reports that
+the link did not open (no mail app, or none set up to take it), the address appears under the
+row as selectable text, with one sentence, until About is closed or a later tap opens the mail
+app; copying is the system's own text selection, with no clipboard code (AGENTS.md,
+"Prevention first"). Report a Problem on GitHub is a plain `https` link to the project's
+issues, like the source code address.
 
 The last section, App Store, has one link, Rate or Review, that hands the App Store's
 write-review address to the system, which opens the App Store. It is a plain link the person
@@ -50,6 +74,112 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The form.
 
+## `AboutScreen/commitID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let commitID: String
+```
+
+Built from Commit's accessibility identifier, as a link or as plain text.
+
+## `AboutScreen/commitNotRecorded`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let commitNotRecorded: LocalizedStringResource
+```
+
+String 303: the row's value when the build recorded no commit.
+
+## `AboutScreen/commitTitle`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let commitTitle: LocalizedStringResource
+```
+
+String 301: the row's title, also its VoiceOver label and its Voice Control name.
+
+## `AboutScreen/commitWithChanges(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func commitWithChanges(_ short: String) -> LocalizedStringResource
+```
+
+String 302 for a short hash: "1a2b3c4, with uncommitted changes".
+
+- Parameter short: The short hash.
+- Returns: The string.
+
+## `AboutScreen/copyrightID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightID: String
+```
+
+The copyright line's accessibility identifier.
+
+## `AboutScreen/copyrightLine(inYear:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightLine(inYear year: Int) -> String?
+```
+
+The copyright line (string 306) in a year: "© 2026–2027" and the holder, or the notice's
+line as written when it can't be read in the expected form; `nil` without a copyright line.
+
+- Parameter year: The current year, from the device's clock.
+- Returns: The line.
+
+## `AboutScreen/copyrightNotice`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let copyrightNotice: CopyrightNotice?
+```
+
+The copyright years and holder, read from the bundled notice, or `nil` when its line isn't
+in the expected form. Its last year is the release's; the screen shows the current year's.
+
+## `AboutScreen/copyrightSpokenLabel(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightSpokenLabel(_ notice: CopyrightNotice?) -> Text?
+```
+
+The copyright line as VoiceOver reads it: "Copyright 2026 Holder", or "Copyright 2026 to
+2027 Holder" for a range.
+
+- Parameter notice: The notice's years and holder, or `nil`.
+- Returns: The label, or `nil` without a notice.
+
+## `AboutScreen/copyrightSpokenText(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func copyrightSpokenText(_ notice: CopyrightNotice) -> LocalizedStringResource
+```
+
+The words of ``copyrightSpokenLabel(_:)``. The years are passed as text, so they are never
+written with a group separator.
+
+- Parameter notice: The notice's years and holder.
+- Returns: The words.
+
 ## `AboutScreen/dngNotice`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
@@ -61,28 +191,124 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 The notice Adobe's DNG specification patent license requires, quoted exactly
 (AGENTS.md, "Third-party licenses").
 
-## `AboutScreen/init(lenses:)`
+## `AboutScreen/feedbackAddressID`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 ```swift
-@MainActor init(lenses: [Lens] = [])
+@MainActor static let feedbackAddressID: String
 ```
 
-Creates the About screen.
+The identifier of the address shown when the mail app did not open.
 
-- Parameter lenses: The device's lenses, or none when not known.
-
-## `AboutScreen/lenses`
+## `AboutScreen/feedbackMessage(info:system:)`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 ```swift
-@MainActor let lenses: [Lens]
+@MainActor static func feedbackMessage(info: [String : Any] = Bundle.main.infoDictionary ?? [:], system: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> FeedbackMessage
 ```
 
-The device's lenses, for the how-to-use guide its How to Use nope. row opens, or none when
-not known.
+The draft for this app on this system: the subject and the two lines, localized (string
+140), joined into one mail link by `FeedbackMessage`.
+
+- Parameters:
+  - info: The app's Info.plist values; the main bundle's by default.
+  - system: The system's version; this device's by default.
+- Returns: The draft.
+
+## `AboutScreen/fullCommitID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let fullCommitID: String
+```
+
+The identifier of the full hash under Built from Commit.
+
+## `AboutScreen/helpID`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let helpID: String
+```
+
+The identifier of About's Help row.
+
+## `AboutScreen/init()`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the About screen. It has no Quick Start row (issue #228): the guide opens
+from Settings › More and from Help.
+
+## `AboutScreen/issuesAddress`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let issuesAddress: String
+```
+
+The address of the project's issues on GitHub, which Report a Problem on GitHub opens.
+
+## `AboutScreen/issuesURL`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let issuesURL: URL
+```
+
+The issues address as a URL, opened by the system browser when tapped.
+
+## `AboutScreen/issuesValue`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let issuesValue: String
+```
+
+The issues address as Report a Problem on GitHub's VoiceOver value: without the scheme,
+as the design gives it (`docs/design/release-1.1.md`, section 14).
+
+## `AboutScreen/mailDidNotOpenSentence`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let mailDidNotOpenSentence: LocalizedStringResource
+```
+
+String 141: the sentence in place of the footer's first paragraph, and announced once,
+when the system reports that the mail link did not open.
+
+## `AboutScreen/mainBuildInfo`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+nonisolated static let mainBuildInfo: BuildInfo
+```
+
+The build of the running app, read once from its Info.plist.
+
+## `AboutScreen/noticeText`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let noticeText: String
+```
+
+The bundled notice's text.
 
 ## `AboutScreen/privacyPolicyAddress`
 
@@ -103,6 +329,16 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 ```
 
 The privacy policy address as a URL, opened by the system browser when tapped.
+
+## `AboutScreen/pronunciation`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let pronunciation: String
+```
+
+How to say the name (issue #183, string 177), shown as written, not translated.
 
 ## `AboutScreen/rateAddress`
 
@@ -174,18 +410,30 @@ internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 The source code address as a URL, opened by the system browser when tapped.
 
-## `AboutScreen/version(from:)`
+## `AboutScreen/versionID`
 
 internal, declared in `Sources/NopeUI/AboutScreen.swift`
 
 ```swift
-@MainActor static func version(from info: [String : Any]) -> String
+@MainActor static let versionID: String
 ```
 
-The version and build number from an Info.plist dictionary, such as "0.1.0 (1)".
+The Version row's accessibility identifier.
 
-- Parameter info: The app's Info.plist values.
-- Returns: `CFBundleShortVersionString` and `CFBundleVersion`, or the parts present.
+## `AboutScreen/versionText(_:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static func versionText(_ build: BuildInfo) -> String
+```
+
+The version and build number for the Version row, such as "1.1.0 (build 7)" (string 300),
+so the second number isn't taken for part of the version.
+
+- Parameter build: The build.
+- Returns: String 300 with both parts, the part present when only one is, or an empty
+  string with neither.
 
 ## `AccessibilitySettingsView`
 
@@ -198,10 +446,22 @@ internal, declared in `Sources/NopeUI/AccessibilitySettingsView.swift`
 What the app does for taking photos without looking at the screen: the hardware shutter
 buttons, haptics and spoken feedback (issue #68, "Settings").
 
-It lists only what is built; none of these have a switch yet, so the screen shows facts and
-no control that does nothing. Settings for them (issue #37) add rows here. The Night Mode
+It lists only what is built; none of these have a switch here, so the screen shows facts and
+no control that does nothing. Settings for them (issue #37) add rows here. The one row that
+acts is Shutter Sound (issue #128), which shows the setting's value and opens its switch in
+Settings › Camera (``ShutterSoundPointerRow``). The Night Mode
 entries say how to dim the screen, which Night Mode never does itself, and that the system
 keyboard and menus aren't red.
+
+## `AccessibilitySettingsView/allowsSilentCapture`
+
+internal, declared in `Sources/NopeUI/AccessibilitySettingsView.swift`
+
+```swift
+@MainActor let allowsSilentCapture: Bool
+```
+
+Whether the system allows silence on this device, for Shutter Sound's value.
 
 ## `AccessibilitySettingsView/body`
 
@@ -213,17 +473,21 @@ internal, declared in `Sources/NopeUI/AccessibilitySettingsView.swift`
 
 The list.
 
-## `AccessibilitySettingsView/init(offersPinch:)`
+## `AccessibilitySettingsView/init(offersPinch:settings:allowsSilentCapture:)`
 
 internal, declared in `Sources/NopeUI/AccessibilitySettingsView.swift`
 
 ```swift
-@MainActor init(offersPinch: Bool = false)
+@MainActor init(offersPinch: Bool = false, settings: NopeSettings? = nil, allowsSilentCapture: Bool = true)
 ```
 
 Creates the screen.
 
-- Parameter offersPinch: Whether a pinch can switch lenses on this device.
+- Parameters:
+  - offersPinch: Whether a pinch can switch lenses on this device.
+  - settings: The settings, for the Shutter Sound row, or `nil` to leave it out.
+  - allowsSilentCapture: Whether the system allows silence
+    (`DeviceCapabilities.allowsSilentCapture`).
 
 ## `AccessibilitySettingsView/offersPinch`
 
@@ -235,6 +499,16 @@ internal, declared in `Sources/NopeUI/AccessibilitySettingsView.swift`
 
 Whether the device has two or more rear lenses, so the screen says that pinching to
 switch lenses is optional (docs/design/pinch-lens.md, 7.2).
+
+## `AccessibilitySettingsView/settings`
+
+internal, declared in `Sources/NopeUI/AccessibilitySettingsView.swift`
+
+```swift
+@MainActor let settings: NopeSettings?
+```
+
+The settings, for Shutter Sound's value, or `nil` to leave the row out (previews).
 
 ## `AccessibilitySettingsView/title`
 
@@ -366,6 +640,94 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 
 Whether an open popover becomes the sheet when `prefersSheet` turns on.
 
+## `AidsArrangement`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct AidsArrangement
+```
+
+Which aids one arrangement of the aids row shows.
+
+## `AidsArrangement/firstFitting(_:sizes:room:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func firstFitting(_ order: [AidsArrangement], sizes: [AidsArrangement : CGSize], room: CGSize?) -> AidsArrangement
+```
+
+The first arrangement whose measured size fits the room, or the last (nothing) when none
+does or nothing is measured yet.
+
+- Parameters:
+  - order: The arrangements, in the order to try them.
+  - sizes: Each arrangement's natural size, in points, where measured.
+  - room: The room the aids have, in points, or `nil` before it is measured.
+- Returns: The arrangement to show.
+
+## `AidsArrangement/init(parts:showsLegend:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(parts: LiveAidsPanel.Parts, showsLegend: Bool)
+```
+
+Creates an arrangement.
+
+- Parameters:
+  - parts: The panel's parts.
+  - showsLegend: Whether the legend shows.
+
+## `AidsArrangement/isEmpty`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether it shows nothing.
+
+## `AidsArrangement/parts`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let parts: LiveAidsPanel.Parts
+```
+
+The panel's parts.
+
+## `AidsArrangement/removalOrder(shown:showsLegend:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func removalOrder(shown: LiveAidsPanel.Parts, showsLegend: Bool) -> [AidsArrangement]
+```
+
+The arrangements to try, most first: all; no readout; no histogram; no zebra line; no
+legend (docs/design/BUILD-SPEC.md, 3.1). Arrangements that repeat the one before are
+left out, and the last always shows nothing, so one always fits.
+
+- Parameters:
+  - shown: The panel's parts that are on and have something to show.
+  - showsLegend: Whether the legend is on.
+- Returns: The arrangements, in the order to try them.
+
+## `AidsArrangement/showsLegend`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let showsLegend: Bool
+```
+
+Whether the legend shows.
+
 ## `AperturePicker`
 
 internal, declared in `Sources/NopeUI/ControlDial.swift`
@@ -419,6 +781,227 @@ internal, declared in `Sources/NopeUI/ControlDial.swift`
 ```
 
 The f-numbers, widest first.
+
+## `AppearanceScreen`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor struct AppearanceScreen
+```
+
+The Appearance sheet's list: Themes, then Custom Colors with the footer.
+
+## `AppearanceScreen/body`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list.
+
+## `AppearanceScreen/init(settings:)`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the list.
+
+- Parameter settings: The person's settings.
+
+## `AppearanceScreen/settings`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings.
+
+## `AppearanceSheet`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor struct AppearanceSheet
+```
+
+The Appearance sheet (issue #138; docs/design/release-1.1.md, 13.5 and 13.10; figure
+`release-1.1/appearance-sheet.svg`): the ten theme tiles, the two custom color rows and the
+footer, opened from the Appearance tile, the last tile of Q (``QuickControls/appearance(_:)``).
+
+A tap on a theme applies and stores it at once; the sheet stays open, keeps its scrolling and
+VoiceOver's focus, and the camera behind it is drawn again in the new colors without being
+rebuilt (`NopeThemeState`). There is no Cancel: Done, a swipe down and Escape only close.
+Choosing a custom color selects Custom and applies it while the picker is open. While night
+mode is on the color rows are unavailable, because a color can't be judged in red light and
+the system's picker isn't red (decision 70); a theme can still be chosen and shows when night
+mode goes off. The screen renders `NopeSettings` and changes it only through its methods.
+
+## `AppearanceSheet/body`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sheet's content in a navigation stack, with Done.
+
+## `AppearanceSheet/init(settings:)`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the sheet.
+
+- Parameter settings: The person's settings.
+
+## `AppearanceSheet/settings`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings.
+
+## `AppearanceText`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+enum AppearanceText
+```
+
+The Appearance tile's and sheet's words (strings 122 to 129 and 210 of
+docs/design/release-1.1.md).
+
+## `AppearanceText/bundle`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static let bundle: LocalizedStringResource.BundleDescription
+```
+
+The catalog's bundle.
+
+## `AppearanceText/customColors`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var customColors: Text { get }
+```
+
+"Custom Colors", the second heading (string 125).
+
+## `AppearanceText/footer`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var footer: Text { get }
+```
+
+The footer (string 127, in the Honesty table: it says photos are not changed).
+
+## `AppearanceText/hint`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var hint: Text { get }
+```
+
+"Opens Appearance.", the tile's VoiceOver hint (string 129).
+
+## `AppearanceText/name(of:)`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static func name(of identifier: NopeTheme.Identifier) -> LocalizedStringResource
+```
+
+A theme's name: the sheet's tiles and the tile's value in Q (string 124).
+
+- Parameter identifier: The theme.
+- Returns: The name.
+
+## `AppearanceText/name(of:)`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static func name(of role: ThemeColorRole) -> Text
+```
+
+A color row's name (string 126).
+
+- Parameter role: Which color.
+- Returns: "Background" or "Text and Buttons".
+
+## `AppearanceText/nightModeColors`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var nightModeColors: Text { get }
+```
+
+Why the color rows are unavailable in night mode (string 210).
+
+## `AppearanceText/nightModeFooter`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var nightModeFooter: Text { get }
+```
+
+The footer's first line while night mode is on (string 128).
+
+## `AppearanceText/themes`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var themes: Text { get }
+```
+
+"Themes", the first heading (string 125).
+
+## `AppearanceText/title`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var title: Text { get }
+```
+
+"Appearance": the tile in Q and the sheet's title (string 122).
+
+## `AppearanceText/titleString`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static let titleString: LocalizedStringResource
+```
+
+"Appearance", as a resource.
 
 ## `AssistantAccessSettingsView`
 
@@ -574,15 +1157,19 @@ static let bundle: LocalizedStringResource.BundleDescription
 
 The module's bundle, for the resources.
 
-## `AssistantAccessText/hintCaption`
+## `AssistantAccessText/hintText(_:)`
 
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 
 ```swift
-static let hintCaption: LocalizedStringResource
+static func hintText(_ sentence: String) -> String
 ```
 
-The camera hint's caption (text 20).
+The camera hint's text (text 20), shown and spoken: who ran the action, then what
+happened.
+
+- Parameter sentence: The sentence the assistant got.
+- Returns: "Siri or Shortcuts." and the sentence.
 
 ## `AssistantAccessText/line(for:)`
 
@@ -712,19 +1299,6 @@ static let sessionHeader: LocalizedStringResource
 
 The This Session header (text 13).
 
-## `AssistantAccessText/spokenHint(_:)`
-
-internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
-
-```swift
-static func spokenHint(_ sentence: String) -> String
-```
-
-What VoiceOver says for the hint.
-
-- Parameter sentence: The sentence the assistant got.
-- Returns: "Siri or Shortcuts." and the sentence.
-
 ## `AssistantAccessText/switchExplanation`
 
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
@@ -826,8 +1400,9 @@ internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 @MainActor struct AssistantCard
 ```
 
-A card on the camera with a sentence, a Settings button and a Close button, which stays
-until one is pressed.
+A card on the camera with a sentence, a Settings button and Dismiss, which stays until one is
+pressed: the refusals and the tip. Drawn as a hint with one action (issue #221, form 3;
+release-1.1-final.md, 3.3), not announced: the refusals were answered to the assistant.
 
 ## `AssistantCard/body`
 
@@ -844,7 +1419,7 @@ The card.
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 
 ```swift
-@MainActor let close: () -> Void
+@MainActor let close: @MainActor () -> Void
 ```
 
 Closes the card.
@@ -864,7 +1439,7 @@ The card's accessibility identifier.
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 
 ```swift
-@MainActor init(text: String, identifier: String, openSettings: (() -> Void)?, close: @escaping () -> Void)
+@MainActor init(text: String, identifier: String, openSettings: (@MainActor () -> Void)?, close: @escaping @MainActor () -> Void)
 ```
 
 Creates the card.
@@ -880,7 +1455,7 @@ Creates the card.
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 
 ```swift
-@MainActor let openSettings: (() -> Void)?
+@MainActor let openSettings: (@MainActor () -> Void)?
 ```
 
 Opens Settings at Assistant Access, or `nil` where Settings can't be opened.
@@ -906,11 +1481,12 @@ internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 The Assistant Access hint and cards on the camera (`docs/design/assistant-access.md`,
 section 10; figures `assistant-camera-notice`, `assistant-camera-refused`, `assistant-tip`):
 after an action an assistant ran, "Siri or Shortcuts" and the sentence the assistant got,
-with Close; after a refusal, how many were refused, with Settings and Close; once after five
-confirmed requests, the tip. Nothing where the app has no session (the Lock Screen camera).
+with Dismiss; after a refusal, how many were refused, with Settings and Dismiss; once after
+five confirmed requests, the tip. Each is a hint (issue #221, form 3). Nothing where the app
+has no session (the Lock Screen camera).
 
 No message here leaves on a timer (docs/design/ACCESSIBILITY.md): the hint stays until the
-next action on the camera (`CameraModel.actionCount`) or Close, so a person using
+next action on the camera (`CameraModel.actionCount`) or Dismiss, so a person using
 VoiceOver, Switch Control or the largest text size has as long as they need (third review of
 1.0.0, S7).
 
@@ -954,8 +1530,10 @@ internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 @MainActor struct AssistantNoticeHint
 ```
 
-"Siri or Shortcuts" over the sentence an assistant got, announced after any capture result,
-with a Close button.
+"Siri or Shortcuts." and the sentence the assistant got, as a hint (issue #221, form 3;
+release-1.1-final.md, 3.3): the assistant's symbol and the words on the backing, with Dismiss.
+Announced once at low priority, queued behind a capture result's announcement rather than
+interrupting it.
 
 ## `AssistantNoticeHint/body`
 
@@ -972,7 +1550,7 @@ The hint.
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 
 ```swift
-@MainActor let close: () -> Void
+@MainActor let close: @MainActor () -> Void
 ```
 
 Closes the hint.
@@ -982,7 +1560,7 @@ Closes the hint.
 internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 
 ```swift
-@MainActor init(sentence: String, close: @escaping () -> Void)
+@MainActor init(sentence: String, close: @escaping @MainActor () -> Void)
 ```
 
 Creates the hint.
@@ -1000,6 +1578,17 @@ internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
 ```
 
 The sentence.
+
+## `AssistantNoticeHint/systemImage`
+
+internal, declared in `Sources/NopeUI/AssistantAccessSettingsView.swift`
+
+```swift
+@MainActor static let systemImage: String
+```
+
+The symbol of the assistant's hint and cards: one app's action run from another, as
+Shortcuts runs it.
 
 ## `AstroFeedback`
 
@@ -1158,19 +1747,21 @@ let taken: Int
 
 The frames taken so far.
 
-## `AstroSheet`
+## `AstroSections`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
 ```swift
-@MainActor struct AstroSheet
+@MainActor struct AstroSections
 ```
 
 The astro helper's settings: what the app does with the frames, the frame count and start
-delay, each frame's exposure, and what the run will take. A standard form with pushed-list
-pickers.
+delay, each frame's exposure, what the run will take, and the tripod tip. A standard form's
+sections with pushed-list pickers. Interval Shooting shows them in place of the interval rows
+while its Astro switch is on (issue #214, ``IntervalSheet``); before 1.1 they were a sheet of
+their own, Astro Settings.
 
-## `AstroSheet/body`
+## `AstroSections/body`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1178,9 +1769,9 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 @MainActor var body: some View { get }
 ```
 
-The form.
+The sections.
 
-## `AstroSheet/init(model:)`
+## `AstroSections/init(model:)`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1188,11 +1779,11 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 @MainActor init(model: CameraModel)
 ```
 
-Creates the sheet.
+Creates the sections.
 
 - Parameter model: The camera model.
 
-## `AstroSheet/model`
+## `AstroSections/model`
 
 internal, declared in `Sources/NopeUI/AstroControls.swift`
 
@@ -1201,6 +1792,66 @@ internal, declared in `Sources/NopeUI/AstroControls.swift`
 ```
 
 The camera model.
+
+## `AstroSwitchSection`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct AstroSwitchSection
+```
+
+The Astro switch, the first row of Interval Shooting (issue #214; docs/design/release-1.1.md,
+section 45), in a section of its own where the device offers Astro. Turning it on turns the
+astro helper on as the drive strip's Astro word did, with night mode
+(`CameraModel.setAstro(_:settings:)`), and the sheet shows Astro's settings in place of the
+interval rows; turning it off turns the helper off, brings the interval rows back with their
+values, and selects Interval again in the camera's row. Disabled, with the reason under it,
+while a series or a run is going and on a lens that can't use it.
+
+## `AstroSwitchSection/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The switch, with the reason under it while it is disabled.
+
+## `AstroSwitchSection/init(model:settings:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(model: CameraModel, settings: NopeSettings)
+```
+
+Creates the section.
+
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
+
+## `AstroSwitchSection/model`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `AstroSwitchSection/settings`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, where night mode is stored.
 
 ## `AstroText`
 
@@ -2192,84 +2843,119 @@ Creates the cover.
 
 - Parameter action: Brightens the screen.
 
-## `BurstLimitSettingRow`
+## `BurstIdleCard`
 
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
+internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor struct BurstLimitSettingRow
+@MainActor struct BurstIdleCard
 ```
 
-The Burst Limit menu in Settings › Camera, the last row (issue #121): Off (the default), 3, 5,
-10, 20 or 50, with its explanation. Shown on every device and in the Lock Screen camera too,
-since the settings are shared.
+Burst's idle card (issue #225; design 8, "Burst"): the speed and what the shutter does, and
+Start Burst as its own button. Where the lens offers more than one speed, the rest of the card
+is the target that opens the Burst sheet, with the forward mark; with one speed there is no
+mark and nothing to open.
 
-## `BurstLimitSettingRow/body`
+## `BurstIdleCard/body`
 
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
+internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
 @MainActor var body: some View { get }
 ```
 
-The menu with its label and explanation.
+The card.
 
-## `BurstLimitSettingRow/init(settings:)`
+## `BurstIdleCard/init(speed:openOptions:startBurst:)`
 
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
-
-```swift
-@MainActor init(settings: NopeSettings)
-```
-
-Creates the row.
-
-- Parameter settings: The settings.
-
-## `BurstLimitSettingRow/settings`
-
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
+internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor let settings: NopeSettings
+@MainActor init(speed: BurstSpeed, openOptions: (() -> Void)?, startBurst: @escaping () -> Void)
 ```
 
-The settings.
+Creates the card.
 
-## `BurstLimitText`
+- Parameters:
+  - speed: The speed a burst uses now.
+  - openOptions: Opens the Burst sheet, or `nil` for none.
+  - startBurst: Starts a burst.
 
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
+## `BurstIdleCard/openOptions`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-enum BurstLimitText
+@MainActor let openOptions: (() -> Void)?
 ```
 
-The words of the Burst Limit menu (issue #121, `docs/design/finish-1.0.md`, section 5.1).
+Opens the Burst sheet, or `nil` where the lens offers one speed.
 
-## `BurstLimitText/explanation`
+## `BurstIdleCard/speed`
 
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
+internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static let explanation: Text
+@MainActor let speed: BurstSpeed
 ```
 
-The explanation under the row. It begins with where the setting is used, as the scope
-rule asks (`docs/design/SETTINGS-PLAN.md`).
+The speed a burst uses now.
 
-## `BurstLimitText/name(_:)`
+## `BurstIdleCard/startBurst`
 
-internal, declared in `Sources/NopeUI/BurstLimitSettingRow.swift`
+internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func name(_ limit: BurstLimit) -> Text
+@MainActor let startBurst: () -> Void
 ```
 
-The name of a choice, as the menu and its value show it: "Off", or the number of photos
-formatted for the person's locale.
+Starts a burst.
 
-- Parameter limit: The choice.
-- Returns: Its name.
+## `BurstSheet`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor struct BurstSheet
+```
+
+The Burst sheet (issue #225; design 8, string 447), opened from the Burst card or a second tap
+on the selected Burst word where the lens offers more than one speed: one choice group headed
+"Speed" with each speed and its explanation. Choosing keeps the sheet open; Done closes it. The
+speed is the camera's (`DriveIntent.setBurstSpeed(_:)`); the app stores it, so it is kept across
+launches (issue #265).
+
+## `BurstSheet/body`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form.
+
+## `BurstSheet/init(model:)`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sheet.
+
+- Parameter model: The camera model.
+
+## `BurstSheet/model`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
 
 ## `BurstSpeedText`
 
@@ -2279,8 +2965,9 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor enum BurstSpeedText
 ```
 
-The words for the burst speeds in the Burst menu (docs/design/BURST.md, 6). No rate is
-promised: Fast is "as fast as the camera is ready", and Slow is "up to" its figure.
+The words for the burst speeds in the Burst sheet (docs/design/BURST.md, 6;
+docs/design/release-1.1-final.md, section 8). No rate is promised: Fast is "as fast as the
+camera is ready", and Slow is "up to" its figure.
 
 ## `BurstSpeedText/detail(_:)`
 
@@ -2290,19 +2977,9 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor static func detail(_ speed: BurstSpeed) -> Text
 ```
 
-The line under the speed's name in the menu.
+The line under the speed's name in the Burst sheet.
 
 - Parameter speed: The speed.
-
-## `BurstSpeedText/menuTitle`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@MainActor static var menuTitle: Text { get }
-```
-
-The menu's title, "Burst Speed".
 
 ## `BurstSpeedText/name(_:)`
 
@@ -2403,7 +3080,14 @@ public, declared in `Sources/NopeUI/CameraCommands.swift`
 @MainActor struct CameraCommands
 ```
 
-The Camera menu: "Take Photo" with the Space bar, for a hardware keyboard on iPad or iPhone.
+The Camera menu: "Take Photo" with the Space bar, for a hardware keyboard on iPad or iPhone;
+and in the system's Help menu, "Photivra Nope Camera Help" (decision M9, string R30 of
+`docs/design/manual-1.1.md`), which opens Help's home page in Settings.
+
+Command-? reaches it through the system: in the iOS 27.2 iPad Simulator, Command-? opens the
+menu bar's Help menu with its search field and this command under it, and a Command-? of the
+app's own is not given to the command (the menu shows it with no shortcut, and the key did
+nothing), so the command has none. iPhone has no menu bar, so the command is iPad's.
 
 Menu commands appear in the iPadOS menu bar and in the keyboard shortcuts overlay (hold
 Command), so the shortcut can be discovered there. Return is not a shortcut: a bare Return
@@ -2414,6 +3098,12 @@ Last Photo viewer is open it closes the viewer instead and takes no photo (decis
 
 Full Keyboard Access keeps the Space bar for the focused control: a key command without
 `wantsPriorityOverSystemBehavior` yields to system behavior (UIKit, `UIKeyCommand`).
+
+The Help command asks the camera screen to open Help (``HelpMenuRequest``), which does so
+only where it offers Help, not in the Lock Screen camera. A focused scene value was not used:
+with `@FocusedValue` in this type, none of the app's commands fired in the iOS 27.2
+Simulator, Space included. The app has one scene (`UIApplicationSupportsMultipleScenes` is
+false), so one shared request reaches the one camera screen.
 
 Add it to the app's scene:
 
@@ -2430,7 +3120,7 @@ public, declared in `Sources/NopeUI/CameraCommands.swift`
 @MainActor var body: some Commands { get }
 ```
 
-The menu with its one command.
+The Camera menu with its one command, and the Help command in the system's Help menu.
 
 ## `CameraCommands/init(model:)`
 
@@ -2526,6 +3216,19 @@ internal, declared in `Sources/NopeUI/StatePills.swift`
 
 The person's settings.
 
+## `CameraControlContext/showsAppearance`
+
+internal, declared in `Sources/NopeUI/StatePills.swift`
+
+```swift
+@MainActor var showsAppearance: Binding<Bool>?
+```
+
+Whether the Appearance sheet is open, for the Appearance tile (issue #138), or `nil` where
+the look can't be changed (the Lock Screen camera, where the theme of its settings copy
+applies and the tile is left out: docs/design/release-1.1.md, 13.5). The camera screen
+sets it.
+
 ## `CameraControlContext/showsExposureDial`
 
 internal, declared in `Sources/NopeUI/StatePills.swift`
@@ -2547,6 +3250,19 @@ internal, declared in `Sources/NopeUI/StatePills.swift`
 
 Whether the Interval sheet is open, for the Drive menu and the Interval pill. The camera
 screen sets it; a constant `false` elsewhere.
+
+## `CameraControlContext/showsLightMeter`
+
+internal, declared in `Sources/NopeUI/StatePills.swift`
+
+```swift
+@MainActor var showsLightMeter: Binding<Bool>?
+```
+
+Whether the Light Meter opened from Q's tile is shown as a sheet of its own (issue #245;
+docs/design/release-1.1-final.md, section 22), or `nil` where no sheet can be presented
+for it, which leaves the tile out. The camera screen sets it, in the app and in the Lock
+Screen camera, where Manual Tools already presents the same page.
 
 ## `CameraControlContext/showsPresets`
 
@@ -2603,6 +3319,91 @@ Any cover.
   - value: The value so far.
   - nextValue: The next view's value.
 
+## `CameraDisplay`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+enum CameraDisplay
+```
+
+Which display of a foldable iPhone the camera screen is shown on, read from the hinge of the
+screen's own view hierarchy (`View.onHingeChange(isEnabled:_:)`, iOS 27.1), for the front
+camera beside it (`Lens.Display`; docs/plans/notes-1.1/FL.md).
+
+Apple's article "Choosing a camera by the direction it faces" says that opening or closing an
+iPhone Duo moves the app to the other display, and "Preparing your app for iPhone Duo" that a
+partly folded device shows the app on the inner display, around the fold. So a closed hinge
+means the outer display, and a partly or fully open one the inner display; no hinge means a
+device with one display. That this matches the display the app is on is not yet checked on a
+Duo; the Simulator checks the closed state only (docs/TESTING.md, "iPhone Duo (foldable) on a
+device").
+
+## `CameraDisplay/display(forHingeStatus:)`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+static func display(forHingeStatus status: DeviceHinge.Status?) -> Lens.Display?
+```
+
+The display for a hinge's status.
+
+- Parameter status: The status of the device's hinge, or `nil` when the view hierarchy
+  reports no hinge.
+- Returns: The outer display when the hinge is closed, the inner one when it is partly or
+  fully open, and `nil` without a hinge or for a status this version doesn't know.
+
+## `CameraDisplayFollower`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor struct CameraDisplayFollower
+```
+
+Tells the camera which display it is shown on (``CameraDisplay``), with
+`CameraIntent.setDisplay(_:)`, whenever the hinge reports its state. On the iPhone Duo
+Simulator (iOS 27.2) it reports as the screen appears, closed
+(`testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera`). Before iOS 27.1, which has
+no hinge, it does nothing, as on a device with one display. Apply it to the camera screen
+with `.modifier(CameraDisplayFollower(model:))`.
+
+## `CameraDisplayFollower/body(content:)`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, following the hinge where there is one.
+
+- Parameter content: The camera screen.
+
+## `CameraDisplayFollower/init(model:)`
+
+public, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the follower.
+
+- Parameter model: The camera model.
+
+## `CameraDisplayFollower/model`
+
+internal, declared in `Sources/NopeUI/CameraDisplay.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
 ## `CameraFlipButton`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -2611,7 +3412,8 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 @MainActor struct CameraFlipButton
 ```
 
-Switches between the front camera and the rear lens last used, as its own round button at the
+Switches between the front lens last used and the rear lens last used
+(`CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:)`), as its own round button at the
 trailing end of the lens row (the bottom of the column layout), rather than a lens button
 (issue #68; docs/design/BUILD-SPEC.md, 3.1). Disabled while the lens can't be changed
 (``LensBusyState``).
@@ -2693,6 +3495,74 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The camera model.
 
+## `CameraIdlePause`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor struct CameraIdlePause
+```
+
+The idle pause on the camera screen (issue #179; docs/design/release-1.1.md, 37.2 and 37.3).
+
+The message itself is one more case of ``SessionStatusView``, in the picture's place. This
+modifier adds what the camera screen as a whole does:
+- runs the model's idle rules (`CameraModel.runIdleRules(pauseAfter:)`) while the screen is
+  shown;
+- tells the model whether VoiceOver or Switch Control is running, so the camera never pauses
+  then (plan 1.1.0, decision 73);
+- while the camera is paused, lays a clear layer over the whole screen, so a touch anywhere
+  resumes the camera and reaches nothing under it: no control is pressed and no photo is
+  taken. The layer is hidden from VoiceOver, Voice Control and Full Keyboard Access, which
+  reach the message's own button instead.
+
+## `CameraIdlePause/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen with the pause's layer, action and rules.
+
+- Parameter content: The camera screen.
+
+## `CameraIdlePause/init(model:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the modifier.
+
+- Parameter model: The camera model.
+
+## `CameraIdlePause/model`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `CameraIdlePause/pauseAfter`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor static var pauseAfter: Duration { get }
+```
+
+Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
+pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
+the same.
+
 ## `CameraLayout`
 
 internal, declared in `Sources/NopeUI/CameraLayout.swift`
@@ -2708,7 +3578,7 @@ The rule depends only on the space and the text size, so it covers iPhone and iP
 orientation and window size:
 - at accessibility text sizes, every window scrolls the bands with a shorter picture
   (``scrolling``), because only that layout has room for the enlarged manual controls list:
-  the column has no room for it, and offered only All Auto and Pro Tools there;
+  the column has no room for it, and offered only the Manual Tools button there;
 - otherwise, a space taller than wide, on a phone-sized screen, stacks the rows: status line,
   picture, lens row, drive strip and shutter row (``stacked``);
 - a space wider than tall, or a full-size iPad window, puts the picture beside a control
@@ -3036,6 +3906,70 @@ static var topBarHeight: CGFloat { get }
 
 The status line's height, in points (``NopeSize/statusRow``; issue #68, "Point budget").
 
+## `CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+static func viewerClosePlacement(lastPhoto: CGRect, in container: CGRect, layout: CameraLayout, isRightToLeft: Bool) -> ViewerClosePlacement?
+```
+
+Where the Last Photo viewer puts Close so that its frame is Last Photo's frame on the
+camera, to the point (issue #143; docs/design/release-1.1.md, section 17): opening the
+viewer and closing it are one tap in one place.
+
+Last Photo's frame is the one the camera laid out (``LastPhotoFrameHolder``), so this follows the
+camera's own rules for the shutter row and the column in every window, text size and
+direction, with nothing worked out twice:
+- ``stacked``: the viewer's row of actions takes the height that centers it on Last Photo,
+  from Last Photo's middle to the bottom of the safe area and the same again above it, as
+  the camera's shutter row centers Last Photo in itself; Close is as far from the leading
+  edge as Last Photo.
+- ``column``: the viewer's column is as wide as the camera's, centered on Last Photo, and
+  Close is as far from the top as Last Photo, below the column's other actions.
+- ``scrolling``: full-width rows on both screens; the rule doesn't apply (`nil`).
+
+- Parameters:
+  - lastPhoto: Last Photo's frame on the camera, in the window's coordinates.
+  - container: The viewer's frame inside the safe area, in the window's coordinates.
+  - layout: The viewer's arrangement.
+  - isRightToLeft: Whether the layout runs right to left, where leading is the right edge.
+- Returns: Close's place, or `nil` when the rule doesn't apply or the frame doesn't fit the
+  arrangement (a frame from another window size, measured before the camera laid itself
+  out again); the viewer then keeps its own places.
+
+## `CameraPhotosNotOpenedBanner`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct CameraPhotosNotOpenedBanner
+```
+
+The camera's "Photos Couldn't Be Opened" banner, while iOS's last answer to Open Photos or
+Last Photo's Open in Photos was that Photos did not open (issue #148); nothing otherwise. It
+sits with the failure banner on the picture's upper edge.
+
+## `CameraPhotosNotOpenedBanner/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The banner, or nothing.
+
+## `CameraPhotosNotOpenedBanner/init()`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the banner. It reads the status from the environment.
+
 ## `CameraPointer`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -3090,6 +4024,17 @@ case besideLenses
 ```
 
 The Manual Controls button, beside the lenses.
+
+## `CameraPointer/Place/inIntervalShooting`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case inIntervalShooting
+```
+
+Interval Shooting's sheet, opened from the drive strip above the shutter: Astro's
+switch, since Astro left the drive strip (issue #214).
 
 ## `CameraPointer/Place/inQ`
 
@@ -3213,7 +4158,9 @@ hints, the open dial, the running mode's card and the manual readouts.
 
 Clean view leaves only the picture, the shutter, a Show Controls button in the last photo's
 place, any warning and any running series. Every gesture has a button: swiping the picture
-down or up is a shortcut for Hide Controls (in the quick menu) and Show Controls.
+down or up is a shortcut for Hide Controls (in the quick menu) and Show Controls. The same
+swipe works in the empty area below the picture, or beside it in the column layout, on a
+layer behind the controls (``CleanViewSwipeArea``, issue #166).
 
 The picture's frame is left clear and reported (``ViewfinderFrame``): ``CameraScreen`` draws
 the live viewfinder there, behind this view, so it stays the same view in every mode. The view
@@ -3509,6 +4456,20 @@ static var warning: CameraColor { get }
 A warning: something that changes what the photo is, or a failure. ``NopeColor/warning``,
 shown as the night red in night mode.
 
+## `CameraStyle/warningWords`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+static var warningWords: CameraColor { get }
+```
+
+The words of a warning that stand beside its symbol on the page, such as the live aids
+panel's note: amber with Standard, as in 1.0.0; the theme's text color in any other
+theme, where the symbol carries the warning on its filled square (``WarningMark``;
+docs/design/release-1.1.md, 13.11). Night red in night mode. Read in a body, so a theme
+change draws it again.
+
 ## `CameraWarning`
 
 internal, declared in `Sources/NopeUI/CameraWarnings.swift`
@@ -3518,8 +4479,9 @@ struct CameraWarning
 ```
 
 A persistent warning about what the photo is, such as "Storage Low" (issue #68, "Feedback
-tiers"): an amber chip with a symbol and words that stays until the cause goes away, even in
-clean view. Tapping it shows the explanation.
+tiers"): a status chip with the severity's mark and a few words that stays until the cause
+goes away, even in clean view (issue #221, form 1, the status chip; release-1.1-final.md, 3.3).
+Tapping it shows the explanation, with Learn More.
 
 The no-RAW fallback is not in this list: the format status shows the "Processed" marker
 (``FormatChip``).
@@ -3529,7 +4491,7 @@ The no-RAW fallback is not in this list: the format status shows the "Processed"
 internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 
 ```swift
-let explanation: Text
+let explanation: String
 ```
 
 What it means, in one or two sentences. VoiceOver reads it as the chip's value.
@@ -3544,12 +4506,12 @@ let id: String
 
 A stable identifier, such as "signing".
 
-## `CameraWarning/init(id:title:explanation:)`
+## `CameraWarning/init(id:title:explanation:severity:)`
 
 internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 
 ```swift
-init(id: String, title: Text, explanation: Text)
+init(id: String, title: String, explanation: String, severity: NoticeSeverity = .warning)
 ```
 
 Creates a warning.
@@ -3558,13 +4520,25 @@ Creates a warning.
   - id: A stable identifier.
   - title: The chip's words.
   - explanation: What it means.
+  - severity: The severity. Defaults to a warning.
+
+## `CameraWarning/severity`
+
+internal, declared in `Sources/NopeUI/CameraWarnings.swift`
+
+```swift
+let severity: NoticeSeverity
+```
+
+The severity: ``NoticeSeverity/warning`` for every chip today, each a condition that may
+matter for the coming photos (NOTICES.md, need A).
 
 ## `CameraWarning/title`
 
 internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 
 ```swift
-let title: Text
+let title: String
 ```
 
 The chip's words, such as "Not Signed".
@@ -3711,19 +4685,6 @@ The error a status reports, or `nil` when it reports none.
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-static func message(for error: CaptureError) -> String
-```
-
-The message for a failed capture or save.
-
-- Parameter error: What went wrong.
-- Returns: The message, a whole sentence.
-
-## `CaptureMessages/message(for:)`
-
-internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
-
-```swift
 static func message(for signature: SignatureStatus) -> String
 ```
 
@@ -3757,6 +4718,122 @@ static func savedPhotos(in status: CaptureStatus) -> [SavedPhoto]?
 The photos a status reports as saved, or `nil` when it reports no save.
 
 - Parameter status: A capture status.
+
+## `CaptureMessages/sentence(for:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func sentence(for error: CaptureError) -> String
+```
+
+The sentence under a failure banner's title (release-1.1-final.md, 3.4, strings 404 to
+410): why it happened, and what to do where something can help. The facts are those of the
+one-sentence messages of 1.1.0; only the words the title now says are taken out.
+
+- Parameter error: What went wrong.
+- Returns: One or two whole sentences.
+
+## `CaptureMessages/title(for:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func title(for count: SaveFailureCount) -> String
+```
+
+The title of the banner for a failure reported for several photos that were waiting to be
+saved together (issue #129, step 3; release-1.1-final.md, 3.4, string 403): how many of
+them were not saved, of how many, such as "2 of 3 Photos Not Saved". The sentence under it
+is the first failure's (``sentence(for:)``). One string with placeholders, with plural
+forms in the catalog.
+
+- Parameter count: How many were not saved, of how many.
+- Returns: The title.
+
+## `CaptureMessages/title(for:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func title(for error: CaptureError) -> String
+```
+
+The title of the banner for a failed capture or save (design release-1.1-final.md, 3.4,
+strings 400 to 402): what happened, in title case with no period. "No Photo Taken" when
+nothing was taken, "No Photos Taken" for a bracket, and "Photo Not Saved" when a photo was
+taken but couldn't be saved. The sentence under it says why (``sentence(for:)``).
+
+- Parameter error: What went wrong.
+- Returns: The title.
+
+## `CellsShape`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct CellsShape
+```
+
+The marked cells of a grid as a shape: one rectangle per run of marked cells in a row, so a
+large striped area is a few hundred rectangles rather than thousands.
+
+## `CellsShape/cells`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let cells: [Bool]
+```
+
+Whether each cell is marked, row by row from the top.
+
+## `CellsShape/height`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let height: Int
+```
+
+The number of rows.
+
+## `CellsShape/init(width:height:cells:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(width: Int, height: Int, cells: [Bool])
+```
+
+Creates the shape.
+
+- Parameters:
+  - width: The number of columns.
+  - height: The number of rows.
+  - cells: Whether each cell is marked; `width` × `height` values.
+
+## `CellsShape/path(in:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+func path(in rect: CGRect) -> Path
+```
+
+The marked cells in a rectangle.
+
+- Parameter rect: The picture's rectangle.
+
+## `CellsShape/width`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let width: Int
+```
+
+The number of columns.
 
 ## `CenteredRowLayout`
 
@@ -3846,6 +4923,249 @@ let spacing: CGFloat
 
 The smallest space between neighbors, in points.
 
+## `CleanViewSwipeArea`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct CleanViewSwipeArea
+```
+
+The clean-view swipe in the empty area of the camera screen (issue #166;
+docs/design/release-1.1.md, 30.1): a clear layer behind the controls, so a touch that starts on
+a control, or on its 44-point target, is the control's, and one that starts in the space around
+and between them is this layer's. A vertical swipe by the picture's rule
+(``ViewfinderTouches/cleanViewSwipe(_:)``) sends the picture's action: down hides the controls,
+up shows them.
+
+It takes nothing that starts above the picture's top edge (the status line, and the system's
+swipes from the top edge) or in the bottom ``bottomMargin`` of the window (the system's Home
+gesture), and nothing that starts on a control's frame (`View.excludedFromCleanViewSwipe(in:)`),
+enabled or not: an unavailable control (the shutter while the camera is paused, a lens while
+the lens can't change, Q or a drive word while disabled) takes no touch of its own, so the
+layer behind it would get the swipe. It is a shortcut only: hidden from assistive
+technologies, which keep Hide Controls and Show Controls.
+
+## `CleanViewSwipeArea/accepts(start:pictureTop:bottomEdge:controls:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor static func accepts(start: CGPoint, pictureTop: CGFloat, bottomEdge: CGFloat, controls: some Collection<CGRect>) -> Bool
+```
+
+Whether a swipe that starts at a point may toggle clean view: at or below the picture's
+top edge, above the bottom margin, and on no control.
+
+- Parameters:
+  - start: Where the finger landed, in the window's points.
+  - pictureTop: The picture's top edge, in points from the window's top.
+  - bottomEdge: The window's bottom edge, in the same points.
+  - controls: The frames of the controls shown, in the window, enabled or not.
+- Returns: Whether the start is in the area.
+
+## `CleanViewSwipeArea/body`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The clear layer and its swipe.
+
+## `CleanViewSwipeArea/bottomMargin`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor static var bottomMargin: CGFloat { get }
+```
+
+The margin at the window's bottom edge left to the system's Home gesture, in points
+(release-1.1.md, 30.1).
+
+## `CleanViewSwipeArea/edges`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let edges: CleanViewSwipeEdges
+```
+
+The picture's top edge, the window's bottom edge and the controls' frames, read when a
+swipe ends.
+
+## `CleanViewSwipeArea/init(isEnabled:edges:swipe:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(isEnabled: Bool, edges: CleanViewSwipeEdges, swipe: @escaping (CGFloat) -> Void)
+```
+
+Creates the layer.
+
+- Parameters:
+  - isEnabled: Whether the layer takes touches now.
+  - edges: The picture's top edge and the window's bottom edge, as measured.
+  - swipe: Called with the swipe's vertical distance, positive downward.
+
+## `CleanViewSwipeArea/isEnabled`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let isEnabled: Bool
+```
+
+Whether the layer takes touches now; off, a touch here does nothing, as in 1.0.0.
+
+## `CleanViewSwipeArea/swipe`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let swipe: (CGFloat) -> Void
+```
+
+Called with the swipe's vertical distance: positive downward.
+
+## `CleanViewSwipeEdges`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor final class CleanViewSwipeEdges
+```
+
+The edges of the area where the clean-view swipe may start, in points in the window
+(``CleanViewSwipeArea``). A plain reference, not observed: the camera measures them on every
+layout and the swipe reads them when it ends, so a measurement never draws the camera again
+(as during the accessibility audit's text-size sweep behind the iPad's Settings popover).
+
+## `CleanViewSwipeEdges/bottomEdge`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var bottomEdge: CGFloat
+```
+
+The window's bottom edge: the camera's lower edge plus its bottom safe area; no limit until
+it is measured.
+
+## `CleanViewSwipeEdges/controls`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var controls: [ObjectIdentifier : CGRect]
+```
+
+The frames of the controls shown, each under its own view's key
+(``CleanViewSwipeExclusion``); a control leaves when it is no longer shown.
+
+## `CleanViewSwipeEdges/init()`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the edges, not yet measured.
+
+## `CleanViewSwipeEdges/pictureTop`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var pictureTop: CGFloat
+```
+
+The picture's top edge; 0 until it is measured.
+
+## `CleanViewSwipeExclusion`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct CleanViewSwipeExclusion
+```
+
+Keeps one control's frame in ``CleanViewSwipeEdges/controls`` while the control is shown
+(`View.excludedFromCleanViewSwipe(in:)`).
+
+The frame is kept under a key of this view's own, not under a name for its place: when the
+layout changes (an iPad window resized between the stacked and the column layout), the new
+layout's shutter is measured while the old layout's shutter is still leaving, and a shared
+name would let the one that leaves take the new one's frame with it.
+
+## `CleanViewSwipeExclusion/Measured`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor final class Measured
+```
+
+This view's key, and the frame last measured.
+
+## `CleanViewSwipeExclusion/Measured/frame`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor var frame: CGRect?
+```
+
+The control's frame in the window; `nil` until it is measured.
+
+## `CleanViewSwipeExclusion/Measured/init()`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the key, with nothing measured.
+
+## `CleanViewSwipeExclusion/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The control, measured. A control that comes back with the frame it had (it disappeared
+without being removed) is kept again from the frame last measured.
+
+## `CleanViewSwipeExclusion/edges`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let edges: CleanViewSwipeEdges
+```
+
+Where the frame is kept.
+
+## `CleanViewSwipeExclusion/init(edges:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(edges: CleanViewSwipeEdges)
+```
+
+Creates the modifier.
+
+- Parameter edges: Where the frame is kept.
+
 ## `CloseUpSuggestion`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -3854,11 +5174,13 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 @MainActor struct CloseUpSuggestion
 ```
 
-"The subject may be too close to focus." with About Close-Up Focus, which opens the Honesty
-entry Lenses Never Switch on Their Own, a button that dismisses the suggestion and one that
-switches to the ultra wide lens (docs/design/device-feedback-1.0.md, section 3). The app
-never switches by itself. While the lens can't be changed (``LensBusyState``), only the switch
-button is disabled. The buttons wrap under one another when they don't fit beside each other.
+"The subject may be too close to focus." (docs/design/device-feedback-1.0.md, section 3),
+drawn as a hint (issue #221, form 3; release-1.1-final.md, 3.3): the close-up symbol and the
+sentence on the backing, its one action, Switch to the ultra wide lens, under the sentence, and
+Dismiss at the top trailing corner, which hides it until the lens changes. The app never
+switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
+Switch on Their Own: it is not an action on the photo, so it isn't in the action row. While the
+lens can't be changed (``LensBusyState``), only Switch is disabled.
 
 ## `CloseUpSuggestion/aboutLabel`
 
@@ -4038,6 +5360,68 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 The comparison.
 
+## `ComparisonDetailsPage`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor struct ComparisonDetailsPage
+```
+
+The compare view's Details page, pushed from Details in the Compare bar: the metadata of both
+files (``ComparisonDetailsList``) with back, the "?" of Compare's Help topic and Done in its
+bar, as every page pushed inside a sheet (docs/design/release-1.1-final.md, 19; decision 128).
+Done closes the whole comparison, as on the pictures.
+
+In Night Mode the back button is the night one every pushed page has
+(``SwiftUICore/View/nightBarBack()``): red, without the system's glass, which the system draws
+gray outside the views Night Mode's red reaches, with VoiceOver's escape and a swipe from the
+leading edge; measured by `testCompareBarButtonsAreReadable`.
+
+## `ComparisonDetailsPage/body`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list, with its bar.
+
+## `ComparisonDetailsPage/close`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor let close: () -> Void
+```
+
+Closes the compare view, discarding the comparison.
+
+## `ComparisonDetailsPage/init(result:close:)`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor init(result: PhotoComparison, close: @escaping () -> Void)
+```
+
+Creates the page.
+
+- Parameters:
+  - result: Both photos and their metadata.
+  - close: Closes the compare view.
+
+## `ComparisonDetailsPage/result`
+
+internal, declared in `Sources/NopeUI/ComparisonDetailsPage.swift`
+
+```swift
+@MainActor let result: PhotoComparison
+```
+
+Both photos and their metadata.
+
 ## `ComparisonEntryRow`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -4103,36 +5487,6 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 Shows its identifying value.
 
-## `ComparisonHiddenView`
-
-internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
-
-```swift
-@MainActor struct ComparisonHiddenView
-```
-
-Covers the compare view while the app isn't the active app.
-
-## `ComparisonHiddenView/body`
-
-internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-An opaque background with a short explanation.
-
-## `ComparisonHiddenView/init()`
-
-internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
-
-```swift
-@MainActor init()
-```
-
-Creates the cover.
-
 ## `ComparisonHint`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -4141,7 +5495,8 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 @MainActor struct ComparisonHint
 ```
 
-The hint before a comparison shot: two photos are taken, so hold still.
+The hint before a comparison shot: two photos are taken, so hold still (issue #221, form 3, the
+hint; release-1.1-final.md, 3.3). Announced when it appears.
 
 ## `ComparisonHint/body`
 
@@ -4250,6 +5605,18 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 The pictures above the controls, scrolling at large text sizes.
 
+## `ComparisonPicturesView/dividerSliderMinimumWidth`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor static let dividerSliderMinimumWidth: CGFloat
+```
+
+The narrowest the divider slider may be beside its word and the zoom buttons, in points;
+narrower, the slider and the zoom buttons take a row each (docs/design/release-1.1-final.md,
+30).
+
 ## `ComparisonPicturesView/init(result:)`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -4302,6 +5669,39 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 
 One step of the zoom buttons.
 
+## `ComparisonSavedStatus`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor struct ComparisonSavedStatus
+```
+
+Which side of the comparison is saved, in a row under the controls: on the left, under the app's
+side, that its photo was saved; on the right, that the phone's version isn't. Left to right in
+every language, as the pictures are; at accessibility text sizes each sentence is under its
+side's name (docs/design/release-1.1-final.md, 30).
+
+## `ComparisonSavedStatus/body`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+Both sentences, side by side or stacked.
+
+## `ComparisonSavedStatus/init()`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the row. It holds no state.
+
 ## `ComparisonScreen`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -4333,6 +5733,18 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 ```
 
 The content for the comparison's state, hidden in the background.
+
+## `ComparisonScreen/detailsGlassInset`
+
+internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
+
+```swift
+@MainActor static let detailsGlassInset: CGFloat
+```
+
+The space a side between Details and the edges of its glass, outside Night Mode, in
+points: the default button style's inset, which the plain style (kept for the 44-point
+target in Night Mode) leaves out (`testCompareBarButtonsAreReadable` measures the glass).
 
 ## `ComparisonScreen/init(model:)`
 
@@ -4406,7 +5818,8 @@ internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
 @MainActor struct ComparisonSidesDescription
 ```
 
-What each side of the comparison is, in plain words, and that the phone's version isn't saved.
+What each side of the comparison is, in plain words. Which side is saved is said once, in
+``ComparisonSavedStatus`` above it.
 
 ## `ComparisonSidesDescription/body`
 
@@ -4760,8 +6173,12 @@ One readout of the manual controls row: A or M over the value in use, in a tile
 (``NopeTileStyle``) that is filled white while its dial is open.
 
 For VoiceOver it is one adjustable element: swipe up or down steps the value without opening
-the dial, double-tap opens its dial, and actions switch it between Auto and Manual or return
-everything to Auto (AGENTS.md, "Manual controls are adjustable elements").
+the dial, double-tap opens its dial, and actions switch it between Auto and Manual or set
+every control to Auto, as Manual Tools' first button does (AGENTS.md, "Manual controls are
+adjustable elements"; docs/design/release-1.1-final.md, section 2B).
+
+The tile is measured with its control's widest value (``SlotValue/widestText(for:in:)``), so
+its width doesn't follow the value in use (design 2A).
 
 ## `ControlReadout/body`
 
@@ -5069,12 +6486,24 @@ HEIF and JPEG Copies: the look and the file options of the copies developed from
 one page (`docs/design/BUILD-SPEC.md`, 3.10; it replaces the Look and File Options pages).
 
 Sections, in order: a line saying no copy is saved, while none is; Look (Standard, Flat, each
-with its sentence); Files (HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space and
-Copy Size, each a menu on its row with its explanation); Restore Defaults, while a file
+with its sentence, a ``SettingsChoiceGroup``); Files (HEIF Compression, HEIF Bit Depth, JPEG
+Compression, Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation,
+its choices highest quality first: ``compressionChoices``, ``bitDepthChoices``; issue #241); Restore Defaults, while a file
 option is changed, with the footer that the RAW is never changed. Every control stays
 enabled with RAW only, so the copies can be set up before one is turned on in Formats. The
 Settings row is always shown. The rules and values are in `NopeSettings` and
 `DevelopedFileOptions`; this view only shows them.
+
+## `CopiesSettingsView/bitDepthChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let bitDepthChoices: [[HEIFBitDepth]]
+```
+
+The HEIF bit depths in the order the menu shows them, highest first (issue #241): 10-bit,
+then 8-bit. The default stays 10-bit.
 
 ## `CopiesSettingsView/body`
 
@@ -5085,6 +6514,32 @@ internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
 ```
 
 The form.
+
+## `CopiesSettingsView/colorSpaceChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let colorSpaceChoices: [[OutputColorSpace]]
+```
+
+The color spaces in the order the menu shows them: Display P3, then sRGB, unchanged
+(issue #241's inventory: a choice of kind, already widest first).
+
+## `CopiesSettingsView/compressionChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let compressionChoices: [[CompressionQuality]]
+```
+
+The compression choices in the order the menus show them (issue #241; decision 127):
+Maximum, High and Medium Quality, highest first; then System Default, set apart by a
+divider. The app passes no quality for System Default and Apple does not publish the level
+the encoder then chooses, so it is not placed on the scale. Only the order shown changes:
+the cases of `CompressionQuality`, the stored values and the defaults (HEIF: System
+Default; JPEG: Maximum Quality) are as before.
 
 ## `CopiesSettingsView/explanation(of:)`
 
@@ -5134,6 +6589,56 @@ internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
 ```
 
 The settings to show and change.
+
+## `CopiesSettingsView/sizeChoices`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static let sizeChoices: [[OutputSize]]
+```
+
+The copy sizes in the order the menu shows them: Full, Half, then Quarter Size, unchanged
+(issue #241's inventory: already largest first).
+
+## `CopiesSettingsView/string(of:)`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static func string(of depth: HEIFBitDepth) -> String
+```
+
+A bit depth's name as plain text, as the system menu takes it.
+
+- Parameter depth: The bit depth.
+- Returns: "10-bit" or "8-bit", localized.
+
+## `CopiesSettingsView/string(of:)`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static func string(of quality: CompressionQuality) -> String
+```
+
+A compression's name as plain text, as the system menu takes it.
+
+- Parameter quality: The compression.
+- Returns: Its localized name.
+
+## `CopiesSettingsView/string(of:)`
+
+internal, declared in `Sources/NopeUI/CopiesSettingsView.swift`
+
+```swift
+@MainActor static func string(of size: OutputSize) -> String
+```
+
+A size's name as plain text, as the system menu takes it.
+
+- Parameter size: The size.
+- Returns: Its localized name.
 
 ## `CopiesSettingsView/summary(of:)`
 
@@ -5436,7 +6941,7 @@ The Dim After menu in Settings › Screen, under Keep Screen On (issue #119): 1 
 2 Minutes (the default), 5 Minutes or Never, with its note under it and, with Never, what
 Never costs. Always shown and usable where Keep Screen On is offered, whether the switch is on
 or off, so no row appears or disappears when a switch changes. VoiceOver reads the note with
-the row.
+the row. Laid out by the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220).
 
 ## `DimAfterSettingRow/body`
 
@@ -5500,7 +7005,7 @@ its own way.
 internal, declared in `Sources/NopeUI/DimAfterSettingRow.swift`
 
 ```swift
-static let neverNote: Text
+static let neverNote: LocalizedStringResource
 ```
 
 The note's addition with Never chosen: what Never costs, and when the screen still dims.
@@ -5510,10 +7015,216 @@ The note's addition with Never chosen: what Never costs, and when the screen sti
 internal, declared in `Sources/NopeUI/DimAfterSettingRow.swift`
 
 ```swift
-static let note: Text
+static let note: LocalizedStringResource
 ```
 
 The note under the row, for every choice.
+
+## `DimAfterText/string(_:)`
+
+internal, declared in `Sources/NopeUI/DimAfterSettingRow.swift`
+
+```swift
+static func string(_ choice: DimAfter) -> String
+```
+
+The name of a choice as plain text, as the system menu takes it (``name(_:)``).
+
+- Parameter choice: The choice.
+- Returns: Its name, localized.
+
+## `DisabledIncreasedContrastSample`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct DisabledIncreasedContrastSample
+```
+
+A disabled control as Increase Contrast draws it, in the gallery (issue #142): the appearance
+``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)`` gives
+with Increase Contrast, drawn by ``NopeControlBackground`` as the styles draw it. A disabled
+button each, so the UI tests measure it as a disabled control.
+
+## `DisabledIncreasedContrastSample/Kind`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+enum Kind
+```
+
+Which kind of control the sample is.
+
+## `DisabledIncreasedContrastSample/Kind/capsule`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case capsule
+```
+
+A capsule that isn't selected.
+
+## `DisabledIncreasedContrastSample/Kind/destructive`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case destructive
+```
+
+A destructive capsule, such as Stop.
+
+## `DisabledIncreasedContrastSample/Kind/selected`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case selected
+```
+
+A capsule that is selected or on.
+
+## `DisabledIncreasedContrastSample/Kind/word`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case word
+```
+
+A drive word without a fill.
+
+## `DisabledIncreasedContrastSample/appearance`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var appearance: NopeControlAppearance { get }
+```
+
+The appearance the sample draws.
+
+## `DisabledIncreasedContrastSample/body`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sample's words in its capsule.
+
+## `DisabledIncreasedContrastSample/init(kind:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init(kind: Kind, isNightMode: Bool)
+```
+
+Creates the sample.
+
+- Parameters:
+  - kind: Which kind of control.
+  - isNightMode: Whether the gallery is in night mode.
+
+## `DisabledIncreasedContrastSample/isNightMode`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether the gallery is in night mode.
+
+## `DisabledIncreasedContrastSample/kind`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let kind: Kind
+```
+
+Which kind of control the sample is.
+
+## `DividerThumbGeometry`
+
+internal, declared in `Sources/NopeUI/DividerThumbGeometry.swift`
+
+```swift
+enum DividerThumbGeometry
+```
+
+Where the comparison's divider slider draws its thumb, and how a drag in a touch band
+around the thumb moves the divider (issue #234; docs/design/release-1.1-final.md, 27).
+
+The bands give the system slider's thumb a 44 by 44 point target without changing how the
+slider looks. A drag that starts in a band moves the divider by the drag's distance over the
+thumb's travel, from where it was at touch down, so the divider never jumps.
+
+## `DividerThumbGeometry/split(from:movement:sliderWidth:isMirrored:)`
+
+internal, declared in `Sources/NopeUI/DividerThumbGeometry.swift`
+
+```swift
+static func split(from start: Double, movement: CGFloat, sliderWidth: CGFloat, isMirrored: Bool) -> Double
+```
+
+The divider's place after a drag that started in a band.
+
+- Parameters:
+  - start: The divider's place at touch down, from 0 to 1.
+  - movement: The drag's horizontal movement on the screen, in points, positive to the
+    right.
+  - sliderWidth: The slider's width, in points.
+  - isMirrored: Whether the slider is drawn right to left, so its value grows to the left.
+- Returns: The new place, which the caller keeps between 0 and 1.
+
+## `DividerThumbGeometry/thumbCenter(split:sliderWidth:)`
+
+internal, declared in `Sources/NopeUI/DividerThumbGeometry.swift`
+
+```swift
+static func thumbCenter(split: Double, sliderWidth: CGFloat) -> CGFloat
+```
+
+The thumb's center, measured from the slider's leading edge.
+
+- Parameters:
+  - split: The divider's place, from 0 to 1.
+  - sliderWidth: The slider's width, in points.
+- Returns: The distance from the leading edge, in points.
+
+## `DividerThumbGeometry/thumbTravel(sliderWidth:)`
+
+internal, declared in `Sources/NopeUI/DividerThumbGeometry.swift`
+
+```swift
+static func thumbTravel(sliderWidth: CGFloat) -> CGFloat
+```
+
+How far the thumb's center moves from one end of the slider to the other: the slider's
+width less the thumb's.
+
+- Parameter sliderWidth: The slider's width, in points.
+- Returns: The travel, in points; never less than 1, so a drag can't divide by zero.
+
+## `DividerThumbGeometry/thumbWidth`
+
+internal, declared in `Sources/NopeUI/DividerThumbGeometry.swift`
+
+```swift
+static let thumbWidth: CGFloat
+```
+
+The width of the system slider's thumb at the default control size, in points: 111
+pixels at 3x in a screenshot of the comparison's divider slider at Phone (the thumb at the
+leading end, from the slider's leading edge), iPhone 18 Pro Simulator, iOS 27.2,
+2026-12-09. The same width was measured at This App Only and at Split, left to right and
+right to left.
 
 ## `DoneButton`
 
@@ -5524,7 +7235,9 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 ```
 
 The confirm button of a sheet: the system checkmark, named "Done" for VoiceOver and Voice
-Control, with the Large Content Viewer at accessibility text sizes.
+Control, with the Large Content Viewer at accessibility text sizes, and a target at least 44
+by 44 points. On every sheet it is in the top bar, after the "?"
+(docs/design/release-1.1-final.md, 19).
 
 ## `DoneButton/action`
 
@@ -5616,7 +7329,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The selected drive mode's name as a pill on the picture, while the iPhone is held sideways
 and the strip shows only symbols (BUILD-SPEC.md, 3.1). It is a label, not a control: the
-strip changes the mode.
+strip changes the mode. While Astro is on it says Astro, as before Astro moved into Interval
+Shooting (issue #214), so no state is hidden.
 
 ## `DriveModePill/body`
 
@@ -5628,17 +7342,29 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The pill.
 
-## `DriveModePill/init(word:)`
+## `DriveModePill/init(word:isAstroOn:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(word: DriveWord)
+@MainActor init(word: DriveWord, isAstroOn: Bool = false)
 ```
 
 Creates the pill.
 
-- Parameter word: The selected word.
+- Parameters:
+  - word: The selected word.
+  - isAstroOn: Whether the astro helper is on.
+
+## `DriveModePill/isAstroOn`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+@MainActor let isAstroOn: Bool
+```
+
+Whether the astro helper is on.
 
 ## `DriveModePill/word`
 
@@ -5658,23 +7384,41 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor struct DriveStrip
 ```
 
-The drive strip above the shutter: Single, Timer, Burst, Bracket, Interval and Astro, exactly
-one selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
-tray and the Astro switch, and with them the Drive and Astro pills.
+The drive strip above the shutter: Single, Timer, Burst, Bracket and Interval, exactly one
+selected (docs/design/BUILD-SPEC.md, 3.5). It replaces the Drive menu of the quick-controls
+tray, and with it the Drive pill. Astro is a switch in Interval Shooting (issue #214): while it
+is on, Interval is selected.
 
 - Choosing a word sets that mode; choosing another word while Astro is on turns Astro off
   first, and while Bracket is on turns the bracket off first. Choosing Interval only selects
   it: the shutter starts the series. Choosing Bracket turns on the session's last bracket
   with its start delay; it doesn't open Bracket Settings by itself.
-- Tapping the selected word again: Timer opens a menu of 3 and 10 seconds; Burst a menu of
-  its speeds, Fast and Slow (docs/design/BURST.md, 3.2), where the lens offers both;
-  Bracket, Interval and Astro open their settings; Single does nothing.
+- Tapping the selected word again opens the mode's options, as a tap on its card does (issue
+  #225; docs/design/release-1.1-final.md, section 8): Timer the Self-Timer sheet; Burst the
+  Burst sheet, where the lens offers more than one speed; Bracket and Interval their settings
+  (Interval Shooting shows Astro's while it is on). Single does nothing. No word opens a
+  pop-up menu (decision 95 (a)).
 - While a countdown, burst, interval series or astro run is going, the other words are
   disabled.
+- It shows the modes the person keeps in Settings › Shooting Modes (issue #172,
+  `DriveModeVisibility`): a hidden mode leaves the row unless the camera is in it, Single is
+  always shown, and the order never changes. With only Single shown the row stays, with its
+  one word, so the layout doesn't change.
 - It never truncates a word: the words get less padding, then scroll sideways, keeping the
-  selected word in view.
+  selected word in view. Neighboring words are always ``NopeSpace/xs`` (8 points) apart, in
+  the fitted and the scrolling row, sideways and on iPad; the gap is never reduced to make
+  the row fit (docs/design/release-1.1.md, 25.2). A scrolling row fades toward an edge that
+  hides words (`View.edgeFade(axis:)`).
 
 A selection haptic confirms each change, and VoiceOver announces the new mode.
+
+A slide along the words selects a mode (issue #239; docs/design/release-1.1-final.md,
+section 17; ``SelectionSlide``): an outline follows the finger from word to word, and the mode
+changes once, on lift, as a tap on that word would. Lifting on the selected word changes
+nothing and opens nothing. Where the words don't all fit, a slide selects too, and the row
+moves under a finger held near one of its ends while words lie beyond it (decision 126); a
+slide no longer scrolls the row freely. While the drive is busy no slide runs, and the
+scrolling layout's rows have none.
 
 ## `DriveStrip/Presentation`
 
@@ -5694,7 +7438,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 case backedWords
 ```
 
-Words in a capsule with the backing, on the lower edge of the picture (column layout).
+Words in a capsule with the backing, as wide as the mode card above it, on the lower
+edge of the picture (column layout).
 
 ## `DriveStrip/Presentation/rows`
 
@@ -5737,12 +7482,12 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The strip.
 
-## `DriveStrip/init(model:settings:presentation:timerDelay:openIntervalSettings:openAstroSettings:openBracketSettings:)`
+## `DriveStrip/init(model:settings:presentation:openIntervalSettings:openBracketSettings:openTimerOptions:openBurstOptions:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, timerDelay: Binding<SelfTimerDelay>, openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, settings: NopeSettings, presentation: Presentation, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {})
 ```
 
 Creates the strip.
@@ -5751,10 +7496,10 @@ Creates the strip.
   - model: The camera model.
   - settings: The person's settings.
   - presentation: How the strip is drawn.
-  - timerDelay: The self-timer delay Timer chooses, kept for the session by the camera.
   - openIntervalSettings: Opens the interval settings.
-  - openAstroSettings: Opens the astro settings.
   - openBracketSettings: Opens Bracket Settings.
+  - openTimerOptions: Opens the Self-Timer sheet.
+  - openBurstOptions: Opens the Burst sheet.
 
 ## `DriveStrip/model`
 
@@ -5766,16 +7511,6 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The camera model.
 
-## `DriveStrip/openAstroSettings`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@MainActor let openAstroSettings: () -> Void
-```
-
-Opens the astro settings.
-
 ## `DriveStrip/openBracketSettings`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
@@ -5786,6 +7521,16 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 Opens Bracket Settings.
 
+## `DriveStrip/openBurstOptions`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+@MainActor let openBurstOptions: () -> Void
+```
+
+Opens the Burst sheet.
+
 ## `DriveStrip/openIntervalSettings`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
@@ -5794,7 +7539,17 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let openIntervalSettings: () -> Void
 ```
 
-Opens the interval settings.
+Opens the interval settings, which hold the Astro switch.
+
+## `DriveStrip/openTimerOptions`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+@MainActor let openTimerOptions: () -> Void
+```
+
+Opens the Self-Timer sheet.
 
 ## `DriveStrip/presentation`
 
@@ -5814,18 +7569,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor let settings: NopeSettings
 ```
 
-The person's settings: choosing Astro turns night mode on, as the astro switch did.
-
-## `DriveStrip/timerDelay`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-@Binding @MainActor var timerDelay: SelfTimerDelay { get nonmutating set }
-```
-
-The self-timer delay Timer chooses: the last one chosen in this session, 3 seconds at
-first. It isn't stored (BUILD-SPEC.md, section 6, item 8).
+The person's settings: leaving Astro returns night mode to what it was, and Shooting
+Modes decides which words show.
 
 ## `DriveText`
 
@@ -5838,33 +7583,17 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 The words for the drive modes, the self-timer and bursts (issues #39 and #46). The modes' own
 names are the drive strip's (`DriveWord`).
 
-## `DriveText/burstValue(_:limit:)`
+## `DriveText/burstValue(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func burstValue(_ speed: BurstSpeed, limit: Int? = nil) -> Text
+@MainActor static func burstValue(_ speed: BurstSpeed) -> Text
 ```
 
-The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.", and with a
-Burst Limit "Burst, fast, 10 photos." (docs/design/finish-1.0.md, 5.3).
+The shutter's VoiceOver value in burst mode: "Burst, fast." or "Burst, slow.".
 
-- Parameters:
-  - speed: The burst speed.
-  - limit: The photos a press takes with a Burst Limit, or `nil`.
-
-## `DriveText/endAnnouncement(_:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func endAnnouncement(_ result: BurstResult) -> String?
-```
-
-What VoiceOver hears when a burst ends: why it stopped by itself (``endMessage(_:)``),
-or for a burst with a Burst Limit its summary, "4 of 10 photos saved"; otherwise `nil`.
-
-- Parameter result: How the burst ended.
+- Parameter speed: The burst speed.
 
 ## `DriveText/endMessage(_:)`
 
@@ -5938,18 +7667,9 @@ One word of the drive strip: what the shutter does (docs/design/BUILD-SPEC.md, 3
 
 Four words are drive modes of `NopeCore` (`DriveMode`); Bracket is the exposure bracket
 (`ManualControlsModel.bracket`) with the mode Single, or the self-timer for its start delay
-(docs/design/BRACKETING.md, section 3); Astro is the astro helper, which has its own shutter.
-The words are an interface's names for existing intents; they hold no rules.
-
-## `DriveWord/astro`
-
-internal, declared in `Sources/NopeUI/DriveStrip.swift`
-
-```swift
-case astro
-```
-
-The astro helper (issue #60).
+(docs/design/BRACKETING.md, section 3). Astro has no word: it is a switch in Interval Shooting
+(issue #214), and Interval is selected while it is on. The words are an interface's names for
+existing intents; they hold no rules.
 
 ## `DriveWord/bracket`
 
@@ -5981,6 +7701,18 @@ var id: `Self` { get }
 
 The word itself, so the cases can be listed with `ForEach`.
 
+## `DriveWord/init(_:)`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+init(_ mode: ShootingMode)
+```
+
+The word of a mode of the camera's row.
+
+- Parameter mode: The mode (`NopeCore`'s name for it, which Shooting Modes stores).
+
 ## `DriveWord/interval`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
@@ -5989,7 +7721,7 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 case interval
 ```
 
-An interval series: `DriveMode/interval`.
+An interval series: `DriveMode/interval`, and the astro helper while it is on.
 
 ## `DriveWord/mode(timerDelay:)`
 
@@ -5999,26 +7731,24 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 func mode(timerDelay: SelfTimerDelay) -> DriveMode?
 ```
 
-The drive mode the word chooses, or `nil` for Bracket and Astro, which are turned on with
-their own intents.
+The drive mode the word chooses, or `nil` for Bracket, which is turned on with its own
+intent.
 
 - Parameter timerDelay: The self-timer's delay for ``timer``.
 - Returns: The mode, or `nil`.
 
-## `DriveWord/offered(offersAstro:offersBracket:)`
+## `DriveWord/offered(offersBracket:)`
 
 internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 ```swift
-static func offered(offersAstro: Bool, offersBracket: Bool = false) -> [DriveWord]
+static func offered(offersBracket: Bool = false) -> [DriveWord]
 ```
 
-The words the strip offers: the four drive modes, Bracket where the lens can take a
-bracket or one is on, and Astro where the astro helper can be used or is on.
+The words the strip offers: the four drive modes, and Bracket where the lens can take a
+bracket or one is on.
 
-- Parameters:
-  - offersAstro: Whether Astro is offered.
-  - offersBracket: Whether Bracket is offered.
+- Parameter offersBracket: Whether Bracket is offered.
 - Returns: The words, in display order.
 
 ## `DriveWord/opensSettingsHint`
@@ -6029,8 +7759,8 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 @MainActor static var opensSettingsHint: Text { get }
 ```
 
-The VoiceOver hint of the selected Interval or Astro word: choosing it again opens its
-settings.
+The VoiceOver hint of the selected Timer, Burst, Interval or Astro word, and of the cards
+that open the same settings: choosing it again opens its settings.
 
 ## `DriveWord/selected(mode:isAstroOn:isBracketOn:)`
 
@@ -6045,10 +7775,20 @@ The word that shows what the shutter does now.
 - Parameters:
   - mode: The drive mode.
   - isAstroOn: Whether the astro helper is on; it takes over the shutter whatever the
-    mode.
+    mode, and Interval is selected (issue #214).
   - isBracketOn: Whether a bracket is on (`CameraModel.isBracketOn`); Single and Timer
     are then the bracket's start delay, so Bracket is selected.
 - Returns: The selected word.
+
+## `DriveWord/shootingMode`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var shootingMode: ShootingMode { get }
+```
+
+The mode of the camera's row the word names.
 
 ## `DriveWord/single`
 
@@ -6229,6 +7969,319 @@ internal, declared in `Sources/NopeUI/DriveStrip.swift`
 
 The space on each side of the label, in points, in the strip.
 
+## `EdgeFade`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor struct EdgeFade
+```
+
+The edge fade of `View.edgeFade(axis:)`.
+
+## `EdgeFade/Geometry`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+struct Geometry
+```
+
+The scroll position along the axis, in points.
+
+## `EdgeFade/Geometry/containerLength`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+var containerLength: CGFloat
+```
+
+The container's length.
+
+## `EdgeFade/Geometry/contentLength`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+var contentLength: CGFloat
+```
+
+The content's length.
+
+## `EdgeFade/Geometry/init(offset:contentLength:containerLength:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+init(offset: CGFloat = 0, contentLength: CGFloat = 0, containerLength: CGFloat = 0)
+```
+
+Creates a scroll position; all zero when nothing is measured yet.
+
+- Parameters:
+  - offset: How far the content is scrolled from its leading end (or top).
+  - contentLength: The content's length.
+  - containerLength: The container's length.
+
+## `EdgeFade/Geometry/offset`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+var offset: CGFloat
+```
+
+How far the content is scrolled from its leading end (or top).
+
+## `EdgeFade/axis`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor let axis: Axis
+```
+
+The scroll axis.
+
+## `EdgeFade/body(content:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The scroll view, masked.
+
+- Parameter content: The scroll view.
+
+## `EdgeFade/init(axis:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor init(axis: Axis)
+```
+
+Creates the fade.
+
+- Parameter axis: The scroll axis.
+
+## `EdgeFadeMask`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor struct EdgeFadeMask
+```
+
+The alpha mask of the edge fade: opaque, with each fading end going toward transparent over
+`NopeSize.edgeFade` points. Drawn by screen side, so right to left is mirrored by the rule
+(``EdgeFadeRule/Edges/sides(in:)``), not by the drawing.
+
+## `EdgeFadeMask/axis`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor let axis: Axis
+```
+
+The scroll axis.
+
+## `EdgeFadeMask/body`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The mask.
+
+## `EdgeFadeMask/edges`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor let edges: EdgeFadeRule.Edges
+```
+
+The fades to draw.
+
+## `EdgeFadeMask/init(axis:edges:layoutDirection:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor init(axis: Axis, edges: EdgeFadeRule.Edges, layoutDirection: LayoutDirection)
+```
+
+Creates the mask.
+
+- Parameters:
+  - axis: The scroll axis.
+  - edges: The fades to draw.
+  - layoutDirection: The row's layout direction.
+
+## `EdgeFadeMask/layoutDirection`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor let layoutDirection: LayoutDirection
+```
+
+The row's layout direction.
+
+## `EdgeFadeRule`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+enum EdgeFadeRule
+```
+
+The rule of the edge fade (docs/design/release-1.1.md, section 25.2): a row that scrolls is
+clipped at its container's edge, and at an edge with content beyond it the content fades out
+over `NopeSize.edgeFade` points. At an edge with nothing beyond it there is no fade, and a row whose
+content fits, or exactly fills its container, has none at all.
+
+It is a pure function of the scroll position, so it is tested without a screen
+(`EdgeFadeTests`); `View.edgeFade(axis:)` draws it.
+
+## `EdgeFadeRule/Edges`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+struct Edges
+```
+
+How strongly each end of a row fades, from 0 (no fade) to 1 (the full fade): the content
+beyond that end, in points, over `NopeSize.edgeFade`. The fade grows over the first
+16 points of scrolling, so it follows the scroll instead of switching on.
+
+## `EdgeFadeRule/Edges/init(leading:trailing:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+init(leading: CGFloat, trailing: CGFloat)
+```
+
+Creates the fades of the two ends.
+
+- Parameters:
+  - leading: The fade at the leading end, 0 to 1.
+  - trailing: The fade at the trailing end, 0 to 1.
+
+## `EdgeFadeRule/Edges/leading`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+let leading: CGFloat
+```
+
+The fade at the leading end (the top, for a vertical row).
+
+## `EdgeFadeRule/Edges/none`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+static let none: EdgeFadeRule.Edges
+```
+
+No fade at either end.
+
+## `EdgeFadeRule/Edges/sides(in:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+func sides(in layoutDirection: LayoutDirection) -> (left: CGFloat, right: CGFloat)
+```
+
+The fades by screen side for a horizontal row: right to left, the leading end is on
+the right, so the fade is mirrored (design, 25.2).
+
+- Parameter layoutDirection: The row's layout direction.
+- Returns: The fade on the left side and on the right side, 0 to 1.
+
+## `EdgeFadeRule/Edges/trailing`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+let trailing: CGFloat
+```
+
+The fade at the trailing end (the bottom, for a vertical row).
+
+## `EdgeFadeRule/edges(offset:contentLength:containerLength:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+static func edges(offset: CGFloat, contentLength: CGFloat, containerLength: CGFloat) -> Edges
+```
+
+The fades for a scroll position.
+
+- Parameters:
+  - offset: How far the row is scrolled from its leading end (its top, for a vertical
+    row), in points.
+  - contentLength: The length of the row's content along the scroll axis, in points.
+  - containerLength: The length of the visible container along the scroll axis, in
+    points.
+- Returns: The fade at each end: none where nothing is beyond that end.
+
+## `EdgeFadeRule/edges(offset:contentLength:containerLength:reduceTransparency:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+static func edges(offset: CGFloat, contentLength: CGFloat, containerLength: CGFloat, reduceTransparency: Bool) -> Edges
+```
+
+The fades to draw: none with Reduce Transparency, which makes the edge a plain clip
+(design, 25.2); otherwise ``edges(offset:contentLength:containerLength:)``.
+
+- Parameters:
+  - offset: How far the row is scrolled from its leading end, in points.
+  - contentLength: The length of the row's content along the scroll axis, in points.
+  - containerLength: The length of the visible container along the scroll axis, in
+    points.
+  - reduceTransparency: Whether Reduce Transparency is on.
+- Returns: The fade at each end.
+
+## `EdgeFadeRule/simulatesReduceTransparency`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+static var simulatesReduceTransparency: Bool { get }
+```
+
+Whether `-NopeSimulatedReduceTransparency YES` asks for Reduce Transparency (Debug builds
+only; ``NopeMaterial/simulatesReduceTransparency``): every edge fade is then drawn as with
+the setting, for the UI tests, which can't turn the system setting on.
+
+## `EdgeFadeRule/tolerance`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+static let tolerance: CGFloat
+```
+
+Half a point: content that reaches less than this beyond an edge counts as none, so the
+rounding of a row that exactly fills its container draws no fade.
+
 ## `EnvironmentValues/appStoreID`
 
 public, declared in `Sources/NopeUI/AboutScreen.swift`
@@ -6256,6 +8309,19 @@ hint, refusal card and tip and for the This Session list. `nil` where no assista
 reach the app: the Lock Screen camera, whose Settings then show Assistant Access read
 only, and previews. The app sets it.
 
+## `EnvironmentValues/buildInfo`
+
+public, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+var buildInfo: BuildInfo { get set }
+```
+
+The build About describes: the version, the build number and the recorded source commit
+(issue #203). ``AboutScreen/mainBuildInfo``, read from the app's Info.plist, by default;
+the app's UI tests simulate a build's commit in Debug builds
+(`-NopeSimulatedSourceCommit <hash>`, `modified` or `none`).
+
 ## `EnvironmentValues/cameraGravitySource`
 
 public, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
@@ -6266,6 +8332,17 @@ var cameraGravitySource: (any GravitySource)? { get set }
 
 Where the level's gravity readings come from, or `nil` to hide the level. The app target
 sets it to a Core Motion source; `NopeUI` doesn't import Core Motion.
+
+## `EnvironmentValues/cameraHelpTopicHost`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var cameraHelpTopicHost: PresentHelpTopicAction? { get set }
+```
+
+Presents a Help topic from the ready camera, for a warning chip's popover: the chip closes
+its popover, then calls this. `nil` outside the ready camera.
 
 ## `EnvironmentValues/cameraIsCovered`
 
@@ -6303,6 +8380,19 @@ var cameraUprightRotation: UprightRotation { get set }
 Which way up the person holds the iPhone, for the camera layout's upright icons and text.
 ``UprightRotation/portrait`` by default.
 
+## `EnvironmentValues/closeSheet`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var closeSheet: DismissAction? { get set }
+```
+
+Closes the camera sheet a page is pushed in, so that page's Done closes the whole sheet
+(docs/design/release-1.1-final.md, 19): set by a sheet's root through
+``SwiftUICore/View/sheetHelpButton(_:)``, `nil` elsewhere. A sheet presented from inside
+another starts again with `nil` (``HelpTopicHost``, `HelpOpener`).
+
 ## `EnvironmentValues/drawsDisabledDimmed`
 
 internal, declared in `Sources/NopeUI/LensBusy.swift`
@@ -6311,9 +8401,38 @@ internal, declared in `Sources/NopeUI/LensBusy.swift`
 var drawsDisabledDimmed: Bool { get set }
 ```
 
-Whether a disabled custom button is drawn at ``NopeMotion/disabledOpacity``. `true` by
-default; the lens controls set it `false` while a photo is still too short to dim them
-(``LensBusyState/isDrawnDimmed``), so they are disabled but drawn as before.
+Whether a disabled custom button is drawn with the disabled look: the disabled color on
+the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``),
+never an opacity. `true` by default; the lens controls set it `false` while a photo is
+still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
+drawn as before (``NopeDrawnEnabled``).
+
+## `EnvironmentValues/drawsIncreasedContrast`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var drawsIncreasedContrast: Bool { get set }
+```
+
+Whether the notice parts draw Increase Contrast's look (the outlines in the text color, the
+mark's square outlined) whatever the system setting is. The Debug gallery's Increase
+Contrast samples set it, because the UI tests can't turn the system setting on: it has no
+launch argument (as the button gallery's "Show Controls, Increase Contrast"). The app never
+sets it. Read through ``NoticeContrast``.
+
+## `EnvironmentValues/drawsOpaqueSystemRows`
+
+internal, declared in `Sources/NopeUI/NightModeRows.swift`
+
+```swift
+var drawsOpaqueSystemRows: Bool { get set }
+```
+
+Whether a screen asks for opaque system rows in the dark appearance with Standard. `false`
+by default; Settings over the camera turns it on (issue #142). ``NightModeRowBackground``
+now draws every row opaque, ``NopeColor/systemGroupedRow`` with Standard, so it no longer
+reads this; it stays as the mark of the screen that needs opaque rows.
 
 ## `EnvironmentValues/guideInvitation`
 
@@ -6323,20 +8442,33 @@ public, declared in `Sources/NopeUI/GuideView.swift`
 var guideInvitation: GuideInvitation? { get set }
 ```
 
-The invitation to the how-to-use guide (issue #117), or `nil` where the camera shows no
-invitation card: the Lock Screen camera, previews and tests. The app sets it. The guide
-itself opens from Settings and About either way.
+The invitation to Quick Start, the short guide (issue #117), or `nil` where the camera
+shows no invitation card: the Lock Screen camera, previews and tests. The app sets it. The
+guide itself opens from Settings and Help either way.
+
+## `EnvironmentValues/isInWarningFill`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+var isInWarningFill: Bool { get set }
+```
+
+Whether the view is inside a shape filled as a warning (``WarningFilled``), so a warning
+symbol in it is black with no square of its own (``WarningMark``).
 
 ## `EnvironmentValues/isNightMode`
 
-internal, declared in `Sources/NopeUI/CameraStyle.swift`
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
 var isNightMode: Bool { get set }
 ```
 
 Whether night mode is on, for views that need a different color in it
-(``CameraColor``). Set by ``NightModeStyle``.
+(``CameraColor``) and for the materials, which are solid in it. Set by
+``NightModeStyle``. Declared here, beside the materials that read it, because this file is
+also built on its own into targets without the rest of NopeUI.
 
 ## `EnvironmentValues/isPresentedInPopover`
 
@@ -6362,6 +8494,17 @@ column layout, and while an iPhone is held sideways. There it gets the dark back
 (``NopeMaterial/backing``); in the stacked layout's status line it sits on black. The
 camera layout sets it.
 
+## `EnvironmentValues/lastPhotoFrame`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+var lastPhotoFrame: LastPhotoFrameHolder? { get set }
+```
+
+Where Last Photo's frame goes for the viewer's Close (issue #143), or `nil` where no viewer
+reads it.
+
 ## `EnvironmentValues/lensBusy`
 
 internal, declared in `Sources/NopeUI/LensBusy.swift`
@@ -6385,6 +8528,88 @@ How long, in seconds, the lens label of a pinch stays on the picture after the f
 lift: `LensPinchSwitcher.labelSeconds` (0.8 s). The app's UI tests lengthen it, so the
 accessibility audit can run with the label showing.
 
+## `EnvironmentValues/livePicture`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+var livePicture: LivePicture? { get set }
+```
+
+The camera screen's live viewfinder, for the Light Meter page; `nil` elsewhere.
+
+## `EnvironmentValues/lockScreenCopyNoticePageHeight`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+var lockScreenCopyNoticePageHeight: CGFloat? { get set }
+```
+
+The height of the Settings page the Lock Screen copy card is shown on, in points (0 until
+measured), or `nil` outside the pages that show it. Set by ``LockScreenCopyNoticeInset``;
+read by ``LockScreenCopyNoticeSection``.
+
+## `EnvironmentValues/lockScreenCopyStatus`
+
+public, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+var lockScreenCopyStatus: LockScreenCopyStatus? { get set }
+```
+
+Whether the Lock Screen camera has the current settings copy (issue #134), for the notice in
+Settings; `nil` in the Lock Screen camera itself, which can't know a newer copy exists, and
+in previews.
+
+## `EnvironmentValues/manualAvailability`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+var manualAvailability: SettingsSearch.Availability { get set }
+```
+
+What this device and screen offer, which decides the settings Help search lists, the
+Open in Settings buttons, and which topics are about a feature the device lacks. The host
+of Help sets it as Settings computes it.
+
+## `EnvironmentValues/manualImages`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+var manualImages: ManualImageProvider { get set }
+```
+
+How Help draws a picture of the manual (``ManualImageProvider``). Without a provider from
+the host, which decodes the bundled files (``ManualImageProvider/bundled(decode:)``), each
+picture draws its alternative text.
+
+## `EnvironmentValues/manualOpenedFrom`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+var manualOpenedFrom: String? { get set }
+```
+
+The screen identifier whose "?" or Learn More opened the topic at the root of Help, or
+`nil` when Help was opened at its home page (5.2): such a topic has the All Help Topics row,
+and no button for the setting it was opened from.
+
+## `EnvironmentValues/nightStatusDate`
+
+public, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+var nightStatusDate: Date? { get set }
+```
+
+A fixed moment for the Night Mode indicator to show in place of the clock, or `nil` for
+the clock. Only the app's Debug builds set it, for the UI tests (`-NopeSimulatedClock`), so
+the indicator's label and its screenshot don't change with the minute.
+
 ## `EnvironmentValues/nopeSecondaryLabel`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -6398,6 +8623,29 @@ mode letter, for the button's state: set by the button styles from
 ``NopeControlAppearance/secondaryLabel``. A view inside the button's label reads it; the
 hierarchical `.secondary` style would instead fade the primary color, which the
 accessibility audit reported as low contrast on a selected tile.
+
+## `EnvironmentValues/nopeSurface`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+var nopeSurface: NopeSurface { get set }
+```
+
+The surface the view is drawn on (``NopeSurface``); ``NopeSurface/page`` outside any
+material.
+
+## `EnvironmentValues/offersHelp`
+
+public, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var offersHelp: Bool { get set }
+```
+
+Whether Help can be opened here (`docs/design/manual-1.1.md`, 20.4): `false` by default,
+so a "?" or Learn More is drawn only where the app turns it on. The app sets it for its own
+screens; the Lock Screen camera leaves it off, as it has no Help.
 
 ## `EnvironmentValues/offersKeepScreenOn`
 
@@ -6436,6 +8684,18 @@ declined, photos access declined). `nil` hides those buttons, so an interface wi
 way to open Settings shows no button that does nothing. The app target sets it with
 `UIApplication.openSettingsURLString`.
 
+## `EnvironmentValues/openHelpHome`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var openHelpHome: OpenHelpHomeAction? { get set }
+```
+
+Pushes Help's home page, with a search or none, onto the Settings stack: set by Settings
+for the Help row, the list's "?", About's Help row and "Search Help for". `nil` outside
+Settings, where those aren't drawn.
+
 ## `EnvironmentValues/openPhotosApp`
 
 public, declared in `Sources/NopeUI/CameraEnvironment.swift`
@@ -6461,6 +8721,101 @@ Opens Settings at an item, or `nil` where Settings can't be opened. The camera s
 sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
 warning's explanation use it, for example `openSettingsAt?(.photos)`.
 
+## `EnvironmentValues/photosOpenStatus`
+
+public, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+var photosOpenStatus: PhotosOpenStatus? { get set }
+```
+
+Whether Photos could be opened from Open in Photos and Open Photos (issue #148), which the
+app target records from the open call's answer; `nil` where nothing opens Photos, as in
+the Lock Screen camera. The viewer and the camera show "Photos couldn't be opened." from it.
+
+## `EnvironmentValues/presentHelpTopic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var presentHelpTopic: PresentHelpTopicAction? { get set }
+```
+
+Presents a Help topic as a sheet from a stable view above the control
+(``SwiftUICore/View/helpTopicHost(as:)``), or `nil`, so the control presents it
+itself. A control in a list's footer or in a popover is rebuilt while a sheet covers it,
+which would end a sheet it presented.
+
+## `EnvironmentValues/pushHelpTopic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+var pushHelpTopic: PushHelpTopicAction? { get set }
+```
+
+Pushes a Help topic onto the navigation stack the control is in, or `nil` where the
+control is on a sheet or popover, so the topic opens as a sheet of its own (5.2). Settings
+sets it once it registers Help's pages on its stack.
+
+## `EnvironmentValues/resumePausedCamera`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+var resumePausedCamera: CameraAction? { get set }
+```
+
+Resumes a camera paused for being idle: the action of the paused message's button in
+``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
+shows without an action.
+
+## `EnvironmentValues/sceneActivity`
+
+internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
+
+```swift
+var sceneActivity: PrivacyCoverRule.ScenePhase { get }
+```
+
+Whether the scene is active, in the background, or in between, as the screens act on it:
+the system's scene phase read through ``sceneActivitySource``. The screens read this and
+never `scenePhase` itself.
+
+## `EnvironmentValues/sceneActivitySource`
+
+public, declared in `Sources/NopeUI/CameraEnvironment.swift`
+
+```swift
+var sceneActivitySource: SceneActivitySource { get set }
+```
+
+Where the screens learn whether their scene is active (issue #136):
+`SceneActivitySource.system` by default, the app's scene phase. The Lock Screen camera
+sets `SceneActivitySource.shownWhileRunning`, because the scene phase it is given stays
+`background` while it is on screen, which would keep the privacy cover over its camera.
+
+## `EnvironmentValues/selectionSlideContext`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+var selectionSlideContext: SelectionSlideContext? { get set }
+```
+
+The slide of the row around this view, or `nil` outside a row that slides.
+
+## `EnvironmentValues/selectionSlideOutline`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+var selectionSlideOutline: Namespace.ID? { get set }
+```
+
+The namespace of the slide's outline while it is on this item, or `nil` while it isn't
+(``SelectionSlideOutline``).
+
 ## `EnvironmentValues/seriesScreenKeeper`
 
 public, declared in `Sources/NopeUI/SeriesScreen.swift`
@@ -6472,6 +8827,17 @@ var seriesScreenKeeper: SeriesScreenKeeper? { get set }
 Keeps the screen awake and dimmed during an interval series (issue #48) and for Keep
 Screen On (issue #97), or `nil` when the app gives none, as in the Lock Screen camera and
 previews: then the screen is left alone.
+
+## `EnvironmentValues/settingsAtLaunch`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+var settingsAtLaunch: SettingsAtLaunch? { get set }
+```
+
+Where Settings opens when the camera screen first appears, or `nil` to open nothing (the
+default; only the UI tests set it).
 
 ## `EnvironmentValues/showsStartIndicator`
 
@@ -6496,6 +8862,19 @@ Whether to behave as with VoiceOver or Switch Control on, which the Simulator ca
 the focus square and Lock then never fade (docs/design/device-feedback-1.0.md, section 5).
 `false` by default; the app sets it only for a UI test launch argument.
 
+## `EnvironmentValues/simulatesInactiveScene`
+
+public, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+var simulatesInactiveScene: Bool { get set }
+```
+
+Whether the screens draw the privacy cover as if the scene were not active, while it is.
+The UI tests set it (Debug builds only, the app's `SimulatedSceneInactive`), because the
+app's elements can't be queried or captured while the scene really isn't active. It
+simulates the condition only: the cover is drawn by the same rule and the same view.
+
 ## `EnvironmentValues/systemColorScheme`
 
 public, declared in `Sources/NopeUI/CameraEnvironment.swift`
@@ -6511,6 +8890,41 @@ The camera screen's window is dark, so its own color scheme can't tell the syste
 setting, and a sheet presented from the camera would stay dark. The app target sets this
 from its window scene and updates it when the setting changes. `nil` (not known, the default) leaves those sheets in the camera's dark
 appearance.
+
+## `EnvironmentValues/viewerDragSimulation`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+var viewerDragSimulation: ViewerDragSimulation? { get set }
+```
+
+The drags the UI tests simulate in the Last Photo viewer, or `nil` (the default, and
+always in release builds).
+
+## `EnvironmentValues/viewerFrameProbe`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+var viewerFrameProbe: ViewerFrameProbe? { get set }
+```
+
+Where the unit tests record the frames of the viewer's parts, or `nil` (the default, and
+always in the app).
+
+## `EnvironmentValues/watchBurstGuard`
+
+public, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+var watchBurstGuard: WatchBurstGuard? { get set }
+```
+
+The guard of bursts the Apple Watch starts (`WatchBurstGuard`, issue #181), so the burst
+card can say when the phone ended one because the watch stayed out of reach (string 168).
+`nil` by default, as in the Lock Screen camera and previews; the app sets its watch link's
+guard.
 
 ## `EnvironmentValues/windowAppearance`
 
@@ -6538,7 +8952,7 @@ internal, declared in `Sources/NopeUI/PhotoDetailsTags.swift`
 One file's tags, blocks and properties, grouped by where they live in the file, each group
 closed at first, with search by name (the system field, or ``NightSearchField`` in Night
 Mode). Identifying values read "Hidden" until Show Hidden
-Values in their group.
+Values in their group. The bar's "?" opens Help's topic about What's in This Photo.
 
 ## `EveryTagPage/body`
 
@@ -6696,6 +9110,10 @@ it far down. There the explanation goes below the switch, across the row's full 
 the two are combined into one accessibility element, so VoiceOver still reads the name and
 the explanation as the switch, as at the standard sizes.
 
+While the row is disabled its name takes the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``); the
+explanation keeps the secondary color, because it is the reason and is not itself
+unavailable (issue #142; release-1.1.md, 18.1).
+
 ## `ExplainedToggle/body`
 
 internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
@@ -6750,6 +9168,153 @@ internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
 ```
 
 The setting's name, also the switch's Voice Control name.
+
+## `ExposureAidsLayer`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor struct ExposureAidsLayer
+```
+
+Zebras or false color over the live picture, while the live analysis measures them (issue
+#207; docs/design/release-1.1-final.md, section 12).
+
+The camera puts it on the picture itself, under focus peaking and the focus magnifier's
+enlargement (``FocusPeakingLayer``), so the stripes and the map stay on the cells they mark.
+The live picture is not altered: it is covered on screen, and nothing here is written to a
+photo. While both switches are on, false color is drawn and zebras are not
+(`LiveAnalysisNeeds.needed(for:manualControlsShown:isCleanView:)`). When the analysis rests
+(critical heat, the camera paused) the analysis is cleared, so the map is removed rather than
+left stale.
+
+## `ExposureAidsLayer/body`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The map, the stripes, or nothing.
+
+## `ExposureAidsLayer/init(model:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the layer.
+
+- Parameter model: The camera model.
+
+## `ExposureAidsLayer/model`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `ExposurePattern`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+enum ExposurePattern
+```
+
+The patterns that tell the bands apart without color (design 12.3), and the zebra stripes.
+
+## `ExposurePattern/crosshatch`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case crosshatch
+```
+
+Crosshatch: "Shadows clipped".
+
+## `ExposurePattern/denseStripes`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case denseStripes
+```
+
+Dense diagonal stripes: "Near clipping".
+
+## `ExposurePattern/dots`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case dots
+```
+
+Dots: "Middle gray".
+
+## `ExposurePattern/levelLines`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case levelLines
+```
+
+Level lines: "Deep shadows".
+
+## `ExposurePattern/pattern(for:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func pattern(for band: ExposureBand, isNightMode: Bool) -> ExposurePattern?
+```
+
+A band's pattern.
+
+- Parameters:
+  - band: The band.
+  - isNightMode: Whether Night Mode is on, where a solid band is filled with the pattern's
+    ink; over a band's own color a solid pattern draws nothing more.
+- Returns: The pattern, or `nil` when the band's color alone is drawn.
+
+## `ExposurePattern/solid`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case solid
+```
+
+Filled: "Highlights clipped".
+
+## `ExposurePattern/wideStripes`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case wideStripes
+```
+
+Wide diagonal stripes: "Bright".
+
+## `ExposurePattern/zebra`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+case zebra
+```
+
+The zebras' light stripes, the other diagonal from the bands' stripes.
 
 ## `ExposureSection`
 
@@ -6860,12 +9425,23 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 @MainActor struct FailureBanner
 ```
 
-The banner for a failed capture or save (issue #68, "Feedback tiers"; docs/design/BUILD-SPEC.md,
-3.7): it stays until it is dismissed or the next photo is saved, takes VoiceOver focus when it
-appears, and offers one action, Try Again or Open Settings. It sits on the picture's upper
-edge on solid black inside an amber outline, the sentence leading and the buttons trailing;
-at accessibility text sizes the buttons go below the sentence, which wraps onto as many lines
-as it needs.
+The banner for a failed capture or save (issue #68, "Feedback tiers"; issue #221, form 2,
+the camera banner, release-1.1-final.md, 3.3 and 3.4): the failure mark, a title that says
+what happened ("Photo Not Saved") and a sentence that says why, Dismiss at the top trailing
+corner, and one action under the words, Try Again or Open Settings, where one can help. It sits
+on the picture's upper edge on the solid backing inside an outline (``NoticeBanner``), stays
+until it is dismissed or the next photo is saved, and takes VoiceOver focus when it appears.
+The haptic is played where the failure is recorded, not here (``NoticeSeverity/haptic``).
+
+## `FailureBanner/action`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var action: FailureAction? { get }
+```
+
+What the one action does, or `nil` for none: none after a stopped bracket.
 
 ## `FailureBanner/body`
 
@@ -6892,7 +9468,7 @@ Whether the shutter can take a photo now, for Try Again.
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-@MainActor let dismiss: () -> Void
+@MainActor let dismiss: @MainActor () -> Void
 ```
 
 Hides the banner.
@@ -6915,17 +9491,17 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 @MainActor let failedBracket: BracketProgress?
 ```
 
-How far a bracket got when one of its frames couldn't be saved, or `nil`: the banner then
-starts with "Bracket stopped: 2 of 3 photos saved." and offers only Dismiss, since taking
-the bracket again would save the frames already saved a second time
+How far a bracket got when one of its frames couldn't be saved, or `nil`: the sentence then
+starts with "Bracket stopped: 2 of 3 photos saved." and the banner offers only Dismiss,
+since taking the bracket again would save the frames already saved a second time
 (docs/design/BRACKETING.md, section 4).
 
-## `FailureBanner/init(error:canCapture:tryAgain:dismiss:failedBracket:)`
+## `FailureBanner/init(error:canCapture:tryAgain:dismiss:failedBracket:saveFailures:)`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-@MainActor init(error: CaptureError, canCapture: Bool, tryAgain: @escaping () -> Void, dismiss: @escaping () -> Void, failedBracket: BracketProgress? = nil)
+@MainActor init(error: CaptureError, canCapture: Bool, tryAgain: @escaping @MainActor () -> Void, dismiss: @escaping @MainActor () -> Void, failedBracket: BracketProgress? = nil, saveFailures: SaveFailureCount? = nil)
 ```
 
 Creates the banner.
@@ -6936,16 +9512,619 @@ Creates the banner.
   - tryAgain: Takes the photo again.
   - dismiss: Hides the banner.
   - failedBracket: How far a bracket got when a frame couldn't be saved, or `nil`.
+  - saveFailures: How many of several photos were not saved, or `nil`.
+
+## `FailureBanner/saveFailures`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let saveFailures: SaveFailureCount?
+```
+
+How many of the photos waiting together were not saved, or `nil` for one photo on its own
+(`CameraModel.saveFailures`; issue #129, step 3): the title then says "2 of 3 Photos Not
+Saved", with the first failure's reason under it.
+
+## `FailureBanner/sentence`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var sentence: String { get }
+```
+
+Why: the error's sentence, after how far a bracket got.
+
+## `FailureBanner/title`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var title: String { get }
+```
+
+What happened: "2 of 3 Photos Not Saved" for several photos, otherwise the error's title.
 
 ## `FailureBanner/tryAgain`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-@MainActor let tryAgain: () -> Void
+@MainActor let tryAgain: @MainActor () -> Void
 ```
 
 Takes the photo again.
+
+## `FallbackHeight`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct FallbackHeight
+```
+
+The tallest height a fallback of the pages laid out needs, in points (``PhotoViewerFallback``):
+at accessibility text sizes its words can be taller than the photo's 280 points, and the
+scrolling arrangement makes the photo area that tall, so the fallback stays in the photo area
+and scrolls with the rows.
+
+## `FallbackHeight/defaultValue`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static let defaultValue: CGFloat
+```
+
+No fallback.
+
+## `FallbackHeight/init()`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init()
+```
+
+Creates the key; SwiftUI reads it by type.
+
+## `FallbackHeight/reduce(value:nextValue:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static func reduce(value: inout CGFloat, nextValue: () -> CGFloat)
+```
+
+The tallest of the fallbacks.
+
+- Parameters:
+  - value: The height so far.
+  - nextValue: The next fallback's height.
+
+## `FalseColorImage`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+enum FalseColorImage
+```
+
+Builds the false-color map's small image: one pixel per cell.
+
+## `FalseColorImage/BandColors`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct BandColors
+```
+
+The pixel of each band, resolved once per image from the design tokens. Read with a
+switch on the band: a dictionary lookup per cell made the image about twice as slow to
+build (measured on a Mac, 160 × 120 cells; docs/POWER.md).
+
+## `FalseColorImage/BandColors/bright`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let bright: Pixel
+```
+
+"Bright".
+
+## `FalseColorImage/BandColors/deepShadows`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let deepShadows: Pixel
+```
+
+"Deep shadows".
+
+## `FalseColorImage/BandColors/highlightsClipped`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let highlightsClipped: Pixel
+```
+
+"Highlights clipped".
+
+## `FalseColorImage/BandColors/init(environment:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(environment: EnvironmentValues)
+```
+
+Resolves the band tokens.
+
+- Parameter environment: The environment to resolve them in.
+
+## `FalseColorImage/BandColors/middleGray`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let middleGray: Pixel
+```
+
+"Middle gray".
+
+## `FalseColorImage/BandColors/nearClipping`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let nearClipping: Pixel
+```
+
+"Near clipping".
+
+## `FalseColorImage/BandColors/pixel(for:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+func pixel(for band: ExposureBand) -> Pixel
+```
+
+A band's pixel.
+
+- Parameter band: The band.
+
+## `FalseColorImage/BandColors/shadowsClipped`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let shadowsClipped: Pixel
+```
+
+"Shadows clipped".
+
+## `FalseColorImage/Pixel`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct Pixel
+```
+
+One pixel's 8-bit sRGB components.
+
+## `FalseColorImage/Pixel/blue`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let blue: UInt8
+```
+
+The blue component.
+
+## `FalseColorImage/Pixel/byte(_:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func byte(_ component: Float) -> UInt8
+```
+
+An sRGB component, 0 to 1, as a byte.
+
+- Parameter component: The component.
+
+## `FalseColorImage/Pixel/green`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let green: UInt8
+```
+
+The green component.
+
+## `FalseColorImage/Pixel/init(_:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(_ color: Color.Resolved)
+```
+
+The pixel of a resolved color.
+
+- Parameter color: The color, resolved in an environment.
+
+## `FalseColorImage/Pixel/init(gray:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(gray brightness: UInt8)
+```
+
+A gray pixel at a brightness.
+
+- Parameter brightness: The brightness, 0 to 255.
+
+## `FalseColorImage/Pixel/red`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let red: UInt8
+```
+
+The red component.
+
+## `FalseColorImage/image(of:colors:bandsDark:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func image(of map: FalseColorMap, colors: BandColors, bandsDark: Bool) -> CGImage?
+```
+
+The image of a map: each cell in its band's color, or gray at its brightness outside the
+bands. The pixel is chosen from the cell's band (found by comparisons in
+`ExposureBand.band(forLuma:)`); no table indexed by brightness is used.
+
+- Parameters:
+  - map: The map.
+  - colors: The bands' pixels.
+  - bandsDark: Whether band cells are drawn black, under their patterns (Night Mode).
+- Returns: The image, or `nil` for an empty map.
+
+## `FalseColorLegend`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor struct FalseColorLegend
+```
+
+The false-color legend (issue #207; docs/design/release-1.1-final.md, 12.3 and 12.6): the six
+bands' swatches and names, brightest first, then "Preview · other areas in gray", on a solid dark
+backing.
+
+The camera shows it over the picture's edge opposite the histogram, and, at accessibility
+text sizes, as a full-width block under the picture (``LiveAidsPanel``), so it is readable
+at every size. Clean view hides it with the other panels.
+
+VoiceOver reads it as one element, "False color", whose value names each band present with
+its share of the picture, counted from the same cells as the map. It is read on focus and
+never announced on a timer. Color is never the only carrier: the order, the names, the
+patterns (Night Mode and Differentiate Without Color) and the spoken shares say the same.
+
+## `FalseColorLegend/body`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The swatches, the names and the last line.
+
+## `FalseColorLegend/color(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+nonisolated static func color(of band: ExposureBand) -> Color
+```
+
+A band's color token.
+
+- Parameter band: The band.
+
+## `FalseColorLegend/init(map:isFullWidth:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor init(map: FalseColorMap?, isFullWidth: Bool = false)
+```
+
+Creates the legend.
+
+- Parameters:
+  - map: The map, or `nil` before the first analysis.
+  - isFullWidth: Whether the legend spans the width it is given.
+
+## `FalseColorLegend/isFullWidth`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let isFullWidth: Bool
+```
+
+Whether the legend spans the width it is given (the scrolling layout's block).
+
+## `FalseColorLegend/map`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let map: FalseColorMap?
+```
+
+The map, for the spoken shares, or `nil` before the first analysis.
+
+## `FalseColorOverlay`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor struct FalseColorOverlay
+```
+
+The false-color map (design 12.3, decision 97 (a)): the picture covered by a small image of
+the cells, gray at each cell's brightness outside the bands and the band's color inside one,
+scaled to the picture with smoothing.
+
+In Night Mode, and with Differentiate Without Color, each band also has its pattern
+(``ExposurePattern``), drawn at screen resolution inside the band's cells. In Night Mode the
+band cells are dark under their pattern and the cells outside the bands stay gray by
+brightness, which the night filter shows as dark red.
+
+## `FalseColorOverlay/body`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The image, with the patterns over it when they are drawn.
+
+## `FalseColorOverlay/init(map:isNightMode:isPatterned:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor init(map: FalseColorMap, isNightMode: Bool, isPatterned: Bool)
+```
+
+Creates the map.
+
+- Parameters:
+  - map: The map.
+  - isNightMode: Whether Night Mode is on.
+  - isPatterned: Whether the bands' patterns are drawn.
+
+## `FalseColorOverlay/isNightMode`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether Night Mode is on.
+
+## `FalseColorOverlay/isPatterned`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let isPatterned: Bool
+```
+
+Whether the bands' patterns are drawn.
+
+## `FalseColorOverlay/map`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let map: FalseColorMap
+```
+
+The map.
+
+## `FalseColorOverlay/patternOverColorOpacity`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor static let patternOverColorOpacity: Double
+```
+
+The opacity of a pattern drawn over a band's color with Differentiate Without Color: dark
+enough to read on yellow, light enough that the band's color still shows.
+
+## `FalseColorText`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+enum FalseColorText
+```
+
+The words of zebras and false color (issue #207; design section 14, strings 460 to 474).
+
+## `FalseColorText/caption`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var caption: LocalizedStringResource { get }
+```
+
+"Preview · other areas in gray": the legend's last line (string 470, Honesty).
+
+## `FalseColorText/clipping`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var clipping: LocalizedStringResource { get }
+```
+
+"Clipping": the default zebra level's name.
+
+## `FalseColorText/falseColorTitle`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var falseColorTitle: LocalizedStringResource { get }
+```
+
+"False Color": the switch's name (string 466).
+
+## `FalseColorText/line(for:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func line(for level: ZebraLevel) -> String
+```
+
+The live aids panel's zebra line, "Zebras: Clipping" or "Zebras: 90%" (strings 462 and
+463).
+
+- Parameter level: The level in use.
+
+## `FalseColorText/name(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func name(of band: ExposureBand) -> LocalizedStringResource
+```
+
+A band's name (string 468). "Highlights clipped" and "Shadows clipped" are the histogram's
+own strings.
+
+- Parameter band: The band.
+
+## `FalseColorText/name(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func name(of level: ZebraLevel) -> String
+```
+
+A zebra level's name: "Clipping", or its percentage, such as "90%".
+
+- Parameter level: The level.
+
+## `FalseColorText/nightCaption`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var nightCaption: LocalizedStringResource { get }
+```
+
+"Preview · other areas plain": the legend's last line in Night Mode, where the gray shows
+as dark red (string 470, its Night Mode variant, Honesty).
+
+## `FalseColorText/percent(_:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func percent(_ share: Double) -> String
+```
+
+A share of the picture as a whole percentage, such as "4%", which VoiceOver reads as
+"4 percent".
+
+- Parameter share: The share, 0 to 1.
+
+## `FalseColorText/spokenLine(for:map:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func spokenLine(for level: ZebraLevel, map: ZebraMap?) -> String
+```
+
+What VoiceOver reads for the zebra line: at Clipping the line itself, since the
+histogram's summary already says "Highlights clipped"; at another level the level and the
+share of the picture at or above it, such as "Zebras at 90%: 12% of the picture."
+(string 464).
+
+- Parameters:
+  - level: The level in use.
+  - map: The zebra cells, or `nil` before the first analysis.
+
+## `FalseColorText/spokenValue(of:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static func spokenValue(of map: FalseColorMap?) -> String
+```
+
+The legend's spoken value: each band present with its share, brightest first, such as
+"Highlights clipped, 4%. Bright, 20%." (strings 473 and 474).
+
+- Parameter map: The map, or `nil` before the first analysis.
+- Returns: The value; "No band is present." when no cell is in a band.
+
+## `FalseColorText/title`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var title: LocalizedStringResource { get }
+```
+
+"False color": the legend's VoiceOver label (string 472).
+
+## `FalseColorText/zebraLevelTitle`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var zebraLevelTitle: LocalizedStringResource { get }
+```
+
+"Zebra Level": the level row's name (string 461).
+
+## `FalseColorText/zebrasTitle`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+static var zebrasTitle: LocalizedStringResource { get }
+```
+
+"Zebras": the switch's name (string 460).
 
 ## `FarFocusText`
 
@@ -7005,19 +10184,6 @@ Creates the screen.
 - Parameters:
   - settings: The person's settings.
   - manualControlsAreOn: Whether Manual Controls are on now.
-
-## `FastShutterSettingsView/link(settings:)`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor static func link(settings: NopeSettings) -> some View
-
-```
-
-A navigation row to the setting, showing the current choice.
-
-- Parameter settings: The settings.
 
 ## `FastShutterSettingsView/manualControlsAreOn`
 
@@ -7095,7 +10261,10 @@ internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
 ```
 
 Files (group 4): one row for each file, with its size, pixels, bit depth and, for a developed
-copy, color space and quality; then how a RAW and a copy were added to Photos.
+copy, color space and quality; directly under a RAW file that holds one, its preview for file
+browsers, with the preview's share in the RAW file's size and the explanation as the group's
+footer (issue #131; docs/design/release-1.1.md, section 19); then how a RAW and a copy were
+added to Photos.
 
 ## `FilesSection/body`
 
@@ -7156,6 +10325,141 @@ How a RAW and a copy were added to Photos.
 - Parameter pairing: The pairing.
 - Returns: The sentence, from `Honesty.xcstrings`.
 
+## `FilesSection/previewExplanation`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static let previewExplanation: Text
+```
+
+The footer under the files when the RAW file holds a preview (string 146).
+
+## `FilesSection/previewTitle`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static let previewTitle: Text
+```
+
+The preview row's title (string 145).
+
+## `FilesSection/size(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static func size(of file: PhotoDetails.File) -> Text
+```
+
+A file's size, in the system's byte-count format; for a RAW file with a preview, with the
+preview's share (string 243), both read back from the saved file.
+
+- Parameter file: The file.
+- Returns: The text.
+
+## `FilesSection/spokenRow(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static func spokenRow(of preview: PhotoDetails.Preview) -> Text
+```
+
+What VoiceOver reads for the preview's row: its title and value, with "px" said as
+"pixels" (design, section 19). The visible texts are left as they are, so their size
+matches what they show.
+
+- Parameter preview: The preview.
+- Returns: The label.
+
+## `FilesSection/spokenRowString(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static func spokenRowString(of preview: PhotoDetails.Preview) -> String
+```
+
+The words of ``spokenRow(of:)``, in the current language.
+
+- Parameter preview: The preview.
+- Returns: The words.
+
+## `FilesSection/value(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static func value(of preview: PhotoDetails.Preview) -> Text
+```
+
+The preview's format and longest side, such as "JPEG, 1024 px" (string 145), the number
+without grouping, as the design writes it.
+
+- Parameter preview: The preview.
+- Returns: The text.
+
+## `FilesSection/valueString(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
+
+```swift
+@MainActor static func valueString(of preview: PhotoDetails.Preview) -> String
+```
+
+The words of ``value(of:)``, in the current language.
+
+- Parameter preview: The preview.
+- Returns: The words.
+
+## `FilledIncreasedContrastSample`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct FilledIncreasedContrastSample
+```
+
+The Controls button as Increase Contrast draws it, in the gallery: the word in a
+``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
+gives the filled prominence with Increase Contrast (white with a black label; the night red
+in night mode), drawn by ``NopeControlBackground`` as ``NopeCapsuleStyle`` draws it. No ring
+is added.
+
+## `FilledIncreasedContrastSample/body`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The word in its capsule.
+
+## `FilledIncreasedContrastSample/init(isNightMode:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init(isNightMode: Bool)
+```
+
+Creates the sample.
+
+- Parameter isNightMode: Whether the gallery is in night mode.
+
+## `FilledIncreasedContrastSample/isNightMode`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether the gallery is in night mode.
+
 ## `FirstRunView`
 
 internal, declared in `Sources/NopeUI/FirstRunView.swift`
@@ -7167,10 +10471,12 @@ internal, declared in `Sources/NopeUI/FirstRunView.swift`
 The first screen before camera access is asked (issue #68, "First run"; docs/design/BUILD-SPEC.md,
 3.8, figures `first-run` and `first-run-light`): the app's name, three statements about what it
 does, and Continue, which shows the system camera prompt in context. A note says Photos access
-is asked the first time a photo is saved. It follows the system's light or dark appearance.
+is asked the first time a photo is saved, with Learn More under it (Help's topic
+`camera-access`). It follows the system's light or dark appearance.
 
 The statements are honesty claims, so they live in `Honesty.xcstrings`; the second says that
-signing is the person's choice and off until they turn it on (issue #80). At large text sizes
+photos can be cryptographically signed, and that signing is the person's choice and off until
+they turn it on (issues #80 and #139; `docs/design/release-1.1.md`, section 16). At large text sizes
 the text scrolls and Continue stays pinned below it, full width, so nothing is clipped.
 
 ## `FirstRunView/body`
@@ -7870,9 +11176,10 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor struct FocusPeakingLayer
 ```
 
-Focus peaking over the live picture, while the live analysis measures it. The camera puts it
-on the picture itself, under the focus magnifier's enlargement, so the highlight stays on the
-edges it marks.
+Focus peaking over the live picture, while the live analysis measures it, above zebras or
+false color (``ExposureAidsLayer``; docs/design/release-1.1-final.md, 12.2). The camera puts
+it on the picture itself, under the focus magnifier's enlargement, so the highlight stays on
+the edges it marks.
 
 ## `FocusPeakingLayer/body`
 
@@ -7882,7 +11189,7 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor var body: some View { get }
 ```
 
-The highlight, or nothing.
+Zebras or false color, and the highlight over them, or nothing.
 
 ## `FocusPeakingLayer/init(model:)`
 
@@ -8090,6 +11397,22 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The square or the button, or nothing.
 
+## `FocusSquareLayer/clamped(_:_:_:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static func clamped(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat?
+```
+
+A value kept between two bounds, or `nil` when the bounds cross.
+
+- Parameters:
+  - value: The value.
+  - low: The lower bound.
+  - high: The upper bound.
+- Returns: The value kept inside, or `nil`.
+
 ## `FocusSquareLayer/holdChanged`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -8101,12 +11424,12 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 Called with `true` while Lock is pressed or has the keyboard's focus, which holds the
 fade, and `false` when that ends.
 
-## `FocusSquareLayer/init(model:part:isShown:holdChanged:)`
+## `FocusSquareLayer/init(model:part:isShown:keptInside:holdChanged:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor init(model: CameraModel, part: Part, isShown: Bool = true, holdChanged: @escaping (Bool) -> Void = { _ in })
+@MainActor init(model: CameraModel, part: Part, isShown: Bool = true, keptInside: CGRect? = nil, holdChanged: @escaping (Bool) -> Void = { _ in })
 ```
 
 Creates the layer.
@@ -8115,6 +11438,8 @@ Creates the layer.
   - model: The camera model.
   - part: The square or the lock button.
   - isShown: Whether the square and Lock show now. Defaults to `true`.
+  - keptInside: The free middle of the picture in the camera's space, which Lock is kept
+    inside, or `nil` for the whole picture.
   - holdChanged: Called when Lock starts or stops holding the fade.
 
 ## `FocusSquareLayer/isShown`
@@ -8127,6 +11452,38 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 Whether the square and Lock show now (``FocusAidLinger``); they fade when it turns
 `false`, and Lock takes no press from then.
+
+## `FocusSquareLayer/keptInside`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor let keptInside: CGRect?
+```
+
+The free middle of the picture in the camera's space
+(``SwiftUICore/NamedCoordinateSpace/camera``), which Lock is kept inside so it never lies
+on the status, the aids or the bottom stack (``PictureOverlay``), or `nil` to keep it
+inside the picture only.
+
+## `FocusSquareLayer/lockPosition(square:area:lockSize:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static func lockPosition(square: CGPoint, area: CGRect, lockSize: CGSize = CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget)) -> CGPoint
+```
+
+Where Lock goes for a square at a point: below the square, or above it when there is no
+room below, clear of the square whatever Lock's height, with its center at least a square's side from the area's sides and Lock
+inside the area's top and bottom. In an area too narrow for the square's side, Lock is
+kept inside its sides, or centered when it is wider than the area.
+
+- Parameters:
+  - square: The square's center, in the layer's coordinates.
+  - area: The area Lock is kept inside, in the same coordinates.
+  - lockSize: Lock's size on screen, turned with it. Defaults to a touch target's.
+- Returns: Lock's center.
 
 ## `FocusSquareLayer/model`
 
@@ -8481,6 +11838,21 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 The formats each photo is saved in, in display order. Used for a single-frame RAW; a lens
 without RAW saves only its processed file.
 
+## `FormatChip/savesRAW(_:)`
+
+internal, declared in `Sources/NopeUI/FormatChip.swift`
+
+```swift
+@MainActor static func savesRAW(_ formats: Set<PhotoFormat>) -> Bool
+```
+
+Whether the format sheet's explanation says the photo is saved as RAW: only while RAW is
+among the chosen formats (issue #197, decision 65). With RAW off, a lens that gives Bayer
+RAW saves only the copies developed from its frame.
+
+- Parameter formats: The chosen formats.
+- Returns: `true` if RAW is among them.
+
 ## `FormatChip/showsProcessedMarker`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
@@ -8491,18 +11863,30 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 
 Whether the "Processed" marker shows on a lens without RAW.
 
-## `FormatChip/spokenName(for:)`
+## `FormatChip/spokenName(for:savedFormats:)`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
 
 ```swift
-@MainActor static func spokenName(for format: CaptureFormat) -> String
+@MainActor static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String
 ```
 
-The format's name for VoiceOver, as a sentence fragment.
+The next photo's format name, as a sentence fragment that names the files the person
+gets and how they are made (item 53 of the 1.1.0 release checks, owner decision of
+2026-12-11): for a lens that gives Bayer RAW, "single-frame RAW", "single-frame RAW with
+a HEIF copy", "single-frame RAW with HEIF and JPEG copies", or with RAW off "HEIF from one
+RAW frame" or "HEIF and JPEG from one RAW frame"; for a lens without RAW, "HEIF with some
+device processing". Spoken in the viewfinder's and the format status's VoiceOver values,
+and shown in the live readout's Lens line.
 
-- Parameter format: A capture format.
-- Returns: For example "single-frame RAW" or "HEIF with some device processing".
+With RAW off the copies are still developed from one RAW frame that isn't saved
+(`PhotoSaver`), so the saved file is named first and RAW only as the frame it came from.
+
+- Parameters:
+  - format: A capture format.
+  - savedFormats: The selected formats, in display order. Used only for a lens that gives
+    Bayer RAW; none counts as RAW only.
+- Returns: The name.
 
 ## `FormatChip/spokenValue(for:savedFormats:)`
 
@@ -8512,9 +11896,10 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 @MainActor static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String
 ```
 
-The format status's VoiceOver value: "single-frame RAW, RAW + HEIF", or "Processed: no RAW
-on this lens, HEIF" for a lens without RAW, whether the marker shows or not
-(docs/design/ACCESSIBILITY.md, "VoiceOver order").
+The format status's VoiceOver value: the format name, then the files, such as
+"single-frame RAW with a HEIF copy, RAW + HEIF", or "Processed: no RAW on this lens, HEIF"
+for a lens without RAW, whether the marker shows or not (docs/design/ACCESSIBILITY.md,
+"VoiceOver order").
 
 - Parameters:
   - format: The format of the next photo.
@@ -8621,17 +12006,19 @@ The look of the format status: ``NopeFont/status`` in white, a 44-point target, 
 picture a capsule of ``NopeMaterial/backing`` (with an outline under Increase Contrast). In
 the status line it has no fill, so its symbol lines up with the margin.
 
-## `FormatStatusStyle/init(isOnPicture:)`
+## `FormatStatusStyle/init(isOnPicture:isWarning:)`
 
 internal, declared in `Sources/NopeUI/FormatChip.swift`
 
 ```swift
-@MainActor init(isOnPicture: Bool)
+@MainActor init(isOnPicture: Bool, isWarning: Bool = false)
 ```
 
 Creates the style.
 
-- Parameter isOnPicture: Whether the status is drawn over the picture.
+- Parameters:
+  - isOnPicture: Whether the status is drawn over the picture.
+  - isWarning: Whether the status is the Processed marker. Defaults to `false`.
 
 ## `FormatStatusStyle/isOnPicture`
 
@@ -8642,6 +12029,18 @@ internal, declared in `Sources/NopeUI/FormatChip.swift`
 ```
 
 Whether the status is drawn over the picture.
+
+## `FormatStatusStyle/isWarning`
+
+internal, declared in `Sources/NopeUI/FormatChip.swift`
+
+```swift
+@MainActor let isWarning: Bool
+```
+
+Whether the status is the Processed marker, a warning with its own shape: filled as a
+warning in a theme other than Standard (``WarningFilled``; docs/design/release-1.1.md,
+13.11).
 
 ## `FormatStatusStyle/makeBody(configuration:)`
 
@@ -8741,6 +12140,39 @@ translated.
 
 - Parameter format: A format.
 - Returns: "RAW (DNG)", "HEIF" or "JPEG".
+
+## `FormatsSettingsView/name(of:)`
+
+internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
+
+```swift
+@MainActor static func name(of pairing: RAWPairing) -> Text
+```
+
+A pairing's name: "HEIF" or "JPEG", the same in every language.
+
+- Parameter pairing: The pairing.
+- Returns: The format's name.
+
+## `FormatsSettingsView/pairingExplanation`
+
+internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
+
+```swift
+@MainActor static var pairingExplanation: Text { get }
+```
+
+Why there are two items in Photos when RAW, HEIF and JPEG are all saved.
+
+## `FormatsSettingsView/pairingTitle`
+
+internal, declared in `Sources/NopeUI/FormatsSettingsView.swift`
+
+```swift
+@MainActor static let pairingTitle: LocalizedStringResource
+```
+
+"Paired with RAW".
 
 ## `FormatsSettingsView/settings`
 
@@ -8951,8 +12383,9 @@ internal, declared in `Sources/NopeUI/GuideCard.swift`
 @MainActor struct GuideCard
 ```
 
-The invitation to the how-to-use guide on the camera (issue #117; `docs/design/finish-1.0.md`,
-2.1; figures `guide-invite` and `guide-invite-night`): "How to use nope.", a capsule Open and
+The invitation to the Quick Start guide on the camera (issues #117, #237;
+`docs/design/finish-1.0.md`, 2.1; figures `guide-invite` and `guide-invite-night`): "Quick
+Start", a capsule Open and
 a round Dismiss with an ✕, both 44-point targets.
 
 It sits on the picture's lower edge, in the stack of the drive cards and hints, with their
@@ -9096,6 +12529,17 @@ Reads the device's lenses.
   aren't known yet; the guide then describes a device with two or more rear lenses and a
   front camera, as most have, and shows RAW.
 
+## `GuideLenses/offersFrontChoice`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+let offersFrontChoice: Bool
+```
+
+Whether the device offers a choice of front lens (`Lens.frontChoices(in:)`), such as the
+iPad Air (5th generation)'s two front cameras, so the page says how to choose one.
+
 ## `GuideLenses/offersLensChoice`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
@@ -9135,16 +12579,26 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 enum GuidePage
 ```
 
-One page of the how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): one
-idea, in a title, one or two short sentences and, for the two key ideas, a link to the full
-explanation in Settings.
+One page of Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section
+2.2): one idea, in a title, one or two short sentences and, for the two key ideas, a link to
+the full explanation in Settings. Hide the Controls links to Start in Clean View, and the drive modes
+page to Settings › Shooting Modes (issue #172; owner decision of 2026-12-05), which chooses
+the modes the camera's row shows; its words are that page's title.
 
 The pages follow the owner's list for 1.0.0 (2026-11-21): shooting, the two key ideas
 (unprocessed photos and privacy) right after it, then lenses, Auto and manual, drive modes
-and Q. The words describe only what ships, and name nothing a device may lack: the lens
+and Q. Release 1.1.0 adds Hide the Controls after Lenses, so the two pages about the picture's
+gestures are together (issue #174; docs/design/release-1.1.md, 30.3). The page order is the
+enum's order; the raw values are not stored (`GuideInvitation` stores one Boolean). The words
+describe only what ships, and name nothing a device may lack: the lens
 sentence depends on the device's lenses, and the drive sentence names only Single, Timer
 and Burst, which every device offers. Q is described as it is: a button that opens the
 Quick Menu (its tiles are fixed; nothing here changes them).
+
+Release 1.1.0 adds a ninth page, More in Help, whose one button opens Help's home (issue #237;
+`docs/design/release-1.1-final.md`, section 15; decisions 121 and 122). It is shown only where
+Help is offered and its file can be read (``pages(offersHelp:)``); elsewhere the guide has
+eight pages, so no page ever shows a button that does nothing.
 
 ## `GuidePage/autoAndManual`
 
@@ -9165,6 +12619,16 @@ case driveModes
 ```
 
 The drive modes.
+
+## `GuidePage/hideControls`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+case hideControls
+```
+
+Hiding the controls: the clean-view swipe and its buttons (issue #174).
 
 ## `GuidePage/id`
 
@@ -9194,17 +12658,34 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 var link: (title: LocalizedStringResource, destination: SettingsID)? { get }
 ```
 
-The page's link into Settings: its words and the page it opens, or `nil`.
+The page's link into Settings: its words and the page it opens, or `nil`. Page 8 has no
+link: the way to Help is the ninth page's Open Help (issue #237), not a link on a page
+about something else.
 
-## `GuidePage/next`
+## `GuidePage/moreInHelp`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```swift
-var next: GuidePage? { get }
+case moreInHelp
 ```
 
-The page after this one, or `nil` on the last.
+More in Help: the way from the guide to Help's home (issue #237). The last page, shown
+only where Help is offered.
+
+## `GuidePage/next(offersHelp:)`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+func next(offersHelp: Bool) -> GuidePage?
+```
+
+The page after this one among the pages shown, or `nil` on the last.
+
+- Parameter offersHelp: Whether Help is offered and can be read: without it, page 8 is
+  the last.
+- Returns: The next page, or `nil`.
 
 ## `GuidePage/number`
 
@@ -9214,7 +12695,33 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 var number: Int { get }
 ```
 
-The page's number, from 1.
+The page's number, from 1. More in Help is the last page, so leaving it out changes no
+other page's number.
+
+## `GuidePage/opensHelp`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+var opensHelp: Bool { get }
+```
+
+Whether the page's one primary action is Open Help, so Done is drawn as an outline
+(decision 121).
+
+## `GuidePage/pages(offersHelp:)`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static func pages(offersHelp: Bool) -> [GuidePage]
+```
+
+The pages the guide shows: all nine where Help is offered and its file can be read,
+otherwise the first eight, without More in Help.
+
+- Parameter offersHelp: Whether Help is offered and can be read.
+- Returns: The pages, in order.
 
 ## `GuidePage/previous`
 
@@ -9297,7 +12804,13 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor struct GuideRow
 ```
 
-The How to Use nope. row of Settings › More and of About: opens the guide at its first page.
+The Quick Start row of Settings › More: opens the guide at its first page. About has no
+such row (issue #228). Its mark is every Settings row's mark, from ``SettingsValueRow`` (issue
+#220, finding 3.2).
+
+The guide is presented by the screen that holds the row (``SwiftUICore/View/guideSheet(isPresented:lenses:)``
+on Settings), not by the row: a sheet on a row of a lazy list closed when the row left the
+list, which an accessibility audit's larger text sizes did behind the open guide.
 
 ## `GuideRow/body`
 
@@ -9317,31 +12830,31 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor let id: SettingsID
 ```
 
-The row's identifier: ``SettingsID/howToUse`` or ``SettingsID/aboutHowToUse``.
+The row's identifier, ``SettingsID/howToUse``.
 
-## `GuideRow/init(id:lenses:)`
+## `GuideRow/init(id:showsGuide:)`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```swift
-@MainActor init(id: SettingsID, lenses: [Lens])
+@MainActor init(id: SettingsID, showsGuide: Binding<Bool>)
 ```
 
 Creates the row.
 
 - Parameters:
   - id: The row's identifier.
-  - lenses: The device's lenses, or none when not known.
+  - showsGuide: Whether the guide is shown; the row sets it.
 
-## `GuideRow/lenses`
+## `GuideRow/showsGuide`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```swift
-@MainActor let lenses: [Lens]
+@Binding @MainActor var showsGuide: Bool { get nonmutating set }
 ```
 
-The device's lenses, or none when not known.
+Whether the guide is shown.
 
 ## `GuideSheet`
 
@@ -9351,8 +12864,8 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor struct GuideSheet
 ```
 
-Presents the how-to-use guide as a sheet, and opens Settings at a link's page once the guide
-has closed.
+Presents Quick Start as a sheet, and opens Settings at a link's page, or Help's home after
+Open Help, once the guide has closed.
 
 ## `GuideSheet/body(content:)`
 
@@ -9409,8 +12922,8 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 enum GuideText
 ```
 
-The guide's words, as resources. Page 2 and 3 make the app's key claims, so their titles and
-texts are in the `Honesty` table. Every string is a draft for the Honesty review
+The words of Quick Start, the short guide, as resources. Page 2 and 3 make the app's key
+claims, so their titles and texts are in the `Honesty` table. Every string is a draft for the Honesty review
 (`docs/design/finish-1.0.md`, section 8).
 
 ## `GuideText/aboutProcessing`
@@ -9423,17 +12936,19 @@ static let aboutProcessing: LocalizedStringResource
 
 "About processing".
 
-## `GuideText/announcement(for:)`
+## `GuideText/announcement(for:of:)`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```swift
-static func announcement(for page: GuidePage) -> String
+static func announcement(for page: GuidePage, of total: Int) -> String
 ```
 
-What VoiceOver hears when a page shows: "Page 2 of 7: Photos as the camera took them".
+What VoiceOver hears when a page shows: "Page 2 of 9: Photos as the camera took them".
 
-- Parameter page: The page.
+- Parameters:
+  - page: The page.
+  - total: The number of pages shown: 9, or 8 where Help is not offered.
 - Returns: The announcement.
 
 ## `GuideText/autoAndManualText`
@@ -9444,7 +12959,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let autoAndManualText: LocalizedStringResource
 ```
 
-Page 5's text.
+Page 6's text.
 
 ## `GuideText/autoAndManualTitle`
 
@@ -9484,7 +12999,9 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let cardTitle: LocalizedStringResource
 ```
 
-"How to use nope.": the card's name on the camera.
+"Quick Start": the card's name on the camera, the guide's own name (string 500). Title
+case and sentence case are the same two words here, so the card and the guide share one
+string.
 
 ## `GuideText/close`
 
@@ -9524,7 +13041,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let driveModesText: LocalizedStringResource
 ```
 
-Page 6's text.
+Page 7's text.
 
 ## `GuideText/driveModesTitle`
 
@@ -9535,6 +13052,42 @@ static let driveModesTitle: LocalizedStringResource
 ```
 
 "One photo or a series".
+
+## `GuideText/frontChoiceText(_:)`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static func frontChoiceText(_ lenses: GuideLenses) -> LocalizedStringResource
+```
+
+Page 4's text on a device with two front cameras (docs/plans/notes-1.1/FL.md): Switch
+Camera turns to them, and the lens buttons then choose between them.
+
+- Parameter lenses: What the device has; it offers a choice of front lens.
+- Returns: The text.
+
+## `GuideText/hideControlsText`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let hideControlsText: LocalizedStringResource
+```
+
+Page 5's text (string 174 of docs/design/release-1.1.md, 39.2): the release has both the
+swipe in the empty area (issue #166) and the hidden status bar (issue #175), so the whole
+string names both; strings 213 and 214 are its forms for a release without one of them.
+
+## `GuideText/hideControlsTitle`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let hideControlsTitle: LocalizedStringResource
+```
+
+"Hide the Controls".
 
 ## `GuideText/hidesCard`
 
@@ -9579,6 +13132,16 @@ static let linkHint: LocalizedStringResource
 
 "Opens Settings.".
 
+## `GuideText/moreInHelpText`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let moreInHelpText: LocalizedStringResource
+```
+
+Page 9's text (string 502): what Help holds, and no more.
+
 ## `GuideText/next`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
@@ -9599,6 +13162,26 @@ static let open: LocalizedStringResource
 
 "Open".
 
+## `GuideText/openHelp`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let openHelp: LocalizedStringResource
+```
+
+"Open Help" (string 503): the one filled button on the last page.
+
+## `GuideText/openHelpHint`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+static let openHelpHint: LocalizedStringResource
+```
+
+"Closes the guide and opens Help." (string 505): Open Help's VoiceOver hint.
+
 ## `GuideText/opensGuide`
 
 internal, declared in `Sources/NopeUI/GuideView.swift`
@@ -9617,7 +13200,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let page: LocalizedStringResource
 ```
 
-"Page": what VoiceOver calls the page number, read before it as "Page, 2 of 7". The
+"Page": what VoiceOver calls the page number, read before it as "Page, 2 of 9". The
 number is the element's value, so the label and the shown text don't differ in length:
 a shown "2 of 7" labelled "Page 2 of 7" was reported as clipped text by the accessibility
 audit on iPad.
@@ -9630,7 +13213,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static func pageNumber(_ number: Int, of total: Int) -> LocalizedStringResource
 ```
 
-"2 of 7".
+"2 of 9".
 
 - Parameters:
   - number: The page's number, from 1.
@@ -9675,7 +13258,9 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let quickMenuText: LocalizedStringResource
 ```
 
-Page 7's text.
+Page 8's text (string 211 of docs/design/release-1.1.md, 39.2), with no link under it
+since issue #237: it names the one tile
+release 1.1.0 adds, Appearance (issue #138), and ships only with that tile.
 
 ## `GuideText/quickMenuTitle`
 
@@ -9715,7 +13300,8 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 static let title: LocalizedStringResource
 ```
 
-"How to Use nope.": the guide's title, and the rows that open it.
+"Quick Start" (string 500): the guide's title, the rows that open it in Settings › More and
+on Help's home, and the camera's card. It replaces "How to Use nope." (issue #237).
 
 ## `GuideText/unprocessedText`
 
@@ -9745,13 +13331,18 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor struct GuideView
 ```
 
-The how-to-use guide (issue #117; `docs/design/finish-1.0.md`, section 2.2): seven short
-pages in a sheet, one idea each, opened from the camera's invitation card and from the How to
-Use nope. rows in Settings and About.
+Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section 2.2; renamed by
+issue #237): nine short pages in a sheet (eight where Help is not offered), one idea each,
+opened from the camera's invitation card, from the Quick Start row in Settings › More and from
+the row at the foot of Help's home.
 
-Each page has a picture, a title (a heading), its text and, for the two key ideas, a link
-that closes the guide and opens Settings at the full explanation. The pictures are the camera's
-own controls (the shutter, the lens buttons, Auto, the drive words, Q) or a symbol, drawn by
+Each page has a picture, a title (a heading), its text and, for the two key ideas, Hide the
+Controls and the drive modes, a link that closes the guide and opens Settings at the full
+explanation or the row. The last page, More in Help, has one filled button, Open Help, above
+the controls; on that page Done is an outline, so the page has one primary action (decision
+121).
+The pictures are the camera's own controls (the shutter, the lens buttons, Auto, the drive
+words, Q) or a symbol, drawn by
 the same views the camera uses, so no picture carries baked-in text and each follows text size,
 language and night mode. They are decoration: hidden from VoiceOver and not buttons.
 
@@ -9804,8 +13395,790 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 @MainActor let openLink: (SettingsID) -> Void
 ```
 
-Called with a page of Settings when a link is chosen: the presenter closes the guide and
-opens Settings there.
+Called with a page of Settings when a link or Open Help is chosen: the presenter closes the
+guide and opens Settings there (``SettingsID/help`` for Open Help, decision 122).
+
+## `HelpButton`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpButton
+```
+
+The Help button, "?", for a page's or sheet's navigation bar (`docs/design/manual-1.1.md`, 5.1
+and 20.4): `questionmark.circle`, on the trailing side. VoiceOver reads "Help: " and the
+topic's title, with the hint "Opens Help at this topic."; its Voice Control name is "Help".
+Nothing is drawn for a screen whose topic is not in the file, or where Help isn't offered.
+
+## `HelpButton/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `HelpButton/init(screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: HelpScreen)
+```
+
+Creates the button.
+
+- Parameter screen: The screen whose topic it opens.
+
+## `HelpButton/init(screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: String)
+```
+
+Creates the button for a Settings page or a sheet.
+
+- Parameter screen: The page's or sheet's identifier in the help map, such as
+  `settings.formats` or `sheet.bracket`.
+
+## `HelpButton/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let screen: String
+```
+
+The screen's identifier.
+
+## `HelpHomeButton`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpHomeButton
+```
+
+The Settings list's "?" (`docs/design/manual-1.1.md`, 20.4): opens Help's home page, pushed.
+VoiceOver reads "Help" alone, with the hint "Opens Help at this topic." (20.2); its Voice
+Control name is "Help". Nothing is drawn where Help isn't offered or its file can't be read.
+
+## `HelpHomeButton/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `HelpHomeButton/init()`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the button.
+
+## `HelpHomePage`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct HelpHomePage
+```
+
+Help's home page pushed inside Settings, with a search to show or none.
+
+## `HelpHomePage/init(search:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(search: String)
+```
+
+Creates Help's home page with a search.
+
+- Parameter search: The search shown on the page, or an empty string for none.
+
+## `HelpHomePage/search`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let search: String
+```
+
+The search shown on the page.
+
+## `HelpLink`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+enum HelpLink
+```
+
+How a "?" or Learn More finds and opens its topic (`docs/design/manual-1.1.md`, 5.2 and 20.4).
+
+The help map in the manual's file is the only source: a screen whose identifier has no topic
+there draws no control, and neither does a screen where Help isn't offered (the Lock Screen
+camera).
+
+## `HelpLink/Presentation`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+enum Presentation
+```
+
+How a topic opens.
+
+## `HelpLink/Presentation/push`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+case push
+```
+
+Pushed onto the navigation stack the control is in (inside Settings).
+
+## `HelpLink/Presentation/sheet`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+case sheet
+```
+
+As a sheet of its own, with Done, over the sheet, popover or screen below.
+
+## `HelpLink/presentation(canPush:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static func presentation(canPush: Bool) -> Presentation
+```
+
+How a topic opens from a control.
+
+- Parameter canPush: Whether the control is on a navigation stack that has Help's pages.
+- Returns: Pushed inside such a stack, a sheet elsewhere.
+
+## `HelpLink/topic(forScreen:in:offersHelp:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static func topic(forScreen screen: String, in manual: Manual?, offersHelp: Bool) -> Manual.Topic?
+```
+
+The topic a screen's control opens.
+
+- Parameters:
+  - screen: The screen's identifier, such as `screen.everyTag`.
+  - manual: The manual, or `nil` when its file can't be read.
+  - offersHelp: Whether Help is offered here.
+- Returns: The topic, or `nil` when no control is drawn.
+
+## `HelpMark`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpMark
+```
+
+The mark of a "?" (docs/design/release-1.1-final.md, 19; decision 129): the plain
+`questionmark`, as the system's glass behind a bar item is already a circle, in the text
+color of the screen it is on, as the back mark is drawn, not in the tint. With Standard that
+is the system's primary color, white on the camera's dark sheets; in another theme the
+theme's text color; in Night Mode the night red (``NopeColor/night``), as the night back
+button (``NightBackButton``). Its frame is at least 44 by 44 points (issue #234).
+
+That holds where the mark is drawn inside the filter, as on the Simulator. On a real iPad the
+system draws a bar item's mark itself, outside Night Mode's multiply, and ignores this style
+(measured on an iPad Air 5: white, and white even with a green style); there the button's tint,
+the night red, colors it (``HelpButton``, ``HelpHomeButton``). A tint on the label alone, or a
+white tint, left it white on the device.
+
+The tint drew it dark on the dark glass of the camera's sheets and of Settings in the dark
+setting, measured at 1.85:1 or less (`BarButtonUITests`; docs/plans/notes-1.1/HB.md).
+
+## `HelpMark/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The mark, with its name for the Large Content Viewer.
+
+## `HelpMark/init(isNightMode:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(isNightMode: Bool)
+```
+
+Creates the mark.
+
+- Parameter isNightMode: Whether Night Mode is on.
+
+## `HelpMark/isNightMode`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether Night Mode is on.
+
+## `HelpMenuRequest`
+
+internal, declared in `Sources/NopeUI/CameraCommands.swift`
+
+```swift
+@MainActor final class HelpMenuRequest
+```
+
+The Help menu's request to open Help, which the camera screen follows (``CameraCommands``).
+
+## `HelpMenuRequest/count`
+
+internal, declared in `Sources/NopeUI/CameraCommands.swift`
+
+```swift
+@MainActor var count: Int { get set }
+```
+
+How many times Help was asked for: the camera screen opens Help each time it grows.
+
+## `HelpMenuRequest/init()`
+
+internal, declared in `Sources/NopeUI/CameraCommands.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a request; the app uses ``shared``.
+
+## `HelpMenuRequest/request()`
+
+internal, declared in `Sources/NopeUI/CameraCommands.swift`
+
+```swift
+@MainActor func request()
+```
+
+Asks the camera screen to open Help's home page.
+
+## `HelpMenuRequest/shared`
+
+internal, declared in `Sources/NopeUI/CameraCommands.swift`
+
+```swift
+@MainActor static let shared: HelpMenuRequest
+```
+
+The one request of the app's one scene.
+
+## `HelpRow`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpRow
+```
+
+The Help row of Settings › More and of About (`docs/design/manual-1.1.md`, 6.1 and 20.2,
+R1): "Help" and a chevron, as the page rows beside it; it pushes Help's home page. Nothing is
+drawn where Help isn't offered or its file can't be read.
+
+## `HelpRow/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `HelpRow/id`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let id: String
+```
+
+The row's identifier: ``SettingsID/help``, or the About row's.
+
+## `HelpRow/init(id:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(id: String)
+```
+
+Creates the row.
+
+- Parameter id: The row's identifier.
+
+## `HelpText`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+enum HelpText
+```
+
+The words of the "?" and Learn More (`docs/design/manual-1.1.md`, 20.2, strings R23 to R26).
+R27 and R28 are the guide's link and Settings search's last Help row. R3 (the row in place of
+a "?" that doesn't fit) and R30 (the iPad menu command) aren't built: see
+`docs/plans/notes-1.1/ML.md`.
+
+## `HelpText/helpWithTopic(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static func helpWithTopic(_ title: String) -> LocalizedStringResource
+```
+
+R23, "Help: %@": the accessibility label of a "?", with the topic's title.
+
+- Parameter title: The topic's title, from the manual's file.
+- Returns: The label.
+
+## `HelpText/learnMore`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static let learnMore: LocalizedStringResource
+```
+
+R25, "Learn More": the link's visible words.
+
+## `HelpText/learnMoreAbout(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static func learnMoreAbout(_ title: String) -> LocalizedStringResource
+```
+
+R26, "Learn more about %@": the link's accessibility label, with the topic's title.
+
+- Parameter title: The topic's title, from the manual's file.
+- Returns: The label.
+
+## `HelpText/moreInHelp`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static let moreInHelp: LocalizedStringResource
+```
+
+R27, "More in Help" (string 501 of `docs/design/release-1.1-final.md`): the title of the
+Quick Start guide's last page, whose Open Help button opens Help's home (issue #237).
+
+## `HelpText/opensTopic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static let opensTopic: LocalizedStringResource
+```
+
+R24: the VoiceOver hint of a "?".
+
+## `HelpText/searchHelpFor(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+static func searchHelpFor(_ search: String) -> LocalizedStringResource
+```
+
+R28, "Search Help for “%@”": the last row of the Help section in Settings search.
+
+- Parameter search: The search text.
+- Returns: The row's words.
+
+## `HelpToolbarItem`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpToolbarItem
+```
+
+The "?" as a bar item on the trailing side, before Done. In Night Mode the system's glass
+behind it is left out: the system draws it gray, outside the views Night Mode's red reaches
+(Done is drawn in the tint, red). On a real iPad the system also draws the mark itself outside
+that red and ignores the label's style, so the button takes the night red as its tint
+(``HelpButton``, ``HelpHomeButton``; measured on an iPad Air 5, white without it).
+
+On a page pushed inside a camera sheet (given the sheet's
+``SwiftUICore/EnvironmentValues/closeSheet``) it is followed by the sheet's Done, which
+closes the whole sheet: a pushed page shows back, then "?" and Done
+(docs/design/release-1.1-final.md, 19; decision 128).
+
+## `HelpToolbarItem/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some ToolbarContent { get }
+```
+
+The item.
+
+## `HelpToolbarItem/closeSheet`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let closeSheet: DismissAction?
+```
+
+Closes the camera sheet this page is pushed in, or `nil` on a sheet's root and outside
+camera sheets.
+
+## `HelpToolbarItem/init(screen:isNightMode:closeSheet:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: String?, isNightMode: Bool, closeSheet: DismissAction? = nil)
+```
+
+Creates the item.
+
+- Parameters:
+  - screen: The page's or sheet's identifier, or `nil` for the Settings list.
+  - isNightMode: Whether Night Mode is on.
+  - closeSheet: Closes the camera sheet the page is pushed in, which adds the sheet's
+    Done after the "?"; `nil` for none.
+
+## `HelpToolbarItem/isNightMode`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether Night Mode is on.
+
+## `HelpToolbarItem/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let screen: String?
+```
+
+The page's or sheet's identifier in the help map, or `nil` for the Settings list's "?",
+which opens Help's home page.
+
+## `HelpTopicHost`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpTopicHost
+```
+
+Holds the sheet of a Help topic for the controls inside the view
+(``SwiftUICore/View/helpTopicHost(as:)``).
+
+## `HelpTopicHost/body(content:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The view, with the action its controls call and the sheet.
+
+- Parameter content: The view.
+
+## `HelpTopicHost/init(key:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(key: WritableKeyPath<EnvironmentValues, PresentHelpTopicAction?>)
+```
+
+Makes the host.
+
+- Parameter key: The environment value the action is given to the view under.
+
+## `HelpTopicHost/key`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let key: WritableKeyPath<EnvironmentValues, PresentHelpTopicAction?>
+```
+
+The environment value the action is given to the view under.
+
+## `HelpTopicPage`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct HelpTopicPage
+```
+
+A Help topic pushed inside Settings from a "?" or Learn More, with the screen that opened it,
+so the topic draws All Help Topics at its foot and no Open in Settings for that screen's
+setting (`docs/design/manual-1.1.md`, 5.2).
+
+## `HelpTopicPage/init(topic:screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(topic: ManualTopicID, screen: String)
+```
+
+Creates a page for a topic opened from a screen.
+
+- Parameters:
+  - topic: The topic.
+  - screen: The identifier of the page or row whose control opened it.
+
+## `HelpTopicPage/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let screen: String
+```
+
+The identifier of the page or row whose control opened it.
+
+## `HelpTopicPage/topic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let topic: ManualTopicID
+```
+
+The topic.
+
+## `HelpTopicReader`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct HelpTopicReader
+```
+
+A topic opened from a "?" or Learn More on a sheet, a popover or a screen outside Settings:
+Help in its own navigation stack, at the topic, with Done (`docs/design/manual-1.1.md`, 5.2).
+Done returns to what was below, unchanged; the topic's last row, All Help Topics, leads to
+Help's home page.
+
+Opening a setting from here would need Settings over a stack of sheets, so the topic's Open in
+Settings buttons are left out; they are drawn where Help is pushed inside Settings.
+
+## `HelpTopicReader/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The topic, in its navigation stack.
+
+## `HelpTopicReader/init(manual:topic:screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(manual: Manual, topic: Manual.Topic, screen: String)
+```
+
+Creates the reader.
+
+- Parameters:
+  - manual: The manual.
+  - topic: The topic.
+  - screen: The screen whose control opened it.
+
+## `HelpTopicReader/manual`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let manual: Manual
+```
+
+The manual.
+
+## `HelpTopicReader/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let screen: String
+```
+
+The screen whose control opened it.
+
+## `HelpTopicReader/topic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let topic: Manual.Topic
+```
+
+The topic.
+
+## `HelpTopicRequest`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct HelpTopicRequest
+```
+
+A topic to show as a sheet, and the screen whose control opened it.
+
+## `HelpTopicRequest/id`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let id: UUID
+```
+
+Identifies this request, so each opening presents its own sheet.
+
+## `HelpTopicRequest/init(manual:topic:screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(manual: Manual, topic: Manual.Topic, screen: String)
+```
+
+Makes a request with an identifier of its own.
+
+- Parameters:
+  - manual: The manual.
+  - topic: The topic.
+  - screen: The screen whose "?" or Learn More opened it.
+
+## `HelpTopicRequest/manual`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let manual: Manual
+```
+
+The manual.
+
+## `HelpTopicRequest/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let screen: String
+```
+
+The screen whose "?" or Learn More opened it.
+
+## `HelpTopicRequest/topic`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+let topic: Manual.Topic
+```
+
+The topic.
+
+## `HiddenFromAssistiveTechnologies`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct HiddenFromAssistiveTechnologies
+```
+
+Takes a control out of the accessibility tree while `isHidden`, so VoiceOver, Voice Control,
+Switch Control and Full Keyboard Access don't offer it, and leaves it on screen for a tap.
+`accessibilityHidden(_:)` alone left the camera's Settings button in the tree XCTest reads
+(iPad Air 11-inch (M4) Simulator, iOS 27.2), as it did the camera's rows under Q's panel, so
+the control's accessibility is replaced by a clear view, which has none.
+
+## `HiddenFromAssistiveTechnologies/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The control, without accessibility while hidden.
+
+- Parameter content: The control.
+
+## `HiddenFromAssistiveTechnologies/init(isHidden:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(isHidden: Bool)
+```
+
+Creates the modifier.
+
+- Parameter isHidden: Whether the control is taken out of the accessibility tree.
+
+## `HiddenFromAssistiveTechnologies/isHidden`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let isHidden: Bool
+```
+
+Whether the control is taken out of the accessibility tree.
 
 ## `HiddenValueRow`
 
@@ -9905,71 +14278,6 @@ internal, declared in `Sources/NopeUI/PhotoDetailsPrivacy.swift`
 
 The value, shown once revealed.
 
-## `HintLabel`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor struct HintLabel
-```
-
-One hint: a symbol and a sentence on a dark backing, announced when it appears.
-
-## `HintLabel/announces`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor let announces: Bool
-```
-
-Whether the hint announces itself when it appears; `false` when its owner decides.
-
-## `HintLabel/body`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The hint.
-
-## `HintLabel/init(systemImage:text:announces:)`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor init(systemImage: String, text: String, announces: Bool = true)
-```
-
-Creates a hint.
-
-- Parameters:
-  - systemImage: The SF Symbol.
-  - text: The sentence.
-  - announces: Whether it is announced when it appears. Defaults to `true`.
-
-## `HintLabel/systemImage`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor let systemImage: String
-```
-
-The SF Symbol.
-
-## `HintLabel/text`
-
-internal, declared in `Sources/NopeUI/FocusAids.swift`
-
-```swift
-@MainActor let text: String
-```
-
-The sentence.
-
 ## `HistogramText`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
@@ -10053,8 +14361,20 @@ and what no app can remove.
 Every statement uses the wording of `docs/research/privacy-claims.md` and is backed by the
 source cited there (the claim number is in each string's translator comment). Apple setting
 names appear on this screen only, to help people find each setting. The screen states
-settings by name and doesn't open them. All wording is in `Honesty.xcstrings` and needs a fluent human review in every
+settings by name and doesn't open them. All wording is in `Honesty.xcstrings` and needs a fluent speaker review in every
 language before release. VoiceOver reads it top to bottom, one statement at a time.
+
+## `HonestyScreen/allowsSilentCapture`
+
+internal, declared in `Sources/NopeUI/HonestyScreen.swift`
+
+```swift
+@MainActor let allowsSilentCapture: Bool
+```
+
+Whether the system allows silence (`DeviceCapabilities.allowsSilentCapture`): where it
+doesn't, the entry The Shutter Sound says that Settings has no Shutter Sound row there
+(issue #233, ``ShutterSoundText/honestyText(allowsSilentCapture:)``).
 
 ## `HonestyScreen/body`
 
@@ -10078,18 +14398,21 @@ The label the lens row shows for the ultra wide lens that can autofocus, such as
 or `nil` on a device without one: the entry Lenses Never Switch on Their Own then says
 only "move back" (docs/design/device-feedback-1.0.md, section 3).
 
-## `HonestyScreen/init(closeUpLensLabel:)`
+## `HonestyScreen/init(closeUpLensLabel:allowsSilentCapture:)`
 
 internal, declared in `Sources/NopeUI/HonestyScreen.swift`
 
 ```swift
-@MainActor init(closeUpLensLabel: String? = nil)
+@MainActor init(closeUpLensLabel: String? = nil, allowsSilentCapture: Bool = true)
 ```
 
 Creates the Honesty screen.
 
-- Parameter closeUpLensLabel: The lens row's label for the ultra wide lens that can
-  autofocus, or `nil` when the device has none. Defaults to `nil`.
+- Parameters:
+  - closeUpLensLabel: The lens row's label for the ultra wide lens that can autofocus, or
+    `nil` when the device has none. Defaults to `nil`.
+  - allowsSilentCapture: Whether the system allows silence; `true`, the default, when not
+    known.
 
 ## `HonestySection`
 
@@ -10165,12 +14488,12 @@ internal, declared in `Sources/NopeUI/HonestyScreen.swift`
 
 The heading above the statement.
 
-## `HonestyStatement/init(title:text:)`
+## `HonestyStatement/init(title:text:note:)`
 
 internal, declared in `Sources/NopeUI/HonestyScreen.swift`
 
 ```swift
-@MainActor init(title: Text, text: Text)
+@MainActor init(title: Text, text: Text, note: Text? = nil)
 ```
 
 Creates a statement.
@@ -10178,6 +14501,18 @@ Creates a statement.
 - Parameters:
   - title: The heading.
   - text: The statement.
+  - note: A second paragraph under the statement, such as the Light Meter's accuracy
+    sentence. Defaults to `nil`.
+
+## `HonestyStatement/note`
+
+internal, declared in `Sources/NopeUI/HonestyScreen.swift`
+
+```swift
+@MainActor let note: Text?
+```
+
+A second paragraph, or `nil`.
 
 ## `HonestyStatement/text`
 
@@ -10207,18 +14542,47 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 struct HuggingHeight
 ```
 
-One view as tall as it would like to be, up to the height offered, such as a scroll view that
-hugs short content and scrolls long content.
+One view as tall as it would like to be, up to the height offered and up to a fixed limit,
+such as a scroll view that hugs short content and scrolls long content.
 
-## `HuggingHeight/init()`
+## `HuggingHeight/height(ideal:offered:maxHeight:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-init()
+static func height(ideal: CGFloat, offered: CGFloat?, maxHeight: CGFloat) -> CGFloat
+```
+
+The height to take: the view's ideal height, capped at the offered height and at the limit.
+
+- Parameters:
+  - ideal: The view's ideal height at the offered width, in points.
+  - offered: The offered height, or `nil` when none is offered.
+  - maxHeight: The limit, in points.
+- Returns: The height, in points.
+
+## `HuggingHeight/init(maxHeight:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+init(maxHeight: CGFloat = .infinity)
 ```
 
 Creates the layout.
+
+- Parameter maxHeight: The most the view may be, in points, even when no height is
+  offered (as inside `fixedSize`); by default no limit.
+
+## `HuggingHeight/maxHeight`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let maxHeight: CGFloat
+```
+
+The most the view may be, in points, even when no height is offered.
 
 ## `HuggingHeight/placeSubviews(in:proposal:subviews:cache:)`
 
@@ -10244,7 +14608,7 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
 ```
 
-The view's ideal height at the offered width, capped at the offered height.
+The view's ideal height at the offered width, capped at the offered height and the limit.
 
 - Parameters:
   - proposal: The proposed size.
@@ -10265,6 +14629,293 @@ An image of a photo's thumbnail, made from its RGBA pixels with Core Graphics.
 - Parameter thumbnail: The thumbnail.
 - Returns: The image, or `nil` if Core Graphics can't make one.
 
+## `IntervalEstimateLine`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct IntervalEstimateLine
+```
+
+The estimate above Start (issue #213; strings 317 and 318): the least time a counted series
+runs, or the most photos a timed series takes, and the most storage it can need; when not every
+photo fits in the free storage now, a second sentence in the warning style, with its symbol.
+One element for VoiceOver.
+
+## `IntervalEstimateLine/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `IntervalEstimateLine/checksStorage`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let checksStorage: Bool
+```
+
+Whether the series stops before a photo that might not fit.
+
+## `IntervalEstimateLine/estimate`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let estimate: IntervalEstimate
+```
+
+The estimate.
+
+## `IntervalEstimateLine/init(estimate:checksStorage:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(estimate: IntervalEstimate, checksStorage: Bool)
+```
+
+Creates the line.
+
+- Parameters:
+  - estimate: The estimate.
+  - checksStorage: Whether the series checks the storage before each photo.
+
+## `IntervalOptionsSections`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor struct IntervalOptionsSections
+```
+
+The options a series checks while it runs (issue #213; docs/design/release-1.1.md, section
+44): During the Series, with Stop When Battery Is Low and Check Storage Before Each Photo where
+the device's status can be read (not in the Lock Screen camera), and Retake Interrupted Photos;
+then In This Sheet, with Show Estimate. Each is a switch with its explanation under its name,
+disabled while a series runs.
+
+## `IntervalOptionsSections/body`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The two sections.
+
+## `IntervalOptionsSections/init(model:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sections.
+
+- Parameter model: The camera model.
+
+## `IntervalOptionsSections/model`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `IntervalOptionsText`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor enum IntervalOptionsText
+```
+
+The words of Interval's options (issue #213; docs/design/release-1.1.md, section 49, strings
+307 to 318). The claims of what the options do are in the Honesty table.
+
+## `IntervalOptionsText/astroExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var astroExplanation: Text { get }
+```
+
+Astro's explanation in Interval Shooting (string 323).
+
+## `IntervalOptionsText/astroReason(_:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func astroReason(_ model: CameraModel) -> Text?
+```
+
+Why the Astro switch is disabled, or `nil` while it can be used (string 323 and the
+pattern of the "can start when" sentences).
+
+- Parameter model: The camera model.
+
+## `IntervalOptionsText/checkStorage`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var checkStorage: Text { get }
+```
+
+"Check Storage Before Each Photo" (string 312).
+
+## `IntervalOptionsText/checkStorageExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var checkStorageExplanation: Text { get }
+```
+
+Its explanation (string 313).
+
+## `IntervalOptionsText/duringTheSeries`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var duringTheSeries: Text { get }
+```
+
+"During the Series" (string 308).
+
+## `IntervalOptionsText/estimate(_:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func estimate(_ estimate: IntervalEstimate) -> String
+```
+
+The estimate's first sentence (strings 317 and 318): "Runs for at least 1 minute, 30
+seconds. Needs up to 486 MB of storage.", or for a series that stops after a time, "Takes
+at most 360 photos. Needs up to 8.7 GB of storage.".
+
+- Parameter estimate: The estimate.
+
+## `IntervalOptionsText/inThisSheet`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var inThisSheet: Text { get }
+```
+
+"In This Sheet" (string 308).
+
+## `IntervalOptionsText/noStartDelay`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var noStartDelay: Text { get }
+```
+
+"Off": no start delay (string 309).
+
+## `IntervalOptionsText/photosThatFit(_:checksStorage:)`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static func photosThatFit(_ count: Int, checksStorage: Bool) -> String
+```
+
+The estimate's second sentence when not every photo fits in the free storage now (string
+318).
+
+- Parameters:
+  - count: How many photos fit now.
+  - checksStorage: Whether the series stops there (Check Storage Before Each Photo).
+
+## `IntervalOptionsText/retake`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var retake: Text { get }
+```
+
+"Retake Interrupted Photos" (string 314).
+
+## `IntervalOptionsText/retakeExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var retakeExplanation: Text { get }
+```
+
+Its explanation (string 315).
+
+## `IntervalOptionsText/showEstimate`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var showEstimate: Text { get }
+```
+
+"Show Estimate" (string 316).
+
+## `IntervalOptionsText/startDelay`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var startDelay: Text { get }
+```
+
+"Start Delay" (string 307), the label Astro's settings use.
+
+## `IntervalOptionsText/startDelayExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var startDelayExplanation: Text { get }
+```
+
+The start delay's explanation (string 309).
+
+## `IntervalOptionsText/stopOnLowBattery`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var stopOnLowBattery: Text { get }
+```
+
+"Stop When Battery Is Low" (string 310).
+
+## `IntervalOptionsText/stopOnLowBatteryExplanation`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor static var stopOnLowBatteryExplanation: Text { get }
+```
+
+Its explanation (string 311), with the level the series tests, read from the code
+(`AstroModel.stopBatteryLevel`) so the number isn't typed twice.
+
 ## `IntervalSection`
 
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
@@ -10273,10 +14924,10 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 @MainActor struct IntervalSection
 ```
 
-The interval, and the number of photos or the time, of interval shooting (issue #48), with
-Start or Stop: one section, shown in Interval Settings (``IntervalSheet``). The drive strip
-and its card are the one home of Interval; Pro Tools has no Interval section
-(docs/design/BUILD-SPEC.md, 3.4).
+The interval, and the number of photos or the time, of interval shooting (issue #48), with the
+start delay (issue #213), the estimate and Start or Stop: one section, shown in Interval
+Settings (``IntervalSheet``). The drive strip and its card are the one home of Interval; Pro
+Tools has no Interval section (docs/design/BUILD-SPEC.md, 3.4).
 
 A series works in full auto and with manual controls on; `NopeCore` holds the series
 (`ManualControlsModel.interval` and `ManualControlIntent.startInterval`).
@@ -10343,13 +14994,14 @@ The name of what ends a series, in the Stop After picker.
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 ```swift
-@MainActor static func reason(_ blocker: IntervalBlocker) -> Text
+@MainActor static func reason(_ blocker: IntervalBlocker) -> Text?
 ```
 
-Why Start is unavailable, said beside the disabled button.
+Why Start is unavailable, said beside the disabled button, or `nil` while Astro is on:
+Interval Shooting then shows Astro's settings, with no Start (issue #214).
 
 - Parameter blocker: Why a series can't start now.
-- Returns: The sentence.
+- Returns: The sentence, or `nil`.
 
 ## `IntervalSection/scheduleSentence(_:shutterIsLonger:)`
 
@@ -10380,8 +15032,11 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 ```
 
 Interval Settings, opened from the selected Interval word of the drive strip and from the
-interval card (docs/design/BUILD-SPEC.md, 3.5): the series' interval, what ends it (a number
-of photos or a time), and Start. In the Interval drive mode the shutter starts the series too.
+interval and Astro cards (docs/design/BUILD-SPEC.md, 3.5): the Astro switch where the device
+offers Astro (issue #214), then the series' interval, what ends it (a number of photos or a
+time), the start delay, the estimate and Start, and the options of issue #213; or, while Astro
+is on, Astro's settings in their place. In the Interval drive mode the shutter starts the
+series too. The title stays "Interval Shooting" in both states (owner decision on #214).
 
 ## `IntervalSheet/body`
 
@@ -10393,17 +15048,19 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 The form.
 
-## `IntervalSheet/init(model:)`
+## `IntervalSheet/init(model:settings:)`
 
 internal, declared in `Sources/NopeUI/IntervalControls.swift`
 
 ```swift
-@MainActor init(model: CameraModel)
+@MainActor init(model: CameraModel, settings: NopeSettings)
 ```
 
 Creates the sheet.
 
-- Parameter model: The camera model.
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
 
 ## `IntervalSheet/model`
 
@@ -10414,6 +15071,16 @@ internal, declared in `Sources/NopeUI/IntervalControls.swift`
 ```
 
 The camera model.
+
+## `IntervalSheet/settings`
+
+internal, declared in `Sources/NopeUI/IntervalControls.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, where Astro stores night mode.
 
 ## `IntervalTimeCard`
 
@@ -10572,6 +15239,154 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The series' progress.
 
+## `LastPhotoFrameHolder`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor final class LastPhotoFrameHolder
+```
+
+Last Photo's frame on the camera, in the window's coordinates, for the viewer's Close
+(``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``). ``ThumbnailSlot``
+sets it; only the viewer reads it.
+
+An object, not a preference or view state, so a new frame redraws the viewer and nothing
+else: the camera isn't laid out again for it.
+
+## `LastPhotoFrameHolder/frame`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor var frame: CGRect? { get set }
+```
+
+The frame, or `nil` before the camera has laid out Last Photo.
+
+## `LastPhotoFrameHolder/init()`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a holder with no frame.
+
+## `LastPhotoOpensSettingRow`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor struct LastPhotoOpensSettingRow
+```
+
+The Last Photo Opens menu in Settings › Screen, after Start in Clean View (issue #263;
+docs/design/release-1.1-final.md, 35.1; decision 147 (a)): Photos or Viewer, with the
+explanation under the title. It applies at once. Laid out by the one rule of Settings rows
+(``SettingsChoiceRow``, issues #173 and #220). The Lock Screen camera has no row.
+
+## `LastPhotoOpensSettingRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The menu with its label and explanation.
+
+## `LastPhotoOpensSettingRow/init(settings:)`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the row.
+
+- Parameter settings: The settings.
+
+## `LastPhotoOpensSettingRow/settings`
+
+internal, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The settings.
+
+## `LastPhotoOpensText`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+enum LastPhotoOpensText
+```
+
+The words of Last Photo Opens (issue #263; docs/design/release-1.1-final.md, section 35 and
+strings 518 to 523): the Settings row's choices and explanation, and Last Photo's VoiceOver
+hint, action and value with Photos chosen. The row's title is ``SettingsText/lastPhotoOpens``.
+
+## `LastPhotoOpensText/explanation`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static let explanation: LocalizedStringResource
+```
+
+The explanation under the row (string 520).
+
+## `LastPhotoOpensText/openViewer`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static var openViewer: Text { get }
+```
+
+The action that opens the viewer with Photos chosen, also what touch and hold does
+(string 522).
+
+## `LastPhotoOpensText/photosHint`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static var photosHint: Text { get }
+```
+
+Last Photo's VoiceOver hint with Photos chosen (string 521).
+
+## `LastPhotoOpensText/string(_:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func string(_ choice: LastPhotoOpens) -> String
+```
+
+A choice's name, as the menu and the row's value show it: "Photos" (string 518) or
+"Viewer" (string 519).
+
+- Parameter choice: The choice.
+- Returns: Its name, localized.
+
+## `LastPhotoOpensText/whenCameraIsDone`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static var whenCameraIsDone: String { get }
+```
+
+Added to Last Photo's VoiceOver value with Photos chosen while a countdown, series or
+capture is under way (string 523).
+
 ## `LastPhotoSpot`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -10581,14 +15396,69 @@ enum LastPhotoSpot
 ```
 
 What the Last Photo spot beside the shutter holds (docs/design/device-feedback-1.0.md,
-section 1).
+section 1; release-1.1.md, 3.2 to 3.4).
 
-## `LastPhotoSpot/content(hasPhotos:isBusy:isSeriesRunning:isCleanView:canOpenPhotos:)`
+Nothing the spot shows before a confirmed save looks like a saved photo: the saving and
+not-saved states are dimmed, have no seal, and are not buttons (issue #129).
+
+## `LastPhotoSpot/Tap`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-static func content(hasPhotos: Bool, isBusy: Bool, isSeriesRunning: Bool, isCleanView: Bool, canOpenPhotos: Bool) -> LastPhotoSpot
+enum Tap
+```
+
+What a tap on the last photo does (issue #263; docs/design/release-1.1-final.md, 35.2 and
+35.3).
+
+## `LastPhotoSpot/Tap/none`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case none
+```
+
+Nothing: there is nothing to open.
+
+## `LastPhotoSpot/Tap/photos`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case photos
+```
+
+Opens the Photos app.
+
+## `LastPhotoSpot/Tap/viewer`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case viewer
+```
+
+Opens the Last Photo viewer.
+
+## `LastPhotoSpot/Tap/waitsForCamera`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case waitsForCamera
+```
+
+Nothing: Photos is chosen, and leaving the app now would stop the camera. The spot
+shows the photo and is not a button until the camera is done.
+
+## `LastPhotoSpot/content(hasPhotos:isBusy:isSeriesRunning:isCleanView:canOpenPhotos:pending:showsFailure:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func content(hasPhotos: Bool, isBusy: Bool, isSeriesRunning: Bool, isCleanView: Bool, canOpenPhotos: Bool, pending: PendingPhoto? = nil, showsFailure: Bool = false) -> LastPhotoSpot
 ```
 
 What the spot holds.
@@ -10600,6 +15470,10 @@ What the spot holds.
     Photos would interrupt it.
   - isCleanView: Whether clean view hides the controls.
   - canOpenPhotos: Whether the app can open Photos (not in the Lock Screen camera).
+  - pending: The photo the camera returned that isn't saved yet, or whose save just
+    failed (`CameraModel.pendingPhoto`), or `nil`.
+  - showsFailure: Whether the failure's message is shown now: the not-saved state lasts
+    exactly as long as it does, and then the last saved photo, or Open Photos, returns.
 - Returns: The content.
 
 ## `LastPhotoSpot/lastPhoto`
@@ -10610,7 +15484,19 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 case lastPhoto
 ```
 
-The last photo, which opens the Last Photo viewer.
+The last photo, which opens what Last Photo Opens chooses (``tap(opens:canOpenPhotos:canOpenViewer:isSeriesRunning:isCapturing:)``).
+
+## `LastPhotoSpot/notSaved(hasPreview:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case notSaved(hasPreview: Bool)
+```
+
+The photo whose save just failed, dimmed with a warning mark in the middle, while the
+failure's message shows (decision 9): with its preview, or on the neutral tile when there
+is none or the metadata check dropped it.
 
 ## `LastPhotoSpot/nothing`
 
@@ -10641,7 +15527,209 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 case saving
 ```
 
-The spinner, while a photo is taken or saved.
+The neutral Saving tile, the ring on the spot's own fill, while a photo is taken, or saved
+without a preview from the camera (a burst's frames, or a camera that delivered none).
+
+## `LastPhotoSpot/savingCount(_:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func savingCount(_ photosSaving: Int) -> Int?
+```
+
+The count drawn in the spot's ring, or `nil` for none: from 2 photos saving (design
+release-1.1.md, 3.4, panel 3b); with one the spot is the plain saving state.
+
+- Parameter photosSaving: How many single photos are still saving.
+- Returns: The count to show, or `nil`.
+
+## `LastPhotoSpot/savingPreview`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case savingPreview
+```
+
+The photo's own preview from the camera, dimmed, with the ring, while it is saved.
+
+## `LastPhotoSpot/showsSaving(_:runsFrames:photosSaving:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func showsSaving(_ status: CaptureStatus, runsFrames: Bool, photosSaving: Int = 0) -> Bool
+```
+
+Whether the spot shows a saving state for a capture status: while a photo saves, and
+while a burst, focus bracket or astro run takes its frames, which have no preview (the
+neutral tile). From the press until the camera returns a photo, or a bracket's frames,
+the spot is unchanged (design release-1.1.md, 3.2 and 3.4): nothing is saving yet.
+
+While single photos save behind the one the camera is taking, or after an earlier one's
+result (issue #129, step 3), the spot shows them saving: `photosSaving` is above 0.
+
+- Parameters:
+  - status: The model's capture status.
+  - runsFrames: Whether a burst, focus bracket or astro run is taking its frames.
+  - photosSaving: How many single photos are still saving (`SaveQueue.photoCount`).
+- Returns: Whether the spot shows saving.
+
+## `LastPhotoSpot/tap(opens:canOpenPhotos:canOpenViewer:isSeriesRunning:isCapturing:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+static func tap(opens: LastPhotoOpens, canOpenPhotos: Bool, canOpenViewer: Bool, isSeriesRunning: Bool, isCapturing: Bool) -> Tap
+```
+
+What a tap on the last photo does.
+
+With Photos chosen, a tap opens Photos, as Open Photos does before the first photo, with
+its rule: while a countdown or series runs, or a photo is being taken, the spot is not a
+button, because leaving the app would stop the camera. Where the app can't open Photos
+(the Lock Screen camera), a tap opens the viewer whatever is chosen. With Viewer chosen, a
+tap opens the viewer, as in 1.0.0.
+
+- Parameters:
+  - opens: The Last Photo Opens choice (`NopeSettings.lastPhotoOpens`).
+  - canOpenPhotos: Whether the app can open Photos (not in the Lock Screen camera).
+  - canOpenViewer: Whether the viewer can be opened.
+  - isSeriesRunning: Whether a countdown or series runs or is paused.
+  - isCapturing: Whether the camera is taking a photo it hasn't returned yet.
+- Returns: What the tap does.
+
+## `LeadingTrailingRowLayout`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct LeadingTrailingRowLayout
+```
+
+Two parts on one line, the first at the leading edge and the second at the trailing edge, or
+the second under the first, still at the trailing edge, when they don't fit side by side: the
+format status and the pills on the picture (``PictureOverlay``, row 1).
+
+## `LeadingTrailingRowLayout/fitsOnOneLine(_:width:spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func fitsOnOneLine(_ sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> Bool
+```
+
+The parts' natural sizes, and whether they share one line in a width.
+
+- Parameters:
+  - sizes: The natural sizes of the leading and trailing parts.
+  - width: The width, in points.
+  - spacing: The space between the parts, in points.
+- Returns: `true` when both fit on one line.
+
+## `LeadingTrailingRowLayout/init(spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(spacing: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter spacing: The space between the parts, in points.
+
+## `LeadingTrailingRowLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the first part at the leading edge and the others at the trailing edge, on the
+same line or below. On a line of its own a part is offered the whole width, so the pills
+fold into +n rather than run past the edge.
+
+## `LeadingTrailingRowLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The width offered, and the height of one line or two.
+
+## `LeadingTrailingRowLayout/spacing`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let spacing: CGFloat
+```
+
+The space between the two parts, in points, across and down.
+
+## `LearnMoreLink`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor struct LearnMoreLink
+```
+
+Learn More, on a line of its own under an explanation (`docs/design/manual-1.1.md`, 5.1 and
+20.4): in the explanation's text style, underlined, in the text color, with a target at least
+44 points high. It is its own element, a link for VoiceOver, read "Learn more about " and the
+topic's title. Nothing is drawn for a screen whose topic is not in the file, or where Help
+isn't offered.
+
+## `LearnMoreLink/body`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The link.
+
+## `LearnMoreLink/init(screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: HelpScreen)
+```
+
+Creates the link.
+
+- Parameter screen: The screen whose topic it opens.
+
+## `LearnMoreLink/init(screen:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor init(screen: String)
+```
+
+Creates the link for a Settings row.
+
+- Parameter screen: The row's identifier in the help map, such as
+  `settings.focusOnFaces`.
+
+## `LearnMoreLink/screen`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor let screen: String
+```
+
+The screen's identifier.
 
 ## `LegalTextView`
 
@@ -10684,6 +15772,31 @@ Creates the view for a bundled text file.
 - Parameters:
   - resource: The name of a `.txt` file in the module's resources.
   - title: The navigation title.
+
+## `LegalTextView/init(resources:title:)`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor init(resources: [String], title: Text)
+```
+
+Creates the view for bundled text files shown one after another.
+
+- Parameters:
+  - resources: The names of `.txt` files in the module's resources, in order.
+  - title: The navigation title.
+
+## `LegalTextView/noticeResources`
+
+internal, declared in `Sources/NopeUI/AboutScreen.swift`
+
+```swift
+@MainActor static let noticeResources: [String]
+```
+
+The texts of Notices and Trademarks: the project's notice, then the third-party license
+texts it refers to (written by `scripts/third_party_notices.py`).
 
 ## `LegalTextView/paragraphs`
 
@@ -10759,7 +15872,8 @@ close-up hint's switch button.
 
 While ``blocker`` is not `nil`, every lens control except the lens in use is disabled at once
 and stays where it is; nothing is hidden or moved. ``isDrawnDimmed`` says whether the disabled
-controls are drawn at ``NopeMotion/disabledOpacity`` yet: at once for a countdown, burst,
+controls are drawn with the disabled look yet (the disabled color on the dimmed fill,
+``NopeColor/disabledLabel`` and ``NopeColor/disabledFill``; issue #142): at once for a countdown, burst,
 interval series or astro run, and for a single photo or bracket only after
 ``NopeMotion/busyDimDelay``, so a normal photo doesn't make the lens row blink.
 
@@ -10867,6 +15981,11 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 One lens button: its magnification (or name), and "No RAW" when it has no Bayer RAW. While the
 lens can't be changed (``LensBusyState``), it is disabled unless it is the lens in use.
 
+A lens with Bayer RAW is a one-line capsule. A lens without it is the two-line lens item
+(``LensTwoLineStyle``; docs/design/release-1.1-final.md, section 2; issue #219): "1×" over
+"No RAW" with ``NopeSpace/lensLines`` between them, in a rounded rectangle, so the second line
+is not in a capsule's curve.
+
 ## `LensButton/action`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -10943,12 +16062,21 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 One button per rear lens, such as 0.5×, 1× and 5×. The selected lens is filled white and
 bold, and marked selected for VoiceOver; a lens without Bayer RAW says "No RAW", with the
 reason as its hint (issue #1, "Lenses"). It stays selectable, because its labeled fallback is
-still a photo. The front camera has its own button (``CameraFlipButton``).
+still a photo. The front camera has its own button (``CameraFlipButton``); on a device with
+two front cameras, the group shows the front lenses (0.5×, 1×) in place of the rear ones while
+a front lens is in use (``shown(_:selected:)``).
 
 The buttons sit in one capsule group with ``NopeColor/controlFill``, the selected lens filled
 white (docs/design/BUILD-SPEC.md, 3.1): side by side in the lens row, one above the other in
-the column layout. Each lens's 36-point capsule sits in its 44-point target, so neighbors'
-capsules are at least ``NopeSpace/xxs`` apart inside the group.
+the column layout. Each lens's 36-point capsule (or two-line item, for a lens without RAW)
+sits in its 44-point target, so neighbors' items are at least ``NopeSpace/xxs`` apart inside
+the group.
+
+With more than one lens, a slide along the row selects a lens (issue #239;
+docs/design/release-1.1-final.md, section 17; ``SelectionSlide``): an outline follows the
+finger from lens to lens, and the lens changes once, on lift, with the haptic and the
+announcement a tap gives. Only the lens items take part; while the lens can't be changed
+(``LensBusyState``) no slide runs. A tap works as before.
 
 ## `LensButtons/body`
 
@@ -11028,6 +16156,21 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 
 The selected lens's identifier.
 
+## `LensButtons/shown(_:selected:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor static func shown(_ lenses: [Lens], selected: Lens?) -> [Lens]
+```
+
+The lenses the group shows: the rear lenses, or the front lenses in their place while one
+is in use on a device with a choice of front lens (`CameraSwitch.lensGroup(lenses:selected:)`).
+
+- Parameters:
+  - lenses: All lenses.
+  - selected: The lens in use, or `nil`.
+
 ## `LensName`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -11065,6 +16208,20 @@ The name of a kind of lens, such as "Wide".
 - Parameter kind: The kind of lens.
 - Returns: The localized name.
 
+## `LensName/string(for:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+static func string(for lens: Lens) -> String
+```
+
+The name of a lens: its kind's name, or "Front Ultra Wide" for a front lens that sees wider
+than the default front lens (`Lens.isFrontUltraWide`).
+
+- Parameter lens: The lens.
+- Returns: The localized name.
+
 ## `LensPinchLabel`
 
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
@@ -11075,7 +16232,8 @@ internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 
 The lens a pinch has reached, in the middle of the picture (docs/design/pinch-lens.md,
 section 4): the lens button's own text ("0.5×", "1×", "5×") with the lens's name under it, and
-"No RAW" where the lens button says so. White on the dark backing with the large radius,
+"No RAW" where the lens button says so, 2 points apart (``NopeSpace/lensLines``). White on the
+dark backing with the large radius,
 upright when the iPhone is held sideways, red on black in night mode through the camera's
 night mode filter. It fades in at the first step and out after the fingers lift; nothing else
 moves.
@@ -11248,6 +16406,157 @@ internal, declared in `Sources/NopeUI/PhotoDetailsGroups.swift`
 
 The lens the photo was taken with, or `nil`.
 
+## `LensTwoLineLabel`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor struct LensTwoLineLabel
+```
+
+The label of the two-line lens item: the magnification (or name) over "No RAW", with
+``NopeSpace/lensLines`` (2 points) between the lines (docs/design/release-1.1-final.md,
+section 2; issue #219).
+
+Upright, the item is at least 40 points wide with ``NopeSpace/xs`` each side, set by
+``LensTwoLineStyle``. Sideways, the button is turned upright, so its width becomes the lens
+group's thickness: the label is 36 points wide (``NopeSize/lensItem``) and "No RAW" wraps at
+its space into "No" over "RAW", one string that the width wraps. The item grows along the row
+instead.
+
+The label is drawn at most at the extra extra large text size, where the item measured 40
+points high (LensNoRAWUITests). At the extra extra extra large size the two fonts are 19 and
+17 points (Apple Human Interface Guidelines, "Typography", the Dynamic Type sizes for iOS), so
+the two lines with the space between them would be about 45 points high, past the 44-point
+row. At the accessibility text sizes the scrolling layout's lens rows (``LensRows``) are used,
+at full size, and the Large Content Viewer shows both lines at every size.
+
+## `LensTwoLineLabel/body`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The label.
+
+## `LensTwoLineLabel/init(title:isSideways:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor init(title: Text, isSideways: Bool)
+```
+
+Creates the label.
+
+- Parameters:
+  - title: The magnification, or the lens's name.
+  - isSideways: Whether the iPhone is on its side.
+
+## `LensTwoLineLabel/isSideways`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor let isSideways: Bool
+```
+
+Whether the iPhone is on its side.
+
+## `LensTwoLineLabel/title`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The magnification, or the lens's name.
+
+## `LensTwoLineStyle`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor struct LensTwoLineStyle
+```
+
+The two-line lens item's look (docs/design/release-1.1-final.md, section 2; issue #219): the
+lens capsule's fills, label colors, outline, hit target and press effect
+(``NopeCapsuleStyle``), in a rounded rectangle with ``NopeRadius/lensItemTwoLine`` (10-point)
+continuous corners instead of a capsule. It is ``NopeSize/lensItem`` (36 points) high, as the
+capsule is, with ``NopeSpace/xs`` (8 points) each side upright and none sideways, where the
+label sets the width.
+
+## `LensTwoLineStyle/horizontalPadding`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor var horizontalPadding: CGFloat { get }
+```
+
+The space on each side of the label: 8 points upright, none sideways.
+
+## `LensTwoLineStyle/init(isSelected:isSideways:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor init(isSelected: Bool, isSideways: Bool)
+```
+
+Creates the style.
+
+- Parameters:
+  - isSelected: Whether the lens is in use.
+  - isSideways: Whether the iPhone is on its side.
+
+## `LensTwoLineStyle/isSelected`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor let isSelected: Bool
+```
+
+Whether the lens is in use.
+
+## `LensTwoLineStyle/isSideways`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor let isSideways: Bool
+```
+
+Whether the iPhone is on its side.
+
+## `LensTwoLineStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The styled button.
+
+- Parameter configuration: The button's label and press state.
+
+## `LensTwoLineStyle/shape`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor static var shape: RoundedRectangle { get }
+```
+
+The item's shape: a rounded rectangle with 10-point continuous corners.
+
 ## `LevelOverlay`
 
 internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
@@ -11256,12 +16565,15 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor struct LevelOverlay
 ```
 
-The level (issue #40): a horizon bar that stays on the real horizon and turns solid and
-thicker when the device is level, or, when the device points straight down, a top-down level
-whose inner circle fills when level.
+The level (issues #40 and #152): a horizon bar that stays on the real horizon and turns solid
+and thicker when the device is level, or, when the device points straight down or straight
+up, a two-axis level whose inner circle fills when level. The up level is the top-down
+level's figure; its angles are measured so the circle moves the way the tilt looks on the
+screen from below (`LevelState.pointingUp`).
 
 A tap (``NopeHaptic/levelReached``) marks the moment it becomes level, and VoiceOver says
-"Level" (or "Pointing straight down, level") at the same moment, at low priority. When they
+"Level" (or "Pointing straight down, level", or "Pointing straight up, level") at the same
+moment, at low priority. When they
 play is decided by `LevelTapRule` in `NopeCore`; this view only plays them. VoiceOver also
 reads the state on request, as the element's value; the tilt isn't announced as it changes,
 and nothing is announced on leaving level.
@@ -11358,11 +16670,25 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 static func announceReached(_ state: LevelState)
 ```
 
-Says "Level", or "Pointing straight down, level" for the top-down level, to VoiceOver as
-the level becomes level. Queued at low priority, so it never interrupts a capture result,
-a countdown second or a warning.
+Says "Level", or "Pointing straight down, level" for the top-down level, or "Pointing
+straight up, level" for the up level, to VoiceOver as the level becomes level. Queued at
+low priority, so it never interrupts a capture result, a countdown second or a warning.
 
 - Parameter state: The level state that was just reached.
+
+## `LevelText/announcement(for:)`
+
+internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
+
+```swift
+static func announcement(for state: LevelState) -> AttributedString
+```
+
+The words said as the level becomes level, the same as the level's value at that moment,
+at low priority.
+
+- Parameter state: The level state that was just reached.
+- Returns: The announcement.
 
 ## `LevelText/degreesText(_:)`
 
@@ -11388,6 +16714,362 @@ The level's state in words, such as "Tilted 3° clockwise" or "Level".
 
 - Parameter state: The state, or `nil` before the first reading.
 
+## `LightMeterSheet`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor struct LightMeterSheet
+```
+
+The Light Meter page (issue #184; `docs/design/release-1.1.md`, 36.3 and 36.5; figure
+`release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row, and
+opened as a sheet of its own from Q's Light Meter tile, with Manual Controls on or off
+(issue #245; `docs/design/release-1.1-final.md`, section 22, decision 133;
+``LightMeterTileSheet``).
+
+It shows the live picture with the metered area outlined (the camera screen's own
+viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
+reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
+This Photo, the manual values that would bring the meter to 0, each with Use; the group for
+another camera, a shutter or an aperture worked out for an ISO, with no heading of its own
+(issue #244; `docs/design/release-1.1-final.md`, section 21): its first row, Film or Sensor
+ISO, says what it is for; and What This Measures, its limits in plain words. It reads the
+model's reading and makes no hardware call of its own; it adds no processing, saves nothing
+and writes nothing to a photo.
+
+In Spot a tap on the picture moves the metering spot there (issue #243; design 20,
+decisions 130 to 132), with one line under the picture that says so; for assistive
+technologies the picture is then the adjustable element "Metering Spot", whose value is one of
+nine places (`MeteringSpotPlace`). While a reading is held, or exposure is locked, the
+picture takes no taps and the line is hidden.
+
+| State | What it shows |
+| --- | --- |
+| Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera, What This Measures; no For This Photo |
+| Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
+| A manual shutter or ISO | The same, with For This Photo above the group for another camera |
+| Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
+| Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
+| Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
+| The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
+
+Accuracy: the page states no accuracy beyond "Readings are approximate." (string 293) until
+device check 33 gives a measured number (plan, 4.5 and decision 81).
+
+The privacy cover is drawn over it while the scene is not active (`PrivacyCoverRule`,
+`lightMeter`).
+
+## `LightMeterSheet/body`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page.
+
+## `LightMeterSheet/calculator`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@Bindable @MainActor var calculator: LightMeterCalculator { get set }
+```
+
+The choices of the group for another camera, kept for the session.
+
+## `LightMeterSheet/init(model:calculator:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor init(model: CameraModel, calculator: LightMeterCalculator = .session)
+```
+
+Creates the page.
+
+- Parameters:
+  - model: The camera model.
+  - calculator: The choices of the group for another camera. Defaults to the session's.
+
+## `LightMeterSheet/model`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `LightMeterText`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor enum LightMeterText
+```
+
+The Light Meter page's sentences and the texts made from its values.
+
+## `LightMeterText/accuracy`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var accuracy: Text { get }
+```
+
+The accuracy sentence (string 293) until device check 33 gives a measured number; then
+string 247 by the thresholds of the plan's 4.4.
+
+## `LightMeterText/endOfRange`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var endOfRange: String { get }
+```
+
+Why there is no number out of range (string 182), the words of the out-of-range note
+line. Honesty wording.
+
+## `LightMeterText/meteringScope`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var meteringScope: Text { get }
+```
+
+Under Metering with Manual Controls off (issue #245; design 22, owner decision of
+2026-12-09): the choice applies only while the page is open, a photo taken meanwhile is
+exposed for it, and the camera meters at Center again when the page closes. Honesty
+wording, a draft for the Honesty review.
+
+## `LightMeterText/now(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func now(_ reading: MeterReading) -> String
+```
+
+The values the camera uses now: "1/250 s · ISO 400 · +1.3".
+
+- Parameter reading: The reading.
+
+## `LightMeterText/place(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func place(_ place: MeteringSpotPlace) -> Text
+```
+
+Where the spot is (strings 510): one of nine positions in the picture, not reading
+directions, so they are not mirrored right to left. Keyed apart from the metering mode
+"Center", which is another meaning of the same word.
+
+- Parameter place: The place.
+
+## `LightMeterText/placeWords(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func placeWords(_ place: MeteringSpotPlace) -> String
+```
+
+The place's words.
+
+- Parameter place: The place.
+
+## `LightMeterText/spotHint`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var spotHint: Text { get }
+```
+
+"Tap the picture to move the spot." (string 508), under the picture while the spot can
+move.
+
+## `LightMeterText/spotName`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var spotName: Text { get }
+```
+
+"Metering Spot" (string 509): the picture's name as an adjustable element, in Spot.
+
+## `LightMeterText/suggestion(_:reading:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func suggestion(_ suggestion: MeterSuggestion, reading: MeterReading) -> String
+```
+
+A suggestion's line: the changed value first, with the value kept, such as "1/640 s at
+ISO 400" or "ISO 160 at 1/250 s".
+
+- Parameters:
+  - suggestion: The suggestion.
+  - reading: The reading it comes from.
+
+## `LightMeterText/title`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var title: Text { get }
+```
+
+"Light Meter": the Manual Tools row, the Quick Menu's tile and the page's title.
+
+## `LightMeterText/tooBright`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var tooBright: Text { get }
+```
+
+"Too bright to meter" (string 182). Honesty wording.
+
+## `LightMeterText/tooBrightWords`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var tooBrightWords: String { get }
+```
+
+"Too bright to meter" as words, also spoken after the spot moves into a scene too bright.
+
+## `LightMeterText/tooDark`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var tooDark: Text { get }
+```
+
+"Too dark to meter" (string 182). Honesty wording.
+
+## `LightMeterText/tooDarkWords`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var tooDarkWords: String { get }
+```
+
+"Too dark to meter" as words, also spoken after the spot moves into a scene too dark.
+
+## `LightMeterText/use(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func use(_ suggestion: MeterSuggestion) -> String
+```
+
+Use's VoiceOver name, with the value spoken in full: "Use 1/640 second".
+
+- Parameter suggestion: The suggestion.
+
+## `LightMeterText/whatThisMeasures`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static var whatThisMeasures: Text { get }
+```
+
+What the meter measures and its limits (string 180). Honesty wording.
+
+## `LightMeterTileSheet`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor struct LightMeterTileSheet
+```
+
+The Light Meter as a sheet of its own, opened from Q's tile (design 22): the page in a
+navigation stack with its own top bar, the title, "?" and Done (design 19, decision 128).
+Done, a swipe down and Escape close it, back to the camera with Q closed, as Appearance does.
+
+## `LightMeterTileSheet/body`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page in a navigation stack, with Done.
+
+## `LightMeterTileSheet/init(model:)`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sheet.
+
+- Parameter model: The camera model.
+
+## `LightMeterTileSheet/model`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `LightMeterTileText`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+enum LightMeterTileText
+```
+
+The Light Meter tile's own words and symbol (design 22).
+
+## `LightMeterTileText/hint`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+static var hint: Text { get }
+```
+
+VoiceOver's hint: "Opens the Light Meter." (string 511).
+
+## `LightMeterTileText/systemImage`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+static let systemImage: String
+```
+
+A gauge with a needle, not a metering-pattern symbol, which would be read as the Metering
+setting. In the system's symbol set since 2023 (CoreGlyphs `name_availability.plist`).
+
 ## `LiveAidToggles`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
@@ -11396,7 +17078,11 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 @MainActor struct LiveAidToggles
 ```
 
-The focus peaking, histogram and live camera readout switches, in Settings and in Pro Tools.
+The focus peaking, histogram and live camera readout switches, and the zebras, their level
+and false color (issue #207; design 12.4), in Settings and in Manual Tools.
+
+The Zebra Level row pushes a page rather than opening a menu: Manual Tools is over the camera,
+where an open system menu would be drawn bright in Night Mode (``SettingsChoiceRow``).
 
 ## `LiveAidToggles/body`
 
@@ -11408,17 +17094,31 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 
 The switches.
 
-## `LiveAidToggles/init(settings:)`
+## `LiveAidToggles/init(settings:showsZebraLevel:)`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 
 ```swift
-@MainActor init(settings: NopeSettings)
+@MainActor init(settings: NopeSettings, showsZebraLevel: Binding<Bool>)
 ```
 
 Creates the switches.
 
-- Parameter settings: The settings to show and change.
+- Parameters:
+  - settings: The settings to show and change.
+  - showsZebraLevel: Whether the Zebra Level page is shown; the form pushes it.
+
+## `LiveAidToggles/name(of:)`
+
+internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
+
+```swift
+@MainActor static func name(of level: ZebraLevel) -> Text
+```
+
+A zebra level's name, as the row's value and its page show it.
+
+- Parameter level: The level.
 
 ## `LiveAidToggles/settings`
 
@@ -11430,6 +17130,19 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 
 The settings to show and change.
 
+## `LiveAidToggles/showsZebraLevel`
+
+internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
+
+```swift
+@MainActor let showsZebraLevel: Binding<Bool>
+```
+
+Whether the Zebra Level page is shown. The form that holds the switches pushes it
+(``SwiftUICore/View/zebraLevelPage(isPresented:settings:)``), as ``SettingsChoiceRow``
+advises: a navigation destination on a row of a lazy form may be dropped when the row
+scrolls away.
+
 ## `LiveAidsPanel`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
@@ -11438,9 +17151,83 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 @MainActor struct LiveAidsPanel
 ```
 
-The histogram (issue #47) and the live camera readout (issue #52), each on a dark backing,
-stacked. The camera shows it over the picture's top trailing corner, and below the picture at
-accessibility text sizes. It shows nothing while neither is on.
+The histogram (issue #47), the live camera readout (issue #52) and the zebra line (issue
+#207), each on a dark backing, stacked. The camera shows it over the picture's top trailing
+corner, and below the picture at accessibility text sizes, where it also holds the
+false-color legend as a full-width block (docs/design/release-1.1-final.md, 12.3). It shows
+nothing while none is on.
+
+## `LiveAidsPanel/Parts`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+struct Parts
+```
+
+The panel's parts that can be left out one by one.
+
+## `LiveAidsPanel/Parts/all`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let all: Parts
+```
+
+Every part.
+
+## `LiveAidsPanel/Parts/histogram`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let histogram: LiveAidsPanel.Parts
+```
+
+The histogram.
+
+## `LiveAidsPanel/Parts/init(rawValue:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+init(rawValue: Int)
+```
+
+Creates a set of parts from its bits.
+
+- Parameter rawValue: The bits.
+
+## `LiveAidsPanel/Parts/rawValue`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+let rawValue: Int
+```
+
+The raw bits.
+
+## `LiveAidsPanel/Parts/readout`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let readout: LiveAidsPanel.Parts
+```
+
+The live camera readout.
+
+## `LiveAidsPanel/Parts/zebraLine`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+static let zebraLine: LiveAidsPanel.Parts
+```
+
+The zebra line.
 
 ## `LiveAidsPanel/body`
 
@@ -11450,14 +17237,14 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 @MainActor var body: some View { get }
 ```
 
-The histogram and the readout.
+The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
 
-## `LiveAidsPanel/init(model:settings:)`
+## `LiveAidsPanel/init(model:settings:parts:)`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 ```swift
-@MainActor init(model: CameraModel, settings: NopeSettings)
+@MainActor init(model: CameraModel, settings: NopeSettings, parts: Parts = .all)
 ```
 
 Creates the panel.
@@ -11465,6 +17252,7 @@ Creates the panel.
 - Parameters:
   - model: The camera model.
   - settings: The person's settings.
+  - parts: The parts to show when they are on; all of them by default.
 
 ## `LiveAidsPanel/isShown(_:)`
 
@@ -11489,6 +17277,17 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 The camera model.
 
+## `LiveAidsPanel/parts`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor let parts: Parts
+```
+
+The parts this panel shows when they are on: all of them by default. Over the picture
+the camera leaves out the ones that don't fit (``PictureOverlay``).
+
 ## `LiveAidsPanel/settings`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
@@ -11498,6 +17297,77 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 ```
 
 The person's settings.
+
+## `LiveAidsPanel/shownParts(_:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor static func shownParts(_ model: CameraModel) -> Parts
+```
+
+The parts that are on and have something to show now.
+
+- Parameter model: The camera model.
+
+## `LiveAidsPanel/showsLegend(_:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor static func showsLegend(_ model: CameraModel) -> Bool
+```
+
+Whether the false-color legend is shown: while false color is measured, outside clean
+view.
+
+- Parameter model: The camera model.
+
+## `LiveAidsPanel/showsZebraLine(_:)`
+
+internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
+
+```swift
+@MainActor static func showsZebraLine(_ model: CameraModel) -> Bool
+```
+
+Whether the zebra line is shown: while zebras are measured, outside clean view, which
+hides it with the other panels (design 12.5).
+
+- Parameter model: The camera model.
+
+## `LivePicture`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+struct LivePicture
+```
+
+Makes the live viewfinder from the camera's preview source, for the Light Meter page's
+picture (issue #184). ``CameraScreen`` provides its own viewfinder here.
+
+## `LivePicture/init(make:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+init(make: @escaping (any CameraPreviewSource) -> AnyView)
+```
+
+Creates the viewfinder maker.
+
+- Parameter make: Makes the viewfinder.
+
+## `LivePicture/make`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+let make: (any CameraPreviewSource) -> AnyView
+```
+
+Makes the viewfinder.
 
 ## `LiveReadoutText`
 
@@ -11708,12 +17578,12 @@ The processing features that are off: "All", or their names.
 
 - Parameter reading: The hardware's values.
 
-## `LiveReadoutText/rows(for:lens:format:)`
+## `LiveReadoutText/rows(for:lens:format:savedFormats:)`
 
 internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 ```swift
-@MainActor static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?) -> [Row]
+@MainActor static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?, savedFormats: [PhotoFormat]) -> [Row]
 ```
 
 The readout's lines for a reading: several values share a line, separated by " · ", so
@@ -11723,6 +17593,8 @@ the readout stays small over the picture.
   - reading: The hardware's values.
   - lens: The lens in use, or `nil`.
   - format: The format of the next photo, or `nil`; its name says whether it is Bayer RAW.
+  - savedFormats: The selected formats, in display order; the name says which files the
+    photo is saved as (``FormatChip/spokenName(for:savedFormats:)``).
 
 ## `LiveReadoutText/shortTitle`
 
@@ -11839,6 +17711,490 @@ internal, declared in `Sources/NopeUI/LiveAidsPanel.swift`
 
 The lines.
 
+## `LockScreenCopyAnnouncements`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyAnnouncements
+```
+
+What VoiceOver says about the Lock Screen copy, once for the whole Settings stack rather than
+once a page (design, 9.4): the card when it appears, at low priority, with the warning's word
+and its title (the card's owner announces it: docs/design/NOTICES.md, "Arrival"); string 113
+when a change is confirmed after it, and string 193 when Try Again didn't get through.
+
+## `LockScreenCopyAnnouncements/body(content:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The Settings stack, announcing.
+
+- Parameter content: The navigation stack.
+
+## `LockScreenCopyAnnouncements/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier; the status comes from the environment.
+
+## `LockScreenCopyCardFill`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+struct LockScreenCopyCardFill
+```
+
+The grouped row's fill behind the card above a page without a list: night mode's row under
+its multiply, the theme's row, or with Standard the system's page color, which is the grouped
+row's in the light appearance. In the dark appearance the system's grouped row (`#1C1C1E`) has
+no token yet, so the card is drawn on the page's black (docs/plans/notes-1.1/H.md).
+
+## `LockScreenCopyCardFill/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+init()
+```
+
+Creates the fill.
+
+## `LockScreenCopyCardFill/resolve(in:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+func resolve(in environment: EnvironmentValues) -> AnyShapeStyle
+```
+
+The fill for the environment.
+
+- Parameter environment: The environment.
+- Returns: The style.
+
+## `LockScreenCopyNotice`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyNotice
+```
+
+The Lock Screen copy notice: a notice card (form 5; docs/design/NOTICES.md) while the Lock
+Screen camera hasn't received a change (issues #134, #221; release-1.1-final.md, 3.3 and 3.4).
+
+The warning mark, "Lock Screen Camera Not Updated", the sentence for the cause, then Try Again
+and Learn More (Help's topic `lock-screen-settings`) in one row. It is not an alert and can't
+be dismissed: it goes when a hand-off is confirmed. While Try Again runs the button says
+"Trying…" and is disabled, in place, at the same width. The whole card is never taller than
+``maxHeight`` (half the page): when the words need more, they scroll inside the card and the
+actions stay in view, so a Settings row can always be reached.
+
+## `LockScreenCopyNotice/body`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The card.
+
+## `LockScreenCopyNotice/cause`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let cause: LockScreenCopyStatus.Cause
+```
+
+Why the copy wasn't received.
+
+## `LockScreenCopyNotice/init(status:cause:maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init(status: LockScreenCopyStatus, cause: LockScreenCopyStatus.Cause, maxHeight: CGFloat?)
+```
+
+Creates the notice.
+
+- Parameters:
+  - status: The status to show.
+  - cause: Why the copy wasn't received.
+  - maxHeight: The most height the card may take, in points, or `nil` for no limit yet.
+
+## `LockScreenCopyNotice/maxHeight`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let maxHeight: CGFloat?
+```
+
+The most height the card may take, in points, or `nil` before the page is measured.
+
+## `LockScreenCopyNotice/severity`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+nonisolated static let severity: NoticeSeverity
+```
+
+A copy that hasn't arrived is a warning: nothing was lost, and the Lock Screen camera
+keeps working with the settings the sentence names.
+
+## `LockScreenCopyNotice/status`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor let status: LockScreenCopyStatus
+```
+
+The status to show.
+
+## `LockScreenCopyNotice/wordsLimit(current:cardHeight:maxHeight:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor static func wordsLimit(current: CGFloat?, cardHeight: CGFloat, maxHeight: CGFloat) -> CGFloat?
+```
+
+The words' height limit that brings the card to at most `maxHeight`: the difference
+between the card's height and `maxHeight` is taken from, or given back to, the words'
+limit (from `maxHeight` when they had none), never below one touch target. A limit that
+would reach `maxHeight` is no limit: the card fits with its words whole. A card at its
+limit keeps it; half a point either way is layout rounding, not a change.
+
+Each step uses only the card's height, so the limit settles: once the words scroll, the
+card's height is the limit plus its actions and padding, and the next step makes it
+exactly `maxHeight`.
+
+- Parameters:
+  - current: The words' limit the card was measured with, in points, or `nil` for none.
+  - cardHeight: The card's measured height, in points.
+  - maxHeight: The most height the card may take, in points.
+- Returns: The new limit in points, or `nil` for none.
+
+## `LockScreenCopyNoticeInset`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyNoticeInset
+```
+
+The Lock Screen copy card on a Settings page (decision 101 (a)): the first group of the page's
+list, which scrolls with it (``LockScreenCopyNoticeSection``). The page's own file is not
+changed: this modifier tells the list it is on a Settings page and how tall the page is. A page
+without a list gets the card above it, on the page's color, so it shows there too.
+
+## `LockScreenCopyNoticeInset/body(content:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The page, with the card in its list, or above it without one.
+
+- Parameter content: The page.
+
+## `LockScreenCopyNoticeInset/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier; the status comes from the environment.
+
+## `LockScreenCopyNoticeInset/maxHeight(onPage:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor static func maxHeight(onPage pageHeight: CGFloat) -> CGFloat?
+```
+
+The most height the card may take on a page: half the page, and at least one touch
+target (release-1.1-final.md, 3.5).
+
+- Parameter pageHeight: The page's height in points, 0 before it is measured.
+- Returns: The limit in points, or `nil` before the page is measured.
+
+## `LockScreenCopyNoticeList`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyNoticeList
+```
+
+Marks a ``NopeForm`` or ``NopeList`` as the list that shows the Lock Screen copy card as its
+first group (``LockScreenCopyNoticeListed``).
+
+## `LockScreenCopyNoticeList/body(content:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The list, marked.
+
+- Parameter content: The list.
+
+## `LockScreenCopyNoticeList/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier.
+
+## `LockScreenCopyNoticeListed`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+struct LockScreenCopyNoticeListed
+```
+
+Whether a page shows the Lock Screen copy card in its list: `true` from a ``NopeForm`` or a
+``NopeList``, whose first group it is. A page without one, such as the Honesty page or the
+search's empty state, gets the card above it instead (``LockScreenCopyNoticeInset``).
+
+## `LockScreenCopyNoticeListed/defaultValue`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let defaultValue: Bool
+```
+
+No list.
+
+## `LockScreenCopyNoticeListed/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+init()
+```
+
+Creates the key; SwiftUI reads it by type.
+
+## `LockScreenCopyNoticeListed/reduce(value:nextValue:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static func reduce(value: inout Bool, nextValue: () -> Bool)
+```
+
+Any list on the page.
+
+- Parameters:
+  - value: The value so far.
+  - nextValue: The next view's value.
+
+## `LockScreenCopyNoticeSection`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor struct LockScreenCopyNoticeSection
+```
+
+The Lock Screen copy card as the first group of a Settings list (decision 101 (a);
+release-1.1-final.md, 3.3, form 5): a `Section` of its own, with the grouped row's fill,
+radius and inset and the standard gap to the next group, scrolling with the list. ``NopeForm``
+and ``NopeList`` put it first; it draws nothing outside a Settings page
+(``SwiftUICore/EnvironmentValues/lockScreenCopyNoticePageHeight``), in the Lock Screen camera
+(no status) or while the copy is current.
+
+## `LockScreenCopyNoticeSection/body`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The section, while the copy hasn't arrived on a Settings page.
+
+## `LockScreenCopyNoticeSection/init()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the section; the status and the page come from the environment.
+
+## `LockScreenCopyText`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+enum LockScreenCopyText
+```
+
+The words of the Lock Screen copy notice (design, release-1.1.md, 9 and 39.1: strings 191, 192,
+113 and 193; release-1.1-final.md, 3.4: strings 412 to 415, the title and its sentences).
+
+## `LockScreenCopyText/arrival`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static var arrival: String { get }
+```
+
+What VoiceOver says when the card appears: the warning's word and the title, as the card's
+text element reads them (``NoticeSeverity/spokenLabel(_:)``); the sentence is that
+element's value, read when focus lands on it (docs/design/NOTICES.md, "Arrival").
+
+## `LockScreenCopyText/noUsableCopy`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let noUsableCopy: LocalizedStringResource
+```
+
+String 414: the Lock Screen camera has no copy it can use, so it opens with its
+first-launch settings (owner decision, 2026-12-05).
+
+## `LockScreenCopyText/notReceived`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let notReceived: LocalizedStringResource
+```
+
+String 413: a change that hasn't arrived.
+
+## `LockScreenCopyText/received`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let received: LocalizedStringResource
+```
+
+String 113: said once when a hand-off is confirmed while the notice shows.
+
+## `LockScreenCopyText/sentence(for:)`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static func sentence(for cause: LockScreenCopyStatus.Cause) -> LocalizedStringResource
+```
+
+The card's sentence for a cause.
+
+- Parameter cause: Why the copy wasn't received.
+- Returns: String 415 for a copy over the limit, string 413 otherwise; string 414, or the
+  first-launch form of 415, when the Lock Screen camera has no copy it can use.
+
+## `LockScreenCopyText/stillNotReceived`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let stillNotReceived: LocalizedStringResource
+```
+
+String 193: said once when Try Again didn't get through.
+
+## `LockScreenCopyText/title`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let title: LocalizedStringResource
+```
+
+String 412: the card's title, what happened.
+
+## `LockScreenCopyText/tooLarge`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tooLarge: LocalizedStringResource
+```
+
+String 415: a copy over the system's limit, so nothing was sent.
+
+## `LockScreenCopyText/tooLargeNoUsableCopy`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tooLargeNoUsableCopy: LocalizedStringResource
+```
+
+String 415, first-launch form: a copy over the system's limit while the Lock Screen camera
+has no copy it can use (owner decision, 2026-12-05).
+
+## `LockScreenCopyText/tryAgain`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tryAgain: LocalizedStringResource
+```
+
+The button that hands the copy over again.
+
+## `LockScreenCopyText/tryAgainHint`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let tryAgainHint: LocalizedStringResource
+```
+
+String 192: Try Again's VoiceOver hint.
+
+## `LockScreenCopyText/trying`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+static let trying: LocalizedStringResource
+```
+
+String 191: the button while its retry runs.
+
 ## `MagnifierText`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -11890,6 +18246,73 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 ```
 
 Creates the badge. It holds no state.
+
+## `ManualBlockView`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualBlockView
+```
+
+One block of a topic's body, as rows (20.1): a paragraph is a row; a note a row with the
+`info.circle` symbol; steps a row for each step, with its number in a circle; bullets a row
+for each; a picture a picture row (``ManualFigure``). A heading is a row in the headline style.
+
+## `ManualBlockView/block`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let block: Manual.Block
+```
+
+The block.
+
+## `ManualBlockView/body`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The block's rows.
+
+## `ManualBlockView/init(block:open:spokenPrefix:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(block: Manual.Block, open: @escaping (ManualLink) -> Void, spokenPrefix: LocalizedStringResource? = nil)
+```
+
+Creates the view.
+
+- Parameters:
+  - block: The block.
+  - open: Follows a link in the text.
+  - spokenPrefix: What VoiceOver reads before a paragraph's words, or `nil`.
+
+## `ManualBlockView/open`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let open: (ManualLink) -> Void
+```
+
+Follows a link in the text.
+
+## `ManualBlockView/spokenPrefix`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let spokenPrefix: LocalizedStringResource?
+```
+
+What VoiceOver reads before a paragraph's words, such as "Step 2 of 5", or `nil`.
 
 ## `ManualControlsButton`
 
@@ -12060,7 +18483,8 @@ The manual controls at accessibility text sizes: one row per control, in the rea
 order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
 Text"; docs/design/BUILD-SPEC.md, 3.12).
 
-It shows the same values as the readout row and sends the same intents.
+It shows the same values as the readout row and sends the same intents, and the meter scale
+as its last row (``MeterRow``).
 
 ## `ManualControlsList/body`
 
@@ -12094,71 +18518,839 @@ internal, declared in `Sources/NopeUI/ManualControlsList.swift`
 
 The camera model.
 
-## `ManualOptionsMenu`
+## `ManualFigure`
 
-internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
 
 ```swift
-@MainActor struct ManualOptionsMenu
+@MainActor struct ManualFigure
 ```
 
-More, the last button of the readout row: "All Auto" and Pro Tools (exposure mode, metering,
-the locks, bracketing and the live aids).
+A picture of a topic (`docs/design/manual-1.1.md`, 11 and 20.1): the full width of its row,
+at most its natural size (one point for each two pixels of the 780-pixel file), centered, on
+black, with small rounded corners, and its caption under it.
 
-## `ManualOptionsMenu/body`
+It is one VoiceOver element: the alternative text as its label, the caption as its value, the
+image trait and the hint "Shows the picture larger."; the caption's own text is hidden, so it
+isn't read twice. A tap opens it over the page, where it can be
+zoomed. A picture that can't be shown draws its alternative text in a dashed outline in its
+place, keeps its caption, and doesn't open. Pictures show the interface as captured, so they
+are never mirrored, and they are excluded from Smart Invert, as photos are.
 
-internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+## `ManualFigure/body`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
 
 ```swift
 @MainActor var body: some View { get }
 ```
 
-The menu.
+The picture and its caption.
 
-## `ManualOptionsMenu/init(model:openControl:showsProTools:)`
+## `ManualFigure/dash`
 
-internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
 
 ```swift
-@MainActor init(model: CameraModel, openControl: Binding<ManualControl?>, showsProTools: Binding<Bool>)
+@MainActor static let dash: CGFloat
 ```
 
-Creates the menu.
+The length of the dashes and gaps of the missing picture's outline, in points.
+
+## `ManualFigure/figure`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor let figure: Manual.Figure
+```
+
+The picture.
+
+## `ManualFigure/init(figure:)`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor init(figure: Manual.Figure)
+```
+
+Creates the view.
+
+- Parameter figure: The picture.
+
+## `ManualFigure/naturalWidth`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor static let naturalWidth: CGFloat
+```
+
+The widest a picture is drawn, in points: its natural size, 780 pixels at two pixels a
+point (11.2).
+
+## `ManualGroupView`
+
+internal, declared in `Sources/NopeUI/ManualGroupView.swift`
+
+```swift
+@MainActor struct ManualGroupView
+```
+
+A task group's page in Help (`docs/design/manual-1.1.md`, 3.2 and 20.1): the group's title
+as the inline navigation title and, whole, the first row, with its second line under it in
+the secondary color; then one row for each topic in the group's order, with its summary, and
+"Not on this iPhone" for a feature this device lacks.
+
+## `ManualGroupView/body`
+
+internal, declared in `Sources/NopeUI/ManualGroupView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page.
+
+## `ManualGroupView/group`
+
+internal, declared in `Sources/NopeUI/ManualGroupView.swift`
+
+```swift
+@MainActor let group: Manual.Group
+```
+
+The group.
+
+## `ManualGroupView/init(manual:group:)`
+
+internal, declared in `Sources/NopeUI/ManualGroupView.swift`
+
+```swift
+@MainActor init(manual: Manual, group: Manual.Group)
+```
+
+Creates the view.
 
 - Parameters:
-  - model: The camera model.
-  - openControl: The control whose dial is open.
-  - showsProTools: Whether Pro Tools is shown.
+  - manual: The manual.
+  - group: The group.
 
-## `ManualOptionsMenu/model`
+## `ManualGroupView/manual`
 
-internal, declared in `Sources/NopeUI/ManualControlsView.swift`
-
-```swift
-@MainActor let model: CameraModel
-```
-
-The camera model.
-
-## `ManualOptionsMenu/openControl`
-
-internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+internal, declared in `Sources/NopeUI/ManualGroupView.swift`
 
 ```swift
-@Binding @MainActor var openControl: ManualControl? { get nonmutating set }
+@MainActor let manual: Manual
 ```
 
-The control whose dial is open, or `nil`; "All Auto" closes it.
+The manual.
 
-## `ManualOptionsMenu/showsProTools`
+## `ManualGuideRow`
 
-internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
 
 ```swift
-@Binding @MainActor var showsProTools: Bool { get nonmutating set }
+@MainActor struct ManualGuideRow
 ```
 
-Whether Pro Tools is shown.
+The row "Quick Start", with "A short tour of the camera" under it (issue #237, decision 123):
+opens the guide, as the row of Settings › More does.
+
+## `ManualGuideRow/action`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Opens the guide.
+
+## `ManualGuideRow/body`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `ManualGuideRow/init(action:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the view.
+
+- Parameter action: Opens the guide.
+
+## `ManualHomeView`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor struct ManualHomeView
+```
+
+Help's home page (`docs/design/manual-1.1.md`, 3.1 and 20.1): the search field, Start here,
+the task groups under "What do you want to do?", the A to Z, and at the foot Quick Start and
+the sentence that says Help works without a connection.
+
+While searching, the results take the place of the list (``ManualSearchResults``). The search
+text is view state only: it is gone when the page leaves the stack or Help closes, and when
+Night Mode changes (4.4).
+
+## `ManualHomeView/appVersion`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor static var appVersion: String { get }
+```
+
+The app's version, which the file was built for: the bundle's `CFBundleShortVersionString`.
+
+## `ManualHomeView/body`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list, or the results of a search.
+
+## `ManualHomeView/init(manual:searchText:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init(manual: Manual, searchText: String = "")
+```
+
+Creates the home page.
+
+- Parameters:
+  - manual: The manual.
+  - searchText: The search to show at first; none by default.
+
+## `ManualHomeView/manual`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let manual: Manual
+```
+
+The manual.
+
+## `ManualHomeView/startHere`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor static let startHere: String
+```
+
+The identifier of the Start here group, whose topics the home page lists itself.
+
+## `ManualImageProvider`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+struct ManualImageProvider
+```
+
+Finds a picture of the manual by its file name, for ``ManualFigure``.
+
+The app's pictures are in the module's `Manual/images/` folder, written by group MP's capture
+script (`docs/design/manual-1.1.md`, 11.2). A Debug launch argument can give pictures of its
+own (``ManualReader``), so the picture states can be tested before any picture is captured.
+
+## `ManualImageProvider/bundled(decode:)`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+static func bundled(decode: @escaping @MainActor @Sendable (URL) -> Image?) -> ManualImageProvider
+```
+
+The pictures bundled with the app: a file of the module's resources, drawn as `decode`
+makes it, or `nil` when the file is missing or `decode` can't read it, so its alternative
+text is drawn instead (20.1).
+
+The host decodes the file. `Image(_:bundle:)` didn't find the loose HEIC files of
+`Manual/images/`, and the figure drew as an empty black square (item 43 of the 1.1 bug
+list), while `UIImage` read the same file (780 by 132 pixels for
+`camera-format-status.heic`, iOS 27.2 Simulator). This module imports SwiftUI
+only, so the app gives the decoder, for example
+`ManualImageProvider.bundled { url in UIImage(contentsOfFile: url.path)?.cgImage.map { Image(decorative: $0, scale: 2) } }`.
+
+- Parameter decode: Returns the picture of a bundled file's URL, or `nil` when it can't be
+  read; called on the main actor.
+- Returns: The provider.
+
+## `ManualImageProvider/bundledFile(named:)`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+static func bundledFile(named name: String) -> URL?
+```
+
+The URL of a picture of the manual in the module's resources, at their root (as the build
+copies them) or in `images/`, or `nil` when there is no such file.
+
+- Parameter name: The file name, such as `camera-lens-row.heic`.
+- Returns: The file's URL, or `nil`.
+
+## `ManualImageProvider/image`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+let image: @MainActor @Sendable (String) -> Image?
+```
+
+The picture for a file name, or `nil` when there is none.
+
+## `ManualImageProvider/init(image:)`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+init(image: @escaping @MainActor @Sendable (String) -> Image?)
+```
+
+Creates a provider.
+
+- Parameter image: Returns the picture for a file name, such as `camera-lens-row.heic`, or
+  `nil` when it can't be shown; called on the main actor.
+
+## `ManualImageProvider/none`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+static let none: ManualImageProvider
+```
+
+No pictures: each figure draws its alternative text in their place (20.1).
+
+## `ManualIndexView`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor struct ManualIndexView
+```
+
+Help's A to Z (`docs/design/manual-1.1.md`, 3.4 and 20.1): every feature, control, setting
+and term, with the search field at its top and a section for each first letter, with the
+system's section index on the trailing edge (left out at accessibility text sizes). Each entry says where its thing is; a tap opens
+the topic that covers it, at the entry's heading.
+
+## `ManualIndexView/body`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list, or the results of a search.
+
+## `ManualIndexView/cameraPlace(of:)`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor static func cameraPlace(of id: String) -> CameraPointer.Place?
+```
+
+Where a camera control is: a camera control Settings search points to is where it says
+(`CameraPointer.all`), a Q tile is in Q, a drive mode above the shutter.
+
+- Parameter id: The entry's identifier, such as `camera.manualControls`, `q.grid` or
+  `drive.burst`.
+- Returns: The place, or `nil` for another kind of identifier.
+
+## `ManualIndexView/init(manual:)`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor init(manual: Manual)
+```
+
+Creates the view.
+
+- Parameter manual: The manual.
+
+## `ManualIndexView/manual`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor let manual: Manual
+```
+
+The manual.
+
+## `ManualIndexView/otherSection`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor static let otherSection: String
+```
+
+The section of entries that start with a digit or a symbol, listed last.
+
+## `ManualIndexView/place(of:)`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor func place(of entry: Manual.IndexEntry) -> String
+```
+
+Where an entry's thing is, in the words Settings search uses: a setting's place, a camera
+control's place, "See …" for a word the app doesn't use, or the title of its topic.
+
+- Parameter entry: The entry.
+- Returns: The place line.
+
+## `ManualIndexView/sections(of:)`
+
+internal, declared in `Sources/NopeUI/ManualIndexView.swift`
+
+```swift
+@MainActor static func sections(of entries: [Manual.IndexEntry]) -> [(letter: String, entries: [Manual.IndexEntry])]
+```
+
+The entries in sections by first letter, in the file's order (the build sorts them,
+ignoring case and diacritics); entries that start with a digit or a symbol go under "#",
+last.
+
+- Parameter entries: The A to Z.
+- Returns: The sections.
+
+## `ManualLibrary`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor enum ManualLibrary
+```
+
+The manual the app bundles, decoded once, the first time Help needs it, and kept while the app
+runs (20.1, "Loading").
+
+## `ManualLibrary/bundled`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor static let bundled: Manual?
+```
+
+The bundled manual, or `nil` when its file is missing or can't be read.
+
+## `ManualLibrary/bundledData()`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+nonisolated static func bundledData() -> Data?
+```
+
+The bytes of the bundled file: `manual.json` in the module's localized resources.
+
+- Returns: The bytes, or `nil` when the file is missing.
+
+## `ManualLibrary/decode(_:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+nonisolated static func decode(_ data: Data) -> Manual?
+```
+
+Decodes a manual's file.
+
+- Parameter data: The file's bytes.
+- Returns: The manual, or `nil` when the bytes aren't a manual this version reads.
+
+## `ManualLink`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+enum ManualLink
+```
+
+A link inside a topic's text: to a topic, at a heading, or to a setting.
+
+The text's links carry an address of this view's own (`nope-help:`), which the topic's
+`openURL` action handles in place: it is not a URL scheme of the app (no `CFBundleURLTypes`),
+nothing outside the view sees it, and the app opens no link by itself (AGENTS.md, "Prevention
+first").
+
+## `ManualLink/init(url:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+init?(url: URL)
+```
+
+Reads a link from its address.
+
+- Parameter url: The address.
+
+## `ManualLink/of(_:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+static func of(_ span: Manual.Span) -> ManualLink?
+```
+
+The link of a span, or `nil` for plain words.
+
+- Parameter span: The span.
+- Returns: The link.
+
+## `ManualLink/scheme`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+static let scheme: String
+```
+
+The address's scheme, which only the topic's view reads.
+
+## `ManualLink/setting(_:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+case setting(SettingsID)
+```
+
+A setting.
+
+## `ManualLink/topic(_:anchor:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+case topic(ManualTopicID, anchor: String?)
+```
+
+A topic, at a heading or at its top.
+
+## `ManualLink/url(of:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+static func url(of span: Manual.Span) -> URL?
+```
+
+The address of a span's link, or `nil` for plain words.
+
+- Parameter span: The span.
+- Returns: The address.
+
+## `ManualPage`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+enum ManualPage
+```
+
+A page of Help, pushed onto the navigation stack that shows Help (`docs/design/manual-1.1.md`,
+sections 3 and 20.1). The host registers its destinations once, with
+``SwiftUICore/View/manualDestinations(_:)``.
+
+## `ManualPage/group(_:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case group(String)
+```
+
+A task group's page.
+
+## `ManualPage/home`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case home
+```
+
+Help's home page.
+
+## `ManualPage/index`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case index
+```
+
+The A to Z.
+
+## `ManualPage/topic(_:anchor:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case topic(ManualTopicID, anchor: String?)
+```
+
+A topic, at a heading or at its top.
+
+## `ManualPageView`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor struct ManualPageView
+```
+
+One page of Help.
+
+## `ManualPageView/body`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page's view; a group or topic that isn't in the file shows Help's home page.
+
+## `ManualPageView/init(manual:page:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init(manual: Manual, page: ManualPage)
+```
+
+Creates the view.
+
+- Parameters:
+  - manual: The manual.
+  - page: The page.
+
+## `ManualPageView/manual`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let manual: Manual
+```
+
+The manual.
+
+## `ManualPageView/page`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let page: ManualPage
+```
+
+The page.
+
+## `ManualPicture`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor struct ManualPicture
+```
+
+The picture itself: scaled to fit its width, on black, with small rounded corners.
+
+## `ManualPicture/body`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The picture.
+
+## `ManualPicture/image`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor let image: Image
+```
+
+The picture.
+
+## `ManualPicture/init(image:)`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor init(image: Image)
+```
+
+Creates the view.
+
+- Parameter image: The picture.
+
+## `ManualPictureViewer`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor struct ManualPictureViewer
+```
+
+A picture opened over the page: black, the picture at the full width, pinch and double tap
+to zoom from 1× to 4×, the caption under it, and Done. Night Mode's red covers it.
+
+## `ManualPictureViewer/body`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The picture, its caption and Done.
+
+## `ManualPictureViewer/clamped(_:)`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor static func clamped(_ scale: CGFloat) -> CGFloat
+```
+
+A zoom kept inside its range.
+
+- Parameter scale: The zoom asked for.
+- Returns: The zoom, from 1 to 4.
+
+## `ManualPictureViewer/doubleTapZoom`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor static let doubleTapZoom: CGFloat
+```
+
+The zoom a double tap goes to from the full width.
+
+## `ManualPictureViewer/figure`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor let figure: Manual.Figure
+```
+
+The picture.
+
+## `ManualPictureViewer/image`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor let image: Image
+```
+
+Its image.
+
+## `ManualPictureViewer/init(figure:image:)`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor init(figure: Manual.Figure, image: Image)
+```
+
+Creates the view.
+
+- Parameters:
+  - figure: The picture.
+  - image: Its image.
+
+## `ManualPictureViewer/zoom`
+
+internal, declared in `Sources/NopeUI/ManualFigure.swift`
+
+```swift
+@MainActor static let zoom: ClosedRange<CGFloat>
+```
+
+The range of the zoom.
+
+## `ManualReader`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor struct ManualReader
+```
+
+Help as a sheet of its own, in its own navigation stack, with Done: how the Debug launch
+argument `-NopeSimulatedHelp` shows it over the camera until group ML adds Help's entry points
+(`docs/design/manual-1.1.md`, 20.8; `docs/TESTING.md`, "The manual").
+
+It draws what Help draws inside Settings: the system's light or dark appearance, Night Mode's
+red on black, Settings' availability for this device, and a setting opened from a topic in
+Settings, over Help. It holds no rules of its own.
+
+## `ManualReader/body`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+Help, in its navigation stack.
+
+## `ManualReader/init(settings:camera:presets:start:file:)`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init(settings: NopeSettings, camera: CameraModel?, presets: SettingsPresets?, start: ReaderStart, file: Data? = nil)
+```
+
+Creates Help.
+
+- Parameters:
+  - settings: The person's settings.
+  - camera: The camera, for this device's capabilities, or `nil`.
+  - presets: The saved presets, or `nil`.
+  - start: Where Help opens.
+  - file: The bytes of a manual's file to read in place of the bundled one (Debug
+    fixtures), or `nil` for the bundled file.
 
 ## `ManualReadoutRow`
 
@@ -12169,9 +19361,13 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 ```
 
 The manual controls' readout row on the picture's lower edge, shown only while manual
-controls are on (docs/design/BUILD-SPEC.md, 3.4): six readouts of equal width in a fixed
-order (`ManualControl`), each with A or M over the value in use, then More (All Auto and Pro
-Tools).
+controls are on (docs/design/BUILD-SPEC.md, 3.4): six readouts in a fixed order
+(`ManualControl`), each with A or M over the value in use, then the Manual Tools button
+(``ManualToolsButton``; docs/design/release-1.1-final.md, sections 2B and 16).
+
+Each readout is as wide as its control's widest value (``SlotValue/widestText(for:in:)``;
+design 2A), so the row holds still while values change: in changing light with every control
+on A, when a control moves between A and manual, and when the lens changes.
 
 Pressing a readout opens its dial (``ControlDial``) above the row and fills the readout white;
 pressing it again closes the dial. A control the lens can't set stays in its place. The camera
@@ -12189,15 +19385,18 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 @MainActor var body: some View { get }
 ```
 
-The row, or two rows when the readouts don't fit side by side at an equal width (narrow
-screens, larger text, long values). Values never break inside a number.
+The row, or two rows when even the readouts' compact forms don't fit side by side (narrow
+screens, larger text). Values never break inside a number.
 
-## `ManualReadoutRow/init(model:openControl:showsProTools:)`
+With the shutter or ISO set by hand, the meter scale shows under the readouts
+(``MeterScale``; release-1.1.md, 36.2).
+
+## `ManualReadoutRow/init(model:openControl:showsManualTools:)`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 ```swift
-@MainActor init(model: CameraModel, openControl: Binding<ManualControl?>, showsProTools: Binding<Bool>)
+@MainActor init(model: CameraModel, openControl: Binding<ManualControl?>, showsManualTools: Binding<Bool>)
 ```
 
 Creates the readout row.
@@ -12205,7 +19404,7 @@ Creates the readout row.
 - Parameters:
   - model: The camera model.
   - openControl: The control whose dial is open.
-  - showsProTools: Whether Pro Tools is shown.
+  - showsManualTools: Whether Manual Tools is shown.
 
 ## `ManualReadoutRow/model`
 
@@ -12227,15 +19426,1308 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 The control whose dial is open, or `nil`.
 
-## `ManualReadoutRow/showsProTools`
+## `ManualReadoutRow/showsManualTools`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 ```swift
-@Binding @MainActor var showsProTools: Bool { get nonmutating set }
+@Binding @MainActor var showsManualTools: Bool { get nonmutating set }
 ```
 
-Whether Pro Tools is shown; the camera screen presents it.
+Whether Manual Tools is shown; the camera screen presents it.
+
+## `ManualRowLabel`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor struct ManualRowLabel
+```
+
+A row's words: the title, and under it lines in the footnote size and the secondary color,
+read by VoiceOver as one element. Nothing is truncated at any text size.
+
+## `ManualRowLabel/body`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The words.
+
+## `ManualRowLabel/init(title:lines:showsChevron:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init(title: Text, lines: [Text?], showsChevron: Bool = false)
+```
+
+Creates the view.
+
+- Parameters:
+  - title: The first line.
+  - lines: The lines under it; a `nil` line (an empty subtitle, a line that doesn't apply)
+    is left out.
+  - showsChevron: Whether to draw a chevron.
+
+## `ManualRowLabel/lines`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let lines: [Text]
+```
+
+The lines under it.
+
+## `ManualRowLabel/showsChevron`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var showsChevron: Bool
+```
+
+Whether to draw a chevron, for a button row that opens something as a link row does.
+
+## `ManualRowLabel/title`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The first line.
+
+## `ManualSearchField`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor struct ManualSearchField
+```
+
+Help's search field: the system's in the navigation bar's drawer, with the prompt "Search
+Help", and the app's own red field in Night Mode, with the placeholder "Search" and the
+VoiceOver name "Search Help" (`docs/design/night-search-field.md`; 20.1). Both edit the same
+text, with no autocorrection, Handoff or Spotlight (4.4).
+
+## `ManualSearchField/body(content:)`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content with the field for the mode.
+
+- Parameter content: The page's list or the results.
+
+## `ManualSearchField/init(text:)`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor init(text: Binding<String>)
+```
+
+Creates the modifier.
+
+- Parameter text: The search text.
+
+## `ManualSearchField/text`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@Binding @MainActor var text: String { get nonmutating set }
+```
+
+The search text.
+
+## `ManualSearchResults`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor struct ManualSearchResults
+```
+
+The results of a search in Help, which take the place of the home page's or the A to Z's list
+(`docs/design/manual-1.1.md`, sections 4 and 20.3): the topics under "Help Topics", then the
+settings Settings search finds for the same text under "In Settings"; or, with no result, the
+app's own empty state with the A to Z and Report a Problem.
+
+The search is `ManualSearch`; this view only draws it. Once typing stops for half a second,
+VoiceOver hears how many topics and settings were found.
+
+## `ManualSearchResults/announcementDelay`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor static let announcementDelay: Duration
+```
+
+How long after the last change the count is announced (20.3).
+
+## `ManualSearchResults/body`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The results, or the empty state.
+
+## `ManualSearchResults/getHelp`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor static let getHelp: ManualTopicID
+```
+
+The topic Report a Problem opens, when it is in the file.
+
+## `ManualSearchResults/init(manual:query:offersAToZ:)`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor init(manual: Manual, query: String, offersAToZ: Bool = true)
+```
+
+Creates the view.
+
+- Parameters:
+  - manual: The manual.
+  - query: The search text.
+  - offersAToZ: Whether the no-result state offers the A to Z; `false` on the A to Z.
+
+## `ManualSearchResults/manual`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor let manual: Manual
+```
+
+The manual.
+
+## `ManualSearchResults/marked(_:words:)`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor static func marked(_ text: String, words: [String]) -> AttributedString
+```
+
+A text with every match of the search's words in the semibold weight: matches are marked
+by weight, not color (section 12).
+
+- Parameters:
+  - text: The title or line.
+  - words: The search's words.
+- Returns: The text, marked.
+
+## `ManualSearchResults/offersAToZ`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor let offersAToZ: Bool
+```
+
+Whether the no-result state offers the A to Z: not on the A to Z itself, which would push
+a second A to Z above it.
+
+## `ManualSearchResults/query`
+
+internal, declared in `Sources/NopeUI/ManualSearchResults.swift`
+
+```swift
+@MainActor let query: String
+```
+
+The search text.
+
+## `ManualSentence`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualSentence
+```
+
+A sentence of a topic: its spans, with interface names in the semibold weight and links
+underlined in the text color. A link is in VoiceOver's Links rotor and is also a custom
+action named by its words. Where Settings can't be opened from here (a topic shown in a sheet
+of its own, ``HelpTopicReader``), a link to a setting is drawn as plain words, with no action,
+as it would lead nowhere.
+
+## `ManualSentence/attributed(_:linksSettings:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static func attributed(_ spans: [Manual.Span], linksSettings: Bool = true) -> AttributedString
+```
+
+The sentence as attributed text.
+
+- Parameters:
+  - spans: The spans.
+  - linksSettings: Whether a link to a setting is drawn as a link; plain words otherwise.
+- Returns: The text.
+
+## `ManualSentence/body`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The text.
+
+## `ManualSentence/init(spans:open:spokenPrefix:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(spans: [Manual.Span], open: @escaping (ManualLink) -> Void, spokenPrefix: LocalizedStringResource? = nil)
+```
+
+Creates the view.
+
+- Parameters:
+  - spans: The sentence.
+  - open: Follows a link.
+  - spokenPrefix: What VoiceOver reads before the words, or `nil`.
+
+## `ManualSentence/link(of:linksSettings:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static func link(of span: Manual.Span, linksSettings: Bool) -> ManualLink?
+```
+
+The link a span is drawn with: its link, except a setting's where Settings can't be
+opened.
+
+- Parameters:
+  - span: The span.
+  - linksSettings: Whether a setting can be opened from here.
+- Returns: The link, or `nil` for plain words.
+
+## `ManualSentence/open`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let open: (ManualLink) -> Void
+```
+
+Follows a link.
+
+## `ManualSentence/spans`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let spans: [Manual.Span]
+```
+
+The sentence.
+
+## `ManualSentence/spokenPrefix`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let spokenPrefix: LocalizedStringResource?
+```
+
+What VoiceOver reads before the words, such as "Step 2 of 5", or `nil`.
+
+## `ManualSpokenPrefix`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualSpokenPrefix
+```
+
+Puts words before a text's VoiceOver label, such as "Step 2 of 5", and leaves a text without
+them as it is.
+
+## `ManualSpokenPrefix/body(content:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The text, with the label when there is a prefix.
+
+- Parameter content: The text.
+
+## `ManualSpokenPrefix/init(prefix:words:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(prefix: LocalizedStringResource?, words: String)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - prefix: The words before, or `nil`.
+  - words: The text's own words.
+
+## `ManualSpokenPrefix/prefix`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let prefix: LocalizedStringResource?
+```
+
+The words before, or `nil`.
+
+## `ManualSpokenPrefix/words`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let words: String
+```
+
+The text's own words.
+
+## `ManualStep`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualStep
+```
+
+A numbered step: its number in a circle beside its text, or above it at accessibility text
+sizes. VoiceOver reads "Step 2 of 5" with the step's first sentence; a picture and the links
+in the step stay elements of their own.
+
+## `ManualStep/blocks`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let blocks: [Manual.Block]
+```
+
+The step's paragraphs and pictures.
+
+## `ManualStep/body`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The step.
+
+## `ManualStep/count`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let count: Int
+```
+
+The number of steps.
+
+## `ManualStep/init(number:count:blocks:open:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(number: Int, count: Int, blocks: [Manual.Block], open: @escaping (ManualLink) -> Void)
+```
+
+Creates the view.
+
+- Parameters:
+  - number: The step's number, from 1.
+  - count: The number of steps.
+  - blocks: The step's paragraphs and pictures.
+  - open: Follows a link in the text.
+
+## `ManualStep/number`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let number: Int
+```
+
+The step's number, from 1.
+
+## `ManualStep/open`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let open: (ManualLink) -> Void
+```
+
+Follows a link in the text.
+
+## `ManualSymbolRow`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualSymbolRow<Words> where Words : View
+```
+
+A row of words with a symbol before them, aligned on the first line: a note, and the row
+that says the device lacks a feature. The words wrap at every text size; the symbol is
+decoration, hidden from VoiceOver.
+
+## `ManualSymbolRow/body`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The symbol and the words.
+
+## `ManualSymbolRow/init(systemImage:words:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(systemImage: String, @ViewBuilder words: () -> Words)
+```
+
+Creates the row.
+
+- Parameters:
+  - systemImage: The SF Symbol's name.
+  - words: The words.
+
+## `ManualSymbolRow/systemImage`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let systemImage: String
+```
+
+The SF Symbol's name.
+
+## `ManualSymbolRow/words`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let words: Words
+```
+
+The words.
+
+## `ManualText`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+enum ManualText
+```
+
+The reader's own words: the strings of Help that are not in the manual's file
+(`docs/design/manual-1.1.md`, section 20.2, strings R1 to R22). Titles, summaries, group
+names, A to Z entries, alternative text and captions come from the file instead.
+
+Each is a draft for the Honesty review, with a translator comment; R8 is a statement about the
+network, so it is in the `Honesty` table. The strings of the "?" and Learn More (R3, R23 to
+R30) are group ML's, in `HelpLink`.
+
+## `ManualText/aToZ`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let aToZ: LocalizedStringResource
+```
+
+R5, "A to Z": the home page's row, the A to Z's title, and a row after no result.
+
+## `ManualText/allHelpTopics`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let allHelpTopics: LocalizedStringResource
+```
+
+R19, "All Help Topics": the last row of a topic opened from "?" or Learn More.
+
+## `ManualText/bundle`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let bundle: LocalizedStringResource.BundleDescription
+```
+
+The module's bundle, for the resources.
+
+## `ManualText/checkSpelling`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let checkSpelling: LocalizedStringResource
+```
+
+R17: the line under the no-result title.
+
+## `ManualText/couldNotOpen`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let couldNotOpen: LocalizedStringResource
+```
+
+R20: the title when the manual's file can't be read.
+
+## `ManualText/deviceLacksFeature`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let deviceLacksFeature: LocalizedStringResource
+```
+
+R11: the first row of a topic whose feature this device lacks. The catalog has an iPad
+variation ("This iPad doesn't have this feature.").
+
+## `ManualText/everyFeature`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let everyFeature: LocalizedStringResource
+```
+
+R6, "Every feature and setting": the A to Z row's second line.
+
+## `ManualText/foot(version:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func foot(version: String) -> LocalizedStringResource
+```
+
+R8: the foot of the home page, with the app's version. A statement about the network
+(claim C4), so it is in the Honesty table.
+
+- Parameter version: The app's version, such as "1.1.0".
+- Returns: The sentence.
+
+## `ManualText/help`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let help: LocalizedStringResource
+```
+
+R1, "Help": the home page's title (and, with group ML, the Settings and About rows and the
+header of Help in Settings search).
+
+## `ManualText/helpTopics`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let helpTopics: LocalizedStringResource
+```
+
+R14, "Help Topics": the header over the topics a search found.
+
+## `ManualText/noResults`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let noResults: LocalizedStringResource
+```
+
+R15, its "none" form: the announcement when a search finds nothing.
+
+## `ManualText/noResultsFor(_:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func noResultsFor(_ query: String) -> LocalizedStringResource
+```
+
+R16: the no-result state's title, in the capitals of the system's own empty search state.
+
+- Parameter query: The search text.
+- Returns: The title.
+
+## `ManualText/notOnThisDevice`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let notOnThisDevice: LocalizedStringResource
+```
+
+R12: the added line of a group's row or A to Z entry for such a feature. The catalog has
+an iPad variation ("Not on this iPad").
+
+## `ManualText/openInSettings(_:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func openInSettings(_ setting: String) -> LocalizedStringResource
+```
+
+R10: the button that opens a setting a topic describes.
+
+- Parameter setting: The setting's name, as Settings shows it.
+- Returns: The button's words.
+
+## `ManualText/related`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let related: LocalizedStringResource
+```
+
+R9, "Related": the header over a topic's related topics.
+
+## `ManualText/results(_:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func results(_ count: Int) -> LocalizedStringResource
+```
+
+R15: the announcement after typing stops, with the number of results. The catalog has
+the plural variants ("1 result").
+
+- Parameter count: The number of topics and settings found, at least 1.
+- Returns: The announcement.
+
+## `ManualText/searchHelp`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let searchHelp: LocalizedStringResource
+```
+
+R2, "Search Help": the search field's prompt, and the Night Mode field's VoiceOver name.
+
+## `ManualText/see(_:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func see(_ topic: String) -> LocalizedStringResource
+```
+
+R13: the place line of an A to Z entry that is a word the app doesn't use.
+
+- Parameter topic: The title of the topic it leads to.
+- Returns: The line.
+
+## `ManualText/shortTour`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let shortTour: LocalizedStringResource
+```
+
+"A short tour of the camera" (string 504 of `docs/design/release-1.1-final.md`; decision
+123): the second line of the Quick Start row. It replaces R7, "The quick tour", which would
+repeat the row's name.
+
+## `ManualText/showsPictureLarger`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let showsPictureLarger: LocalizedStringResource
+```
+
+R22: the VoiceOver hint of a picture.
+
+## `ManualText/spokenStep(_:_:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func spokenStep(_ step: String, _ text: String) -> LocalizedStringResource
+```
+
+R18 with the step's first sentence: what VoiceOver reads for a step, such as "Step 2 of 5,
+Tap the format.".
+
+- Parameters:
+  - step: R18, such as "Step 2 of 5".
+  - text: The step's first sentence.
+- Returns: The words.
+
+## `ManualText/step(_:of:)`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static func step(_ number: Int, of count: Int) -> LocalizedStringResource
+```
+
+R18: what VoiceOver reads before a step's text.
+
+- Parameters:
+  - number: The step's number, from 1.
+  - count: The number of steps.
+- Returns: The words.
+
+## `ManualText/updateOrReadOnline`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let updateOrReadOnline: LocalizedStringResource
+```
+
+R21: the line under R20. It names the site in words; the app opens no link by itself.
+
+## `ManualText/whatDoYouWantToDo`
+
+internal, declared in `Sources/NopeUI/ManualText.swift`
+
+```swift
+static let whatDoYouWantToDo: LocalizedStringResource
+```
+
+R4, "What do you want to do?": the header over the task groups.
+
+## `ManualTitleRow`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualTitleRow
+```
+
+The whole title of a topic or group as the first row of its page, in the headline style, a
+header for VoiceOver, wrapping at every text size: the navigation bar's inline title can be cut
+short (owner decision, 2026-11-30).
+
+## `ManualTitleRow/body`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The title.
+
+## `ManualTitleRow/init(title:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(title: String)
+```
+
+Creates the row.
+
+- Parameter title: The title.
+
+## `ManualTitleRow/title`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let title: String
+```
+
+The title.
+
+## `ManualToolsButton`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor struct ManualToolsButton
+```
+
+The last button of the readout row: opens Manual Tools in one tap (exposure mode, metering,
+the Light Meter, the locks and the live aids; docs/design/release-1.1-final.md, sections 2B
+and 16). It shows the sliders symbol, because it opens one thing and a menu's ellipsis would
+promise more (decision 115). In the row it is a 44-point tile with the symbol only; in the
+list of the largest text sizes (``CameraLayout/scrolling``) it is a full-width row with its
+name.
+
+Tests find it by its identifier, `manualRowManualTools`.
+
+## `ManualToolsButton/body`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `ManualToolsButton/init(openControl:showsManualTools:showsName:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor init(openControl: Binding<ManualControl?>, showsManualTools: Binding<Bool>, showsName: Bool = false)
+```
+
+Creates the button.
+
+- Parameters:
+  - openControl: The control whose dial is open.
+  - showsManualTools: Whether Manual Tools is shown.
+  - showsName: Whether the name shows beside the symbol; `false` in the readout row.
+
+## `ManualToolsButton/openControl`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@Binding @MainActor var openControl: ManualControl? { get nonmutating set }
+```
+
+The control whose dial is open, or `nil`; opening Manual Tools closes the dial.
+
+## `ManualToolsButton/showsManualTools`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@Binding @MainActor var showsManualTools: Bool { get nonmutating set }
+```
+
+Whether Manual Tools is shown.
+
+## `ManualToolsButton/showsName`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor let showsName: Bool
+```
+
+Whether the button shows its name beside the symbol: the full-width row of the largest
+text sizes.
+
+## `ManualToolsSheet`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+@MainActor struct ManualToolsSheet
+```
+
+Manual Tools: Set All Controls to Auto, the exposure mode, metering, the Light Meter, AE and AF
+locks and the live aids, in a standard form, opened in one tap from the Manual Tools button at
+the end of the manual readout row (``ManualToolsButton``; docs/design/BUILD-SPEC.md, 3.4;
+docs/design/release-1.1-final.md, sections 2B and 16). It was called Pro Tools before 1.1.0;
+Help keeps that name as a keyword.
+
+Interval shooting and exposure bracketing are not here: the drive strip and its cards are
+their one home, so no second control behaves differently (docs/design/SETTINGS-PLAN.md,
+decision 8; docs/design/BRACKETING.md, decision 1). Each section
+appears only when the selected lens supports it. Like the camera it covers, the sheet is dark
+in either system setting (``ScreenAppearance/camera``), and it covers the whole window on
+every device. Done is the check mark in the top bar, after the "?", as on every other sheet
+(design 19, decision 128).
+
+Its rows' accessibility identifiers start with `manualTools.`; Help's topics name them
+(docs/TESTING.md, "The manual").
+
+## `ManualToolsSheet/body`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form.
+
+## `ManualToolsSheet/init(model:settings:)`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+@MainActor init(model: CameraModel, settings: NopeSettings? = nil)
+```
+
+Creates the sheet.
+
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings, for the focus peaking, histogram and live readout
+    switches, or `nil` to leave them out.
+
+## `ManualToolsSheet/model`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `ManualToolsSheet/settings`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+@MainActor let settings: NopeSettings?
+```
+
+The person's settings, for the live aid switches, or `nil` to leave them out.
+
+## `ManualToolsText`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+enum ManualToolsText
+```
+
+The words of Manual Tools and of the button that opens it (docs/design/release-1.1-final.md,
+sections 2B and 16; strings 492, 493, 495, 506 and 507).
+
+## `ManualToolsText/buttonHint`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var buttonHint: Text { get }
+```
+
+"Opens Manual Tools.": the VoiceOver hint of the readout row's last button.
+
+## `ManualToolsText/everythingOnAuto`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var everythingOnAuto: Text { get }
+```
+
+The footer while Set All Controls to Auto is disabled because there is nothing to set.
+
+## `ManualToolsText/inputLabels`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var inputLabels: [Text] { get }
+```
+
+What Voice Control accepts for the readout row's last button: its name, and for this
+release its earlier names, "Pro Tools" and "More" (design 16). They are input labels
+only and never shown.
+
+## `ManualToolsText/setAllAuto`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var setAllAuto: Text { get }
+```
+
+"Set All Controls to Auto": Manual Tools' first button, and the VoiceOver action on each
+readout that does the same (decision 113).
+
+## `ManualToolsText/setAllAutoFooter`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var setAllAutoFooter: Text { get }
+```
+
+The footer under Set All Controls to Auto: everything it does. It names every part of
+`ManualSettings.automatic` that the action sets; `ReadoutWidthTests` checks that.
+
+## `ManualToolsText/setAllAutoFooterText`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var setAllAutoFooterText: String { get }
+```
+
+The footer under Set All Controls to Auto, as a string.
+
+## `ManualToolsText/title`
+
+internal, declared in `Sources/NopeUI/ManualToolsSheet.swift`
+
+```swift
+static var title: Text { get }
+```
+
+"Manual Tools": the sheet's title, and the name of the readout row's last button for
+VoiceOver, Voice Control and the Large Content Viewer.
+
+## `ManualTopicRow`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor struct ManualTopicRow
+```
+
+A topic's row in a list: its title and summary, and, for a feature this device lacks, the line
+"Not on this iPhone".
+
+## `ManualTopicRow/body`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row, which opens the topic.
+
+## `ManualTopicRow/init(topic:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init(topic: Manual.Topic)
+```
+
+Creates the view.
+
+- Parameter topic: The topic.
+
+## `ManualTopicRow/topic`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor let topic: Manual.Topic
+```
+
+The topic.
+
+## `ManualTopicView`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor struct ManualTopicView
+```
+
+A topic of Help (`docs/design/manual-1.1.md`, sections 9 and 20.1): one layout for the four
+kinds, drawn as a Settings page with the design tokens, so Night Mode and the themes apply.
+
+- The title is the inline navigation title and, whole, the first row; the summary comes
+  next, in the secondary color.
+  For a feature this device lacks, the row "This iPhone doesn't have this feature." comes
+  first, and the topic stays readable.
+- Each heading starts a section, as its first row in the headline style; paragraphs, notes, steps, bullets and pictures are rows,
+  in the file's order (``ManualBlockView``).
+- At the foot: Related, then a button for each setting the topic documents that Settings
+  shows on this device (at most three), then, for a topic opened from a "?" or Learn More,
+  All Help Topics.
+- Opened at a heading, the list starts at that heading, with no highlight and no animation.
+
+## `ManualTopicView/anchor`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let anchor: String?
+```
+
+The heading to open at, or `nil` for the top.
+
+## `ManualTopicView/body`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page.
+
+## `ManualTopicView/init(manual:topic:anchor:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor init(manual: Manual, topic: Manual.Topic, anchor: String?)
+```
+
+Creates the view.
+
+- Parameters:
+  - manual: The manual.
+  - topic: The topic.
+  - anchor: The heading to open at, or `nil` for the top.
+
+## `ManualTopicView/manual`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let manual: Manual
+```
+
+The manual.
+
+## `ManualTopicView/maximumSettingButtons`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static let maximumSettingButtons: Int
+```
+
+The most setting buttons at a topic's foot (20.1).
+
+## `ManualTopicView/rowID(of:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static func rowID(of anchor: String) -> String
+```
+
+The scroll identity of a heading's row: not the anchor itself, which identifies its
+section among the sections.
+
+- Parameter anchor: The heading's anchor.
+- Returns: The row's identity.
+
+## `ManualTopicView/scrollDelay`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static let scrollDelay: Duration
+```
+
+How long after the page appears it scrolls to its heading: the push's length.
+
+## `ManualTopicView/sections(of:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static func sections(of blocks: [Manual.Block]) -> (lead: [Manual.Block], sections: [(heading: String, anchor: String, blocks: [Manual.Block])])
+```
+
+A topic's body as the page draws it: the blocks before the first heading, then a section
+for each heading with the blocks under it.
+
+- Parameter blocks: The topic's blocks.
+- Returns: The lead blocks and the sections.
+
+## `ManualTopicView/settingButtons(of:availability:openedFrom:)`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor static func settingButtons(of topic: Manual.Topic, availability: SettingsSearch.Availability, openedFrom: String?) -> [SettingsID]
+```
+
+The settings a topic's foot has a button for: those of its header that this device shows,
+other than the one it was opened from, in the header's order, at most three.
+
+- Parameters:
+  - topic: The topic.
+  - availability: What the device offers.
+  - openedFrom: The screen that opened the topic, or `nil`.
+- Returns: The settings.
+
+## `ManualTopicView/topic`
+
+internal, declared in `Sources/NopeUI/ManualTopicView.swift`
+
+```swift
+@MainActor let topic: Manual.Topic
+```
+
+The topic.
+
+## `ManualUnreadableView`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor struct ManualUnreadableView
+```
+
+What Help shows when its file can't be read (20.1): "Help Couldn't Be Opened", the line under
+it, and Quick Start.
+
+## `ManualUnreadableView/body`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The message and the guide's row.
+
+## `ManualUnreadableView/init()`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the view. It holds no state.
 
 ## `MetadataItemsSection`
 
@@ -12343,6 +20835,504 @@ A written item's value: its text, date or place, or what stands for it.
 - Parameter receipt: The written item.
 - Returns: The text.
 
+## `MeterLine`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor struct MeterLine
+```
+
+The scale's line: a tick at every third of a stop, a longer one and a label at each whole
+stop, and the marker. Drawn left to right.
+
+## `MeterLine/body`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The ticks and marker over the labels.
+
+## `MeterLine/init(offset:matchColor:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor init(offset: Double, matchColor: Color)
+```
+
+Creates the line.
+
+- Parameters:
+  - offset: The offset, in EV.
+  - matchColor: The marker's color when the exposure matches the meter.
+
+## `MeterLine/labeledStops`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let labeledStops: [ClosedRange<Int>.Element]
+```
+
+The whole stops labeled under the line.
+
+## `MeterLine/markerHeight`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let markerHeight: CGFloat
+```
+
+The marker's height, in points: taller than the ticks, so it reads over them.
+
+## `MeterLine/markerWidth`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let markerWidth: CGFloat
+```
+
+The marker's width, in points.
+
+## `MeterLine/matchColor`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let matchColor: Color
+```
+
+The marker's color when the exposure matches the meter.
+
+## `MeterLine/offset`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The offset, in EV.
+
+## `MeterLine/tickHeight`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let tickHeight: CGFloat
+```
+
+The height of a third-stop tick, in points.
+
+## `MeterLine/wholeTickHeight`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static let wholeTickHeight: CGFloat
+```
+
+The height of a whole-stop tick, in points.
+
+## `MeterLine/x(of:width:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor static func x(of stop: Double, width: CGFloat) -> CGFloat
+```
+
+Where a stop is on the line, from the left edge.
+
+- Parameters:
+  - stop: The stop, from −3 to +3.
+  - width: The line's width, in points.
+- Returns: The x coordinate, in points.
+
+## `MeterNumber`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor struct MeterNumber
+```
+
+The offset as the scale writes it: "0" when it matches, otherwise one decimal with its sign,
+and a chevron toward the end it is beyond.
+
+## `MeterNumber/body`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The number, with the chevron beyond the scale. The chevron points at the end of the line,
+which is not mirrored, so it is not mirrored either.
+
+## `MeterNumber/init(offset:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor init(offset: Double)
+```
+
+Creates the number.
+
+- Parameter offset: The offset, in EV.
+
+## `MeterNumber/offset`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The offset, in EV.
+
+## `MeterRow`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor struct MeterRow
+```
+
+The meter scale as a row of the list (issue #184; release-1.1.md, 36.5): "Meter" with the
+offset as its value and the scale's VoiceOver words, shown with the shutter or ISO set by hand.
+
+## `MeterRow/body`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `MeterRow/init(offset:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor init(offset: Double)
+```
+
+Creates the row.
+
+- Parameter offset: The camera's offset from its meter, in EV.
+
+## `MeterRow/offset`
+
+internal, declared in `Sources/NopeUI/ManualControlsList.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The camera's offset from its meter, in EV.
+
+## `MeterScale`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor struct MeterScale
+```
+
+The meter scale under the manual readouts (issue #184; `docs/design/release-1.1.md`, 36.2 and
+36.5): a number line from −3 to +3 stops in thirds, a marker at the camera's offset from its
+meter, and the offset as a number ("+1.3"). Shown only while the shutter or ISO is set by hand
+(`ManualControlsModel.showsMeterScale`); in full auto the camera already exposes to
+the meter.
+
+- **Beyond 3 stops** the marker stays at the end and the number keeps counting, with a chevron
+  toward that end ("+4.7 ›").
+- **Matching** (within a sixth of a stop, `LightMeter.matchTolerance`): the number
+  is "0" and the marker is teal, a fact the app reads from the camera; never the color alone
+  (Differentiate Without Color). In night mode the marker is drawn white, which the night
+  style shows as red, because the night style's multiply turns teal too dark to see.
+- **Right to left:** the line is a number line and is not mirrored, so under is at the left in
+  every language; the label and the number follow the layout direction.
+- **VoiceOver:** one element, "Meter, 1.3 stops over", "Meter, 2.0 stops under" or "Matches
+  the meter" (string 181), read on focus and not announced as it changes.
+
+## `MeterScale/body`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The label, the line and the number on the readouts' backing.
+
+## `MeterScale/init(offset:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor init(offset: Double)
+```
+
+Creates the scale.
+
+- Parameter offset: The camera's offset from its meter, in EV.
+
+## `MeterScale/offset`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+@MainActor let offset: Double
+```
+
+The camera's offset from its meter, in EV.
+
+## `MeterText`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+enum MeterText
+```
+
+The Light Meter's texts that are values: the meter's offset, the scale's labels and the
+spoken words, the exposure value, and shutter times with their unit. Formatted with the
+person's locale (`FormatStyle`); it decides nothing.
+
+## `MeterText/exactAperture(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func exactAperture(_ fNumber: Double) -> String
+```
+
+An exact f-number: "f/5.53".
+
+- Parameter fNumber: The f-number.
+
+## `MeterText/exactShutter(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func exactShutter(_ seconds: Double) -> String
+```
+
+An exact shutter time with its unit: "1/29.9 s", "0.76 sec" or "12.7 sec". Under ten
+seconds it has two decimals, so it differs from the nearest third it is shown under
+(0.76 s under "0.8 sec"), as the fractions do.
+
+- Parameter seconds: The exposure time.
+
+## `MeterText/exposureValue(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func exposureValue(_ exposureValue: Double) -> String
+```
+
+The scene's exposure value: "EV 8.9".
+
+- Parameter exposureValue: The exposure value, in EV at ISO 100.
+
+## `MeterText/longestToAHundredth`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static let longestToAHundredth: Double
+```
+
+The longest exact time written to a hundredth of a second, in seconds; longer times are
+written to a tenth.
+
+## `MeterText/number(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func number(_ offset: Double) -> String
+```
+
+The offset as the scale shows it: "0" when it matches the meter, otherwise one decimal
+with its sign, such as "+1.3" or "−4.7".
+
+- Parameter offset: The offset, in EV.
+
+## `MeterText/shortestWholeSeconds`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static let shortestWholeSeconds: Double
+```
+
+The shortest exposure shown as seconds rather than a fraction, as ``ControlText`` does.
+
+## `MeterText/shutter(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func shutter(_ seconds: Double) -> String
+```
+
+A marked shutter time with its unit: "1/640 s" or "2 s".
+
+- Parameter seconds: The exposure time.
+
+## `MeterText/spoken(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func spoken(_ offset: Double) -> String
+```
+
+The scale's VoiceOver words (string 181): "Meter, 1.3 stops over", "Meter, 2.0 stops
+under" or "Matches the meter". One decimal always, so the plural reads correctly.
+
+- Parameter offset: The offset, in EV.
+
+## `MeterText/spokenShutter(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func spokenShutter(_ seconds: Double) -> String
+```
+
+A shutter time spoken in full: "1/640 second", or "2 seconds".
+
+- Parameter seconds: The exposure time.
+
+## `MeterText/spokenValue(_:of:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func spokenValue(_ value: Double, of control: ManualControl) -> String
+```
+
+A value spoken in full, for Use: "1/640 second", "ISO 160" or "f/2.8".
+
+- Parameters:
+  - value: The value, in the control's unit.
+  - control: The control.
+
+## `MeterText/stop(_:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func stop(_ stop: Int) -> String
+```
+
+A whole stop under the line, with its sign: "−3" to "+3", and "0".
+
+- Parameter stop: The stop.
+
+## `MeterText/value(_:of:)`
+
+internal, declared in `Sources/NopeUI/MeterScale.swift`
+
+```swift
+static func value(_ value: Double, of control: ManualControl) -> String
+```
+
+A value of a control as the Light Meter writes it: shutter times with their unit, ISO
+and f-numbers as the readouts do.
+
+- Parameters:
+  - value: The value, in the control's unit.
+  - control: The control.
+
+## `MeteredAreaOutline`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor struct MeteredAreaOutline
+```
+
+The outline of the metered area over the Light Meter page's picture (`MeteredArea`): the
+picture's edge for Whole Frame, or a square at the point the camera meters. The square shows
+where, not how large: iOS does not report the size of its default region, and Spot, the
+smallest region the lens allows, is drawn smaller than Center only to tell them apart.
+
+## `MeteredAreaOutline/area`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor let area: MeteredArea?
+```
+
+Where the camera meters, or `nil` before the lens is known.
+
+## `MeteredAreaOutline/body`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The outline, white with a dark edge so it shows on any scene.
+
+## `MeteredAreaOutline/init(area:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor init(area: MeteredArea?)
+```
+
+Creates the outline.
+
+- Parameter area: Where the camera meters, or `nil` before the lens is known.
+
+## `MeteredAreaOutline/limited(_:side:in:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func limited(_ point: FramePoint, side: CGFloat, in size: CGSize) -> CGPoint
+```
+
+Where the square's center is drawn: the point, moved so that the whole square is inside
+the picture.
+
+- Parameters:
+  - point: Where the camera meters, 0 to 1 across and down.
+  - side: The square's side, in points.
+  - size: The picture's size, in points.
+- Returns: The center, in points.
+
+## `MeteredAreaOutline/side(isSmallest:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func side(isSmallest: Bool) -> CGFloat
+```
+
+The square's side as a share of the picture's shorter side.
+
 ## `ModeCard`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12351,9 +21341,13 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor struct ModeCard<Detail, Accessory> where Detail : View, Accessory : View
 ```
 
-One mode card: the title and an optional detail line, an accessory (usually a Stop capsule)
-trailing, and a progress bar under them when the end is known. `NopeRadius.large`, on
-`NopeMaterial.backing`, outlined in night mode and with Increase Contrast.
+One mode card (docs/design/release-1.1-final.md, section 7): 16 points of padding on every
+side; a text column of the title over an optional detail; an accessory (Stop, Cancel or Start
+Burst) trailing, centered on the text column; and a 4-point progress bar the width of the
+content, 12 points under it, where the end is known. At accessibility text sizes the text
+takes the full width, the bar is under it, and the accessory is a full-width button under the
+bar. `NopeRadius.large`, on `NopeMaterial.backing`, outlined in night mode and with Increase
+Contrast.
 
 ## `ModeCard/accessory`
 
@@ -12435,6 +21429,99 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 What the mode does or how far it is.
 
+## `ModeCardActionStyle`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor struct ModeCardActionStyle
+```
+
+How Stop and Cancel are drawn on a mode card (design 7): a capsule 44 points high and at least
+88 wide, in ``NopeFont/status``; full width and ``NopeSize/scrollingRowButton`` (64) high at
+accessibility text sizes, as the scrolling layout's row buttons.
+
+## `ModeCardActionStyle/Kind`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+enum Kind
+```
+
+Which button.
+
+## `ModeCardActionStyle/Kind/cancel`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case cancel
+```
+
+Cancel: the neutral capsule of a card's buttons.
+
+## `ModeCardActionStyle/Kind/stop`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case stop
+```
+
+Stop: the stop fill with the dark mark ink; the night red with black in night mode.
+
+## `ModeCardActionStyle/appearance(of:isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func appearance(of kind: Kind, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+```
+
+The appearance of the button in a state (``NopeControlAppearance``).
+
+- Parameters:
+  - kind: Which button.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: Stop's filled mark (night red in night mode), or the neutral capsule.
+
+## `ModeCardActionStyle/init(kind:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor init(kind: Kind)
+```
+
+Creates the style.
+
+- Parameter kind: Which button.
+
+## `ModeCardActionStyle/kind`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let kind: Kind
+```
+
+Which button.
+
+## `ModeCardActionStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The styled button.
+
+- Parameter configuration: The button's label and press state.
+
 ## `ModeCardBackground`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12469,6 +21556,51 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 Creates the background. It holds no state of its own.
 
+## `ModeCardBar`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor struct ModeCardBar
+```
+
+A running card's progress bar (design 7, "Progress"): 4 points thick, the width of the card's
+content, the done part in the label color over a track in the secondary label color. It is
+drawn rather than a `ProgressView`, whose thickness is the system's and can't be set to the
+design's 4 points. Hidden from VoiceOver: the card's title says the same in words.
+
+## `ModeCardBar/body`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The bar.
+
+## `ModeCardBar/fractionDone`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let fractionDone: Double
+```
+
+How much is done, from 0 to 1; values outside are clamped.
+
+## `ModeCardBar/init(fractionDone:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor init(fractionDone: Double)
+```
+
+Creates the bar.
+
+- Parameter fractionDone: How much is done, from 0 to 1.
+
 ## `ModeCardButtonStyle`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12501,6 +21633,103 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 The pressed card.
 
 - Parameter configuration: The card and its press state.
+
+## `ModeCardCancelButton`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor struct ModeCardCancelButton
+```
+
+Cancel on a countdown's card that has taken no photo (design 7, "Cancel"): Stop's place and
+size, the neutral capsule, and the word "Cancel".
+
+## `ModeCardCancelButton/action`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Stops the countdown.
+
+## `ModeCardCancelButton/body`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `ModeCardCancelButton/init(title:name:action:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor init(title: Text, name: Text? = nil, action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameters:
+  - title: The visible word.
+  - name: The name for VoiceOver and Voice Control, such as "Cancel Timer", or `nil`.
+  - action: Stops the countdown.
+
+## `ModeCardCancelButton/name`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let name: Text?
+```
+
+The name for VoiceOver and Voice Control, or `nil` to use the visible word.
+
+## `ModeCardCancelButton/title`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The visible word.
+
+## `ModeCardForwardMark`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor struct ModeCardForwardMark
+```
+
+The forward mark of an idle card that opens options: where Stop is on a running card
+(design 7, "Idle").
+
+## `ModeCardForwardMark/body`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The mark, hidden from VoiceOver: the card's button says what it opens.
+
+## `ModeCardForwardMark/init()`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the mark. It holds no state.
 
 ## `ModeCardLines`
 
@@ -12556,6 +21785,38 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The title.
 
+## `ModeCardMetrics`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+enum ModeCardMetrics
+```
+
+The measures of a mode card's anatomy (docs/design/release-1.1-final.md, section 7).
+
+## `ModeCardMetrics/actionMinWidth`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+static let actionMinWidth: CGFloat
+```
+
+The least width of Stop and Cancel, in points: two 44-point targets, 88 (design 7,
+"Stop"), so the one button is the same size in every mode.
+
+## `ModeCardMetrics/barHeight`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+static let barHeight: CGFloat
+```
+
+The progress bar's thickness, in points: ``NopeSize/modeCardBar``, 4 (design 7,
+"Progress").
+
 ## `ModeCardState`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12568,7 +21829,7 @@ What the mode card on the picture's lower edge shows (docs/design/BUILD-SPEC.md,
 docs/design/BURST.md, 5.3): one case per state that has a card. Single has none, and Timer
 has none while idle: the shutter shows the delay, and the strip names the mode.
 
-It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``),
+It is plain data worked out from the camera's state (``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``),
 so which card shows is tested without drawing.
 
 ## `ModeCardState/astroCountdown(remaining:)`
@@ -12582,16 +21843,19 @@ case astroCountdown(remaining: Int)
 Astro's start delay counts down before the first frame: "First frame in 8s" and Stop
 Frames.
 
-## `ModeCardState/astroReady(frameCount:startDelay:estimate:)`
+## `ModeCardState/astroReady(frameCount:startDelay:estimate:ended:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?)
+case astroReady(frameCount: Int, startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult? = nil)
 ```
 
 Astro is on and ready: the frames and the estimate. The whole card is the button Astro
-Settings.
+Settings, which opens Interval Shooting with Astro's settings (issue #214). After a run
+that ended by itself (finished, or stopped for the storage, the battery or the camera),
+its second line says so in place of the estimate until the next action, as the interval
+card does (``AstroText/endMessage(_:)``; owner decision, 2026-12-06).
 
 ## `ModeCardState/astroRunning(_:)`
 
@@ -12613,6 +21877,17 @@ case bracket(BracketCardState)
 
 An exposure bracket: idle, counting down, taking, saving or saved (``BracketCardState``).
 
+## `ModeCardState/burstCountdown(remaining:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case burstCountdown(remaining: Int)
+```
+
+The self-timer counts down before a burst the Apple Watch started: "Burst in 10s" and
+Cancel Timer (`WatchBurstGuard/isCountingDownToBurst`).
+
 ## `ModeCardState/burstEnded(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12624,17 +21899,15 @@ case burstEnded(BurstResult)
 A burst ended: the summary ("12 photos saved", the time and the rate), or why it stopped
 by itself (``DriveText/endMessage(_:)``), until the next action.
 
-## `ModeCardState/burstIdle(_:limit:)`
+## `ModeCardState/burstIdle(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case burstIdle(BurstSpeed, limit: Int? = nil)
+case burstIdle(BurstSpeed)
 ```
 
-Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst; with
-a Burst Limit (issue #121), the count in the title ("Fast burst · 10 photos"), "A press
-takes 10 photos. Press again to stop." and no button, since a press starts the burst.
+Burst is chosen and nothing runs: the speed, what the shutter does, and Start Burst.
 
 ## `ModeCardState/burstRunning(_:)`
 
@@ -12645,8 +21918,7 @@ case burstRunning(BurstProgress)
 ```
 
 A burst takes photos: "Photos taken: 12", the measured rate, and "Release to stop" while
-the shutter holds it, or Stop Burst. A limited burst shows "3 of 10", the rate with
-"Press to stop", a bar by photos taken, and Stop Burst.
+the shutter holds it, or Stop Burst.
 
 ## `ModeCardState/burstSaving(saved:taken:)`
 
@@ -12659,33 +21931,50 @@ case burstSaving(saved: Int, taken: Int)
 A burst took its last photo and the last ones are being saved: "Saving: 9 of 12 photos
 saved" and a bar. The shutter is dimmed until they are.
 
-## `ModeCardState/current(_:endedBurst:showsControls:savedBracket:)`
+## `ModeCardState/current(_:isCountdownToBurst:endedBurst:showsControls:savedBracket:endedInterval:endedAstro:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func current(_ model: CameraModel, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil) -> ModeCardState?
+@MainActor static func current(_ model: CameraModel, isCountdownToBurst: Bool = false, endedBurst: BurstResult?, showsControls: Bool, savedBracket: BracketCardState? = nil, endedInterval: IntervalResult? = nil, endedAstro: BurstResult? = nil) -> ModeCardState?
 ```
 
-The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)``).
+The card for the camera model's state, or `nil` (see ``resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)``).
 
 - Parameters:
   - model: The camera model.
+  - isCountdownToBurst: Whether the self-timer counts down before a burst the Apple Watch
+    started (`WatchBurstGuard/isCountingDownToBurst`).
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - showsControls: Whether the controls are shown.
   - savedBracket: The card of the last bracket saved, shown until the next action, or `nil`.
+  - endedInterval: An interval series whose end message still shows, or `nil`.
+  - endedAstro: An astro run whose end message still shows, or `nil`.
 - Returns: The card, or `nil`.
 
-## `ModeCardState/intervalIdle(_:)`
+## `ModeCardState/intervalCountdown(remaining:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-case intervalIdle(IntervalSettings)
+case intervalCountdown(remaining: Int)
+```
+
+An interval series' start delay counts down (issue #213): "Photo in 3s", in place of its
+progress, and Stop.
+
+## `ModeCardState/intervalIdle(_:ended:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case intervalIdle(IntervalSettings, ended: IntervalResult?)
 ```
 
 Interval is chosen and no series runs: "Every 10 seconds, 10 photos", or "Every 10
-seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings.
+seconds, for 1 hour, 30 minutes". The whole card is the button Interval Settings. After a
+series that missed photos or stopped for the battery or the storage, its second line says
+so until the next action (issue #213).
 
 ## `ModeCardState/intervalRunning(_:)`
 
@@ -12709,31 +21998,35 @@ var isRunning: Bool { get }
 Whether the card shows something that runs, and so stays in clean view: stopping never
 depends on bringing the controls back.
 
-## `ModeCardState/resolve(mode:countdownRemaining:burst:endedBurst:burstSpeed:burstLimit:intervalProgress:intervalSettings:isAstroOn:astroRun:astroStartDelay:astroEstimate:showsControls:)`
+## `ModeCardState/resolve(mode:countdownRemaining:isCountdownToBurst:burst:endedBurst:burstSpeed:intervalProgress:intervalSettings:endedInterval:isAstroOn:astroRun:astroStartDelay:astroEstimate:endedAstro:showsControls:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-static func resolve(mode: DriveMode, countdownRemaining: Int?, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, burstLimit: Int? = nil, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, showsControls: Bool) -> ModeCardState?
+static func resolve(mode: DriveMode, countdownRemaining: Int?, isCountdownToBurst: Bool = false, burst: BurstProgress?, endedBurst: BurstResult?, burstSpeed: BurstSpeed = .fast, intervalProgress: IntervalProgress?, intervalSettings: IntervalSettings, endedInterval: IntervalResult? = nil, isAstroOn: Bool, astroRun: AstroRun?, astroStartDelay: SelfTimerDelay, astroEstimate: AstroEstimate?, endedAstro: BurstResult? = nil, showsControls: Bool) -> ModeCardState?
 ```
 
 The card for the camera's state, or `nil` for none. A running series or countdown comes
 first; an idle card shows only while the controls are shown (not in clean view). In
-burst mode: running, saving, ended (until the next action), idle.
+burst mode: running, saving, ended (until the next action), idle. Single has no card: it
+has nothing to say or set (issue #225).
 
 - Parameters:
   - mode: The drive mode.
   - countdownRemaining: The self-timer's seconds left, or `nil` when it isn't counting.
+  - isCountdownToBurst: Whether the countdown is before a burst the Apple Watch started,
+    not before a photo.
   - burst: The running burst, or `nil`.
   - endedBurst: A burst whose summary or end message still shows, or `nil`.
   - burstSpeed: The speed a burst on the selected lens uses, for the idle card.
-  - burstLimit: The photos a press takes with a Burst Limit, or `nil`, for the idle card.
   - intervalProgress: The running interval series, or `nil`.
   - intervalSettings: The next interval series.
+  - endedInterval: A series whose end message still shows, or `nil`.
   - isAstroOn: Whether Astro is on.
   - astroRun: Astro's running frames, or `nil`.
   - astroStartDelay: Astro's start delay.
   - astroEstimate: What Astro's next run will take, or `nil`.
+  - endedAstro: An astro run whose end message still shows, or `nil`.
   - showsControls: Whether the controls are shown (not clean view).
 - Returns: The card, or `nil`.
 
@@ -12758,7 +22051,77 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 case timerCountdown(remaining: Int)
 ```
 
-The self-timer counts down: "Photo in 3s" and Cancel Timer.
+The self-timer counts down: "Photo in 3s" and Cancel, named Cancel Timer.
+
+## `ModeCardState/timerIdle(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+case timerIdle(SelfTimerDelay)
+```
+
+Timer is chosen and nothing runs: "Photo after 3 seconds" over "Press the shutter to
+start.". The whole card is the button Timer Settings, which opens the Self-Timer sheet
+(issue #225; docs/design/release-1.1-final.md, section 8).
+
+## `ModeCardStopButton`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor struct ModeCardStopButton
+```
+
+The one Stop of every running card (design 7, "Stop"; decision 96 (a)): 44 points high and at
+least 88 wide, the stop fill with the dark mark ink and the stop square, and the word "Stop"
+(string 440). VoiceOver and Voice Control use the mode's own name ("Stop Burst", "Stop
+Frames", "Stop Bracket", "Stop Interval"), and Voice Control also answers to "Stop". In night
+mode it is the filled red control with the stop square: shape, not color, marks it.
+
+## `ModeCardStopButton/action`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Stops the run.
+
+## `ModeCardStopButton/body`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `ModeCardStopButton/init(name:action:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor init(name: Text, action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameters:
+  - name: The mode's own name for it, such as "Stop Burst".
+  - action: Stops the run.
+
+## `ModeCardStopButton/name`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let name: Text
+```
+
+The mode's own name for the button, for VoiceOver and Voice Control.
 
 ## `ModeCardText`
 
@@ -12770,6 +22133,24 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The mode card's words (docs/design/BUILD-SPEC.md, section 4). Keys the string catalog doesn't
 have yet carry their English as the default value.
+
+## `ModeCardText/astroDetail(startDelay:estimate:ended:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func astroDetail(startDelay: SelfTimerDelay, estimate: AstroEstimate?, ended: BurstResult?) -> String?
+```
+
+The Astro card's second line: why the last run ended, while the card keeps it
+(``AstroText/endMessage(_:)``, the sentence VoiceOver hears), otherwise the summary
+(``astroSummary(startDelay:estimate:)``).
+
+- Parameters:
+  - startDelay: Astro's start delay.
+  - estimate: What the next run will take, or `nil`.
+  - ended: The run whose end the card shows, or `nil`.
+- Returns: The line, or `nil`.
 
 ## `ModeCardText/astroFrames(_:)`
 
@@ -12842,10 +22223,27 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func burstEndedDetail(_ result: BurstResult) -> String?
 ```
 
-The ended card's detail: the time and the rate after a summary or the limit, the photos
-saved after the other stops, or `nil`.
+The ended card's detail without the watch's line (see
+``burstEndedDetail(_:endedByLostLink:)``).
 
 - Parameter result: How the burst ended.
+
+## `ModeCardText/burstEndedDetail(_:endedByLostLink:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func burstEndedDetail(_ result: BurstResult, endedByLostLink: Bool) -> String?
+```
+
+The ended card's detail: the time and the rate after a summary or the limit, the photos
+saved after the other stops, or `nil`; with ``endedByLostLink`` after them when the phone
+ended a watch burst because the watch stayed out of reach (string 168).
+
+- Parameters:
+  - result: How the burst ended.
+  - endedByLostLink: Whether the phone ended it for the watch's lost link
+    (`WatchBurstGuard.endedByLostLink(_:)`).
 
 ## `ModeCardText/burstEndedTitle(_:)`
 
@@ -12856,7 +22254,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 The ended card's title: why the burst stopped by itself, or the photos saved ("12
-photos saved", or "4 of 10 photos saved" with a Burst Limit).
+photos saved").
 
 - Parameter result: How the burst ended.
 
@@ -12870,18 +22268,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 "Hold the shutter. A tap takes one photo."
 
-## `ModeCardText/burstIdleDetail(limit:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func burstIdleDetail(limit: Int) -> Text
-```
-
-"A press takes 10 photos. Press again to stop."
-
-- Parameter limit: The photos a press takes.
-
 ## `ModeCardText/burstIdleTitle(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12894,20 +22280,17 @@ The idle card's title: "Fast burst", or "Slow burst: up to 2 a second".
 
 - Parameter speed: The burst speed.
 
-## `ModeCardText/burstIdleTitle(_:limit:)`
+## `ModeCardText/burstIn(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor static func burstIdleTitle(_ speed: BurstSpeed, limit: Int) -> Text
+@MainActor static func burstIn(_ seconds: Int) -> String
 ```
 
-The idle card's title with a Burst Limit: "Fast burst · 10 photos" or "Slow burst · 10
-photos" (docs/design/finish-1.0.md, 5.2).
+"Burst in 10s": the self-timer's countdown before a burst the Apple Watch started.
 
-- Parameters:
-  - speed: The burst speed.
-  - limit: The photos a press takes.
+- Parameter seconds: The seconds left.
 
 ## `ModeCardText/burstRate(_:)`
 
@@ -12942,7 +22325,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func burstRunningTitle(_ progress: BurstProgress) -> Text
 ```
 
-The running card's title: "Photos taken: 12", or "3 of 10" for a limited burst.
+The running card's title: "Photos taken: 12".
 
 - Parameter progress: The burst's progress.
 
@@ -12972,6 +22355,17 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 - Parameter taken: The photos taken so far.
 
+## `ModeCardText/cancel`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static var cancel: Text { get }
+```
+
+"Cancel", the visible word of the button on a countdown's card that has taken no photo
+(docs/design/release-1.1-final.md, section 7).
+
 ## `ModeCardText/cancelTimer`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -12980,7 +22374,20 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static var cancelTimer: Text { get }
 ```
 
-"Cancel Timer".
+"Cancel Timer": the VoiceOver and Voice Control name of Cancel while the self-timer counts
+down.
+
+## `ModeCardText/endedByLostLink`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static var endedByLostLink: String { get }
+```
+
+"The burst ended because the watch lost its connection." (string 168): under the summary
+of a burst the Apple Watch started and the phone ended when the watch stayed out of reach
+(`WatchBurstGuard`, issue #181; docs/design/release-1.1.md, 26.5).
 
 ## `ModeCardText/exposureLeft(_:)`
 
@@ -13005,6 +22412,20 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 "First frame in 8s" (figure drive-astro-countdown).
 
 - Parameter seconds: The seconds left.
+
+## `ModeCardText/intervalEndMessage(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func intervalEndMessage(_ result: IntervalResult) -> String?
+```
+
+What to say when an interval series ends with photos missed, or stops for the battery or
+the storage (strings 320 and 321), or `nil`: a series that finished with none missed, or
+that the person, the camera or a failed photo stopped, is reported as before.
+
+- Parameter result: How the series ended.
 
 ## `ModeCardText/intervalEnds(at:now:)`
 
@@ -13062,7 +22483,8 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static func intervalProgress(_ progress: IntervalProgress) -> Text
 ```
 
-"3 of 10 photos taken", or "Paused: 3 of 10 photos taken".
+"3 of 10 photos taken", or "Paused: 3 of 10 photos taken"; with photos missed (issue
+#213), "3 of 10 photos taken, 1 missed" (string 319).
 
 - Parameter progress: The series' progress.
 
@@ -13145,6 +22567,18 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 - Parameter seconds: The seconds left.
 
+## `ModeCardText/photoAfter(_:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static func photoAfter(_ delay: SelfTimerDelay) -> String
+```
+
+The Timer card's title, "Photo after 3 seconds" (string 441).
+
+- Parameter delay: The self-timer's delay.
+
 ## `ModeCardText/photoIn(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -13168,31 +22602,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 "12 photos saved".
 
 - Parameter saved: The photos saved, at least 2.
-
-## `ModeCardText/photosSaved(_:of:)`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static func photosSaved(_ saved: Int, of limit: Int) -> String
-```
-
-"4 of 10 photos saved", for a burst with a Burst Limit. In the Honesty table: it states
-how many of the photos asked for were saved.
-
-- Parameters:
-  - saved: The photos saved.
-  - limit: The photos the press asked for.
-
-## `ModeCardText/pressToStop`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor static var pressToStop: String { get }
-```
-
-"Press to stop".
 
 ## `ModeCardText/releaseToStop`
 
@@ -13238,6 +22647,18 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 "Start Burst".
 
+## `ModeCardText/stop`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static var stop: Text { get }
+```
+
+"Stop" (string 440): the visible word of the one button on every running card. VoiceOver
+and Voice Control use each mode's own name (decision 96 (a)), with this word as an input
+label.
+
 ## `ModeCardText/stopBurst`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -13246,7 +22667,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static var stopBurst: Text { get }
 ```
 
-"Stop Burst".
+"Stop Burst": the VoiceOver and Voice Control name of Stop while a burst runs.
 
 ## `ModeCardText/stopFrames`
 
@@ -13256,7 +22677,7 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static var stopFrames: Text { get }
 ```
 
-"Stop Frames".
+"Stop Frames": the VoiceOver and Voice Control name of Stop while Astro's frames run.
 
 ## `ModeCardText/stopInterval`
 
@@ -13266,7 +22687,8 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor static var stopInterval: Text { get }
 ```
 
-"Stop", for an interval series.
+"Stop Interval" (string 449): the VoiceOver and Voice Control name of Stop while an
+interval series runs.
 
 ## `ModeCardText/timeLeftDuration(_:width:)`
 
@@ -13283,6 +22705,26 @@ hours and minutes, the minutes rounded up: "1 hr, 12 min", or in words for Voice
   - seconds: The time left, in seconds.
   - width: How the units are written: abbreviated on screen, wide for VoiceOver.
 
+## `ModeCardText/timerIdleDetail`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static var timerIdleDetail: String { get }
+```
+
+"Press the shutter to start." (string 442), under the Timer card's title.
+
+## `ModeCardText/timerSettings`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor static var timerSettings: Text { get }
+```
+
+"Timer Settings" (string 443), the Timer card's VoiceOver and Voice Control name.
+
 ## `ModeCards`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -13292,12 +22734,16 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 The selected drive mode's card on the picture's lower edge (docs/design/BUILD-SPEC.md, 3.5;
-docs/design/drive.html): idle, it names what the shutter will do; running, it shows progress
-and a button that stops it. One card at a time, from ``ModeCardState``.
+docs/design/release-1.1-final.md, sections 7 and 8): idle, it names what the shutter will do
+and opens the mode's options; running, it shows progress and one Stop. One card at a time,
+from ``ModeCardState``.
 
-- Interval and Astro, idle: the whole card is one button that opens their settings.
-- Running: the count, a progress bar where the end is known, and Stop. It stays in clean view
-  until the run ends, so stopping never depends on a gesture; the shutter stops it too.
+- Timer, Interval and Astro, idle: the whole card is one button that opens their settings.
+  Burst's idle card opens the Burst sheet where the lens offers more than one speed, and keeps
+  Start Burst as its own button. Single has no card.
+- Running: the count, a progress bar where the end is known, and Stop (``ModeCardStopButton``),
+  or Cancel for a countdown that has taken no photo. It stays in clean view until the run
+  ends, so stopping never depends on a gesture; the shutter stops it too.
 - A burst that stopped by itself says why until the next action: another photo, a new mode,
   lens or Astro.
 
@@ -13311,12 +22757,12 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The card, or nothing.
 
-## `ModeCards/init(model:showsControls:openIntervalSettings:openAstroSettings:openBracketSettings:)`
+## `ModeCards/init(model:showsControls:openIntervalSettings:openBracketSettings:openTimerOptions:openBurstOptions:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 ```swift
-@MainActor init(model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void, openAstroSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {})
+@MainActor init(model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void, openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {}, openBurstOptions: @escaping () -> Void = {})
 ```
 
 Creates the cards.
@@ -13325,8 +22771,9 @@ Creates the cards.
   - model: The camera model.
   - showsControls: Whether the controls are shown.
   - openIntervalSettings: Opens Interval Settings.
-  - openAstroSettings: Opens Astro Settings.
   - openBracketSettings: Opens Bracket Settings.
+  - openTimerOptions: Opens the Self-Timer sheet.
+  - openBurstOptions: Opens the Burst sheet.
 
 ## `ModeCards/model`
 
@@ -13338,16 +22785,6 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 The camera model.
 
-## `ModeCards/openAstroSettings`
-
-internal, declared in `Sources/NopeUI/DriveControls.swift`
-
-```swift
-@MainActor let openAstroSettings: () -> Void
-```
-
-Opens Astro Settings.
-
 ## `ModeCards/openBracketSettings`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -13358,6 +22795,17 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 Opens Bracket Settings.
 
+## `ModeCards/openBurstOptions`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let openBurstOptions: () -> Void
+```
+
+Opens the Burst sheet (``BurstSheet``), from the Burst card where the lens offers more
+than one speed.
+
 ## `ModeCards/openIntervalSettings`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -13366,7 +22814,18 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor let openIntervalSettings: () -> Void
 ```
 
-Opens Interval Settings.
+Opens Interval Settings, also from Astro's card: Astro's settings are in Interval Shooting
+(issue #214).
+
+## `ModeCards/openTimerOptions`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let openTimerOptions: () -> Void
+```
+
+Opens the Self-Timer sheet (``SelfTimerSheet``), from the Timer card.
 
 ## `ModeCards/showsControls`
 
@@ -13377,6 +22836,191 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 ```
 
 Whether the controls are shown (not clean view).
+
+## `ModeOptionsPresentation`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor struct ModeOptionsPresentation
+```
+
+How the Self-Timer and Burst sheets are presented (design 8): half height on iPhone, a form
+sheet on iPad, full height at accessibility text sizes; red in night mode, on the page's own
+background so the picture doesn't show through behind the choices.
+
+Whether the screen is an iPad window comes from the presenter: the size class read inside the
+sheet's content was not regular on iPad, so a check made there left a half-height detent,
+which drew a floating panel about 370 points high over the lower picture (y 550 to 920 in the
+1180-point window of the iPad Air 11-inch (M4) Simulator, iOS 27.2) instead of the form sheet.
+With `[.large]` and form sizing the sheet is the centered form sheet (`ModeOptionsUITests`
+measures it). The text size is read inside the sheet, so a change of size while it is open
+(the accessibility audit's Dynamic Type check makes one) moves it to full height too, where
+its text has room.
+
+## `ModeOptionsPresentation/body(content:)`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The sheet's content, presented.
+
+- Parameter content: The sheet.
+
+## `ModeOptionsPresentation/init(isNightMode:isRegularSize:)`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor init(isNightMode: Bool, isRegularSize: Bool)
+```
+
+Creates the presentation.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - isRegularSize: Whether the presenting screen is a full-size iPad window.
+
+## `ModeOptionsPresentation/isNightMode`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether night mode is on.
+
+## `ModeOptionsPresentation/isRegularSize`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor let isRegularSize: Bool
+```
+
+Whether the presenting camera screen is a full-size iPad window, where the sheet is a
+form sheet.
+
+## `ModeOptionsText`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor enum ModeOptionsText
+```
+
+The words of the Self-Timer and Burst sheets (design 8, strings 444, 445, 447 and 448; string 446
+was removed by section 37). The choices' names are the existing ones (``DriveText/spokenSeconds(_:)``, ``BurstSpeedText``).
+
+## `ModeOptionsText/burstTitle`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor static var burstTitle: Text { get }
+```
+
+"Burst" (string 447), the sheet's title.
+
+## `ModeOptionsText/delay`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor static var delay: Text { get }
+```
+
+"Delay" (string 445), the header of the delay choices.
+
+## `ModeOptionsText/selfTimerTitle`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor static var selfTimerTitle: Text { get }
+```
+
+"Self-Timer" (string 444), the sheet's title.
+
+## `ModeOptionsText/speed`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor static var speed: Text { get }
+```
+
+"Speed" (string 448), the header of the speed choices.
+
+## `NamedCoordinateSpace/camera`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static var camera: NamedCoordinateSpace { get }
+```
+
+The camera screen's own coordinate space, which ``CameraReadyView`` declares: frames
+measured in it don't change while a sheet over the camera moves the window's content, so
+measuring the picture, Q's panel and the picture's free middle never redraws the camera
+behind a sheet (``PictureOverlay``).
+
+## `NarrowestWidthProbe`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+struct NarrowestWidthProbe
+```
+
+Lays its one subview out at the width it answers when offered none: for a
+``ReadoutValueLayout``, its narrowest form.
+
+## `NarrowestWidthProbe/init()`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+init()
+```
+
+Creates the probe. It holds no state.
+
+## `NarrowestWidthProbe/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the subview at that size.
+
+- Parameters:
+  - bounds: The probe's rectangle.
+  - proposal: The offered size.
+  - subviews: The one subview.
+  - cache: Unused.
+
+## `NarrowestWidthProbe/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The subview's size when offered no width.
+
+- Parameters:
+  - proposal: The offered size; its width is ignored.
+  - subviews: The one subview.
+  - cache: Unused.
 
 ## `NextPhotoDetail`
 
@@ -13510,6 +23154,220 @@ taken or waits for the camera) or the series is behind schedule.
 - Parameter now: The current moment of the monotonic clock.
 - Returns: The seconds left, at least 1, or `nil`.
 
+## `NightBackButton`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor struct NightBackButton
+```
+
+The night back button: `chevron.backward` in the night red, named "Back", with a 44 by 44
+point target. Its identifier is the system back button's, `BackButton`, so the UI tests find
+either. Command-[ on a hardware keyboard goes back too, as Back does in Safari and the Finder.
+
+## `NightBackButton/action`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Goes back.
+
+## `NightBackButton/body`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `NightBackButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Goes back.
+
+## `NightBarBack`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor struct NightBarBack
+```
+
+The top bar's back button in Night Mode (items 30 and 35 of the 1.1 bug list).
+
+Night Mode is one red multiply over the app's views (``NightModeStyle``). The system draws a
+bar item's glass outside what that multiply reaches, so the system back button of every pushed
+page stayed a gray disc with a light rim: 1448 to 1452 non-red pixels on the iPad Air 11-inch
+(M4) Simulator and 1451 on the iPhone 18 Pro Simulator (iOS 27.2), and 1530 on an iPad Air
+(5th generation). In Night Mode each pushed page hides the system back button and draws this
+one: the chevron in ``NopeColor/night``, which is the same with or without the multiply, with
+the bar's glass hidden and a 44 by 44 point target. Outside Night Mode nothing changes.
+
+Hiding the system back button also turns off its swipe from the leading edge, so a drag that
+starts within ``edgeWidth`` of the leading edge and travels ``swipeDistance`` toward the
+trailing side goes back too, when it ends. VoiceOver's escape gesture (a two-finger Z) goes
+back in either mode. There is no long-press menu of earlier pages in Night Mode.
+
+## `NightBarBack/body(content:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The page, with the night back button in Night Mode.
+
+- Parameter content: A pushed page.
+
+## `NightBarBack/edgeWidth`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static let edgeWidth: CGFloat
+```
+
+How far from the page's leading edge a back swipe may start, in points.
+
+## `NightBarBack/init()`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier.
+
+## `NightBarBack/isBackSwipe(start:translation:width:isRightToLeft:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static func isBackSwipe(start: CGPoint, translation: CGSize, width: CGFloat, isRightToLeft: Bool) -> Bool
+```
+
+Whether a drag on the page is a swipe back: it starts within ``edgeWidth`` of the leading
+edge and travels at least ``swipeDistance`` toward the trailing side, more across than
+down. The drag is given from the left edge in either layout direction, so in right to left
+the leading edge is the right one and the swipe moves left
+(`testNightBarsRightToLeftAndLargestText` swipes from the right edge).
+
+- Parameters:
+  - start: Where the drag started, from the page's left edge (points).
+  - translation: How far it moved, positive to the right (points).
+  - width: The page's width (points).
+  - isRightToLeft: Whether the layout is right to left.
+- Returns: Whether the drag goes back.
+
+## `NightBarBack/minimumDrag`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static let minimumDrag: CGFloat
+```
+
+The least travel before the drag is recognized, in points, so a tap or a scroll that
+starts at the edge isn't taken for a swipe.
+
+## `NightBarBack/swipeDistance`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor static let swipeDistance: CGFloat
+```
+
+How far a back swipe must travel toward the trailing side, in points.
+
+## `NightBarMark`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor struct NightBarMark
+```
+
+A bar button's mark in Night Mode, where its glass is hidden: the night red, in the icon only,
+with a 44 by 44 point target, as ``NightBackButton``. Outside Night Mode the mark is left to
+the system.
+
+On a device the system draws a default-style bar button's mark outside Night Mode's multiply
+and takes only the button's own tint, so the button must also carry `.tint(NopeColor.night)`
+in Night Mode: with this modifier alone the Quick Start guide's close X was white on an iPad
+Air (5th generation).
+
+## `NightBarMark/body(content:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The mark.
+
+- Parameter content: The button's label.
+
+## `NightBarMark/init(isOn:)`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor init(isOn: Bool)
+```
+
+Creates the modifier.
+
+- Parameter isOn: Whether Night Mode is on.
+
+## `NightBarMark/isOn`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor let isOn: Bool
+```
+
+Whether Night Mode is on.
+
+## `NightBarText`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+enum NightBarText
+```
+
+The night bar's text.
+
+## `NightBarText/back`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+static let back: LocalizedStringResource
+```
+
+"Back".
+
 ## `NightModeRowBackground`
 
 internal, declared in `Sources/NopeUI/NightModeRows.swift`
@@ -13518,14 +23376,33 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 @MainActor struct NightModeRowBackground
 ```
 
-Puts ``NopeColor/nightRowUnderMultiply`` behind each row in night mode, and leaves the
-system's row background outside it. Applied to the sections and rows of ``NopeForm`` and
-``NopeList``.
+Puts a color behind every row of ``NopeForm`` and ``NopeList``, always: in night mode
+``NopeColor/nightRowUnderMultiply``; outside it the theme's row color (``NopeColor/row``);
+with Standard the system's own grouped row color, ``NopeColor/systemGroupedRow``. The
+separators are the system's, which are translucent, so they follow the row and the light or
+dark appearance by themselves.
+
+The background is never `nil`. Measured with a throwaway app, one `List` in a sheet, on the
+iOS 27.2 and iOS 26.5 Simulators: a row background present from the row's first appearance is
+live and follows every change, but a row that had none (`nil`, the system's) and is then
+given one keeps a frozen copy of it, and every later color is dropped until the background
+goes back to `nil`. That was White chosen over Green in the Appearance sheet opened under
+Standard: the rows stayed Green's `#313C1F` under White's dark gray names, about 1.3:1. A
+list opened under Green took White, until it had passed through Standard once. The frozen
+copy couldn't be revived by a background view reading the theme itself, a Combine object, a
+`TimelineView`, view state, or a change of six other row settings. A separator tint
+(`listRowSeparatorTint`) is only applied when the background goes between `nil` and present,
+so none is set. Drawing a color for Standard too needs no timing and no state, and no row is
+rebuilt, so a sheet keeps its scrolling, VoiceOver's focus and an open color picker, and a
+custom color dragged in the picker is followed at every step with no flash.
 
 In a sheet the system draws grouped rows in its elevated dark gray, `#2C2C2E`, which night
 mode's multiply by red (``NightModeStyle``) turns into `#2C0000`. The night red is only
 4.74:1 on that, close to WCAG 2.2's 4.5:1 for text (1.4.3), and the iOS 26.5 accessibility
 audit reported it as "Contrast nearly passed". On `#1C0000` the night red is 5.0:1.
+
+With Standard the rows are opaque, also in an iPad popover, which otherwise draws its rows as
+a lighter translucent gray, on which a disabled row's name falls under 3:1 (issue #142).
 
 ## `NightModeRowBackground/body(content:)`
 
@@ -13536,7 +23413,7 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 
 ```
 
-The rows, with the night row background in night mode.
+The rows, with their background always set.
 
 - Parameter content: The sections and rows.
 
@@ -13548,7 +23425,23 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 @MainActor init()
 ```
 
-Creates the modifier. It holds no state.
+Creates the modifier.
+
+## `NightModeRowBackground/rowBackground(isNightMode:themeRow:)`
+
+internal, declared in `Sources/NopeUI/NightModeRows.swift`
+
+```swift
+@MainActor static func rowBackground(isNightMode: Bool, themeRow: Color?) -> Color
+```
+
+The color behind a row, never `nil` (see ``NightModeRowBackground``).
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
+- Returns: The night row in night mode; otherwise the theme's row; otherwise
+  ``NopeColor/systemGroupedRow``.
 
 ## `NightModeRows`
 
@@ -13561,7 +23454,7 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 In night mode, draws a form's or list's page in black (``NopeColor/nightBackground``) behind
 its rows, as the dark appearance outside a sheet does (`#000000` page, `#1C1C1E` rows), so the
 darker rows of ``NightModeRowBackground`` still stand apart from the page. Outside night mode
-the system's page is unchanged.
+the page is the theme's (``NopeColor/page``): with Standard the system's page, unchanged.
 
 ## `NightModeRows/body(content:)`
 
@@ -13572,7 +23465,7 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 
 ```
 
-The form or list, on a black page in night mode.
+The form or list, on a black page in night mode and on the theme's page otherwise.
 
 - Parameter content: The form or list.
 
@@ -13649,6 +23542,72 @@ The drawing of ``NightModeSwitchStyle``. Night mode multiplies everything by pur
 It is a button that VoiceOver, Voice Control and Switch Control see as the system switch
 (`accessibilityRepresentation`).
 
+## `NightModeSwitch/Colors`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+struct Colors
+```
+
+The colors of a switch drawn by the app, or `nil` for the system's switch.
+
+## `NightModeSwitch/Colors/init(onTrack:onKnob:offOutline:offKnob:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+init(onTrack: Color, onKnob: Color, offOutline: Color, offKnob: Color)
+```
+
+Creates a switch's colors.
+
+- Parameters:
+  - onTrack: The track's fill when on.
+  - onKnob: The knob when on.
+  - offOutline: The track's outline when off.
+  - offKnob: The knob when off.
+
+## `NightModeSwitch/Colors/offKnob`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+let offKnob: Color
+```
+
+The knob when off.
+
+## `NightModeSwitch/Colors/offOutline`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+let offOutline: Color
+```
+
+The track's outline when off.
+
+## `NightModeSwitch/Colors/onKnob`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+let onKnob: Color
+```
+
+The knob when on.
+
+## `NightModeSwitch/Colors/onTrack`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+let onTrack: Color
+```
+
+The track's fill when on.
+
 ## `NightModeSwitch/body`
 
 internal, declared in `Sources/NopeUI/CameraStyle.swift`
@@ -13657,7 +23616,26 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 @MainActor var body: some View { get }
 ```
 
-The system switch, or the night drawing.
+The system switch, or the drawn one.
+
+## `NightModeSwitch/colors(isNightMode:theme:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor static func colors(isNightMode: Bool, theme: NopeTheme) -> Colors?
+```
+
+The colors to draw a switch with: night mode's whites and grays under the red multiply;
+in a theme other than Standard, the theme's own colors (on: the text color with a knob in
+the background color; off: an outline in the secondary text color, 4.5:1 or more on the
+background in every provided theme, with a knob in the text color); with Standard, `nil`,
+the system's switch.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - theme: The theme drawn now.
+- Returns: The colors, or `nil` for the system's switch.
 
 ## `NightModeSwitch/configuration`
 
@@ -13668,6 +23646,26 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 ```
 
 The toggle's label and state.
+
+## `NightModeSwitch/disabledColors(isNightMode:theme:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor static func disabledColors(isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool) -> (fill: Color, label: Color)?
+```
+
+The colors of a disabled switch drawn by the app (issue #142; release-1.1.md, 18.1): the
+track filled with the disabled fill, and the track's outline, the knob and the label in the
+disabled color, on or off; in night mode the night values under the red multiply, in a
+theme the palette's. No opacity. `nil` with Standard outside night mode, where the
+system's switch keeps the system's disabled drawing.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - theme: The theme drawn now.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The track's fill, the disabled color, or `nil` for the system's switch.
 
 ## `NightModeSwitch/init(configuration:)`
 
@@ -13699,8 +23697,9 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 @MainActor static let trackSize: CGSize
 ```
 
-The track's size, the system switch's size (UIKit `UISwitch`, 51 × 31 points), so a
-row's height doesn't change when night mode turns on.
+The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
+on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
+``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
 
 ## `NightModeSwitchStyle`
 
@@ -13712,8 +23711,11 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 
 The switch in night mode: on is a filled track with a dark knob, off is an outlined track
 with a red knob (`docs/design/BUILD-SPEC.md`, 3.10, "Night mode"), so on and off differ by
-more than the knob's side, as the 0.3.0 night-mode finding asked. Outside night mode it is
-the system's switch, unchanged. ``NightModeStyle`` applies it; a toggle with its own style
+more than the knob's side, as the 0.3.0 night-mode finding asked. In a theme other than
+Standard it is drawn the same way in the theme's colors (owner's decision, issue #138): on is
+a track in the text color with a knob in the background color, off is an outlined track with
+a knob in the text color. With Standard outside night mode it is the system's switch,
+unchanged. ``NightModeStyle`` applies it; a toggle with its own style
 keeps that style.
 
 ## `NightModeSwitchStyle/init()`
@@ -13735,7 +23737,8 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 
 ```
 
-The toggle: the system's outside night mode, ``NightModeSwitch`` in it.
+The toggle: ``NightModeSwitch``, which draws the system's switch with Standard outside
+night mode.
 
 - Parameter configuration: The toggle's label and state.
 
@@ -13973,6 +23976,104 @@ internal, declared in `Sources/NopeUI/NightSearchField.swift`
 
 The search text.
 
+## `NightStatusIndicator`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor struct NightStatusIndicator
+```
+
+Night Mode's own time and battery, drawn in red in the band the hidden status bar leaves
+(issue #176; `docs/design/release-1.1.md`, section 31; figure `release-1.1/night-status.html`).
+
+The time is at the leading side and the battery at the trailing side, where the system showed
+them: on a phone with a Dynamic Island or a notch each part is centered in the outer third of
+its side, otherwise each is 16 points from its edge (`NightStatus.placement(topInset:isPhone:)`).
+Right to left the two sides swap, as in the system's bar. The parts are vertically centered in
+the band, never cover the picture, a warning or a control, and never wrap: a part that would be
+wider than its share or taller than the band is scaled down to fit.
+
+It draws in the foreground style night mode sets (white, shown as the night red by
+``NightModeStyle``), so nothing in it can be another color, whatever theme is chosen.
+
+VoiceOver reads one static element (string 175), with no value, hint or action, and isn't told
+when the minute changes. At the accessibility text sizes a touch and hold shows the same words
+in the Large Content Viewer.
+
+The time is drawn by `TimelineView(.everyMinute)` only while the indicator is on screen, and
+drawn again when the system's clock, time zone or 12- or 24-hour setting changes; the battery
+is the reading the camera already keeps (`DeviceStatus`), refreshed on the system's change
+notifications. Nothing polls (AGENTS.md, "Battery").
+
+## `NightStatusIndicator/bandHeight`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let bandHeight: CGFloat
+```
+
+The band's height: the window's kept top inset (`KeptTopInset`), in points.
+
+## `NightStatusIndicator/battery`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let battery: BatteryReading?
+```
+
+The battery as the device reports it, or `nil` when unknown.
+
+## `NightStatusIndicator/body`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The indicator.
+
+## `NightStatusIndicator/init(battery:bandHeight:isPhone:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor init(battery: BatteryReading?, bandHeight: CGFloat, isPhone: Bool)
+```
+
+Creates the indicator.
+
+- Parameters:
+  - battery: The battery as the device reports it, or `nil` when unknown.
+  - bandHeight: The band's height, in points.
+  - isPhone: Whether the window is a phone's.
+
+## `NightStatusIndicator/isPhone`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let isPhone: Bool
+```
+
+Whether the window is a phone's, for the placement.
+
+## `NightStatusIndicator/label(for:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor static func label(for status: NightStatus) -> String
+```
+
+The VoiceOver label (string 175): the time with the battery and whether it is charging,
+or the time alone while the level is unknown.
+
+- Parameter status: What the indicator shows.
+
 ## `NightStyle`
 
 internal, declared in `Sources/NopeUI/CameraStyle.swift`
@@ -14090,6 +24191,8 @@ A capsule button with a symbol and words (docs/design/tokens.md, "Capsule", "Tog
   lenses, drive words, the Compare view buttons.
 - Destructive (`role: .destructive`, or a `Button(role: .destructive)`): the red label of Stop,
   Stop Burst and Stop Frames.
+- Filled (`prominence: .filled`): the Controls button in clean view, a `#959595` gray with a
+  black label with Standard (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``).
 
 It is ``NopeSize/capsule`` (36 points) high with a 44-point target; ``NopeSize/capsuleLarge``
 in the Q panel's foot. The label is ``NopeFont/status``, or ``NopeFont/pill`` when compact; a
@@ -14120,12 +24223,12 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 What the button is filled with when it isn't selected.
 
-## `NopeCapsuleStyle/init(isSelected:role:size:isCompact:idleFill:labelPadding:)`
+## `NopeCapsuleStyle/init(isSelected:role:size:isCompact:idleFill:labelPadding:prominence:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-@MainActor init(isSelected: Bool = false, role: ButtonRole? = nil, size: CGFloat = NopeSize.capsule, isCompact: Bool = false, idleFill: NopeIdleFill = .control, labelPadding: CGFloat? = nil)
+@MainActor init(isSelected: Bool = false, role: ButtonRole? = nil, size: CGFloat = NopeSize.capsule, isCompact: Bool = false, idleFill: NopeIdleFill = .control, labelPadding: CGFloat? = nil, prominence: NopeControlProminence = .standard)
 ```
 
 Creates the style.
@@ -14144,6 +24247,9 @@ Creates the style.
   - labelPadding: The space on each side of the label, in points, or `nil` for
     ``NopeSpace/m`` (``NopeSpace/s`` when compact). A lens uses ``NopeSpace/xxs``
     (docs/design/screens/camera-auto: 4 points each side, at least 40 wide).
+  - prominence: How strongly the button is drawn when not selected. Defaults to
+    ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is the Controls
+    button in clean view (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``).
 
 ## `NopeCapsuleStyle/isCompact`
 
@@ -14188,6 +24294,17 @@ The styled button.
 
 - Parameter configuration: The button's label and press state.
 
+## `NopeCapsuleStyle/prominence`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let prominence: NopeControlProminence
+```
+
+How strongly the button is drawn when it isn't selected: ``NopeControlProminence/filled``
+for the Controls button in clean view, ``NopeControlProminence/standard`` otherwise.
+
 ## `NopeCapsuleStyle/role`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -14216,15 +24333,23 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 enum NopeColor
 ```
 
-The colors of the camera, one meaning each (docs/design/tokens.md, "Color").
+The colors of the interface, one meaning each (docs/design/tokens.md, "Color").
 
-The camera is always dark. Teal is for verified facts only, amber for warnings only, and a
-white fill for the selected item; there is no yellow, and no state is shown by color alone
-(AGENTS.md, "Vision settings"). Brand color reaches system controls only through `tint`.
+Teal is for verified facts only, amber for warnings only, and a filled control in the text
+color for the selected item; yellow is never a status color, and no state is shown by color
+alone (AGENTS.md, "Vision settings"). Brand color reaches system controls only through `tint`.
+
+**Themes (issue #138).** The tokens marked "themed" read the theme drawn now
+(`NopeThemeState`, in NopeCore). With Standard, the default and 1.0.0's look, each returns
+exactly its 1.0.0 value, the system colors included; with another theme, its color from the
+theme's palette (`NopeThemePalette`). The fixed tokens are the same in every theme: warnings
+and Stop, Night Mode's colors, focus peaking, the guides drawn on the picture, the privacy
+covers and the launch mark. The call sites don't change.
 
 Night mode keeps `NightModeStyle`, which multiplies everything by pure red: a view under it
-draws white for the night red and uses ``nightOutlineUnderMultiply`` for an outline. ``night``
-and ``nightOutline`` are the final colors, for parts drawn outside that multiply.
+draws ``nightInk`` for the night red and uses ``nightOutlineUnderMultiply`` for an outline.
+``night`` and ``nightOutline`` are the final colors, for parts drawn outside that multiply.
+While Night Mode is on the theme drawn is Standard, whatever is chosen.
 
 ## `NopeColor/additional`
 
@@ -14247,6 +24372,90 @@ static var all: [(name: String, color: Color)] { get }
 Every color token whose name is a row of docs/design/tokens.md, for the tests and the
 gallery. The colors this file adds are in ``additional``.
 
+## `NopeColor/background`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var background: Color { get }
+```
+
+Themed. Black (`#000000`): the background of the camera's rows, the viewer, Compare and
+the panels drawn on black, such as the guide's figures, the Q list and a badge's backing.
+
+## `NopeColor/bandBright`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandBright: Color { get }
+```
+
+False color's "Bright" band: yellow (`#FFD60A`, 14.9:1 on black). The band's content, not a
+status color. Fixed.
+
+## `NopeColor/bandDeepShadows`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandDeepShadows: Color { get }
+```
+
+False color's "Deep shadows" band: blue (`#0A84FF`, 5.8:1 on black). Fixed.
+
+## `NopeColor/bandHighlightsClipped`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandHighlightsClipped: Color { get }
+```
+
+False color's "Highlights clipped" band: red (`#FF3B30`, 5.9:1 on black). Fixed.
+
+## `NopeColor/bandMiddleGray`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandMiddleGray: Color { get }
+```
+
+False color's "Middle gray" band: green (`#30D158`, 10.4:1 on black). Fixed.
+
+## `NopeColor/bandNearClipping`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandNearClipping: Color { get }
+```
+
+False color's "Near clipping" band: orange (`#FF9500`, 9.6:1 on black). Fixed.
+
+## `NopeColor/bandShadowsClipped`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var bandShadowsClipped: Color { get }
+```
+
+False color's "Shadows clipped" band: violet (`#BF5AF2`, 6.0:1 on black). Fixed.
+
+## `NopeColor/cameraBackground`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var cameraBackground: Color { get }
+```
+
+Themed. The camera screen's background: ``launchBackground`` (black) with Standard, so
+the app's first frame is the launch screen's black; the theme's background otherwise. In
+Night Mode the drawn theme is Standard, so it stays black.
+
 ## `NopeColor/controlFill`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -14255,7 +24464,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var controlFill: Color { get }
 ```
 
-A 20% gray (`#333333`): the fill of buttons on the camera's black rows.
+Themed. A 20% gray (`#333333`): the fill of buttons on the camera's rows.
 
 ## `NopeColor/controlFillNight`
 
@@ -14284,6 +24493,77 @@ dark appearance is `#FF453A`, 3.7:1 on ``controlFill``, and `#FF6961` is 4.48:1;
 below the 4.5:1 WCAG 2.2 asks for text (1.4.3) at 15 points semibold, so this is the
 nearest red that passes.
 
+## `NopeColor/disabledFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledFill: Color { get }
+```
+
+Themed. An 8% gray (`#141414`): the fill of a disabled control, ``controlFill`` mixed 0.40
+of the way from the background (``NopeMotion/disabledFillShare``). In another theme, the
+palette's disabled fill. In night mode, ``nightDisabledFillUnderMultiply``.
+
+## `NopeColor/disabledFill(isNightMode:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func disabledFill(isNightMode: Bool) -> Color
+```
+
+The fill of a disabled control for the mode: ``nightDisabledFillUnderMultiply`` in night
+mode, otherwise ``disabledFill``.
+
+- Parameter isNightMode: Whether night mode is on.
+- Returns: The color to draw.
+
+## `NopeColor/disabledLabel`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledLabel: Color { get }
+```
+
+Themed. A 42% gray (`#6B6B6B`): the text and symbols of a disabled control, and the fill
+of one that is selected or on (issue #142; release-1.1.md, 18.1). 3.94:1 on black, 3.20:1
+on a row (`#1C1C1C`) and 3.46:1 on ``disabledFill``: the decided 3:1 floor with a margin
+for anti-aliasing (decision 51). In another theme, the palette's disabled color, worked
+out to the same floor. In night mode, ``nightDisabledLabelUnderMultiply``; with Increase
+Contrast, ``disabledLabelHighContrast``. Pick one with ``disabledLabel(isNightMode:increaseContrast:)``.
+
+## `NopeColor/disabledLabel(isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func disabledLabel(isNightMode: Bool, increaseContrast: Bool) -> Color
+```
+
+The color of a disabled control's text and symbols for the mode and setting: in night mode
+``nightDisabledLabelUnderMultiply`` (with or without Increase Contrast: in red on black
+there is no room for both a higher floor and a visible difference from enabled); with
+Increase Contrast ``disabledLabelHighContrast``; otherwise ``disabledLabel``.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The color to draw.
+
+## `NopeColor/disabledLabelHighContrast`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var disabledLabelHighContrast: Color { get }
+```
+
+Themed. A 53% gray (`#878787`): ``disabledLabel`` with Increase Contrast, outside night
+mode. 5.85:1 on black, 4.74:1 on a row and 5.13:1 on ``disabledFill``: the 4.5:1 floor
+with a margin. In another theme, the palette's Increase Contrast disabled color.
+
 ## `NopeColor/fact`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -14292,8 +24572,41 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var fact: Color { get }
 ```
 
-System teal (`#40C8E0` in the dark appearance, 10.6:1 on black): verified facts only, such
-as the RAW seal and the signed seal.
+Themed. System teal (`#40C8E0` in the dark appearance, 10.6:1 on black): verified facts
+only, such as the RAW seal and the signed seal. Standard's accent; in another theme the
+text color.
+
+## `NopeColor/hairline`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var hairline: Color { get }
+```
+
+Themed. Black: the thin edge around the shutter's ring, so it shows on a bright scene.
+
+## `NopeColor/hitArea`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var hitArea: Color { get }
+```
+
+Black at 1% opacity: a nearly clear area that still takes taps, such as the series screen's
+tap area. Not a color that is seen. Not in tokens.md.
+
+## `NopeColor/isStandardTheme`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var isStandardTheme: Bool { get }
+```
+
+Whether the theme drawn now is Standard, which follows the system's light or dark setting
+on the screens that aren't the camera.
 
 ## `NopeColor/label`
 
@@ -14303,7 +24616,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var label: Color { get }
 ```
 
-White (21:1 on black): text and symbols on the camera.
+Themed. White (21:1 on black): text and symbols on the camera.
 
 ## `NopeColor/labelSecondary`
 
@@ -14313,8 +24626,20 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var labelSecondary: Color { get }
 ```
 
-A 69% gray (`#B0B0B0`, 9.7:1 on black, 5.8:1 on ``controlFill``): secondary text on the
-camera. The mockups draw it as `#AEAEB2`.
+Themed. A 69% gray (`#B0B0B0`, 9.7:1 on black, 5.8:1 on ``controlFill``): secondary text
+on the camera. The mockups draw it as `#AEAEB2`.
+
+## `NopeColor/labelSecondaryLight`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var labelSecondaryLight: Color { get }
+```
+
+Themed. A dark gray (`#66666B`, 5.7:1 on white, 5.1:1 on `#F2F2F7` and 5.0:1 on the iPad
+Settings popover's `#F0F0F0`): secondary text in the light appearance (``SecondaryText``);
+in another theme, the theme's secondary text.
 
 ## `NopeColor/launchBackground`
 
@@ -14338,6 +24663,17 @@ static var mark: Color { get }
 
 The app icon's `#EDEDEE`: the frame and the "n" of the launch mark (``StartMark``). Fixed,
 like the launch image, which can't follow Increase Contrast.
+
+## `NopeColor/markInk`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var markInk: Color { get }
+```
+
+Black (`NopeMarkColors.ink`): the words and symbol on `warningFill` (10.22:1) and on
+``stopFill`` (7.82:1). Not in tokens.md.
 
 ## `NopeColor/markPeriod`
 
@@ -14372,6 +24708,55 @@ static var nightBackground: Color { get }
 Black (`#000000`): night mode's background, behind and inside the Night Mode search field
 (docs/design/night-search-field.md), which stays black under the red multiply. Not in
 tokens.md.
+
+## `NopeColor/nightDisabledFillUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightDisabledFillUnderMultiply: Color { get }
+```
+
+A 3% gray (`#080808`), shown as `#080000` under the night multiply: the fill of a disabled
+control in night mode, ``controlFillNight`` (`#140000`) mixed 0.40 of the way from black,
+as ``disabledFill`` is. In tokens.md under "Disabled controls".
+
+## `NopeColor/nightDisabledLabelUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightDisabledLabelUnderMultiply: Color { get }
+```
+
+A 78% gray (`#C8C8C8`), shown as `#C80000` under the night multiply: the text and symbols
+of a disabled control in night mode (issue #142; release-1.1.md, 18.1). 3.46:1 on black,
+3.29:1 on a night row (``nightRowUnderMultiply``) and 3.42:1 on
+``nightDisabledFillUnderMultiply``, against 5.25:1 for the full night red. The same with
+Increase Contrast. In tokens.md under "Disabled controls".
+
+## `NopeColor/nightInk`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightInk: Color { get }
+```
+
+White, drawn under night mode's multiply by pure red, where it shows as the full night
+red: night text and symbols, the tint of system controls, and the knob and on track of
+the night switch. Not in tokens.md.
+
+## `NopeColor/nightInkDark`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightInkDark: Color { get }
+```
+
+Black, drawn under night mode's multiply, where it stays black: the knob of an on switch
+in night mode. Not in tokens.md.
 
 ## `NopeColor/nightOutline`
 
@@ -14412,6 +24797,52 @@ it. The system's row gray in a sheet, `#2C2C2E`, became `#2C0000`, on which the 
 4.74:1, too close to WCAG 2.2's 4.5:1 for text (1.4.3). In tokens.md under "Night mode
 rows".
 
+## `NopeColor/nightTrackUnderMultiply`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var nightTrackUnderMultiply: Color { get }
+```
+
+A 30% gray, shown as a dark red under the night multiply: the track of a switch and the
+filled track of a slider in night mode, so the knob or thumb stands out from it by at
+least 3:1 (WCAG 2.2, 1.4.11). Not in tokens.md.
+
+## `NopeColor/page`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var page: Color? { get }
+```
+
+Themed. The page behind settings rows outside night mode: `nil` with Standard, which keeps
+the system's page; the theme's background in another theme.
+
+## `NopeColor/pageStyle`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var pageStyle: AnyShapeStyle { get }
+```
+
+Themed. The page behind a screen or sheet that isn't the camera: the system's
+`.background` with Standard, which follows the light or dark setting as in 1.0.0; the
+theme's ``background`` otherwise.
+
+## `NopeColor/panel`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var panel: Color { get }
+```
+
+Themed. Black: the solid panels over the picture (``NopeMaterial/solid``, and
+``NopeMaterial/backing`` when it is solid) and the dimming over the backing's material.
+
 ## `NopeColor/peaking`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -14422,6 +24853,148 @@ static var peaking: Color { get }
 
 A bright magenta (`#FF33D9`, 6.7:1 on black): focus peaking only.
 
+## `NopeColor/pictureEmpty`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var pictureEmpty: Color { get }
+```
+
+A 15% gray: the place of a picture in Compare when there is none to show. Not in
+tokens.md.
+
+## `NopeColor/pictureGuide`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var pictureGuide: Color { get }
+```
+
+White: the guides drawn on the picture itself (the grid, the level, the focus square, the
+histogram, the Compare divider), which no theme changes (release-1.1.md, 13.3). Not in
+tokens.md.
+
+## `NopeColor/pictureGuideEdge`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var pictureGuideEdge: Color { get }
+```
+
+Black: the dark edge of the guides drawn on the picture (``pictureGuide``), so they show
+on a bright scene. Not in tokens.md.
+
+## `NopeColor/primaryActionFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var primaryActionFill: Color { get }
+```
+
+Themed. The system's label color: the fill of the prominent button on the screens that
+follow the system's light or dark setting (first run, the guide, camera access declined).
+Its words are ``primaryActionLabel``.
+
+## `NopeColor/primaryActionLabel`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var primaryActionLabel: Color { get }
+```
+
+Themed. The system's background color: the words on ``primaryActionFill``.
+
+## `NopeColor/primaryStyle`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var primaryStyle: AnyShapeStyle { get }
+```
+
+Themed. The primary text style outside night mode: the system's `.primary` with Standard,
+the theme's text color in another theme.
+
+## `NopeColor/privacyCover`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var privacyCover: Color { get }
+```
+
+Black: the covers that hide photos while the app isn't in front (the viewer and Compare),
+the same in every theme, like the launch screen, so the app switcher shows what a start
+shows. Not in tokens.md.
+
+## `NopeColor/prominentFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var prominentFill: Color { get }
+```
+
+A 58% gray (`#959595`) with Standard: the fill of the Controls button in clean view
+(``NopeControlProminence/filled``). It is the darkest gray that keeps 7:1 with its black
+label (7.01:1; `#949494` is 6.92:1), and it is 7.01:1 on the black row. In another theme
+it is ``selectedFill``, the theme's own filled pair. Not in tokens.md's color table: it is
+given under "Filled button".
+
+## `NopeColor/prominentFill(drawing:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func prominentFill(drawing drawn: (theme: NopeTheme, palette: NopeThemePalette)) -> Color
+```
+
+``prominentFill`` for a given drawn theme: `#959595` with Standard, otherwise the
+palette's selected fill. The token passes the theme drawn now; a test passes a store of
+its own.
+
+- Parameter drawn: The theme drawn and its palette.
+- Returns: The fill.
+
+## `NopeColor/row`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var row: Color? { get }
+```
+
+Themed. The rows of settings pages and lists outside night mode (``NopeForm``,
+``NopeList``): `nil` with Standard, where the rows are the system's grouped row color
+(``systemGroupedRow``, `#1C1C1E` in the dark appearance); the palette's row color in
+another theme.
+
+## `NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func rowDisabledLabel(isNightMode: Bool, increaseContrast: Bool, isDark: Bool, drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn) -> Color
+```
+
+The color of a disabled settings row's name: in night mode and in a theme other than
+Standard, ``disabledLabel(isNightMode:increaseContrast:)``; with Standard outside night
+mode, where the app keeps the system's rows, the light and dark pair worked out on those
+rows (`NopeThemePalette.systemRowDisabledLabel(isDark:increaseContrast:)`): `#878787`
+light and `#787878` dark, `#666666` and `#A1A1A1` with Increase Contrast.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isDark: Whether the dark appearance is drawn.
+  - drawn: The theme drawn and its palette; the theme drawn now by default.
+- Returns: The color.
+
 ## `NopeColor/selectedFill`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -14430,7 +25003,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var selectedFill: Color { get }
 ```
 
-White: the fill of a selected or on control. Its label is ``selectedLabel``.
+Themed. White: the fill of a selected or on control. Its label is ``selectedLabel``.
 
 ## `NopeColor/selectedLabel`
 
@@ -14440,7 +25013,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var selectedLabel: Color { get }
 ```
 
-Black: the label on ``selectedFill``.
+Themed. Black: the label on ``selectedFill``.
 
 ## `NopeColor/selectedLabelSecondary`
 
@@ -14450,8 +25023,19 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var selectedLabelSecondary: Color { get }
 ```
 
-A dark gray (`#3A3A3C`, 11.4:1 on white): a tile's name on a selected tile. Not in
-tokens.md (design-system.html, `.tile.sel small`).
+Themed. A dark gray (`#3A3A3C`, 11.4:1 on white): a tile's name on a selected tile. Not
+in tokens.md (design-system.html, `.tile.sel small`).
+
+## `NopeColor/stopFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var stopFill: Color { get }
+```
+
+The fill of a filled Stop or destructive mark, `#FF7169` (`NopeMarkColors.stopFill`),
+the same color as ``destructive``. Not in tokens.md.
 
 ## `NopeColor/stripIdle`
 
@@ -14461,8 +25045,98 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var stripIdle: Color { get }
 ```
 
-An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names. The
-mockups draw it as `#D1D1D6`.
+Themed. An 83% gray (`#D4D4D4`, 14.1:1 on black): unselected drive words and tile names.
+The mockups draw it as `#D1D1D6`.
+
+## `NopeColor/swatch(_:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func swatch(_ rgb: NopeRGB) -> Color
+```
+
+An 8-bit sRGB color from NopeCore, drawn: a theme's own color, for a view that shows a
+theme as it looks whatever theme is drawn now, such as a theme's tile in the Appearance
+sheet. Views use this instead of `Color(red:green:blue:)`.
+
+- Parameter rgb: The color.
+- Returns: The color in sRGB.
+
+## `NopeColor/systemGroupedPage`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var systemGroupedPage: Color { get }
+```
+
+The system's grouped page color (`systemGroupedBackground`: `#F2F2F7` in the light
+appearance; black, or `#1C1C1E` in a sheet or popover, in the dark one). Drawn under
+Settings over the camera, whose iPad popover is otherwise translucent (issue #142). Used
+with Standard only: a theme and night mode draw their own page (``page``). Not in
+tokens.md's tables; described there under "Disabled controls". Black on watchOS, which has
+no grouped colors and no settings pages.
+
+## `NopeColor/systemGroupedRow`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var systemGroupedRow: Color { get }
+```
+
+The system's grouped row color (`secondarySystemGroupedBackground`: white in the light
+appearance; `#1C1C1E`, or `#2C2C2E` in a sheet or popover, in the dark one): the rows of
+``NopeForm`` and ``NopeList`` with Standard outside night mode (``NightModeRowBackground``).
+One of the grounds a disabled row's name is worked out on
+(`NopeThemePalette.systemRowGrounds(isDark:increaseContrast:)`). Not in tokens.md's
+tables; described there under "Disabled controls". A dark gray on watchOS, which has no
+grouped colors and no settings pages.
+
+## `NopeColor/tertiaryStyle`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var tertiaryStyle: AnyShapeStyle { get }
+```
+
+Themed. The tertiary text style outside night mode: the system's `.tertiary` with
+Standard, the theme's secondary text in another theme.
+
+## `NopeColor/tint`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var tint: Color? { get }
+```
+
+Themed. The tint of system controls outside night mode: `nil` with Standard, which keeps
+the system's tint; the accent in another theme.
+
+## `NopeColor/unmultiplied`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var unmultiplied: Color { get }
+```
+
+White: the multiply that leaves colors as they are, for `colorMultiply` outside night
+mode. Not a color that is drawn. Not in tokens.md.
+
+## `NopeColor/viewfinderPlaceholder`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var viewfinderPlaceholder: Color { get }
+```
+
+Black: the plain viewfinder of tests and previews, standing in for the picture. Not in
+tokens.md.
 
 ## `NopeColor/warning`
 
@@ -14473,6 +25147,41 @@ static var warning: Color { get }
 ```
 
 System orange (`#FF9F0A`, 10.2:1 on black): warnings only, always with a triangle and words.
+
+## `NopeColor/warningFill`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var warningFill: Color { get }
+```
+
+The fill of a filled warning mark, `#FF9F0A` (`NopeMarkColors.warningFill`), drawn on
+every theme but Standard with ``markInk`` words and an outline in ``label``
+(release-1.1.md, 13.11). A fixed sRGB value, unlike ``warning``, which is the system's
+orange. Not in tokens.md.
+
+## `NopeColor/zebraDark`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var zebraDark: Color { get }
+```
+
+The dark stripe of the zebras (`#1A1A1A`). Fixed.
+
+## `NopeColor/zebraLight`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var zebraLight: Color { get }
+```
+
+The light stripe of the zebras (`#F2F2F2`), 3 points wide beside ``zebraDark``, so the
+stripes show on bright and on mid-tone areas (docs/design/release-1.1-final.md, 12.2).
+Fixed.
 
 ## `NopeControlAppearance`
 
@@ -14529,6 +25238,44 @@ case none
 
 No fill.
 
+## `NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func disabled(isSelected: Bool, idleFill: NopeIdleFill, isNightMode: Bool, increaseContrast: Bool, isOverPicture: Bool = false) -> NopeControlAppearance
+```
+
+The look of a disabled control (issue #142; release-1.1.md, 18.1, "Each kind of control,
+disabled"). No opacity: the text and symbols take one disabled color
+(``NopeColor/disabledLabel(isNightMode:increaseContrast:)``), which keeps 3:1 on what is
+behind it, and 4.5:1 with Increase Contrast outside night mode.
+
+| Control | Fill | Text and symbols | Outline |
+| --- | --- | --- | --- |
+| Not selected (capsule, icon, lens, tile, pill) | ``NopeColor/disabledFill`` | the disabled color | none; 1 pt in the disabled color with Increase Contrast |
+| Selected or on | the disabled color | ``NopeColor/selectedLabel`` (the background) | as above |
+| Words without a fill (``NopeIdleFill/none``) | none | the disabled color; over the live picture outside night mode ``NopeColor/disabledLabelHighContrast`` | none |
+| A lens in the lens group (``NopeIdleFill/group``) | ``NopeColor/disabledFill`` | the disabled color | as not selected |
+| Destructive (Stop) | as not selected | the disabled color, not red | as not selected |
+
+Night mode uses ``NopeColor/nightDisabledFillUnderMultiply`` and
+``NopeColor/nightDisabledLabelUnderMultiply``. The prominence doesn't change it: a
+disabled filled button is drawn as any other button that isn't selected.
+
+- Parameters:
+  - isSelected: Whether the control is selected or on.
+  - idleFill: What the control is filled with when it isn't selected; only ``NopeIdleFill/none``
+    changes the disabled look, which then has no fill.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isOverPicture: Whether the control is drawn on a material over the live picture.
+    Words without a fill there take the lighter disabled color that Increase Contrast uses,
+    outside night mode: the shared backing lets more of a bright scene through, and the
+    usual disabled color would fall under 3:1 on it (issue #250; decision 138). Every other
+    disabled control has its own opaque fill and is unchanged.
+- Returns: The disabled appearance.
+
 ## `NopeControlAppearance/fill`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -14539,15 +25286,38 @@ let fill: Fill
 
 The fill.
 
-## `NopeControlAppearance/init(fill:label:secondaryLabel:outline:)`
+## `NopeControlAppearance/filled(isNightMode:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?)
+static func filled(isNightMode: Bool) -> NopeControlAppearance
 ```
 
-Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:isNightMode:increaseContrast:)``
+The filled look: a selected control's, and a ``NopeControlProminence/filled`` button's
+in night mode and with Increase Contrast (release-1.1-final.md, 2C).
+
+| State | Fill | Symbol | Outline |
+| --- | --- | --- | --- |
+| Normal, and with Increase Contrast | ``NopeColor/selectedFill`` (white with Standard; the label color in a theme) | ``NopeColor/selectedLabel`` (black; the background in a theme) | none |
+| Night Mode | white, drawn as the night red | black | none |
+
+With Standard the symbol on the disc is 21:1, and the disc on the black row 21:1; in night
+mode both are 5.25:1. In night mode the theme drawn is Standard, so the night row holds
+in every theme.
+
+- Parameter isNightMode: Whether night mode is on.
+- Returns: The filled appearance.
+
+## `NopeControlAppearance/init(fill:label:secondaryLabel:outline:outlineWidth:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+init(fill: Fill, label: Color, secondaryLabel: Color, outline: Color?, outlineWidth: CGFloat = NopeSize.outline)
+```
+
+Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
 to get the one the design gives a state.
 
 - Parameters:
@@ -14555,6 +25325,7 @@ to get the one the design gives a state.
   - label: The label's primary color.
   - secondaryLabel: The label's secondary color.
   - outline: The outline, or `nil` for none.
+  - outlineWidth: The outline's width, in points. Defaults to ``NopeSize/outline``.
 
 ## `NopeControlAppearance/label`
 
@@ -14574,14 +25345,52 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 let outline: Color?
 ```
 
-The outline, or `nil` for none. Its width is ``NopeSize/outline``.
+The outline, or `nil` for none. Its width is ``outlineWidth``.
 
-## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:isNightMode:increaseContrast:)`
+## `NopeControlAppearance/outlineWidth`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, isNightMode: Bool, increaseContrast: Bool) -> NopeControlAppearance
+let outlineWidth: CGFloat
+```
+
+The outline's width, in points: ``NopeSize/outline`` (1).
+
+## `NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func prominent(isNightMode: Bool, increaseContrast: Bool, drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn) -> NopeControlAppearance
+```
+
+The look of a ``NopeControlProminence/filled`` button that isn't selected: the Controls
+button in clean view (release-1.1-final.md, 2C).
+
+| State | Fill | Label | Outline | Fill on the row; label on the fill |
+| --- | --- | --- | --- | --- |
+| Standard | ``NopeColor/prominentFill`` (`#959595`) | ``NopeColor/selectedLabel`` (black) | none | 7.01:1; 7.01:1 |
+| Increase Contrast | as ``filled(isNightMode:)``: white | black | none | 21:1; 21:1 |
+| Night mode, with or without Increase Contrast | as ``filled(isNightMode:)``: white, drawn as the night red | black | none | 5.25:1; 5.25:1 |
+| Another theme | the theme's selected fill (F) | the theme's selected label (B) | none | the theme's pair |
+
+`#959595` is the darkest gray that keeps 7:1 with black (`#949494` is 6.92:1). Night mode
+can't take a gray: under the red multiply `#959595` falls to 2.28:1. A theme keeps its own
+pair: `#959595` is under 3:1 against the bar of most themes.
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - drawn: The theme drawn and its palette; the theme drawn now by default.
+- Returns: The appearance.
+
+## `NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func resolve(isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false, prominence: NopeControlProminence = .standard, isEnabled: Bool = true, isNightMode: Bool, increaseContrast: Bool, isOverPicture: Bool = false) -> NopeControlAppearance
 ```
 
 The appearance of a control.
@@ -14590,8 +25399,16 @@ The appearance of a control.
   - isSelected: Whether the control is selected or on.
   - idleFill: What the control is filled with when it isn't selected.
   - isDestructive: Whether the label is a destructive action, such as Stop.
+  - prominence: How strongly the control is drawn when it isn't selected. Defaults to
+    ``NopeControlProminence/standard``; ``NopeControlProminence/filled`` is for the
+    Controls button in clean view (``prominent(isNightMode:increaseContrast:drawing:)``).
+  - isEnabled: Whether the control is drawn as enabled. Defaults to `true`; `false` gives
+    the disabled look (``disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
   - isNightMode: Whether night mode is on.
   - increaseContrast: Whether Increase Contrast is on.
+  - isOverPicture: Whether the control is drawn on a material over the live picture
+    (``NopeSurface/picture``). Defaults to `false`; only the disabled look of words without
+    a fill reads it (``disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
 - Returns: The fill, label colors and outline.
 
 ## `NopeControlAppearance/secondaryLabel`
@@ -14603,6 +25420,28 @@ let secondaryLabel: Color
 ```
 
 The label's secondary color, for a tile's name or a readout's mode letter.
+
+## `NopeControlAppearance/stopFilled`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+static var stopFilled: NopeControlAppearance { get }
+```
+
+A destructive button (Stop, Delete) drawn as a filled mark in a theme other than Standard
+(13.11): the Stop fill, a black label, and a 1.5 pt outline in the theme's text color.
+
+## `NopeControlAppearance/warningFilled`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+static var warningFilled: NopeControlAppearance { get }
+```
+
+A warning drawn as a filled mark in a theme other than Standard (13.11): the warning fill,
+black words and symbol, and a 1.5 pt outline in the theme's text color.
 
 ## `NopeControlBackground`
 
@@ -14661,6 +25500,42 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 The shape.
 
+## `NopeControlProminence`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+enum NopeControlProminence
+```
+
+How strongly an unselected button is drawn (release-1.1-final.md, section 2C).
+
+## `NopeControlProminence/filled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case filled
+```
+
+A filled button that isn't selected, for a button that must read as a button at a glance
+but is not a switch that is on (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``):
+a `#959595` gray with a black label with Standard (7.01:1), white with a black label with
+Increase Contrast, the night red with a black label in night mode, and the theme's own
+filled pair (the label color with the background's color) in another theme. No outline
+in any state. The Controls button in clean view uses it (issue #231, which replaced
+1.1.0's quiet ring of issue #120).
+
+## `NopeControlProminence/standard`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case standard
+```
+
+The full look of every custom control: the fill, and the label in the text color.
+
 ## `NopeCountdownFont`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -14693,6 +25568,55 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 ```
 
 Creates the modifier. It holds no state of its own.
+
+## `NopeDrawnEnabled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@propertyWrapper struct NopeDrawnEnabled
+```
+
+Whether a custom button is drawn with the enabled look: it is enabled, or it is disabled
+while ``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the
+first moment of a photo, docs/design/lens-while-busy.md), when it keeps its look although it
+can't be pressed. Each button style reads it and passes it to
+``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``.
+
+## `NopeDrawnEnabled/init()`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+init()
+```
+
+Creates the property. It holds no state of its own.
+
+## `NopeDrawnEnabled/isDrawnEnabled(isEnabled:drawsDisabledDimmed:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+static func isDrawnEnabled(isEnabled: Bool, drawsDisabledDimmed: Bool) -> Bool
+```
+
+The rule, for the tests.
+
+- Parameters:
+  - isEnabled: Whether the button is enabled.
+  - drawsDisabledDimmed: Whether a disabled button is drawn with the disabled look.
+- Returns: `true` unless the button is disabled and drawn so.
+
+## `NopeDrawnEnabled/wrappedValue`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+var wrappedValue: Bool { get }
+```
+
+Whether the button is drawn with the enabled look.
 
 ## `NopeFont`
 
@@ -14814,6 +25738,18 @@ static var readoutMode: Font { get }
 
 Caption 2, bold (11 points): the A or M on a readout.
 
+## `NopeFont/readoutValue`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var readoutValue: Font { get }
+```
+
+Caption, medium, monospaced digits (12 points): the values of the manual readouts, so
+"1/111" and "1/888" are the same width and a tile can be measured with its setting's
+widest value (issue #229; docs/design/release-1.1-final.md, 2A).
+
 ## `NopeFont/status`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -14853,9 +25789,11 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 @MainActor struct NopeForm<Content> where Content : View
 ```
 
-A system `Form` whose rows and page keep their night mode contrast: unchanged outside night
-mode; in night mode the rows are ``NopeColor/nightRowUnderMultiply`` (shown as `#1C0000`) on a
-black page (``NightModeRows``).
+A system `Form` whose rows and page keep their night mode contrast and follow the theme: in
+night mode the rows are ``NopeColor/nightRowUnderMultiply`` (shown as `#1C0000`) on a black
+page (``NightModeRows``); outside it, the system's rows and page with Standard, and the
+theme's row color on its background with another theme (``NopeColor/row``,
+``NopeColor/page``).
 
 Use it in place of `Form` for every settings page and sheet, so all of them look the same in
 night mode.
@@ -14915,6 +25853,44 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 The button, in the system's prominent style.
 
 - Parameter configuration: The button's label, role and action.
+
+## `NopeGuideOutlineStyle`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+@MainActor struct NopeGuideOutlineStyle
+```
+
+Done on More in Help: the outline capsule of a secondary action, at its natural width, so the
+page's one filled button is Open Help (decision 121). The outline and the words are the page's
+primary text color, as Back's words and the page's text are, so both meet the text contrast
+the page is audited for (more than the 3:1 an outline needs); night mode's red multiply makes
+both red. The capsule is ``NopeSize/capsuleLarge`` (44 points) high,
+so the target is 44 points or more.
+
+## `NopeGuideOutlineStyle/init()`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `NopeGuideOutlineStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/GuideView.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The label in an outlined capsule, faded while pressed.
+
+- Parameter configuration: The button's label and press state.
 
 ## `NopeHaptic`
 
@@ -15096,10 +26072,12 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 A round symbol button: 44 points across by default, 52 for Q (docs/design/tokens.md, "Icon").
 
-Use it for Switch Camera, Q, minus and plus, close, Show Controls and More. Selected (Q while
-its panel is open) is filled white with a black symbol. The button can't grow with the text
-size, so its label is shown in the Large Content Viewer; give the button an accessibility
-label.
+Use it for Switch Camera, Q, minus and plus, close and More. Selected (Q while its panel is
+open) is filled white with a black symbol. ``NopeControlProminence/filled`` draws a button
+that isn't selected in the filled look (``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``);
+no icon button uses it since the Controls button in clean view became a capsule. The
+button can't grow with the text size, so its label is shown in the Large Content Viewer; give
+the button an accessibility label.
 
 ```swift
 Button(action: toggleQuickMenu) {
@@ -15131,12 +26109,12 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 What the button is filled with when it isn't selected: the control fill on the black
 rows, or the tile fill on a hint over the picture.
 
-## `NopeIconButtonStyle/init(size:isSelected:cornerRadius:idleFill:)`
+## `NopeIconButtonStyle/init(size:isSelected:cornerRadius:idleFill:prominence:)`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```swift
-@MainActor init(size: CGFloat = NopeSize.iconButton, isSelected: Bool = false, cornerRadius: CGFloat? = nil, idleFill: NopeIdleFill = .control)
+@MainActor init(size: CGFloat = NopeSize.iconButton, isSelected: Bool = false, cornerRadius: CGFloat? = nil, idleFill: NopeIdleFill = .control, prominence: NopeControlProminence = .standard)
 ```
 
 Creates the style.
@@ -15147,6 +26125,9 @@ Creates the style.
   - isSelected: Whether the button is selected, as Q is while its panel is open.
   - cornerRadius: The corner radius of a rounded square, or `nil` for the circle.
   - idleFill: The fill when not selected. Defaults to the control fill.
+  - prominence: How strongly the button is drawn when not selected. Defaults to
+    ``NopeControlProminence/standard``. ``NopeControlProminence/filled`` draws the
+    filled look without the selected trait.
 
 ## `NopeIconButtonStyle/isSelected`
 
@@ -15170,6 +26151,17 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 The styled button.
 
 - Parameter configuration: The button's label and press state.
+
+## `NopeIconButtonStyle/prominence`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor let prominence: NopeControlProminence
+```
+
+How strongly the button is drawn when it isn't selected: ``NopeControlProminence/standard``
+for every icon button the app draws.
 
 ## `NopeIconButtonStyle/size`
 
@@ -15212,6 +26204,29 @@ case control
 ``NopeColor/controlFill``, or ``NopeColor/controlFillNight`` in night mode: buttons on the
 camera's black rows.
 
+## `NopeIdleFill/group`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case group
+```
+
+No fill of its own, inside a group drawn with the control fill: the lenses in the lens
+group. Enabled it is ``none``; disabled it takes the dimmed fill, because the disabled
+color is held to its floor on the dimmed fill and the background, not on the group's
+control fill (issue #142; release-1.1.md, 18.1, "a lens").
+
+## `NopeIdleFill/isUnfilled`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+var isUnfilled: Bool { get }
+```
+
+Whether the control draws no fill of its own when enabled and not selected.
+
 ## `NopeIdleFill/none`
 
 internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
@@ -15221,6 +26236,17 @@ case none
 ```
 
 No fill: the unselected drive words, which sit on the black strip.
+
+## `NopeIdleFill/photoBacking`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+case photoBacking
+```
+
+``NopeMaterial/photoBacking``: a capsule drawn over a saved photo in the Last Photo
+viewer, which keeps the backing as it was before issue #250.
 
 ## `NopeIdleFill/tile`
 
@@ -15241,7 +26267,8 @@ internal, declared in `Sources/NopeUI/NightModeRows.swift`
 @MainActor struct NopeList<Content> where Content : View
 ```
 
-A system `List` whose rows and page keep their night mode contrast, as ``NopeForm`` does.
+A system `List` whose rows and page keep their night mode contrast and follow the theme, as
+``NopeForm`` does.
 
 ## `NopeList/body`
 
@@ -15281,6 +26308,10 @@ Apply one with `nopeBackground(_:in:)`:
 card.nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
 ```
 
+Every background over the live picture reads one number, ``backingDimming``: ``backing``,
+the backing under ``tile`` and ``rowOverlay`` (issue #250). Q's panel is ``solid`` (issue
+#264), and the viewer and Compare keep ``photoBacking``.
+
 ## `NopeMaterial/backing`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -15289,42 +26320,65 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case backing
 ```
 
-The system's ultra-thin material under black at ``backingDimming``; solid black with
-Reduce Transparency or Increase Contrast. Everything on the picture: cards, the readout
-row, dials, hints, the Q panel and the status on iPad.
+The shared token over the live picture: the system's ultra-thin material under
+``NopeColor/panel`` (black with Standard) at ``backingDimming``; solid with Reduce
+Transparency, Increase Contrast or in Night Mode. Everything on the picture: cards, the
+readout row's meter scale, dials, hints, notices in the note and line forms, the live aids,
+the false color legend and the status over the picture.
 
 ## `NopeMaterial/backingDimming`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static let backingDimming: Double
+static var backingDimming: Double { get }
 ```
 
-The opacity of the black over the material in ``backing``: 90%.
+Themed. The opacity of ``NopeColor/panel`` over the material in ``backing`` and of
+``NopeColor/background`` in ``rowOverlay``, for the theme drawn now
+(``backingDimming(for:)``).
 
-tokens.md says 86%. The 0.3.0 iPad accessibility audit reported text on a 75% backing as
-low contrast, and 0.3.0 ships 90%, which passed; this keeps the value that passed
-(docs/design/BUILD-SPEC.md, section 1: existing behavior wins and is flagged). Over a pure
-white frame the backing is at most a 10% gray, which white text passes with a wide margin
-(WCAG 2.2, 1.4.3).
-
-## `NopeMaterial/isSolid(reduceTransparency:increaseContrast:)`
+## `NopeMaterial/backingDimming(for:)`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-func isSolid(reduceTransparency: Bool, increaseContrast: Bool) -> Bool
+static func backingDimming(for theme: NopeTheme.Identifier) -> Double
 ```
 
-Whether the material is drawn as solid black instead of a translucent material: with
-Reduce Transparency or Increase Contrast, for ``backing`` and the backing under ``tile``;
-always for ``solid``; never for ``rowOverlay``, which is a fixed 72% black.
+The opacity of the panel over the live picture for a theme (issue #250; decision 138):
+80% with Standard, 88% with Blue and White, 90% with the other provided themes and Custom.
+
+Chosen from the secondary text color of each theme, drawn on the panel at this opacity over
+a white and over a black scene: the lowest value in steps of 2 at which it keeps 4.5:1
+(WCAG 2.2, 1.4.3) with a margin of 0.15 by calculation (`OverlayContrastTests`), then measured through the
+transparency on the simulated camera's white and black scenes (`OverlayContrastUITests`).
+Standard's secondary gray keeps 5.8:1 at 80%; the themes' secondary text is worked out
+against 90% (`NopeThemePalette.panelBackingOpacity`) and has little room below it. Custom
+colors keep 90%: their secondary text is worked out to 4.5:1 at that value, and a pair at
+that limit would fall below it at a lower one.
+
+- Parameter theme: The theme's identifier.
+- Returns: The opacity, 0 to 1.
+
+## `NopeMaterial/isSolid(reduceTransparency:increaseContrast:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+func isSolid(reduceTransparency: Bool, increaseContrast: Bool, isNightMode: Bool) -> Bool
+```
+
+Whether the material is drawn solid instead of translucent: always for ``solid``; for
+``backing``, the backing under ``tile`` and ``rowOverlay`` with Reduce Transparency,
+Increase Contrast or in Night Mode (issue #250; decision 140: Night Mode is red on solid
+black); for ``photoBacking`` with Reduce Transparency or Increase Contrast, as before 1.1.0.
 
 - Parameters:
   - reduceTransparency: Whether Reduce Transparency is on.
   - increaseContrast: Whether Increase Contrast is on.
-- Returns: `true` when the material is solid black.
+  - isNightMode: Whether Night Mode is on.
+- Returns: `true` when the material is solid.
 
 ## `NopeMaterial/name`
 
@@ -15336,6 +26390,31 @@ var name: String { get }
 
 The material's name in docs/design/tokens.md.
 
+## `NopeMaterial/photoBacking`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+case photoBacking
+```
+
+``backing`` as it was before issue #250, at ``photoBackingDimming`` and translucent in
+Night Mode: the capsules over a photo in the Last Photo viewer and Compare. They cover a
+saved photo, not the live picture, so issue #250 leaves them as they were
+(docs/design/release-1.1-final.md, section 25, "Sheets, the viewer, Compare").
+
+## `NopeMaterial/photoBackingDimming`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let photoBackingDimming: Double
+```
+
+The opacity of the black over the material in ``photoBacking``: 90%, the backing's value
+before issue #250. The 0.3.0 iPad accessibility audit reported text on a 75% backing as low
+contrast; 90% passed.
+
 ## `NopeMaterial/rowOverlay`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -15344,18 +26423,33 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case rowOverlay
 ```
 
-Black at ``rowOverlayOpacity``: the lens row and drive strip where they overlay the
-picture on the smallest iPhones.
+``NopeColor/background`` (black with Standard) at ``backingDimming``: the lens row and
+drive strip where they overlay the picture on the smallest iPhones. Solid in the same
+cases as ``backing``.
 
 ## `NopeMaterial/rowOverlayOpacity`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static let rowOverlayOpacity: Double
+static var rowOverlayOpacity: Double { get }
 ```
 
-The opacity of the black in ``rowOverlay``: 72%.
+Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: the shared token,
+``backingDimming`` (issue #250). Before 1.1.0 it was 72% with Standard and 95% in a theme.
+
+## `NopeMaterial/simulatesReduceTransparency`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var simulatesReduceTransparency: Bool { get }
+```
+
+Debug builds only: `-NopeSimulatedReduceTransparency YES` draws every material as with
+Reduce Transparency, for the UI tests, which can't turn the system setting on (it has no
+launch argument). It simulates the setting; it turns no feature on or off. The edge fades
+follow it too (`EdgeFadeRule`).
 
 ## `NopeMaterial/solid`
 
@@ -15365,7 +26459,21 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case solid
 ```
 
-Solid black: the failure banner and pause messages, which must be readable over any scene.
+Solid ``NopeColor/panel`` (black with Standard): Q's panel, which sits over both the
+controls and the picture (issue #264), and the notice banner and pause messages, which
+must be readable over any scene.
+
+## `NopeMaterial/surface`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+var surface: NopeSurface? { get }
+```
+
+The surface a material puts under its content (``NopeSurface``): ``NopeSurface/solid``
+for ``solid``, ``NopeSurface/picture`` for the materials over the live picture, and
+`nil` for ``tile`` and ``photoBacking``, which leave the surface they are drawn on.
 
 ## `NopeMaterial/tile`
 
@@ -15375,7 +26483,11 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 case tile
 ```
 
-A 30% system gray over ``backing``: tiles and buttons inside the Q panel and dials.
+A 30% system gray over ``backing``: tiles and buttons in dials, the readout tiles, and the
+tiles inside Q. In a theme other than Standard the gray is the theme's
+``NopeColor/controlFill``, at the same 30% over the backing, and solid with Reduce
+Transparency or Increase Contrast (``tileOverlay(isSolid:)``). Inside a ``solid``
+background (Q) its backing is the solid panel, so nothing behind Q shows through it.
 
 ## `NopeMaterial/tileFillOpacity`
 
@@ -15395,7 +26507,24 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 static var tileGray: Color { get }
 ```
 
-The system gray of ``tile``. On watchOS, which has no `UIColor.systemGray`, SwiftUI's gray.
+Themed. The gray of ``tile``: the system gray with Standard (on watchOS, which has no
+`UIColor.systemGray`, SwiftUI's gray); the theme's ``NopeColor/controlFill`` otherwise.
+
+## `NopeMaterial/tileOverlay(isSolid:)`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static func tileOverlay(isSolid: Bool) -> Color
+```
+
+What ``tile`` draws over its backing: ``tileGray`` at ``tileFillOpacity``. In a theme
+other than Standard a solid backing (Reduce Transparency, Increase Contrast) gets the solid
+control fill instead, so the tile is the theme's button fill exactly (release-1.1.md,
+13.12, item 3); Standard keeps 1.0.0's 30% gray over the solid black.
+
+- Parameter isSolid: Whether the backing is solid.
+- Returns: The overlay's color.
 
 ## `NopeMaterialBackground`
 
@@ -15405,8 +26534,8 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 @MainActor struct NopeMaterialBackground<S> where S : Shape
 ```
 
-Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency and
-Increase Contrast.
+Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency,
+Increase Contrast and Night Mode.
 
 ## `NopeMaterialBackground/body(content:)`
 
@@ -15417,7 +26546,7 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```
 
-Puts the material behind the content.
+Puts the material behind the content, and tells the content what it is drawn on.
 
 - Parameter content: The content.
 
@@ -15497,16 +26626,19 @@ How long a single photo or bracket must last before the lens controls are drawn 
 disabled at once; a photo that ends sooner draws nothing, so a normal photo doesn't make
 the lens row blink.
 
-## `NopeMotion/disabledOpacity`
+## `NopeMotion/disabledFillShare`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static let disabledOpacity: Double
+static let disabledFillShare: Double
 ```
 
-The opacity of a disabled custom button, and of the other drive words while the drive is
-busy: 40%.
+The share of the way from the background to the control fill for the fill of a disabled
+control: 0.40, 1.0.0's disabled opacity, kept only as that share (issue #142;
+release-1.1.md, 18.1). No control is drawn at an opacity when disabled: its text and
+symbols take ``NopeColor/disabledLabel`` and its fill ``NopeColor/disabledFill``. The same
+value as `NopeThemePalette.disabledFillShare`, which works out each theme's fill.
 
 ## `NopeMotion/fade`
 
@@ -15532,20 +26664,19 @@ How long the focus square and Lock stay after a tap before they fade: 3 seconds
 may set it between 2 and 5 seconds. A locked square never fades, and nothing fades while
 VoiceOver or Switch Control is on (``FocusAidLinger``).
 
-## `NopeMotion/opacity(isPressed:isEnabled:)`
+## `NopeMotion/opacity(isPressed:)`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
 
 ```swift
-static func opacity(isPressed: Bool, isEnabled: Bool) -> Double
+static func opacity(isPressed: Bool) -> Double
 ```
 
-A button's opacity for its press and enabled states.
+A button's opacity for its press state. A disabled button isn't dimmed by an opacity: the
+button styles draw it in the disabled colors (``NopeControlAppearance``).
 
-- Parameters:
-  - isPressed: Whether the button is pressed.
-  - isEnabled: Whether the button is enabled.
-- Returns: ``disabledOpacity`` when disabled, ``pressedOpacity`` while pressed, otherwise 1.
+- Parameter isPressed: Whether the button is pressed.
+- Returns: ``pressedOpacity`` while pressed, otherwise 1.
 
 ## `NopeMotion/panel`
 
@@ -15643,6 +26774,117 @@ so the fill switches without sliding.
 
 - Parameter reduceMotion: Whether Reduce Motion is on.
 - Returns: The animation, or `nil` for none.
+
+## `NopeNoticeGallery`
+
+public, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor struct NopeNoticeGallery
+```
+
+Debug builds only: one of each notice form in its states, for review and for the UI tests'
+audits (`NoticeGalleryUITests`; release-1.1-final.md, 3.5 and 3.6). The app shows it in place
+of the camera when launched with `-NopeNoticeGallery` (`App/NopeApp/DebugTools/NoticeGallery.swift`
+reads the arguments). Its words are fixed English samples, not interface text; the samples
+are cases from NOTICES.md's inventory.
+
+## `NopeNoticeGallery/Page`
+
+public, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+enum Page
+```
+
+The gallery's pages.
+
+## `NopeNoticeGallery/Page/camera`
+
+public, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+case camera
+```
+
+The forms drawn on the camera's black: marks, chips, banners (one with a height limit),
+hints, a note line on the backing, Increase Contrast's look and the blocking state.
+
+## `NopeNoticeGallery/Page/settings`
+
+public, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+case settings
+```
+
+The forms drawn on a Settings page: the card as the first group, a card with a height
+limit, and note lines.
+
+## `NopeNoticeGallery/body`
+
+public, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The page.
+
+## `NopeNoticeGallery/increasedContrastSentence`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor static let increasedContrastSentence: String
+```
+
+The sentence of the Increase Contrast samples.
+
+## `NopeNoticeGallery/init(page:isNightMode:)`
+
+public, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor init(page: Page, isNightMode: Bool)
+```
+
+Creates the gallery.
+
+- Parameters:
+  - page: The page to show.
+  - isNightMode: Whether to draw it in night mode.
+
+## `NopeNoticeGallery/isNightMode`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether the gallery is in night mode.
+
+## `NopeNoticeGallery/page`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let page: Page
+```
+
+The page shown.
+
+## `NopeNoticeGallery/scrollingHeight`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor static let scrollingHeight: CGFloat
+```
+
+The height limit of the scrolling banner and card samples, in points: small enough that
+their words scroll at the largest text size.
 
 ## `NopePillLabelStyle`
 
@@ -15747,10 +26989,9 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 @MainActor struct NopePressEffect
 ```
 
-The press and enabled states every custom button shares: 70% opacity and 97% scale while
-pressed (opacity only with Reduce Motion), and 40% opacity when disabled, unless
-``SwiftUICore/EnvironmentValues/drawsDisabledDimmed`` is off (a lens control during the first
-moment of a photo, docs/design/lens-while-busy.md).
+The press state every custom button shares: 70% opacity and 97% scale while pressed (opacity
+only with Reduce Motion). A disabled button isn't faded: each style draws it in the disabled
+colors (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``).
 
 ## `NopePressEffect/body(content:)`
 
@@ -15761,7 +27002,7 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 ```
 
-The content, faded and scaled for its state.
+The content, faded and scaled while pressed.
 
 - Parameter content: The styled button.
 
@@ -15841,6 +27082,17 @@ Buttons, pills, chips, the lens group and drive words use `Capsule()` and need n
 System sheets, forms, menus and alerts keep the system's radii. The 0.3.0 radii map as
 8, 10 and 12 → 12, and 20 → 24.
 
+## `NopeRadius/additional`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var additional: [(name: String, value: CGFloat)] { get }
+```
+
+The radii named for one use that aren't rows of the table in docs/design/tokens.md: they
+are listed under the table there.
+
 ## `NopeRadius/all`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -15861,6 +27113,17 @@ static let large: CGFloat
 
 24 points: the Q panel, mode cards, dials, the failure banner and pause messages.
 
+## `NopeRadius/lensItemTwoLine`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let lensItemTwoLine: CGFloat
+```
+
+10 points, continuous: the corners of a lens item with two lines, "1×" over "No RAW", so
+the second line isn't inside a capsule's curve (issue #219; release-1.1-final.md, section 2).
+
 ## `NopeRadius/small`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -15870,6 +27133,153 @@ static let small: CGFloat
 ```
 
 12 points: tiles, readouts, the thumbnail, hints and the magnifier.
+
+## `NopeRowActionButton`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeRowActionButton<Label> where Label : View
+```
+
+A row that is a button in a settings page or sheet and can be disabled, such as Start in
+the Interval sheet or Continue in the share step.
+
+While it can be used it is the form's own button, unchanged. While it can't, its name takes
+the disabled color (issue #142) with ``NopeRowButtonStyle``: a `Form` draws a disabled
+button's name faded on top of whatever color it is given (Continue measured 1.79:1 on its
+row on the iPhone 18 Pro Simulator, iOS 27.2, with the disabled color set and the form's own
+button style), so the disabled row doesn't use the form's style.
+
+## `NopeRowActionButton/body`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form's button while enabled; the name in the disabled color, not faded, otherwise.
+
+## `NopeRowActionButton/init(isEnabled:action:label:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(isEnabled: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Label)
+```
+
+Creates the row.
+
+- Parameters:
+  - isEnabled: Whether the row can be used.
+  - action: What the row does.
+  - label: The row's name.
+
+## `NopeRowButtonStyle`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor struct NopeRowButtonStyle
+```
+
+A plain button for a row or a control drawn by the app, such as a format's row in Photo
+Format or Night Mode's switch: no fill or decoration, 70% opacity while pressed, and, unlike
+`.plain`, never faded when disabled. A disabled row says so through its colors instead: its
+name in the disabled color (``SwiftUICore/View/nopeRowLabel(enabledStyle:)``), never an opacity (issue #142).
+
+## `NopeRowButtonStyle/init()`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `NopeRowButtonStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The label as it is, faded only while pressed.
+
+- Parameter configuration: The button's label and press state.
+
+## `NopeRowLabel`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeRowLabel
+```
+
+The name of a row in a settings page or sheet that the system draws (a `Toggle`, `Picker` or
+`Button` in a `Form`), in the disabled color while the row is disabled (issue #142;
+release-1.1.md, 18.1, "Each kind of control, disabled"). The row, the system's switch, its
+menu arrows and chevron keep the system's drawing; only the name, and a symbol the app draws
+in the row such as a format's checkmark, change. Enabled, the name keeps the color it
+inherits, or the style it is given.
+
+## `NopeRowLabel/body(content:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The name, in the disabled color while the row is disabled.
+
+- Parameter content: The row's name.
+
+## `NopeRowLabel/color(isEnabled:isNightMode:increaseContrast:isDark:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor static func color(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool, isDark: Bool) -> Color?
+```
+
+The color of a disabled row's name, or `nil` while the row is enabled.
+
+- Parameters:
+  - isEnabled: Whether the row is enabled.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isDark: Whether the dark appearance is drawn.
+- Returns: ``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``
+  when disabled.
+
+## `NopeRowLabel/enabledStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor let enabledStyle: AnyShapeStyle?
+```
+
+The style while the row is enabled, or `nil` to keep the inherited one.
+
+## `NopeRowLabel/init(enabledStyle:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(enabledStyle: AnyShapeStyle? = nil)
+```
+
+Creates the modifier.
+
+- Parameter enabledStyle: The style while the row is enabled, or `nil` to keep the
+  inherited one.
 
 ## `NopeSize`
 
@@ -15960,6 +27370,17 @@ static let driveWord: CGFloat
 
 32 points: the visible height of a drive word; its target is 44.
 
+## `NopeSize/edgeFade`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let edgeFade: CGFloat
+```
+
+16 points: how far a scrolling row's edge fade reaches into the row (``EdgeFadeRule``;
+release-1.1.md, 25.2).
+
 ## `NopeSize/focusOutline`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -15981,6 +27402,18 @@ static let focusSquare: CGFloat
 ```
 
 60 points: the focus square (unchanged from 0.3.0).
+
+## `NopeSize/guideOutline`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let guideOutline: CGFloat
+```
+
+1.5 points: the outline of a guide drawn on the picture by a sheet, such as the Light
+Meter's metered area (`LightMeterSheet`). It was named `quietOutline` while the quiet icon
+button also used it (docs/design/release-1.1-final.md, the 2026-12-08 corrections to 2C).
 
 ## `NopeSize/iconButton`
 
@@ -16032,6 +27465,29 @@ static let minTarget: CGFloat
 
 44 points: the smallest hit target of any control (Apple Human Interface Guidelines,
 "Accessibility"; WCAG 2.2, 2.5.8).
+
+## `NopeSize/modeCardBar`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let modeCardBar: CGFloat
+```
+
+4 points: the thickness of a running mode card's progress bar (``ModeCard``;
+docs/design/release-1.1-final.md, section 7, "Progress").
+
+## `NopeSize/noticeLineMaxWidth`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let noticeLineMaxWidth: CGFloat
+```
+
+480 points: the widest a notice's note line gets where it sits on the picture or a dark
+screen, on its backing (``NoticeLine``; docs/design/release-1.1-final.md, 3.3, form 6).
+The same width as ``pictureStackMaxWidth``. Not in tokens.md's table.
 
 ## `NopeSize/outline`
 
@@ -16169,6 +27625,31 @@ static let shutterRowMin: CGFloat
 under the lens row leaves (`CameraLayout.rowGap(spareHeight:)`, issue #116): 94 points on
 a 402 × 874-point screen, 114 on a 440 × 956-point screen.
 
+## `NopeSize/slideCancel`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let slideCancel: CGFloat
+```
+
+44 points: how far a slide may go away from the lens row or the mode row, across its
+direction, before it is cancelled; and how near an end of the scrolling mode row the
+finger must be for the row to move under it (docs/design/release-1.1-final.md, section 17,
+decisions 125 and 126). Not in tokens.md yet.
+
+## `NopeSize/slideStart`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let slideStart: CGFloat
+```
+
+10 points: how far a finger must move along the lens row or the mode row before a slide
+starts and the outline appears (docs/design/release-1.1-final.md, section 17; issue #239).
+A shorter movement stays a tap. Not in tokens.md yet.
+
 ## `NopeSize/startMark`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -16241,7 +27722,8 @@ static let warningOutline: CGFloat
 ```
 
 1.5 points: the amber outline of a warning chip and the failure banner
-(docs/design/design-system.html). Not in tokens.md.
+(docs/design/design-system.html), and the severity outline of every notice that has one
+(``NoticeSeverity``; docs/design/NOTICES.md). Not in tokens.md.
 
 ## `NopeSpace`
 
@@ -16260,6 +27742,17 @@ Use it for padding and stack spacing. The 0.3.0 values map to it as 2 → 4, 6 �
 HStack(spacing: NopeSpace.xs) { … }
     .padding(.horizontal, NopeSpace.m)
 ```
+
+## `NopeSpace/additional`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static var additional: [(name: String, value: CGFloat)] { get }
+```
+
+The spacings named for one use, each equal to or derived from the scale, that aren't rows
+of the scale's table in docs/design/tokens.md: they are listed under the table there.
 
 ## `NopeSpace/all`
 
@@ -16282,6 +27775,19 @@ static let l: CGFloat
 
 24 points: the spacing between sections, and the gaps of the column layout.
 
+## `NopeSpace/lensLines`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let lensLines: CGFloat
+```
+
+2 points: between the two lines of a lens item that reads "1×" over "No RAW", and of the
+pinch label (issue #219; release-1.1-final.md, section 2). Off the 4-point grid on
+purpose: a 36-point item holds a 15-point and a 13-point line with 3 points above and
+below.
+
 ## `NopeSpace/m`
 
 internal, declared in `Sources/NopeUI/DesignTokens.swift`
@@ -16291,6 +27797,39 @@ static let m: CGFloat
 ```
 
 16 points: the screen margin, panel padding and capsule padding.
+
+## `NopeSpace/panelMargin`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let panelMargin: CGFloat
+```
+
+64 points: the space the iPad Settings panel leaves on each side of the window at the
+accessibility text sizes (issue #220; release-1.1-final.md, section 4).
+
+## `NopeSpace/rowLines`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let rowLines: CGFloat
+```
+
+4 points: between a Settings row's title line, its value when stacked, its explanation
+and its notes (issue #220; docs/design/release-1.1-final.md, section 4).
+
+## `NopeSpace/rowTitleToValue`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+static let rowTitleToValue: CGFloat
+```
+
+16 points: the least space between a Settings row's title and its value on one line
+(issue #220; release-1.1-final.md, section 4).
 
 ## `NopeSpace/s`
 
@@ -16343,6 +27882,178 @@ static let xxs: CGFloat
 
 4 points: the gap between a symbol and its text in a pill, inside the lens group, and
 between manual readouts.
+
+## `NopeSurface`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+enum NopeSurface
+```
+
+What a view is drawn on, as far as the materials know: set by ``NopeMaterialBackground`` on
+its content. A control reads it to draw a color meant for the live picture only where the
+picture can show through behind it (issue #250).
+
+## `NopeSurface/page`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+case page
+```
+
+A page, a sheet or the camera's own rows: not a material.
+
+## `NopeSurface/picture`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+case picture
+```
+
+A material over the live picture: ``NopeMaterial/backing`` or ``NopeMaterial/rowOverlay``.
+
+## `NopeSurface/solid`
+
+internal, declared in `Sources/NopeUI/DesignTokens.swift`
+
+```swift
+case solid
+```
+
+A solid material, such as Q's panel (``NopeMaterial/solid``).
+
+## `NopeSwitchRow`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeSwitchRow
+```
+
+The drawing of ``NopeSwitchRowStyle``.
+
+## `NopeSwitchRow/body`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The label with the switch on its first line, or centered on the label at the
+accessibility sizes; a toggle with its label hidden as the style under this one draws it.
+One structure at every text size: a row that changed structure as the size crossed into
+the accessibility sizes lost its place in the accessibility audit's size changes.
+
+## `NopeSwitchRow/configuration`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor let configuration: ToggleStyleConfiguration
+```
+
+The toggle's label and state.
+
+## `NopeSwitchRow/init(configuration:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init(configuration: ToggleStyleConfiguration)
+```
+
+Creates the row.
+
+- Parameter configuration: The toggle's label and state.
+
+## `NopeSwitchRowStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct NopeSwitchRowStyle
+```
+
+The one layout of a switch row in a settings page or sheet (issue #261;
+docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
+centered on the first line of its label's title, as a value row's value and mark are (issue
+#220). The system centers its switch on the whole label, so a long explanation under the
+title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
+Front Camera's.
+
+``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet
+follows it (decision 146 (a)). The switch is the toggle style under this one: the system's
+switch with its label hidden, or the drawn one of ``NightModeSwitchStyle`` in night mode and
+in a theme, with an empty label. The row is one accessibility element, the switch with the
+same label (the label beside it is hidden), so VoiceOver, Voice Control and Full Keyboard
+Access meet the same switch as before.
+
+At the accessibility sizes the row keeps its structure and centers the switch on the whole
+label, where the system puts it (design section 33: unchanged there); ``ExplainedToggle``
+stacks its explanation under the switch there, so the switch is on its title's line. A switch
+whose label is hidden is drawn by the style under this one, placed by its own view.
+
+## `NopeSwitchRowStyle/init()`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `NopeSwitchRowStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The row: the label, and the switch on its first line.
+
+- Parameter configuration: The toggle's label and state.
+
+## `NopeSwitchRowStyle/placesSwitchOnFirstLine(labelsHidden:isAccessibilitySize:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor static func placesSwitchOnFirstLine(labelsHidden: Bool, isAccessibilitySize: Bool) -> Bool
+```
+
+Whether the switch is centered on the label's first line, or on the whole label as the
+system centers it: at the accessibility sizes (design section 33, unchanged there) and for
+a toggle whose label is hidden.
+
+- Parameters:
+  - labelsHidden: Whether the toggle's label is hidden.
+  - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
+- Returns: `true` for the switch on the label's first line.
+
+## `NopeSwitchRowStyle/switchCenter(lineHeight:labelHeight:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+nonisolated static func switchCenter(lineHeight: CGFloat?, labelHeight: CGFloat) -> CGFloat
+```
+
+Where the switch's center goes, in points below the top of its label: the center of the
+label's first line.
+
+- Parameters:
+  - lineHeight: The height of one line of the label's text, or `nil` before it is
+    measured.
+  - labelHeight: The label's height.
+- Returns: Half a line, or half the label (the system's place) before a line is measured
+  or when the label is shorter than a line.
 
 ## `NopeTileLabel`
 
@@ -16492,6 +28203,1418 @@ internal, declared in `Sources/NopeUI/NopeButtonStyles.swift`
 
 The smallest height, in points.
 
+## `NoticeAction`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+struct NoticeAction
+```
+
+A notice's primary action: Try Again, Open Settings, or the one thing the notice offers.
+
+While it runs (Try Again handing the settings over again), the button says ``runningTitle``
+("Trying…") and is disabled, in place, at the same width (release-1.1-final.md, 3.5).
+
+## `NoticeAction/canPerform`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var canPerform: Bool { get }
+```
+
+Whether the button can be tapped now: enabled and not running.
+
+## `NoticeAction/hint`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let hint: String?
+```
+
+The VoiceOver hint, or `nil`.
+
+## `NoticeAction/identifier`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let identifier: String?
+```
+
+The accessibility identifier, for the UI tests, or `nil`.
+
+## `NoticeAction/init(_:runningTitle:isRunning:isEnabled:hint:identifier:perform:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+init(_ title: String, runningTitle: String? = nil, isRunning: Bool = false, isEnabled: Bool = true, hint: String? = nil, identifier: String? = nil, perform: @escaping @MainActor () -> Void)
+```
+
+Creates the action.
+
+- Parameters:
+  - title: The button's words.
+  - runningTitle: The words while the action runs, or `nil`.
+  - isRunning: Whether the action is running now.
+  - isEnabled: Whether it can be used now, apart from running.
+  - hint: The VoiceOver hint, or `nil`.
+  - identifier: The accessibility identifier, or `nil`.
+  - perform: What the button does.
+
+## `NoticeAction/isEnabled`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let isEnabled: Bool
+```
+
+Whether the action can be used now, apart from running.
+
+## `NoticeAction/isRunning`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let isRunning: Bool
+```
+
+Whether the action is running now.
+
+## `NoticeAction/perform`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let perform: @MainActor () -> Void
+```
+
+What the button does.
+
+## `NoticeAction/runningTitle`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let runningTitle: String?
+```
+
+The words while the action runs, or `nil` for an action that doesn't run on.
+
+## `NoticeAction/shownTitle`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var shownTitle: String { get }
+```
+
+The words shown now: ``runningTitle`` while running, otherwise ``title``.
+
+## `NoticeAction/title`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let title: String
+```
+
+The button's words, which are also its Voice Control name.
+
+## `NoticeActionRow`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+enum NoticeActionRow
+```
+
+The rule of the action row (release-1.1-final.md, 3.2 and 3.5): the actions sit side by side,
+``spacing`` apart, when their natural widths fit the width offered; otherwise, and at every
+accessibility text size, they stack one per line at the same leading edge.
+
+## `NoticeActionRow/spacing`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+static let spacing: CGFloat
+```
+
+12 points between the two actions side by side, and between stacked ones
+(``NopeSpace/s``).
+
+## `NoticeActionRow/stacks(widths:available:isAccessibilitySize:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+static func stacks(widths: [CGFloat], available: CGFloat?, isAccessibilitySize: Bool) -> Bool
+```
+
+Whether the actions stack one per line.
+
+- Parameters:
+  - widths: Each action's natural width, in points.
+  - available: The width offered, in points, or `nil` when there is no limit.
+  - isAccessibilitySize: Whether the text size is an accessibility size.
+- Returns: `true` at accessibility sizes, or when the widths and the gaps between them are
+  wider than `available`.
+
+## `NoticeActionRowLayout`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+struct NoticeActionRowLayout
+```
+
+Lays out the action row by ``NoticeActionRow``'s rule: one row, centered on a line, or one
+action per line at the leading edge. A layout rather than `ViewThatFits`, which measured at
+another width than it drew and switched forms while the accessibility audit enlarged the text
+(see `NopeButtonGallery.flow`). Placement follows the layout direction, so in right-to-left
+the primary action is at the right.
+
+## `NoticeActionRowLayout/init(isAccessibilitySize:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+init(isAccessibilitySize: Bool)
+```
+
+Creates the layout.
+
+- Parameter isAccessibilitySize: Whether the text size is an accessibility size, where the
+  actions stack one per line.
+
+## `NoticeActionRowLayout/isAccessibilitySize`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+let isAccessibilitySize: Bool
+```
+
+Whether the text size is an accessibility size.
+
+## `NoticeActionRowLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the actions from the leading edge.
+
+- Parameters:
+  - bounds: The row's frame.
+  - proposal: The size offered.
+  - subviews: The actions.
+  - cache: Unused.
+
+## `NoticeActionRowLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The row's size: the actions side by side, or stacked.
+
+- Parameters:
+  - proposal: The size offered.
+  - subviews: The actions.
+  - cache: Unused.
+- Returns: The size the actions need.
+
+## `NoticeActions`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor struct NoticeActions
+```
+
+A notice's actions: at most two, the primary action first as a compact capsule
+(``NopeCapsuleStyle``, 36 points in a 44-point target) and Learn More second
+(``LearnMoreLink``, underlined, in the sentence's size), laid out by ``NoticeActionRow``'s
+rule. Dismiss is never here: it is the round close button at the notice's top trailing corner
+(``NoticeDismissButton``). Nothing is drawn when there is neither.
+
+## `NoticeActions/body`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `NoticeActions/init(primary:learnMore:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor init(primary: NoticeAction?, learnMore: String?)
+```
+
+Creates the actions.
+
+- Parameters:
+  - primary: The primary action, or `nil`.
+  - learnMore: The help map's identifier of Learn More's topic, or `nil`.
+
+## `NoticeActions/isEmpty`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor var isEmpty: Bool { get }
+```
+
+Whether there is anything to draw.
+
+## `NoticeActions/learnMore`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let learnMore: String?
+```
+
+The help map's identifier of the topic Learn More opens, or `nil` for none.
+
+## `NoticeActions/primary`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let primary: NoticeAction?
+```
+
+The primary action, or `nil`.
+
+## `NoticeArrival`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor struct NoticeArrival
+```
+
+How a notice is made known to VoiceOver when it appears (release-1.1-final.md, 3.2): a failure
+takes focus; another notice that asks for it is announced once at low priority.
+
+A notice arrives once per identity (``arrives(identity:lastArrived:announces:)``): appearing
+again with the same text, as a row of a lazy list does each time it scrolls back into view,
+is not a new arrival. The memory lives as long as the view does, so a form that lasts past its
+view, such as the Settings card shown again each time Settings opens, leaves the announcement
+to its owner, which knows when the problem is new (`announces: false`).
+
+## `NoticeArrival/announcement`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let announcement: String
+```
+
+What is announced: the spoken label, the severity's word and the title (the sentence is
+the element's value, read when a failure takes focus).
+
+## `NoticeArrival/announces`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let announces: Bool
+```
+
+Whether the notice is announced at all (a chip and a note line are not; a card and a hint
+whose owner announces them pass `false`).
+
+## `NoticeArrival/arrives(identity:lastArrived:announces:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor static func arrives(identity: String, lastArrived: String?, announces: Bool) -> Bool
+```
+
+Whether a notice appearing with `identity` is a new arrival to announce: only when it
+announces at all and its identity differs from the one it last arrived for.
+
+- Parameters:
+  - identity: The notice's identity now.
+  - lastArrived: The identity it last arrived for, or `nil` if it hasn't.
+  - announces: Whether the notice is announced.
+- Returns: `true` to take focus or post the announcement.
+
+## `NoticeArrival/body(content:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, focused or announced when it first appears and when its text changes.
+
+- Parameter content: The notice's text element.
+
+## `NoticeArrival/identity`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let identity: String
+```
+
+What makes a new arrival of the same notice: its text.
+
+## `NoticeArrival/init(severity:announcement:announces:identity:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor init(severity: NoticeSeverity, announcement: String, announces: Bool, identity: String)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - severity: The severity.
+  - announcement: What is announced.
+  - announces: Whether the notice is announced.
+  - identity: What makes a new arrival.
+
+## `NoticeArrival/severity`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity.
+
+## `NoticeBanner`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor struct NoticeBanner
+```
+
+Form 2, the camera banner: something happened to a photo and the person should know (need B),
+such as "Photo Not Saved", over the picture's upper edge or in the viewer.
+
+The mark, the title and the sentence in one column aligned on the text; Dismiss at the top
+trailing corner; the actions in one row under the text, at its leading edge. On the solid
+backing (``NopeMaterial/solid``) with the large radius and an outline in the severity's color
+(``NopeSize/warningOutline``; the text color with Increase Contrast). 16 points of padding. A
+failure takes VoiceOver focus; a warning is announced once, at low priority (`announces`,
+`true` by default, as `FailureBanner` today; `false` when its owner announces it). At
+accessibility text sizes the actions stack, and with a `maxHeight` the banner scrolls inside
+it rather than grow past it.
+
+## `NoticeBanner/announces`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let announces: Bool
+```
+
+Whether the banner is announced when it arrives; `false` when its owner announces it.
+
+## `NoticeBanner/body`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The banner.
+
+## `NoticeBanner/dismiss`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let dismiss: (@MainActor () -> Void)?
+```
+
+Hides the banner, or `nil` for a banner that can't be dismissed.
+
+## `NoticeBanner/init(severity:title:sentence:primary:learnMore:maxHeight:announces:dismiss:)`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor init(severity: NoticeSeverity, title: String, sentence: String? = nil, primary: NoticeAction? = nil, learnMore: String? = nil, maxHeight: CGFloat? = nil, announces: Bool = true, dismiss: (@MainActor () -> Void)? = nil)
+```
+
+Creates the banner.
+
+- Parameters:
+  - severity: The severity.
+  - title: What happened.
+  - sentence: What it means or what to do, or `nil`.
+  - primary: The primary action, or `nil`.
+  - learnMore: The help map's identifier of Learn More's topic, or `nil`.
+  - maxHeight: The most height the banner may take, in points, or `nil`.
+  - announces: Whether it is announced (a failure takes focus) when it arrives. Defaults
+    to `true`.
+  - dismiss: Hides the banner, or `nil`.
+
+## `NoticeBanner/learnMore`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let learnMore: String?
+```
+
+The help map's identifier of Learn More's topic, or `nil`.
+
+## `NoticeBanner/maxHeight`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let maxHeight: CGFloat?
+```
+
+The most height the banner may take, in points, or `nil` for no limit.
+
+## `NoticeBanner/outline(for:isNightMode:increaseContrast:isStandardTheme:)`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor static func outline(for severity: NoticeSeverity, isNightMode: Bool, increaseContrast: Bool, isStandardTheme: Bool) -> Color
+```
+
+The outline's color: the severity's with Standard; the night red in night mode; the text
+color with Increase Contrast and in a theme other than Standard, where the severity's color
+can't be relied on against the theme's panel (the failure red measured 1.16:1 on Hot
+Pink's) and the mark's filled square carries the severity, as the filled marks' outline
+does (release-1.1.md, 13.11).
+
+- Parameters:
+  - severity: The severity.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+  - isStandardTheme: Whether the theme drawn is Standard.
+- Returns: The color.
+
+## `NoticeBanner/primary`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let primary: NoticeAction?
+```
+
+The primary action, or `nil`.
+
+## `NoticeBanner/sentence`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let sentence: String?
+```
+
+What it means or what to do, or `nil`.
+
+## `NoticeBanner/severity`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity: ``NoticeSeverity/failure`` for a photo not saved or not taken.
+
+## `NoticeBanner/title`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let title: String
+```
+
+What happened.
+
+## `NoticeCard`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor struct NoticeCard
+```
+
+Form 5, the notice card: a lasting problem with a setting that needs an action (need E), such
+as "Lock Screen Camera Not Updated".
+
+The content of the first group of a Settings list: put it alone in a `Section` at the top of a
+``NopeForm`` or ``NopeList``, so it takes the grouped row's fill, radius and inset and the
+standard gap to the next group, with no outline of its own, and scrolls with the list
+(decision 101 (a)). The mark beside the title and the footnote sentence, then the primary
+action and Learn More in one row. With a `maxHeight` (half the page) the words scroll inside it
+and the actions stay in view.
+
+Not announced by default: the card lasts, and is shown again each time Settings opens, so its
+owner, which knows when the problem is new, announces it (NS's `LockScreenCopyAnnouncements`).
+Pass `announces: true` for a card whose owner doesn't; it then arrives once per text for as
+long as the card's view lasts (``NoticeArrival``).
+
+## `NoticeCard/announces`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let announces: Bool
+```
+
+Whether the card announces itself when it arrives; `false`, the default, when its owner does.
+
+## `NoticeCard/body`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The card.
+
+## `NoticeCard/init(severity:title:sentence:primary:learnMore:maxHeight:announces:)`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor init(severity: NoticeSeverity, title: String, sentence: String? = nil, primary: NoticeAction? = nil, learnMore: String? = nil, maxHeight: CGFloat? = nil, announces: Bool = false)
+```
+
+Creates the card.
+
+- Parameters:
+  - severity: The severity.
+  - title: What is wrong.
+  - sentence: What it means, or `nil`.
+  - primary: The action that fixes it, or `nil`.
+  - learnMore: The help map's identifier of Learn More's topic, or `nil`.
+  - maxHeight: The most height the words may take, in points, or `nil`.
+  - announces: Whether it is announced (a failure takes focus) when it arrives. Defaults to
+    `false`: the owner announces it.
+
+## `NoticeCard/learnMore`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let learnMore: String?
+```
+
+The help map's identifier of Learn More's topic, or `nil`.
+
+## `NoticeCard/maxHeight`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let maxHeight: CGFloat?
+```
+
+The most height the words may take, in points, or `nil` for no limit.
+
+## `NoticeCard/primary`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let primary: NoticeAction?
+```
+
+The action that fixes it, such as Try Again, or `nil`.
+
+## `NoticeCard/sentence`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let sentence: String?
+```
+
+What it means.
+
+## `NoticeCard/severity`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity.
+
+## `NoticeCard/title`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let title: String
+```
+
+What is wrong.
+
+## `NoticeChip`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor struct NoticeChip
+```
+
+Form 1, the status chip: a condition that lasts and may matter for coming photos (need A),
+such as Storage Low or Not Signed, at the top of the picture.
+
+The 28-point chip in a 44-point target: the mark and the title on the backing, with an outline
+in the severity's color; in a theme other than Standard a warning or failure chip is a filled
+mark (``WarningFilled``). A tap opens the explanation in a popover with the shared title,
+sentence and Learn More. VoiceOver reads the severity's word and the title as the label and the
+sentence as the value; Voice Control knows it by its title.
+
+## `NoticeChip/body`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The chip.
+
+## `NoticeChip/init(severity:title:sentence:learnMore:)`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor init(severity: NoticeSeverity, title: String, sentence: String, learnMore: String? = nil)
+```
+
+Creates the chip.
+
+- Parameters:
+  - severity: The severity.
+  - title: The condition, in a few words.
+  - sentence: What it means for the next photo.
+  - learnMore: The help map's identifier of Learn More's topic, or `nil`.
+
+## `NoticeChip/learnMore`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let learnMore: String?
+```
+
+The help map's identifier of Learn More's topic, or `nil` for none.
+
+## `NoticeChip/popoverCloseDelay`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor static let popoverCloseDelay: Duration
+```
+
+How long the popover takes to close before Learn More's topic is presented: a popover
+can't stay under a sheet.
+
+## `NoticeChip/sentence`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let sentence: String
+```
+
+What it means for the next photo.
+
+## `NoticeChip/severity`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity.
+
+## `NoticeChip/title`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let title: String
+```
+
+The condition, in a few words.
+
+## `NoticeContrast`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+enum NoticeContrast
+```
+
+Whether Increase Contrast's look is drawn: the system setting, or the gallery's samples
+(``SwiftUICore/EnvironmentValues/drawsIncreasedContrast``).
+
+## `NoticeContrast/isIncreased(_:drawsIncreased:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+static func isIncreased(_ contrast: ColorSchemeContrast, drawsIncreased: Bool) -> Bool
+```
+
+Whether to draw Increase Contrast's look.
+
+- Parameters:
+  - contrast: The system's contrast setting.
+  - drawsIncreased: Whether the view is a sample of Increase Contrast's look.
+- Returns: `true` to draw it.
+
+## `NoticeDismissButton`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor struct NoticeDismissButton
+```
+
+The round close button at a notice's top trailing corner: the X, 36 points in a 44-point
+target, named "Dismiss" for VoiceOver and Voice Control, with the Large Content Viewer.
+
+## `NoticeDismissButton/action`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let action: @MainActor () -> Void
+```
+
+Hides the notice.
+
+## `NoticeDismissButton/body`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `NoticeDismissButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor init(action: @escaping @MainActor () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Hides the notice.
+
+## `NoticeDismissButton/title`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor static var title: String { get }
+```
+
+"Dismiss".
+
+## `NoticeHint`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor struct NoticeHint
+```
+
+Form 3, the hint: advice for this moment (need C), such as "Hold it steady or use a tripod.".
+
+One line of status type on the backing (``NopeMaterial/backing``, small radius) with the hint's
+own symbol: no severity mark and no title, because nothing went wrong. A hint that offers an
+action puts the shared action row under its sentence, and one that can be dismissed has the
+shared close button. It is announced when it appears (today's `HintLabel`).
+
+## `NoticeHint/announces`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let announces: Bool
+```
+
+Whether the hint announces itself when it appears; `false` when its owner decides.
+
+## `NoticeHint/body`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The hint.
+
+## `NoticeHint/dismiss`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let dismiss: (@MainActor () -> Void)?
+```
+
+Hides the hint, or `nil`.
+
+## `NoticeHint/init(systemImage:sentence:primary:learnMore:announces:dismiss:)`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor init(systemImage: String, sentence: String, primary: NoticeAction? = nil, learnMore: String? = nil, announces: Bool = true, dismiss: (@MainActor () -> Void)? = nil)
+```
+
+Creates the hint.
+
+- Parameters:
+  - systemImage: The hint's own SF Symbol.
+  - sentence: The advice.
+  - primary: The action the hint offers, or `nil`.
+  - learnMore: The help map's identifier of Learn More's topic, or `nil`.
+  - announces: Whether it is announced when it appears. Defaults to `true`.
+  - dismiss: Hides the hint, or `nil`.
+
+## `NoticeHint/learnMore`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let learnMore: String?
+```
+
+The help map's identifier of Learn More's topic, or `nil`.
+
+## `NoticeHint/primary`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let primary: NoticeAction?
+```
+
+The action the hint offers, or `nil`.
+
+## `NoticeHint/sentence`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let sentence: String
+```
+
+The advice.
+
+## `NoticeHint/systemImage`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let systemImage: String
+```
+
+The hint's own SF Symbol.
+
+## `NoticeLine`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor struct NoticeLine
+```
+
+Form 6, the note line: a limit or a result that belongs to one control (need F), such as a
+series' storage estimate, a "not used now" note or a share that failed.
+
+Footnote text at the row's or sheet's text width, with a severity mark only when something is
+limited or failed (a plain note passes `nil`). On a page it is in the secondary text color; on
+the picture or a dark screen the same line sits on the backing, in the text color, at most
+``NopeSize/noticeLineMaxWidth`` (480 points) wide. Not announced: it changes with its control,
+which is read with it.
+
+## `NoticeLine/Placement`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+enum Placement
+```
+
+Where the line sits.
+
+## `NoticeLine/Placement/material`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+var material: NopeMaterial? { get }
+```
+
+The material behind the line, or `nil` on a page.
+
+## `NoticeLine/Placement/page`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+case page
+```
+
+Under a control in a Settings row or a sheet.
+
+## `NoticeLine/Placement/photo`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+case photo
+```
+
+On a saved photo in the Last Photo viewer, on the backing as it was before issue #250
+(``NopeMaterial/photoBacking``).
+
+## `NoticeLine/Placement/picture`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+case picture
+```
+
+On the live picture or a dark screen, on the backing (``NopeMaterial/backing``).
+
+## `NoticeLine/body`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `NoticeLine/init(severity:sentence:placement:)`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor init(severity: NoticeSeverity?, sentence: String, placement: Placement = .page)
+```
+
+Creates the line.
+
+- Parameters:
+  - severity: The severity, or `nil` for a plain note.
+  - sentence: The note.
+  - placement: Where the line sits. Defaults to a page.
+
+## `NoticeLine/placement`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let placement: Placement
+```
+
+Where the line sits.
+
+## `NoticeLine/sentence`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let sentence: String
+```
+
+The note.
+
+## `NoticeLine/severity`
+
+internal, declared in `Sources/NopeUI/NoticeForms.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity?
+```
+
+The severity, or `nil` for a plain note.
+
+## `NoticeMark`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor struct NoticeMark
+```
+
+A notice's severity mark: the severity's symbol drawn by the warning mark's rules
+(``WarningMark``). It is hidden from VoiceOver: the severity's word is read in the notice's
+text (``NoticeSeverity/spokenLabel(_:)``).
+
+## `NoticeMark/body`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The symbol.
+
+## `NoticeMark/init(_:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor init(_ severity: NoticeSeverity)
+```
+
+Creates the mark.
+
+- Parameter severity: The severity.
+
+## `NoticeMark/severity`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity.
+
+## `NoticePrimaryButton`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor struct NoticePrimaryButton
+```
+
+The primary action's capsule. While the action runs it shows its running words and is
+disabled, at the width of the wider of its two labels, so nothing moves.
+
+## `NoticePrimaryButton/action`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let action: NoticeAction
+```
+
+The action.
+
+## `NoticePrimaryButton/body`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The capsule.
+
+## `NoticePrimaryButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor init(action: NoticeAction)
+```
+
+Creates the button.
+
+- Parameter action: The action.
+
+## `NoticeSeverity`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+enum NoticeSeverity
+```
+
+How serious a notice is: three severities, each with its own symbol, so a severity never rests
+on color alone (AGENTS.md, "Vision settings"; decision 92 (a)).
+
+Choose by what happened, not by how urgent it feels:
+
+- ``information``: nothing went wrong.
+- ``warning``: something may go wrong, or a limit applies.
+- ``failure``: something did not happen or was not kept, such as a photo that was not taken
+  or not saved.
+
+## `NoticeSeverity/color`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var color: Color { get }
+```
+
+The mark's color with Standard, and the color of a banner's outline: the text color for
+information, ``NopeColor/warning`` for a warning and ``NopeColor/destructive`` for a
+failure. In night mode every mark is drawn in the night red (``CameraColor``).
+
+## `NoticeSeverity/failure`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+case failure
+```
+
+Something did not happen or was not kept.
+
+## `NoticeSeverity/haptic`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var haptic: SensoryFeedback? { get }
+```
+
+The haptic that goes with the severity: ``NopeHaptic/notSaved`` for a failure, none for the
+others. The forms don't play it: the place that reports the failure already does, and
+playing it twice would be two signals for one event.
+
+## `NoticeSeverity/information`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+case information
+```
+
+Nothing went wrong.
+
+## `NoticeSeverity/markFill`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var markFill: Color? { get }
+```
+
+The square behind the mark in a theme other than Standard (release-1.1.md, 13.11):
+``NopeColor/warningFill`` or ``NopeColor/stopFill``; `nil` for information, which is drawn
+in the text color in every theme.
+
+## `NoticeSeverity/spokenLabel(_:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+func spokenLabel(_ title: String) -> String
+```
+
+What VoiceOver reads for a notice's text: the severity's word, then the title (or the
+sentence alone where a form has no title). Information adds nothing. One whole string with
+a placeholder per severity, never joined fragments (AGENTS.md, "Localization").
+
+- Parameter title: The notice's title, or its sentence where it has no title.
+- Returns: "Warning. …", "Not done. …" (string 416), or the title unchanged.
+
+## `NoticeSeverity/systemImage`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var systemImage: String { get }
+```
+
+The SF Symbol of the mark: a circled "i", a filled triangle or a filled octagon.
+
+## `NoticeSeverity/takesFocus`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+var takesFocus: Bool { get }
+```
+
+Whether the notice takes VoiceOver focus when it appears, as the failure banner does today;
+the other severities are announced at low priority instead, or not at all.
+
+## `NoticeSeverity/warning`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+case warning
+```
+
+Something may go wrong, or a limit applies. Today's warning mark.
+
+## `NoticeText`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor struct NoticeText
+```
+
+A notice's words: a title that says what happened and a sentence that says what it means or
+what to do (release-1.1-final.md, 3.2).
+
+The title is ``NopeFont/status`` (subheadline semibold, title case, no period); the sentence is
+subheadline, or footnote inside a Settings row. Either may be left out: a form with room for
+one line uses the sentence alone. Both wrap and are never truncated. The two are one VoiceOver
+element: the severity's word with the title as its label, and the sentence as its value.
+
+## `NoticeText/body`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The title over the sentence.
+
+## `NoticeText/init(severity:title:sentence:sentenceFont:sentenceStyle:)`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor init(severity: NoticeSeverity, title: String?, sentence: String?, sentenceFont: Font = .subheadline, sentenceStyle: AnyShapeStyle = AnyShapeStyle(.foreground))
+```
+
+Creates the words.
+
+- Parameters:
+  - severity: The severity.
+  - title: What happened, or `nil`.
+  - sentence: What it means or what to do, or `nil`.
+  - sentenceFont: The sentence's font: subheadline by default, footnote inside a row.
+  - sentenceStyle: The sentence's style: the inherited foreground style by default.
+
+## `NoticeText/sentence`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let sentence: String?
+```
+
+What it means or what to do, or `nil`.
+
+## `NoticeText/sentenceFont`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let sentenceFont: Font
+```
+
+The sentence's font.
+
+## `NoticeText/sentenceStyle`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let sentenceStyle: AnyShapeStyle
+```
+
+The sentence's style.
+
+## `NoticeText/severity`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity, for the word VoiceOver reads first.
+
+## `NoticeText/title`
+
+internal, declared in `Sources/NopeUI/Notices.swift`
+
+```swift
+@MainActor let title: String?
+```
+
+What happened, or `nil`.
+
+## `OpenHelpHomeAction`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct OpenHelpHomeAction
+```
+
+Pushes Help's home page. Call it like a function, with the search to show or none.
+
+## `OpenHelpHomeAction/callAsFunction(search:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func callAsFunction(search: String = "")
+```
+
+Pushes the page.
+
+- Parameter search: The search to show on it, or none.
+
+## `OpenHelpHomeAction/init(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(_ handler: @escaping @MainActor (String) -> Void)
+```
+
+Creates the action.
+
+- Parameter handler: Pushes the page with the search, on the main actor.
+
 ## `OpenPhotosButton`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -16582,6 +29705,63 @@ Creates the action.
 
 - Parameter handler: Opens Settings at the item, on the main actor.
 
+## `OpensSettingsAtLaunch`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor struct OpensSettingsAtLaunch
+```
+
+Opens Settings once, when the camera screen first appears, at ``SwiftUICore/EnvironmentValues/settingsAtLaunch``.
+
+## `OpensSettingsAtLaunch/body(content:)`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, which opens Settings when it first appears.
+
+- Parameter content: The camera screen.
+
+## `OpensSettingsAtLaunch/init(navigation:isShown:)`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor init(navigation: SettingsNavigation, isShown: Binding<Bool>)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - navigation: The camera screen's Settings navigation.
+  - isShown: Whether Settings is shown.
+
+## `OpensSettingsAtLaunch/isShown`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@Binding @MainActor var isShown: Bool { get nonmutating set }
+```
+
+Whether Settings is shown.
+
+## `OpensSettingsAtLaunch/navigation`
+
+internal, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+@MainActor let navigation: SettingsNavigation
+```
+
+The camera screen's Settings navigation.
+
 ## `OverlaySettingsView`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
@@ -16590,8 +29770,9 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 @MainActor struct OverlaySettingsView
 ```
 
-The viewfinder overlays: grid and its style, level, focus peaking, histogram and live camera
-readout, each its own switch, all off by default (issues #40, #47, #51 and #52). Settings
+The viewfinder overlays: grid and its style, level, focus peaking, histogram, live camera
+readout, zebras and their level, and false color, each its own switch, all off by default
+(issues #40, #47, #51, #52 and #207). Settings
 links to it from its Screen section, with a value that names what is on. Grid, Level, Focus
 Peaking and the readout are also Q tiles; each changes the same value.
 
@@ -16709,6 +29890,95 @@ not an overlay of its own.
 - Parameter options: The overlay options.
 - Returns: The value text.
 
+## `PatternShape`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+struct PatternShape
+```
+
+A pattern filling a rectangle, as a shape to fill (strokes are turned into outlines), so it
+adds nothing to the accessibility tree.
+
+## `PatternShape/diagonals(in:spacing:rising:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func diagonals(in rect: CGRect, spacing: CGFloat, rising: Bool) -> Path
+```
+
+Parallel lines at 45 degrees across a rectangle.
+
+- Parameters:
+  - rect: The rectangle.
+  - spacing: The distance between neighboring lines, measured across them, in points.
+  - rising: Whether the lines rise to the right; otherwise they fall to the right.
+
+## `PatternShape/dots(in:spacing:radius:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func dots(in rect: CGRect, spacing: CGFloat, radius: CGFloat) -> Path
+```
+
+Dots on a square grid across a rectangle.
+
+- Parameters:
+  - rect: The rectangle.
+  - spacing: The distance between neighboring dots' centers, in points.
+  - radius: Each dot's radius, in points.
+
+## `PatternShape/init(pattern:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+init(pattern: ExposurePattern)
+```
+
+Creates the shape.
+
+- Parameter pattern: The pattern.
+
+## `PatternShape/levelLines(in:spacing:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func levelLines(in rect: CGRect, spacing: CGFloat) -> Path
+```
+
+Horizontal lines across a rectangle.
+
+- Parameters:
+  - rect: The rectangle.
+  - spacing: The distance between lines, in points.
+
+## `PatternShape/path(in:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+func path(in rect: CGRect) -> Path
+```
+
+The pattern over a rectangle.
+
+- Parameter rect: The picture's rectangle.
+
+## `PatternShape/pattern`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+let pattern: ExposurePattern
+```
+
+The pattern.
+
 ## `PeakingShape`
 
 internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
@@ -16753,18 +30023,179 @@ One rectangle per in-focus cell.
 
 - Parameter rect: The picture's rectangle.
 
-## `PhotoDetailsCover`
+## `PendingPhotoTile`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct PendingPhotoTile
+```
+
+The Last Photo spot while a photo saves, and after its save failed (issue #129;
+docs/design/release-1.1.md, 3.2 to 3.4, panels 3 and 5 of `capture-status.svg`).
+
+The photo's own preview from the camera, dimmed 60%, or without one the spot's own fill (the
+neutral tile). While saving, the system's indeterminate ring sits in the middle; after a
+failure, the warning triangle does, in the middle of the dimmed picture, so it can't be taken
+for the corner mark of a saved photo that couldn't be signed. It is one element for VoiceOver,
+"Last photo, saving" or "Last photo, not saved", with no button trait and no hint: a photo
+that isn't saved can't be opened. The words carry the state, never the color alone.
+
+## `PendingPhotoTile/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The tile.
+
+## `PendingPhotoTile/bracketSavingAnnouncement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var bracketSavingAnnouncement: String { get }
+```
+
+The low-priority VoiceOver announcement when a bracket's save takes longer than a second,
+the plural of ``savingAnnouncement`` (the owner, 2026-11-29).
+
+## `PendingPhotoTile/count`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let count: Int?
+```
+
+How many photos are saving, drawn in the ring, or `nil` for one (issue #129, step 3;
+design release-1.1.md, 3.4, panel 3b).
+
+## `PendingPhotoTile/countLabel(_:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static func countLabel(_ count: Int) -> Text
+```
+
+The spot's VoiceOver name, and its Large Content Viewer's words, while several photos save
+(design string 10).
+
+- Parameter count: How many photos are saving, at least 2.
+- Returns: The name.
+
+## `PendingPhotoTile/init(preview:isNotSaved:count:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(preview: Image?, isNotSaved: Bool, count: Int? = nil)
+```
+
+Creates the tile.
+
+- Parameters:
+  - preview: The camera's preview of the photo, or `nil` for the neutral tile.
+  - isNotSaved: Whether the save failed.
+  - count: How many photos are saving, from 2, or `nil`.
+
+## `PendingPhotoTile/isNotSaved`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let isNotSaved: Bool
+```
+
+Whether the save failed: the warning mark in place of the ring.
+
+## `PendingPhotoTile/notSavedLabel`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var notSavedLabel: Text { get }
+```
+
+The spot's VoiceOver name after the photo's save failed (design string 11).
+
+## `PendingPhotoTile/preview`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let preview: Image?
+```
+
+The camera's preview of the photo, or `nil` for the neutral tile.
+
+## `PendingPhotoTile/previewDimming`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let previewDimming: Double
+```
+
+How dark the black over the preview is: 60% (design, 3.2), so the white ring keeps at
+least 4.5:1 on it (3.3).
+
+## `PendingPhotoTile/savingAnnouncement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var savingAnnouncement: String { get }
+```
+
+The low-priority VoiceOver announcement when a save takes longer than a second (design
+string 9; decision 11). It is not shown as text: the ring is its visible form.
+
+## `PendingPhotoTile/savingAnnouncement(for:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static func savingAnnouncement(for pending: PendingPhoto) -> String
+```
+
+The announcement for a pending photo whose save is slow: the plural for a bracket.
+
+- Parameter pending: The pending photo.
+- Returns: The announcement.
+
+## `PendingPhotoTile/savingLabel`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var savingLabel: Text { get }
+```
+
+The spot's VoiceOver name while the photo saves (design string 8).
+
+## `PhotoDetailsPhotosNotOpenedLine`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
 
 ```swift
-@MainActor struct PhotoDetailsCover
+@MainActor struct PhotoDetailsPhotosNotOpenedLine
 ```
 
-Covers the sheet while the app isn't the active app, so the app switcher's snapshot holds no
-value (`docs/design/BUILD-SPEC.md`, 3.15).
+"Photos couldn't be opened." as one line of Photo Details, above its Open in Photos, while iOS's
+last answer was that Photos did not open (issue #148; docs/design/release-1.1.md, section 21,
+string 148). It goes by the rules of the viewer's line (`PhotosOpenStatus`), and nothing
+takes it away on a timer.
 
-## `PhotoDetailsCover/body`
+The warning symbol stands beside the page's text, so it is drawn as the other warning symbols
+of Photo Details (``SymbolLine``; design 13.11), and the words keep the page's text color. It is
+one static text element. It makes no announcement of its own: the camera's watcher announces
+each failure once (``PhotosNotOpenedMessage``), also while Photo Details is open.
+
+## `PhotoDetailsPhotosNotOpenedLine/body`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
 
@@ -16772,9 +30203,9 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
 @MainActor var body: some View { get }
 ```
 
-An opaque background.
+The line.
 
-## `PhotoDetailsCover/init()`
+## `PhotoDetailsPhotosNotOpenedLine/init()`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
 
@@ -16782,7 +30213,7 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSheet.swift`
 @MainActor init()
 ```
 
-Creates the cover.
+Creates the line.
 
 ## `PhotoDetailsSections`
 
@@ -17083,7 +30514,8 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 static func name(of lens: Lens) -> String
 ```
 
-A lens's short name: its zoom factor, such as "1×", or its kind ("Front") without one.
+A lens's short name: its zoom factor, such as "1×", or its name without one and for every
+front lens ("Front", "Front Ultra Wide"), whose zoom factor would read as a rear lens's.
 
 - Parameter lens: The lens.
 - Returns: The name.
@@ -17173,6 +30605,75 @@ static var showValue: Text { get }
 
 "Show Value" (the Compare string).
 
+## `PhotoSizeBusyState`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+struct PhotoSizeBusyState
+```
+
+Whether Settings › Photo Size can change a size now (item 51 of the 1.1.0 release bugs).
+
+During a countdown, burst, interval series, astro run or focus bracket
+(`PhotoSizeChangeBlocker.runningSeries`) every size row is disabled and the page shows the
+reason, which is also the rows' VoiceOver hint. While one photo is taken or saved
+(`PhotoSizeChangeBlocker.takingPhoto`) nothing is dimmed, so a normal photo doesn't make the
+rows blink: a size chosen then is applied once the photo is saved (`CameraModel.setPhotoSizes`).
+
+## `PhotoSizeBusyState/blocker`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+let blocker: PhotoSizeChangeBlocker?
+```
+
+Why the size can't be changed (`CameraModel.photoSizeChangeBlocker`), or `nil`.
+
+## `PhotoSizeBusyState/init(blocker:)`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+init(blocker: PhotoSizeChangeBlocker?)
+```
+
+Creates the state.
+
+- Parameter blocker: Why the size can't be changed, or `nil` when it can.
+
+## `PhotoSizeBusyState/isDisabled`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+var isDisabled: Bool { get }
+```
+
+Whether the size rows are disabled.
+
+## `PhotoSizeBusyState/reason`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+var reason: Text? { get }
+```
+
+The reason shown above the dimmed rows and read as their hint, or `nil` when they are
+enabled.
+
+## `PhotoSizeBusyState/seriesReason`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+static var seriesReason: Text { get }
+```
+
+"The camera is taking photos. You can change the photo size when it's done."
+
 ## `PhotoSizeSettingsView`
 
 internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
@@ -17181,13 +30682,19 @@ internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 @MainActor struct PhotoSizeSettingsView
 ```
 
-The photo size of each lens that offers more than one (issue #57): a pushed-list picker per
-lens, with the sizes the lens reports and a plain explanation.
+The photo size of each lens that offers more than one (issue #57): a choice row per lens that
+pushes the sizes the lens reports, largest first (issues #220 and #241), and a plain
+explanation.
 
 Advanced option: Settings shows its row only when a lens offers a choice
 (`Lens.photoSizeChoices`), which is a lens without Bayer RAW; a Bayer RAW lens always takes
 the sensor's binned RAW. The default is the smallest size, as before this option existed.
 The rules are in `Lens` and `NopeSettings`; this view only shows them.
+
+While the camera takes a series (`CameraModel.photoSizeChangeBlocker`, item 51 of the 1.1.0
+release bugs), every size row is dimmed and the page says why (``PhotoSizeBusyState``): a new
+size restarts the camera, which would fail the photos the series has left. A size page open
+when a series starts closes back to this page, which shows the reason.
 
 ## `PhotoSizeSettingsView/body`
 
@@ -17197,14 +30704,40 @@ internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 @MainActor var body: some View { get }
 ```
 
-The form: one picker per lens, then the explanation.
+The form: the reason while the sizes are dimmed, one picker per lens, then the
+explanation.
 
-## `PhotoSizeSettingsView/init(settings:lenses:)`
+## `PhotoSizeSettingsView/camera`
 
 internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
 
 ```swift
-@MainActor init(settings: NopeSettings, lenses: [Lens])
+@MainActor let camera: CameraModel?
+```
+
+The camera, whose series dims the sizes, or `nil` (nothing is dimmed).
+
+## `PhotoSizeSettingsView/displayOrder(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+@MainActor static func displayOrder(of lens: Lens) -> [PhotoDimensions]
+```
+
+A lens's sizes in the order the page shows them: largest first (issue #241). Only the
+order shown changes: `Lens.photoSizeChoices` stays smallest first, because this view and
+the shortcut read its first item as the default, and the default stays the smallest size.
+
+- Parameter lens: The lens.
+- Returns: Its sizes, the most pixels first.
+
+## `PhotoSizeSettingsView/init(settings:lenses:camera:)`
+
+internal, declared in `Sources/NopeUI/PhotoSizeSettingsView.swift`
+
+```swift
+@MainActor init(settings: NopeSettings, lenses: [Lens], camera: CameraModel?)
 ```
 
 Creates the screen.
@@ -17212,6 +30745,7 @@ Creates the screen.
 - Parameters:
   - settings: The settings to show and change.
   - lenses: The device's lenses; only those with a choice are shown.
+  - camera: The camera, or `nil`.
 
 ## `PhotoSizeSettingsView/lenses`
 
@@ -17653,177 +31187,6 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 When the shutter took it, from the session's photo list (`SessionPhoto.takenAt`), or
 `nil` when the session has no record of it.
 
-## `PhotoViewerActions`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor struct PhotoViewerActions
-```
-
-Close, Photo Details and Open in Photos. Open in Photos is left out where the app can't open
-Photos (the Lock Screen camera).
-
-## `PhotoViewerActions/Arrangement`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-enum Arrangement
-```
-
-Where the actions are drawn.
-
-## `PhotoViewerActions/Arrangement/column`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-case column
-```
-
-Symbol buttons with their names below, then Close, centered in the column.
-
-## `PhotoViewerActions/Arrangement/scrolling`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-case scrolling
-```
-
-Three full-width rows (accessibility text sizes).
-
-## `PhotoViewerActions/Arrangement/stacked`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-case stacked
-```
-
-Close leading where Last Photo is, the two actions trailing (iPhone in portrait).
-
-## `PhotoViewerActions/arrangement`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let arrangement: Arrangement
-```
-
-Where the actions are drawn.
-
-## `PhotoViewerActions/body`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The actions.
-
-## `PhotoViewerActions/close`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let close: () -> Void
-```
-
-Closes the viewer.
-
-## `PhotoViewerActions/init(arrangement:openPhoto:showDetails:close:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor init(arrangement: Arrangement, openPhoto: (() -> Void)?, showDetails: @escaping () -> Void, close: @escaping () -> Void)
-```
-
-Creates the actions.
-
-- Parameters:
-  - arrangement: Where the actions are drawn.
-  - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
-  - showDetails: Opens Photo Details for the photo shown.
-  - close: Closes the viewer.
-
-## `PhotoViewerActions/openPhoto`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let openPhoto: (() -> Void)?
-```
-
-Opens Photos, or `nil`.
-
-## `PhotoViewerActions/showDetails`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let showDetails: () -> Void
-```
-
-Opens Photo Details for the photo shown.
-
-## `PhotoViewerCaption`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor struct PhotoViewerCaption
-```
-
-The caption of the photo shown: the position, the lens and the time.
-
-## `PhotoViewerCaption/body`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The caption.
-
-## `PhotoViewerCaption/init(text:isOnPicture:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor init(text: String, isOnPicture: Bool)
-```
-
-Creates the caption.
-
-- Parameters:
-  - text: The caption.
-  - isOnPicture: Whether it is drawn over the picture, on the backing.
-
-## `PhotoViewerCaption/isOnPicture`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let isOnPicture: Bool
-```
-
-Whether it is drawn over the picture, on the backing (column arrangement).
-
-## `PhotoViewerCaption/text`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let text: String
-```
-
-The caption.
-
 ## `PhotoViewerCover`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -18036,6 +31399,43 @@ The caption: the position (with more than one photo), the lens and the time, suc
   - photos: The session's photos, oldest first.
 - Returns: The caption.
 
+## `PhotoViewerFacts/closesOnRelease(translation:predictedEnd:pageHeight:isZoomed:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func closesOnRelease(translation: CGSize, predictedEnd: CGSize, pageHeight: CGFloat, isZoomed: Bool) -> Bool
+```
+
+Whether releasing a swipe closes the viewer: a drag down on a photo at fit, released past a
+third of the page's height by its travel or by where it was heading (issue #196). A drag
+that is canceled is never released, so it never closes the viewer.
+
+- Parameters:
+  - translation: The drag's travel on the screen at release, in points.
+  - predictedEnd: Where the drag was heading at release (`DragGesture.Value.predictedEndTranslation`).
+  - pageHeight: The page's height, in points.
+  - isZoomed: Whether the photo is zoomed in.
+- Returns: `true` to close the viewer.
+
+## `PhotoViewerFacts/columnFactLines(of:in:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func columnFactLines(of photo: SessionPhoto, in photos: [SessionPhoto]) -> [String]
+```
+
+The facts block's lines in the column, one fact a line: the formats, the signature, the
+position (with more than one photo), the lens and the time
+(docs/design/release-1.1-final.md, 6.2). The formats and the signature are drawn with
+their marks, so only the last three are words here.
+
+- Parameters:
+  - photo: The photo shown.
+  - photos: The session's photos, oldest first.
+- Returns: The position, the lens and the time, each present.
+
 ## `PhotoViewerFacts/decodeSide(preview:page:displayScale:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -18088,6 +31488,46 @@ iPhone page it holds 4 to 8 MB.
   - displayScale: The screen's pixels per point.
   - isZoomed: Whether the page shown is zoomed past fit.
 - Returns: What to decode, the page shown first.
+
+## `PhotoViewerFacts/dismissOffset(translation:isZoomed:layout:reduceMotion:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func dismissOffset(translation: CGSize, isZoomed: Bool, layout: CameraLayout, reduceMotion: Bool) -> CGFloat
+```
+
+How far a swipe down moves the viewer, in points (issue #196; docs/design/release-1.1.md,
+17.1): the viewer is away from its place only while a release there would close it.
+
+A pure function of the drag in progress: its downward travel while the photo is at fit and
+the drag is more down than sideways; zero in every other case: no drag, a drag that has
+turned sideways or upward, a zoomed photo, the scrolling arrangement, and Reduce Motion,
+where the viewer never follows the finger. The dimming is worked out from the same value.
+
+- Parameters:
+  - translation: The drag's travel on the screen, in points; zero when no drag is in
+    progress, or when it ended or was canceled.
+  - isZoomed: Whether the photo is zoomed in.
+  - layout: The viewer's arrangement.
+  - reduceMotion: Whether Reduce Motion is on.
+- Returns: The offset, in points, zero or more.
+
+## `PhotoViewerFacts/factsValue(of:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func factsValue(of photo: SessionPhoto) -> String
+```
+
+The facts block's VoiceOver value: the formats (after "Processed: no RAW on this lens" for
+a lens without RAW), the signature's word, the lens's name and the time, such as "RAW and
+HEIF, Signed, Wide, 11:10 PM" (docs/design/release-1.1-final.md, 6.4). The lens is read by
+its name, as the lens row reads it, not as "1×".
+
+- Parameter photo: The photo shown.
+- Returns: The facts, as a narrow list ("a, b, c" in English).
 
 ## `PhotoViewerFacts/fallbackSide(thumbnailLongestSide:)`
 
@@ -18284,6 +31724,29 @@ arrived, and the newest isn't the one shown (decision V2).
   - lastSeenNewestID: The newest photo when the viewer opened, or the newest shown since.
 - Returns: Whether to offer New Photo.
 
+## `PhotoViewerFacts/showsShareNote(of:canShare:holdsFiles:showsFailure:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func showsShareNote(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> Bool
+```
+
+Whether string 106, "Photivra Nope Camera no longer holds this photo's file. Share it from
+Photos; When Sharing does not apply there.", shows as a note on the photo's lower edge
+(docs/design/release-1.1-final.md, 6.3 and 35.4): the files went and the preview is kept.
+
+Not when Share… works (the app holds the files), the app can't share, the photo isn't
+saved (Photo Not Saved, where Share… isn't offered), or the preview went too: the
+fallback's one sentence then says it (string 525), with no note line (issue #263).
+
+- Parameters:
+  - photo: The photo shown, or `nil`.
+  - canShare: Whether the app shares at all (not the Lock Screen camera).
+  - holdsFiles: Whether the app still holds the shown photo's files.
+  - showsFailure: Whether Photo Not Saved shows.
+- Returns: Whether the note shows.
+
 ## `PhotoViewerFacts/signature(of:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -18315,24 +31778,27 @@ section 4, "Viewer chip").
   - photos: The session's photos, oldest first.
 - Returns: The label.
 
-## `PhotoViewerFacts/spokenValue(of:isZoomed:makesPreviews:)`
+## `PhotoViewerFacts/spokenValue(of:isZoomed:makesPreviews:sharesFile:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true) -> String
+@MainActor static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true, sharesFile: Bool = false) -> String
 ```
 
-The photo's VoiceOver value: the formats, the save sentence, the lens and the time, then,
-while zoomed, that it is zoomed and is a preview; for a photo without a preview, the
-fallback's title and sentence (docs/design/ACCESSIBILITY.md, "Last Photo viewer",
-VoiceOver).
+The photo's VoiceOver value: the save sentence, then, while zoomed, that it is zoomed and
+is a preview; for a photo without a preview, the fallback's title and sentence
+(docs/design/ACCESSIBILITY.md, "Last Photo viewer", VoiceOver). The formats, the lens and
+the time are the facts block's value (``factsValue(of:)``), so they are read once
+(docs/design/release-1.1-final.md, 6.4).
 
 - Parameters:
   - photo: The photo shown.
   - isZoomed: Whether it is zoomed in.
   - makesPreviews: Whether this process makes previews (`SessionPhotos.makesPreviews`):
     `false` in the Lock Screen camera, which makes none.
+  - sharesFile: Whether Share… works for the photo: the app still holds its files
+    (`CameraModel.canShare(_:)`). For the fallback's sentence once the preview was let go.
 - Returns: The value, sentences joined with spaces.
 
 ## `PhotoViewerFacts/time(_:)`
@@ -18348,6 +31814,23 @@ The time the photo was taken, in the system's short time style, such as "2:41 PM
 - Parameter date: When the shutter took the photo.
 - Returns: The time.
 
+## `PhotoViewerFacts/turnsAwayFromDown(from:to:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static func turnsAwayFromDown(from previous: CGSize, to next: CGSize) -> Bool
+```
+
+Whether a drag in progress has just turned from down to sideways or upward, so the viewer
+returns to its place with the return motion and not in one step (issue #196;
+docs/design/release-1.1.md, 17.1, "A drag that turns sideways").
+
+- Parameters:
+  - previous: The drag's travel before this change, in points; zero before the drag.
+  - next: The drag's travel now, in points.
+- Returns: `true` when the drag was more down than sideways and no longer is.
+
 ## `PhotoViewerFallback`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -18360,6 +31843,11 @@ A photo without a preview: the small thumbnail, never stretched to the screen, a
 (BUILD-SPEC.md, 3.14; the wording is an Honesty draft): its preview was released, or, in the
 Lock Screen camera, which makes none, that previews aren't made there. No zoom.
 
+One centered group at most 480 points wide (docs/design/release-1.1-final.md, 6.3 and 35.4):
+thumbnail or symbol, title, and one sentence. Once the preview was let go the title is "Saved
+in Photos" and the sentence says why and what to do, also when Share… is dimmed, so no note
+line repeats it (issue #263).
+
 ## `PhotoViewerFallback/body`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -18370,12 +31858,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The fallback.
 
-## `PhotoViewerFallback/init(thumbnail:makesPreviews:wasReleased:)`
+## `PhotoViewerFallback/init(thumbnail:makesPreviews:wasReleased:sharesFile:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true)
+@MainActor init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false)
 ```
 
 Creates the fallback.
@@ -18386,6 +31874,7 @@ Creates the fallback.
     camera.
   - wasReleased: Whether the photo's preview was made and released, rather than never
     made.
+  - sharesFile: Whether Share… works for the photo. Defaults to `false`.
 
 ## `PhotoViewerFallback/makesPreviews`
 
@@ -18396,6 +31885,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Whether this process makes previews (`SessionPhotos.makesPreviews`).
+
+## `PhotoViewerFallback/sharesFile`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let sharesFile: Bool
+```
+
+Whether Share… works for the photo, the app still holding its files: the sentence then
+leaves out sharing.
 
 ## `PhotoViewerFallback/thumbnail`
 
@@ -18416,37 +31916,6 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Whether the photo's preview was made and released (`SessionPhoto.previewWasReleased`).
-
-## `PhotoViewerHint`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor struct PhotoViewerHint
-```
-
-The preview hint on the photo's lower edge while it is zoomed in, in the look of the camera's
-hints. Its words are part of the photo's VoiceOver value.
-
-## `PhotoViewerHint/body`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The hint.
-
-## `PhotoViewerHint/init()`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor init()
-```
-
-Creates the hint. It holds no state.
 
 ## `PhotoViewerPage`
 
@@ -18470,12 +31939,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The page.
 
-## `PhotoViewerPage/init(photo:picture:zoom:maximumZoom:makesPreviews:toggleControls:)`
+## `PhotoViewerPage/init(photo:picture:zoom:maximumZoom:makesPreviews:sharesFile:toggleControls:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(photo: SessionPhoto, picture: Image?, zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, makesPreviews: Bool = true, toggleControls: @escaping () -> Void)
+@MainActor init(photo: SessionPhoto, picture: Image?, zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, makesPreviews: Bool = true, sharesFile: Bool = false, toggleControls: @escaping () -> Void)
 ```
 
 Creates a page.
@@ -18486,6 +31955,8 @@ Creates a page.
   - zoom: The zoom; a constant fit for pages not shown.
   - maximumZoom: The zoom limit.
   - makesPreviews: Whether this process makes previews, for the fallback's words.
+  - sharesFile: Whether Share… works for the photo, for the fallback's sentence. Defaults
+    to `false`.
   - toggleControls: Hides or shows the controls.
 
 ## `PhotoViewerPage/makesPreviews`
@@ -18528,6 +31999,16 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 Its decoded picture, or `nil` while it is decoded or after its preview is released.
+
+## `PhotoViewerPage/sharesFile`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let sharesFile: Bool
+```
+
+Whether Share… works for the photo, for the fallback's sentence.
 
 ## `PhotoViewerPage/toggleControls`
 
@@ -18572,12 +32053,12 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The pages.
 
-## `PhotoViewerPager/init(photos:shownID:pictures:zoom:maximumZoom:pageSize:makesPreviews:toggleControls:)`
+## `PhotoViewerPager/init(photos:shownID:pictures:zoom:maximumZoom:pageSize:makesPreviews:sharesFile:toggleControls:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(photos: [SessionPhoto], shownID: Binding<Int?>, pictures: [Int : Image], zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, toggleControls: @escaping () -> Void)
+@MainActor init(photos: [SessionPhoto], shownID: Binding<Int?>, pictures: [Int : Image], zoom: Binding<PhotoViewerZoom>, maximumZoom: CGFloat, pageSize: CGSize, makesPreviews: Bool = true, sharesFile: @escaping (Int) -> Bool = { _ in false }, toggleControls: @escaping () -> Void)
 ```
 
 Creates the pages.
@@ -18590,6 +32071,7 @@ Creates the pages.
   - maximumZoom: The zoom limit of the photo shown.
   - pageSize: The page's size, in points.
   - makesPreviews: Whether this process makes previews.
+  - sharesFile: Whether Share… works for a photo, by its identifier. Defaults to never.
   - toggleControls: Hides or shows the controls.
 
 ## `PhotoViewerPager/makesPreviews`
@@ -18642,6 +32124,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 The decoded pictures.
 
+## `PhotoViewerPager/sharesFile`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let sharesFile: (Int) -> Bool
+```
+
+Whether Share… works for a photo, by its identifier: the app still holds its files. For
+the fallback's sentence.
+
 ## `PhotoViewerPager/shownID`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -18681,11 +32174,13 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 ```
 
 The Last Photo viewer: this session's photos, one page each, oldest first, opening on the
-newest, with the status, the caption, Close, Photo Details and Open in Photos.
+newest, in three parts (docs/design/release-1.1-final.md, section 6; issues #222 and #217):
+the photo area with the notes about the photo, the facts block that opens Photo Details
+(``ViewerFacts``), and the actions, Share…, Open in Photos and Close (``ViewerActions``).
 
 It chooses its arrangement with the camera's rule (``CameraLayout/arrangement(for:isAccessibilitySize:isRegularSize:)``):
-stacked on an iPhone in portrait, the trailing column in wider windows, and full-width rows at
-accessibility text sizes. It holds the page shown, whether the controls are hidden, and the
+the row under the photo on an iPhone in portrait, the trailing column in wider windows, and
+full-width rows at accessibility text sizes. It holds the page shown, whether the controls are hidden, and the
 newest photo seen, for New Photo.
 
 ## `PhotoViewerScreen/body`
@@ -18708,12 +32203,22 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 Closes the viewer.
 
-## `PhotoViewerScreen/init(model:openPhoto:close:)`
+## `PhotoViewerScreen/dragSimulation`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor init(model: CameraModel, openPhoto: (() -> Void)?, close: @escaping () -> Void)
+@MainActor let dragSimulation: ViewerDragSimulation?
+```
+
+The drags the UI tests simulate, or `nil` (issue #196).
+
+## `PhotoViewerScreen/init(model:openPhoto:lastPhotoFrame:showsPhotosMessage:dragSimulation:close:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(model: CameraModel, openPhoto: (() -> Void)?, lastPhotoFrame: LastPhotoFrameHolder = LastPhotoFrameHolder(), showsPhotosMessage: Bool = false, dragSimulation: ViewerDragSimulation? = nil, close: @escaping () -> Void)
 ```
 
 Creates the viewer, on the newest photo.
@@ -18721,7 +32226,22 @@ Creates the viewer, on the newest photo.
 - Parameters:
   - model: The camera model.
   - openPhoto: Opens Photos, or `nil`.
+  - lastPhotoFrame: Last Photo's frame on the camera, in the window's coordinates. Defaults
+    to none.
+  - showsPhotosMessage: Whether "Photos couldn't be opened." shows. Defaults to `false`.
+  - dragSimulation: The drags the UI tests simulate, or `nil`.
   - close: Closes the viewer.
+
+## `PhotoViewerScreen/lastPhotoFrame`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let lastPhotoFrame: LastPhotoFrameHolder
+```
+
+Last Photo's frame on the camera, in the window's coordinates, where Close goes (issue
+#143); its frame is `nil` before it is known.
 
 ## `PhotoViewerScreen/model`
 
@@ -18754,75 +32274,15 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 The scale the viewer grows from as it opens, and shrinks to as it closes, without Reduce
 Motion: a short zoom from the camera's place, about the system zoom transition's feel.
 
-## `PhotoViewerStatus`
+## `PhotoViewerScreen/showsPhotosMessage`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-@MainActor struct PhotoViewerStatus
+@MainActor let showsPhotosMessage: Bool
 ```
 
-The status line of the photo shown (decision V11): the saved formats leading, with the amber
-Processed marker for a lens without RAW; Signed with the teal seal, Not signed with the amber
-triangle when signing failed, or Not signed in secondary text when signing is off, trailing.
-Only facts read back from the saved photo. Its words are part of the photo's VoiceOver value,
-so it isn't a separate element.
-
-## `PhotoViewerStatus/body`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The status.
-
-## `PhotoViewerStatus/init(photo:isOnPicture:isStackedLines:)`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor init(photo: SavedPhoto?, isOnPicture: Bool, isStackedLines: Bool = false)
-```
-
-Creates the status line.
-
-- Parameters:
-  - photo: The saved photo, or `nil`.
-  - isOnPicture: Whether it is drawn over the picture, on the backing.
-  - isStackedLines: Whether the facts are lines one above the other.
-
-## `PhotoViewerStatus/isOnPicture`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let isOnPicture: Bool
-```
-
-Whether it is drawn over the picture, on the backing (column arrangement).
-
-## `PhotoViewerStatus/isStackedLines`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let isStackedLines: Bool
-```
-
-Whether the formats and the signature are lines one above the other (accessibility text
-sizes).
-
-## `PhotoViewerStatus/photo`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-@MainActor let photo: SavedPhoto?
-```
-
-The saved photo, or `nil` for none.
+Whether "Photos couldn't be opened." shows on the photo's top edge (issue #148).
 
 ## `PhotoViewerText`
 
@@ -18844,6 +32304,47 @@ static var close: Text { get }
 ```
 
 "Close".
+
+## `PhotoViewerText/details`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var details: Text { get }
+```
+
+"Details", the word that ends the facts block, before the forward mark (string 430).
+
+## `PhotoViewerText/detailsWord`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var detailsWord: String { get }
+```
+
+The words of ``details``.
+
+## `PhotoViewerText/factsHint`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var factsHint: Text { get }
+```
+
+"Shows what's in this photo.", the facts block's VoiceOver hint (string 431).
+
+## `PhotoViewerText/factsInputLabels`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var factsInputLabels: [String] { get }
+```
+
+The names Voice Control answers to on the facts block: the visible "Details" (string 430)
+first, as AGENTS.md asks, then its accessibility label, "Photo Details".
 
 ## `PhotoViewerText/hideControls`
 
@@ -18873,7 +32374,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var lockScreenNoPreviewSentence: String { get }
 ```
 
-"On the Lock Screen, nope. doesn't make previews. The photo is saved in Photos."
+"On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos."
 
 ## `PhotoViewerText/newPhoto`
 
@@ -18885,21 +32386,23 @@ static var newPhoto: Text { get }
 
 "New Photo".
 
-## `PhotoViewerText/noPreviewSentence(makesPreviews:wasReleased:)`
+## `PhotoViewerText/noPreviewSentence(makesPreviews:wasReleased:sharesFile:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 
 ```swift
-static func noPreviewSentence(makesPreviews: Bool, wasReleased: Bool) -> String
+static func noPreviewSentence(makesPreviews: Bool, wasReleased: Bool, sharesFile: Bool) -> String
 ```
 
-The sentence for a photo without a preview: ``lockScreenNoPreviewSentence`` where none
-are made, ``previewNotKeptSentence`` where this one was released, and
-``previewNotMadeSentence`` where it couldn't be made.
+The one sentence for a photo without a preview: ``lockScreenNoPreviewSentence`` where none
+are made, ``previewNotMadeSentence`` where this one couldn't be made, and where it was let
+go, ``savedInPhotosSentence`` while Share… works or ``savedInPhotosShareSentence`` once it
+is dimmed (docs/design/release-1.1-final.md, 35.4).
 
 - Parameters:
   - makesPreviews: Whether this process makes previews.
   - wasReleased: Whether this photo's preview was made and released.
+  - sharesFile: Whether Share… works for the photo, the app still holding its files.
 
 ## `PhotoViewerText/noPreviewTitle`
 
@@ -18920,8 +32423,8 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static func noPreviewTitle(makesPreviews: Bool, wasReleased: Bool) -> String
 ```
 
-The title for a photo without a preview: ``previewNotKeptTitle`` where previews are made
-and this one was released, ``noPreviewTitle`` where none are made or this one couldn't be.
+The title for a photo without a preview: ``savedInPhotosTitle`` where previews are made
+and this one was let go, ``noPreviewTitle`` where none are made or this one couldn't be.
 
 - Parameters:
   - makesPreviews: Whether this process makes previews.
@@ -18936,7 +32439,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var notSigned: Text { get }
 ```
 
-"Not signed".
+"Not signed", as a text.
+
+## `PhotoViewerText/notSignedWord`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var notSignedWord: String { get }
+```
+
+"Not signed": the photo shown has no signature.
 
 ## `PhotoViewerText/openInPhotos`
 
@@ -18966,7 +32479,18 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var photoNotSaved: Text { get }
 ```
 
-"Photo Not Saved".
+"Photo Not Saved", as a text.
+
+## `PhotoViewerText/photoNotSavedTitle`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var photoNotSavedTitle: String { get }
+```
+
+"Photo Not Saved", the title of the banner on the photo's top edge when a photo taken while
+the viewer was open couldn't be saved (docs/design/release-1.1-final.md, 6.3).
 
 ## `PhotoViewerText/previewHint`
 
@@ -18978,27 +32502,6 @@ static var previewHint: String { get }
 
 "A screen-size preview, not the full photo."
 
-## `PhotoViewerText/previewNotKeptSentence`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-static var previewNotKeptSentence: String { get }
-```
-
-"nope. keeps previews in memory only and has released this one. The photo is saved in
-Photos."
-
-## `PhotoViewerText/previewNotKeptTitle`
-
-internal, declared in `Sources/NopeUI/PhotoViewer.swift`
-
-```swift
-static var previewNotKeptTitle: String { get }
-```
-
-"Preview Not Kept".
-
 ## `PhotoViewerText/previewNotMadeSentence`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -19007,7 +32510,7 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var previewNotMadeSentence: String { get }
 ```
 
-"nope. couldn't make a preview of this photo. The photo is saved in Photos."
+"Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos."
 
 ## `PhotoViewerText/processed`
 
@@ -19029,6 +32532,39 @@ static var processedSpoken: String { get }
 
 "Processed: no RAW on this lens", as the format status says it to VoiceOver.
 
+## `PhotoViewerText/savedInPhotosSentence`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var savedInPhotosSentence: String { get }
+```
+
+The sentence under ``savedInPhotosTitle`` when the files are still held and Share… works
+(string 526).
+
+## `PhotoViewerText/savedInPhotosShareSentence`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var savedInPhotosShareSentence: String { get }
+```
+
+The sentence under ``savedInPhotosTitle`` when Share… is dimmed, the files gone too
+(string 525). It replaces string 106 in the group, so no note line is under it.
+
+## `PhotoViewerText/savedInPhotosTitle`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var savedInPhotosTitle: String { get }
+```
+
+"Saved in Photos" (string 524), the title once the photo's preview was let go (issue
+#263; docs/design/release-1.1-final.md, 35.4).
+
 ## `PhotoViewerText/showControls`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -19047,7 +32583,17 @@ internal, declared in `Sources/NopeUI/PhotoViewer.swift`
 static var signed: Text { get }
 ```
 
-"Signed".
+"Signed", as a text.
+
+## `PhotoViewerText/signedWord`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static var signedWord: String { get }
+```
+
+"Signed": every file of the photo shown has a signature.
 
 ## `PhotoViewerText/zoomIn`
 
@@ -19195,6 +32741,465 @@ kept inside the picture's edges.
   - maximum: The zoom limit.
 - Returns: The new zoom.
 
+## `PhotosNotOpenedMessage`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct PhotosNotOpenedMessage
+```
+
+"Photos couldn't be opened.", after iOS answered that Photos did not open (issue #148;
+docs/design/release-1.1.md, section 21, string 148).
+
+On the camera it is a camera banner with the warning mark, the title "Photos Couldn't Be
+Opened" and only Dismiss (issue #221, form 2; release-1.1-final.md, 3.4, string 411), in the
+failure banner's place. In the viewer it is one line above the actions, the warning mark and
+the sentence (``text``). It doesn't leave on a timer (`PhotosOpenStatus`). The mark's shape and
+the words carry it, not the color. Its one announcement is made when iOS answers
+(``PhotoViewerCover``); after that it is a static text element.
+
+## `PhotosNotOpenedMessage/Placement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+enum Placement
+```
+
+Where it shows.
+
+## `PhotosNotOpenedMessage/Placement/cameraBanner`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case cameraBanner
+```
+
+The camera's banner, on the picture's upper edge, with Dismiss.
+
+## `PhotosNotOpenedMessage/Placement/viewerLine`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+case viewerLine
+```
+
+The viewer's line above its actions.
+
+## `PhotosNotOpenedMessage/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The message.
+
+## `PhotosNotOpenedMessage/dismiss`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let dismiss: @MainActor () -> Void
+```
+
+Hides the camera's banner; unused in the viewer.
+
+## `PhotosNotOpenedMessage/init(placement:dismiss:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(placement: Placement, dismiss: @escaping @MainActor () -> Void = {})
+```
+
+Creates the message.
+
+- Parameters:
+  - placement: Where it shows.
+  - dismiss: Hides the camera's banner. Defaults to nothing, for the viewer.
+
+## `PhotosNotOpenedMessage/placement`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let placement: Placement
+```
+
+Where it shows.
+
+## `PhotosNotOpenedMessage/text`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var text: String { get }
+```
+
+"Photos couldn't be opened." (string 148): the viewer's line and the announcement.
+
+## `PhotosNotOpenedMessage/title`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static var title: String { get }
+```
+
+"Photos Couldn't Be Opened" (release-1.1-final.md, string 411): the camera banner's title.
+
+## `PictureDimming`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor struct PictureDimming
+```
+
+The brief dimming of the picture when the camera starts an exposure (issue #129;
+docs/design/release-1.1.md, 3.2): black over the picture only, never the bars or the
+controls, from clear to ``darkness`` and back in ``length``. With Reduce Motion it is the
+same dimming as one hold, without animation steps: a change of brightness, not movement.
+
+When to dim is the model's rule (`CameraModel.exposureDimmings`, `CaptureDimming`): never
+twice within 0.5 seconds, and never during a burst.
+
+## `PictureDimming/body`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The black over the picture.
+
+## `PictureDimming/count`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let count: Int
+```
+
+The model's count of dimmings: the picture dims each time it grows.
+
+## `PictureDimming/darkness`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let darkness: Double
+```
+
+How dark the picture gets: 75% black (design, 3.2).
+
+## `PictureDimming/init(count:)`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor init(count: Int)
+```
+
+Creates the dimming.
+
+- Parameter count: The model's count of dimmings.
+
+## `PictureDimming/length`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let length: Duration
+```
+
+How long one dimming lasts, from clear to dark and back: 0.1 seconds (design, 3.2).
+
+## `PictureOverlay`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor struct PictureOverlay<Status, Notices, Middle, Bottom> where Status : View, Notices : View, Middle : View, Bottom : View
+```
+
+The one owner of the picture's space (docs/design/BUILD-SPEC.md, 3.1, "One owner of the
+picture's space"): everything the camera draws over the picture, laid out as a flow of rows,
+so no part lies on another.
+
+From the top, in the person's upright space:
+1. Status: the format status leading; the pills (and, sideways, the drive mode) trailing.
+2. Notices, full width: warning chips, the failure banner, the Photos banner.
+3. Aids: the false-color legend leading; the histogram, readout and zebra line trailing,
+   top aligned (design 12.3: the legend sits opposite the histogram).
+4. The middle, the free space: the countdown, the session's message and the pinch label
+   center in it, and the Lock button is kept inside it.
+5. The bottom stack: hints, the open dial, the mode card, the guide card, the readouts and,
+   in the column layout, the mode strip.
+
+Rows 1 and 2 are measured first and never removed; then the bottom stack, which scrolls
+when it is taller than the space left; then the aids, which lose parts when they don't fit:
+first the readout, then the histogram, then the zebra line, then the legend. A removed aid
+leaves the accessibility tree, its switch keeps its value, and it returns when there is room.
+The guides (grid, level, zebra stripes, the false color map, peaking, the focus square) lie
+under everything, as they are drawn on the picture itself.
+
+While the iPhone is on its side the whole flow is laid out in the visible picture's turned
+size and turned once, so every part reads upright together.
+
+## `PictureOverlay/body`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The rows in the part of the picture nothing covers, turned upright as one unit while the
+iPhone is on its side.
+
+## `PictureOverlay/bottom`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let bottom: Bottom
+```
+
+Row 5, the bottom stack.
+
+## `PictureOverlay/cameraFrame(ofUpright:in:rotation:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func cameraFrame(ofUpright rect: CGRect, in region: CGRect, rotation: UprightRotation) -> CGRect
+```
+
+A frame in the rows' upright space, in the camera's space: turned with the rows about the
+region's center. A frame read in the camera's space inside the turned rows is the unturned
+one, as `rotationEffect` doesn't change layout; with the iPhone on its side that put Lock
+on the false-color legend (`OverlapUITests.testMatrixLandscapeLeft`, iPhone 18 Pro
+Simulator, iOS 27.2).
+
+- Parameters:
+  - rect: The frame in the rows' upright space, whose size is the region's, turned.
+  - region: The uncovered region's frame in the camera's space.
+  - rotation: Which way up the person holds the iPhone.
+- Returns: The frame in the camera's space.
+
+## `PictureOverlay/init(model:settings:insets:middleFrameChanged:status:notices:middle:bottom:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor init(model: CameraModel, settings: NopeSettings, insets: EdgeInsets, middleFrameChanged: @escaping (CGRect) -> Void, @ViewBuilder status: () -> Status, @ViewBuilder notices: () -> Notices, @ViewBuilder middle: () -> Middle, @ViewBuilder bottom: () -> Bottom)
+```
+
+Creates the overlay.
+
+- Parameters:
+  - model: The camera model.
+  - settings: The person's settings.
+  - insets: What covers the picture's edges, in points.
+  - middleFrameChanged: Called with the middle row's frame in the camera's space.
+  - status: Row 1.
+  - notices: Row 2.
+  - middle: Row 4's content.
+  - bottom: Row 5.
+
+## `PictureOverlay/insets`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let insets: EdgeInsets
+```
+
+What covers the picture's edges, in points, in the layout's direction: the lens row and
+drive strip where they overlay the picture, and Q's panel while it is open. The flow keeps
+clear of it.
+
+## `PictureOverlay/middle`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let middle: Middle
+```
+
+Row 4's content, centered in the free space.
+
+## `PictureOverlay/middleFrameChanged`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let middleFrameChanged: (CGRect) -> Void
+```
+
+Called with the middle row's frame in the camera's space
+(``SwiftUICore/NamedCoordinateSpace/camera``) when it changes, so the Lock button can be
+kept inside it.
+
+## `PictureOverlay/model`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model, for the aids.
+
+## `PictureOverlay/notices`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let notices: Notices
+```
+
+Row 2, the notices.
+
+## `PictureOverlay/settings`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings, for the aids.
+
+## `PictureOverlay/status`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let status: Status
+```
+
+Row 1, the status.
+
+## `PictureOverlay/uncoveredSize(of:insets:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func uncoveredSize(of size: CGSize, insets: EdgeInsets) -> CGSize
+```
+
+The size of the picture less what covers its edges, never negative.
+
+- Parameters:
+  - size: The picture's size, in points.
+  - insets: What covers its edges, in points.
+- Returns: The size left.
+
+## `PictureOverlay/uprightSize(of:rotation:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func uprightSize(of region: CGSize, rotation: UprightRotation) -> CGSize
+```
+
+The size the rows are laid out in: the region's own, or its width and height swapped
+while the iPhone is on its side.
+
+- Parameters:
+  - region: The uncovered part of the picture, in points.
+  - rotation: Which way up the person holds the iPhone.
+- Returns: The upright size.
+
+## `PictureRowsLayout`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct PictureRowsLayout
+```
+
+Lays out the picture's rows (``PictureOverlay``): its six subviews are the top rows, the
+aids, the middle, the bottom stack, and two clear probes that are given the room the aids
+have and the room the bottom stack has. The top rows get their height first, then the bottom
+stack from what is left, then the aids; the middle takes the rest. The gap goes only between
+rows that have height, so an empty row adds none.
+
+## `PictureRowsLayout/gap`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let gap: CGFloat
+```
+
+The gap between rows, in points.
+
+## `PictureRowsLayout/heights(in:gap:middle:measure:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func heights(in height: CGFloat, gap: CGFloat, middle: CGFloat = 0, measure: (Int, CGFloat) -> CGFloat) -> (top: CGFloat, aids: CGFloat, bottom: CGFloat, aidsRoom: CGFloat, bottomRoom: CGFloat)
+```
+
+The heights of the top rows, the aids and the bottom stack in a given height, and the
+room the aids and the bottom stack have: the top rows first, then the middle's content
+(the countdown, a message, Lock's height while Lock shows) keeps its height, then the
+bottom stack in what is left, and the aids get the rest; each row has a gap after it only
+when it has height. The middle takes what remains. The middle is kept before the bottom
+stack so that a bottom stack that scrolls (``ScrollingWhenTaller``) doesn't leave the
+countdown or Lock no room and draw under it.
+
+- Parameters:
+  - height: The height to share, in points.
+  - gap: The gap between rows, in points.
+  - middle: The height the middle's content needs, in points; zero when it is empty.
+  - measure: Measures a row (0 the top rows, 1 the aids, 3 the bottom stack) in the
+    height offered, returning its height.
+- Returns: The heights of the top rows, the aids and the bottom stack, the aids' room,
+  and the bottom stack's room.
+
+## `PictureRowsLayout/init(gap:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(gap: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter gap: The gap between rows, in points.
+
+## `PictureRowsLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the rows top to bottom, the bottom stack on the lower edge.
+
+## `PictureRowsLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+Takes the whole space offered.
+
 ## `PinchSettingRow`
 
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
@@ -19204,8 +33209,9 @@ internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 ```
 
 The Pinch row of Settings › Camera: a menu on its row with Switch Lenses and Off, its
-explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1). Shown only on a
-device with two or more rear lenses.
+explanation and its scope note under its name (docs/design/pinch-lens.md, 7.1), laid out by
+the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220). Shown only on a device with
+two or more rear lenses.
 
 ## `PinchSettingRow/body`
 
@@ -19255,7 +33261,7 @@ The words of the Pinch setting (docs/design/pinch-lens.md, 7.2). Visible text ne
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 
 ```swift
-static var explanation: Text { get }
+static var explanation: LocalizedStringResource { get }
 ```
 
 What the setting does.
@@ -19277,10 +33283,23 @@ A value's name: "Switch Lenses" or "Off".
 internal, declared in `Sources/NopeUI/LensPinchViews.swift`
 
 ```swift
-static var scopeNote: Text { get }
+static var scopeNote: LocalizedStringResource { get }
 ```
 
 Where the setting is used, a line of its own under the explanation.
+
+## `PinchText/string(_:)`
+
+internal, declared in `Sources/NopeUI/LensPinchViews.swift`
+
+```swift
+static func string(_ action: PinchAction) -> String
+```
+
+A value's name as plain text, as the system menu takes it (``name(_:)``).
+
+- Parameter action: The value.
+- Returns: "Switch Lenses" or "Off", localized.
 
 ## `PinnedRowTop`
 
@@ -19328,6 +33347,77 @@ The first pinned row's top edge reported; there is at most one.
   - value: The value so far.
   - nextValue: The next view's value.
 
+## `PresentHelpTopicAction`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct PresentHelpTopicAction
+```
+
+Presents a Help topic as a sheet. Call it like a function with the manual, the topic and the
+identifier of the screen whose control opened it.
+
+## `PresentHelpTopicAction/callAsFunction(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func callAsFunction(_ request: HelpTopicRequest)
+```
+
+Presents the topic.
+
+- Parameter request: The topic and where it was opened from.
+
+## `PresentHelpTopicAction/init(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(_ handler: @escaping @MainActor (HelpTopicRequest) -> Void)
+```
+
+Creates the action.
+
+- Parameter handler: Presents the topic, on the main actor.
+
+## `PresetNamePage`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+struct PresetNamePage
+```
+
+The page that names a new preset or renames a saved one, pushed above Presets in Settings.
+
+It is a value in Settings' navigation stack, not a link's own destination, so it stays when
+Settings changes its presentation: on iPad, Night Mode turned on moves Settings from its
+popover to a sheet, which is built anew (item 42 of the 1.1 bug list).
+
+## `PresetNamePage/editing`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+let editing: UUID?
+```
+
+The preset being renamed, or `nil` for a new one.
+
+## `PresetNamePage/init(editing:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+init(editing: UUID?)
+```
+
+Creates the page's value.
+
+- Parameter editing: The preset to rename, or `nil` to name a new one.
+
 ## `PresetNameScreen`
 
 internal, declared in `Sources/NopeUI/PresetsScreen.swift`
@@ -19368,12 +33458,12 @@ internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 
 The preset being renamed, or `nil` for a new one.
 
-## `PresetNameScreen/init(presets:camera:editing:)`
+## `PresetNameScreen/init(presets:camera:editing:draft:)`
 
 internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 
 ```swift
-@MainActor init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?)
+@MainActor init(presets: SettingsPresets, camera: CameraModel?, editing: SettingsPreset?, draft: Binding<String?>? = nil)
 ```
 
 Creates the screen.
@@ -19382,6 +33472,8 @@ Creates the screen.
   - presets: The presets.
   - camera: The camera, or `nil`.
   - editing: The preset to rename, or `nil` for a new one.
+  - draft: Where the typed name is also kept, and read back when the page is built again,
+    or `nil` for none.
 
 ## `PresetNameScreen/presets`
 
@@ -19470,6 +33562,20 @@ internal, declared in `Sources/NopeUI/PresetsScreen.swift`
 ```
 
 Opens the Rename Preset page.
+
+## `PresetRow/targetOverhang(nameHeight:)`
+
+internal, declared in `Sources/NopeUI/PresetsScreen.swift`
+
+```swift
+nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat
+```
+
+How far the row's 44-point targets reach above and below the name: half of what they
+are taller than it, or nothing when the name is 44 points high or more.
+
+- Parameter nameHeight: The name's height as drawn, in points.
+- Returns: The reach above, and the same below, in points.
 
 ## `PresetText`
 
@@ -19585,6 +33691,21 @@ The Presets row's value in Settings: "None Saved" or "2 Saved".
 
 - Parameter count: The number of saved presets.
 - Returns: The localized value.
+
+## `PresetText/severity(of:)`
+
+internal, declared in `Sources/NopeUI/PresetsScreen.swift`
+
+```swift
+static func severity(of result: PresetApplyResult) -> NoticeSeverity
+```
+
+The severity of an apply's notices: a warning when the preset was applied and a limit
+applied to part of it (a lens, a value, location access, a camera that isn't on); a
+failure when nothing changed (docs/design/NOTICES.md, "Choosing a form").
+
+- Parameter result: The result.
+- Returns: The severity of each of its notices.
 
 ## `PresetText/summary(of:)`
 
@@ -19820,6 +33941,145 @@ The base style's button, reporting its pressed state.
 
 - Parameter configuration: The button's label and press state.
 
+## `PrivacyCover`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor struct PrivacyCover
+```
+
+The privacy cover (issue #136; `docs/design/release-1.1.md`, section 10): the app's black with
+the launch screen's mark in the middle, drawn over a screen that can show a photo while the
+scene is not active, so the app switcher's snapshot shows what a start shows and no photo, live
+picture or photo detail.
+
+Privacy: it is what keeps photos out of the system's snapshot (AGENTS.md, "Photos never
+linger"; `docs/SECURITY_AUDIT.md`, check 11).
+
+- **The look:** ``NopeColor/privacyCover`` (black) with ``StartMark`` at ``NopeSize/startMark``,
+  centered in the space it covers, which for a full-screen screen is the window, as the launch
+  screen draws it (`docs/design/LAUNCH-SCREEN.md`, 5). No text, so no text size applies. The
+  colors are fixed tokens: the cover does not follow the Appearance theme (section 10.2).
+- **Night Mode:** drawn through ``NightModeStyle``, so the black stays black and the mark is the
+  night red; no other color is drawn.
+- **Assistive technologies:** hidden, and it announces nothing (decision 46). The elements under
+  it keep their place, so VoiceOver focus is where it was when the app is active again.
+- **Touches:** it takes them, so nothing under it can be reached while it shows.
+- **Smart Invert:** not inverted, as the launch screen isn't.
+
+## `PrivacyCover/body`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The black and the mark, over the whole area, safe areas included.
+
+## `PrivacyCover/init(isNightMode:)`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor init(isNightMode: Bool)
+```
+
+Creates the cover.
+
+- Parameter isNightMode: Whether night mode is on.
+
+## `PrivacyCover/isNightMode`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether night mode is on: the mark is drawn in the night red.
+
+## `PrivacyCoverModifier`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor struct PrivacyCoverModifier
+```
+
+Draws `PrivacyCover` over its content whenever `PrivacyCoverRule` says the screen is
+covered: while the scene is not active (``SwiftUICore/EnvironmentValues/sceneActivity``, the
+system's scene phase in the app; never in the Lock Screen camera, issue #136), or
+while the UI tests simulate that (``SwiftUICore/EnvironmentValues/simulatesInactiveScene``).
+
+The cover appears and goes with no animation, whatever animation is running around it, so
+nothing of the screen shows through a fade (section 10.2); Reduce Motion changes nothing.
+
+## `PrivacyCoverModifier/body(content:)`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, with the cover over it while the rule says so.
+
+- Parameter content: The screen.
+
+## `PrivacyCoverModifier/init(screen:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor init(screen: PrivacyCoverRule.Screen, isNightMode: Bool)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - screen: The screen the content is.
+  - isNightMode: Whether night mode is on.
+
+## `PrivacyCoverModifier/isNightMode`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor let isNightMode: Bool
+```
+
+Whether night mode is on.
+
+## `PrivacyCoverModifier/phase(of:)`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+nonisolated static func phase(of phase: ScenePhase) -> PrivacyCoverRule.ScenePhase
+```
+
+The rule's scene state for SwiftUI's.
+
+Not isolated to the main actor: it only maps one value to another, and
+``SwiftUICore/EnvironmentValues/sceneActivity`` calls it outside the main actor.
+
+- Parameter phase: SwiftUI's scene phase.
+- Returns: The same state; a phase a later SDK adds counts as not active, so the cover
+  fails closed.
+
+## `PrivacyCoverModifier/screen`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor let screen: PrivacyCoverRule.Screen
+```
+
+The screen the content is.
+
 ## `PrivacySettingsView`
 
 internal, declared in `Sources/NopeUI/PrivacySettingsView.swift`
@@ -19834,7 +34094,8 @@ master switch that was also on the Settings list).
 
 Sections, in order: Remove All Optional Details with its explanation; Location, with the
 access notice and Open Settings under it when access is refused; Other Details, one switch
-per other optional item with what turning it off costs; Standard File Tags (outside the
+per other optional item with what turning it off costs, and Neutral File Names under Date and
+Time (issue #133; docs/plans/1.1.0.md, decision 40); Standard File Tags (outside the
 master switch, on by default); Always Saved, the items every file keeps, each locked with the
 reason. The signing switch is on the Settings list itself, outside the master switch. All wording is a privacy claim, so it lives in
 `Honesty.xcstrings` (AGENTS.md, "Honesty wording is kept apart"). The rules are in
@@ -19919,8 +34180,10 @@ internal, declared in `Sources/NopeUI/PrivacySettingsView.swift`
 @MainActor static func summary(of metadata: MetadataSettings) -> Text
 ```
 
-The settings row's value: "All Optional Removed", "Custom, Location On" or "Custom", so
-the list answers whether a location is written without opening the page.
+The settings row's value: "Required Only", "Custom, Location On" or "Custom", so the list
+answers whether a location is written without opening the page. "Required Only" (string
+420, decision 108) replaced "All Optional Removed" so that the title and the value fit on
+one line of a 402-point iPhone at the default size (issue #220, finding 3.4).
 
 - Parameter metadata: The metadata settings.
 - Returns: The summary text.
@@ -19961,69 +34224,6 @@ An optional item's name.
 - Parameter item: The item.
 - Returns: A localized title from `Honesty.xcstrings`.
 
-## `ProToolsSheet`
-
-internal, declared in `Sources/NopeUI/ProToolsSheet.swift`
-
-```swift
-@MainActor struct ProToolsSheet
-```
-
-The exposure mode, metering, AE and AF locks and the live aids, in a standard form, opened
-from More at the end of the manual readout row (docs/design/BUILD-SPEC.md, 3.4).
-
-Interval shooting and exposure bracketing are not here: the drive strip and its cards are
-their one home, so no second control behaves differently (docs/design/SETTINGS-PLAN.md,
-decision 8; docs/design/BRACKETING.md, decision 1). Each section
-appears only when the selected lens supports it. Like the camera it covers, the sheet is dark
-in either system setting (``ScreenAppearance/camera``), and it covers the whole window on
-every device.
-
-## `ProToolsSheet/body`
-
-internal, declared in `Sources/NopeUI/ProToolsSheet.swift`
-
-```swift
-@MainActor var body: some View { get }
-```
-
-The form.
-
-## `ProToolsSheet/init(model:settings:)`
-
-internal, declared in `Sources/NopeUI/ProToolsSheet.swift`
-
-```swift
-@MainActor init(model: CameraModel, settings: NopeSettings? = nil)
-```
-
-Creates the sheet.
-
-- Parameters:
-  - model: The camera model.
-  - settings: The person's settings, for the focus peaking, histogram and live readout
-    switches, or `nil` to leave them out.
-
-## `ProToolsSheet/model`
-
-internal, declared in `Sources/NopeUI/ProToolsSheet.swift`
-
-```swift
-@MainActor let model: CameraModel
-```
-
-The camera model.
-
-## `ProToolsSheet/settings`
-
-internal, declared in `Sources/NopeUI/ProToolsSheet.swift`
-
-```swift
-@MainActor let settings: NopeSettings?
-```
-
-The person's settings, for the live aid switches, or `nil` to leave them out.
-
 ## `ProcessingNote`
 
 internal, declared in `Sources/NopeUI/ProcessingNote.swift`
@@ -20041,7 +34241,7 @@ scrolls between them at the largest text sizes:
   receives it, and the app can't turn that off (AVFoundation offers no switch for a processed
   photo's pipeline). Then the lens's distortion correction as the camera reports it
   (`Lens/distortionCorrection`). No processing step is named unless it is verified.
-- **What nope. Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
+- **What the App Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
   as it is); HEIF and JPEG copies developed from a RAW get the chosen look (`DevelopedLook`).
 
 The wording is a processing claim, so it lives in `Honesty.xcstrings` (AGENTS.md, "Honesty
@@ -20161,6 +34361,43 @@ What a developed copy's look does, or nothing for other files.
 
 - Parameter processing: The processing.
 - Returns: The sentence, from `Honesty.xcstrings`.
+
+## `PushHelpTopicAction`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+struct PushHelpTopicAction
+```
+
+Pushes a Help topic onto the navigation stack that shows it. Call it like a function with the
+topic and the identifier of the screen whose control opened it.
+
+## `PushHelpTopicAction/callAsFunction(_:from:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func callAsFunction(_ topic: ManualTopicID, from screen: String)
+```
+
+Pushes the topic.
+
+- Parameters:
+  - topic: The topic.
+  - screen: The screen whose "?" or Learn More opened it.
+
+## `PushHelpTopicAction/init(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+init(_ handler: @escaping @MainActor (ManualTopicID, String) -> Void)
+```
+
+Creates the action.
+
+- Parameter handler: Pushes the topic opened from the screen, on the main actor.
 
 ## `QuickButton`
 
@@ -20361,6 +34598,16 @@ let title: Text
 
 The value's name.
 
+## `QuickControlItem/accessibilityValue`
+
+internal, declared in `Sources/NopeUI/QuickControls.swift`
+
+```swift
+var accessibilityValue: Text? { get }
+```
+
+The value VoiceOver reads: ``spokenValue``, or ``value``.
+
 ## `QuickControlItem/closesPanel`
 
 internal, declared in `Sources/NopeUI/QuickControls.swift`
@@ -20393,6 +34640,16 @@ var customValue: Text?
 
 The value shown on the tile when it isn't the one the kind gives (``value``), such as a
 percentage for Light or "2 Saved" for Presets; `nil` for the kind's own value.
+
+## `QuickControlItem/hint`
+
+internal, declared in `Sources/NopeUI/QuickControls.swift`
+
+```swift
+var hint: Text?
+```
+
+VoiceOver's hint, such as "Opens Appearance.", or `nil` for none.
 
 ## `QuickControlItem/id`
 
@@ -20443,6 +34700,29 @@ let kind: Kind
 
 What it does.
 
+## `QuickControlItem/showsValueInTile`
+
+internal, declared in `Sources/NopeUI/QuickControls.swift`
+
+```swift
+var showsValueInTile: Bool
+```
+
+Whether the tile in the grid shows its value. `false` for Appearance, whose theme name
+would make Q's last row taller (decision 69): VoiceOver still reads it, and Q's list at
+the accessibility text sizes shows it.
+
+## `QuickControlItem/spokenValue`
+
+internal, declared in `Sources/NopeUI/QuickControls.swift`
+
+```swift
+var spokenValue: Text?
+```
+
+What VoiceOver reads as the value when it says more than the tile shows, such as "None
+saved" for the Presets tile's "None" (issue #167); `nil` reads ``value``.
+
 ## `QuickControlItem/systemImage`
 
 internal, declared in `Sources/NopeUI/QuickControls.swift`
@@ -20452,6 +34732,17 @@ let systemImage: String
 ```
 
 The SF Symbol shown before the value.
+
+## `QuickControlItem/tileValue`
+
+internal, declared in `Sources/NopeUI/QuickControls.swift`
+
+```swift
+var tileValue: Text? { get }
+```
+
+The value the tile in the grid shows: ``value``, or nothing when ``showsValueInTile`` is
+off.
 
 ## `QuickControlItem/title`
 
@@ -20487,9 +34778,31 @@ panel shows whatever the functions return for the current lens and settings (`ni
 tile the device can't do or that doesn't apply, such as Far Focus in full auto).
 
 The order is Flash, Light, Exposure, Close-Up, Far Focus, Fast Shutter, Magnify, Focus
-Peaking, Grid, Level, Readout, Night Mode, Compare, Presets (docs/design/BUILD-SPEC.md, 3.6):
-thirteen tiles in full auto on a device with every feature, in five rows of three. Drive and
-Astro are on the drive strip, and Hide Controls is a button in the panel's foot.
+Peaking, Grid, Level, Readout, Night Mode, Light Meter, Compare, Presets, Appearance
+(docs/design/BUILD-SPEC.md, 3.6; Appearance is always last: docs/design/release-1.1.md,
+13.5; Light Meter, added by the final 1.1.0 build, comes before Compare with the tiles that
+open their own screens: docs/design/release-1.1-final.md, section 22, decision 134): fifteen
+tiles in full auto on a device with every feature and fourteen with Manual Controls on, still
+at most five rows of three. Drive and Astro are on the drive strip, and Hide Controls is a
+button in the panel's foot.
+
+## `QuickControls/appearance(_:)`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor static func appearance(_ context: CameraControlContext) -> QuickControlItem?
+```
+
+Appearance (issue #138; docs/design/release-1.1.md, 13.5 and 13.10): the one tile 1.1.0
+adds to Q, always last. A button tile like Presets: a tap closes Q and opens the
+Appearance sheet. It is never on and never disabled (a theme doesn't touch the camera).
+The tile shows its symbol and name and no value, so every tile of Q keeps one height in
+every theme (decision 69); VoiceOver reads the chosen theme's name as its value, and Q's
+list at the accessibility text sizes shows it. Left out in the Lock Screen camera, where
+the theme of its settings copy applies (``CameraControlContext/showsAppearance``).
+
+- Parameter context: The model and settings.
 
 ## `QuickControls/builders`
 
@@ -20606,7 +34919,7 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 @MainActor static func focusPeaking(_ context: CameraControlContext) -> QuickControlItem?
 ```
 
-Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Pro Tools
+Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Manual Tools
 (`docs/design/BUILD-SPEC.md`, 3.6; decision 7.7), so it is two taps away in full auto
 too. Shown in full auto and with manual controls on, wherever the live aids can run.
 
@@ -20663,6 +34976,27 @@ that appears while it is on changes the brightness.
 
 - Parameter context: The model and settings.
 
+## `QuickControls/lightMeter(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterTile.swift`
+
+```swift
+@MainActor static func lightMeter(_ context: CameraControlContext) -> QuickControlItem?
+```
+
+Light Meter (issue #245; docs/design/release-1.1-final.md, section 22; decisions 133 and
+134): a button tile after Night Mode and before Compare, with the tiles that open their own
+screens. A tap closes Q and opens the Light Meter as a sheet over the camera
+(``LightMeterTileSheet``), the same page Manual Tools pushes. It shows its symbol and name
+and no value, as Appearance shows none: a live number in Q would be a new readout that
+always changes. It is never on.
+
+Shown with Manual Controls on or off (decision 133), on a camera that reports exposure
+readings (`ManualControlsModel.isSupported`); left out where the camera screen gives no
+way to present the page (``CameraControlContext/showsLightMeter``).
+
+- Parameter context: The model and settings.
+
 ## `QuickControls/liveReadout(_:)`
 
 internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
@@ -20672,7 +35006,7 @@ internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
 ```
 
 Live camera readout: a menu of Off, On, and On that stays in clean view (issue #52), the
-same choices as the switches in Settings and Pro Tools.
+same choices as the switches in Settings and Manual Tools.
 
 - Parameter context: The model and settings.
 
@@ -20716,15 +35050,16 @@ camera).
 
 - Parameter context: The model and settings.
 
-## `QuickControls/presetsValue(_:)`
+## `QuickControls/presetsWithValue(_:)`
 
 internal, declared in `Sources/NopeUI/QuickControls.swift`
 
 ```swift
-@MainActor static func presetsValue(_ context: CameraControlContext) -> Text
+@MainActor static func presetsWithValue(_ context: CameraControlContext) -> QuickControlItem?
 ```
 
-The Presets tile's value: how many presets are saved ("2 Saved"), or None Saved.
+The Presets tile with its value, "None" or "2 Saved", and VoiceOver's value in full,
+"None saved" or "2 saved" (issue #167; docs/design/release-1.1.md, section 33).
 
 - Parameter context: The model and settings.
 
@@ -20839,7 +35174,9 @@ internal, declared in `Sources/NopeUI/QuickControls.swift`
 static func saved(_ count: Int) -> Text
 ```
 
-How many presets are saved: "2 Saved", or "None Saved" for none.
+The Presets tile's value: "2 Saved", or "None" for none, short enough to sit beside the
+tile's symbol at the default text size (issue #167, string 178). The Settings row keeps
+"None Saved" (`PresetText.savedCount`).
 
 - Parameter count: The number of saved presets.
 
@@ -20877,6 +35214,19 @@ static func shortName(of mode: FlashMode) -> Text
 A flash mode's short name on its tile: Off, Auto or On.
 
 - Parameter mode: The flash mode.
+
+## `QuickControlsText/spokenSaved(_:)`
+
+internal, declared in `Sources/NopeUI/QuickControls.swift`
+
+```swift
+static func spokenSaved(_ count: Int) -> Text
+```
+
+What VoiceOver reads as the Presets tile's value, in full: "None saved" or "2 saved"
+(string 178).
+
+- Parameter count: The number of saved presets.
 
 ## `QuickControlsText/title`
 
@@ -21036,7 +35386,7 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 @MainActor init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void)
 ```
 
-Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:)``.
+Creates the list for the camera, as ``QuickPanel/init(context:isPresented:openSettings:footForm:)``.
 
 - Parameters:
   - context: The model and settings.
@@ -21216,6 +35566,16 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Closes the panel.
 
+## `QuickPanel/footForm`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+@MainActor let footForm: QuickPanelFootForm
+```
+
+Where the foot sits: under the tiles, or beside them on an iPhone held sideways.
+
 ## `QuickPanel/hideControls`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
@@ -21226,12 +35586,12 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Turns on clean view.
 
-## `QuickPanel/init(context:isPresented:openSettings:)`
+## `QuickPanel/init(context:isPresented:openSettings:footForm:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void)
+@MainActor init(context: CameraControlContext, isPresented: Binding<Bool>, openSettings: @escaping () -> Void, footForm: QuickPanelFootForm = .under)
 ```
 
 Creates the panel for the camera: the tiles of ``QuickControls`` for the context, with
@@ -21241,13 +35601,14 @@ Hide Controls sending clean view to its model.
   - context: The model and settings.
   - isPresented: Whether Q is open; the panel sets it to `false` to close.
   - openSettings: Opens Settings.
+  - footForm: Where the foot sits; under the tiles by default.
 
-## `QuickPanel/init(items:close:hideControls:openSettings:)`
+## `QuickPanel/init(items:close:hideControls:openSettings:footForm:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(items: [QuickControlItem], close: @escaping () -> Void, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void)
+@MainActor init(items: [QuickControlItem], close: @escaping () -> Void, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void, footForm: QuickPanelFootForm = .under)
 ```
 
 Creates the panel from its parts.
@@ -21257,6 +35618,7 @@ Creates the panel from its parts.
   - close: Closes the panel.
   - hideControls: Turns on clean view.
   - openSettings: Opens Settings.
+  - footForm: Where the foot sits; under the tiles by default.
 
 ## `QuickPanel/items`
 
@@ -21278,6 +35640,118 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Opens Settings.
 
+## `QuickPanelColumnLayout`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+struct QuickPanelColumnLayout
+```
+
+Places Q's panel over the picture area beside the control column, at its trailing edge, by
+``QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)``. It takes the whole
+area and draws nothing of its own, so it is there whether or not Q is open and the panel
+keeps its own transition.
+
+## `QuickPanelColumnLayout/init(quickLineInset:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+init(quickLineInset: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter quickLineInset: The distance from the area's lower edge up to Q's bottom
+  edge, in points.
+
+## `QuickPanelColumnLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the panel at the trailing edge, at the height its content and the limits give.
+
+- Parameters:
+  - bounds: The picture area.
+  - proposal: The proposed size.
+  - subviews: The panel, or nothing while Q is closed.
+  - cache: Unused.
+
+## `QuickPanelColumnLayout/quickLineInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let quickLineInset: CGFloat
+```
+
+The distance from the area's lower edge up to Q's bottom edge, in points.
+
+## `QuickPanelColumnLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The whole space offered.
+
+- Parameters:
+  - proposal: The proposed size.
+  - subviews: The panel, or nothing while Q is closed.
+  - cache: Unused.
+- Returns: The size.
+
+## `QuickPanelColumnPlacement`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+struct QuickPanelColumnPlacement
+```
+
+The panel's place in the column layout (``QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)``).
+
+## `QuickPanelColumnPlacement/height`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let height: CGFloat
+```
+
+The panel's height, in points; less than its content's when it scrolls.
+
+## `QuickPanelColumnPlacement/init(top:height:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+init(top: CGFloat, height: CGFloat)
+```
+
+Creates a placement.
+
+- Parameters:
+  - top: The panel's top, in points down from the picture area's top.
+  - height: The panel's height, in points.
+
+## `QuickPanelColumnPlacement/top`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let top: CGFloat
+```
+
+The panel's top, in points down from the picture area's top.
+
 ## `QuickPanelFoot`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
@@ -21286,18 +35760,61 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 @MainActor struct QuickPanelFoot
 ```
 
-The panel's foot: Hide Controls and Settings, side by side when both fit at their natural
-widths, otherwise one above the other (``SideBySideOrStacked``).
+The panel's foot: Hide Controls and Settings. Under the tiles they are side by side when both
+fit at their natural widths, otherwise one above the other (``SideBySideOrStacked``); beside
+the tiles they are a column of symbols (``Form``).
+
+## `QuickPanelFoot/Form`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+enum Form
+```
+
+How the foot lays out its two buttons.
+
+## `QuickPanelFoot/Form/row`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case row
+```
+
+Side by side, or one above the other where they don't fit: under the tiles.
+
+## `QuickPanelFoot/Form/symbols`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case symbols
+```
+
+One above the other, ``NopeSpace/xs`` apart, each a 44-point round button with its
+symbol only, keeping its name for VoiceOver, Voice Control and the Large Content
+Viewer: beside the tiles on an iPhone held sideways.
 
 ## `QuickPanelFoot/body`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor var body: some View { get }
+@ViewBuilder @MainActor var body: some View { get }
 ```
 
 The two buttons.
+
+## `QuickPanelFoot/form`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+@MainActor let form: Form
+```
+
+How the buttons are laid out.
 
 ## `QuickPanelFoot/hideControls`
 
@@ -21309,17 +35826,18 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 Turns on clean view.
 
-## `QuickPanelFoot/init(hideControls:openSettings:)`
+## `QuickPanelFoot/init(form:hideControls:openSettings:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(hideControls: @escaping () -> Void, openSettings: @escaping () -> Void)
+@MainActor init(form: Form = .row, hideControls: @escaping () -> Void, openSettings: @escaping () -> Void)
 ```
 
 Creates the foot.
 
 - Parameters:
+  - form: How the buttons are laid out; side by side or stacked by default.
   - hideControls: Turns on clean view.
   - openSettings: Opens Settings.
 
@@ -21332,6 +35850,263 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 ```
 
 Opens Settings.
+
+## `QuickPanelFootForm`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+enum QuickPanelFootForm
+```
+
+Where Q's foot (Hide Controls and Settings) sits in its panel.
+
+## `QuickPanelFootForm/beside(columns:tileWidth:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case beside(columns: Int, tileWidth: CGFloat)
+```
+
+Beside the tiles, its two buttons one above the other showing their symbols only: an
+iPhone held sideways, where the panel's height runs across the window (owner decisions
+of 2026-12-12; docs/design/release-1.1-final.md, section 23). The tiles keep the width
+they have with the foot under them, in rows of `columns`: three, or fewer where the
+picture is too short for three and the status beside the panel (the iPhone SE size),
+and then the tiles scroll.
+
+- Parameters:
+  - columns: The tiles in each row, 1 to 3.
+  - tileWidth: Each tile's width, in points.
+
+## `QuickPanelFootForm/columns`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+var columns: Int { get }
+```
+
+The most tiles in a row: three under the tiles, the form's own beside them.
+
+## `QuickPanelFootForm/under`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+case under
+```
+
+Under the tiles: upright, in the column layout and on iPad.
+
+## `QuickPanelFrameReader`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor struct QuickPanelFrameReader
+```
+
+Reports Q's panel's frame in the camera's space
+(``SwiftUICore/NamedCoordinateSpace/camera``) while it is shown, so the picture's overlay
+keeps clear of the part it covers (``PictureOverlay``).
+
+It never clears the frame itself: Q has three placements, and when the device turns with Q
+open the old placement's reader goes away after the new one has reported. The camera clears
+the frame when Q closes, and ignores it while Q is closed. A frame the leaving panel reports
+during its closing transition can be written after that; the panel that opens next reports
+its own frame as it appears.
+
+## `QuickPanelFrameReader/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The panel, measured.
+
+- Parameter content: The panel.
+
+## `QuickPanelFrameReader/frame`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@Binding @MainActor var frame: CGRect? { get nonmutating set }
+```
+
+Set to the panel's frame.
+
+## `QuickPanelFrameReader/init(frame:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor init(frame: Binding<CGRect?>)
+```
+
+Creates the reader.
+
+- Parameter frame: Set to the panel's frame.
+
+## `QuickPanelMetrics`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+enum QuickPanelMetrics
+```
+
+The vertical gaps of Q (docs/design/release-1.1-final.md, section 23; decision 135): the tiles
+keep 8 points between them, and Hide Controls and Settings sit 16 points under the tiles, twice
+that, so they read as a group of their own rather than as more tiles.
+
+## `QuickPanelMetrics/beside(underWidth:maxLength:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func beside(underWidth: CGFloat, maxLength: CGFloat) -> (form: QuickPanelFootForm, width: CGFloat)
+```
+
+The foot beside the tiles on an iPhone held sideways, and the panel's width before
+turning (owner decisions of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+
+The tiles keep the width they have with the foot under them, three to a row, and the
+foot's 44-point symbol buttons are ``footGap`` from them, all inside ``padding(_:)``.
+Where that is longer than `maxLength` (the iPhone SE size), the rows hold fewer tiles of
+the same width, and the tiles scroll.
+
+- Parameters:
+  - underWidth: The panel's width with the foot under the tiles, in points.
+  - maxLength: The longest the panel may be along the picture, in points.
+- Returns: The form and the panel's width, in points.
+
+## `QuickPanelMetrics/columnInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let columnInset: CGFloat
+```
+
+The space the panel keeps from the picture area's edges in the column layout:
+``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
+
+## `QuickPanelMetrics/columnPlacement(areaHeight:quickLine:panelHeight:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func columnPlacement(areaHeight: CGFloat, quickLine: CGFloat, panelHeight: CGFloat) -> QuickPanelColumnPlacement
+```
+
+Where the panel sits in the column layout, measured down from the top of the picture area
+beside the control column (docs/design/release-1.1-final.md, section 23).
+
+The panel lies between two limits, ``columnInset`` under the area's top and
+``columnInset`` above its lower edge. While it fits between the top limit and Q's line,
+its bottom is level with Q's bottom. When it is taller, its top sits at the top limit and
+it reaches down as far as its content needs. Only when it is taller than both limits allow
+does it fill them, and then it scrolls.
+
+- Parameters:
+  - areaHeight: The picture area's height, in points.
+  - quickLine: Q's bottom edge, in points down from the area's top.
+  - panelHeight: The panel's height with all its content, in points.
+- Returns: The panel's top, in points down from the area's top, and its height.
+
+## `QuickPanelMetrics/footGap`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let footGap: CGFloat
+```
+
+The space between the last row of tiles and the foot, in the panel and in the list:
+``NopeSpace/m``, 16 points.
+
+## `QuickPanelMetrics/listFootTopInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let listFootTopInset: CGFloat
+```
+
+The space above Hide Controls in the list: with the last tile row's own inset below it,
+the two groups are ``footGap`` apart.
+
+## `QuickPanelMetrics/listRowInset`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let listRowInset: CGFloat
+```
+
+The space above and below each row of the list at the accessibility text sizes:
+``NopeSpace/xxs``, 4 points, so two rows are 8 points apart, as tiles are.
+
+## `QuickPanelMetrics/padding(_:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func padding(_ form: QuickPanelFootForm) -> CGFloat
+```
+
+The space between the panel's edge and its tiles and foot: ``NopeSpace/m``, 16 points,
+with the foot under the tiles; ``NopeSpace/s``, 12 points, with the foot beside them, so
+the five rows of the fullest set fit across a 375-point-wide iPhone held sideways
+(owner decision of 2026-12-12; docs/design/release-1.1-final.md, section 23).
+
+- Parameter form: Where the foot sits.
+- Returns: The padding, in points.
+
+## `QuickPanelMetrics/sidewaysStatusRoom`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let sidewaysStatusRoom: CGFloat
+```
+
+The room the turned status keeps beside Q's panel along the picture while the iPhone is
+sideways, in points: enough for the format status, a warning chip and the pills on one
+line or two (owner decision of 2026-12-12, "about 120 points"; with less, on the iPhone SE
+(3rd generation) Simulator, iOS 27.2, "Processed" wrapped a letter or two to a line).
+
+## `QuickPanelMetrics/tileGap`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static let tileGap: CGFloat
+```
+
+The space between tiles, across and down: ``NopeSpace/xs``, 8 points.
+
+## `QuickPanelMetrics/tilesWidth(columns:tileWidth:)`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+static func tilesWidth(columns: Int, tileWidth: CGFloat) -> CGFloat
+```
+
+The width of the tiles in rows of a column count, each tile `tileWidth` wide and
+``tileGap`` apart.
+
+- Parameters:
+  - columns: The tiles in each row.
+  - tileWidth: Each tile's width, in points.
+- Returns: The width, in points.
 
 ## `QuickTile`
 
@@ -21448,12 +36223,12 @@ let breaksAnywhere: Bool
 
 Whether names may break between any two characters (Japanese and Chinese).
 
-## `QuickTileGrid/init(spacing:breaksAnywhere:)`
+## `QuickTileGrid/init(spacing:breaksAnywhere:maxColumns:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-init(spacing: CGFloat, breaksAnywhere: Bool)
+init(spacing: CGFloat, breaksAnywhere: Bool, maxColumns: Int = QuickTileMetrics.maxColumns)
 ```
 
 Creates the grid.
@@ -21461,6 +36236,7 @@ Creates the grid.
 - Parameters:
   - spacing: The space between tiles, across and down, in points.
   - breaksAnywhere: Whether names may break between any two characters.
+  - maxColumns: The most tiles in a row; three by default (``QuickTileMetrics/maxColumns``).
 
 ## `QuickTileGrid/makeCache(subviews:)`
 
@@ -21474,6 +36250,16 @@ Measures every tile's narrowest width.
 
 - Parameter subviews: The tiles and their measuring copies.
 - Returns: The cache.
+
+## `QuickTileGrid/maxColumns`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+let maxColumns: Int
+```
+
+The most tiles in a row.
 
 ## `QuickTileGrid/placeSubviews(in:proposal:subviews:cache:)`
 
@@ -21603,21 +36389,22 @@ languages, breaks between words.
 - Parameter languageCode: The language's code, such as "ja", or `nil`.
 - Returns: `true` for Japanese and Chinese.
 
-## `QuickTileMetrics/columnCount(requiredWidths:width:spacing:)`
+## `QuickTileMetrics/columnCount(requiredWidths:width:spacing:maxColumns:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-static func columnCount(requiredWidths: [CGFloat], width: CGFloat, spacing: CGFloat) -> Int
+static func columnCount(requiredWidths: [CGFloat], width: CGFloat, spacing: CGFloat, maxColumns limit: Int = maxColumns) -> Int
 ```
 
-The most columns, up to ``maxColumns``, at which every tile fits; one when even one
-column is too narrow.
+The most columns, up to `limit` (``maxColumns`` by default), at which every tile fits;
+one when even one column is too narrow.
 
 - Parameters:
   - requiredWidths: Each tile's narrowest width, in points.
   - width: The grid's width, in points.
   - spacing: The space between columns, in points.
+  - limit: The most columns allowed.
 - Returns: The column count.
 
 ## `QuickTileMetrics/columnWidth(columns:width:spacing:)`
@@ -21802,12 +36589,12 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 The tile VoiceOver focuses, if the panel tracks it.
 
-## `QuickTiles/init(items:close:focusedTile:)`
+## `QuickTiles/init(items:close:focusedTile:maxColumns:)`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
 
 ```swift
-@MainActor init(items: [QuickControlItem], close: @escaping () -> Void, focusedTile: AccessibilityFocusState<String?>.Binding? = nil)
+@MainActor init(items: [QuickControlItem], close: @escaping () -> Void, focusedTile: AccessibilityFocusState<String?>.Binding? = nil, maxColumns: Int = QuickTileMetrics.maxColumns)
 ```
 
 Creates the tiles.
@@ -21816,6 +36603,7 @@ Creates the tiles.
   - items: The tiles, in display order.
   - close: Closes the panel, after a button tile.
   - focusedTile: The tile VoiceOver focuses, if the panel tracks it.
+  - maxColumns: The most tiles in a row; three by default.
 
 ## `QuickTiles/items`
 
@@ -21826,6 +36614,159 @@ internal, declared in `Sources/NopeUI/QuickPanel.swift`
 ```
 
 The tiles, in display order.
+
+## `QuickTiles/maxColumns`
+
+internal, declared in `Sources/NopeUI/QuickPanel.swift`
+
+```swift
+@MainActor let maxColumns: Int
+```
+
+The most tiles in a row.
+
+## `ReaderStart`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+struct ReaderStart
+```
+
+Where ``ManualReader`` opens Help, read from the Debug launch argument `-NopeSimulatedHelp`.
+
+## `ReaderStart/Place`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+enum Place
+```
+
+Where Help opens.
+
+## `ReaderStart/Place/home(search:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case home(search: String)
+```
+
+The home page, with a search.
+
+## `ReaderStart/Place/index`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case index
+```
+
+The A to Z.
+
+## `ReaderStart/Place/link(_:screen:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case link(ManualTopicID, screen: String)
+```
+
+A topic at the root, as a "?" or Learn More on a screen opens it.
+
+## `ReaderStart/Place/topic(_:anchor:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+case topic(ManualTopicID, anchor: String?)
+```
+
+A topic pushed above the home page.
+
+## `ReaderStart/init(argument:)`
+
+public, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+init(argument value: String)
+```
+
+Reads a start from the Debug argument's value: `home`, `a-z`, `search:<text>`,
+`<topic id>`, `<topic id>#<anchor>`, or `link:<topic id>` (as from a "?").
+
+- Parameter value: The argument's value.
+
+## `ReaderStart/place`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+let place: Place
+```
+
+Where Help opens.
+
+## `ReadoutFormRole`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+enum ReadoutFormRole
+```
+
+What a form of a readout's value is, for ``ReadoutValueLayout``.
+
+## `ReadoutFormRole/defaultValue`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static let defaultValue: ReadoutFormRole
+```
+
+A subview without a role is the full form of the value in use.
+
+## `ReadoutFormRole/full`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case full
+```
+
+The value in use, the mode letter over the whole value.
+
+## `ReadoutFormRole/unitBesideMode`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case unitBesideMode
+```
+
+The value in use, its unit word beside the mode letter.
+
+## `ReadoutFormRole/widestFull`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case widestFull
+```
+
+The widest value's full form: measured, never drawn.
+
+## `ReadoutFormRole/widestUnitBesideMode`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case widestUnitBesideMode
+```
+
+The widest value's unit-beside-mode form: measured, never drawn.
 
 ## `ReadoutLabel`
 
@@ -21847,15 +36788,16 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 @MainActor var body: some View { get }
 ```
 
-The letter over the value. Neither is truncated or broken inside a number: the row
-becomes two rows instead.
+The letter over the value, in the form that fits the tile (``ReadoutValueLayout``): the
+text keeps 8 points from the tile's sides where the row has room and never less than 4,
+and is scaled to 85% at most or has its unit moved up rather than being cut.
 
-## `ReadoutLabel/init(isManual:value:)`
+## `ReadoutLabel/init(isManual:value:unitAndNumber:widest:)`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 ```swift
-@MainActor init(isManual: Bool, value: String)
+@MainActor init(isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil)
 ```
 
 Creates the content.
@@ -21863,6 +36805,8 @@ Creates the content.
 - Parameters:
   - isManual: Whether the control is set manually.
   - value: The value.
+  - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+  - widest: The widest text the tile can show, or `nil`.
 
 ## `ReadoutLabel/isManual`
 
@@ -21874,6 +36818,17 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 Whether the control is set manually.
 
+## `ReadoutLabel/unitAndNumber`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor let unitAndNumber: (unit: String, number: String)?
+```
+
+The unit word and the number of an ISO value ("ISO" and "12,096"), which can move up
+beside the mode letter, or `nil`.
+
 ## `ReadoutLabel/value`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
@@ -21884,6 +36839,85 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 The value, such as "ISO 400" or "1/60".
 
+## `ReadoutLabel/widest`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor let widest: ReadoutText?
+```
+
+The widest text the tile can show, which sets its width and form, or `nil` to measure the
+value itself.
+
+## `ReadoutModeLetter`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor struct ReadoutModeLetter
+```
+
+The mode letter of a readout: "M" in its filled badge, or "A" plain in the tile's secondary
+label color, so the mode never depends on color alone.
+
+## `ReadoutModeLetter/body`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The letter.
+
+## `ReadoutModeLetter/init(isManual:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor init(isManual: Bool)
+```
+
+Creates the letter.
+
+- Parameter isManual: Whether the control is set manually.
+
+## `ReadoutModeLetter/isManual`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor let isManual: Bool
+```
+
+Whether the control is set manually.
+
+## `ReadoutNarrowestWidth`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+enum ReadoutNarrowestWidth
+```
+
+The narrowest width a readout's tile can take with its value whole: its narrowest form with
+``ReadoutValueLayout/minimumInset`` on each side. A readout sets it
+(``ReportsNarrowestWidth``) and ``ReadoutRowLayout`` reads it, because a tile offered less than
+its content answers its 44-point minimum target, not its content's width (the hit target's
+`frame(minWidth:)` takes the offered width, clamped to its minimum, whenever that is less than
+its content), so the row can't learn the narrowest width by offering none.
+
+## `ReadoutNarrowestWidth/defaultValue`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static let defaultValue: CGFloat
+```
+
+No width known yet: the row then offers the tile no width and uses its answer.
+
 ## `ReadoutRowLayout`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
@@ -21892,20 +36926,29 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 struct ReadoutRowLayout
 ```
 
-The readout row's arrangement: the readouts side by side, then More at
-``NopeSize/minTarget``, filling the width offered. The readouts share the width equally; a
-readout whose value needs more than its share (its ideal width plus ``NopeSpace/xxs``) gets
-what it needs and the others share the rest equally, as the design's flexible row does
-(docs/design/screens/drive-astro: "ISO 3200" beside "1 s"). Only when the readouts' needs
-don't fit together do they take two rows of four equal cells: the first four readouts, then
-the rest and More.
+The readout row's arrangement: the readouts side by side, then the Manual Tools button at
+``NopeSize/minTarget``, filling the width offered.
 
-A long value on its own, such as the highest ISO that Astro sets ("ISO 12,096"), so keeps the
-one row on a 402-point iPhone: two rows pushed the Astro card up to a third of the picture,
-against the quarter BUILD-SPEC.md, 3.5, allows.
+Every size it reads is a readout's size with its control's widest value
+(``SlotValue/widestText(for:in:)``), not with the value in use: ``ReadoutValueLayout`` answers
+the widest value's ideal and narrowest widths, and ``ReportsNarrowestWidth`` reports the
+widest value's narrowest form. So the arrangement is chosen once for the row's width and text
+size and is kept for every value (docs/design/release-1.1-final.md, section 2A; decision 111),
+and the widths are worked out again only when the width, the text size or the device's lenses
+change.
+
+The readouts share the width equally; a readout whose widest value needs more than its share
+(its ideal width plus ``NopeSpace/xxs``) gets what it needs and the others share the rest
+equally, as the design's flexible row does (docs/design/screens/drive-astro). A readout's
+ideal width keeps its widest value 8 points from the tile's sides; where the row has less
+room, the readouts give up first that inset, gradually and together at equal widths (down to
+4 points), then take their compact forms, the value scaled to 85% or its unit moved up
+(``ReadoutValueLayout``; docs/design/release-1.1.md, 25.2). Only when even the narrowest forms
+don't fit together do the readouts take two rows of four equal cells: the first four
+readouts, then the rest and the Manual Tools button.
 
 It is a layout rather than `ViewThatFits` over an `HStack` and a `Grid`, so the readouts get
-exactly equal widths whenever they fit, More keeps its own width, and one row is chosen
+exactly equal widths whenever they fit, the button keeps its own width, and one row is chosen
 whenever the values fit (docs/design/screens/camera-manual, a 402-point iPhone).
 
 ## `ReadoutRowLayout/Arrangement`
@@ -21986,18 +37029,27 @@ let size: CGSize
 
 The whole size.
 
-## `ReadoutRowLayout/arrangement(ideals:width:spacing:)`
+## `ReadoutRowLayout/arrangement(ideals:minimums:width:spacing:)`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 
 ```swift
-static func arrangement(ideals: [CGSize], width: CGFloat?, spacing: CGFloat) -> Arrangement
+static func arrangement(ideals: [CGSize], minimums: [CGSize]? = nil, width: CGFloat?, spacing: CGFloat) -> Arrangement
 ```
 
 The arrangement for some ideal sizes in a width.
 
+One row is tried with each readout's ideal width first (its value with 8 points on each
+side, docs/design/release-1.1.md, 25.2); then, if `minimums` are given, with every value
+whole at the largest common inset from 8 down to 4 points that equal shares hold (or at 4,
+the longest value growing past its share); then with each readout's narrowest form (the value
+scaled to 85%, or its unit moved up, at 4 points: ``ReadoutValueLayout``). Only when none
+of these fit do the readouts take two rows.
+
 - Parameters:
-  - ideals: The views' ideal sizes; the last is More.
+  - ideals: The views' ideal sizes; the last is the Manual Tools button.
+  - minimums: The readouts' narrowest sizes, in the same order (the button's is not used), or
+    `nil` to try the ideal widths only.
   - width: The width offered, or `nil` for the ideal width.
   - spacing: The space between views, in points.
 
@@ -22023,6 +37075,36 @@ Creates the layout.
 
 - Parameter spacing: The space between views, in points.
 
+## `ReadoutRowLayout/largestInset(share:needs:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+static func largestInset(share: CGFloat, needs: (CGFloat) -> [CGFloat]) -> CGFloat
+```
+
+The largest inset from ``ReadoutValueLayout/preferredInset`` down to
+``ReadoutValueLayout/minimumInset`` at which every need fits `share`, to a hundredth of a
+point; the smallest inset when none does.
+
+- Parameters:
+  - share: An equal share of the row, in points.
+  - needs: The readouts' needs at an inset.
+
+## `ReadoutRowLayout/minimums(_:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+static func minimums(_ subviews: Subviews) -> [CGSize]
+```
+
+The views' narrowest sizes: the narrowest width a readout reports
+(``ReadoutNarrowestWidth``, its narrowest form, ``ReadoutValueLayout``) and at least what it
+answers when offered no width (``NopeSize/minTarget``).
+
+- Parameter subviews: The readouts, then the Manual Tools button.
+
 ## `ReadoutRowLayout/placeSubviews(in:proposal:subviews:cache:)`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
@@ -22031,12 +37113,12 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
 ```
 
-Places the readouts and More.
+Places the readouts and the Manual Tools button.
 
 - Parameters:
   - bounds: The row's rectangle.
   - proposal: The offered size.
-  - subviews: The readouts, then More.
+  - subviews: The readouts, then the Manual Tools button.
   - cache: Unused.
 
 ## `ReadoutRowLayout/sharedWidths(needs:total:)`
@@ -22069,7 +37151,7 @@ The row's size for the width offered.
 
 - Parameters:
   - proposal: The offered size.
-  - subviews: The readouts, then More.
+  - subviews: The readouts, then the Manual Tools button.
   - cache: Unused.
 
 ## `ReadoutRowLayout/spacing`
@@ -22081,6 +37163,465 @@ let spacing: CGFloat
 ```
 
 The space between views, in points.
+
+## `ReadoutRowLayout/tiers(needs:ideals:minimums:total:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+static func tiers(needs: [CGFloat], ideals: [CGSize], minimums: [CGSize]?, total: CGFloat) -> [[CGFloat]]
+```
+
+The readouts' needs to try for one row, roomiest first: the ideal widths with a margin;
+then, with `minimums`, every value whole in equal shares at the largest common inset from 8
+down to 4 points that an equal share holds (the insets give way gradually and the widths
+stay equal: design 25.2, BUILD-SPEC.md 3.4), or, where no equal share holds a value at 4
+points, every value whole at 4 points, the longest growing past the share as the flexible
+row allows; then each readout's narrowest form.
+
+- Parameters:
+  - needs: The ideal widths with their margin, in points.
+  - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side;
+    the last is the Manual Tools button.
+  - minimums: The readouts' narrowest sizes, or `nil`.
+  - total: The width the readouts share, in points.
+- Returns: The needs of each try.
+
+## `ReadoutRowLayout/wholeValues(ideals:narrowest:inset:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+static func wholeValues(ideals: [CGSize], narrowest: [CGFloat], inset: CGFloat) -> [CGFloat]
+```
+
+Each readout's width with its value whole and `inset` points on each side, and at least its
+narrowest width.
+
+- Parameters:
+  - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side.
+  - narrowest: The readouts' narrowest widths, in points.
+  - inset: The inset, in points, from 4 to 8.
+
+## `ReadoutText`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+struct ReadoutText
+```
+
+A readout's text: the whole value and, for a value whose unit can move up beside the mode
+letter, its unit and number.
+
+## `ReadoutText/init(value:unitAndNumber:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+init(value: String, unitAndNumber: (unit: String, number: String)? = nil)
+```
+
+Creates the text.
+
+- Parameters:
+  - value: The whole value.
+  - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+
+## `ReadoutText/unitAndNumber`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+let unitAndNumber: (unit: String, number: String)?
+```
+
+The unit word and the number ("ISO" and "12,800"), or `nil`.
+
+## `ReadoutText/value`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+let value: String
+```
+
+The whole value, such as "ISO 12,800" or "1/16000".
+
+## `ReadoutValue`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor struct ReadoutValue
+```
+
+A readout's value in its tile: the mode letter over the value, in the form
+``ReadoutValueLayout`` picks for the tile's width. Digits are monospaced, so values with as
+many digits are as wide ("1/111" and "1/888"; design 2A).
+
+## `ReadoutValue/body`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The forms, of which the layout draws one.
+
+## `ReadoutValue/init(isManual:value:unitAndNumber:widest:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor init(isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil)
+```
+
+Creates the value.
+
+- Parameters:
+  - isManual: Whether the control is set manually.
+  - value: The whole value.
+  - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
+  - widest: The widest text the readout can show, or `nil`.
+
+## `ReadoutValue/isManual`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor let isManual: Bool
+```
+
+Whether the control is set manually.
+
+## `ReadoutValue/unitAndNumber`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor let unitAndNumber: (unit: String, number: String)?
+```
+
+The unit word and the number, for a value whose unit can move up beside the mode letter
+("ISO" and "12,096"), or `nil`.
+
+## `ReadoutValue/value`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor let value: String
+```
+
+The whole value, such as "ISO 400" or "1/60".
+
+## `ReadoutValue/widest`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor let widest: ReadoutText?
+```
+
+The widest text the readout can show, measured to choose the size and the form, or `nil`
+to measure the value itself.
+
+## `ReadoutValueLayout`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+struct ReadoutValueLayout
+```
+
+How a manual readout fits its value into its tile (docs/design/release-1.1.md, section 25.2):
+the text keeps ``preferredInset`` (8 points) from each side of the tile and never less than
+``minimumInset`` (4 points), and a value that does not fit is handled in this order:
+
+1. ``Form/full``: the mode letter over the whole value, such as "ISO 800";
+2. ``Form/scaled``: the same, scaled down to ``minimumScale`` (85%) at most (chosen only where
+   it fits at ``scaledWidthFactor``, so it is never cut);
+3. ``Form/unitBesideMode``: the unit word moves up beside the mode letter ("M ISO" over
+   "12,096"), so the number is whole. Only a value with a unit word (ISO) has this form.
+
+A value is never cut, rounded or abbreviated. The layout measures the forms it is given and
+draws only the one it picks; the readout's VoiceOver label and value are the same in every
+form, because the readout is one accessibility element (`ControlReadout`).
+
+**Measured with the widest value** (docs/design/release-1.1-final.md, section 2A). Beside the
+value in use, a readout gives the layout the forms of its control's widest value
+(``SlotValue/widestText(for:in:)``), marked ``ReadoutFormRole/widestFull`` and
+``ReadoutFormRole/widestUnitBesideMode``, which are measured and never drawn. The layout's
+sizes and the form it picks come from the wider of the two, so they don't change while the
+value changes, and a compact form, once reached, is kept for every value (decision 111): in
+the scaled form every value is drawn at the widest value's scale.
+
+The value in use is the subview marked ``ReadoutFormRole/full`` (the default), whose value
+text scales down when offered less than its width (`minimumScaleFactor(minimumScale)`), and
+optionally ``ReadoutFormRole/unitBesideMode``. Offered no width (0), the layout answers its
+narrowest form with the smallest inset, which the readout measures and reports to the row
+(``ReportsNarrowestWidth``) so that the row knows how far a readout can shrink
+(`ReadoutRowLayout`).
+
+## `ReadoutValueLayout/Form`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+enum Form
+```
+
+How a value is drawn in its tile.
+
+## `ReadoutValueLayout/Form/full`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case full
+```
+
+The mode letter over the whole value.
+
+## `ReadoutValueLayout/Form/scaled`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case scaled
+```
+
+The mode letter over the whole value, scaled down to 85% at most.
+
+## `ReadoutValueLayout/Form/unitBesideMode`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+case unitBesideMode
+```
+
+The unit word beside the mode letter, over the number.
+
+## `ReadoutValueLayout/form(fullWidth:unitBesideModeWidth:tileWidth:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static func form(fullWidth: CGFloat, unitBesideModeWidth: CGFloat?, tileWidth: CGFloat) -> Form
+```
+
+The form for a tile's width: the first of the design's order that fits with at least
+``minimumInset`` on each side.
+
+- Parameters:
+  - fullWidth: The width of the full form at its size, in points.
+  - unitBesideModeWidth: The width of the unit-beside-mode form, in points, or `nil` for
+    a value without a unit word.
+  - tileWidth: The tile's width, in points.
+- Returns: The form to draw. A value without a unit word that is too wide even scaled is
+  still scaled: the readout row never offers a tile narrower than ``minimumWidth(fullWidth:unitBesideModeWidth:)``.
+
+## `ReadoutValueLayout/idealWidth(fullWidth:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static func idealWidth(fullWidth: CGFloat) -> CGFloat
+```
+
+The tile width the design asks for: the full form with ``preferredInset`` on each side.
+
+- Parameter fullWidth: The width of the full form, in points.
+- Returns: The width, in points.
+
+## `ReadoutValueLayout/init()`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+init()
+```
+
+Creates the layout. It holds no state.
+
+## `ReadoutValueLayout/measures(current:widestFull:widestUnitBesideMode:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static func measures(current: (full: CGSize, unitBesideMode: CGSize?), widestFull: CGSize?, widestUnitBesideMode: CGSize?) -> (full: CGSize, unitBesideMode: CGSize?)
+```
+
+The sizes that measure a readout: for each form, the wider of the value in use and the
+widest value, so that a value that is wider than the widest text by mistake is still drawn
+whole. A value without a unit form keeps none, whatever the widest value has.
+
+- Parameters:
+  - current: The ideal sizes of the value in use.
+  - widestFull: The widest value's full form, or `nil` when no widest value is given.
+  - widestUnitBesideMode: The widest value's unit-beside-mode form, or `nil`.
+- Returns: The full form's size, and the unit-beside-mode form's, or `nil`.
+
+## `ReadoutValueLayout/minimumInset`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static let minimumInset: CGFloat
+```
+
+4 points: the smallest inset of the text from a side of its tile (`NopeSpace.xxs`).
+
+## `ReadoutValueLayout/minimumScale`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static let minimumScale: CGFloat
+```
+
+85%: the most a value is scaled down before its unit moves up (design, 25.2). The value's
+text gets it as its `minimumScaleFactor`.
+
+## `ReadoutValueLayout/minimumWidth(fullWidth:unitBesideModeWidth:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static func minimumWidth(fullWidth: CGFloat, unitBesideModeWidth: CGFloat?) -> CGFloat
+```
+
+The narrowest tile that still draws a form whole: the narrower of the scaled and the
+unit-beside-mode form, with ``minimumInset`` on each side.
+
+- Parameters:
+  - fullWidth: The width of the full form, in points.
+  - unitBesideModeWidth: The width of the unit-beside-mode form, in points, or `nil`.
+- Returns: The width, in points.
+
+## `ReadoutValueLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Draws the picked form centered, and gives the others no room (each form clips itself, so
+it draws nothing at no size).
+
+- Parameters:
+  - bounds: The tile's content rectangle.
+  - proposal: The offered size.
+  - subviews: The forms.
+  - cache: Unused.
+
+## `ReadoutValueLayout/preferredInset`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static let preferredInset: CGFloat
+```
+
+8 points: the inset the design gives the text from each side of its tile
+(`NopeSpace.xs`).
+
+## `ReadoutValueLayout/scaledWidth(currentWidth:measuredWidth:room:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static func scaledWidth(currentWidth: CGFloat, measuredWidth: CGFloat, room: CGFloat) -> CGFloat
+```
+
+The width to offer the value in use in the scaled form: its own width at the scale the
+widest value needs to fit the room, so every value is drawn at one scale (decision 111).
+
+- Parameters:
+  - currentWidth: The value in use's full width, in points.
+  - measuredWidth: The full width that chose the form (the widest value's), in points.
+  - room: The tile's width less ``minimumInset`` on each side, in points.
+- Returns: The width to offer, in points; never more than `room`.
+
+## `ReadoutValueLayout/scaledWidthFactor`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+static let scaledWidthFactor: CGFloat
+```
+
+88%: how narrow the scaled value is taken to be when choosing a form. Text scaled to 85% is
+not 85% as wide: the system font's tracking grows as its size shrinks, so it measured
+about 86.5% to 87% wide in review (the design review of group S, 2026-11-30). A form is
+chosen only where the text fits at 88%, so the text never has to go below 85% and is
+never cut with "…"; `EdgeFadeTests` draws it at every width to check.
+
+## `ReadoutValueLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The size for the width offered: the ideal width when none is offered, the narrowest
+width when 0 is offered, and otherwise the width offered, down to the narrowest.
+
+- Parameters:
+  - proposal: The offered size.
+  - subviews: The forms.
+  - cache: Unused.
+
+## `ReportsNarrowestWidth`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor struct ReportsNarrowestWidth
+```
+
+Measures a readout's value at its narrowest, in a hidden copy behind the readout, and sets
+``ReadoutNarrowestWidth`` on the readout.
+
+## `ReportsNarrowestWidth/body(content:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The readout, with its narrowest width.
+
+- Parameter content: The readout.
+
+## `ReportsNarrowestWidth/init(value:)`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor init(value: ReadoutValue)
+```
+
+Creates the modifier.
+
+- Parameter value: The readout's value, as the readout draws it.
+
+## `ReportsNarrowestWidth/value`
+
+internal, declared in `Sources/NopeUI/ReadoutValueLayout.swift`
+
+```swift
+@MainActor let value: ReadoutValue
+```
+
+The readout's value, as the readout draws it.
 
 ## `ResourceWarningAnnouncements`
 
@@ -22194,11 +37735,16 @@ Which appearance a screen uses: the camera's dark appearance, or the person's li
 setting.
 
 The camera screen and its own sheets (the format details, What's in This Photo, Compare, the
-astro and interval settings, Pro Tools) are always dark: a camera is used in every light, and
+astro and interval settings, Manual Tools) are always dark: a camera is used in every light, and
 a dark frame doesn't change how a scene looks. Settings and the other screens that aren't the
 camera (first run, camera access declined, no camera, Presets, Honesty, About and Licenses)
 follow the system's light or dark setting. Night mode is red on black everywhere: its style
 is drawn on the dark appearance.
+
+A theme other than Standard (issue #138) sets the appearance of every screen, the camera's and
+the others alike: light when its text color is the darker of the two, so the system's sheets,
+menus and keyboard suit its background (`NopeTheme.prefersLightAppearance`). Standard keeps
+the rule above unchanged.
 
 ## `ScreenAppearance/camera`
 
@@ -22210,12 +37756,12 @@ case camera
 
 Always dark: the camera screen and its own sheets.
 
-## `ScreenAppearance/colorScheme(isNightMode:system:)`
+## `ScreenAppearance/colorScheme(isNightMode:system:theme:)`
 
 internal, declared in `Sources/NopeUI/ScreenAppearance.swift`
 
 ```swift
-func colorScheme(isNightMode: Bool, system: ColorScheme?) -> ColorScheme?
+func colorScheme(isNightMode: Bool, system: ColorScheme?, theme: NopeTheme = .standard) -> ColorScheme?
 ```
 
 The color scheme to ask for.
@@ -22228,8 +37774,10 @@ asks for the system's scheme by name.
   - isNightMode: Whether night mode is on: always dark.
   - system: The system's light or dark setting
     (``SwiftUICore/EnvironmentValues/systemColorScheme``), or `nil` when it isn't known.
-- Returns: `ColorScheme.dark` for the camera or in night mode, otherwise the
-  system's scheme, or `nil` (no preference) when that isn't known.
+  - theme: The theme drawn outside night mode; Standard when not given.
+- Returns: `ColorScheme.dark` in night mode; the theme's scheme with a theme other than
+  Standard; otherwise `ColorScheme.dark` for the camera and the system's scheme, or `nil`
+  (no preference) when that isn't known, for the other screens.
 
 ## `ScreenAppearance/of(_:)`
 
@@ -22319,6 +37867,145 @@ internal, declared in `Sources/NopeUI/ScreenAppearance.swift`
 
 Whether night mode is on.
 
+## `ScrollLengths`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+struct ScrollLengths
+```
+
+The scrolling drive row's lengths along the row, in points, for moving it under a slide.
+
+## `ScrollLengths/clamped(_:)`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+func clamped(_ offset: CGFloat) -> CGFloat
+```
+
+An offset kept between the row's two ends.
+
+- Parameter offset: The offset asked for, in points from the leading end.
+- Returns: The offset, at least 0 and at most the hidden length.
+
+## `ScrollLengths/content`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var content: CGFloat
+```
+
+The length of the words' row.
+
+## `ScrollLengths/init(offset:content:visible:)`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+init(offset: CGFloat, content: CGFloat, visible: CGFloat)
+```
+
+Creates the lengths.
+
+- Parameters:
+  - offset: How far the row is scrolled from its leading end.
+  - content: The length of the words' row.
+  - visible: The length of the visible part.
+
+## `ScrollLengths/offset`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var offset: CGFloat
+```
+
+How far the row is scrolled from its leading end.
+
+## `ScrollLengths/visible`
+
+internal, declared in `Sources/NopeUI/DriveStrip.swift`
+
+```swift
+var visible: CGFloat
+```
+
+The length of the visible part.
+
+## `ScrollingWhenTaller`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor struct ScrollingWhenTaller<Content> where Content : View
+```
+
+Content at its own height, or, when it is taller than its room, in a scroll view as tall as
+the room: the picture's top rows and bottom stack (``PictureOverlay``), so neither runs past
+the picture or pushes the controls around it. While the content fits there is no scroll
+view, so the picture around the content keeps its touches.
+
+## `ScrollingWhenTaller/body`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The content, or the content in a scroll view.
+
+## `ScrollingWhenTaller/content`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let content: Content
+```
+
+The content.
+
+## `ScrollingWhenTaller/init(room:content:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor init(room: CGFloat?, @ViewBuilder content: () -> Content)
+```
+
+Creates the view.
+
+- Parameters:
+  - room: The room, in points, or `nil` before it is measured.
+  - content: The content.
+
+## `ScrollingWhenTaller/room`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor let room: CGFloat?
+```
+
+The room, in points, or `nil` before it is measured.
+
+## `ScrollingWhenTaller/scrolls(contentHeight:room:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+@MainActor static func scrolls(contentHeight: CGFloat, room: CGFloat) -> Bool
+```
+
+Whether content of a height scrolls in a room: when it is more than half a point taller.
+
+- Parameters:
+  - contentHeight: The content's height, in points.
+  - room: The room, in points.
+
 ## `SecondaryText`
 
 internal, declared in `Sources/NopeUI/CameraStyle.swift`
@@ -22343,18 +38030,19 @@ internal, declared in `Sources/NopeUI/CameraStyle.swift`
 init()
 ```
 
-Creates the style. It holds no state.
+Creates the style, reading the theme drawn now.
 
 ## `SecondaryText/lightGray`
 
 internal, declared in `Sources/NopeUI/CameraStyle.swift`
 
 ```swift
-static let lightGray: Color
+static var lightGray: Color { get }
 ```
 
-Secondary text in the light appearance: 5.2:1 on white and 4.8:1 on the grouped
-background (#F2F2F7), above WCAG 2.2's 4.5:1 for body text.
+Secondary text in the light appearance (#66666B): 5.7:1 on white, 5.1:1 on the grouped
+background (#F2F2F7) and 5.0:1 on the iPad Settings popover (#F0F0F0), above WCAG 2.2's
+4.5:1 for body text. The earlier #6D6D72 measured 4.52:1 on that popover.
 
 ## `SecondaryText/resolve(in:)`
 
@@ -22367,6 +38055,693 @@ func resolve(in environment: EnvironmentValues) -> AnyShapeStyle
 The style for the environment.
 
 - Parameter environment: The view's environment.
+
+## `SelectionSlide`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+enum SelectionSlide
+```
+
+Slide to select on the lens row and the mode row (issue #239; docs/design/release-1.1-final.md,
+section 17; decisions 125 and 126): the rules, as plain functions of points and frames, so they
+are tested without a screen.
+
+A slide starts on an item, after the finger has moved ``NopeSize/slideStart`` along the row. An
+outline then follows the finger to the item under it, and on lift that item is selected, once.
+More than ``NopeSize/slideCancel`` away from the row, across its direction, the slide is
+cancelled until the finger comes back. Beyond the row's first or last item, such as over
+Switch Camera at the lens row's end, no item is under the finger. The functions take frames
+in any one coordinate space, so they hold for a vertical row and for right-to-left, where the
+items' order is mirrored and the slide follows the finger.
+
+## `SelectionSlide/Edge`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+enum Edge
+```
+
+The end of a row the finger is near, in coordinate terms: toward the smaller coordinate
+(the left, or the top) or the larger one.
+
+## `SelectionSlide/Edge/maximum`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case maximum
+```
+
+The end at the larger coordinate: the right of a horizontal row, the bottom of a
+vertical one.
+
+## `SelectionSlide/Edge/minimum`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case minimum
+```
+
+The end at the smaller coordinate: the left of a horizontal row, the top of a vertical
+one.
+
+## `SelectionSlide/Item`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+struct Item<ID> where ID : Hashable
+```
+
+One item of a row and its frame (its hit target).
+
+## `SelectionSlide/Item/frame`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let frame: CGRect
+```
+
+The item's frame, in the row's coordinate space.
+
+## `SelectionSlide/Item/id`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let id: ID
+```
+
+The item's identifier.
+
+## `SelectionSlide/Item/init(id:frame:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+init(id: ID, frame: CGRect)
+```
+
+Creates an item.
+
+- Parameters:
+  - id: The item's identifier.
+  - frame: The item's frame, in the row's coordinate space.
+
+## `SelectionSlide/Target`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+enum Target<ID> where ID : Hashable
+```
+
+What is under the finger during a slide.
+
+## `SelectionSlide/Target/cancelled`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case cancelled
+```
+
+More than the cancel distance away from the row, across it: nothing is outlined, and
+lifting selects nothing.
+
+## `SelectionSlide/Target/id`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+var id: ID? { get }
+```
+
+The item under the finger, or `nil`.
+
+## `SelectionSlide/Target/item(_:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case item(ID)
+```
+
+An item: the outline is on it, and lifting selects it.
+
+## `SelectionSlide/Target/outside`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+case outside
+```
+
+Beyond the row's first or last item, along the row: nothing is outlined, and lifting
+selects nothing.
+
+## `SelectionSlide/edge(at:viewport:items:axis:zone:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func edge<ID>(at point: CGPoint, viewport: CGRect, items: [Item<ID>], axis: Axis, zone: CGFloat = NopeSize.slideCancel) -> Edge? where ID : Hashable
+```
+
+The end of a scrolling row toward which the row should move under the finger: the finger
+is within `zone` of that end of the visible row and an item lies beyond it, at least in
+part. `nil` while the finger is elsewhere, or nothing lies beyond the end it is near.
+
+- Parameters:
+  - point: The finger, in the items' coordinate space.
+  - viewport: The visible part of the row, in the same space.
+  - items: Every item of the row, in view or not.
+  - axis: The row's direction.
+  - zone: How near an end the finger must be; ``NopeSize/slideCancel`` by default.
+- Returns: The end, or `nil`.
+
+## `SelectionSlide/edgeScrollRate`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let edgeScrollRate: CGFloat
+```
+
+120: points a second the scrolling mode row moves under a finger held near one of its ends
+(decision 126: "at a steady rate"; docs/design/tokens.md). Constant: no ramp and no easing,
+whatever the depth of the finger in the zone, the same toward both ends, in right-to-left
+and with Reduce Motion. The design lead's reason (design 17), an estimate, not measured on
+iOS: the mode words are estimated at about 55 to 84 points wide from the Mac system font at
+15 and 19 points of text, and from that estimate each stays outlined under a still finger
+for about half a second, long enough to read it and lift on it (decision 125: nothing runs
+past under the finger). How it feels is a device check.
+
+## `SelectionSlide/hasStarted(translation:axis:startDistance:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func hasStarted(translation: CGSize, axis: Axis, startDistance: CGFloat = NopeSize.slideStart) -> Bool
+```
+
+Whether a movement has gone far enough along the row for the slide to start.
+
+- Parameters:
+  - translation: The finger's movement since it touched, in points.
+  - axis: The row's direction.
+  - startDistance: The distance along the row that starts a slide;
+    ``NopeSize/slideStart`` by default.
+- Returns: `true` once the movement along the row is at least `startDistance`, whichever
+  way; movement across the row doesn't count.
+
+## `SelectionSlide/item(containing:in:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func item<ID>(containing point: CGPoint, in items: [Item<ID>]) -> ID? where ID : Hashable
+```
+
+The item whose frame holds a point: where a slide may start. A point in a gap between
+items, or off every item, starts no slide.
+
+- Parameters:
+  - point: The point, in the items' coordinate space.
+  - items: The row's items.
+- Returns: The item's identifier, or `nil`.
+
+## `SelectionSlide/outlineWidth`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let outlineWidth: CGFloat
+```
+
+2 points: the width of the outline that follows the finger (docs/design/release-1.1-final.md,
+section 17: "the selected shape, 2 points, label color, no fill").
+
+## `SelectionSlide/rounding`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static let rounding: CGFloat
+```
+
+The half point by which an item may pass an edge and still count as in view, for the
+rounding of frames.
+
+## `SelectionSlide/target(at:items:axis:cancelDistance:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func target<ID>(at point: CGPoint, items: [Item<ID>], axis: Axis, cancelDistance: CGFloat = NopeSize.slideCancel) -> Target<ID> where ID : Hashable
+```
+
+What is under the finger: the item whose span along the row holds it; in a gap between two
+items, the nearer one, split at the middle of the gap, so the outline never leaves the row
+mid-slide; nothing beyond the first or last item; and cancelled when the finger is more than
+`cancelDistance` away from the row across it.
+
+- Parameters:
+  - point: The finger, in the items' coordinate space.
+  - items: The row's items, in any order.
+  - axis: The row's direction.
+  - cancelDistance: How far across the row the finger may go; ``NopeSize/slideCancel`` by
+    default.
+- Returns: The target.
+
+## `SelectionSlide/visible(_:in:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+static func visible<ID>(_ items: [Item<ID>], in viewport: CGRect) -> [Item<ID>] where ID : Hashable
+```
+
+The items as far as they are in view: each frame cut to the visible part of the row, and
+an item wholly out of view left out, so a hidden item is never under the finger.
+
+- Parameters:
+  - items: The row's items.
+  - viewport: The visible part of the row, in the items' coordinate space.
+- Returns: The visible items.
+
+## `SelectionSlideContext`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+struct SelectionSlideContext
+```
+
+What a row tells its items while a slide may run: where to report their frames, and which
+item the outline is on.
+
+## `SelectionSlideContext/frames`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let frames: SelectionSlideFrames
+```
+
+Where the items report their frames.
+
+## `SelectionSlideContext/init(space:frames:outlined:namespace:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+init(space: String, frames: SelectionSlideFrames, outlined: AnyHashable?, namespace: Namespace.ID)
+```
+
+Creates the context.
+
+- Parameters:
+  - space: The name of the row's coordinate space.
+  - frames: Where the items report their frames.
+  - outlined: The item the outline is on, or `nil`.
+  - namespace: The namespace in which the outline moves from item to item.
+
+## `SelectionSlideContext/namespace`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let namespace: Namespace.ID
+```
+
+The namespace in which the outline moves from item to item.
+
+## `SelectionSlideContext/outlined`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let outlined: AnyHashable?
+```
+
+The item the outline is on, or `nil`.
+
+## `SelectionSlideContext/space`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+let space: String
+```
+
+The name of the row's coordinate space.
+
+## `SelectionSlideFrames`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor final class SelectionSlideFrames
+```
+
+The frames of a row's items, written by each item as it is laid out and read by the slide.
+A reference, so a frame that changes, as when the mode row scrolls, doesn't redraw the row.
+
+## `SelectionSlideFrames/frames`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor var frames: [AnyHashable : CGRect]
+```
+
+Each item's frame, in the row's coordinate space, by its identifier.
+
+## `SelectionSlideFrames/init()`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates an empty set of frames.
+
+## `SelectionSlideItem`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideItem
+```
+
+Makes a view one item of the slide of the row around it: it reports its frame, and tells the
+views inside it whether the outline is on it.
+
+## `SelectionSlideItem/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@ViewBuilder @MainActor func body(content: Content) -> some View
+
+```
+
+The item.
+
+- Parameter content: The item's control.
+
+## `SelectionSlideItem/id`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let id: AnyHashable
+```
+
+The item's identifier.
+
+## `SelectionSlideItem/init(id:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(id: AnyHashable)
+```
+
+Creates the item.
+
+- Parameter id: The item's identifier, of the row's identifier type.
+
+## `SelectionSlideLabel`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideLabel
+```
+
+Gives an item's label the label color while the outline is on it, as the design's figure draws
+the outlined item (docs/design/release-1.1-final/row-drag.html: the outlined word in the label
+color, the others in the strip's idle gray). The item in use keeps its look until the end
+(design 17), so its label is left as it is.
+
+## `SelectionSlideLabel/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@ViewBuilder @MainActor func body(content: Content) -> some View
+
+```
+
+The label, in the label color while outlined.
+
+- Parameter content: The item's label.
+
+## `SelectionSlideLabel/init(isSelected:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(isSelected: Bool)
+```
+
+Creates the label's style.
+
+- Parameter isSelected: Whether the item is the one in use.
+
+## `SelectionSlideLabel/isSelected`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let isSelected: Bool
+```
+
+Whether the item is the one in use.
+
+## `SelectionSlideOutline`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideOutline<S> where S : InsettableShape
+```
+
+Draws the slide's outline on an item's visible shape while the outline is on it: 2 points, in
+the label color, no fill, drawn inward so nothing moves (design 17). It moves from item to item
+with ``NopeMotion/select``, or without animation with Reduce Motion. The label color is white
+with Standard, the theme's label color in a theme, and the night red in Night Mode (the night
+multiply), so the outline is measured with the row's other marks (issue #250).
+
+## `SelectionSlideOutline/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The item with the outline over it while the outline is on it.
+
+- Parameter content: The item's visible shape and label.
+
+## `SelectionSlideOutline/init(shape:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(shape: S)
+```
+
+Creates the outline.
+
+- Parameter shape: The item's visible shape.
+
+## `SelectionSlideOutline/shape`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let shape: S
+```
+
+The item's visible shape.
+
+## `SelectionSlideRow`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor struct SelectionSlideRow<ID> where ID : Hashable
+```
+
+Adds slide to select to a row of items (``SelectionSlide``): the gesture, the outline's place,
+the selection tick and, for a row that scrolls, the row's movement near its ends.
+
+The gesture is a high-priority drag that starts only after ``NopeSize/slideStart``, so a tap
+still reaches the item's button, and a slide that starts on an item belongs to the row and not
+to the gestures of the picture or a scroll view around it. It is not offered while
+`isEnabled` is `false` (the row is busy), and a slide under way when the row becomes busy is
+dropped. VoiceOver, Switch Control, Full Keyboard Access and Voice Control keep the items'
+own elements and actions: nothing is added for them.
+
+## `SelectionSlideRow/axis`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let axis: Axis
+```
+
+The row's direction.
+
+## `SelectionSlideRow/body(content:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The row with the slide.
+
+- Parameter content: The row.
+
+## `SelectionSlideRow/commit`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let commit: (ID) -> Void
+```
+
+Selects an item, once, on lift.
+
+## `SelectionSlideRow/init(axis:isEnabled:selectedID:space:scroll:commit:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor init(axis: Axis, isEnabled: Bool, selectedID: ID?, space: String, scroll: SelectionSlideScroll? = nil, commit: @escaping (ID) -> Void)
+```
+
+Creates the slide for a row.
+
+- Parameters:
+  - axis: The row's direction.
+  - isEnabled: Whether a slide may run.
+  - selectedID: The item in use.
+  - space: The name of the row's coordinate space; unique on the screen.
+  - scroll: Moves the row toward an end, for a row that scrolls.
+  - commit: Selects an item on lift.
+
+## `SelectionSlideRow/isEnabled`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let isEnabled: Bool
+```
+
+Whether a slide may run: `false` while the row is busy or has one item.
+
+## `SelectionSlideRow/scroll`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let scroll: SelectionSlideScroll?
+```
+
+Moves the row toward an end, for a row that scrolls; `nil` for one that fits.
+
+## `SelectionSlideRow/selectedID`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let selectedID: ID?
+```
+
+The item in use: lifting on it changes nothing.
+
+## `SelectionSlideRow/space`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor let space: String
+```
+
+The name of the row's coordinate space.
+
+## `SelectionSlideScroll`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+typealias SelectionSlideScroll = @MainActor (SelectionSlide.Edge, CGFloat) -> Void
+```
+
+Moves a scrolling row by a distance toward one of its ends, so the items beyond it come in.
+
+## `SelfTimerSheet`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor struct SelfTimerSheet
+```
+
+The Self-Timer sheet (issue #225; docs/design/release-1.1-final.md, section 8, string 444),
+opened from the Timer card or a second tap on the selected Timer word: one choice group headed
+"Delay" with 3 and 10 seconds. Choosing a delay keeps the sheet open; Done closes it.
+
+The delay is the camera's (`DriveModel.timerDelay`), sent with `DriveIntent.setTimerDelay(_:)`;
+the app stores it, so it is kept across launches (issue #265; section 37, which removed the
+footer that said it went back to 3 seconds).
+
+## `SelfTimerSheet/body`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form.
+
+## `SelfTimerSheet/init(model:)`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates the sheet.
+
+- Parameter model: The camera model.
+
+## `SelfTimerSheet/model`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
 
 ## `SensorSection`
 
@@ -22591,9 +38966,13 @@ internal, declared in `Sources/NopeUI/SessionStatusView.swift`
 A message in the middle of the picture when the camera isn't running (docs/design/BUILD-SPEC.md,
 3.7, figure `camera-paused`), on solid black so it stays readable over any scene. Every pause
 uses the same place: another app or a call, split view, cooling down, could not start, no
-picture, and the spinner while the camera starts. Nothing while the camera runs. No spinner
-during the camera's first start, while ``StartIndicator`` stands in its place
-(docs/design/LAUNCH-SCREEN.md, 6.3).
+picture, paused after a while without use, and the spinner while the camera starts. Nothing
+while the camera runs. No spinner during the camera's first start, while ``StartIndicator``
+stands in its place (docs/design/LAUNCH-SCREEN.md, 6.3).
+
+It is the blocking state of the notices (issue #221, form 4; release-1.1-final.md, 3.3): its
+layout is unchanged, and where its symbol is a severity mark it is the shared one
+(``NoticeSeverity``).
 
 ## `SessionStatusView/body`
 
@@ -22682,6 +39061,58 @@ internal, declared in `Sources/NopeUI/PrivacySettingsView.swift`
 
 The setting's name.
 
+## `SettingsAtLaunch`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+enum SettingsAtLaunch
+```
+
+Where Settings opens when the camera screen first appears: its list, or a page scrolled to a
+row, as opening a search result does. Only the UI tests set it, through the Debug launch
+arguments `-NopeSimulatedSettingsPage` and `-NopeSimulatedSettingsRow` (issue #157;
+docs/TESTING.md, "Shorter UI test shards"); without them nothing opens.
+
+## `SettingsAtLaunch/item(_:)`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+case item(SettingsID)
+```
+
+The item's page, scrolled to the item's row (``SettingsNavigation/open(_:)``).
+
+## `SettingsAtLaunch/list`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+case list
+```
+
+The Settings list.
+
+## `SettingsAtLaunch/named(page:row:)`
+
+public, declared in `Sources/NopeUI/SettingsAtLaunch.swift`
+
+```swift
+static func named(page: String?, row: String?) -> SettingsAtLaunch?
+```
+
+The place the launch arguments' values name, or `nil` for none or an unknown value.
+
+- Parameters:
+  - page: `settings` for the list, or the identifier of the row that opens a page
+    (``SettingsPage``'s raw values, such as `settings.formats`).
+  - row: The identifier of any row (a ``SettingsID`` raw value), whatever `page` says. A row
+    on a page opens that page, scrolled to the row; a row that opens a page of its own
+    (such as `settings.fastShutter`) opens that page, as tapping it would, not the list it
+    is on.
+- Returns: Where Settings opens.
+
 ## `SettingsButton`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
@@ -22694,6 +39125,12 @@ Opens Settings: at the top of the column layout, and above the screens shown bef
 is ready. In the stacked and scrolling layouts Settings opens from Q instead. Its name,
 "Settings", is what VoiceOver reads and what Voice Control users say; the Large Content Viewer
 shows it at accessibility text sizes.
+
+While Q's panel is open beside it (the column layout on iPad), Q's Settings row is also named
+"Settings", and Voice Control would number the two. The button is then hidden from assistive
+technologies, so VoiceOver, Voice Control, Switch Control and Full Keyboard Access reach
+Settings through Q's row alone: one control named Settings, and nothing renamed. It stays
+on screen and still opens Settings with a tap.
 
 ## `SettingsButton/action`
 
@@ -22715,17 +39152,31 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 The button.
 
-## `SettingsButton/init(action:)`
+## `SettingsButton/init(isHiddenForQuickMenu:action:)`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 ```swift
-@MainActor init(action: @escaping () -> Void)
+@MainActor init(isHiddenForQuickMenu: Bool = false, action: @escaping () -> Void)
 ```
 
 Creates the button.
 
-- Parameter action: Opens Settings.
+- Parameters:
+  - isHiddenForQuickMenu: Whether Q's Settings row is shown beside it, so the button is
+    hidden from assistive technologies.
+  - action: Opens Settings.
+
+## `SettingsButton/isHiddenForQuickMenu`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor let isHiddenForQuickMenu: Bool
+```
+
+Whether Q's Settings row is shown beside it, so the button is hidden from assistive
+technologies.
 
 ## `SettingsCard`
 
@@ -22735,9 +39186,11 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 @MainActor struct SettingsCard
 ```
 
-An idle card that is one button: Interval Settings or Astro Settings. It shows what the
-shutter will do and a chevron; VoiceOver reads the button's name, then the card's text as its
-value.
+An idle card that is one button: Timer Settings, Interval Settings, Astro Settings or Bracket
+Settings. It shows what the shutter will do, with the mode card's padding and text column, and
+the forward mark where a running card has Stop (design 7, "Idle"); at accessibility text sizes
+the lines wrap and the mark stays on the first line (design 8). VoiceOver reads the button's
+name, then the card's text as its value.
 
 ## `SettingsCard/action`
 
@@ -22805,6 +39258,386 @@ internal, declared in `Sources/NopeUI/DriveControls.swift`
 
 What the shutter will do.
 
+## `SettingsChoiceGroup`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsChoiceGroup<Choice, Label> where Choice : Hashable, Label : View
+```
+
+A group of choices with a checkmark on the one in use (issue #220, finding 3.1): an inline
+picker that always hides its label, so the label is never drawn as a first row that looks
+like a choice. A heading, where one is wanted, is the section's header. Used by When Sharing,
+Fast Shutter, Grid Style, HEIF and JPEG Look, Ask First and ``SettingsChoicePage``.
+
+## `SettingsChoiceGroup/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The inline picker, its label hidden.
+
+## `SettingsChoiceGroup/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [Choice]
+```
+
+The choices, in the order shown.
+
+## `SettingsChoiceGroup/init(title:selection:choices:label:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [Choice], @ViewBuilder label: @escaping (Choice) -> Label)
+```
+
+Creates the group.
+
+- Parameters:
+  - title: The group's name, never drawn.
+  - selection: The choice in use.
+  - choices: The choices, in the order shown.
+  - label: A choice's row.
+
+## `SettingsChoiceGroup/label`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let label: (Choice) -> Label
+```
+
+A choice's row.
+
+## `SettingsChoiceGroup/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsChoiceGroup/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The group's name, for VoiceOver and Voice Control only.
+
+## `SettingsChoicePage`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsChoicePage<Choice> where Choice : Hashable
+```
+
+The page a ``SettingsChoiceRow`` pushes: its choices in ``SettingsChoiceGroup``s, one section
+per group, then its notes as rows of their own so they follow Dynamic Type. Choosing goes back
+to the row, as the system's pushed picker did.
+
+## `SettingsChoicePage/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The form.
+
+## `SettingsChoicePage/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [[Choice]]
+```
+
+The choices in the order shown, in groups.
+
+## `SettingsChoicePage/init(title:selection:choices:name:notes:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> Text, notes: [Text])
+```
+
+Creates the page.
+
+- Parameters:
+  - title: The page's title: the row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups.
+  - name: A choice's name.
+  - notes: The notes under the choices.
+
+## `SettingsChoicePage/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> Text
+```
+
+A choice's name.
+
+## `SettingsChoicePage/notes`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let notes: [Text]
+```
+
+The notes under the choices.
+
+## `SettingsChoicePage/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsChoicePage/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The page's title: the row's title.
+
+## `SettingsChoiceRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsChoiceRow<Choice> where Choice : Hashable
+```
+
+A Settings row with a choice: a ``SettingsValueRow`` that opens a menu of the choices or
+pushes a page of them (issue #220, section 5; docs/design/release-1.1-final.md, section 4).
+Every row of the issue's table uses it: Dim After, Pinch, the five Files rows of HEIF and
+JPEG Copies, Paired with RAW, Photo Size, Interval's Start Delay, and the pickers of the
+Astro, Bracket and Focus Bracket sheets (issue #240).
+
+- **Menu** (``init(title:selection:choices:details:menuName:)``), for up to about five short
+  choices that need no explanation of their own. The row is drawn as an ordinary view and a
+  clear system menu button covers it as the target (``SettingsMenuButton``), so the row stays
+  drawn while the menu is open, and the menu opens from the value at the trailing edge. Step
+  S1 of the plan tried a clear SwiftUI `Menu` first: the row stayed drawn, but a menu over the
+  whole row opened centered on it, and one over the trailing half alone left the title
+  without a target (iPhone 18 Pro Simulator, iOS 27.2; `SettingsMenuOpenUITests`). So the
+  design's fallback is used. The choice in use has the system's checkmark. The system button
+  is also the row's one accessibility element, with the title, the value and the notes as its
+  label and the hint "Opens the choices." (see ``SettingsMenuButton`` for what is verified).
+- **Page**
+  (``init(title:selection:choices:details:page:name:)-(LocalizedStringResource,_,_,_,_,_)``),
+  for longer lists, choices with explanations of their own, and rows whose open menu would be
+  drawn bright in Night Mode (the system draws an open menu outside the app's views, where the
+  night filter can't reach it). The row looks the same apart from its mark; the page is ``SettingsChoicePage``.
+
+The choices are listed in ``choices``' order, in groups set apart by a divider: System
+Default after the compression levels (issue #241, decision 127).
+
+## `SettingsChoiceRow/Page`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+enum Page
+```
+
+How a page row's page is pushed.
+
+## `SettingsChoiceRow/Page/pushedByForm(isPresented:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case pushedByForm(isPresented: Binding<Bool>)
+```
+
+By the form that holds the row, while the binding is `true`
+(``SwiftUICore/View/settingsChoicePage(isPresented:title:selection:choices:name:notes:)``).
+
+## `SettingsChoiceRow/Page/pushedByRow(notes:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case pushedByRow(notes: [Text])
+```
+
+By the row itself, with these notes under the choices: for a row in a section that is
+shared between forms (the camera's sheets), where the form isn't the row's to change.
+
+## `SettingsChoiceRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row, with its menu or as the button that pushes its page.
+
+## `SettingsChoiceRow/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [[Choice]]
+```
+
+The choices in the order shown, in groups set apart by a divider.
+
+## `SettingsChoiceRow/details`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let details: [Text]
+```
+
+The explanation and notes under the title.
+
+## `SettingsChoiceRow/init(title:selection:choices:details:menuName:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], details: [LocalizedStringResource] = [], menuName: @escaping (Choice) -> String)
+```
+
+Creates a row that opens a menu.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider; one group
+    for none.
+  - details: The explanation and notes under the title, as resources: the system button
+    that is the row's accessibility element takes its label as plain text.
+  - menuName: A choice's name, localized: the menu's item and the row's value.
+
+## `SettingsChoiceRow/init(title:selection:choices:details:page:name:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], details: [Text] = [], page: Page, name: @escaping (Choice) -> Text)
+```
+
+Creates a row that pushes a page of its choices.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider.
+  - details: The explanation and notes under the title.
+  - page: Who pushes the page.
+  - name: A choice's name.
+
+## `SettingsChoiceRow/init(title:selection:choices:details:page:name:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, selection: Binding<Choice>, choices: [[Choice]], details: [Text] = [], page: Page, name: @escaping (Choice) -> Text)
+```
+
+Creates a row that pushes a page of its choices, with a title given as text, such as a
+lens's name.
+
+- Parameters:
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider.
+  - details: The explanation and notes under the title.
+  - page: Who pushes the page.
+  - name: A choice's name.
+
+## `SettingsChoiceRow/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> Text
+```
+
+A choice's name, as the page and the row's value show it.
+
+## `SettingsChoiceRow/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsChoiceRow/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The row's title.
+
+## `SettingsChoiceRow/titleResource`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let titleResource: LocalizedStringResource?
+```
+
+The row's title as a resource, whose words ``SettingsValueRow`` measures, or `nil` for a
+title given as text (a lens's name).
+
+## `SettingsChoiceText`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+enum SettingsChoiceText
+```
+
+The words the choice rows share.
+
+## `SettingsChoiceText/opensChoices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+static let opensChoices: LocalizedStringResource
+```
+
+"Opens the choices.": the VoiceOver hint of a row that opens a menu (string 421).
+
 ## `SettingsID`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -22835,17 +39668,6 @@ case about
 
 The About and Licenses row and page.
 
-## `SettingsID/aboutHowToUse`
-
-public, declared in `Sources/NopeUI/SettingsSearch.swift`
-
-```swift
-case aboutHowToUse
-```
-
-The How to Use nope. row on About and Licenses (issue #117), which opens the same guide as
-``howToUse``. Search doesn't list it: the row in More has the keywords.
-
 ## `SettingsID/accessibility`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -22855,6 +39677,17 @@ case accessibility
 ```
 
 The Accessibility row and page.
+
+## `SettingsID/accessibilityShutterSound`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case accessibilityShutterSound
+```
+
+The Shutter Sound row on the Accessibility page (issue #128), which opens the switch in
+Settings › Camera. Search doesn't list it: the switch has the keywords.
 
 ## `SettingsID/assistantAccess`
 
@@ -22885,16 +39718,6 @@ case assistantAsk
 ```
 
 Ask First, on the Assistant Access page.
-
-## `SettingsID/burstLimit`
-
-public, declared in `Sources/NopeUI/SettingsSearch.swift`
-
-```swift
-case burstLimit
-```
-
-The Burst Limit menu (issue #121), last in the Camera group.
 
 ## `SettingsID/camera`
 
@@ -23080,6 +39903,16 @@ case detailsMakerNotes
 
 Maker Notes.
 
+## `SettingsID/detailsNeutralFileNames`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case detailsNeutralFileNames
+```
+
+The Neutral File Names switch (issue #133), under Date and Time (decision 40).
+
 ## `SettingsID/detailsRemoveAll`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -23210,6 +40043,17 @@ case heifCompression
 
 HEIF Compression, on HEIF and JPEG Copies.
 
+## `SettingsID/help`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case help
+```
+
+The Help row, under Quick Start: opens the user manual (`docs/design/manual-1.1.md`,
+6.1), where Help is offered (``SettingsSearch/Availability/offersHelp``).
+
 ## `SettingsID/honesty`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -23232,6 +40076,17 @@ The entry Lenses Never Switch on Their Own, on the Honesty page, which the camer
 close-up hint opens (docs/design/device-feedback-1.0.md, section 3). Search doesn't list
 it: the Honesty row has its keywords.
 
+## `SettingsID/honestyShutterSound`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case honestyShutterSound
+```
+
+The entry The Shutter Sound, last in What iOS May Still Do on the Honesty page (issue
+#128). Search lists it, by "sound" and "silent" among others.
+
 ## `SettingsID/howToUse`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -23240,7 +40095,8 @@ public, declared in `Sources/NopeUI/SettingsSearch.swift`
 case howToUse
 ```
 
-The How to Use nope. row (issue #117), first in More: opens the how-to-use guide.
+The Quick Start row (issue #117; named by issue #237), first in More: opens the short
+guide. The identifier keeps its 1.0 name, which no one sees.
 
 ## `SettingsID/jpegCompression`
 
@@ -23271,6 +40127,17 @@ case keepScreenOn
 ```
 
 The Keep Screen On switch.
+
+## `SettingsID/lastPhotoOpens`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case lastPhotoOpens
+```
+
+The Last Photo Opens menu (issue #263), after Start in Clean View: what a tap on Last
+Photo opens. Not in the Lock Screen camera, which can't open Photos.
 
 ## `SettingsID/license`
 
@@ -23310,7 +40177,7 @@ public, declared in `Sources/NopeUI/SettingsSearch.swift`
 case more
 ```
 
-The More group: How to Use nope., Accessibility, Honesty, About.
+The More group: Quick Start, Help, Accessibility, Honesty, About.
 
 ## `SettingsID/navigationPath`
 
@@ -23362,6 +40229,16 @@ case overlays
 ```
 
 The Viewfinder Overlays row and page.
+
+## `SettingsID/overlaysFalseColor`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case overlaysFalseColor
+```
+
+False Color, on Viewfinder Overlays.
 
 ## `SettingsID/overlaysFocusPeaking`
 
@@ -23432,6 +40309,26 @@ case overlaysLiveReadout
 ```
 
 Live Camera Readout, on Viewfinder Overlays.
+
+## `SettingsID/overlaysZebraLevel`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case overlaysZebraLevel
+```
+
+Zebra Level, on Viewfinder Overlays (shown while zebras are on).
+
+## `SettingsID/overlaysZebras`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case overlaysZebras
+```
+
+Zebras, on Viewfinder Overlays (issue #207; design 12.4).
 
 ## `SettingsID/page`
 
@@ -23524,6 +40421,16 @@ case redViewfinder
 
 The Red Viewfinder switch.
 
+## `SettingsID/reportProblem`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case reportProblem
+```
+
+Report a Problem on GitHub, in About's Feedback section (issue #144).
+
 ## `SettingsID/saveCurrentSettings`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -23555,6 +40462,27 @@ var scrollTarget: SettingsID? { get }
 The row to scroll to once the item's page is shown: a group's first row, the item's own
 row, or `nil` when the item is a page, which opens at its top.
 
+## `SettingsID/sendFeedback`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case sendFeedback
+```
+
+Send Feedback, in About's Feedback section (issue #144): opens Mail with a draft.
+
+## `SettingsID/shootingModes`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case shootingModes
+```
+
+The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
+camera's row shows.
+
 ## `SettingsID/showProcessedMarker`
 
 public, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -23564,6 +40492,27 @@ case showProcessedMarker
 ```
 
 The Show Processed Marker switch.
+
+## `SettingsID/showSteadyHint`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case showSteadyHint
+```
+
+The Show Steady Hint switch (issue #178), after Show Processed Marker.
+
+## `SettingsID/shutterSound`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case shutterSound
+```
+
+The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
+allow silence (issue #233).
 
 ## `SettingsID/signEachPhoto`
 
@@ -23584,6 +40533,217 @@ case startInCleanView
 ```
 
 The Start in Clean View switch.
+
+## `SettingsID/whenSharing`
+
+public, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case whenSharing
+```
+
+The When Sharing row and page (issue #132), after Sign Each Photo.
+
+## `SettingsMenuButton`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsMenuButton<Choice> where Choice : Hashable
+```
+
+The target of a menu row: a clear system button over the whole drawn row that opens the
+row's menu from the value at the trailing edge (docs/design/release-1.1-final.md, section 4,
+the fallback of step S1). The button has no title or image, so the system has nothing of the
+row to lift into the open menu, and the row stays drawn.
+
+The button is also the row's one accessibility element, so assistive technologies act on the
+same control a touch does: its label is the title, the value and the notes, in the order
+drawn; its hint is "Opens the choices." (string 421); Voice Control answers to the title; and
+while the row is disabled it has the not-enabled trait. A system button whose menu is its
+primary action presents that menu when it is activated, which is how VoiceOver, Voice Control,
+Switch Control and Full Keyboard Access act on a button.
+
+Verified by the UI tests (iPhone 18 Pro Simulator, iOS 27.2; `SettingsMenuOpenUITests`): the
+row holds this one button, with that label, and a tap on it opens the menu. Not verified
+there, and in the device check instead (docs/TESTING.md, handed to integration): that
+VoiceOver's double tap and Voice Control's "Tap" with the title open the menu, since a UI
+test can't activate an element the way an assistive technology does; and that VoiceOver
+skips the drawn row, since the UI tests' tree also lists elements hidden from VoiceOver.
+
+## `SettingsMenuButton/Accessibility`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+struct Accessibility
+```
+
+What assistive technologies are told about the row.
+
+## `SettingsMenuButton/Accessibility/details`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+let details: [String]
+```
+
+The explanation and notes, in order.
+
+## `SettingsMenuButton/Accessibility/hint`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+let hint: String
+```
+
+The hint: "Opens the choices.".
+
+## `SettingsMenuButton/Accessibility/init(title:details:hint:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+init(title: String, details: [String], hint: String)
+```
+
+Creates the description.
+
+- Parameters:
+  - title: The row's title, also its Voice Control name.
+  - details: The explanation and notes, in order.
+  - hint: The hint.
+
+## `SettingsMenuButton/Accessibility/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+let title: String
+```
+
+The row's title, also its Voice Control name.
+
+## `SettingsMenuButton/TrailingMenuButton`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor final class TrailingMenuButton
+```
+
+The system button, with its menu attached at the row's trailing edge rather than at its
+middle.
+
+## `SettingsMenuButton/TrailingMenuButton/isRightToLeft`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var isRightToLeft: Bool
+```
+
+Whether the row is laid out right to left, so its trailing edge is on the left.
+
+## `SettingsMenuButton/TrailingMenuButton/menuAttachmentPoint(for:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint
+```
+
+The point the menu attaches to: the trailing edge of the row's first line, where the
+value and the mark are.
+
+- Parameter configuration: The menu's configuration.
+- Returns: The point, in the button's coordinates.
+
+## `SettingsMenuButton/accessibility`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let accessibility: Accessibility?
+```
+
+What assistive technologies are told, or `nil` to leave the button hidden from them.
+
+## `SettingsMenuButton/choices`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let choices: [[Choice]]
+```
+
+The choices in the order shown, in groups set apart by a divider.
+
+## `SettingsMenuButton/init(selection:choices:name:accessibility:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> String, accessibility: Accessibility?)
+```
+
+Creates the button.
+
+- Parameters:
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups set apart by a divider.
+  - name: A choice's name in the menu.
+  - accessibility: What assistive technologies are told, or `nil` to leave the button
+    hidden from them.
+
+## `SettingsMenuButton/makeUIView(context:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func makeUIView(context: Context) -> TrailingMenuButton
+```
+
+Makes the button.
+
+- Parameter context: The representable's context.
+- Returns: The button.
+
+## `SettingsMenuButton/name`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let name: (Choice) -> String
+```
+
+A choice's name in the menu.
+
+## `SettingsMenuButton/selection`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let selection: Binding<Choice>
+```
+
+The choice in use.
+
+## `SettingsMenuButton/updateUIView(_:context:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func updateUIView(_ button: TrailingMenuButton, context: Context)
+```
+
+Gives the button the current choices and the choice in use.
+
+- Parameters:
+  - button: The button.
+  - context: The representable's context.
 
 ## `SettingsNavigation`
 
@@ -23659,7 +40819,60 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 @MainActor var path: [SettingsPage] { get set }
 ```
 
-The pages pushed above the Settings list.
+The Settings pages pushed above the Settings list. Setting it shows those pages and closes
+any page of Help above them.
+
+## `SettingsNavigation/presetNameDraft`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor var presetNameDraft: String? { get set }
+```
+
+The name being typed on Save Preset or Rename Preset (``PresetNamePage``), kept here so
+it stays when Settings changes its presentation, or `nil` while neither page has one.
+
+## `SettingsNavigation/pushHelpHome(search:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func pushHelpHome(search: String = "")
+```
+
+Pushes Help's home page above the Settings page shown.
+
+- Parameter search: The search to show on it: Settings search's text for "Search Help
+  for", or none.
+
+## `SettingsNavigation/pushHelpTopic(_:from:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func pushHelpTopic(_ topic: ManualTopicID, from screen: String)
+```
+
+Pushes a Help topic opened from a "?" or Learn More on a Settings page or row, above the
+page.
+
+- Parameters:
+  - topic: The topic.
+  - screen: The identifier of the page or row whose control opened it.
+
+## `SettingsNavigation/pushPresetName(editing:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func pushPresetName(editing id: UUID?)
+```
+
+Pushes the preset name page above Presets: Save Preset, or Rename Preset for a saved
+preset. It starts with no typed name.
+
+- Parameter id: The preset to rename, or `nil` to name a new one.
 
 ## `SettingsNavigation/reset()`
 
@@ -23690,6 +40903,35 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 ```
 
 The search text.
+
+## `SettingsNavigation/stack`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor var stack: NavigationPath { get set }
+```
+
+What the navigation stack shows above the Settings list: the Settings pages, then the
+preset name page (``PresetNamePage``) or the pages of Help pushed above them (``HelpTopicPage``, ``HelpHomePage`` and Help's own
+pages, which Help's links push themselves; `docs/design/manual-1.1.md`, 5.2).
+
+## `SettingsNavigation/stackChanged(to:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor func stackChanged(to newStack: NavigationPath)
+```
+
+Takes the stack as the navigation stack changed it: Back, or a link that pushed a page of
+Help or the preset name page. Settings pages are pushed only through ``path``, so the
+stack grows only by those pages, and a Settings page leaves it only from the top. Any
+page pushed or closed ends a typed preset name: the name page starts empty, and a name
+written after the page closed isn't shown the next time. A new presentation of Settings
+gives a stack of the same length, which keeps the name.
+
+- Parameter newStack: The stack.
 
 ## `SettingsPage`
 
@@ -23822,6 +41064,226 @@ case presets
 
 Presets.
 
+## `SettingsPage/shootingModes`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case shootingModes
+```
+
+Shooting Modes (issue #172).
+
+## `SettingsPage/whenSharing`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+case whenSharing
+```
+
+When Sharing (issue #132).
+
+## `SettingsPageRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsPageRow
+```
+
+A Settings row that opens a page: a ``SettingsValueRow`` with the chevron, as a button that
+pushes the page. It replaces the system's navigation link, whose chevron is centered on the
+whole row (docs/design/release-1.1.md, section 28).
+
+## `SettingsPageRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row as a button.
+
+## `SettingsPageRow/init(page:value:note:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(page: SettingsPage, value: Text?, note: Text? = nil)
+```
+
+Creates the row.
+
+- Parameters:
+  - page: The page it opens.
+  - value: The row's value, or `nil`.
+  - note: The explanation or note under the title, or `nil`.
+
+## `SettingsPageRow/note`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let note: Text?
+```
+
+The explanation or note under the title, or `nil`.
+
+## `SettingsPageRow/page`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let page: SettingsPage
+```
+
+The page it opens.
+
+## `SettingsPageRow/value`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let value: Text?
+```
+
+The row's value, or `nil`.
+
+## `SettingsRowAccessibilityValue`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsRowAccessibilityValue
+```
+
+Gives a ``SettingsValueRow`` its value as its VoiceOver value, or nothing.
+
+## `SettingsRowAccessibilityValue/body(content:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content, with the value.
+
+- Parameter content: The row.
+
+## `SettingsRowAccessibilityValue/init(value:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(value: Text?)
+```
+
+Creates the modifier.
+
+- Parameter value: The value, or `nil` to leave the element's value as it is.
+
+## `SettingsRowAccessibilityValue/value`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let value: Text?
+```
+
+The value, or `nil` to leave the element's value as it is.
+
+## `SettingsRowButtonStyling`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsRowButtonStyling
+```
+
+The button style of a Settings row that is a button (``SettingsPageRow``, a page row of
+``SettingsChoiceRow``): the form's own while enabled; while disabled ``NopeRowButtonStyle``,
+because a `Form` draws a disabled button's label faded on top of the color it is given (1.79:1
+measured on Continue, ``NopeRowActionButton``), and the row draws its own disabled color
+(``SettingsValueRow``).
+
+## `SettingsRowButtonStyling/body(content:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The button, with the row's style while disabled.
+
+- Parameter content: The row's button.
+
+## `SettingsRowButtonStyling/init()`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the modifier.
+
+## `SettingsRowMark`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+enum SettingsRowMark
+```
+
+The mark at a Settings row's trailing edge (docs/design/release-1.1.md, section 28; issue
+#220, section 4).
+
+## `SettingsRowMark/chevron`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case chevron
+```
+
+The chevron of a row that opens a page.
+
+## `SettingsRowMark/menu`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case menu
+```
+
+The up and down chevrons of a row that opens a menu of choices.
+
+## `SettingsRowMark/none`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+case none
+```
+
+No mark: a value that can't be changed here, such as Shutter Sound's "Always On".
+
+## `SettingsRowMark/systemImage`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+var systemImage: String? { get }
+```
+
+The SF Symbol, or `nil` for ``none``.
+
 ## `SettingsScreen`
 
 public, declared in `Sources/NopeUI/SettingsScreen.swift`
@@ -23836,17 +41298,21 @@ navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
 
 - Presets, always shown where the app has presets, with Factory Defaults inside;
 - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
-- Privacy: Details in Each Photo, Sign Each Photo, Assistant Access (issue #82), last in the
-  group;
-- Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Burst Limit;
-- Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
+- Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
+  (issue #82), last in the group;
+- Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
+  rear lenses), Shutter Sound;
+- Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
+  Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
   Dim After (not in the Lock Screen camera), Live Activity;
-- More: How to Use nope. (issue #117), Accessibility, Honesty, About and Licenses.
+- More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
+  Honesty, About and Licenses.
 
 A row is shown or not by the device only; no row appears or disappears when a setting
-changes, so focus never moves by itself. Each page row shows its value, and a value that
-doesn't fit beside its title goes under it (``SettingsValueLabel``). Each switch has a
+changes, so focus never moves by itself. Every row with a value or a choice follows one
+alignment rule (``SettingsValueRow``, issue #173): the value and its mark on the title's first
+line, and a value that doesn't fit beside its title goes under it. Each switch has a
 one-sentence explanation (two where honesty needs it). No page is more than two levels
 below Settings. Search (``SettingsSearch``) finds every row by its name or a keyword, and
 answers a search for a camera control with where it is.
@@ -23917,6 +41383,27 @@ on its page when the presentation changes.
   - presets: The saved settings presets, or `nil`.
   - camera: The camera, or `nil`.
   - navigation: The navigation, or `nil` to keep one in the screen.
+
+## `SettingsScreen/panelSize(in:textSize:)`
+
+public, declared in `Sources/NopeUI/SettingsScreen.swift`
+
+```swift
+@MainActor static func panelSize(in window: CGSize, textSize: DynamicTypeSize) -> CGSize
+```
+
+The size of the Settings panel on iPad (issue #220, finding 3.7; design section 4): 480 × 720
+points, or at the accessibility text sizes the page sizing, the window less 64 points on
+each side, so the larger text has room. Never smaller than 480 × 720, and never larger than
+the window.
+
+The presenter gives it to the panel as its ideal size; on iPhone Settings is a sheet and
+takes the screen.
+
+- Parameters:
+  - window: The window's size, or zero while it is not known.
+  - textSize: The window's text size.
+- Returns: The panel's ideal size.
 
 ## `SettingsScrollTarget`
 
@@ -24003,6 +41490,41 @@ struct Availability
 
 What this device and this camera screen offer, which decides which entries exist.
 
+## `SettingsSearch/Availability/device(_:presets:offersLiveActivity:offersKeepScreenOn:offersAssistantAccessPage:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor static func device(_ camera: CameraModel?, presets: SettingsPresets?, offersLiveActivity: Bool, offersKeepScreenOn: Bool = true, offersAssistantAccessPage: Bool = true) -> SettingsSearch.Availability
+```
+
+What this device offers, from the camera's capabilities, as Settings computes it: the
+availability Help is drawn with outside Settings (``ManualReader`` and the topics the
+camera's sheets open), so a topic says the device lacks its feature only when it does.
+
+- Parameters:
+  - camera: The camera, for this device's capabilities, or `nil`.
+  - presets: The saved presets, or `nil` where there are none (the Lock Screen camera).
+  - offersLiveActivity: Whether the Live Activity switch is offered.
+  - offersKeepScreenOn: Whether Keep Screen On is offered.
+  - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
+- Returns: The availability, without the Help row.
+
+## `SettingsSearch/Availability/has(_:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+func has(_ need: String) -> Bool
+```
+
+Whether this device has a capability a topic needs (`Manual/Topic/needs`): a property of
+the availability, by its name.
+
+- Parameter need: The property's name, such as `offersAstro`.
+- Returns: Its value; `true` for a name that isn't a property, so that a topic is never
+  marked as missing for a name the check (`scripts/check-manual.sh`) would refuse.
+
 ## `SettingsSearch/Availability/hasFrontCamera`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -24023,12 +41545,12 @@ var hasPresets: Bool
 
 Whether presets exist (not in the Lock Screen camera).
 
-## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:)`
+## `SettingsSearch/Availability/init(hasPresets:offersPhotoSize:hasFrontCamera:offersLocation:offersProcessedMarker:offersLiveActivity:offersAstro:offersKeepScreenOn:offersPinch:offersAssistantAccessPage:offersRateOrReview:offersHelp:offersShutterSoundRow:offersLastPhotoOpens:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 
 ```swift
-init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false)
+init(hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true, offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false, offersAstro: Bool = false, offersKeepScreenOn: Bool = true, offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false, offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true)
 ```
 
 Creates the availability.
@@ -24045,6 +41567,36 @@ Creates the availability.
   - offersPinch: Whether the device has two or more rear lenses, so Pinch applies.
   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
   - offersRateOrReview: Whether About shows the Rate or Review link.
+  - offersHelp: Whether Settings shows the Help row.
+  - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
+    switch exists; `true` when not known.
+  - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
+
+## `SettingsSearch/Availability/lacking(in:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+func lacking(in manual: Manual) -> Set<String>
+```
+
+The capabilities of a manual's topics that this device lacks, for `ManualSearch`.
+
+- Parameter manual: The manual.
+- Returns: The names of the needs this device doesn't have.
+
+## `SettingsSearch/Availability/lacks(_:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+func lacks(_ topic: Manual.Topic) -> Bool
+```
+
+Whether this device lacks a topic's feature.
+
+- Parameter topic: The topic.
+- Returns: `true` when the topic needs a capability the device doesn't have.
 
 ## `SettingsSearch/Availability/offers(_:)`
 
@@ -24081,6 +41633,19 @@ var offersAstro: Bool
 Whether the device offers Astro (`CameraModel/deviceOffersAstro`), so the Keep Night
 Mode After Astro switch applies.
 
+## `SettingsSearch/Availability/offersHelp`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+var offersHelp: Bool
+```
+
+Whether Settings shows the Help row: where Help is offered
+(``SwiftUICore/EnvironmentValues/offersHelp``) and its file can be read. Help's own
+search leaves it out, as it lists settings, not Help itself
+(`docs/design/manual-1.1.md`, 20.3).
+
 ## `SettingsSearch/Availability/offersKeepScreenOn`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -24091,6 +41656,18 @@ var offersKeepScreenOn: Bool
 
 Whether Keep Screen On is offered: not in the Lock Screen camera, which leaves the
 screen to iOS (``SwiftUICore/EnvironmentValues/offersKeepScreenOn``).
+
+## `SettingsSearch/Availability/offersLastPhotoOpens`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+var offersLastPhotoOpens: Bool
+```
+
+Whether Settings › Screen has the Last Photo Opens menu: where the app can open Photos
+(``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
+(issue #263).
 
 ## `SettingsSearch/Availability/offersLiveActivity`
 
@@ -24153,6 +41730,18 @@ var offersRateOrReview: Bool
 
 Whether About shows the Rate or Review link: only once the app has an App Store ID
 (``AboutScreen/rateURL(appStoreID:)``).
+
+## `SettingsSearch/Availability/offersShutterSoundRow`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+var offersShutterSoundRow: Bool
+```
+
+Whether Settings › Camera has the Shutter Sound switch: where the system allows silence
+(`DeviceCapabilities.allowsSilentCapture`). Where iOS always plays the sound there is
+no row (issue #233), so search doesn't list one.
 
 ## `SettingsSearch/keywords(from:)`
 
@@ -24303,6 +41892,10 @@ filter (``NightModeStyle``) can't reach it, so Night Mode shows the red field in
 under the title, with the VoiceOver name "Search Settings". Both edit the same text, so the
 search is kept when Night Mode changes.
 
+The field is always shown, except at the accessibility text sizes in a compact height (iPhone
+in landscape), where it scrolls away with the list (issue #220, finding 3.6): there the title
+bar and an always-shown field took about two thirds of the screen.
+
 ## `SettingsSearchField/body(content:)`
 
 internal, declared in `Sources/NopeUI/SettingsScreen.swift`
@@ -24370,6 +41963,16 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 
 The results, or the empty state.
 
+## `SettingsSearchResults/helpTopicCount`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor static let helpTopicCount: Int
+```
+
+How many Help topics the Help section lists (`docs/design/manual-1.1.md`, 20.3).
+
 ## `SettingsSearchResults/init(query:availability:open:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -24384,6 +41987,22 @@ Creates the results.
   - query: The search text.
   - availability: What this device and screen offer.
   - open: Opens an item.
+
+## `SettingsSearchResults/listIdentity(pointers:settings:topics:)`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+@MainActor static func listIdentity(pointers: [CameraPointer], settings: [SettingsID], topics: [ManualSearch.Result]) -> [[String]]
+```
+
+What names one set of results: every result's identifier, in order, by section.
+
+- Parameters:
+  - pointers: The camera controls found.
+  - settings: The settings found.
+  - topics: The Help topics found.
+- Returns: The identity of the list that shows them.
 
 ## `SettingsSearchResults/open`
 
@@ -24475,16 +42094,6 @@ static let bundle: LocalizedStringResource.BundleDescription
 ```
 
 The module's bundle, for the resources.
-
-## `SettingsText/burstLimit`
-
-internal, declared in `Sources/NopeUI/SettingsSearch.swift`
-
-```swift
-static let burstLimit: LocalizedStringResource
-```
-
-"Burst Limit" (issue #121).
 
 ## `SettingsText/camera`
 
@@ -24675,7 +42284,7 @@ internal, declared in `Sources/NopeUI/SettingsSearch.swift`
 static let howToUse: LocalizedStringResource
 ```
 
-"How to Use nope.": the guide's title, on its rows in More and About (issue #117).
+"Quick Start": the guide's title, on its row in More (issues #117 and #237).
 
 ## `SettingsText/jpegCompression`
 
@@ -24730,6 +42339,16 @@ Not shown on screen; translators list the words people use in their language.
 
 - Parameter id: The item.
 - Returns: The keywords, or `nil` when the item has none beyond its name.
+
+## `SettingsText/lastPhotoOpens`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let lastPhotoOpens: LocalizedStringResource
+```
+
+"Last Photo Opens" (issue #263, string 517).
 
 ## `SettingsText/level`
 
@@ -24800,6 +42419,16 @@ static let more: LocalizedStringResource
 ```
 
 "More".
+
+## `SettingsText/neutralFileNames`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let neutralFileNames: LocalizedStringResource
+```
+
+"Neutral File Names" (string 110).
 
 ## `SettingsText/nightMode`
 
@@ -24936,6 +42565,16 @@ static let removeAll: LocalizedStringResource
 
 "Remove All Optional Details".
 
+## `SettingsText/reportProblem`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let reportProblem: LocalizedStringResource
+```
+
+"Report a Problem on GitHub", on About (issue #144).
+
 ## `SettingsText/restoreDefaults`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -24966,6 +42605,16 @@ static let screen: LocalizedStringResource
 
 "Screen".
 
+## `SettingsText/sendFeedback`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let sendFeedback: LocalizedStringResource
+```
+
+"Send Feedback", on About (issue #144).
+
 ## `SettingsText/settingsList`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -24976,6 +42625,16 @@ static var settingsList: String { get }
 
 "Settings", where the Presets row is, which has no group.
 
+## `SettingsText/shootingModes`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let shootingModes: LocalizedStringResource
+```
+
+"Shooting Modes" (issue #172, string 169).
+
 ## `SettingsText/showProcessedMarker`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -24985,6 +42644,27 @@ static let showProcessedMarker: LocalizedStringResource
 ```
 
 "Show Processed Marker".
+
+## `SettingsText/showSteadyHint`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let showSteadyHint: LocalizedStringResource
+```
+
+"Show Steady Hint" (issue #178, string 172).
+
+## `SettingsText/shutterSound`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let shutterSound: LocalizedStringResource
+```
+
+"Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
+Accessibility page (strings 1 and 7).
 
 ## `SettingsText/signEachPhoto`
 
@@ -25059,6 +42739,16 @@ An item's name, as its row shows it.
 - Parameter id: The item.
 - Returns: The localized name.
 
+## `SettingsText/whenSharing`
+
+internal, declared in `Sources/NopeUI/SettingsSearch.swift`
+
+```swift
+static let whenSharing: LocalizedStringResource
+```
+
+"When Sharing" (string 101).
+
 ## `SettingsValueLabel`
 
 internal, declared in `Sources/NopeUI/SettingsScreen.swift`
@@ -25067,9 +42757,11 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 @MainActor struct SettingsValueLabel
 ```
 
-A Settings row's title with its value: beside the title when both fit on one line, under it
-otherwise, at every text size (`docs/design/BUILD-SPEC.md`, 3.10, "Values wrap"). Neither is
-ever truncated. VoiceOver reads the title, then the value.
+A Settings row's title with its value and no mark: a ``SettingsValueRow`` for a value that
+can't be changed from the row (Shutter Sound's "Always On", Assistant Access in the Lock
+Screen camera) and for the Photo Format sheet's Look row. The value is beside the title when
+both fit on one line, under it otherwise, at every text size (`docs/design/BUILD-SPEC.md`,
+3.10, "Values wrap"). Neither is ever truncated. VoiceOver reads the title, then the value.
 
 A row whose setting is used only in some state of the camera has a note too, such as Fast
 Shutter's "Used only while Manual Controls are off." (`docs/design/BUILD-SPEC.md`, 3.16;
@@ -25086,7 +42778,7 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 @MainActor var body: some View { get }
 ```
 
-The title and value, then the note, if any.
+The row, without a mark.
 
 ## `SettingsValueLabel/init(title:value:note:)`
 
@@ -25133,6 +42825,1117 @@ internal, declared in `Sources/NopeUI/SettingsScreen.swift`
 
 The row's value.
 
+## `SettingsValueRow`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor struct SettingsValueRow
+```
+
+One Settings row with a value: the one alignment rule of every navigation row and choice row
+(issues #173 and #220; docs/design/release-1.1-final.md, section 4; `BUILD-SPEC.md`, 3.10).
+
+- The title is at the leading edge. The value and the mark (``SettingsRowMark``) sit on the
+  title's first baseline at the trailing edge, so the mark is centered on the title's first
+  line, not on the row. The value is in the secondary color, never the tint.
+- The explanation and any note run under the title at the row's full text width, in the
+  footnote size and the secondary color, 4 points apart (``NopeSpace/rowLines``).
+- Every row's title starts at the same leading edge, and every mark ends at the same trailing
+  edge: the row draws its own mark, so a menu row's mark and a page row's chevron line up.
+- When the title and the value don't fit side by side (the largest text sizes, long
+  languages, narrow screens), the value moves under the title at the same leading edge; the
+  mark stays on the title's first line. Neither is ever truncated.
+- When even one word of the title doesn't fit beside the mark ("Accessibility" at the largest
+  size on a 375-point iPhone), the title takes the row's whole width and the mark moves to the
+  trailing edge of the value's line, or of a line of its own. The text may tighten first; a
+  word is broken only when it is wider than the whole row.
+
+- Disabled (design section 4; issue #142), the title, the value and the mark take the disabled
+  color of a settings row's name (``NopeColor/rowDisabledLabel(isNightMode:increaseContrast:isDark:drawing:)``,
+  through ``NopeRowLabel``), 3:1 or more in normal colors and Night Mode; the explanation and
+  notes keep the secondary color, as in ``ExplainedToggle``. A row that is a button doesn't
+  take the form's fade on top of that (``SettingsRowButtonStyling``).
+
+VoiceOver reads the row as one element: the title, the value, then the explanation. Voice
+Control answers to the title alone when there is an explanation.
+
+## `SettingsValueRow/body`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The title line, then the details.
+
+## `SettingsValueRow/details`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let details: [Text]
+```
+
+The explanation and notes under the title, in order; empty for none.
+
+## `SettingsValueRow/init(title:value:mark:details:readsValueAsValue:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: LocalizedStringResource, value: Text?, mark: SettingsRowMark, details: [Text] = [], readsValueAsValue: Bool = false)
+```
+
+Creates the row with a title whose words are known, so a one-word title wider than its
+line moves the mark off its line instead of being broken.
+
+- Parameters:
+  - title: The row's title.
+  - value: The row's value, or `nil`.
+  - mark: The mark at the trailing edge.
+  - details: The explanation and notes under the title.
+  - readsValueAsValue: Whether VoiceOver reads the value as the element's value.
+
+## `SettingsValueRow/init(title:value:mark:details:readsValueAsValue:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor init(title: Text, value: Text?, mark: SettingsRowMark, details: [Text] = [], readsValueAsValue: Bool = false)
+```
+
+Creates the row.
+
+- Parameters:
+  - title: The row's title.
+  - value: The row's value, or `nil`.
+  - mark: The mark at the trailing edge.
+  - details: The explanation and notes under the title.
+  - readsValueAsValue: Whether VoiceOver reads the value as the element's value.
+
+## `SettingsValueRow/mark`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let mark: SettingsRowMark
+```
+
+The mark at the trailing edge.
+
+## `SettingsValueRow/readsValueAsValue`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let readsValueAsValue: Bool
+```
+
+Whether VoiceOver reads the value as the element's value, after its label, rather than
+as part of the label: as the system's pushed picker did, for the rows that push a page of
+choices.
+
+## `SettingsValueRow/title`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The row's title.
+
+## `SettingsValueRow/titleWords`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let titleWords: [String]
+```
+
+The title's words, to measure the longest; empty when the title was given as a `Text`,
+whose words can't be read.
+
+## `SettingsValueRow/value`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor let value: Text?
+```
+
+The row's value, or `nil` for a row without one.
+
+## `ShareButton`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareButton<Content> where Content : View
+```
+
+Share… in the viewer, with what hangs on it: the location confirmation and the system's share
+sheet, both anchored to the button on iPad (docs/design/release-1.1.md, 7.7). Dimmed in place,
+with string 106 as its hint, when the app no longer holds the photo's file.
+
+## `ShareButton/begin`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let begin: () -> Void
+```
+
+Starts the share.
+
+## `ShareButton/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `ShareButton/init(session:isAvailable:begin:label:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void, label: @escaping () -> Content)
+```
+
+Creates the value.
+
+- Parameters:
+  - session: The share session.
+  - isAvailable: Whether the photo shown can be shared now.
+  - begin: Starts the share.
+  - label: The button's look.
+
+## `ShareButton/isAvailable`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let isAvailable: Bool
+```
+
+Whether the photo shown can be shared now.
+
+## `ShareButton/label`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let label: () -> Content
+```
+
+The button's look.
+
+## `ShareButton/session`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let session: ShareSession
+```
+
+The share session.
+
+## `ShareFileNameRow`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor struct ShareFileNameRow
+```
+
+The file name row (string 51): "File name", the names, and the note. VoiceOver reads the
+kind of name as the label and the name as the value (string 242).
+
+## `ShareFileNameRow/body`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row. A file name is not language ('zxx' is the BCP 47 code for no linguistic
+content), so the system must not hyphenate it: at the largest text sizes it showed
+hyphens that are not in the name ("KHDSGX-" / "UT.dng"). Marked as no language, the name
+breaks between characters instead.
+
+## `ShareFileNameRow/formats`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor let formats: [PhotoFormat]
+```
+
+The files' formats.
+
+## `ShareFileNameRow/init(name:formats:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor init(name: ExportFileName, formats: [PhotoFormat])
+```
+
+Creates the row.
+
+- Parameters:
+  - name: The name.
+  - formats: The files' formats.
+
+## `ShareFileNameRow/name`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor let name: ExportFileName
+```
+
+The name.
+
+## `ShareFlowSheet`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareFlowSheet
+```
+
+The step and the summary sheet: the share step (Ask Each Time), "Making the copy…", the
+summary, or why nothing was shared (docs/design/release-1.1.md, 7.3, 7.4 and 7.7; figure
+`release-1.1/share-copy.svg`, panels B and C). The step's note and the summary's each end
+with Learn More, which opens Help's topic `share-a-copy` as a sheet over this one.
+
+Continue and Close are rows at the end of the content, never pinned over it, as Done is in
+the other sheets. The step has no default action, so Return and the VoiceOver magic tap
+choose nothing; Escape cancels.
+
+## `ShareFlowSheet/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sheet.
+
+## `ShareFlowSheet/init(session:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(session: ShareSession)
+```
+
+Creates the value.
+
+- Parameter session: The share session.
+
+## `ShareFlowSheet/session`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let session: ShareSession
+```
+
+The share session.
+
+## `ShareNoticeText`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+enum ShareNoticeText
+```
+
+The share notices' words as strings, for the note line (``NoticeLine``), which takes its
+sentence as words. The keys, tables and comments are those of ``ShareText``, so each is one
+string in the catalog.
+
+## `ShareNoticeText/failure(_:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+static func failure(_ failure: ShareWithoutDetails.Failure) -> String
+```
+
+Why nothing was shared (strings 239 and 34).
+
+- Parameter failure: Why.
+- Returns: The sentence.
+
+## `ShareNoticeText/unavailable`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+static var unavailable: String { get }
+```
+
+Why Share… is unavailable (string 106).
+
+## `ShareOptionRow`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareOptionRow
+```
+
+One option of the share step: its name and what it shares, with a checkmark and the selected
+trait once chosen, never color alone (docs/design/release-1.1.md, 7.6). The name wraps at the
+largest text sizes and never truncates.
+
+## `ShareOptionRow/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row.
+
+## `ShareOptionRow/choose`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let choose: () -> Void
+```
+
+Chooses it.
+
+## `ShareOptionRow/explanation`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let explanation: Text
+```
+
+What it shares.
+
+## `ShareOptionRow/init(title:explanation:isSelected:choose:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(title: Text, explanation: Text, isSelected: Bool, choose: @escaping () -> Void)
+```
+
+Creates the value.
+
+- Parameters:
+  - title: The option's name.
+  - explanation: What it shares.
+  - isSelected: Whether it is chosen.
+  - choose: Chooses it.
+
+## `ShareOptionRow/isSelected`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let isSelected: Bool
+```
+
+Whether it is chosen.
+
+## `ShareOptionRow/title`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let title: Text
+```
+
+The option's name.
+
+## `ShareSession`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor final class ShareSession
+```
+
+One share from the Last Photo viewer while its screens are shown: the `ShareCopy` and the
+effects it asks for, run through `CameraModel.perform(_:)` (issue #132).
+
+The viewer holds one. Share… starts a share for the photo shown; each screen sends the
+person's actions; ``end()`` ends whatever is under way when the viewer closes. The staging of
+files that follows a sheet waits until the sheet has gone, so the system's share sheet can be
+presented.
+
+## `ShareSession/begin(_:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func begin(_ id: Int)
+```
+
+Starts a share of a photo.
+
+- Parameter id: The photo's `SessionPhoto.id`.
+
+## `ShareSession/end()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func end()
+```
+
+Ends the share, removing its files: the viewer is closing.
+
+## `ShareSession/init(model:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init(model: CameraModel)
+```
+
+Creates a session.
+
+- Parameter model: The camera model.
+
+## `ShareSession/leaveForeground()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func leaveForeground()
+```
+
+Ends the share at whatever step it is, removing its files: the app went to the
+background. Privacy: a share's file bytes are released when the app leaves the
+foreground (AGENTS.md, "Photos never linger"; issue #236).
+
+## `ShareSession/model`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor let model: CameraModel
+```
+
+The camera model.
+
+## `ShareSession/screen`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var screen: ShareCopy.Screen { get }
+```
+
+What the share shows now, or `ShareCopy.Screen.ended` without one.
+
+## `ShareSession/send(_:)`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func send(_ event: ShareCopy.Event)
+```
+
+Sends an event to the share.
+
+- Parameter event: What happened.
+
+## `ShareSession/share`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var share: ShareCopy? { get set }
+```
+
+The share under way, or `nil`.
+
+## `ShareSession/sheetDidDismiss()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor func sheetDidDismiss()
+```
+
+Runs the effects held while the sheet went away.
+
+## `ShareSession/sheetURLs`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var sheetURLs: [URL]? { get }
+```
+
+The staged files while the system's share sheet is wanted, or `nil`.
+
+## `ShareSession/showsSheet`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var showsSheet: Bool { get }
+```
+
+Whether the step or the summary sheet is shown.
+
+## `ShareSheetAnchor`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor struct ShareSheetAnchor
+```
+
+The system share sheet for a share's staged files (issue #132; docs/design/release-1.1.md,
+7.3 and 7.7), anchored to the view it is the background of: on iPad it points at Share….
+
+The sheet is the system's. The actions removed from it are decision 38 of docs/plans/1.1.0.md
+(``excludedActivityTypes``): Copy, because the app has no clipboard action; Save Image, which
+would save a second copy to Photos; Assign to Contact; and Print. The sheet isn't red in Night
+Mode, like the system keyboard. When it closes, finished or canceled, ``ShareSheetAnchor/close``
+runs: the app doesn't know what the receiving app did (7.7). The share also ends, and the sheet
+goes, when the app goes to the background (``ShareButton``), so the privacy cover shows in the
+app switcher's snapshot instead of the sheet; a brief inactive state leaves it open.
+
+Debug hook (docs/plans/1.1.0.md, 3.9): in a Debug build the sheet holds one hidden element,
+`share.sheet.record`, whose label lists the file names and the removed actions, so a UI test
+can assert what was presented without driving the system's sheet.
+
+## `ShareSheetAnchor/AnchorController`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor final class AnchorController
+```
+
+The view controller the sheet is presented from.
+
+## `ShareSheetAnchor/AnchorController/close`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor var close: () -> Void
+```
+
+Called when the sheet closes.
+
+## `ShareSheetAnchor/AnchorController/dismissSheet()`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func dismissSheet()
+```
+
+Closes the sheet when the share was ended another way (the viewer closed).
+
+## `ShareSheetAnchor/AnchorController/present(_:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func present(_ urls: [URL])
+```
+
+Presents the sheet for some files, once: when the viewer is still presenting
+something that is going away (a step, a confirmation), after it has gone.
+
+- Parameter urls: The files.
+
+## `ShareSheetAnchor/AnchorController/record(of:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor static func record(of urls: [URL]) -> UIView
+```
+
+The debug hook: a hidden element whose label lists the file names and the removed
+actions, such as `8F3K2QXD.heic | excluded: com.apple.UIKit.activity.CopyToPasteboard, …`.
+
+- Parameter urls: The files.
+- Returns: The element.
+
+## `ShareSheetAnchor/close`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor let close: () -> Void
+```
+
+Called once when the sheet closes, finished or canceled.
+
+## `ShareSheetAnchor/excludedActivityTypes`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor static let excludedActivityTypes: [UIActivity.ActivityType]
+```
+
+The actions removed from the sheet (decision 38).
+
+## `ShareSheetAnchor/init(urls:close:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor init(urls: [URL]?, close: @escaping () -> Void)
+```
+
+Creates the anchor.
+
+- Parameters:
+  - urls: The files to share, or `nil` while no sheet is wanted.
+  - close: Called once when the sheet closes, finished or canceled.
+
+## `ShareSheetAnchor/makeUIViewController(context:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func makeUIViewController(context: Context) -> AnchorController
+```
+
+Makes the anchor: an empty view controller the sheet is presented from.
+
+- Parameter context: The representable's context.
+- Returns: The anchor.
+
+## `ShareSheetAnchor/updateUIViewController(_:context:)`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor func updateUIViewController(_ controller: AnchorController, context: Context)
+```
+
+Presents the sheet when files arrive, and closes it when they are taken away.
+
+- Parameters:
+  - controller: The anchor.
+  - context: The representable's context.
+
+## `ShareSheetAnchor/urls`
+
+internal, declared in `Sources/NopeUI/ShareSheet.swift`
+
+```swift
+@MainActor let urls: [URL]?
+```
+
+The files to share, or `nil` while no sheet is wanted.
+
+## `ShareText`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+enum ShareText
+```
+
+The words of the share step and the summary (issue #132; docs/design/release-1.1.md, 7.3,
+7.4 and 7.7; strings 31 to 34, 51, 104 to 109, 238 to 240 and 242).
+
+## `ShareText/asSaved`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var asSaved: Text { get }
+```
+
+"As Saved", the second option of the step (string 102's name).
+
+## `ShareText/asSavedExplanation`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var asSavedExplanation: Text { get }
+```
+
+What the second option shares (string 31).
+
+## `ShareText/cancel`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var cancel: Text { get }
+```
+
+"Cancel".
+
+## `ShareText/chooseOne`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var chooseOne: Text { get }
+```
+
+"Choose one to continue.", under Continue before a choice (string 240).
+
+## `ShareText/close`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var close: Text { get }
+```
+
+"Close", the only action after a failure (string 239).
+
+## `ShareText/fileName`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var fileName: Text { get }
+```
+
+"File name", the row's title (string 51).
+
+## `ShareText/fileNameLabel(_:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func fileNameLabel(_ name: ExportFileName) -> Text
+```
+
+The file name row's VoiceOver label (string 242): a random name read letter by letter is
+slow and of no use, so the label says which kind it is and the name is the value.
+
+- Parameter name: The name.
+- Returns: The label.
+
+## `ShareText/fileNameNote`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var fileNameNote: Text { get }
+```
+
+The note under the file name (string 51).
+
+## `ShareText/fileNames(_:formats:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func fileNames(_ name: ExportFileName, formats: [PhotoFormat]) -> String
+```
+
+The file names of a share: the name with each file's extension, such as
+`8F3K2QXD.dng, 8F3K2QXD.heic`.
+
+- Parameters:
+  - name: The name.
+  - formats: The files' formats.
+- Returns: The names, joined.
+
+## `ShareText/inTheCopy`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var inTheCopy: Text { get }
+```
+
+"In the Copy", the heading of the rows (string 109).
+
+## `ShareText/locationTitle(fileCount:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static func locationTitle(fileCount: Int) -> Text
+```
+
+The location confirmation's title: one file (string 31b) or a pair (string 238).
+
+- Parameter fileCount: How many files are shared.
+- Returns: The title.
+
+## `ShareText/makingCopy`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var makingCopy: Text { get }
+```
+
+"Making the copy…" (string 239).
+
+## `ShareText/notInTheFile`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var notInTheFile: Text { get }
+```
+
+"Not in the file" (string 109): the saved file didn't hold the detail.
+
+## `ShareText/notSigned`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var notSigned: Text { get }
+```
+
+Why the copy isn't signed (string 32), when the saved file was.
+
+## `ShareText/note`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var note: Text { get }
+```
+
+The note under the choices and on the summary (string 105).
+
+## `ShareText/proceed`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var proceed: Text { get }
+```
+
+"Continue" (string 108).
+
+## `ShareText/removed`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var removed: Text { get }
+```
+
+"Removed" (string 109): the saved file held the detail and the copy doesn't.
+
+## `ShareText/share`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var share: Text { get }
+```
+
+"Share…", the viewer's button (string 104).
+
+## `ShareText/shareAction`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var shareAction: Text { get }
+```
+
+"Share", the confirming button of the location confirmation (string 31b).
+
+## `ShareText/signature`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var signature: Text { get }
+```
+
+"Signature", the summary's row after the details.
+
+## `ShareText/stepTitle`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var stepTitle: Text { get }
+```
+
+"Share a Copy", the share step's title (string 108).
+
+## `ShareText/summaryTitle`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var summaryTitle: Text { get }
+```
+
+The summary's title (string 109).
+
+## `ShareText/unavailable`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var unavailable: Text { get }
+```
+
+Why Share… is unavailable (string 106), as a text.
+
+## `ShareText/unavailableSentence`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var unavailableSentence: String { get }
+```
+
+Why Share… is unavailable (string 106): the viewer's note line on the photo and Share…'s
+VoiceOver hint.
+
+## `ShareText/whatStays`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var whatStays: Text { get }
+```
+
+"What Stays in the File" (string 109).
+
+## `ShareText/whatStaysBody`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var whatStaysBody: Text { get }
+```
+
+What stays (string 33).
+
+## `ShareText/withoutOptionalDetails`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var withoutOptionalDetails: Text { get }
+```
+
+"Share Without Optional Details", the first option of the step (string 31).
+
+## `ShareText/withoutOptionalDetailsExplanation`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+static var withoutOptionalDetailsExplanation: Text { get }
+```
+
+What the first option shares (string 31).
+
+## `ShareUnavailableLine`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor struct ShareUnavailableLine
+```
+
+String 106 under the viewer's controls while the photo shown has no held file: the note line
+on the backing, at most 480 points wide (need F, form 6; release-1.1-final.md, 6.3), with the
+information mark: nothing went wrong, the file is simply no longer held.
+
+## `ShareUnavailableLine/body`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `ShareUnavailableLine/init()`
+
+internal, declared in `Sources/NopeUI/ShareCopyViews.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the line.
+
+## `ShareWithoutDetailsSummary`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor struct ShareWithoutDetailsSummary
+```
+
+The summary of a copy without optional details: one row per optional detail in the order
+of the Details in Each Photo page, "Removed" or "Not in the file"; Signature, with string 32
+when the saved file was signed; the file name; and What Stays in the File
+(docs/design/release-1.1.md, 7.4 and 7.7; figure `release-1.1/share-copy.svg`, panel C).
+
+Each row reads as label and value ("Location, not in the file"), and goes label above value
+at the largest text sizes (``DetailRow``).
+
+## `ShareWithoutDetailsSummary/body`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The sections.
+
+## `ShareWithoutDetailsSummary/init(summary:)`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor init(summary: ShareWithoutDetails.Summary)
+```
+
+Creates the summary's sections.
+
+- Parameter summary: The summary.
+
+## `ShareWithoutDetailsSummary/summary`
+
+internal, declared in `Sources/NopeUI/ShareWithoutDetailsSummary.swift`
+
+```swift
+@MainActor let summary: ShareWithoutDetails.Summary
+```
+
+The summary.
+
 ## `SheetPresentationAction`
 
 public, declared in `Sources/NopeUI/CameraEnvironment.swift`
@@ -25169,6 +43972,185 @@ Creates an action.
 - Parameter handler: Handles the change: `true` when a sheet opens, `false` when it
   closes, on the main actor.
 
+## `ShootingModesSettingsView`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor struct ShootingModesSettingsView
+```
+
+The Shooting Modes page of Settings (issue #172; docs/design/release-1.1.md, section 27;
+figure `release-1.1/shooting-modes.html`): the modes this device offers, in the camera row's
+order, each with its description and a switch. All are on by default.
+
+- Single has no switch: it shows "Always Shown", with a sentence under the list that says why. A value in
+  place of a switch is the pattern for a setting that can't be changed; a disabled switch
+  that is on reads as a fault.
+- Turning a switch off hides that mode from the camera's row and nothing else
+  (`NopeSettings.setShootingMode(_:isShown:)`). Hiding the mode the camera is in switches
+  the camera to Single, silently, unless a series is running
+  (`CameraModel.leaveHiddenShootingMode(hidden:settings:)`).
+- Each mode's description wraps under its name, and the switch stays on the name's line, at
+  every text size and right to left.
+
+VoiceOver reads each switch with the mode's name, its description as the hint, and its state;
+Single reads "Single, Always Shown".
+
+## `ShootingModesSettingsView/body`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The list of modes, then the two sentences that explain it.
+
+## `ShootingModesSettingsView/camera`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor let camera: CameraModel?
+```
+
+The camera, which leaves a mode just hidden, or `nil`.
+
+## `ShootingModesSettingsView/identifier(of:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor static func identifier(of mode: ShootingMode) -> String
+```
+
+The accessibility identifier of a mode's row, "settings.shootingModes.timer", so UI tests
+find it whatever the language.
+
+- Parameter mode: The mode.
+- Returns: The identifier.
+
+## `ShootingModesSettingsView/init(settings:offered:camera:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor init(settings: NopeSettings, offered: [ShootingMode], camera: CameraModel?)
+```
+
+Creates the page.
+
+- Parameters:
+  - settings: The settings.
+  - offered: The modes this device offers (`CameraModel.offeredShootingModes`).
+  - camera: The camera, or `nil`.
+
+## `ShootingModesSettingsView/offered`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor let offered: [ShootingMode]
+```
+
+The modes this device offers, in the row's order.
+
+## `ShootingModesSettingsView/settings`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The settings.
+
+## `ShootingModesText`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+enum ShootingModesText
+```
+
+The words of Shooting Modes (issue #172; docs/design/release-1.1.md, section 27, strings 169
+to 171). The modes' own names are the drive strip's (`DriveWord`).
+
+## `ShootingModesText/alwaysShown`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let alwaysShown: Text
+```
+
+Single's value in place of a switch (string 171): it can't be hidden.
+
+## `ShootingModesText/description(of:includesAstro:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static func description(of mode: ShootingMode, includesAstro: Bool = false) -> Text
+```
+
+A mode's one-line description on the page (string 170). Interval's says it includes Astro
+where the device offers Astro (string 326, decision 87): Astro is a switch in Interval
+Shooting (issue #214), so hiding Interval hides it too.
+
+- Parameters:
+  - mode: The mode.
+  - includesAstro: Whether the device offers Astro (`CameraModel.deviceOffersAstro`).
+- Returns: The description.
+
+## `ShootingModesText/hidingFooter`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let hidingFooter: Text
+```
+
+The page's second footer sentence (string 171): what hiding does and doesn't change. In
+the Honesty table: it says what still works.
+
+## `ShootingModesText/rowExplanation`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let rowExplanation: Text
+```
+
+The row's explanation in Settings › Camera.
+
+## `ShootingModesText/singleFooter`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static let singleFooter: Text
+```
+
+The page's first footer sentence (string 171).
+
+## `ShootingModesText/summary(offered:hidden:)`
+
+internal, declared in `Sources/NopeUI/ShootingModesSettingsView.swift`
+
+```swift
+static func summary(offered: [ShootingMode], hidden: Set<ShootingMode>) -> Text
+```
+
+The row's value: "All" when no offered mode is hidden, otherwise "4 of 5". A hidden mode
+the device doesn't offer isn't counted.
+
+- Parameters:
+  - offered: The modes this device offers.
+  - hidden: The modes the person hid.
+- Returns: The value.
+
 ## `ShowControlsButton`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
@@ -25179,6 +44161,23 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 Brings back the controls hidden by clean view. It sits in the thumbnail's place, so Show
 Controls is always a visible button, not only a gesture.
+
+It is a capsule that reads "Controls", with no symbol (issue #231; release-1.1-final.md,
+2C), drawn filled (``NopeControlProminence/filled``,
+``NopeControlAppearance/prominent(isNightMode:increaseContrast:drawing:)``): a `#959595` gray
+with black text with Standard (7.01:1 each way), white with black text with Increase
+Contrast, the night red with black text in night mode, and the theme's own filled pair in
+another theme; no ring, and not selected for VoiceOver. It is ``NopeSize/capsuleLarge`` (44
+points) high with ``NopeSpace/s`` on each side of the word: 85 points wide at the default
+text size. The word grows with the text size up to XXXL; beside the shutter there is no room
+for more, so larger sizes show it in the Large Content Viewer. While the iPhone is sideways the
+capsule is turned upright and the cap is Large, so it stays inside the 88-point row.
+
+VoiceOver reads it as Show Controls, which contains the visible word; Voice Control answers
+to "Controls" and "Show Controls". Its spot is on the solid row: below the picture in the
+stacked layout and the scrolling layout's pinned row, in the trailing column of the column
+layout, and so in the Lock Screen camera and on the iPhone Duo's displays, which use the same
+layouts.
 
 ## `ShowControlsButton/action`
 
@@ -25211,6 +44210,18 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 Creates the button.
 
 - Parameter action: Turns clean view off.
+
+## `ShowControlsButton/largestTextSize(isSideways:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor static func largestTextSize(isSideways: Bool) -> DynamicTypeSize
+```
+
+The largest text size the word is drawn at: XXXL upright, Large while the iPhone is
+sideways, where the turned capsule's length must fit the 88-point row (85 points at
+Large). Larger sizes are shown in the Large Content Viewer.
 
 ## `ShutterButton`
 
@@ -25337,6 +44348,24 @@ Creates the shutter.
   - onPhase: Receives each reported touch's phases with its number.
   - action: Called when the shutter is pressed.
 
+## `ShutterButton/isDisabled(isEnabled:touchIsDown:)`
+
+internal, declared in `Sources/NopeUI/ShutterButton.swift`
+
+```swift
+@MainActor static func isDisabled(isEnabled: Bool, touchIsDown: Bool) -> Bool
+```
+
+Whether the button is disabled: only while a photo can't be taken and no reported touch
+is down. Disabling it under the finger would make SwiftUI end the press, and lifting the
+finger would then run the tap action, an extra photo (issue 29b of the 1.1 device
+findings, reproduced on an iPad Air 5).
+
+- Parameters:
+  - isEnabled: Whether a photo can be taken now.
+  - touchIsDown: Whether a reported touch of the shutter is down (``ShutterTouches``).
+- Returns: The value for `disabled(_:)`.
+
 ## `ShutterButton/isEnabled`
 
 internal, declared in `Sources/NopeUI/ShutterButton.swift`
@@ -25380,6 +44409,240 @@ internal, declared in `Sources/NopeUI/ShutterButton.swift`
 ```
 
 The side of the stop square: half the disc, so the ring still reads as the shutter.
+
+## `ShutterSoundPointerRow`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor struct ShutterSoundPointerRow
+```
+
+The Shutter Sound row of the Accessibility page (docs/design/release-1.1.md, 2.4; decision 4):
+the speaker symbol, the title, the current value and a chevron. Where the system requires the
+sound (`ShutterSoundState.alwaysOn`) there is no row, as there is none in Settings › Camera
+(issue #233), so VoiceOver meets no row that does nothing. Choosing it shows Settings ›
+Camera with the Shutter Sound row scrolled into view, as a search result does
+(``SettingsNavigation/open(_:)``). The switch itself is never on this page, so Voice Control's
+"Shutter Sound" names one control on each screen.
+
+## `ShutterSoundPointerRow/body`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The row, or nothing where the system requires the sound.
+
+## `ShutterSoundPointerRow/init(state:)`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor init(state: ShutterSoundState)
+```
+
+Creates the row.
+
+- Parameter state: The state to show.
+
+## `ShutterSoundPointerRow/state`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor let state: ShutterSoundState
+```
+
+The state to show.
+
+## `ShutterSoundSettingRow`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor struct ShutterSoundSettingRow
+```
+
+The Shutter Sound row of Settings › Camera (issue #128; docs/design/release-1.1.md, 2.2;
+issue #233, docs/design/release-1.1-final.md, 5B): a switch with an explanation of what it does
+now, on by default. Where the system doesn't allow silence there is no row at all: a row that
+can't be changed is not a setting, and the Honesty entry says why
+(``ShutterSoundText/honestyTextWhereRequired``). The stored value is kept there, and nothing
+reads it while the system requires the sound.
+
+## `ShutterSoundSettingRow/allowsSilentCapture`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor let allowsSilentCapture: Bool
+```
+
+Whether the system allows silence on this device
+(`DeviceCapabilities.allowsSilentCapture`).
+
+## `ShutterSoundSettingRow/body`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The switch, or nothing where the sound is always on.
+
+## `ShutterSoundSettingRow/init(settings:allowsSilentCapture:)`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor init(settings: NopeSettings, allowsSilentCapture: Bool)
+```
+
+Creates the row.
+
+- Parameters:
+  - settings: The settings.
+  - allowsSilentCapture: Whether the system allows silence; `true` when not known yet.
+
+## `ShutterSoundSettingRow/settings`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The settings.
+
+## `ShutterSoundText`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+enum ShutterSoundText
+```
+
+The words of Shutter Sound (issue #128; docs/design/release-1.1.md, sections 2 and 6, strings 1
+to 7 and 230 to 232; issues #232 and #233, docs/design/release-1.1-final.md, 5A and 5B,
+strings 496 to 498). Where iOS always plays the sound there is no row, so 1.1.0's Always On
+value and its sentence (strings 4, 5 and 232) are gone: the Honesty entry says why (string 498).
+
+## `ShutterSoundText/honestyText`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let honestyText: Text
+```
+
+The Honesty entry where the person can choose (string 497, issue #233): written for the
+on default, and it names Silent Mode.
+
+## `ShutterSoundText/honestyText(allowsSilentCapture:)`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static func honestyText(allowsSilentCapture: Bool) -> Text
+```
+
+The Honesty entry for a device.
+
+- Parameter allowsSilentCapture: Whether the system allows silence
+  (`DeviceCapabilities.allowsSilentCapture`).
+- Returns: ``honestyText``, or ``honestyTextWhereRequired`` where iOS always plays the
+  sound.
+
+## `ShutterSoundText/honestyTextWhereRequired`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let honestyTextWhereRequired: Text
+```
+
+The Honesty entry where iOS always plays the sound (string 498, issue #233), in place of
+``honestyText``: Settings has no Shutter Sound row there. The catalog's device variation
+names the iPad on iPad.
+
+## `ShutterSoundText/honestyTitle`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let honestyTitle: LocalizedStringResource
+```
+
+The Honesty entry's heading (string 230).
+
+## `ShutterSoundText/off`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let off: LocalizedStringResource
+```
+
+The value Off on the Accessibility page's row (string 231).
+
+## `ShutterSoundText/offExplanation`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let offExplanation: Text
+```
+
+The explanation under the switch while it is off (string 2).
+
+## `ShutterSoundText/on`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let on: LocalizedStringResource
+```
+
+The value On on the Accessibility page's row (string 231).
+
+## `ShutterSoundText/onExplanation`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let onExplanation: Text
+```
+
+The explanation under the switch while it is on (string 496, issue #232): it names Silent
+Mode, which mutes the sound. The catalog's device variation names the iPad on iPad.
+
+## `ShutterSoundText/opensSetting`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static let opensSetting: LocalizedStringResource
+```
+
+The VoiceOver hint of the Accessibility page's row (string 231).
+
+## `ShutterSoundText/value(_:)`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static func value(_ state: ShutterSoundState) -> LocalizedStringResource
+```
+
+The value of the setting in a state, as the Accessibility page's row shows it.
+
+- Parameter state: The state.
+- Returns: "Off" or "On". Where iOS always plays the sound the row isn't shown
+  (``ShutterSoundPointerRow``), and the value is On.
 
 ## `ShutterStyle`
 
@@ -25449,6 +44712,24 @@ internal, declared in `Sources/NopeUI/ShutterButton.swift`
 ```
 
 Called when the press state changes.
+
+## `ShutterStyle/ringColor(isEnabled:isNightMode:increaseContrast:)`
+
+internal, declared in `Sources/NopeUI/ShutterButton.swift`
+
+```swift
+@MainActor static func ringColor(isEnabled: Bool, isNightMode: Bool, increaseContrast: Bool) -> Color
+```
+
+The color of the ring: the text color, or while a photo can't be taken the disabled
+color, which is also the disc's (issue #142; release-1.1.md, 18.1). Nothing else of the
+shutter changes, and it is never drawn at an opacity.
+
+- Parameters:
+  - isEnabled: Whether a photo can be taken now.
+  - isNightMode: Whether night mode is on.
+  - increaseContrast: Whether Increase Contrast is on.
+- Returns: The ring's color.
 
 ## `ShutterStyle/showsHeld`
 
@@ -25586,6 +44867,27 @@ let spacing: CGFloat
 
 The space between the two views.
 
+## `SimulatedColorPick`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+enum SimulatedColorPick
+```
+
+UI tests only: `-NopeSimulatedColorPick <role>:<#RRGGBB>` (role `background` or `foreground`)
+adds a row to the Appearance sheet that stores that color as the picker would.
+
+## `SimulatedColorPick/requested`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+static var requested: (role: ThemeColorRole, color: NopeRGB)? { get }
+```
+
+The requested pick, or `nil`.
+
 ## `SlotValue`
 
 internal, declared in `Sources/NopeUI/ManualControlsView.swift`
@@ -25595,6 +44897,69 @@ internal, declared in `Sources/NopeUI/ManualControlsView.swift`
 ```
 
 The text a readout shows for a control, from the model.
+
+## `SlotValue/estimatedWidth(_:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func estimatedWidth(_ text: String) -> Double
+```
+
+A readout text's width in units of one digit, for choosing the widest text without
+drawing it: digits, "+", "−" and most letters count one; the narrow punctuation and
+spaces of the values ("/", ",", ".", " ", the hyphen-minus "-") and the narrow letters "f",
+"i", "l", "t" and "r" count a half; wide letters ("M", "W") count one and a half.
+
+It is an estimate for comparing the candidates of one control, which share their shape;
+`ReadoutWidthTests` draws every candidate of several devices and checks that the one it
+picks is drawn at least as wide as every real value.
+
+- Parameter text: A value text.
+
+## `SlotValue/lensCandidates(for:on:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func lensCandidates(for control: ManualControl, on lens: Lens) -> [Double]
+```
+
+The values of one lens that can be a control's widest, in the control's unit.
+
+- Parameters:
+  - control: The control.
+  - lens: The lens.
+
+## `SlotValue/measuredLenses(selected:all:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func measuredLenses(selected: Lens?, all: [Lens]) -> [Lens]
+```
+
+The lenses whose ranges set the readouts' widths: every rear lens of the device, so that
+changing lens doesn't move the row (decision 112), or, while a front camera is in use, the
+front lenses offered as a choice (`Lens.frontChoices(in:)`), so that changing between
+them doesn't move it either, and the front camera alone where there is no choice.
+
+- Parameters:
+  - selected: The lens in use, or `nil` before the camera is ready.
+  - all: The device's lenses.
+- Returns: The lenses to measure; the lens in use alone when the device lists no rear
+  lens, and none when there is no lens at all.
+
+## `SlotValue/shortestWholeSeconds`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static let shortestWholeSeconds: Double
+```
+
+The shortest exposure ``ControlText/shutter(_:)`` writes in seconds rather than as a
+fraction: 0.3 s.
 
 ## `SlotValue/spoken(for:in:)`
 
@@ -25624,18 +44989,92 @@ The visible value: the value in use, "Fixed" values, or "n/a".
   - control: The control.
   - manual: The manual controls model.
 
+## `SlotValue/visible(_:of:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func visible(_ value: String, of control: ManualControl) -> String
+```
+
+A readout's visible text for a value text: "ISO" and a space before an ISO value, which
+is a bare number, and the value itself for every other control.
+
+- Parameters:
+  - value: The value's text, such as "400".
+  - control: The control.
+
+## `SlotValue/widestText(for:in:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func widestText(for control: ManualControl, in lenses: [Lens]) -> String
+```
+
+The widest text a readout can show on these lenses, as it is drawn: "ISO 12,800",
+"1/16000", "10,000 K", "−3.0", "f/1.78", "Middle", "n/a" or the dash.
+
+It is the widest of ``widthCandidates(for:in:)``, by ``estimatedWidth(_:)``. The readout
+row measures each tile with it rather than with the value in use, so no tile changes width
+when a value changes (design 2A).
+
+- Parameters:
+  - control: The control.
+  - lenses: The lenses whose ranges count (``measuredLenses(selected:all:)``).
+
+## `SlotValue/widestValue(for:in:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func widestValue(for control: ManualControl, in lenses: [Lens]) -> String
+```
+
+The widest value text of a control on these lenses, without the "ISO" that
+``widestText(for:in:)`` puts before an ISO value.
+
+- Parameters:
+  - control: The control.
+  - lenses: The lenses whose ranges count.
+
+## `SlotValue/widthCandidates(for:in:)`
+
+internal, declared in `Sources/NopeUI/ManualControlsView.swift`
+
+```swift
+@MainActor static func widthCandidates(for control: ManualControl, in lenses: [Lens]) -> [String]
+```
+
+The value texts that can be the widest a control shows on these lenses: "n/a", the dash
+shown before the first reading, and for each lens the formatted ends of the control's
+range, or its fixed value.
+
+The ends are enough because the readouts draw digits at one width (monospaced digits), so
+within a range the value with the most digits is an end: the highest ISO, the shortest
+shutter speed as a fraction ("1/16000"), the warmest white balance, the largest
+compensation. Two cases add a value that isn't an end: a long shutter speed in seconds with
+one decimal ("29.5 s" is wider than "30 s"), and every aperture stop and focus word, which
+are few and drawn in proportional letters.
+
+- Parameters:
+  - control: The control.
+  - lenses: The lenses whose ranges count.
+- Returns: The candidates, never empty.
+
 ## `StackedMiddle`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 ```swift
-@MainActor struct StackedMiddle<Picture, Dial, Bands> where Picture : View, Dial : View, Bands : View
+@MainActor struct StackedMiddle<Picture, Bands> where Picture : View, Bands : View
 ```
 
 The middle of the stacked layout: the whole picture with the rows below it when they fit,
 otherwise the rows over the bottom of the picture on ``NopeMaterial/rowOverlay`` (4.7-inch
-iPhones, the iPhone Duo's outer display). The bottom stack sits over the bottom of the
-picture, above the rows.
+iPhones, the iPhone Duo's outer display). The bottom stack is part of the picture's overlay
+(``PictureOverlay``), which keeps clear of the rows where they overlay the picture, so this
+stack never grows past the space it is given.
 
 ## `StackedMiddle/bands`
 
@@ -25669,22 +45108,12 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 The picture and the rows: over the picture, taking the height the shutter row leaves;
 or below it, at their own height, so the shutter row takes the rest.
 
-## `StackedMiddle/dial`
+## `StackedMiddle/init(width:bandsOverlayPicture:picture:bands:)`
 
 internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 
 ```swift
-@MainActor let dial: Dial
-```
-
-The bottom stack (hints, dial, mode card, readouts), or nothing.
-
-## `StackedMiddle/init(width:bandsOverlayPicture:picture:dial:bands:)`
-
-internal, declared in `Sources/NopeUI/CameraReadyView.swift`
-
-```swift
-@MainActor init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder dial: () -> Dial, @ViewBuilder bands: () -> Bands)
+@MainActor init(width: CGFloat, bandsOverlayPicture: Bool, @ViewBuilder picture: () -> Picture, @ViewBuilder bands: () -> Bands)
 ```
 
 Creates the middle.
@@ -25693,7 +45122,6 @@ Creates the middle.
   - width: The width of the picture, in points.
   - bandsOverlayPicture: Whether the bands overlay the bottom of the picture.
   - picture: The picture with its overlays.
-  - dial: The bottom stack, or nothing.
   - bands: The lens row and the drive strip.
 
 ## `StackedMiddle/picture`
@@ -25715,6 +45143,49 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 ```
 
 The width of the picture, in points: the screen's.
+
+## `StartBurstButton`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor struct StartBurstButton
+```
+
+Start Burst, on Burst's idle and ended cards: a compact capsule, full width under the text at
+accessibility text sizes.
+
+## `StartBurstButton/action`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor let action: () -> Void
+```
+
+Starts a burst.
+
+## `StartBurstButton/body`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The button.
+
+## `StartBurstButton/init(action:)`
+
+internal, declared in `Sources/NopeUI/DriveControls.swift`
+
+```swift
+@MainActor init(action: @escaping () -> Void)
+```
+
+Creates the button.
+
+- Parameter action: Starts a burst.
 
 ## `StartIndicator`
 
@@ -26529,6 +46000,11 @@ scrolls instead of being clipped (AGENTS.md, "Larger Text"). The actions are pin
 full width, in the primary style (``NopePrimaryActionStyle``), so the one action is always in
 reach.
 
+It is the blocking state of the notices (issue #221, form 4; release-1.1-final.md, 3.3), with
+its layout unchanged: here the one action is the screen's, so it stays the large prominent
+button rather than the notices' compact one. A caller whose symbol is a severity mark passes
+the shared one (``NoticeSeverity/systemImage``).
+
 ## `StatusMessageView/actions`
 
 internal, declared in `Sources/NopeUI/StatusMessageView.swift`
@@ -26549,12 +46025,12 @@ internal, declared in `Sources/NopeUI/StatusMessageView.swift`
 
 The message, centered when it fits and scrolling when it doesn't, with the actions below.
 
-## `StatusMessageView/init(title:systemImage:message:)`
+## `StatusMessageView/init(title:systemImage:message:learnMore:)`
 
 internal, declared in `Sources/NopeUI/StatusMessageView.swift`
 
 ```swift
-@MainActor init(title: Text, systemImage: String, message: Text)
+@MainActor init(title: Text, systemImage: String, message: Text, learnMore: HelpScreen? = nil)
 ```
 
 Creates a message with no actions.
@@ -26563,13 +46039,15 @@ Creates a message with no actions.
   - title: The headline.
   - systemImage: The SF Symbol shown above the title.
   - message: The explanation below the title.
+  - learnMore: The screen whose Help topic a Learn More under the explanation opens, or
+    `nil` for none.
 
-## `StatusMessageView/init(title:systemImage:message:actions:)`
+## `StatusMessageView/init(title:systemImage:message:learnMore:actions:)`
 
 internal, declared in `Sources/NopeUI/StatusMessageView.swift`
 
 ```swift
-@MainActor init(title: Text, systemImage: String, message: Text, @ViewBuilder actions: () -> Actions)
+@MainActor init(title: Text, systemImage: String, message: Text, learnMore: HelpScreen? = nil, @ViewBuilder actions: () -> Actions)
 ```
 
 Creates a message with actions.
@@ -26578,7 +46056,20 @@ Creates a message with actions.
   - title: The headline.
   - systemImage: The SF Symbol shown above the title.
   - message: The explanation below the title.
+  - learnMore: The screen whose Help topic a Learn More under the explanation opens, or
+    `nil` for none.
   - actions: Buttons pinned below the message, drawn in the primary style.
+
+## `StatusMessageView/learnMore`
+
+internal, declared in `Sources/NopeUI/StatusMessageView.swift`
+
+```swift
+@MainActor let learnMore: HelpScreen?
+```
+
+The screen whose Help topic a Learn More under the explanation opens, or `nil` for none
+(`docs/design/manual-1.1.md`, 20.4).
 
 ## `StatusMessageView/message`
 
@@ -26753,6 +46244,43 @@ var shownSince: ContinuousClock.Instant? { get }
 
 When the hint appeared, or `nil` while it isn't shown.
 
+## `SwitchRowLabelButtonStyle`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor struct SwitchRowLabelButtonStyle
+```
+
+The button style of a switch row's label (``NopeSwitchRow``) and of the switch the app draws
+(``NightModeSwitch``): the label as it is, pressed or not. The system's switch rows don't fade
+while pressed, so these don't either; the switch's own animation shows the change. A disabled
+label keeps the caller's colors, as with ``NopeRowButtonStyle``, which fades a pressed label
+and is kept for rows that act.
+
+## `SwitchRowLabelButtonStyle/init()`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates the style. It holds no state.
+
+## `SwitchRowLabelButtonStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The label, unchanged.
+
+- Parameter configuration: The button's label and press state.
+
 ## `SymbolAndValueLayout`
 
 internal, declared in `Sources/NopeUI/QuickPanel.swift`
@@ -26828,7 +46356,8 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 
 A line of words led by a symbol that VoiceOver skips: the words carry the state. An
 `HStack` on the first baseline rather than a `Label`, whose wrapped text the accessibility
-audit reported as clipped inside a list row.
+audit reported as clipped inside a list row. A warning is led by the notices' warning mark
+(``SymbolMark``).
 
 ## `SymbolLine/body`
 
@@ -26840,12 +46369,12 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 
 The line.
 
-## `SymbolLine/init(text:symbol:style:)`
+## `SymbolLine/init(text:symbol:style:isWarning:)`
 
 internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 
 ```swift
-@MainActor init(text: Text, symbol: String, style: AnyShapeStyle)
+@MainActor init(text: Text, symbol: String, style: AnyShapeStyle, isWarning: Bool = false)
 ```
 
 Creates the line.
@@ -26854,6 +46383,18 @@ Creates the line.
   - text: The words.
   - symbol: The SF Symbol name.
   - style: The symbol's color.
+  - isWarning: Whether the symbol is a warning. Defaults to `false`.
+
+## `SymbolLine/isWarning`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor let isWarning: Bool
+```
+
+Whether the line is a warning, led by the notices' warning mark (``NoticeMark``) in place
+of ``symbol``.
 
 ## `SymbolLine/style`
 
@@ -26884,6 +46425,152 @@ internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
 ```
 
 The words.
+
+## `SymbolMark`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor struct SymbolMark
+```
+
+The symbol that leads a fact of Photo Details: the notices' warning mark (``NoticeMark``)
+when the fact is a warning, so Photo Details draws the same mark as every notice
+(docs/design/NOTICES.md: no view outside the notice parts draws a severity mark); otherwise
+the fact's own symbol in its color. Hidden from VoiceOver: the words carry the state.
+
+## `SymbolMark/body`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The warning mark, or the symbol.
+
+## `SymbolMark/init(symbol:style:isWarning:)`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor init(symbol: String, style: AnyShapeStyle, isWarning: Bool)
+```
+
+Creates the mark.
+
+- Parameters:
+  - symbol: The fact's own SF Symbol, drawn when it isn't a warning.
+  - style: The symbol's color when it isn't a warning.
+  - isWarning: Whether the fact is a warning.
+
+## `SymbolMark/isWarning`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor let isWarning: Bool
+```
+
+Whether the fact is a warning.
+
+## `SymbolMark/style`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor let style: AnyShapeStyle
+```
+
+The symbol's color when it isn't a warning.
+
+## `SymbolMark/symbol`
+
+internal, declared in `Sources/NopeUI/PhotoDetailsSummary.swift`
+
+```swift
+@MainActor let symbol: String
+```
+
+The fact's own SF Symbol, drawn when it isn't a warning.
+
+## `SystemBarsModifier`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor struct SystemBarsModifier
+```
+
+Applies `SystemBarsRule` to a screen: hides the status bar and asks the Home indicator to
+hide as the rule says, keeps the top inset the screen had with the bar so nothing moves, and
+draws Night Mode's own time and battery (``NightStatusIndicator``) in the band the bar leaves
+(issues #175, #176; `docs/design/release-1.1.md`, sections 30.2 and 31).
+
+Apply it inside ``NightModeStyle``, so the indicator is drawn in the night red. The camera
+screen applies it with `SystemBarsRule.Screen.camera`; the Last Photo viewer applies it with
+`SystemBarsRule.Screen.viewer`.
+
+- The Home indicator is only asked to hide (`persistentSystemOverlays(.hidden)`): iOS fades it
+  after the last touch, and the system's edge gestures are never deferred.
+- The status bar hides only once the top inset it takes is known for the window
+  (`KeptTopInset.knowsInsetWithStatusBar`), so on a device whose safe area shrinks when the
+  bar hides, the first layout of Start in Clean View and the first after a turn in clean view
+  keep the bar for the one layout that measures it.
+- Night Mode never shows the bar to measure it, so no pixel that isn't red appears: after a
+  turn or a resize to a window size not measured yet it borrows the inset measured with the
+  bar in a window of the same height class (`KeptTopInset.insetWithStatusBar(borrowing:)`).
+  The first layout after the app starts still measures it, as the launch screen shows the
+  system's bar.
+- A sheet over the screen doesn't set the bars itself; on iPhone the system keeps the
+  screen's choice while a sheet is over it (`SystemBarsUITests`).
+
+## `SystemBarsModifier/bars`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let bars: SystemBarsRule.Bars
+```
+
+What the screen does with the bars.
+
+## `SystemBarsModifier/battery`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor let battery: BatteryReading?
+```
+
+The battery for the night status, or `nil` when unknown.
+
+## `SystemBarsModifier/body(content:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen with the bars applied.
+
+- Parameter content: The screen.
+
+## `SystemBarsModifier/init(bars:battery:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor init(bars: SystemBarsRule.Bars, battery: BatteryReading?)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - bars: What the screen does with the bars.
+  - battery: The battery for the night status, or `nil` when unknown.
 
 ## `TagNumberContent`
 
@@ -27000,6 +46687,238 @@ internal, declared in `Sources/NopeUI/PhotoDetailsTags.swift`
 
 Whether its value is hidden.
 
+## `ThemeColorRole/identifier`
+
+internal, declared in `Sources/NopeUI/AppearanceSheet.swift`
+
+```swift
+var identifier: String { get }
+```
+
+The row's identifier for the UI tests: `background` or `foreground`.
+
+## `ThemeTile`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor struct ThemeTile
+```
+
+One theme in the Appearance sheet, drawn in its own two colors so the list reads the same
+whatever colors the app has (docs/design/release-1.1.md, 13.10, "The theme tiles").
+
+Its fill is the theme's background and its name is in the theme's text color, wrapping
+between words. The Custom tile can be any two colors, so its name is black or white,
+whichever has more contrast with its background (`NopeRGB.readableInk`), and a disc in its
+text color with a ring in the name's color shows the second color. The current theme has a
+3 pt outline 3 pt outside the tile, a check mark on the disc and the selected trait. VoiceOver
+reads the name, as a button.
+
+## `ThemeTile/body`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The tile.
+
+## `ThemeTile/choose`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor let choose: () -> Void
+```
+
+Chooses it.
+
+## `ThemeTile/identifier`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor let identifier: NopeTheme.Identifier
+```
+
+Which theme the tile is.
+
+## `ThemeTile/init(identifier:theme:isSelected:choose:)`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor init(identifier: NopeTheme.Identifier, theme: NopeTheme, isSelected: Bool, choose: @escaping () -> Void)
+```
+
+Creates a tile.
+
+- Parameters:
+  - identifier: Which theme.
+  - theme: Its two colors.
+  - isSelected: Whether it is the chosen theme.
+  - choose: Chooses it.
+
+## `ThemeTile/isSelected`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor let isSelected: Bool
+```
+
+Whether it is the chosen theme.
+
+## `ThemeTile/theme`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor let theme: NopeTheme
+```
+
+The theme's two colors.
+
+## `ThemeTileGrid`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor struct ThemeTileGrid
+```
+
+The ten theme tiles in two columns (one at the accessibility text sizes), in the design's
+order, mirrored right to left by the layout.
+
+## `ThemeTileGrid/body`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The grid.
+
+## `ThemeTileGrid/init(settings:)`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the grid.
+
+- Parameter settings: The person's settings.
+
+## `ThemeTileGrid/settings`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings.
+
+## `ThemeTileMetrics`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+enum ThemeTileMetrics
+```
+
+The measures of the theme tiles (docs/design/release-1.1.md, 13.10).
+
+## `ThemeTileMetrics/columns(isAccessibilitySize:)`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static func columns(isAccessibilitySize: Bool) -> Int
+```
+
+The columns: two, or one at the accessibility text sizes.
+
+- Parameter isAccessibilitySize: Whether the text size is an accessibility size.
+- Returns: The number of columns.
+
+## `ThemeTileMetrics/disc`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let disc: CGFloat
+```
+
+The disc at the trailing side that holds the check mark: 22 pt.
+
+## `ThemeTileMetrics/minimumHeight`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let minimumHeight: CGFloat
+```
+
+A tile's least height: 60 pt.
+
+## `ThemeTileMetrics/order`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let order: [NopeTheme.Identifier]
+```
+
+The tiles in the sheet's order, reading across from the leading side: the nine provided
+themes, then Custom.
+
+## `ThemeTileMetrics/outline`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let outline: CGFloat
+```
+
+A tile's own outline: 1 pt, 2 pt with Increase Contrast.
+
+## `ThemeTileMetrics/outlineHighContrast`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let outlineHighContrast: CGFloat
+```
+
+A tile's own outline with Increase Contrast.
+
+## `ThemeTileMetrics/outlineShare`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let outlineShare: Double
+```
+
+The share of the way from a tile's background to its text color for its own outline: half
+and half, so a tile is bounded even where its background equals the sheet's.
+
+## `ThemeTileMetrics/selectedOutline`
+
+internal, declared in `Sources/NopeUI/ThemeTile.swift`
+
+```swift
+static let selectedOutline: CGFloat
+```
+
+The current theme's outline: 3 pt, drawn 3 pt outside the tile.
+
 ## `ThumbnailSlot`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -27018,10 +46937,23 @@ and 3.7): that isn't a warning, and its value still says "Saved. Not signed: sig
 Settings."
 
 With ``image``, it shows the photo itself (issue #36), made in memory from the saved file;
-without one, a photo symbol. With ``openViewer`` it is a button: a tap opens the Last Photo
-viewer (docs/design/BUILD-SPEC.md, 3.14). VoiceOver and Voice Control also offer Open in Photos
-and Photo Details as actions, so both are one action away without opening the viewer; there
-is no touch-and-hold menu (decision V3).
+without one, a photo symbol. A tap opens what Settings › Screen › Last Photo Opens chooses
+(issue #263; docs/design/release-1.1-final.md, 35.2 and 35.3; docs/design/BUILD-SPEC.md, 3.14):
+
+- **Viewer:** a tap opens the Last Photo viewer. VoiceOver and Voice Control also offer Open
+  in Photos and Photo Details as actions, so both are one action away without opening the
+  viewer.
+- **Photos:** a tap opens the Photos app, as Open Photos does; touch and hold opens the viewer
+  directly, with a light haptic and no menu (decision 148 (a)), and VoiceOver and Voice
+  Control offer Open Viewer and Photo Details as actions. While a countdown or series runs, or
+  a photo is being taken, the spot is not a button (leaving the app would stop the camera),
+  and its VoiceOver value says Photos opens when the camera is done; touch and hold and the
+  two actions, which stay in the app, still work.
+
+There is no touch-and-hold menu (decision V3).
+
+Between the capture and the result it shows the photo as saving, and after a failed save as
+not saved, neither of them a button (``PendingPhotoTile``; release-1.1.md, 3.2 to 3.4).
 
 ## `ThumbnailSlot/Badge`
 
@@ -27076,7 +47008,29 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 @MainActor var body: some View { get }
 ```
 
-The slot.
+The slot, with its frame for the viewer's Close (issue #143).
+
+## `ThumbnailSlot/holdDuration`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let holdDuration: Double
+```
+
+How long a touch and hold lasts before it opens the viewer, in seconds: the system's
+default for a long press (`LongPressGesture`, 0.5 s).
+
+## `ThumbnailSlot/holdFeedback`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor static let holdFeedback: SensoryFeedback
+```
+
+The haptic of a touch and hold that opens the viewer: light, as for a saved photo
+(decision 148 (a)).
 
 ## `ThumbnailSlot/image`
 
@@ -27088,12 +47042,12 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 The photo's thumbnail, or `nil` to show a photo symbol.
 
-## `ThumbnailSlot/init(photos:image:isBusy:openViewer:openPhoto:showDetails:isSeriesRunning:)`
+## `ThumbnailSlot/init(photos:image:isBusy:openViewer:openPhoto:showDetails:isSeriesRunning:pending:showsFailure:isCapturing:photosSaving:opens:)`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 ```swift
-@MainActor init(photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil, openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false)
+@MainActor init(photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil, openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false, pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0, opens: LastPhotoOpens = .viewer)
 ```
 
 Creates the slot.
@@ -27106,6 +47060,11 @@ Creates the slot.
   - openPhoto: Opens Photos, or `nil` when the app can't.
   - showDetails: Shows the photo's details, or `nil` for none.
   - isSeriesRunning: Whether a countdown or series runs or is paused. Defaults to `false`.
+  - pending: The photo that isn't saved yet, or whose save just failed. Defaults to `nil`.
+  - showsFailure: Whether the failure's message is shown. Defaults to `false`.
+  - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
+  - photosSaving: How many single photos are still saving. Defaults to 0.
+  - opens: What a tap on the last photo opens. Defaults to the viewer.
 
 ## `ThumbnailSlot/isBusy`
 
@@ -27116,6 +47075,17 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 ```
 
 Whether a photo is being taken or saved now.
+
+## `ThumbnailSlot/isCapturing`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let isCapturing: Bool
+```
+
+Whether the camera is taking a photo that it hasn't returned yet: the spot is unchanged,
+but Open Photos waits, because leaving the app then would stop the camera mid-capture.
 
 ## `ThumbnailSlot/isSeriesRunning`
 
@@ -27157,6 +47127,26 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 Opens the Last Photo viewer, or `nil` for none.
 
+## `ThumbnailSlot/opens`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let opens: LastPhotoOpens
+```
+
+What a tap on the last photo opens, when the app can open both (issue #263).
+
+## `ThumbnailSlot/pending`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let pending: PendingPhoto?
+```
+
+The photo the camera returned that isn't saved yet, or whose save just failed, or `nil`.
+
 ## `ThumbnailSlot/photos`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -27167,6 +47157,17 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 
 The photos saved by the last press of the shutter, or `nil` before the first.
 
+## `ThumbnailSlot/photosSaving`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let photosSaving: Int
+```
+
+How many single photos are still saving (`SaveQueue.photoCount`): from 2 the spot shows
+the count in its ring (issue #129, step 3).
+
 ## `ThumbnailSlot/showDetails`
 
 internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
@@ -27176,6 +47177,16 @@ internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
 ```
 
 Shows the photo's details (issue #53), or `nil` for none.
+
+## `ThumbnailSlot/showsFailure`
+
+internal, declared in `Sources/NopeUI/CaptureFeedback.swift`
+
+```swift
+@MainActor let showsFailure: Bool
+```
+
+Whether the failure's message is shown now, which the not-saved state lasts for.
 
 ## `ThumbnailSlot/side`
 
@@ -27346,18 +47357,21 @@ The content, turned when the device is on its side.
 
 - Parameter content: The content.
 
-## `UprightUnit/init(sidewaysWidth:)`
+## `UprightUnit/init(sidewaysWidth:sidewaysMaxHeight:)`
 
 internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 
 ```swift
-@MainActor init(sidewaysWidth: CGFloat?)
+@MainActor init(sidewaysWidth: CGFloat?, sidewaysMaxHeight: CGFloat? = nil)
 ```
 
 Creates the modifier.
 
-- Parameter sidewaysWidth: The width the content wraps at while sideways, or `nil` for
-  its natural width.
+- Parameters:
+  - sidewaysWidth: The width the content wraps at while sideways, or `nil` for its
+    natural width.
+  - sidewaysMaxHeight: The most the content may be tall while sideways, in points, or
+    `nil` for no limit.
 
 ## `UprightUnit/settledSize(_:measured:)`
 
@@ -27377,6 +47391,18 @@ make it go back and forth; a larger change is taken as it is.
   - measured: The content's new measured size.
 - Returns: The size to lay out with.
 
+## `UprightUnit/sidewaysMaxHeight`
+
+internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
+
+```swift
+@MainActor let sidewaysMaxHeight: CGFloat?
+```
+
+The most the content may be tall while sideways, before turning, in points: the room
+across the window it turns into. `nil` for no limit. Only content that scrolls (or
+otherwise fits a smaller height) should be given one.
+
 ## `UprightUnit/sidewaysWidth`
 
 internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
@@ -27386,6 +47412,17 @@ internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 ```
 
 The width the content wraps at while sideways, or `nil` for its natural width.
+
+## `VerticalAlignment/nopeSwitchLine`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+static let nopeSwitchLine: VerticalAlignment
+```
+
+The center of a switch row's first line, which the switch's center is put on
+(``NopeSwitchRowStyle``).
 
 ## `VerticalAlignment/startMarkCenter`
 
@@ -27456,6 +47493,20 @@ Adds the bracket's announcements (``BracketFeedback``).
 
 - Parameter model: The camera model.
 
+## `View/cameraIdlePause(_:)`
+
+internal, declared in `Sources/NopeUI/CameraPausedView.swift`
+
+```swift
+@MainActor func cameraIdlePause(_ model: CameraModel) -> some View
+
+```
+
+Adds the idle pause to the camera screen (``CameraIdlePause``).
+
+- Parameter model: The camera model.
+- Returns: The screen with the pause.
+
 ## `View/comparisonCover(_:isNightMode:)`
 
 internal, declared in `Sources/NopeUI/ComparisonScreen.swift`
@@ -27496,6 +47547,42 @@ Adds the self-timer and burst feedback (``DriveFeedback``).
 
 - Parameter drive: The drive model.
 
+## `View/edgeFade(axis:)`
+
+internal, declared in `Sources/NopeUI/EdgeFade.swift`
+
+```swift
+@MainActor func edgeFade(axis: Axis) -> some View
+
+```
+
+Fades a scrolling row toward the edges that hide content (docs/design/release-1.1.md,
+section 25.2). Apply it to the `ScrollView`: it reads the scroll position with
+`onScrollGeometryChange` and masks the scroll view's clipped content.
+
+The mask is an alpha mask with no color of its own, so it is the same in Night Mode and
+every theme, and right to left it is mirrored. With Reduce Transparency the edge is a
+plain clip. The fade is decoration: it takes no touches and is hidden from assistive
+technologies, so a word under it keeps its target and VoiceOver reads it.
+
+- Parameter axis: The scroll axis: the leading and trailing edges for `.horizontal`, the
+  top and bottom for `.vertical`.
+- Returns: The scroll view with the fade.
+
+## `View/excludedFromCleanViewSwipe(in:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor func excludedFromCleanViewSwipe(in edges: CleanViewSwipeEdges) -> some View
+
+```
+
+Leaves this control's frame out of the clean-view swipe's area (``CleanViewSwipeArea``),
+whether the control is enabled or not, for as long as it is shown.
+
+- Parameter edges: Where the frame is kept.
+
 ## `View/focusMagnified(_:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -27520,7 +47607,7 @@ internal, declared in `Sources/NopeUI/GuideView.swift`
 
 ```
 
-Presents the how-to-use guide while `isPresented` is `true`.
+Presents Quick Start, the short guide, while `isPresented` is `true`.
 
 - Parameters:
   - isPresented: Whether the guide is shown.
@@ -27539,6 +47626,22 @@ Turns off the soft fade iOS 26 and later draw where scrolling content meets the 
 edges, so text scrolled under the status bar keeps its contrast (the iPad audit reported
 faded text at the top of the scrolling camera layout).
 
+## `View/helpTopicHost(as:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func helpTopicHost(as key: WritableKeyPath<EnvironmentValues, PresentHelpTopicAction?> = \.presentHelpTopic) -> some View
+
+```
+
+Presents the Help topics that the "?" and Learn More inside the view open, from this view:
+put it on a view that stays while a sheet covers it, such as a sheet's navigation stack.
+
+- Parameter key: The environment value the action is given as:
+  ``SwiftUICore/EnvironmentValues/presentHelpTopic`` for the controls inside, or
+  ``SwiftUICore/EnvironmentValues/cameraHelpTopicHost`` for the warning chips' popovers.
+
 ## `View/lensBusyControl(isSelected:hint:)`
 
 internal, declared in `Sources/NopeUI/LensBusy.swift`
@@ -27555,6 +47658,76 @@ and gives it the busy hint during a series.
   - isSelected: Whether the control is the lens in use.
   - hint: The control's own VoiceOver hint, such as the reason for "No RAW", or `nil`.
 - Returns: The view.
+
+## `View/lockScreenCopyAnnouncements()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func lockScreenCopyAnnouncements() -> some View
+
+```
+
+The Lock Screen copy announcements on the Settings stack
+(``LockScreenCopyAnnouncements``).
+
+- Returns: The stack, announcing.
+
+## `View/lockScreenCopyNotice()`
+
+internal, declared in `Sources/NopeUI/LockScreenCopyNotice.swift`
+
+```swift
+@MainActor func lockScreenCopyNotice() -> some View
+
+```
+
+The Lock Screen copy card on a Settings page (``LockScreenCopyNoticeInset``).
+
+- Returns: The page with the notice.
+
+## `View/manualDestinations(_:)`
+
+internal, declared in `Sources/NopeUI/ManualHomeView.swift`
+
+```swift
+@MainActor func manualDestinations(_ manual: Manual) -> some View
+
+```
+
+Registers the pages of Help on the navigation stack the view is in. Call it once, on the
+root of the stack that shows Help.
+
+- Parameter manual: The manual.
+
+## `View/modeOptionsPresentation(isNightMode:isRegularSize:)`
+
+internal, declared in `Sources/NopeUI/ModeOptionsSheets.swift`
+
+```swift
+@MainActor func modeOptionsPresentation(isNightMode: Bool, isRegularSize: Bool) -> some View
+
+```
+
+Presents a mode's options as design 8 draws them (``ModeOptionsPresentation``).
+
+- Parameters:
+  - isNightMode: Whether night mode is on.
+  - isRegularSize: Whether the camera screen that presents the sheet is a full-size iPad
+    window (``CameraLayout/isRegularSize(horizontal:vertical:)``), read by the presenter.
+
+## `View/nightBarBack()`
+
+internal, declared in `Sources/NopeUI/NightBarChrome.swift`
+
+```swift
+@MainActor func nightBarBack() -> some View
+
+```
+
+In Night Mode, replaces the system back button of a pushed page with the night one
+(``NightBarBack``). Put it on every page pushed on a navigation stack, before the page's
+other bar items; outside Night Mode it changes nothing.
 
 ## `View/nightModeStyle(_:)`
 
@@ -27637,6 +47810,23 @@ internal, declared in `Sources/NopeUI/DesignTokens.swift`
 Makes the view's hit target at least ``NopeSize/minTarget`` (44 points) in each direction,
 with the whole frame tappable, without changing how large it is drawn.
 
+## `View/nopeRowLabel(enabledStyle:)`
+
+internal, declared in `Sources/NopeUI/ExplainedToggle.swift`
+
+```swift
+@MainActor func nopeRowLabel(enabledStyle: AnyShapeStyle? = nil) -> some View
+
+```
+
+Draws this settings row's name in the disabled color while the row is disabled
+(``NopeRowLabel``). Put it on the name only: a text inside it that sets its own color,
+such as an explanation in the secondary color, keeps that color.
+
+- Parameter enabledStyle: The style while the row is enabled, such as `.tint` for a
+  checkmark, or `nil` to keep the inherited one.
+- Returns: The view.
+
 ## `View/photoViewerCover(_:isNightMode:didClose:)`
 
 internal, declared in `Sources/NopeUI/PhotoViewer.swift`
@@ -27653,6 +47843,22 @@ Presents the Last Photo viewer while the model says it is open (``PhotoViewerCov
   - isNightMode: Whether night mode is on.
   - didClose: Called when the viewer has closed, to return focus to Last Photo.
 
+## `View/privacyCover(_:isNightMode:)`
+
+internal, declared in `Sources/NopeUI/PrivacyCover.swift`
+
+```swift
+@MainActor func privacyCover(_ screen: PrivacyCoverRule.Screen, isNightMode: Bool) -> some View
+
+```
+
+Covers the view with ``PrivacyCover`` while the scene is not active, if the screen can show
+a photo (``PrivacyCoverModifier``).
+
+- Parameters:
+  - screen: The screen the view is.
+  - isNightMode: Whether night mode is on, so the mark is red.
+
 ## `View/screenAppearance(_:isNightMode:)`
 
 internal, declared in `Sources/NopeUI/ScreenAppearance.swift`
@@ -27668,6 +47874,70 @@ system's light or dark setting for other screens, and dark in night mode.
 - Parameters:
   - appearance: The screen's appearance.
   - isNightMode: Whether night mode is on.
+
+## `View/selectionSlideItem(_:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideItem<ID>(_ id: ID) -> some View where ID : Hashable
+
+```
+
+Makes this view one item of the slide of the row around it (``SelectionSlideItem``).
+
+- Parameter id: The item's identifier, of the row's identifier type.
+- Returns: The item.
+
+## `View/selectionSlideLabel(isSelected:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideLabel(isSelected: Bool) -> some View
+
+```
+
+Gives this item's label the label color while the slide's outline is on it, unless it is
+the item in use (``SelectionSlideLabel``).
+
+- Parameter isSelected: Whether the item is the one in use.
+- Returns: The label.
+
+## `View/selectionSlideOutline(in:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideOutline<S>(in shape: S) -> some View where S : InsettableShape
+
+```
+
+Draws the slide's outline on this item's visible shape while the outline is on it
+(``SelectionSlideOutline``).
+
+- Parameter shape: The item's visible shape.
+- Returns: The item.
+
+## `View/selectionSlideRow(axis:isEnabled:selectedID:space:scroll:commit:)`
+
+internal, declared in `Sources/NopeUI/SelectionSlide.swift`
+
+```swift
+@MainActor func selectionSlideRow<ID>(axis: Axis, isEnabled: Bool, selectedID: ID?, space: String, scroll: SelectionSlideScroll? = nil, commit: @escaping (ID) -> Void) -> some View where ID : Hashable
+
+```
+
+Adds slide to select to this row (``SelectionSlideRow``).
+
+- Parameters:
+  - axis: The row's direction.
+  - isEnabled: Whether a slide may run: `false` while busy or with one item.
+  - selectedID: The item in use.
+  - space: A name for the row's coordinate space, unique on the screen.
+  - scroll: Moves the row toward an end, for a row that scrolls.
+  - commit: Selects an item on lift.
+- Returns: The row.
 
 ## `View/seriesScreen(_:settings:showsSettings:)`
 
@@ -27686,6 +47956,27 @@ stops a countdown or burst when the camera screen goes away (``SeriesScreen``).
   - settings: The person's settings.
   - showsSettings: Whether Settings is open over the camera.
 
+## `View/settingsChoicePage(isPresented:title:selection:choices:name:notes:)`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func settingsChoicePage<Choice>(isPresented: Binding<Bool>, title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> Text, notes: [Text] = []) -> some View where Choice : Hashable
+
+```
+
+Pushes a ``SettingsChoicePage`` while `isPresented` is `true`. Put it on the form that holds
+the ``SettingsChoiceRow``, not on the row: a navigation destination inside a lazy list may
+be dropped when its row scrolls away.
+
+- Parameters:
+  - isPresented: Whether the page is shown; the row sets it.
+  - title: The row's title.
+  - selection: The choice in use.
+  - choices: The choices in the order shown, in groups.
+  - name: A choice's name.
+  - notes: The notes under the choices.
+
 ## `View/settingsContainerRow(_:)`
 
 internal, declared in `Sources/NopeUI/SettingsSearch.swift`
@@ -27699,6 +47990,21 @@ Gives a Settings row that holds a control of its own, such as a menu picker, its
 identifier on a container element, so the control inside keeps its own element.
 
 - Parameter id: The row's identifier.
+
+## `View/settingsHelpDestinations(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@ViewBuilder @MainActor func settingsHelpDestinations(_ manual: Manual?) -> some View
+
+```
+
+Registers Help's pages on the Settings stack: Help's own pages, a topic opened from a "?"
+or Learn More, and the home page with a search. Call it once, on the stack's root.
+
+- Parameter manual: The manual, or `nil` when its file can't be read: nothing is
+  registered, and no control pushes a page of Help.
 
 ## `View/settingsRow(_:)`
 
@@ -27714,6 +48020,55 @@ accessibility identifier.
 
 - Parameter id: The row's identifier.
 
+## `View/settingsRow(_:learnMore:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func settingsRow(_ id: SettingsID, learnMore screen: String? = nil) -> some View
+
+```
+
+Draws Learn More under a Settings row (`docs/design/manual-1.1.md`, 5.1 and 20.4): on a
+line of its own in the explanation's footnote style, its own element and target, while
+the row keeps its own action. The row's identifier goes on the row, and its scroll
+identity on the row and the link together, as ``SwiftUICore/View/settingsRow(_:)`` gives
+them to a row alone. Nothing is added where the topic isn't in the file.
+
+- Parameters:
+  - id: The row's identifier.
+  - screen: The identifier the help map knows the row by; the row's own by default.
+
+## `View/settingsRowMarkStyle()`
+
+internal, declared in `Sources/NopeUI/SettingsRows.swift`
+
+```swift
+@MainActor func settingsRowMarkStyle() -> some View
+
+```
+
+The style of every Settings row's mark, from one place (issue #220, finding 3.2): the
+footnote size, semibold, in the tertiary color, as the system draws a list's chevron.
+The Guide row, About's page rows and the Accessibility page's Shutter Sound row use it
+through ``SettingsValueRow``.
+
+## `View/sheetHelpButton(_:)`
+
+internal, declared in `Sources/NopeUI/HelpLink.swift`
+
+```swift
+@MainActor func sheetHelpButton(_ screen: String) -> some View
+
+```
+
+Puts a sheet's "?" in its navigation bar, on the trailing side before Done
+(`docs/design/manual-1.1.md`, 5.1 and 20.4), and presents its topic as a sheet from here,
+over the sheet; Done returns to the sheet below, unchanged (5.2). Put it on the root of the
+sheet's navigation stack, or on a page pushed in it.
+
+- Parameter screen: The sheet's identifier in the help map, such as `sheet.manualTools`.
+
 ## `View/shutterDriveValue(_:)`
 
 internal, declared in `Sources/NopeUI/DriveControls.swift`
@@ -27727,6 +48082,21 @@ Adds what the shutter does in the current drive mode, or with the astro helper o
 its VoiceOver value.
 
 - Parameter model: The camera model.
+
+## `View/systemBars(_:battery:)`
+
+internal, declared in `Sources/NopeUI/NightStatusIndicator.swift`
+
+```swift
+@MainActor func systemBars(_ bars: SystemBarsRule.Bars, battery: BatteryReading?) -> some View
+
+```
+
+Applies `SystemBarsRule` to the screen (`SystemBarsModifier`).
+
+- Parameters:
+  - bars: What the screen does with the bars, from `SystemBarsRule.bars(on:isCleanView:isNightMode:)`.
+  - battery: The battery for Night Mode's indicator, or `nil` when unknown.
 
 ## `View/tracksLensBusy(_:)`
 
@@ -27743,19 +48113,67 @@ the camera screen.
 - Parameter blocker: `CameraModel.lensChangeBlocker`.
 - Returns: The view.
 
-## `View/uprightUnit(sidewaysWidth:)`
+## `View/uprightUnit(sidewaysWidth:sidewaysMaxHeight:)`
 
 internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 
 ```swift
-@MainActor func uprightUnit(sidewaysWidth: CGFloat? = nil) -> some View
+@MainActor func uprightUnit(sidewaysWidth: CGFloat? = nil, sidewaysMaxHeight: CGFloat? = nil) -> some View
 
 ```
 
 Turns this block upright as one unit while the iPhone is on its side.
 
-- Parameter sidewaysWidth: The width text wraps at while sideways, or `nil` for the
-  natural width.
+- Parameters:
+  - sidewaysWidth: The width text wraps at while sideways, or `nil` for the natural
+    width.
+  - sidewaysMaxHeight: The most the block may be tall while sideways, before turning, in
+    points, or `nil` for no limit. Give one only to a block that scrolls.
+
+## `View/warningFilled(in:standard:when:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor func warningFilled<S>(in shape: S, standard: NopeControlAppearance, when isWarning: Bool = true) -> some View where S : InsettableShape
+
+```
+
+Draws a warning's own shape as the theme needs: `standard` with Standard and in night
+mode, filled with the warning fill in any other theme (``WarningFilled``).
+
+- Parameters:
+  - shape: The shape.
+  - standard: The look with Standard and in night mode, and while it isn't a warning.
+  - isWarning: Whether the content is a warning now. Defaults to `true`.
+
+## `View/warningMark()`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor func warningMark() -> some View
+
+```
+
+Draws a warning symbol as the theme needs: amber with Standard and in night mode, black on
+a small amber square in any other theme (``WarningMark``).
+
+## `View/warningMark(when:otherwise:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor func warningMark(when isWarning: Bool, otherwise: AnyShapeStyle) -> some View
+
+```
+
+Draws a symbol as a warning when `isWarning`, and in `otherwise` when it isn't
+(``WarningMark``), for a symbol whose meaning changes, such as a summary row's.
+
+- Parameters:
+  - isWarning: Whether the symbol is a warning.
+  - otherwise: Its style when it isn't.
 
 ## `View/windowAppearance(_:isNightMode:)`
 
@@ -27772,6 +48190,701 @@ the system's.
 - Parameters:
   - appearance: The screen's appearance.
   - isNightMode: Whether night mode is on.
+
+## `View/withoutLockScreenCopyCard()`
+
+internal, declared in `Sources/NopeUI/PresetsScreen.swift`
+
+```swift
+@MainActor func withoutLockScreenCopyCard() -> some View
+
+```
+
+Leaves out the Lock Screen copy card on a page pushed from a Settings page that would
+otherwise take the page height its parent measured (``LockScreenCopyNoticeInset``): Save
+Preset and Rename Preset, where the card would sit above the focused name field, measured
+against another page. The card shows again on Presets when the page closes.
+
+## `View/zebraLevelPage(isPresented:settings:)`
+
+internal, declared in `Sources/NopeUI/OverlaySettingsView.swift`
+
+```swift
+@MainActor func zebraLevelPage(isPresented: Binding<Bool>, settings: NopeSettings) -> some View
+
+```
+
+Pushes the Zebra Level page of ``LiveAidToggles`` while `isPresented` is `true`. Put it on
+the form that holds the switches.
+
+- Parameters:
+  - isPresented: Whether the page is shown; the row sets it.
+  - settings: The settings to show and change.
+
+## `ViewerActionButtonStyle`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor struct ViewerActionButtonStyle
+```
+
+One of the viewer's actions, Share… or Open in Photos (`ViewerActionButton`,
+docs/design/release-1.1-final.md, 6.1): a 44-point round button with its name under it in
+``NopeFont/tileName``, wrapping onto more lines rather than clipping. The whole cell is the
+target. The round button takes the controls' look in every state (``NopeControlAppearance``):
+the outline in Night Mode and with Increase Contrast (6.4), and the disabled look when Share…
+is dimmed in place.
+
+## `ViewerActionButtonStyle/init(systemImage:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(systemImage: String)
+```
+
+Creates the style.
+
+- Parameter systemImage: The symbol in the round button.
+
+## `ViewerActionButtonStyle/makeBody(configuration:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor func makeBody(configuration: Configuration) -> some View
+
+```
+
+The round button and the name under it.
+
+- Parameter configuration: The button's name and press state.
+
+## `ViewerActionButtonStyle/systemImage`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let systemImage: String
+```
+
+The symbol in the round button.
+
+## `ViewerActionCells`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct ViewerActionCells
+```
+
+Lays out the action bar's cells side by side at one width: the widest cell's one-line width,
+at least ``minimumCellWidth`` (96 points at the default size), and no wider than an equal
+share of the width offered, where a name wraps onto a second line instead
+(docs/design/release-1.1-final.md, 6.2, "Row"). The cells widen with the text, so every name
+shows in full.
+
+## `ViewerActionCells/cellWidth(idealWidths:offered:minimum:spacing:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+static func cellWidth(idealWidths: [CGFloat], offered: CGFloat?, minimum: CGFloat, spacing: CGFloat) -> CGFloat
+```
+
+The width of each cell for a width offered.
+
+- Parameters:
+  - idealWidths: Each cell's one-line width, in points.
+  - offered: The width offered, in points, or `nil` for any.
+  - minimum: The narrowest a cell is, in points.
+  - spacing: The space between cells, in points.
+- Returns: The cells' width, in points; zero without cells.
+
+## `ViewerActionCells/init(minimumCellWidth:spacing:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(minimumCellWidth: CGFloat, spacing: CGFloat)
+```
+
+Creates the layout.
+
+- Parameters:
+  - minimumCellWidth: The narrowest a cell is, in points.
+  - spacing: The space between cells, in points.
+
+## `ViewerActionCells/minimumCellWidth`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let minimumCellWidth: CGFloat
+```
+
+The narrowest a cell is, in points.
+
+## `ViewerActionCells/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the cells from the leading edge, their tops on one line, so the round buttons line
+up when one name takes more lines than the other. VoiceOver reads cells of one row by
+their position: centered, a taller cell started higher and was read first.
+
+- Parameters:
+  - bounds: The row's frame.
+  - proposal: The proposed size.
+  - subviews: The cells.
+  - cache: Unused.
+
+## `ViewerActionCells/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The row's size: the cells at their width and the tallest cell's height.
+
+- Parameters:
+  - proposal: The proposed size.
+  - subviews: The cells.
+  - cache: Unused.
+
+## `ViewerActionCells/spacing`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let spacing: CGFloat
+```
+
+The space between cells, in points.
+
+## `ViewerActions`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor struct ViewerActions
+```
+
+The facts block and the actions: Share…, Open in Photos and Close (`ViewerActions`,
+docs/design/release-1.1-final.md, 6.1 and 6.2). Open in Photos is left out where the app can't
+open Photos, and Share… where it can't share (the Lock Screen camera). Notes about the photo
+are drawn in the photo area, never here.
+
+Close has Last Photo's frame on the camera where it is known (issue #143, decision 93 (a);
+``ViewerClosePlacement``): leading in the action bar of the row, at Last Photo's height under
+the column's group. Close never moves for the other actions.
+
+VoiceOver reads the facts, Share…, Open in Photos, then Close (6.4).
+
+## `ViewerActions/Arrangement`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+enum Arrangement
+```
+
+The viewer's arrangements (6.2).
+
+## `ViewerActions/Arrangement/column`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+case column
+```
+
+The facts, the actions and Close as one group in the trailing column.
+
+## `ViewerActions/Arrangement/row`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+case row
+```
+
+The facts row and the action bar under the photo (iPhone upright).
+
+## `ViewerActions/Arrangement/scrolling`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+case scrolling
+```
+
+Full-width rows under the photo (accessibility text sizes).
+
+## `ViewerActions/Share`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct Share
+```
+
+Share… for the photo shown.
+
+## `ViewerActions/Share/begin`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let begin: () -> Void
+```
+
+Starts the share.
+
+## `ViewerActions/Share/init(session:isAvailable:begin:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void)
+```
+
+Creates the value.
+
+- Parameters:
+  - session: The share session.
+  - isAvailable: Whether the app holds the photo's files.
+  - begin: Starts the share.
+
+## `ViewerActions/Share/isAvailable`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let isAvailable: Bool
+```
+
+Whether the app holds the photo's files.
+
+## `ViewerActions/Share/session`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let session: ShareSession
+```
+
+The share session.
+
+## `ViewerActions/arrangement`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let arrangement: Arrangement
+```
+
+Where the actions are drawn.
+
+## `ViewerActions/body`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The facts and the actions in their arrangement.
+
+One accessibility container, read in the order drawn except where the layout draws Close
+before the actions: there the facts (3), then Share… and Open in Photos in a container of
+their own (2), then Close (1). Inside a container the actions are read by their place on
+screen, Share… first (``ViewerActionCells`` keeps their tops on one line).
+
+## `ViewerActions/close`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let close: () -> Void
+```
+
+Closes the viewer.
+
+## `ViewerActions/closePlacement`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let closePlacement: ViewerClosePlacement?
+```
+
+Where Close goes, from Last Photo's frame, or `nil` for the viewer's own places.
+
+## `ViewerActions/columnSpacing`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static let columnSpacing: CGFloat
+```
+
+The space between the column's facts, actions and Close, in points (6.2, "Column": "20
+points apart"; no token holds 20).
+
+## `ViewerActions/compactColumnSpacing`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static let compactColumnSpacing: CGFloat
+```
+
+The space above Close, in points, in a column too short for the full group (iPhone
+sideways), where the facts and the actions are ``NopeSize/targetGap`` (8) apart, the least
+the design allows between targets (6.4).
+
+## `ViewerActions/detailsFocus`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let detailsFocus: AccessibilityFocusState<Bool>.Binding?
+```
+
+VoiceOver focus on the facts block, which the viewer sets when Photo Details closes on
+iPad (issue #140), or `nil`.
+
+## `ViewerActions/init(arrangement:photo:photos:openPhoto:share:closePlacement:detailsFocus:showDetails:close:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(arrangement: Arrangement, photo: SessionPhoto?, photos: [SessionPhoto] = [], openPhoto: (() -> Void)?, share: Share? = nil, closePlacement: ViewerClosePlacement? = nil, detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil, showDetails: @escaping () -> Void, close: @escaping () -> Void)
+```
+
+Creates the actions.
+
+- Parameters:
+  - arrangement: Where the actions are drawn.
+  - photo: The photo shown, or `nil` to leave the facts block out.
+  - photos: The session's photos, oldest first. Defaults to none.
+  - openPhoto: Opens Photos, or `nil` to leave Open in Photos out.
+  - share: Share… for the photo shown, or `nil` to leave it out.
+  - closePlacement: Where Close goes, or `nil` for the viewer's own places.
+  - detailsFocus: VoiceOver focus on the facts block, or `nil` when nothing sets it.
+  - showDetails: Opens Photo Details for the photo shown.
+  - close: Closes the viewer.
+
+## `ViewerActions/openPhoto`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let openPhoto: (() -> Void)?
+```
+
+Opens Photos, or `nil`.
+
+## `ViewerActions/photo`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let photo: SessionPhoto?
+```
+
+The photo shown, for the facts block, or `nil` to leave the block out.
+
+## `ViewerActions/photos`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let photos: [SessionPhoto]
+```
+
+The session's photos, oldest first, for the facts' position.
+
+## `ViewerActions/rowCellMinimumWidth`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor static let rowCellMinimumWidth: CGFloat
+```
+
+The narrowest cell of the action bar, in points, at every size (6.2, "Row": "96 points at
+the default size; the cells widen with the text").
+
+## `ViewerActions/share`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let share: Share?
+```
+
+Share… for the photo shown, or `nil` to leave it out.
+
+## `ViewerActions/showDetails`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let showDetails: () -> Void
+```
+
+Opens Photo Details for the photo shown.
+
+## `ViewerClosePlacement`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+enum ViewerClosePlacement
+```
+
+Where the Last Photo viewer puts Close (``CameraLayout/viewerClosePlacement(lastPhoto:in:layout:isRightToLeft:)``).
+
+## `ViewerClosePlacement/column(width:closeTop:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+case column(width: CGFloat, closeTop: CGFloat)
+```
+
+The trailing column: this wide, with Close's top edge this far below the top of the safe
+area. In points.
+
+## `ViewerClosePlacement/stacked(leadingInset:rowHeight:)`
+
+internal, declared in `Sources/NopeUI/CameraLayout.swift`
+
+```swift
+case stacked(leadingInset: CGFloat, rowHeight: CGFloat)
+```
+
+The stacked row: Close this far from the leading edge, in a row this tall at the bottom of
+the safe area, centered on Close. In points.
+
+## `ViewerDragSimulation`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+struct ViewerDragSimulation
+```
+
+The drags the UI tests simulate in the Last Photo viewer, set only by the app's Debug builds
+(`-NopeSimulatedZoomDuringDrag`, `-NopeSimulatedDragCancel`; issue #196). XCTest can't put a
+second finger down during a drag, nor make the system take a touch away, so these do what
+those do once a swipe down has traveled far enough. They simulate a condition; they turn no
+feature on or off.
+
+## `ViewerDragSimulation/cancelAfter`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let cancelAfter: CGFloat?
+```
+
+The downward travel, in points, at which the swipe down is turned off until the finger
+lifts, as when the system takes the touch; `nil` for none.
+
+## `ViewerDragSimulation/init(zoomAfter:cancelAfter:)`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+init(zoomAfter: CGFloat?, cancelAfter: CGFloat?)
+```
+
+Creates a simulation.
+
+- Parameters:
+  - zoomAfter: The travel, in points, at which the photo zooms in, or `nil`.
+  - cancelAfter: The travel, in points, at which the swipe down is turned off, or `nil`.
+
+## `ViewerDragSimulation/zoomAfter`
+
+public, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+let zoomAfter: CGFloat?
+```
+
+The downward travel, in points, at which the photo zooms to its limit, as a pinch with a
+second finger does; `nil` for none.
+
+## `ViewerFacts`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor struct ViewerFacts
+```
+
+The facts block (docs/design/release-1.1-final.md, 6.1): what was saved, in one place, and the
+way to read more. It is the Photo Details button, and opens "What's in This Photo".
+
+- Row (iPhone upright): one full-width row at least 44 points high with 16 points of side
+  padding; line one the formats and the signing status in ``NopeFont/status``, line two the
+  position, lens and time in ``NopeFont/pill``, secondary, monospaced digits; "Details" and the
+  forward mark trailing.
+- Column: one fact a line, centered, then "Details" and the forward mark.
+- Scrolling (accessibility text sizes): a Photo Details row, with the facts as its detail
+  lines, on the control fill.
+
+The signing status keeps its mark: the seal for Signed, the warning mark when signing failed,
+none when signing is off (decision V11); "Processed" keeps its warning mark. VoiceOver reads
+one element: "Photo Details", the facts as its value (``PhotoViewerFacts/factsValue(of:)``),
+and the hint "Shows what's in this photo." (6.4).
+
+## `ViewerFacts/arrangement`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let arrangement: ViewerActions.Arrangement
+```
+
+The arrangement it is drawn in.
+
+## `ViewerFacts/body`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The block, as one button.
+
+## `ViewerFacts/detailsFocus`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let detailsFocus: AccessibilityFocusState<Bool>.Binding?
+```
+
+VoiceOver focus on the block, which the viewer sets when Photo Details closes on iPad
+(issue #140), or `nil`.
+
+## `ViewerFacts/init(photo:photos:arrangement:isCompact:detailsFocus:showDetails:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init(photo: SessionPhoto, photos: [SessionPhoto], arrangement: ViewerActions.Arrangement, isCompact: Bool = false, detailsFocus: AccessibilityFocusState<Bool>.Binding? = nil, showDetails: @escaping () -> Void)
+```
+
+Creates the facts block.
+
+- Parameters:
+  - photo: The photo shown.
+  - photos: The session's photos, oldest first.
+  - arrangement: The arrangement it is drawn in.
+  - isCompact: Whether the column's lines are compact. Defaults to `false`.
+  - detailsFocus: VoiceOver focus on the block, or `nil`. Defaults to none.
+  - showDetails: Opens Photo Details.
+
+## `ViewerFacts/isCompact`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let isCompact: Bool
+```
+
+Whether the column's lines are drawn compact, for a column too short for the full group:
+every line in ``NopeFont/pill``, the position, lens and time on one line, no space between
+lines (the iPhone sideways figure of design 6.2).
+
+## `ViewerFacts/photo`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let photo: SessionPhoto
+```
+
+The photo shown.
+
+## `ViewerFacts/photos`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let photos: [SessionPhoto]
+```
+
+The session's photos, oldest first, for the position.
+
+## `ViewerFacts/showDetails`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor let showDetails: () -> Void
+```
+
+Opens Photo Details for the photo shown.
+
+## `ViewerFrameProbe`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor final class ViewerFrameProbe
+```
+
+The frames of some of the viewer's parts, in the window's coordinates, for the unit tests,
+which can't read the accessibility tree of a hosted view (`PhotoViewerTests`).
+
+## `ViewerFrameProbe/frames`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor var frames: [String : CGRect] { get }
+```
+
+The last frame of each part shown, by name: `photo` and `note.photoEdge`.
+
+## `ViewerFrameProbe/init()`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a probe with no frames recorded.
+
+## `ViewerFrameProbe/record(_:_:)`
+
+internal, declared in `Sources/NopeUI/PhotoViewer.swift`
+
+```swift
+@MainActor func record(_ name: String, _ frame: CGRect)
+```
+
+Records a part's frame.
+
+- Parameters:
+  - name: The part's name.
+  - frame: Its frame.
 
 ## `ViewfinderAnchors`
 
@@ -27891,8 +49004,11 @@ internal, declared in `Sources/NopeUI/ViewfinderOverlays.swift`
 @MainActor struct ViewfinderOverlays
 ```
 
-The guides and live aids drawn over the viewfinder: the grid and the level, and, at standard
-text sizes, the histogram and the live camera readout (``LiveAidsPanel``).
+The guides drawn over the viewfinder, the grid and the level, and the live analysis that
+the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
+the false-color legend (``FalseColorLegend``) are laid out with everything else over the
+picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
+3.1); the guides lie under everything.
 
 Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
@@ -28081,6 +49197,23 @@ The content with its gestures.
 
 - Parameter content: The viewfinder.
 
+## `ViewfinderTouches/cleanViewSwipe(_:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static func cleanViewSwipe(_ translation: CGSize) -> CGFloat?
+```
+
+The clean-view swipe rule, shared by the picture and the empty area around the controls
+(issue #166; docs/design/release-1.1.md, 30.1): a movement of at least ``swipeDistance``
+that is more vertical than horizontal.
+
+- Parameter translation: The finger's movement from where it landed to where it lifted,
+  in points.
+- Returns: The vertical distance, positive downward, when the movement is a clean-view
+  swipe; otherwise `nil` (a sideways drag, or one shorter than ``swipeDistance``).
+
 ## `ViewfinderTouches/hold`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
@@ -28188,10 +49321,11 @@ internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 @MainActor struct WarningChip
 ```
 
-An amber warning chip (docs/design/tokens.md, "Warning chip"): a triangle and words in the
-pill font on the dark backing, inside an amber outline, ``NopeSize/pill`` high in a 44-point
-target. Tapping it shows the explanation in a popover; VoiceOver reads the explanation as its
-value without opening it.
+A warning chip on the camera: the warning drawn as the status chip (``NoticeChip``), 28
+points high in a 44-point target at the top of the picture, the severity's mark and the title
+on the backing. Tapping it shows the explanation in a popover with Learn More (Help's topic
+`warnings`); VoiceOver reads the severity's word and the title as its name and the explanation
+as its value without opening it.
 
 ## `WarningChip/body`
 
@@ -28233,9 +49367,12 @@ internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 @MainActor struct WarningChipStyle
 ```
 
-The look of a warning chip: the pill font in white on ``NopeMaterial/backing``, with an amber
+The look of the viewer's warning chip (the Last Photo viewer's "Photo Not Saved", which group
+VW moves to a camera banner): the pill font in white on ``NopeMaterial/backing``, with an amber
 outline (``NopeSize/warningOutline``), ``NopeSize/pill`` high in a 44-point target, and the
-shared press effect. Night mode draws the outline and the triangle in its red.
+shared press effect. Night mode draws the outline and the triangle in its red. In a theme
+other than Standard the chip is a filled warning mark: amber with black words and an outline
+in the theme's text color (``WarningFilled``; docs/design/release-1.1.md, 13.11).
 
 ## `WarningChipStyle/init()`
 
@@ -28259,6 +49396,256 @@ internal, declared in `Sources/NopeUI/CameraWarnings.swift`
 The styled chip.
 
 - Parameter configuration: The label and press state.
+
+## `WarningFilled`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor struct WarningFilled<S> where S : InsettableShape
+```
+
+A warning with its own shape as each theme draws it (docs/design/release-1.1.md, 13.11): the
+warning chip, the format status's Processed marker. With Standard, and in night mode, the
+look the place gives (`standard`), as 1.0.0. In any other theme the shape is filled with
+``NopeColor/warningFill``, its words and symbol are black (``NopeColor/markInk``) and its
+outline is the theme's text color, 1.5 pt (``NopeSize/warningOutline``).
+
+## `WarningFilled/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The content in its shape.
+
+- Parameter content: The content.
+
+## `WarningFilled/init(shape:standard:isWarning:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor init(shape: S, standard: NopeControlAppearance, isWarning: Bool = true)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - shape: The shape.
+  - standard: The look with Standard and in night mode.
+  - isWarning: Whether the content is a warning now.
+
+## `WarningFilled/isWarning`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor let isWarning: Bool
+```
+
+Whether the content is a warning now; `false` keeps ``standard`` in every theme.
+
+## `WarningFilled/shape`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor let shape: S
+```
+
+The shape.
+
+## `WarningFilled/standard`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor let standard: NopeControlAppearance
+```
+
+The look with Standard and in night mode, and whenever ``isWarning`` is `false`.
+
+## `WarningMark`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor struct WarningMark
+```
+
+A warning symbol as each theme draws it (Appearance, issue #138; docs/design/release-1.1.md,
+13.11): with Standard, and in night mode (which draws Standard), amber (``CameraStyle/warning``)
+exactly as 1.0.0. In any other theme amber on the theme's background can't be relied on (on
+orange, pink or white), so the symbol is black (``NopeColor/markInk``) on a small rounded
+square of ``NopeColor/warningFill``, the symbol's size plus ``NopeSpace/xxs`` on each side
+with a 4 pt corner. Inside a shape already filled as a warning (``WarningFilled``) the symbol
+is black with no square of its own. The fixed colors read the same on any background, custom
+ones included.
+
+A place that drew `.foregroundStyle(CameraStyle.warning)` on a symbol draws `.warningMark()`
+instead: one line each.
+
+**Three severities (issue #221; docs/design/release-1.1-final.md, 3.2; decision 92).** The
+same rules draw each ``NoticeSeverity``'s mark: a warning as above; a failure in
+``NopeColor/destructive`` with Standard and on a square of ``NopeColor/stopFill`` in another
+theme; information in the text color in every theme, with no square, because nothing went
+wrong and the text color already holds its contrast on the theme's background. With Increase
+Contrast a square gets a 1-point outline in ``NopeColor/label``. In night mode all three are
+the night red and their shapes tell them apart. Notices draw their marks with ``NoticeMark``.
+
+## `WarningMark/body(content:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The symbol in its severity's look for the theme drawn now.
+
+- Parameter content: The symbol.
+
+## `WarningMark/init(isWarning:otherwise:severity:)`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor init(isWarning: Bool = true, otherwise: AnyShapeStyle? = nil, severity: NoticeSeverity = .warning)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - isWarning: Whether the symbol is a warning.
+  - otherwise: The symbol's style when it isn't one, and an information mark's style.
+    `nil` keeps the inherited foreground style.
+  - severity: The severity whose mark this is. Defaults to a warning.
+
+## `WarningMark/isWarning`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor let isWarning: Bool
+```
+
+Whether the symbol is a warning; `false` draws it in `otherwise`.
+
+## `WarningMark/otherwise`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor let otherwise: AnyShapeStyle?
+```
+
+The symbol's style when it isn't a warning, and an information mark's style.
+
+## `WarningMark/severity`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor let severity: NoticeSeverity
+```
+
+The severity whose mark this is: ``NoticeSeverity/warning`` for every warning symbol.
+
+## `WarningMark/squareCorner`
+
+internal, declared in `Sources/NopeUI/CameraStyle.swift`
+
+```swift
+@MainActor static let squareCorner: CGFloat
+```
+
+The corner of the square behind the symbol: 4 pt (13.11).
+
+## `WhenSharingSettingsView`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor struct WhenSharingSettingsView
+```
+
+The When Sharing page: the three choices and the footer (docs/design/release-1.1.md, 7.2;
+figure `release-1.1/share-copy.svg`, panel A).
+
+The choices are an inline picker, so each is a button with the selected trait on the
+current one and a checkmark, never color alone (7.6). The footer is one element after them,
+in a row of its own so it follows Dynamic Type, as on the Fast Shutter page. The page renders
+`NopeSettings.whenSharing` and changes it only through `NopeSettings.setWhenSharing(_:)`.
+
+## `WhenSharingSettingsView/body`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The choices and the footer.
+
+## `WhenSharingSettingsView/init(settings:)`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor init(settings: NopeSettings)
+```
+
+Creates the page.
+
+- Parameter settings: The person's settings.
+
+## `WhenSharingSettingsView/settings`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+@MainActor let settings: NopeSettings
+```
+
+The person's settings.
+
+## `WhenSharingText`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+enum WhenSharingText
+```
+
+The words of When Sharing (issue #132; docs/design/release-1.1.md, 7.2; strings 101 to 103).
+
+## `WhenSharingText/footer`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+static let footer: Text
+```
+
+The footer of the page (string 103): what each choice shares, and its limits.
+
+## `WhenSharingText/name(_:)`
+
+internal, declared in `Sources/NopeUI/WhenSharingSettingRow.swift`
+
+```swift
+static func name(_ choice: WhenSharing) -> Text
+```
+
+The name of a choice (string 102), shown on the page and as the row's value.
+
+- Parameter choice: The choice.
+- Returns: Its name.
 
 ## `WindowAppearanceAction`
 
@@ -28430,3 +49817,197 @@ internal, declared in `Sources/NopeUI/CameraEnvironment.swift`
 ```
 
 Creates the modifier. It reads everything from the environment.
+
+## `WrappingRowLayout`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+struct WrappingRowLayout
+```
+
+Parts in a row that wraps onto new lines at the leading edge when they don't fit: the
+warning chips on the picture (``PictureOverlay``, row 2).
+
+## `WrappingRowLayout/arrangement(_:width:spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+static func arrangement(_ sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> (origins: [CGPoint], size: CGSize)
+```
+
+Where each part goes in a width, from the top leading corner, and the size of the whole.
+
+- Parameters:
+  - sizes: The parts' natural sizes.
+  - width: The width, in points.
+  - spacing: The space between parts, in points.
+- Returns: Each part's origin, and the size of the whole.
+
+## `WrappingRowLayout/init(spacing:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+init(spacing: CGFloat)
+```
+
+Creates the layout.
+
+- Parameter spacing: The space between parts, in points.
+
+## `WrappingRowLayout/placeSubviews(in:proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+```
+
+Places the parts line by line. A part wider than the whole width is offered that width,
+so its words wrap rather than run off the screen.
+
+## `WrappingRowLayout/sizeThatFits(proposal:subviews:cache:)`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize
+```
+
+The size the wrapped parts take.
+
+## `WrappingRowLayout/spacing`
+
+internal, declared in `Sources/NopeUI/PictureOverlay.swift`
+
+```swift
+let spacing: CGFloat
+```
+
+The space between parts, in points, across and down.
+
+## `ZebraLine`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor struct ZebraLine
+```
+
+The live aids panel's zebra line, "Zebras: Clipping" or "Zebras: 90%", on a solid dark backing, so
+the level in use is on screen (design 12.2). Hidden in clean view.
+
+## `ZebraLine/body`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The line.
+
+## `ZebraLine/init(level:map:)`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor init(level: ZebraLevel, map: ZebraMap?)
+```
+
+Creates the line.
+
+- Parameters:
+  - level: The level in use.
+  - map: The zebra cells, or `nil`.
+
+## `ZebraLine/level`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let level: ZebraLevel
+```
+
+The level in use.
+
+## `ZebraLine/map`
+
+internal, declared in `Sources/NopeUI/FalseColorLegend.swift`
+
+```swift
+@MainActor let map: ZebraMap?
+```
+
+The zebra cells, for the spoken share, or `nil` before the first analysis.
+
+## `ZebraOverlay`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor struct ZebraOverlay
+```
+
+Zebra stripes over the cells at or above the level (design 12.2): still diagonal stripes, a
+light and a dark one each ``stripeWidth`` points wide, so they show on bright and on mid-tone
+areas. They don't move: no timer runs, and nothing depends on Reduce Motion.
+
+Drawn as shapes, so they add nothing to the accessibility tree; VoiceOver reads the level and
+the share from the live aids panel's line (``ZebraLine``).
+
+## `ZebraOverlay/body`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor var body: some View { get }
+```
+
+The dark cells with light stripes over them, inside the striped cells only.
+
+## `ZebraOverlay/init(map:level:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor init(map: ZebraMap, level: ZebraLevel)
+```
+
+Creates the stripes.
+
+- Parameters:
+  - map: The cells' brightness.
+  - level: The level.
+
+## `ZebraOverlay/level`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let level: ZebraLevel
+```
+
+The level.
+
+## `ZebraOverlay/map`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+@MainActor let map: ZebraMap
+```
+
+The cells' brightness.
+
+## `ZebraOverlay/stripeWidth`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+nonisolated static let stripeWidth: CGFloat
+```
+
+The width of each light and each dark stripe, in points (design 12.2).

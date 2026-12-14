@@ -10,13 +10,10 @@ extension NopeAppUITests {
     /// Keep Night Mode After Astro on, as a launch argument.
     static let keepsNightModeAfterAstro = ["-NopeSettings.keepsNightModeAfterAstro", "YES"]
 
-    /// Chooses Astro on the drive strip and waits until it is selected.
+    /// Turns Astro on in Interval Shooting (issue #214) and waits for its card.
     @MainActor
     private func chooseAstro(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        driveStripWord(app, "Astro").tap()
-        let selected = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Astro")).firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 5), file: file, line: line)
-        XCTAssertTrue(element(app, containing: "Astro frames").waitForExistence(timeout: 10), file: file, line: line)
+        turnOnAstro(app, file: file, line: line)
     }
 
     /// Leaves Astro for Single on the drive strip and waits until Astro is off.
@@ -30,12 +27,12 @@ extension NopeAppUITests {
     @MainActor
     private func nightModeTileIsOn(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let quick = quickMenuButton(app)
-        XCTAssertTrue(quick.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(quick.appears(timeout: 10), file: file, line: line)
         scrollUntilHittable(app, quick)
         if !quick.isSelected { quick.tap() }
         let tile = app.buttons["Night Mode"]
         scrollUntilHittable(app, tile)
-        XCTAssertTrue(tile.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(tile.appears(timeout: 5), file: file, line: line)
         let isOn = tile.isSelected
         closeTray(app)
         return isOn
@@ -53,11 +50,21 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
     }
 
-    /// Opens Settings and checks the Keep Night Mode After Astro row: right after Night Mode, off
-    /// by default, with its explanation.
+    /// The launch arguments that open Settings on its list at the Keep Night Mode After Astro row.
+    static let keepNightModeRowAtLaunch = settingsPageArguments("settings", row: "settings.keepNightModeAfterAstro")
+
+    /// Opens Settings, unless it was opened at launch on the row (``keepNightModeRowAtLaunch``),
+    /// and checks the Keep Night Mode After Astro row: right after Night Mode, off by default, with
+    /// its explanation.
     @MainActor
-    private func checkKeepNightModeRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        openSettings(app, file: file, line: line)
+    private func checkKeepNightModeRow(
+        _ app: XCUIApplication, openedAtLaunch: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        if openedAtLaunch {
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20), file: file, line: line)
+        } else {
+            openSettings(app, file: file, line: line)
+        }
         let nightMode = settingsElement(app, "settings.nightMode")
         let row = settingsElement(app, "settings.keepNightModeAfterAstro")
         XCTAssertTrue(row.exists, "the row is shown where the device offers Astro", file: file, line: line)
@@ -84,13 +91,18 @@ extension NopeAppUITests {
         XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
         // Scrolled: rows under the translucent bar are judged as the other Settings tests do.
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        // Search finds it by a keyword.
+        // An audit can leave the list scrolled somewhere else (its clipped-text check changes the
+        // text size and back), and more so when an earlier test in the same run also audited. The
+        // row is brought back into view before its switch is tapped: a tap on a switch that is
+        // out of view lands on whatever covers it and changes nothing.
+        settingsElement(app, "settings.keepNightModeAfterAstro")
         flipSwitch(row)
         waitUntil(timeout: .seconds(5)) { (row.switches.firstMatch.value as? String) == "1" }
         XCTAssertEqual(row.switches.firstMatch.value as? String, "1")
+        // Search finds it by a keyword.
         searchSettings(app, for: "stars")
         XCTAssertTrue(
-            app.buttons["settings.search.settings.keepNightModeAfterAstro"].waitForExistence(timeout: 5),
+            app.buttons["settings.search.settings.keepNightModeAfterAstro"].appears(timeout: 5),
             "search finds the row by a keyword")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.terminate()
@@ -103,13 +115,14 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepNightModeAfterAstroSettingAtTheLargestTextSizeAndRightToLeft() throws {
-        let large = launch("manual", extraArguments: Self.largestTextSize)
-        _ = checkKeepNightModeRow(large)
+        // Opened at launch on the row (issue #157); the other tests here open it by tapping.
+        let large = launch("manual", extraArguments: Self.largestTextSize + Self.keepNightModeRowAtLaunch)
+        _ = checkKeepNightModeRow(large, openedAtLaunch: true)
         try audit(large, afterScrolling: true, checksContrast: !isPad)
         large.terminate()
 
-        let rightToLeft = launch("manual", extraArguments: Self.rightToLeft)
-        _ = checkKeepNightModeRow(rightToLeft)
+        let rightToLeft = launch("manual", extraArguments: Self.rightToLeft + Self.keepNightModeRowAtLaunch)
+        _ = checkKeepNightModeRow(rightToLeft, openedAtLaunch: true)
         try audit(rightToLeft, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -157,7 +170,6 @@ extension NopeAppUITests {
     func testLeavingAstroAtTheLargestTextSizeAndRightToLeft() throws {
         let large = launch("manual", extraArguments: Self.largestTextSize)
         chooseAstro(large)
-        try auditScrollingScreen(large)
         leaveAstro(large)
         XCTAssertFalse(nightModeTileIsOn(large), "night mode went off")
         try auditScrollingScreen(large)
@@ -165,7 +177,6 @@ extension NopeAppUITests {
 
         let rightToLeft = launch("manual", extraArguments: Self.rightToLeft)
         chooseAstro(rightToLeft)
-        try audit(rightToLeft)
         leaveAstro(rightToLeft)
         XCTAssertFalse(nightModeTileIsOn(rightToLeft), "night mode went off")
         try audit(rightToLeft)

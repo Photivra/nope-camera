@@ -14,17 +14,21 @@ extension EnvironmentValues {
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
 /// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
-/// - Privacy: Details in Each Photo, Sign Each Photo, Assistant Access (issue #82), last in the
-///   group;
-/// - Camera: Fast Shutter, Focus on Faces, Pinch (with two or more rear lenses), Burst Limit;
-/// - Screen: Start in Clean View, Viewfinder Overlays, Show Processed Marker, Night Mode, Keep
+/// - Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
+///   (issue #82), last in the group;
+/// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
+///   rear lenses), Shutter Sound;
+/// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
+///   Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
-/// - More: How to Use nope. (issue #117), Accessibility, Honesty, About and Licenses.
+/// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
+///   Honesty, About and Licenses.
 ///
 /// A row is shown or not by the device only; no row appears or disappears when a setting
-/// changes, so focus never moves by itself. Each page row shows its value, and a value that
-/// doesn't fit beside its title goes under it (``SettingsValueLabel``). Each switch has a
+/// changes, so focus never moves by itself. Every row with a value or a choice follows one
+/// alignment rule (``SettingsValueRow``, issue #173): the value and its mark on the title's first
+/// line, and a value that doesn't fit beside its title goes under it. Each switch has a
 /// one-sentence explanation (two where honesty needs it). No page is more than two levels
 /// below Settings. Search (``SettingsSearch``) finds every row by its name or a keyword, and
 /// answers a search for a camera control with where it is.
@@ -69,6 +73,30 @@ public struct SettingsScreen: View {
     /// The navigation kept here when the presenter keeps none.
     @State private var ownNavigation = SettingsNavigation()
 
+    /// The size of the Settings panel on iPad (issue #220, finding 3.7; design section 4): 480 × 720
+    /// points, or at the accessibility text sizes the page sizing, the window less 64 points on
+    /// each side, so the larger text has room. Never smaller than 480 × 720, and never larger than
+    /// the window.
+    ///
+    /// The presenter gives it to the panel as its ideal size; on iPhone Settings is a sheet and
+    /// takes the screen.
+    ///
+    /// - Parameters:
+    ///   - window: The window's size, or zero while it is not known.
+    ///   - textSize: The window's text size.
+    /// - Returns: The panel's ideal size.
+    public static func panelSize(in window: CGSize, textSize: DynamicTypeSize) -> CGSize {
+        let regular = CGSize(width: 480, height: 720)
+        guard textSize.isAccessibilitySize, window.width > 0, window.height > 0 else { return regular }
+        let margin = 2 * NopeSpace.panelMargin
+        return CGSize(
+            width: min(window.width, max(regular.width, window.width - margin)),
+            height: min(window.height, max(regular.height, window.height - margin)))
+    }
+
+    /// Whether the Quick Start guide, opened from its row in More, is shown.
+    @State private var showsGuide = false
+
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
@@ -85,6 +113,17 @@ public struct SettingsScreen: View {
     /// The app's App Store ID, or `nil`: without one, About has no Rate or Review link and search
     /// doesn't list it.
     @Environment(\.appStoreID) private var appStoreID
+
+    /// Whether Help is offered: not in the Lock Screen camera.
+    @Environment(\.offersHelp) private var offersHelp
+
+    /// Opens the Photos app, or `nil` in the Lock Screen camera, which can't: Last Photo Opens is
+    /// offered only where it can (issue #263).
+    @Environment(\.openPhotosApp) private var openPhotosApp
+
+    /// The manual, or `nil` when its file can't be read: Help's row, "?" and Learn More are then
+    /// not drawn.
+    private var manual: Manual? { ManualLibrary.bundled }
 
     /// Creates the settings screen.
     ///
@@ -156,13 +195,16 @@ public struct SettingsScreen: View {
             offersKeepScreenOn: offersKeepScreenOn,
             offersPinch: LensPinch.isOffered(on: lenses),
             offersAssistantAccessPage: assistantSession != nil,
-            offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil)
+            offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil,
+            offersHelp: offersHelp && manual != nil,
+            offersShutterSoundRow: allowsSilentCapture,
+            offersLastPhotoOpens: openPhotosApp != nil)
     }
 
     /// The list or the search results, in the navigation stack.
     public var body: some View {
         @Bindable var navigation = navigation
-        NavigationStack(path: $navigation.path) {
+        NavigationStack(path: Binding(get: { navigation.stack }, set: { navigation.stackChanged(to: $0) })) {
             Group {
                 // The same search in both modes: the system field, or the red field in Night Mode
                 // (``SettingsSearchField``).
@@ -174,6 +216,9 @@ public struct SettingsScreen: View {
                     }
                 }
             }
+            // Under the bar of the list and the search results while the Lock Screen camera
+            // hasn't received a change (issue #134); the pages get it below.
+            .lockScreenCopyNotice()
             .navigationTitle(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
             .navigationBarTitleDisplayMode(.inline)
             .modifier(SettingsSearchField(text: $navigation.searchText))
@@ -182,11 +227,13 @@ public struct SettingsScreen: View {
                 // is kept, with its results (decision 7); the keyboard closes with the field that
                 // had focus. Without a search, on the Settings list, the Night Mode row, whose
                 // switch was just used, is scrolled back into view.
-                guard navigation.path.isEmpty, SettingsSearch.words(of: navigation.searchText).isEmpty else { return }
+                guard navigation.stack.isEmpty, SettingsSearch.words(of: navigation.searchText).isEmpty else { return }
                 // After this update, so the list built with the other field takes the target.
                 Task { @MainActor in navigation.scrollTarget = .nightMode }
             }
             .toolbar {
+                // The list's "?" opens Help's home page; it is the item before Done (20.4).
+                HelpToolbarItem(screen: nil, isNightMode: settings.isNightModeOn)
                 ToolbarItem(placement: .confirmationAction) {
                     // The system checkmark, as iOS shows for a sheet's confirm button.
                     DoneButton { dismiss() }
@@ -194,9 +241,46 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
+                    .nightBarBack()
+                    .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }
+                    .lockScreenCopyNotice()
             }
+            // Save Preset and Rename Preset, as values in the stack, so they and the typed name
+            // stay when Settings moves from the iPad popover to the Night Mode sheet (item 42).
+            .navigationDestination(for: PresetNamePage.self) { page in
+                if let presets {
+                    let editing = page.editing.flatMap { id in presets.saved.first { $0.id == id } }
+                    if page.editing == nil || editing != nil {
+                        PresetNameScreen(presets: presets, camera: camera, editing: editing, draft: $navigation.presetNameDraft)
+                            .withoutLockScreenCopyCard()
+                            .nightBarBack()
+                    }
+                }
+            }
+            .settingsHelpDestinations(manual)
         }
+        .lockScreenCopyAnnouncements()
+        .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .environment(navigation)
+        // Help inside Settings is pushed (`docs/design/manual-1.1.md`, 5.2), and a topic's Open in
+        // Settings moves to the setting in this stack. The availability is this screen's, so
+        // Help's search lists the settings shown here.
+        .environment(\.pushHelpTopic, manual == nil ? nil : PushHelpTopicAction { topic, screen in
+            navigation.pushHelpTopic(topic, from: screen)
+        })
+        .environment(\.openHelpHome, manual == nil ? nil : OpenHelpHomeAction { search in
+            navigation.pushHelpHome(search: search)
+        })
+        .environment(\.openSettingsAt, OpenSettingsAction { id in navigation.open(id) })
+        .environment(\.manualAvailability, helpAvailability)
+    }
+
+    /// The availability Help's search lists settings with: this screen's, without the Help row,
+    /// which would only reopen Help (`docs/design/manual-1.1.md`, 20.3).
+    private var helpAvailability: SettingsSearch.Availability {
+        var shown = availability
+        shown.offersHelp = false
+        return shown
     }
 
     /// The Settings list.
@@ -216,25 +300,22 @@ public struct SettingsScreen: View {
         .modifier(SettingsScrollTarget(navigation: navigation, page: nil))
     }
 
-    /// A row that opens a page, with its value beside or under its title, and a note under
-    /// both where the setting is used only in some state of the camera (3.16).
+    /// A row that opens a page (``SettingsPageRow``), with its value beside or under its title,
+    /// the chevron on the title's first line, and a note under both: where the setting is used
+    /// only in some state of the camera (3.16), or the row's explanation.
     ///
     /// - Parameters:
     ///   - page: The page.
     ///   - value: The row's value, or `nil` for a row without one.
-    ///   - note: Where the setting is used, or `nil`. Shown only on a row with a value.
+    ///   - note: The note or explanation, or `nil`.
     private func pageRow(_ page: SettingsPage, value: Text?, note: Text? = nil) -> some View {
-        NavigationLink(value: page) {
-            if let value {
-                SettingsValueLabel(title: Text(SettingsText.title(of: page.id)), value: value, note: note)
-            } else {
-                Text(SettingsText.title(of: page.id))
-            }
-        }
-        // On the link too, the element Voice Control acts on: with a note, its name stays the
-        // title alone. A row without a note keeps the system's input labels.
-        .accessibilityInputLabels([Text(SettingsText.title(of: page.id))], isEnabled: note != nil)
-        .settingsRow(page.id)
+        SettingsPageRow(page: page, value: value, note: note)
+    }
+
+    /// The modes this device offers in the camera's row, for Shooting Modes: Single, Timer, Burst
+    /// and Interval, with Bracket where a lens supports it; the four without a camera.
+    private var offeredShootingModes: [ShootingMode] {
+        camera?.offeredShootingModes ?? ShootingMode.allCases.filter { $0 != .bracket }
     }
 
     /// A page.
@@ -252,9 +333,11 @@ public struct SettingsScreen: View {
         case .copies:
             CopiesSettingsView(settings: settings)
         case .photoSize:
-            PhotoSizeSettingsView(settings: settings, lenses: lenses)
+            PhotoSizeSettingsView(settings: settings, lenses: lenses, camera: camera)
         case .details:
             PrivacySettingsView(settings: settings, location: location)
+        case .whenSharing:
+            WhenSharingSettingsView(settings: settings)
         case .assistantAccess:
             AssistantAccessSettingsView(settings: settings, session: assistantSession)
         case .fastShutter:
@@ -262,14 +345,19 @@ public struct SettingsScreen: View {
             // is no camera.
             FastShutterSettingsView(
                 settings: settings, manualControlsAreOn: camera?.manual.isEnabled ?? settings.showsManualControls)
+        case .shootingModes:
+            ShootingModesSettingsView(settings: settings, offered: offeredShootingModes, camera: camera)
         case .overlays:
             OverlaySettingsView(settings: settings)
         case .accessibility:
-            AccessibilitySettingsView(offersPinch: availability.offersPinch)
+            AccessibilitySettingsView(
+                offersPinch: availability.offersPinch, settings: settings, allowsSilentCapture: allowsSilentCapture)
         case .honesty:
-            HonestyScreen(closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)))
+            HonestyScreen(
+                closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)),
+                allowsSilentCapture: allowsSilentCapture)
         case .about:
-            AboutScreen(lenses: lenses)
+            AboutScreen()
         }
     }
 
@@ -291,14 +379,15 @@ public struct SettingsScreen: View {
                     explanation: Text(
                         "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
                         comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English."))
-                .settingsRow(.mirrorFrontCamera)
+                .settingsRow(.mirrorFrontCamera, learnMore: nil)
             }
         } header: {
             Text(SettingsText.photos)
         }
     }
 
-    /// Details in Each Photo, Sign Each Photo and Assistant Access: what each photo says, and
+    /// Details in Each Photo, Sign Each Photo, When Sharing (the third row, docs/design/
+    /// release-1.1.md, 7.2) and Assistant Access: what each photo says, what Share… shares, and
     /// what assistants may do. Release 1.1.0 adds Save Photos To and Lock Captures above
     /// Assistant Access, which stays last in the group; each will be one row here with its own
     /// identifier, and the group needs no other change.
@@ -313,10 +402,11 @@ public struct SettingsScreen: View {
                 isOn: Binding(get: { settings.signsPhotos }, set: { settings.setSignsPhotos($0) }),
                 title: Text(SettingsText.signEachPhoto),
                 explanation: Text(
-                    "Lets anyone check that the photo hasn't changed since it was signed. The signature names nope. and its version as the maker. It is not proof: anyone could make a file that says the same.",
+                    "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the signing switch. Keep \"nope.\" unchanged. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
-            .settingsRow(.signEachPhoto)
+                    comment: "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
+            .settingsRow(.signEachPhoto, learnMore: nil)
+            pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))
             if assistantSession != nil {
                 pageRow(
                     .assistantAccess, value: AssistantAccessSettingsView.summary(of: settings),
@@ -332,8 +422,16 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Fast Shutter, Focus on Faces, Pinch and Burst Limit: how the camera focuses, exposes,
-    /// answers a pinch and how many photos a press takes in Burst.
+    /// Whether the system allows silence on this device (``DeviceCapabilities/allowsSilentCapture``),
+    /// for the Shutter Sound row; `true` while the camera hasn't reported it, so the row is the
+    /// switch, as on almost every device.
+    private var allowsSilentCapture: Bool {
+        camera?.capabilities?.allowsSilentCapture ?? true
+    }
+
+    /// Fast Shutter, Focus on Faces, Shooting Modes, Pinch and Shutter Sound: how the camera
+    /// focuses and exposes, which modes its row shows, how it answers a pinch and whether it asks
+    /// for silence.
     private var cameraSection: some View {
         Section {
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
@@ -342,21 +440,25 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.focusOnFaces),
                 explanation: Text(
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
-                    comment: "Explains the Focus on Faces switch. It decides only whether nope.'s autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
-            .settingsRow(.focusOnFaces)
+                    comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
+            .settingsRow(.focusOnFaces, learnMore: nil)
+            pageRow(
+                .shootingModes,
+                value: ShootingModesText.summary(offered: offeredShootingModes, hidden: settings.hiddenDriveModes),
+                note: ShootingModesText.rowExplanation)
             if availability.offersPinch {
                 PinchSettingRow(settings: settings)
             }
-            BurstLimitSettingRow(settings: settings)
+            ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
         } header: {
             Text(SettingsText.camera)
         }
     }
 
-    /// What the camera screen shows: clean view, overlays, the Processed marker, night mode,
-    /// whether night mode stays on after Astro, Red Viewfinder, Keep Screen On with Dim After, and
-    /// the Live Activity. Red
-    /// Viewfinder is always shown, so it can be set before going out in the dark.
+    /// What the camera screen shows: clean view, what Last Photo opens, overlays, the Processed
+    /// marker, night mode, whether night mode stays on after Astro, Red Viewfinder, Keep Screen On
+    /// with Dim After, and the Live Activity. Red Viewfinder is always shown, so it can be set
+    /// before going out in the dark.
     private var screenSection: some View {
         Section {
             ExplainedToggle(
@@ -365,7 +467,10 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.",
                     bundle: .module, comment: "Explains the clean view switch."))
-            .settingsRow(.startInCleanView)
+            .settingsRow(.startInCleanView, learnMore: nil)
+            if availability.offersLastPhotoOpens {
+                LastPhotoOpensSettingRow(settings: settings)
+            }
             pageRow(.overlays, value: OverlaySettingsView.summary(of: settings.overlays))
             if availability.offersProcessedMarker {
                 ExplainedToggle(
@@ -377,12 +482,19 @@ public struct SettingsScreen: View {
                 .settingsRow(.showProcessedMarker)
             }
             ExplainedToggle(
+                isOn: Binding(get: { settings.showsSteadyHint }, set: { settings.setShowsSteadyHint($0) }),
+                title: Text(SettingsText.showSteadyHint),
+                explanation: Text(
+                    "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding.", bundle: .module,
+                    comment: "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint."))
+            .settingsRow(.showSteadyHint)
+            ExplainedToggle(
                 isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),
                 title: Text(SettingsText.nightMode),
                 explanation: Text(
                     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Night Mode switch. Night Mode is the name of nope.'s switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review."))
+                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review."))
             .settingsRow(.nightMode)
             if availability.offersAstro {
                 ExplainedToggle(
@@ -392,7 +504,7 @@ public struct SettingsScreen: View {
                     explanation: Text(
                         "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again.",
                         bundle: .module,
-                        comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of nope.'s switch. Use their translations."))
+                        comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations."))
                 .settingsRow(.keepNightModeAfterAstro)
             }
             ExplainedToggle(
@@ -401,8 +513,8 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of nope.'s switch; use its translation. Must not claim more than the English."))
-            .settingsRow(.redViewfinder)
+                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English."))
+            .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
             if availability.offersKeepScreenOn {
                 ExplainedToggle(
                     isOn: Binding(get: { settings.keepsScreenOn }, set: { settings.setKeepsScreenOn($0) }),
@@ -419,9 +531,9 @@ public struct SettingsScreen: View {
                     isOn: Binding(get: { settings.showsLiveActivity }, set: { settings.setShowsLiveActivity($0) }),
                     title: Text(SettingsText.liveActivity),
                     explanation: Text(
-                        "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave nope. Counts only; nope. sends nothing.",
+                        "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"nope.\" unchanged. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
+                        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
                 .settingsRow(.liveActivity)
             }
         } header: {
@@ -429,10 +541,12 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// How to Use nope. (issue #117), Accessibility, Honesty and About.
+    /// Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`, 6.1; not in the Lock
+    /// Screen camera), Accessibility, Honesty and About.
     private var moreSection: some View {
         Section {
-            GuideRow(id: .howToUse, lenses: lenses)
+            GuideRow(id: .howToUse, showsGuide: $showsGuide)
+            HelpRow(id: SettingsID.help.rawValue)
             pageRow(.accessibility, value: nil)
             pageRow(.honesty, value: nil)
             pageRow(.about, value: nil)
@@ -449,9 +563,24 @@ public struct SettingsScreen: View {
 /// filter (``NightModeStyle``) can't reach it, so Night Mode shows the red field in its place,
 /// under the title, with the VoiceOver name "Search Settings". Both edit the same text, so the
 /// search is kept when Night Mode changes.
+///
+/// The field is always shown, except at the accessibility text sizes in a compact height (iPhone
+/// in landscape), where it scrolls away with the list (issue #220, finding 3.6): there the title
+/// bar and an always-shown field took about two thirds of the screen.
 struct SettingsSearchField: ViewModifier {
     /// The search text.
     @Binding var text: String
+
+    /// The text size, for the accessibility sizes.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The vertical size class: compact on an iPhone in landscape.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Whether the field scrolls away with the list.
+    private var scrollsAway: Bool {
+        dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact
+    }
 
     /// Creates the modifier.
     ///
@@ -467,13 +596,15 @@ struct SettingsSearchField: ViewModifier {
         content.nightSearchable(
             text: $text,
             accessibilityName: Text("Search Settings", bundle: .module, comment: "VoiceOver and Voice Control name of the search field on the Settings screen in Night Mode."),
-            placement: .navigationBarDrawer(displayMode: .always))
+            placement: .navigationBarDrawer(displayMode: scrollsAway ? .automatic : .always))
     }
 }
 
-/// A Settings row's title with its value: beside the title when both fit on one line, under it
-/// otherwise, at every text size (`docs/design/BUILD-SPEC.md`, 3.10, "Values wrap"). Neither is
-/// ever truncated. VoiceOver reads the title, then the value.
+/// A Settings row's title with its value and no mark: a ``SettingsValueRow`` for a value that
+/// can't be changed from the row (Shutter Sound's "Always On", Assistant Access in the Lock
+/// Screen camera) and for the Photo Format sheet's Look row. The value is beside the title when
+/// both fit on one line, under it otherwise, at every text size (`docs/design/BUILD-SPEC.md`,
+/// 3.10, "Values wrap"). Neither is ever truncated. VoiceOver reads the title, then the value.
 ///
 /// A row whose setting is used only in some state of the camera has a note too, such as Fast
 /// Shutter's "Used only while Manual Controls are off." (`docs/design/BUILD-SPEC.md`, 3.16;
@@ -503,44 +634,34 @@ struct SettingsValueLabel: View {
         self.note = note
     }
 
-    /// The title and value, then the note, if any.
+    /// The row, without a mark.
     var body: some View {
-        if let note {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                titleAndValue
-                note
-                    .font(.footnote)
-                    .foregroundStyle(CameraStyle.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            // Voice Control answers to the title alone, not to the longer label with the note.
-            .accessibilityInputLabels([title])
-        } else {
-            titleAndValue
-                .accessibilityElement(children: .combine)
-        }
+        SettingsValueRow(title: title, value: value, mark: .none, details: note.map { [$0] } ?? [])
+    }
+}
+
+/// The Last Photo Opens menu in Settings › Screen, after Start in Clean View (issue #263;
+/// docs/design/release-1.1-final.md, 35.1; decision 147 (a)): Photos or Viewer, with the
+/// explanation under the title. It applies at once. Laid out by the one rule of Settings rows
+/// (``SettingsChoiceRow``, issues #173 and #220). The Lock Screen camera has no row.
+struct LastPhotoOpensSettingRow: View {
+    /// The settings.
+    let settings: NopeSettings
+
+    /// Creates the row.
+    ///
+    /// - Parameter settings: The settings.
+    init(settings: NopeSettings) {
+        self.settings = settings
     }
 
-    /// The title and value, side by side or stacked.
-    private var titleAndValue: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                title
-                    .fixedSize()
-                Spacer(minLength: NopeSpace.m)
-                value
-                    .foregroundStyle(CameraStyle.secondaryText)
-                    .fixedSize()
-            }
-            VStack(alignment: .leading) {
-                title
-                value
-                    .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+    /// The menu with its label and explanation.
+    var body: some View {
+        SettingsChoiceRow(
+            title: SettingsText.lastPhotoOpens,
+            selection: Binding(get: { settings.lastPhotoOpens }, set: { settings.setLastPhotoOpens($0) }),
+            choices: [LastPhotoOpens.allCases], details: [LastPhotoOpensText.explanation],
+            menuName: LastPhotoOpensText.string)
+        .settingsContainerRow(.lastPhotoOpens)
     }
 }

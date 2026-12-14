@@ -123,6 +123,10 @@ public struct SaveTimings: Equatable, Sendable {
     public var readBack: Duration?
     /// Adding the files to Photos.
     public var save: Duration?
+    /// Making the DNG's preview for file browsers and placing it in the file (issue #131), or
+    /// `nil` when no preview was asked for: what the preview adds to a RAW save, which device
+    /// check 19 measures.
+    public var preview: Duration?
 
     /// Creates timings.
     ///
@@ -132,15 +136,17 @@ public struct SaveTimings: Equatable, Sendable {
     ///   - sign: The signing time, or `nil`.
     ///   - readBack: The read-back time, or `nil`.
     ///   - save: The time to add to Photos, or `nil`.
+    ///   - preview: The time to make the DNG's preview, or `nil`.
     public init(
         capture: Duration? = nil, develop: Duration? = nil, sign: Duration? = nil, readBack: Duration? = nil,
-        save: Duration? = nil
+        save: Duration? = nil, preview: Duration? = nil
     ) {
         self.capture = capture
         self.develop = develop
         self.sign = sign
         self.readBack = readBack
         self.save = save
+        self.preview = preview
     }
 
     /// Adds a duration to a step's total, starting from zero.
