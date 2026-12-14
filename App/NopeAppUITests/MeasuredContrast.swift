@@ -174,4 +174,57 @@ extension XCUIApplication {
         }
         return true
     }
+
+    /// Whether a contrast finding on a one-letter section header, such as the A to Z's "A", is
+    /// set aside by measuring the letter alone (docs/TESTING.md,
+    /// "The iOS 26.5 run of 1.1.0"). The header's element is as wide as the list, 370 by 40
+    /// points on the iPhone 17 Pro Simulator, and its one letter covers less of that frame than
+    /// ``MeasuredContrast/foregroundShare``, so the whole frame measured 1.05:1 while the
+    /// screenshot showed a black "A" on the list's light gray. The letter sits at the leading
+    /// end of the frame, which is its right end in right-to-left layout, so a square as tall as
+    /// the frame is measured at each end and the higher ratio counts: the square without the
+    /// letter is plain background and measures nothing. The minimum and the record are those of
+    /// ``isSetAsideByMeasuredContrast(_:)``.
+    ///
+    /// - Parameter issue: A finding of the accessibility audit.
+    /// - Returns: `false` for any finding other than contrast on an element whose label is one
+    ///   character, and when neither end measures at least the minimum.
+    @MainActor
+    func isSetAsideByMeasuredLetterHeader(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.currentElement, element.label.count == 1 else { return false }
+        let frame = element.frame
+        guard !frame.isEmpty, frame.width > frame.height, windows.firstMatch.frame.contains(frame) else { return false }
+        let appFrame = self.frame
+        guard let whole = screenshot().image.cgImage, appFrame.width > 0 else { return false }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let ends = [
+            CGRect(x: frame.minX, y: frame.minY, width: frame.height, height: frame.height),
+            CGRect(x: frame.maxX - frame.height, y: frame.minY, width: frame.height, height: frame.height),
+        ]
+        var best: (ratio: Double, image: CGImage)?
+        for end in ends {
+            let cut = CGRect(
+                x: (end.minX - appFrame.minX) * scale, y: (end.minY - appFrame.minY) * scale, width: end.width * scale,
+                height: end.height * scale
+            ).integral
+            guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else { continue }
+            if measured > best?.ratio ?? 0 { best = (measured, image) }
+        }
+        let system = "iOS \(UIDevice.current.systemVersion)"
+        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: element.isEnabled)
+        guard let best, best.ratio >= minimum else {
+            NSLog("Letter header contrast finding kept: \"%@\" at %@, measured %.2f:1, %@", element.label, "\(frame)", best?.ratio ?? 0, system)
+            return false
+        }
+        NSLog(
+            "Contrast finding set aside: %@ on the letter header \"%@\" at %@, measured %.2f:1, %@", issue.compactDescription,
+            element.label, "\(frame)", best.ratio, system)
+        let attachment = XCTAttachment(image: UIImage(cgImage: best.image))
+        attachment.name = String(format: "Contrast set aside, %.2f to 1, %@: letter header %@", best.ratio, system, element.label)
+        attachment.lifetime = .keepAlways
+        XCTContext.runActivity(named: "Contrast finding set aside: letter header \(element.label), \(String(format: "%.2f", best.ratio)):1, \(system)") {
+            $0.add(attachment)
+        }
+        return true
+    }
 }

@@ -73,8 +73,9 @@ extension NopeAppUITests {
     ///
     /// The audit goes through `performCompleteAccessibilityAudit`, as every audit does, so a
     /// contrast finding on text measured at 7:1 or more is set aside (docs/TESTING.md, "Contrast
-    /// findings set aside by measurement"): the iOS 26.5 Simulator reports the A to Z's first
-    /// section header, "A", black on the list's light gray.
+    /// findings set aside by measurement"). The iOS 26.5 Simulator reports the A to Z's first
+    /// section header, "A", black on the list's light gray; its frame is as wide as the list, so
+    /// the header is measured on its letter (``XCUIApplication/isSetAsideByMeasuredLetterHeader(_:)``).
     @MainActor
     func auditSettingAside(
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, measured: Set<String> = [],
@@ -101,7 +102,9 @@ extension NopeAppUITests {
                 }
                 let isSectionIndexFinding =
                     element.label == "Section index" && (issue.auditType == .hitRegion || issue.auditType == .contrast)
-                guard !isSectionIndexFinding, window.contains(element.frame),
+                // A one-letter section header's contrast is measured on its letter
+                // (``XCUIApplication/isSetAsideByMeasuredLetterHeader(_:)``).
+                guard !isSectionIndexFinding, window.contains(element.frame), !app.isSetAsideByMeasuredLetterHeader(issue),
                     !self.isApprovedAuditException(issue),
                     !(issue.auditType == .textClipped && measured.contains(element.identifier))
                 else { return true }
