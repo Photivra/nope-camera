@@ -1834,6 +1834,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | false color on, legend | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
 | Camera | false color on, legend | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColor` |
 | Camera | false color on, legend under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | front camera in use, one front camera (no lens buttons) | default | left to right | dark | both | all | `NopeAppUITests/testOneFrontCameraHidesTheLensButtons` |
+| Camera | front camera in use, one front camera (no lens buttons), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneFrontCameraHidesTheLensButtons` |
+| Camera | front camera in use, one front camera (no lens buttons) | XXXL | left to right | dark | both | all | `NopeAppUITests/testOneFrontCameraHidesTheLensButtons` |
 | Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
 | Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
@@ -6048,7 +6051,10 @@ The full release audit is in AGENTS.md, "Before any release, a full security aud
 Which front cameras a device reports, and their names, are unit tested with the iPad Air (5th
 generation)'s values (`FrontLensCatalogTests`); the choice, Switch Camera, Siri and Shortcuts and
 presets in `FrontLensTests`; the lens group with the simulated `twoFront` backend in
-`FrontLensUITests`. What only a device shows:
+`FrontLensUITests`. On a device with one front camera, and on either front camera of the iPhone
+Duo, the lens buttons are hidden while the front camera is in use and nothing else moves
+(`FrontLensTests`; `testOneFrontCameraHidesTheLensButtons` with the four-lens `slowSaving`
+backend; `DuoFrontCameraUITests`; owner decision 2026-12-14). What only a device shows:
 
 - the cameras each device reports at the front, their `displayVideoZoomFactorMultiplier` and
   photo sizes (the iPad Air (5th generation): 'Front Camera' 1.0 and 3088 × 2316 at most, 'Front
