@@ -38,7 +38,7 @@ lens you choose, and never changes lenses for you.
 {ui:Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.}
 
 To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The default is
-{fact:pinch.default}. It's shown only with two or more rear lenses.
+{fact:pinch.default}. The setting needs two or more rear lenses.
 
 ## Good to know {#notes}
 

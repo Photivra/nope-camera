@@ -150,8 +150,8 @@ otherwise the 1× front lens), `Lens.frontUltraWide(in:)`,
 `CameraSwitch.target(lenses:selected:lastRearID:lastFrontID:display:)` (Switch Camera returns to
 the front lens and the rear lens last used; on a foldable iPhone, to the front camera beside the
 display), `CameraSwitch.lensFollowing(display:lenses:selected:)` (the front camera follows a
-change of display) and `CameraSwitch.lensGroup(lenses:selected:)` (the lens buttons show the
-front lenses while one is in use). The interface says which display it is on with
+change of display) and `CameraSwitch.lensGroup(lenses:selected:)` (while a front lens is in use
+the lens buttons show the front lenses offered as a choice, or are not shown when there is none). The interface says which display it is on with
 `CameraIntent.setDisplay(_:)`; `NopeUI`'s `CameraDisplay` reads it from the hinge
 (docs/plans/notes-1.1/FL.md). Siri and Shortcuts name lenses with `ShortcutLens`, where `.front`
 is the default front lens and `.frontUltraWide` the wider one. Pinch stays rear-only.
