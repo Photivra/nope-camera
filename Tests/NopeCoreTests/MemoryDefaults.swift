@@ -21,7 +21,7 @@ import Testing
 /// `register(defaults:)` isn't overridden (the app never calls it), `removePersistentDomain`
 /// posts no change notification, and `dictionaryRepresentation()` holds only this store's keys
 /// (a real one adds the global domain's).
-final class MemoryDefaults: UserDefaults, @unchecked Sendable {
+final class MemoryDefaults: UserDefaults {
     /// The values, shared by every handle on one store (``ScratchDefaults/makeSecondHandle()``).
     /// `@unchecked Sendable`: every access holds `lock`.
     final class Storage: @unchecked Sendable {
