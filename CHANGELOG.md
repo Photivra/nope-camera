@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-07
+## [1.1.0] - 2026-12-14
 
 ### Added
 - Shutter Sound is a new setting in Settings › Camera, on unless you turn it off, as the built-in Camera app behaves. When it is off, Photivra Nope Camera asks iOS to take each photo silently, and iOS still plays the sound where it is required. The text under it says that Silent Mode mutes the sound. Where iOS always plays the sound, Settings has no Shutter Sound row and search doesn't list one, and the Honesty entry The Shutter Sound says why; the Accessibility page has a row that opens it. Presets don't store it, and Factory Defaults turns it on. What is heard on a device is device check 1 (#128, #232, #233).
