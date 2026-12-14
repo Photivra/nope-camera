@@ -12,7 +12,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
-work="${1:?usage: check-c2pa-lib-licenses.sh <work-dir> [--write]}"
+# Absolute, because the steps below run inside the c2pa-rs checkout and pass it on.
+work="$(cd "${1:?usage: check-c2pa-lib-licenses.sh <work-dir> [--write]}" && pwd)"
 mode="${2:-check}"
 src="$(cd "$work/c2pa-rs" && pwd)"
 # shellcheck source=../c2pa-lib/versions.env
