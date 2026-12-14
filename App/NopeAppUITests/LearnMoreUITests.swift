@@ -50,15 +50,12 @@ extension NopeAppUITests {
         let done =
             bars.allElementsBoundByIndex.map { $0.buttons["Done"] }.filter(\.exists).max { $0.frame.minY < $1.frame.minY }
             ?? app.navigationBars[title].buttons["Done"]
-        let frame = done.frame
+        let open = bars.count
         done.tap()
-        // Gone when no Done of that title is left where the topic's was.
-        XCTAssertTrue(
-            waitUntil(timeout: .seconds(5)) {
-                let open = bars.allElementsBoundByIndex
-                guard !open.isEmpty else { return !app.navigationBars[title].exists }
-                return !open.contains { $0.buttons["Done"].exists && $0.buttons["Done"].frame == frame }
-            }, "Done closes the topic", file: file, line: line)
+        // Gone when one bar of that title fewer is left. Not by where the topic's Done was: on
+        // iOS 26.5 the sheet under a topic of the same title (What's in This Photo) has its Done
+        // at the same place once the topic is gone (iPhone 17 Pro Simulator).
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { bars.count < open }, "Done closes the topic", file: file, line: line)
     }
 
     /// Audits a topic opened from a Help control, with the rules of `helpTopicAuditPass`. The

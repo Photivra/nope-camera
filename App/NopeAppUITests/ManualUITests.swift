@@ -70,6 +70,11 @@ extension NopeAppUITests {
     ///
     /// `measured` names elements whose "Text clipped" finding is set aside because a test measures
     /// them whole at the largest text size instead.
+    ///
+    /// The audit goes through `performCompleteAccessibilityAudit`, as every audit does, so a
+    /// contrast finding on text measured at 7:1 or more is set aside (docs/TESTING.md, "Contrast
+    /// findings set aside by measurement"): the iOS 26.5 Simulator reports the A to Z's first
+    /// section header, "A", black on the list's light gray.
     @MainActor
     func auditSettingAside(
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, measured: Set<String> = [],
@@ -84,7 +89,7 @@ extension NopeAppUITests {
         for _ in 1...3 {
             settle()
             var found: [String] = []
-            try app.performAccessibilityAudit(for: types) { issue in
+            try app.performCompleteAccessibilityAudit(for: types, line: line) { issue in
                 // Only the section index's hit area and its letters' contrast (owner, 2026-11-30).
                 // The element is read once, through `currentElement`: a row laid out again during
                 // the audit is gone, and reading it would fail the test (docs/TESTING.md,

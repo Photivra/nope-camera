@@ -2555,7 +2555,9 @@ struct ViewerActions: View {
                 Spacer(minLength: 0)
                 ViewerActionCells(minimumCellWidth: Self.rowCellMinimumWidth, spacing: NopeSize.targetGap) {
                     shareButton
+                        .accessibilitySortPriority(2)
                     openButton
+                        .accessibilitySortPriority(1.5)
                 }
                 .frame(minHeight: rowHeight)
                 // Read before Close, which the bar draws first.

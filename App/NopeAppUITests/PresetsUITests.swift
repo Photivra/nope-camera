@@ -265,7 +265,7 @@ extension NopeAppUITests {
         XCTAssertTrue(field.appears(timeout: 5))
         field.tap()
         field.typeText("Astro")
-        let problem = app.descendants(matching: .any).matching(identifier: "settings.presets.nameProblem").firstMatch
+        let problem = noteLine(app, "settings.presets.nameProblem")
         XCTAssertTrue(problem.appears(timeout: 5))
         XCTAssertEqual(problem.label, "Warning. Another preset has this name.")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)

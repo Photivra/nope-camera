@@ -659,16 +659,22 @@ struct CameraHints: View {
     /// The camera model.
     let model: CameraModel
 
+    /// Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``).
+    let showsSteadyHint: Bool
+
     /// Creates the hints.
     ///
-    /// - Parameter model: The camera model.
-    init(model: CameraModel) {
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
+    init(model: CameraModel, showsSteadyHint: Bool) {
         self.model = model
+        self.showsSteadyHint = showsSteadyHint
     }
 
     /// The hints that apply, or nothing.
     var body: some View {
-        SteadyHint(isWanted: model.showsSteadyHint)
+        SteadyHint(isShown: showsSteadyHint)
         if let lens = model.closeUpLens {
             CloseUpSuggestion(model: model, lens: lens)
         }
@@ -726,27 +732,21 @@ struct SteadyHintTiming: Equatable {
     }
 }
 
-/// "Hold it steady or use a tripod.": shown while `CameraModel.showsSteadyHint` is `true`, and
-/// at least ``SteadyHintTiming/minimumShown`` once shown; it leaves with ``NopeMotion/fade``.
+/// "Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
+/// leaves with ``NopeMotion/fade``.
 struct SteadyHint: View {
-    /// Whether the camera wants the hint now.
-    let isWanted: Bool
-
-    /// Whether the hint shows.
-    @State private var isShown = false
-
-    /// When it appeared and was announced.
-    @State private var timing = SteadyHintTiming()
+    /// Whether the hint shows (``SteadyHintPresence``).
+    let isShown: Bool
 
     /// Creates the hint.
     ///
-    /// - Parameter isWanted: Whether the camera wants the hint now.
-    init(isWanted: Bool) {
-        self.isWanted = isWanted
+    /// - Parameter isShown: Whether the hint shows.
+    init(isShown: Bool) {
+        self.isShown = isShown
     }
 
     /// The sentence.
-    private var text: String {
+    static var text: String {
         String(
             localized: "Hold it steady or use a tripod.", bundle: .module,
             comment: "Hint on the camera while Manual Controls are off and the shutter in use is slower than the lens can be held at by hand.")
@@ -756,26 +756,61 @@ struct SteadyHint: View {
     var body: some View {
         Group {
             if isShown {
-                NoticeHint(systemImage: "hand.raised", sentence: text, announces: false)
+                NoticeHint(systemImage: "hand.raised", sentence: Self.text, announces: false)
                     .transition(.opacity)
             }
         }
         .animation(NopeMotion.fade, value: isShown)
-        .onChange(of: isWanted, initial: true) { _, wanted in
-            guard wanted, !isShown else { return }
-            isShown = true
-            if timing.appear(at: .now) { AccessibilityNotification.Announcement(text).post() }
-        }
-        // Leaves once the cause has ended and the minimum has passed; nothing runs meanwhile.
-        .task(id: isWanted) {
-            guard !isWanted, isShown else { return }
-            if let remaining = timing.remainingMinimum(at: .now) {
-                try? await Task.sleep(for: remaining)
-                guard !Task.isCancelled, !isWanted else { return }
+    }
+}
+
+/// Decides when ``SteadyHint`` shows: while `CameraModel.showsSteadyHint` is `true`, and at
+/// least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
+///
+/// It is put on the camera screen, a view that is always there, not on the hint: while the hint
+/// isn't shown it has no view, and on iOS 26 a change watched from a view with nothing in it
+/// didn't always arrive, so the hint stayed away in most starts (iPhone 17 Pro Simulator,
+/// iOS 26.5: four of five) although the camera wanted it.
+struct SteadyHintPresence: ViewModifier {
+    /// Whether the camera wants the hint now.
+    let isWanted: Bool
+
+    /// Whether the hint shows.
+    @Binding var isShown: Bool
+
+    /// When it appeared and was announced.
+    @State private var timing = SteadyHintTiming()
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - isWanted: Whether the camera wants the hint now.
+    ///   - isShown: Whether the hint shows; set here.
+    init(isWanted: Bool, isShown: Binding<Bool>) {
+        self.isWanted = isWanted
+        _isShown = isShown
+    }
+
+    /// The screen, unchanged, with the hint's state kept up to date.
+    ///
+    /// - Parameter content: The camera screen.
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isWanted, initial: true) { _, wanted in
+                guard wanted, !isShown else { return }
+                isShown = true
+                if timing.appear(at: .now) { AccessibilityNotification.Announcement(SteadyHint.text).post() }
             }
-            isShown = false
-            timing.disappear()
-        }
+            // Leaves once the cause has ended and the minimum has passed; nothing runs meanwhile.
+            .task(id: isWanted) {
+                guard !isWanted, isShown else { return }
+                if let remaining = timing.remainingMinimum(at: .now) {
+                    try? await Task.sleep(for: remaining)
+                    guard !Task.isCancelled, !isWanted else { return }
+                }
+                isShown = false
+                timing.disappear()
+            }
     }
 }
 

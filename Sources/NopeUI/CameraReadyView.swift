@@ -184,6 +184,9 @@ struct CameraReadyView: View {
     /// Whether the full-auto exposure dial is open (the Exposure item).
     @State private var showsExposureDial = false
 
+    /// Whether "Hold it steady or use a tripod." shows now (``SteadyHintPresence``).
+    @State private var showsSteadyHint = false
+
     /// Whether the presets sheet is shown (issue #72).
     @State private var showsPresets = false
 
@@ -361,6 +364,9 @@ struct CameraReadyView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
+        // there (``SteadyHintPresence``).
+        .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
@@ -698,7 +704,7 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             modeCards
-            CameraHints(model: model)
+            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -1283,7 +1289,7 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model)
+            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)

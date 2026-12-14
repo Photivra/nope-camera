@@ -19,11 +19,16 @@ extension NopeAppUITests {
 
     /// Whether the system's status bar is shown, waiting up to five seconds for it to become so.
     ///
+    /// The bar is shown when it has items: the time, the battery. On iOS 27.2 SpringBoard has
+    /// no status bar element while the bar is hidden; on iOS 26.5 the element stays, with its
+    /// frame, and only its items go (iPhone 17 Pro and iPad Air 11-inch (M4) Simulators), so
+    /// the element's existence alone says nothing there.
+    ///
     /// - Parameter shown: The state to wait for.
     @MainActor
     func statusBar(isShown shown: Bool) -> Bool {
-        let bar = springboard.statusBars.firstMatch
-        return waitUntil(timeout: .seconds(5)) { bar.exists == shown }
+        let items = springboard.statusBars.descendants(matching: .any)
+        return waitUntil(timeout: .seconds(5)) { items.firstMatch.exists == shown }
     }
 
     /// The night status element.

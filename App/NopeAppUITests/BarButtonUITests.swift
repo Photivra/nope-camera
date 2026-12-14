@@ -108,6 +108,72 @@ extension NopeAppUITests {
             height: CGFloat(reach(dx: 0, dy: -1) + reach(dx: 0, dy: 1)) / scale)
     }
 
+    /// How far from a bar button's center a tap must still reach it, in points: half the least
+    /// side less the half point by which the target checks allow a rounded frame.
+    static let barButtonReach: CGFloat = barButtonMinimumSide / 2 - 0.5
+
+    /// A bar button's target, in points: its element's frame; where that is smaller than 44
+    /// points, the system's glass around it, measured from the screen (``glassSize(_:_:)``);
+    /// and where no glass can be measured either, for a "?", where taps reach it
+    /// (``helpButtonAnswersAcrossItsTarget(_:_:)``).
+    ///
+    /// On iOS 27.2 a "?" is an element of 44 by 44 points. On iOS 26.5 the bar gives its element
+    /// 36 points (36 by 36 on glass, 36 by 44 in Night Mode) while taps reach it across 44 by 44
+    /// (iPhone 17 Pro Simulator: at 21 points from its center on every side and at the corners,
+    /// not at 24), and the glass can't always be measured: Night Mode leaves it out, and in the
+    /// iPad's Settings popover iPadOS 26.5 draws it without an outline, within 7 levels of the
+    /// bar in light and 2 in dark. There the target is found by tapping.
+    @MainActor
+    func barButtonTarget(_ app: XCUIApplication, _ button: XCUIElement) -> CGSize {
+        let minimum = Self.barButtonMinimumSide
+        let frame = button.frame
+        func isSmall(_ size: CGSize) -> Bool { size.width < minimum - 0.5 || size.height < minimum - 0.5 }
+        guard isSmall(frame.size) else { return frame.size }
+        let glass = glassSize(app, button) ?? frame.size
+        guard isSmall(glass), button.identifier.hasPrefix("help.button.") else { return glass }
+        guard helpButtonAnswersAcrossItsTarget(app, button) else { return glass }
+        return CGSize(width: max(glass.width, minimum), height: max(glass.height, minimum))
+    }
+
+    /// Whether a "?" answers a tap ``barButtonReach`` points from its center to the left, the
+    /// right, above and below: each tap must open its topic (a sheet over the screen, or a page
+    /// pushed in Settings), which is then closed again. `false` at the first tap that opens
+    /// nothing, or when the screen doesn't come back.
+    @MainActor
+    func helpButtonAnswersAcrossItsTarget(_ app: XCUIApplication, _ button: XCUIElement) -> Bool {
+        let name = button.identifier
+        let center = CGPoint(x: button.frame.midX, y: button.frame.midY)
+        // The bars on screen, in the tree's order: a topic adds one (a sheet) or replaces the
+        // last (a pushed page).
+        func bars() -> [String] { app.navigationBars.allElementsBoundByIndex.map(\.identifier) }
+        let before = bars()
+        let reach = Self.barButtonReach
+        for (dx, dy) in [(-reach, 0), (reach, 0), (0, -reach), (0, reach)] {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: center.x + dx, dy: center.y + dy)).tap()
+            guard waitUntil(timeout: .seconds(3), { bars() != before }) else {
+                NSLog("Bar button %@: a tap %.1f, %.1f points from its center opened nothing", name, dx, dy)
+                return false
+            }
+            settle()
+            // A sheet: its Done is the one that can be tapped. A pushed page: its back button.
+            let isSheet = bars().count > before.count
+            let close = app.navigationBars.buttons.matching(NSPredicate(format: isSheet ? "label == 'Done'" : "identifier == 'BackButton'"))
+                .allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+            guard let close else {
+                NSLog("Bar button %@: no way back from its topic", name)
+                return false
+            }
+            close.tap()
+            guard waitUntil(timeout: .seconds(5), { bars() == before }) else {
+                NSLog("Bar button %@: its topic didn't close", name)
+                return false
+            }
+            settle()
+        }
+        NSLog("Bar button %@: answers taps %.1f points from its center on every side", name, reach)
+        return true
+    }
+
     /// Measures every button of a navigation bar: its target, its mark's contrast and its mark's
     /// vertical center against the title's.
     ///
@@ -135,9 +201,9 @@ extension NopeAppUITests {
             let name = button.identifier.isEmpty ? button.label : button.identifier
             let frame = button.frame
             // On the system's glass the element is the 36-point content and the target is the
-            // glass around it: measure the glass where the element is smaller.
-            let isSmall = frame.width < Self.barButtonMinimumSide - 0.5 || frame.height < Self.barButtonMinimumSide - 0.5
-            let target = isSmall ? glassSize(app, button) ?? frame.size : frame.size
+            // glass around it: measure the glass where the element is smaller, or, for a "?"
+            // whose glass can't be measured, where taps reach it.
+            let target = barButtonTarget(app, button)
             NSLog("Bar button %@ on %@, %@: element %.1f × %.1f, target %.1f × %.1f", name, title, place, frame.width, frame.height, target.width, target.height)
             if target.width < Self.barButtonMinimumSide - 1 || target.height < Self.barButtonMinimumSide - 1 {
                 problems.append("\(place), \(title): \(name) is \(target.width) × \(target.height), under 44 points")

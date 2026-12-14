@@ -52,10 +52,13 @@ extension NopeAppUITests {
                 let label = button.identifier.isEmpty ? button.label : button.identifier
                 let frame = button.frame
                 // On the system's glass (Done) the element is the 36-point content and the
-                // target is the glass around it, as measureBar measures it.
-                let isSmall = frame.width < Self.barButtonMinimumSide - 0.5 || frame.height < Self.barButtonMinimumSide - 0.5
-                let target = isSmall ? glassSize(app, button) ?? frame.size : frame.size
-                if !Self.nightBarScaledSheets.contains(screen),
+                // target is the glass around it, as measureBar measures it; a "?" has no glass
+                // in Night Mode, and where its element is smaller (iOS 26.5) its target is
+                // found by tapping (`barButtonTarget`). Not on the sheets drawn scaled down,
+                // whose targets aren't checked.
+                let isScaled = Self.nightBarScaledSheets.contains(screen)
+                let target = isScaled ? frame.size : barButtonTarget(app, button)
+                if !isScaled,
                     target.width < Self.barButtonMinimumSide - 1 || target.height < Self.barButtonMinimumSide - 1 {
                     findings.append("\(screen), \(name): \(label) is \(target.width) × \(target.height), under 44 points")
                 }
