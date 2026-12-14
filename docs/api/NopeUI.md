@@ -3473,17 +3473,19 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The hints that apply, or nothing.
 
-## `CameraHints/init(model:)`
+## `CameraHints/init(model:showsSteadyHint:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor init(model: CameraModel)
+@MainActor init(model: CameraModel, showsSteadyHint: Bool)
 ```
 
 Creates the hints.
 
-- Parameter model: The camera model.
+- Parameters:
+  - model: The camera model.
+  - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
 
 ## `CameraHints/model`
 
@@ -3494,6 +3496,16 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 ```
 
 The camera model.
+
+## `CameraHints/showsSteadyHint`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor let showsSteadyHint: Bool
+```
+
+Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``).
 
 ## `CameraIdlePause`
 
@@ -46113,8 +46125,8 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 @MainActor struct SteadyHint
 ```
 
-"Hold it steady or use a tripod.": shown while `CameraModel.showsSteadyHint` is `true`, and
-at least ``SteadyHintTiming/minimumShown`` once shown; it leaves with ``NopeMotion/fade``.
+"Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
+leaves with ``NopeMotion/fade``.
 
 ## `SteadyHint/body`
 
@@ -46126,19 +46138,92 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The hint, or nothing.
 
-## `SteadyHint/init(isWanted:)`
+## `SteadyHint/init(isShown:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor init(isWanted: Bool)
+@MainActor init(isShown: Bool)
 ```
 
 Creates the hint.
 
-- Parameter isWanted: Whether the camera wants the hint now.
+- Parameter isShown: Whether the hint shows.
 
-## `SteadyHint/isWanted`
+## `SteadyHint/isShown`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor let isShown: Bool
+```
+
+Whether the hint shows (``SteadyHintPresence``).
+
+## `SteadyHint/text`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static var text: String { get }
+```
+
+The sentence.
+
+## `SteadyHintPresence`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor struct SteadyHintPresence
+```
+
+Decides when ``SteadyHint`` shows: while `CameraModel.showsSteadyHint` is `true`, and at
+least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
+
+It is put on the camera screen, a view that is always there, not on the hint: while the hint
+isn't shown it has no view, and on iOS 26 a change watched from a view with nothing in it
+didn't always arrive, so the hint stayed away in most starts (iPhone 17 Pro Simulator,
+iOS 26.5: four of five) although the camera wanted it.
+
+## `SteadyHintPresence/body(content:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen, unchanged, with the hint's state kept up to date.
+
+- Parameter content: The camera screen.
+
+## `SteadyHintPresence/init(isWanted:isShown:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor init(isWanted: Bool, isShown: Binding<Bool>)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - isWanted: Whether the camera wants the hint now.
+  - isShown: Whether the hint shows; set here.
+
+## `SteadyHintPresence/isShown`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@Binding @MainActor var isShown: Bool { get nonmutating set }
+```
+
+Whether the hint shows.
+
+## `SteadyHintPresence/isWanted`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
