@@ -352,6 +352,7 @@ tested. No line says "faster", and there is no "bug fixes and improvements" line
 • When you leave the app, its picture in the app switcher is covered.
 • A name the app gives a shared copy has no date unless the file holds one.
 • Shooting Modes: choose which modes show in the camera's row.
+• Astro moved into Interval: tap Interval in the row above the shutter, tap it again, and turn on Astro where the device offers it. The mode button says Astro while it's on.
 • Slide a finger along the lens buttons or the shooting modes to choose one.
 • Level: a two-axis level when the camera points straight up.
 • Clean view hides the status bar. Night Mode shows the app's own red time and battery.
