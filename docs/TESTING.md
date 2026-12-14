@@ -655,6 +655,80 @@ one with the small bounds 11 seconds, most of it waiting for the main actor. The
 `WatchBurstTests`, `WatchRetryTests` and `WatchTests`) don't have that limit in 1.1.0: a hang in
 one of them still shows only as a stalled run, ended by the job's own time limit.
 
+### The iOS 26.5 run of 1.1.0 (2026-12-14)
+
+The full suite of the 1.1.0 commit (`77f16a36`, pull request #277) on iOS, iPadOS and watchOS
+26.5 Simulators, the oldest supported version (issue #287): an iPhone 17 Pro, an iPad Air
+11-inch (M4) and an Apple Watch Series 11 (46mm), built with Xcode 27.2 (27B52). The shards are
+the Mac proof's. Each UI test ran once with no retry, and each test that didn't pass ran once more
+alone. A test that failed both times counts as a failure.
+
+| Part | Tests run | Passed | Skipped | Failed twice |
+|---|---|---|---|---|
+| Unit tests (NopeKit) | 2913 | 2908 | 3 | 0 |
+| Watch UI tests | 48 | 42 | 0 | 6 |
+| iPhone shards 1 and 2 | 283 | 254 | 10 | 18 |
+| iPad shards 1 and 2 | 334 | 321 | 4 | 9 |
+
+`testSteadyHintGivesWayToAstroAndDoesNotLinger` failed once and passed alone. iPhone shards 3 to
+6 and iPad shards 3 to 5 have not run on 26.5 yet: the run was paused during iPhone shard 3.
+
+The failures, by cause. Each passes on iOS 27.2.
+
+- **Watch, six tests** (`WatchStatusUITests`): on watchOS 26.5 a swipe down didn't close the
+  Last Photo sheet, and the first button in the tree is a button of the screen under it. The test
+  now taps the sheet's Close button by its identifier (pull request #294). The six and the rest of
+  `WatchStatusUITests` pass on watchOS 26.5 and 27.2.
+- **The status bar, nine tests** (`SystemBarsUITests`: clean view, Settings over clean view, start
+  in clean view, a warning while the bar hides, Night Mode's own time and battery and its status in
+  clean view, the turned iPad):
+  on iOS 26.5 SpringBoard keeps its status bar element, with its frame, while the bar is hidden,
+  and only its items go; on iOS 27.2 the element goes. The tests took the element for a shown
+  bar. `statusBar(isShown:)` now looks for the bar's items. Test only.
+- **The "?" buttons under 44 points, four tests** (`testNightBarsInCameraSheets`,
+  `testNightBarsRightToLeftAndLargestText` on iPhone and iPad, `testBarButtonsLightAndDark` on
+  iPad): iOS 26.5 gives a "?" in a navigation bar a smaller element than 27.2, while taps reach
+  it across 44 by 44 points (iPhone 17 Pro Simulator: at 21 points from its center on every side,
+  not at 24), and in Night Mode and the iPad Settings popover the glass around it can't be
+  measured from the screen. Where neither the element nor the glass is 44 points, the target is
+  now found by tapping 21.5 points from the center on each side (`barButtonTarget`). Test only.
+- **Contrast on the A to Z's first header, two tests** (`testHelpAToZListsEveryEntryWithItsPlace`,
+  `testHelpRightToLeft`): the iOS 26.5 audit reports the header "A", black on the list's light
+  gray. `auditSettingAside` called `performAccessibilityAudit` directly; it now goes through
+  `performCompleteAccessibilityAudit`, as every audit does, so the finding is measured and set
+  aside at 7:1 or more ("Contrast findings set aside by measurement"). Test only.
+- **The steady hint, three tests** (`testShowSteadyHintSwitch`,
+  `testTheSteadyHintLeavesWithManualControls`, and, by the assertion that fails,
+  `testFocusAidsAtTheLargestTextSize`): "Hold it steady or use a tripod." stayed away in four of
+  five starts on iOS 26.5 although the camera wanted it. The hint watched the camera's state from
+  a view that had nothing in it while the hint was hidden, and on iOS 26 that change didn't always
+  arrive. The decision moved to `SteadyHintPresence`, on the camera screen, a view that is always
+  there. App fix.
+- **The Live Activity switch at the largest text size, one test**
+  (`testLiveActivitySwitchAtTheLargestTextSize`): on iOS 26.5 the combined element of
+  `ExplainedToggle` read "Live Activity" alone, without its explanation. The label now states the
+  name and the explanation. App fix (VoiceOver).
+- **The viewer's buttons, one test** (`testViewerRowLayoutOnIPhone`): on iOS 26.5 VoiceOver's
+  order put Close before Share… and Open in Photos. The two now carry a sort priority. App fix
+  (VoiceOver).
+- **Notes found by identifier, two tests** (`testPresetNoticesAreNoteLines` on iPad,
+  `testACopyThatCantBeMadeOrCheckedSharesNothing`): a note line's mark carries the line's
+  identifier too, and iOS 26.5 lists the mark first, so the test read "Warning" or the symbol's
+  name. The tests now find the line's words (`noteLine`). Test only.
+- **Done in photo Help, one test** (`testPhotoSheetsHelp`): on iOS 26.5 the sheet under a topic
+  of the same title has its Done where the topic's was, so "Done closes the topic" never held. The
+  test now counts the bars of that title. Test only.
+- **Not diagnosed yet, four tests:** clipped text in Settings at the default size on iPhone (the
+  Assistant Access page's sentence) and on iPad ("Shutter Sound"),
+  `testLockScreenCopyNoticeAtTheLargestTextSize` ("Try Again stays in view under the scrolling
+  words"), and `testCommandQuestionMarkOpensHelp` on iPad (Command-? showed no Help menu): issues
+  #299, #300 and #301.
+
+The fixes other than the watch's are on branch `n110f-I26` and its cloud follow-up, and **have not
+been run yet**: what is written above about them is the diagnosis, not a result. They join pull
+request #294 once the failing tests pass on 26.5 and 27.2 on the Mac, and the remaining shards
+have run.
+
 ## File compatibility (issue #58)
 
 Every file the app can save must open (AGENTS.md, "Every setting the device allows"). This has two

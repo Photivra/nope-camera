@@ -50,9 +50,10 @@ struct ExplainedToggle: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
-            // The name and the explanation, stated: iOS 26 leaves the switch's own name out of
-            // the combined label, so VoiceOver read the explanation alone (iPhone 17 Pro
-            // Simulator, iOS 26.5); iOS 27 combines the two in this order by itself.
+            // The name and the explanation, stated: on iOS 26 the combined element took the
+            // switch's name alone and left the explanation out (its label was "Live Activity" in
+            // `testLiveActivitySwitchAtTheLargestTextSize`, iPhone 17 Pro Simulator, iOS 26.5);
+            // iOS 27 combines the two in this order by itself.
             .accessibilityLabel { _ in
                 title
                 explanation
