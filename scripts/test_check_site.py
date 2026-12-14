@@ -636,7 +636,8 @@ def build_cases(base):
     expect("help: claims of the help sentences", build(tree, out), False, "no \"claims\"")
 
     tree, out = fresh("reserved-anchor")
-    edit(tree, "manual/en-US/shoot-raw.md", "## Good to know {#notes}", "## Good to know {#related}")
+    # A new heading, so the shipped #notes (manual/released-ids.txt) stays.
+    edit(tree, "manual/en-US/shoot-raw.md", "## Good to know {#notes}", "## Also {#related}\n\nMore.\n\n## Good to know {#notes}")
     expect("help: a heading anchor the page already uses", build(tree, out), False, "the anchor #related")
 
     # A removed topic leaves a noindex page that links its replacement.
