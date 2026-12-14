@@ -23,7 +23,7 @@
   --radius-small: 12px;
   --radius-large: 24px;
 
-  --font-sans: "Inter", "Inter Fallback", system-ui, sans-serif;
+  --font-sans: "Inter", "Inter Fallback", "Inter Fallback Roboto", system-ui, sans-serif;
 
   --text-body: 1.0625rem;
   --text-body--line-height: 1.55;
@@ -64,14 +64,29 @@
   src: url("/assets/fonts/inter-600-700.woff2") format("woff2");
 }
 /* The fallback is sized to Inter's metrics so the swap moves nothing. The values are printed by
-   site/tools/make-fonts.py when it is given Arial: the ratio of the average widths of a to z and
-   the space, and Inter's ascender and descender divided by that ratio. */
+   site/tools/make-fonts.py when it is given the fallback's regular file: the ratio of the average
+   widths of a to z and the space, and Inter's ascender and descender divided by that ratio.
+   A browser uses a face here only when one of its local() names is installed, and otherwise goes
+   on to the next family unsized, so each system's own sans-serif needs a face:
+   - Arial or Helvetica (macOS, iOS, Windows), and Liberation Sans or Arimo, which have Arial's
+     widths (Linux). Without those a Linux browser fell back to an unsized font, the first
+     heading of /privacy/ took three lines instead of two until Inter arrived, and the page moved
+     (a layout shift of 0.23).
+   - Roboto (Android), in a second family, because its widths differ. */
 @font-face {
   font-family: "Inter Fallback";
-  src: local("Arial"), local("ArialMT"), local("Helvetica");
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans"), local("LiberationSans"), local("Arimo");
   size-adjust: 109.38%;
   ascent-override: 88.57%;
   descent-override: 22.05%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 107.55%;
+  ascent-override: 90.08%;
+  descent-override: 22.43%;
   line-gap-override: 0%;
 }
 

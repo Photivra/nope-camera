@@ -10,8 +10,9 @@ files/inter-latin-wght-normal.woff2 from that npm package.
 
     python3 site/tools/make-fonts.py path/to/inter-latin-wght-normal.woff2 [path/to/Arial.ttf]
 
-Given Arial too, it prints the fallback font's size-adjust and ascent and descent overrides that
-site/styles/site.css uses, so swapping the fallback for Inter moves nothing.
+Given a fallback font's regular file too, it prints that font's size-adjust and ascent and descent
+overrides, so swapping the fallback for Inter moves nothing. site/styles/site.css has the values
+for Arial (Arial.ttf) and for Roboto (Roboto-Regular.ttf), one fallback face each.
 
 Writes:
 - inter-400.woff2: the regular weight (wght 400), the body text; preloaded by every page.
