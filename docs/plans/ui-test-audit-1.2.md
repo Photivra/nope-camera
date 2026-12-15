@@ -37,14 +37,14 @@ Possible saving (CI estimates):
 | | iPhone | iPad |
 |---|---|---|
 | Every change below | about 280 s (12%) | about 1,190 s (48%) |
-| Without the two changes the audit coverage baseline blocks | about 280 s (12%) | about 360 s (15%) |
+| Without the two changes that remove iPad baseline rows | about 280 s (12%) | about 360 s (15%) |
 
 ## Changes, with the reason for each
 
 | Test | Class | Reason | Saving (iPhone / iPad, s) |
 |---|---|---|---|
-| `testSettingsScreensPassAccessibilityAuditsInTheLightSetting` | one device (iPhone) | On iPad it audits with `checksContrast: !isPad` and no Dynamic Type, so it runs the same checks as `testSettingsScreensPassAccessibilityAudits` in dark: no check left depends on light or dark. **Blocked**: removes 11 iPad rows of the audit coverage baseline. | 0 / 235 |
-| `testSettingsAtTheLargestTextSizeInTheLightSetting` | one device (iPhone) for the Settings pass | On iPad its Settings pass sets contrast aside, as `testSettingsAtTheLargestTextSize` (dark) does, so the two are the same checks. The first audit, Camera Access Is Off, checks contrast on both devices and stays. **Blocked** as above (11 iPad rows). | 0 / up to 593 |
+| `testSettingsScreensPassAccessibilityAuditsInTheLightSetting` | one device (iPhone) | On iPad it audits with `checksContrast: !isPad` and no Dynamic Type, so it runs the same checks as `testSettingsScreensPassAccessibilityAudits` in dark: no check left depends on light or dark. Removes 11 iPad rows of the audit coverage baseline (allowed: owner decision, 2026-12-15, below). | 0 / 235 |
+| `testSettingsAtTheLargestTextSizeInTheLightSetting` | one device (iPhone) for the Settings pass | On iPad its Settings pass sets contrast aside, as `testSettingsAtTheLargestTextSize` (dark) does, so the two are the same checks. The first audit, Camera Access Is Off, checks contrast on both devices and stays. Removes 11 iPad rows of the baseline, as above. | 0 / up to 593 |
 | `testSettingsFollowTheDarkSetting` | merge into `testSettingsOpenInTheSettingChangedUnderTheCamera` | Both launch, pass first run and open Settings. One launch in dark can check first run and Settings in dark, then change to light under the camera, then back to dark. | 17 / 17 |
 | `testAppearanceCustomColorsAndClosing` | merge into `testAppearanceColorRowsFollowACustomColorPickedInTheSheet` | Same simulated pick (`background:#204060`); the second already checks that a pick selects Custom. The swipe-to-close and the tile's value move to its end. Its audit row ("custom colors picked") moves with it. | 41 / 55 |
 | `testPresetsSaveAndApplyTheLook` | one device (iPhone), trim | The Undo and Factory Defaults steps repeat `AppearanceTests.applyingAPresetAppliesItsLookAndUndoReturnsTheEarlierOne` and `factoryDefaultsReturnsToStandard`; the step that needs the app (the open Presets sheet takes White's rows at once) has no device layout in it. No audit row. | about 25 / 71 |
@@ -76,7 +76,8 @@ the Q class in the split.
 
 ## Next steps
 
-- The owner decides whether an iPad audit row may leave the baseline when the iPad run sets aside
-  the only check that differs (contrast here).
+- Decided by the owner, 2026-12-15: an iPad audit row may leave the baseline when the iPad run
+  sets aside the only check that differs between it and a row that stays (contrast here). The
+  commit that removes it names the row it duplicates.
 - Apply this area's changes on the Mac, with before and after times.
 - Audit the next area, starting with the tests that loop over themes, devices or settings.
