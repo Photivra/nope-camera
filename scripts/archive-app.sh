@@ -10,7 +10,9 @@
 # with the App Store bundle identifier `com.photivra.nope`, set on the command line so no
 # untracked Config/Local.xcconfig is needed. It records the source commit (issue #203): the tree
 # must have no uncommitted changes (scripts/source-commit.sh), and the commit is passed as
-# NOPE_SOURCE_COMMIT, with NOPE_SOURCE_MODIFIED=NO, into the Info.plist of every bundle. Then, on
+# NOPE_SOURCE_COMMIT, with NOPE_SOURCE_MODIFIED=NO, into the Info.plist of every bundle.
+# Config/BuildPaths.xcconfig is passed with -xcconfig, so the build machine's paths are mapped away
+# in every target, the SwiftPM packages' included (issue #311). Then, on
 # the archive:
 #   1. a dSYM is made with `dsymutil` for each embedded framework that has none (C2PAC.framework,
 #      issue #165: the framework Xcode embeds holds no code and no debug information, since the
@@ -49,7 +51,7 @@ fi
 echo "==> archive NopeApp $version ($build), $bundle_identifier, commit $commit, signing off"
 $XCODEBUILD archive -quiet \
   -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath "$archive" \
+  -destination 'generic/platform=iOS' -archivePath "$archive" -xcconfig Config/BuildPaths.xcconfig \
   NOPE_BUNDLE_IDENTIFIER="$bundle_identifier" CURRENT_PROJECT_VERSION="$build" \
   NOPE_SOURCE_COMMIT="$commit" NOPE_SOURCE_MODIFIED=NO \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""

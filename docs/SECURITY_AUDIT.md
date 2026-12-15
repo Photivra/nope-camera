@@ -72,6 +72,10 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
   - Check each pinned version against the GitHub Advisory Database and
     [OSV](https://osv.dev) (search by package name and version; for the Rust core,
     `c2pa-rs` at the version the framework was built from, from its release notes).
+  - For the C2PA library's Rust crates, query OSV for every crates.io package in
+    `c2pa-lib/Cargo.lock` (`api.osv.dev/v1/querybatch`). Reviewed exceptions are kept in
+    `c2pa-lib/README.md`, "Advisories"; an advisory that is neither fixed nor listed there fails
+    this check.
   - Read each dependency's license at the pinned version and compare it with `THIRD_PARTY.md`.
   - GitHub Actions: every `uses:` in `.github/workflows/` is pinned to a full commit SHA
     (`grep -nE 'uses: [^@]+@[0-9a-f]{40}' .github/workflows/*.yml` matches every `uses:` line).
@@ -121,6 +125,12 @@ archive (`Products/Applications/nope.app`).
   - `otool -L` on every binary: no `Network.framework`, `WebKit.framework` or
     `CFNetwork.framework` load command.
   - `codesign -dv --verbose=4 NopeApp.app` and `codesign --verify --deep --strict NopeApp.app`.
+  - `scripts/check-archive.sh` fails when any binary holds a path in `/Users/` or in the home
+    folder of the account running it (issue #311). Release archives are built with
+    `-xcconfig Config/BuildPaths.xcconfig`, which maps the build machine's paths away in every
+    target, the SwiftPM packages included (`docs/RELEASING.md`, step 4). Build 8 of 1.1.0, made
+    without it, held 181 swift-crypto source paths (BoringSSL's `__FILE__`) in the app and in the
+    Lock Screen camera; an archive of the same tree made with it holds none.
 - **Pass:** no secrets; no absolute build paths that name a person; no Debug-only tool strings;
   no networking symbols or frameworks in the app binary **or in any binary it links, including
   the C2PA library**; the signature verifies.
@@ -135,7 +145,10 @@ archive (`Products/Applications/nope.app`).
   - `scripts/check-no-networking.sh NopeApp.app/NopeApp` on the release app binary (without
     `--allow-rust-std`), and on every other binary in the app bundle. It checks for Rust
     networking crates, socket imports and Apple's networking APIs, and fails on a linked
-    CFNetwork or Network framework.
+    CFNetwork or Network framework. The embedded `C2PAC.framework/C2PAC` is an empty dynamic
+    library (`docs/RELEASING.md`, "The C2PA framework's dSYM"): its symbol table is empty, so it
+    gets only the linked framework check, and the check fails on any file `nm` can't read
+    (issue #312).
   - By hand as a cross-check: `xcrun nm --no-llvm-bc -u` on the app binary for `socket`,
     `connect`, `getaddrinfo`, `SSL_`, `nw_`, `CFHTTP` and `URLSession`, and `otool -L`.
   - Confirm the C2PA library checksum matches the pin, so the shipped library is the
@@ -158,7 +171,10 @@ an App Group's container.
     `codesign -d --entitlements - --xml NopeApp.app | plutil -p -`.
 - **Pass:** the signed binary has only `application-identifier`,
   `com.apple.developer.team-identifier`, `get-task-allow` = false (distribution builds),
-  `keychain-access-groups` only if Xcode adds its default, and the allowlisted keys. The app
+  `keychain-access-groups` only if Xcode adds its default, `beta-reports-active` = true on an App
+  Store distribution build (the App Store provisioning profile adds it so the build can go to
+  TestFlight; no target requests it, so it isn't in `security/allowed-entitlements.txt`; seen in
+  the signed entitlements of 1.1.0 build 8, issue #313), and the allowlisted keys. The app
   and `NopeControls` have exactly one App Group, `group.<bundle identifier>`;
   `NopeCaptureExtension` has none. No iCloud, associated domains, push, network extension,
   background modes or HealthKit. Any extra key is a Blocker until it is allowlisted by a reviewed pull request.
@@ -226,9 +242,33 @@ code calls `ProcessInfo.systemUptime` to throttle exposure readings
 |---|---|---|
 | `NSPrivacyAccessedAPICategoryUserDefaults` | Settings: formats, the master switch and each metadata item, signing, manual controls, clean view (declared, `CA92.1` and `1C8F.1`) | `CA92.1`: read and write data only the app itself uses; `1C8F.1`: data shared with the app's own extensions in its App Group |
 | `NSPrivacyAccessedAPICategoryDiskSpace` | `volumeAvailableCapacityForImportantUsageKey` for the low storage warning, the number of photos that fit, and stopping a burst before storage runs out (declared, `App/NopeApp/Camera/DeviceStatusReader.swift`, issue #44) | `E174.1`: check space before writing files; `85F4.1`: show disk space to the person (as a number of photos) |
-| `NSPrivacyAccessedAPICategoryFileTimestamp` | Only if code reads creation or modification dates (for example to clean up temp files) | `C617.1`: timestamps of files in the app container |
+| `NSPrivacyAccessedAPICategoryFileTimestamp` | `stat` and `fstat`, imported by the app and the Lock Screen camera from the Rust standard library in the C2PA library (declared since issue #314; no project code reads file dates) | `C617.1`: timestamps, size or other metadata of files inside the app container, app group container or the app's CloudKit container |
 | `NSPrivacyAccessedAPICategorySystemBootTime` | `ProcessInfo.systemUptime` for the exposure readings throttle (declared); any idle timer that uses it or `mach_absolute_time()` | `35F9.1`: measure elapsed time inside the app |
 | `NSPrivacyAccessedAPICategoryActiveKeyboards` | None expected | Not declared |
+
+**File timestamps (issue #314).** The audit of 1.1.0 build 8 found `stat` and `fstat` imported
+by the app and the Lock Screen camera and declared nowhere. Both come from the C2PA library,
+which is linked statically into those two binaries and ships no manifest of its own, so their
+manifests declare `NSPrivacyAccessedAPICategoryFileTimestamp`. On build 8, every call to them
+(found with `otool -tV` and the app's dSYM) is in the Rust standard library's file functions
+(`File::metadata`, `fs::metadata`, `fs::read`, `fs::copy`, `Seek::stream_len`), reached from
+c2pa-rs's file-based code: a resource store with a base folder, the file-based asset writers,
+and temporary files (the `tempfile` crate; reading one back calls `fstat` for its size). The
+app signs and reads through in-memory streams (`Sources/NopeSigning/InMemoryStream.swift`) and
+sets no base folder, so the only files the library can reach in the app are its own temporary
+files, in the app's temporary folder inside its container (`std::env::temp_dir()`, which reads
+`TMPDIR`; that iOS sets it to the container's `tmp/` folder is an assumption, not measured).
+`C617.1` covers that. `0A2A.1` is for a third-party SDK that declares its own wrapper and may not
+be declared by the app; `DDA9.1` and `3B52.1` don't apply (nothing is shown to the person, and
+the person picks no files). Two other callers read files outside the container, and the app
+doesn't reach either on a device: the standard library's panic backtrace printer (it reads the
+app's own executable, and only when `RUST_BACKTRACE` is set) and its OS version lookup, which
+reads `SystemVersion.plist` only when the `sysctl` lookup fails or is skipped (the Rust source
+skips it in the Simulator only). The same audit found the Lock Screen camera declaring disk space without using
+it: its binary imports no disk-space API, and `App/NopeApp/Camera/DeviceStatusReader.swift`, the
+app's only use, isn't in its target. Its manifest no longer declares
+`NSPrivacyAccessedAPICategoryDiskSpace`.
+`scripts/check-archive.sh` checks the declarations against each binary (below).
 
 Items added to 1.0.0 on 2026-11-18 (all built; #87, the Spanish translation, moved to the backlog):
 #82 (App Intents, the Assistant Access setting and its tip) is expected to use `UserDefaults`
@@ -251,6 +291,13 @@ the app and each extension.
     `UserDefaults` (`CA92.1`) only: its Release binary contains `NopeCore`'s `NopeSettings`, which
     references `UserDefaults` though the watch never runs it (checked with `nm` on the 0.3.0
     build); no boot time, disk space or file timestamp APIs were found in it.
+  - `scripts/check-archive.sh` (issue #314) reads each bundle's and framework's binary: the
+    imported symbols (`nm -u`, every architecture) and the `systemUptime`, `activeInputModes` and
+    `fileModificationDate` selectors. It fails when a used category isn't declared in that
+    bundle's own `PrivacyInfo.xcprivacy`, a declared one isn't used, or a reason isn't on
+    Apple's list for its category. It sees only what a binary imports or names: a call made
+    through `dlsym` or a syscall, or a Foundation method whose name isn't one of those selectors,
+    still needs the source search above.
   - In Xcode Organizer, select the archive and choose **Generate Privacy Report**; read the PDF.
   - `scripts/check-security.sh` (no tracking, no tracking domains).
 - **Pass:** every required-reason API in the Release binary is declared with a correct code;
@@ -498,10 +545,14 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 
 MASVS-CODE-4.
 
-- **Run:** CodeQL code scanning for Swift (weekly; read the latest results for the release
-  commit); Xcode **Product › Analyze** on the Release configuration; the build with warnings as
-  errors and strict concurrency. `scripts/check-no-ai.sh` (issue #216) for the Honesty entry
-  No AI Image Processing (claim 34).
+- **Run:** CodeQL code scanning for Swift, the `codeql` workflow
+  (`.github/workflows/codeql.yml`; weekly on `main`, and by hand on a release branch; issue #309).
+  Read its results on the repository's **Security** tab, **Code scanning** (tool "CodeQL",
+  category `/language:swift`), filtered to the release branch, and check that the latest analysis
+  is of the release commit; if it isn't, run the workflow by hand on that branch first
+  (docs/TESTING.md, "Code scanning (CodeQL)"). Xcode **Product › Analyze** on the Release
+  configuration; the build with warnings as errors and strict concurrency.
+  `scripts/check-no-ai.sh` (issue #216) for the Honesty entry No AI Image Processing (claim 34).
 - **Pass:** no open high or critical findings; no analyzer warnings; `check-no-ai.sh` passes.
 
 ### 19. App Store privacy label and privacy policy

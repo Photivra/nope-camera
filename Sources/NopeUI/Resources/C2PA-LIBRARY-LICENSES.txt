@@ -73,7 +73,7 @@ crypto-common 0.1.7: MIT OR Apache-2.0. Texts [1], [49].
 crypto-common 0.2.2: MIT OR Apache-2.0. Texts [1], [50].
 ctutils 0.4.8: Apache-2.0 OR MIT. Texts [1], [51].
 curve25519-dalek 4.1.3: BSD-3-Clause. Texts [52].
-curve25519-dalek 5.0.0: BSD-3-Clause. Texts [53].
+curve25519-dalek 5.1.0: BSD-3-Clause. Texts [53].
 curve25519-dalek-derive 0.1.1: MIT/Apache-2.0. Texts [1], [5].
 darling 0.24.1: MIT. Texts [54].
 darling_core 0.24.1: MIT. Texts [54].
@@ -88,7 +88,7 @@ digest 0.10.7: MIT OR Apache-2.0. Texts [1], [59].
 digest 0.11.3: MIT OR Apache-2.0. Texts [1], [60].
 displaydoc 0.2.7: MIT OR Apache-2.0. Texts [1], [5].
 ecb 0.2.1: MIT OR Apache-2.0. Texts [1], [61].
-ecdsa 0.17.0: Apache-2.0 OR MIT. Texts [62], [63].
+ecdsa 0.17.1: Apache-2.0 OR MIT. Texts [62], [63].
 ed25519 2.2.3: Apache-2.0 OR MIT. Texts [62], [64].
 ed25519 3.0.0: Apache-2.0 OR MIT. Texts [62], [63].
 ed25519-dalek 2.2.0: BSD-3-Clause. Texts [65].
@@ -103,7 +103,7 @@ fastrand 2.5.0: Apache-2.0 OR MIT. Texts [1], [5].
 ff 0.14.0: MIT/Apache-2.0. Texts [1], [74].
 flate2 1.1.11: MIT OR Apache-2.0. Texts [1], [75].
 foldhash 0.2.0: Zlib. Texts [76].
-form_urlencoded 1.2.2: MIT OR Apache-2.0. Texts [1], [77].
+form_urlencoded 1.2.3: MIT OR Apache-2.0. Texts [1], [77].
 funty 2.0.0: MIT. Texts [78].
 generic-array 0.14.7: MIT. Texts [79].
 getrandom 0.2.17: MIT OR Apache-2.0. Texts [80], [81].
@@ -165,7 +165,7 @@ oid-registry 0.8.1: MIT OR Apache-2.0. Texts [1], [11].
 once_cell 1.21.4: MIT OR Apache-2.0. Texts [1], [5].
 p256 0.14.0: Apache-2.0 OR MIT. Texts [1], [67].
 p384 0.14.0: Apache-2.0 OR MIT. Texts [1], [115].
-p521 0.14.0: Apache-2.0 OR MIT. Texts [1], [67].
+p521 0.14.1: Apache-2.0 OR MIT. Texts [1], [67].
 parsenic 0.2.1: Apache-2.0 OR BSL-1.0 OR MIT. Texts [14], [116], [85].
 pct-str 2.0.0: MIT OR Apache-2.0. Texts [1], [5].
 pem 4.0.0: MIT. Texts [117].
@@ -222,7 +222,7 @@ serde-transcode 1.1.1: MIT/Apache-2.0. Texts [45], [149].
 serde_bytes 0.11.19: MIT OR Apache-2.0. Texts [14], [5].
 serde_core 1.0.229: MIT OR Apache-2.0. Texts [14], [5].
 serde_derive 1.0.229: MIT OR Apache-2.0. Texts [14], [5].
-serde_json 1.0.154: MIT OR Apache-2.0. Texts [14], [5].
+serde_json 1.0.157: MIT OR Apache-2.0. Texts [14], [5].
 serde_spanned 1.1.3: MIT OR Apache-2.0. Texts [150], [151].
 serde_with 3.24.0: MIT OR Apache-2.0. Texts [1], [66].
 serde_with_macros 3.24.0: MIT OR Apache-2.0. Texts [1], [66].
@@ -274,7 +274,7 @@ unicode-bidi 0.3.18: MIT OR Apache-2.0. Texts [172], [1], [87].
 unicode-ident 1.0.27: (MIT OR Apache-2.0) AND Unicode-3.0. Texts [14], [5], [173].
 unicode-normalization 0.1.26: (MIT OR Apache-2.0) AND Unicode-3.0. Texts [174], [1], [87], [173].
 unicode-properties 0.1.5: (MIT OR Apache-2.0) AND Unicode-3.0. Texts [174], [1], [87], [175].
-url 2.5.8: MIT OR Apache-2.0. Texts [1], [97].
+url 2.5.9: MIT OR Apache-2.0. Texts [1], [97].
 utf8-decode 1.0.1: MIT/Apache-2.0. Texts [1], [5].
 utf8_iter 1.1.0: Apache-2.0 OR MIT. Texts [176], [1], [69].
 utf_types 1.0.0: Apache-2.0 OR MIT. Texts [177], [1], [69].
@@ -3367,11 +3367,12 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
-[53] from curve25519-dalek 5.0.0, LICENSE
+[53] from curve25519-dalek 5.1.0, LICENSE
 ========================================================================
 
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -3805,7 +3806,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-[62] from ecdsa 0.17.0, LICENSE-APACHE
+[62] from ecdsa 0.17.1, LICENSE-APACHE
 ========================================================================
 
                               Apache License
@@ -4011,7 +4012,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ========================================================================
-[63] from ecdsa 0.17.0, LICENSE-MIT
+[63] from ecdsa 0.17.1, LICENSE-MIT
 ========================================================================
 
 Copyright (c) 2018-2026 RustCrypto Developers
@@ -4459,7 +4460,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ========================================================================
-[77] from form_urlencoded 1.2.2, LICENSE-MIT
+[77] from form_urlencoded 1.2.3, LICENSE-MIT
 ========================================================================
 
 Copyright (c) 2013-2016 The rust-url developers

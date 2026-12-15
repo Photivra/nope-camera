@@ -5,7 +5,7 @@
 
 // Version: semantic versioning, 0.x.y during development (AGENTS.md, "Versioning").
 MARKETING_VERSION = 1.1.0
-CURRENT_PROJECT_VERSION = 8
+CURRENT_PROJECT_VERSION = 9
 
 // The source commit a build was made from (issue #203), shown on About and carried in the
 // Info.plist of the app, the Lock Screen camera, the controls and the watch app

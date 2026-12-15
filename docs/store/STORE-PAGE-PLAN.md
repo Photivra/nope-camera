@@ -406,9 +406,10 @@ The answers, the common tasks and the evidence each answer needs are in
   `App/NopeCaptureExtension/PrivacyInfo.xcprivacy`, `App/NopeControls/PrivacyInfo.xcprivacy` and
   `App/NopeWatch/PrivacyInfo.xcprivacy`: tracking false, no tracking domains, no collected data
   types, and only the required-reason API entries each target uses. The app's manifest declares
-  three categories today (user defaults, system boot time, disk space); `docs/PRIVACY.md` lists
-  the same three. Recheck all four against the archive's privacy report (Xcode, Organizer,
-  "Generate Privacy Report") before upload.
+  four categories today (user defaults, system boot time, disk space, file timestamps);
+  `docs/PRIVACY.md` lists the same four. `scripts/check-archive.sh` checks each manifest against
+  its binary (issue #314). Recheck all four against the archive's privacy report (Xcode,
+  Organizer, "Generate Privacy Report") before upload.
 - **The same facts in five places:** the label, the manifests, the privacy policy page, the
   description's NOTHING TRACKS YOU section and the Honesty screen. A change to one is a change to
   all five in the same pull request.

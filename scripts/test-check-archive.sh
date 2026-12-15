@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Tests for scripts/check-archive.sh: each case builds a small archive tree (plists, and binaries
 # whose UUID a fake dwarfdump reads from their first line, and whose linked libraries a fake otool
-# reads from the lines after it) and checks pass or fail. The bundles (the app, an extension and
-# the watch app) record a source commit (issue #203); no binary links an AI or machine-learning
-# framework (issue #216).
+# reads from the lines after it, and whose imported symbols a fake nm reads from the lines after
+# it that start with "_") and checks pass or fail. The bundles (the app, an extension and the
+# watch app) record a source commit (issue #203); no binary links an AI or machine-learning
+# framework (issue #216) or holds a path from a home folder (issue #311); each privacy manifest
+# declares exactly the required-reason APIs its binary uses (issue #314).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,6 +31,14 @@ tail -n +2 "$2" | while IFS= read -r library; do printf '\t%s (compatibility ver
 SH
 chmod +x "$work/otool"
 export OTOOL="$work/otool"
+# The fake nm prints the lines after the first that start with "_", as `nm -u` prints imports.
+cat >"$work/nm" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == "-u" && "$2" == "-arch" && "$3" == "all" && -f "$4" ]] || exit 1
+tail -n +2 "$4" | grep -a '^_' || true
+SH
+chmod +x "$work/nm"
+export NM="$work/nm"
 
 plist() { # plist <bundle> <MinimumOSVersion or -> [executable]
   mkdir -p "$1"
@@ -200,6 +210,116 @@ a=$(new_archive no-executable)
 rm "$a/Products/Applications/nope.app/PlugIns/NopeControls.appex/NopeControls"
 expect fail "an extension without its executable" "$a"
 grep -q "NopeControls.appex: no executable NopeControls" "$work/out" || { echo "FAIL the message names the missing executable"; failures=$((failures + 1)); }
+
+# No absolute path from a home folder of the build machine (issue #311).
+expect_message() { # expect_message "text": the last output says it
+  grep -qF -- "$1" "$work/out" || { echo "FAIL the message says: $1"; sed 's/^/     /' "$work/out"; failures=$((failures + 1)); }
+}
+crypto_path=Library/Developer/Xcode/DerivedData/NopeCamera-abc/SourcePackages/checkouts/swift-crypto/Sources/CCryptoBoringSSL/crypto/asn1/a_int.cc
+a=$(new_archive paths-pass)
+links "$a/Products/Applications/nope.app/nope" "swift-crypto/Sources/CCryptoBoringSSL/crypto/asn1/a_int.cc" \
+  "/home/.cargo/registry/src/serde-1.0.229/src/private/de.rs" "/rustc/58cf8f9c/library/std/src/fs.rs" "/UsersGuide"
+expect pass "mapped paths, the C2PA library's remapped paths and /Users without a slash" "$a"
+expect_message "6 binary(ies) hold no absolute path from a home folder"
+a=$(new_archive paths-app)
+links "$a/Products/Applications/nope.app/nope" "/Users/someone/$crypto_path" "/Users/someone/$crypto_path.2"
+expect fail "the app holds a swift-crypto path in /Users/ (build 8 of 1.1.0)" "$a"
+expect_message "nope.app/nope: holds 2 absolute path(s) from a home folder of the build machine, for example /Users/<name>/$crypto_path"
+if grep -q someone "$work/out"; then echo "FAIL the message doesn't name the user"; failures=$((failures + 1)); fi
+a=$(new_archive paths-extension)
+printf '\0/Users/someone/src/a.swift\0' >>"$a/Products/Applications/nope.app/Extensions/NopeCaptureExtension.appex/NopeCaptureExtension"
+expect fail "an extension holds a NUL-terminated /Users/ path" "$a"
+expect_message "NopeCaptureExtension.appex/NopeCaptureExtension: holds 1 absolute path(s)"
+a=$(new_archive paths-framework)
+links "$a/Products/Applications/nope.app/Watch/NopeWatch.app/Frameworks/Kit.framework/Kit" "/Users/runner/work/a.c"
+expect fail "a watch app framework holds a /Users/ path" "$a"
+a=$(new_archive paths-dylib)
+binary "$a/Products/Applications/nope.app/Frameworks/libextra.dylib" "-"
+links "$a/Products/Applications/nope.app/Frameworks/libextra.dylib" "/Users/someone/a.c"
+expect fail "an embedded dylib holds a /Users/ path" "$a"
+a=$(new_archive paths-home)
+links "$a/Products/Applications/nope.app/nope" "/home/builder/src/a.c"
+HOME=/home/builder expect fail "a path in the home folder of an account outside /Users" "$a"
+expect_message "for example <home>/src/a.c"
+HOME=/home/other expect pass "a path in another account's folder outside /Users isn't known" "$a"
+
+# Required-reason APIs and the privacy manifests (issue #314). manifest <bundle> <category=reasons>…
+manifest() {
+  local bundle=$1; shift
+  python3 -I - "$bundle/PrivacyInfo.xcprivacy" "$@" <<'PY'
+import plistlib, sys
+types = []
+for item in sys.argv[2:]:
+    category, _, reasons = item.partition("=")
+    types.append({"NSPrivacyAccessedAPIType": category,
+                  "NSPrivacyAccessedAPITypeReasons": [r for r in reasons.split(",") if r]})
+with open(sys.argv[1], "wb") as handle:
+    plistlib.dump({"NSPrivacyTracking": False, "NSPrivacyAccessedAPITypes": types}, handle)
+PY
+}
+c=NSPrivacyAccessedAPICategory
+app=Products/Applications/nope.app
+ext=$app/Extensions/NopeCaptureExtension.appex
+# The Objective-C class symbol has a literal "$" in its name.
+# shellcheck disable=SC2016
+uses_c2pa() { # the app and the Lock Screen camera as in build 8, with their manifests after #314
+  links "$1/$app/nope" _stat _fstat '_OBJC_CLASS_$_NSUserDefaults' _NSURLVolumeAvailableCapacityForImportantUsageKey
+  printf '\0systemUptime\0' >>"$1/$app/nope"
+  manifest "$1/$app" "${c}UserDefaults=CA92.1,1C8F.1" "${c}SystemBootTime=35F9.1" "${c}DiskSpace=E174.1,85F4.1" "${c}FileTimestamp=C617.1"
+  links "$1/$ext/NopeCaptureExtension" _stat _fstat '_OBJC_CLASS_$_NSUserDefaults'
+  printf '\0systemUptime\0' >>"$1/$ext/NopeCaptureExtension"
+  manifest "$1/$ext" "${c}UserDefaults=CA92.1" "${c}SystemBootTime=35F9.1" "${c}FileTimestamp=C617.1"
+}
+a=$(new_archive reasons-pass); uses_c2pa "$a"
+expect pass "every bundle declares exactly the categories it uses" "$a"
+expect_message "6 bundle(s) and framework(s) declare exactly the required-reason APIs they use"
+a=$(new_archive reasons-build8); uses_c2pa "$a"
+manifest "$a/$app" "${c}UserDefaults=CA92.1,1C8F.1" "${c}SystemBootTime=35F9.1" "${c}DiskSpace=E174.1,85F4.1"
+expect fail "the app imports stat and fstat without File timestamp (build 8 of 1.1.0)" "$a"
+expect_message "nope.app: uses fstat, stat, but its privacy manifest doesn't declare ${c}FileTimestamp"
+a=$(new_archive reasons-unused); uses_c2pa "$a"
+manifest "$a/$ext" "${c}UserDefaults=CA92.1" "${c}SystemBootTime=35F9.1" "${c}FileTimestamp=C617.1" "${c}DiskSpace=E174.1,85F4.1"
+expect fail "the Lock Screen camera declares Disk space it doesn't use (build 8 of 1.1.0)" "$a"
+expect_message "NopeCaptureExtension.appex: its privacy manifest declares ${c}DiskSpace, but its binary doesn't use it"
+a=$(new_archive reasons-no-manifest); uses_c2pa "$a"
+mv "$a/$ext/PrivacyInfo.xcprivacy" "$work/moved-manifest"
+expect fail "a bundle that uses required-reason APIs without a manifest" "$a"
+expect_message "NopeCaptureExtension.appex: no PrivacyInfo.xcprivacy, but its binary uses FileTimestamp (fstat, stat), SystemBootTime (systemUptime), UserDefaults (OBJC_CLASS_\$_NSUserDefaults)"
+a=$(new_archive reasons-framework)
+links "$a/$app/Frameworks/C2PAC.framework/C2PAC" _lstat
+expect fail "an embedded framework that uses lstat without a manifest" "$a"
+manifest "$a/$app/Frameworks/C2PAC.framework" "${c}FileTimestamp=C617.1"
+expect pass "an embedded framework with its own manifest" "$a"
+a=$(new_archive reasons-selector); uses_c2pa "$a"
+manifest "$a/$ext" "${c}UserDefaults=CA92.1" "${c}FileTimestamp=C617.1"
+expect fail "the systemUptime selector without System boot time" "$a"
+expect_message "uses systemUptime, but its privacy manifest doesn't declare ${c}SystemBootTime"
+a=$(new_archive reasons-selector-part)
+printf '\0setSystemUptime:\0systemUptimeValue\0' >>"$a/$app/nope"
+expect pass "selectors that only contain systemUptime" "$a"
+a=$(new_archive reasons-getattrlist)
+links "$a/$app/PlugIns/NopeControls.appex/NopeControls" _getattrlist
+manifest "$a/$app/PlugIns/NopeControls.appex" "${c}FileTimestamp=C617.1"
+expect fail "getattrlist is on both lists, so it needs Disk space too" "$a"
+manifest "$a/$app/PlugIns/NopeControls.appex" "${c}FileTimestamp=C617.1" "${c}DiskSpace=E174.1"
+expect pass "getattrlist with both categories" "$a"
+for wrong in "${c}FileTimestamp=E174.1" "${c}FileTimestamp=" "${c}FileTimestamp=C617.1,C617.2"; do
+  a=$(new_archive "reasons-wrong-${#wrong}"); uses_c2pa "$a"
+  manifest "$a/$ext" "${c}UserDefaults=CA92.1" "${c}SystemBootTime=35F9.1" "$wrong"
+  expect fail "reasons not on Apple's list: '${wrong#*=}'" "$a"
+  expect_message "${c}FileTimestamp needs reasons from Apple's list for it"
+done
+a=$(new_archive reasons-unknown); uses_c2pa "$a"
+manifest "$a/$ext" "${c}UserDefaults=CA92.1" "${c}SystemBootTime=35F9.1" "${c}FileTimestamp=C617.1" "${c}Location=A1.1"
+expect fail "a category that isn't a required-reason category" "$a"
+expect_message "declares ${c}Location, not a required-reason category"
+a=$(new_archive reasons-unreadable); uses_c2pa "$a"
+echo "not a plist" >"$a/$ext/PrivacyInfo.xcprivacy"
+expect fail "a manifest that can't be read" "$a"
+expect_message "PrivacyInfo.xcprivacy: can't be read"
+a=$(new_archive reasons-nm-fails)
+NM=false expect fail "nm failing on a binary" "$a"
+expect_message "nm -u failed"
 
 if [[ $failures -ne 0 ]]; then echo "$failures archive check test(s) failed"; exit 1; fi
 echo "all archive check tests passed"

@@ -124,6 +124,22 @@ final class NopeWatchUITests: XCTestCase {
             == .completed
     }
 
+    /// Checks that the last result's chip shows its words whole, not cut short (the owner's
+    /// decision of 2026-11-30). Debug builds measure the chip and report "measuring" until each
+    /// width is measured for the words shown; this waits up to 10 seconds for the measurement,
+    /// then requires "whole" (issue #316).
+    ///
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - context: Words to put before the failure message, such as the scenario.
+    @MainActor
+    func expectChipWhole(in app: XCUIApplication, _ context: String = "") {
+        let chip = lastResult(in: app)
+        let measured = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", "measuring"), object: chip)
+        XCTAssertEqual(XCTWaiter().wait(for: [measured], timeout: 10), .completed, "\(context)the chip wasn't measured")
+        XCTAssertEqual(chip.value as? String, "whole", "\(context)the chip's words are cut short")
+    }
+
     /// Waits until the last result shows a photo's result under a minute old, and checks its
     /// VoiceOver name: "Last photo, just now, Saved and signed" (strings 252 and 164).
     ///

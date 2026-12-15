@@ -21,11 +21,23 @@
 #   - no binary in the archive (each bundle's executable, each embedded framework and dylib)
 #     links an AI or machine-learning framework: Core ML, Vision, Natural Language, Speech,
 #     Sound Analysis, Create ML or Foundation Models (issue #216; scripts/check-no-ai.sh checks
-#     the source). A bundle without its executable fails too, since it can't be checked.
+#     the source). A bundle without its executable fails too, since it can't be checked;
+#   - no binary holds an absolute path from a home folder of the build machine: `/Users/`, or the
+#     home folder of the account running the check when it is elsewhere (issue #311: build 8 of
+#     1.1.0 held 181 swift-crypto source paths that named the build account). Release builds map
+#     them away (Config/Base.xcconfig, "Build machine paths"; scripts/archive-app.sh). The message
+#     shows each path with its user name replaced by <name>;
+#   - every bundle and embedded framework whose binary uses a required-reason API declares that
+#     category in its own PrivacyInfo.xcprivacy, with reasons from Apple's list for it, and
+#     declares no category its binary doesn't use (issue #314; docs/SECURITY_AUDIT.md, check 6).
+#     Uses are read from the binary: the imported symbols (`nm -u`, every architecture) and the
+#     Objective-C selectors systemUptime, activeInputModes and fileModificationDate. stat, fstat,
+#     fstatat and lstat are file timestamps; statfs, statvfs, fstatfs and fstatvfs are disk
+#     space; the getattrlist family is on both of Apple's lists, so it needs both.
 #
 # Plists are read with Python's plistlib (binary or XML, on any runner). UUIDs are read with
-# `dwarfdump --uuid` and linked libraries with `otool -L` (Xcode); set DWARFDUMP and OTOOL to use
-# other commands, as the test does.
+# `dwarfdump --uuid`, linked libraries with `otool -L` and imported symbols with `nm -u -arch all`
+# (Xcode); set DWARFDUMP, OTOOL and NM to use other commands, as the test does.
 set -euo pipefail
 
 usage="usage: check-archive.sh <nope.xcarchive> [--commit <hash>]"
@@ -39,12 +51,13 @@ if [[ $# -gt 1 ]]; then
 fi
 [[ -d "$archive" ]] || { echo "check archive: $archive is not a folder"; exit 1; }
 
-DWARFDUMP="${DWARFDUMP:-dwarfdump}" OTOOL="${OTOOL:-otool}" python3 -I - "$archive" "$expected_commit" <<'PY'
+DWARFDUMP="${DWARFDUMP:-dwarfdump}" OTOOL="${OTOOL:-otool}" NM="${NM:-nm}" python3 -I - "$archive" "$expected_commit" <<'PY'
 import os, plistlib, re, subprocess, sys
 
 archive, expected_commit = sys.argv[1], sys.argv[2]
 dwarfdump = os.environ["DWARFDUMP"]
 otool = os.environ["OTOOL"]
+nm = os.environ["NM"]
 failures = []
 
 apps_dir = os.path.join(archive, "Products", "Applications")
@@ -85,6 +98,114 @@ def check_links(binary):
     linked_checked += 1
     for name in sorted(set(ml_link.findall(out))):
         failures.append(f"{relative}: links {name}.framework, an AI or machine-learning framework (AGENTS.md, \"Code\")")
+
+# No absolute path from a home folder of the build machine (issue #311). A user name is shown as
+# <name>, so a CI log doesn't repeat it.
+home = os.environ.get("HOME", "").rstrip("/")
+home_prefixes = [b"/Users/"]
+if home and not home.startswith("/Users/"):
+    home_prefixes.append(home.encode() + b"/")
+home_path = re.compile(b"(?:" + b"|".join(re.escape(p) for p in home_prefixes) + b")[^\\x00-\\x1f\\x7f]*")
+paths_checked = 0
+def check_paths(binary):
+    global paths_checked
+    relative = os.path.relpath(binary, archive)
+    try:
+        with open(binary, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        failures.append(f"{relative}: can't be read for build machine paths ({error})")
+        return
+    paths_checked += 1
+    found = sorted(set(home_path.findall(data)))
+    if found:
+        example = re.sub(r"^/Users/[^/]*", "/Users/<name>", found[0].decode("utf-8", "replace"))
+        if home and not home.startswith("/Users/"):
+            example = example.replace(home, "<home>")
+        failures.append(f"{relative}: holds {len(found)} absolute path(s) from a home folder of the build "
+                        f"machine, for example {example} (issue #311)")
+
+# Required-reason APIs (issue #314; Apple, "Describing use of required reason API"): the symbols
+# and selectors that mark each category, and the reasons Apple lists for it.
+reason_symbols = {
+    "_stat": {"FileTimestamp"}, "_fstat": {"FileTimestamp"}, "_fstatat": {"FileTimestamp"},
+    "_lstat": {"FileTimestamp"}, "_stat64": {"FileTimestamp"}, "_fstat64": {"FileTimestamp"},
+    "_lstat64": {"FileTimestamp"},
+    "_getattrlist": {"FileTimestamp", "DiskSpace"}, "_getattrlistbulk": {"FileTimestamp"},
+    "_fgetattrlist": {"FileTimestamp", "DiskSpace"}, "_getattrlistat": {"FileTimestamp", "DiskSpace"},
+    "_NSFileCreationDate": {"FileTimestamp"}, "_NSFileModificationDate": {"FileTimestamp"},
+    "_NSURLContentModificationDateKey": {"FileTimestamp"}, "_NSURLCreationDateKey": {"FileTimestamp"},
+    "_statfs": {"DiskSpace"}, "_statvfs": {"DiskSpace"}, "_fstatfs": {"DiskSpace"}, "_fstatvfs": {"DiskSpace"},
+    "_statfs64": {"DiskSpace"}, "_fstatfs64": {"DiskSpace"},
+    "_NSFileSystemFreeSize": {"DiskSpace"}, "_NSFileSystemSize": {"DiskSpace"},
+    "_NSURLVolumeAvailableCapacityKey": {"DiskSpace"},
+    "_NSURLVolumeAvailableCapacityForImportantUsageKey": {"DiskSpace"},
+    "_NSURLVolumeAvailableCapacityForOpportunisticUsageKey": {"DiskSpace"},
+    "_NSURLVolumeTotalCapacityKey": {"DiskSpace"},
+    "_mach_absolute_time": {"SystemBootTime"},
+    "_OBJC_CLASS_$_NSUserDefaults": {"UserDefaults"},
+}
+reason_selectors = {
+    b"systemUptime": "SystemBootTime", b"activeInputModes": "ActiveKeyboards",
+    b"fileModificationDate": "FileTimestamp",
+}
+reason_codes = {
+    "FileTimestamp": {"DDA9.1", "C617.1", "3B52.1", "0A2A.1"},
+    "SystemBootTime": {"35F9.1", "8FFB.1", "3D61.1"},
+    "DiskSpace": {"85F4.1", "E174.1", "7D9E.1", "B728.1"},
+    "ActiveKeyboards": {"3EC4.1", "54BD.1"},
+    "UserDefaults": {"CA92.1", "1C8F.1", "C56D.1", "AC6B.1"},
+}
+prefix = "NSPrivacyAccessedAPICategory"
+reasons_checked = 0
+def check_reasons(bundle, binary):
+    global reasons_checked
+    relative = os.path.relpath(bundle, archive)
+    try:
+        out = subprocess.run([nm, "-u", "-arch", "all", binary], capture_output=True, text=True, check=True).stdout
+        with open(binary, "rb") as handle:
+            data = handle.read()
+    except (OSError, subprocess.CalledProcessError) as error:
+        failures.append(f"{os.path.relpath(binary, archive)}: nm -u failed ({error})")
+        return
+    used = {}
+    for symbol in set(out.split()):
+        for category in reason_symbols.get(symbol, ()):
+            used.setdefault(category, set()).add(symbol.lstrip("_"))
+    for selector, category in reason_selectors.items():
+        if re.search(b"(?<![A-Za-z0-9_:])" + selector + b"\\x00", data):
+            used.setdefault(category, set()).add(selector.decode())
+    declared = {}
+    manifest = os.path.join(bundle, "PrivacyInfo.xcprivacy")
+    if os.path.isfile(manifest):
+        try:
+            with open(manifest, "rb") as handle:
+                types = plistlib.load(handle).get("NSPrivacyAccessedAPITypes", [])
+            for entry in types:
+                declared[entry["NSPrivacyAccessedAPIType"]] = entry.get("NSPrivacyAccessedAPITypeReasons", [])
+        except (OSError, plistlib.InvalidFileException, AttributeError, KeyError, TypeError) as error:
+            failures.append(f"{relative}/PrivacyInfo.xcprivacy: can't be read ({error})")
+            return
+    elif used:
+        failures.append(f"{relative}: no PrivacyInfo.xcprivacy, but its binary uses " +
+                        ", ".join(f"{c} ({', '.join(sorted(used[c]))})" for c in sorted(used)))
+        return
+    reasons_checked += 1
+    for category in sorted(used):
+        if prefix + category not in declared:
+            failures.append(f"{relative}: uses {', '.join(sorted(used[category]))}, but its privacy manifest "
+                            f"doesn't declare {prefix}{category}")
+    for name, reasons in sorted(declared.items()):
+        category = name[len(prefix):] if name.startswith(prefix) else name
+        if category not in reason_codes:
+            failures.append(f"{relative}: its privacy manifest declares {name}, not a required-reason category")
+            continue
+        if category not in used:
+            failures.append(f"{relative}: its privacy manifest declares {name}, but its binary doesn't use it")
+        wrong = [r for r in reasons if r not in reason_codes[category]] if isinstance(reasons, list) else [repr(reasons)]
+        if not reasons or wrong:
+            failures.append(f"{relative}: {name} needs reasons from Apple's list for it, not "
+                            f"{', '.join(map(str, wrong)) or 'none'}")
 
 # The UUIDs every dSYM in the archive covers.
 dsym_uuids = set()
@@ -127,6 +248,8 @@ for bundle in bundles:
     binary = os.path.join(bundle, executable)
     if os.path.isfile(binary):
         check_links(binary)
+        check_paths(binary)
+        check_reasons(bundle, binary)
     else:
         failures.append(f"{os.path.relpath(bundle, archive)}: no executable {executable}, so its linked frameworks can't be checked")
 if len(commits) > 1:
@@ -162,6 +285,8 @@ for directory, subdirectories, _ in os.walk(app):
             failures.append(f"{relative}: no binary {executable}")
             continue
         check_links(binary)
+        check_paths(binary)
+        check_reasons(framework, binary)
         missing = sorted(uuids(binary) - dsym_uuids)
         if missing:
             failures.append(f"{relative}: no dSYM in dSYMs/ for UUID {', '.join(missing)}")
@@ -171,6 +296,7 @@ for directory, subdirectories, names in os.walk(app):
     for name in sorted(names):
         if name.endswith(".dylib"):
             check_links(os.path.join(directory, name))
+            check_paths(os.path.join(directory, name))
 
 for failure in failures:
     print(f"check archive: {failure}")
@@ -180,4 +306,6 @@ print(f"check archive: {len(bundles)} bundle(s) record commit {next(iter(commits
       + ("" if expected_commit else " (no --commit given: not compared with a commit)"))
 print(f"check archive: {checked} embedded framework(s) match their bundle's MinimumOSVersion and have dSYMs")
 print(f"check archive: {linked_checked} binary(ies) link no AI or machine-learning framework")
+print(f"check archive: {paths_checked} binary(ies) hold no absolute path from a home folder")
+print(f"check archive: {reasons_checked} bundle(s) and framework(s) declare exactly the required-reason APIs they use")
 PY

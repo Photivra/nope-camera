@@ -1,0 +1,26 @@
+// Build machine paths (issue #311): keeps absolute source paths of the build machine out of the
+// release binaries. Passed with `-xcconfig Config/BuildPaths.xcconfig` by scripts/archive-app.sh
+// and by the archive command in docs/RELEASING.md; scripts/check-archive.sh fails an archive whose
+// binaries hold a path from a home folder.
+//
+// Why a separate file: the settings in Config/Base.xcconfig reach the project's own targets only.
+// Xcode builds SwiftPM package targets (swift-crypto, swift-asn1, swift-certificates, NopeKit) with
+// the package's settings, and only command-line settings, including an -xcconfig file, reach them
+// too. Build 8 of 1.1.0 was archived without this file: the app and the Lock Screen camera each
+// held 181 paths like /Users/<name>/Library/Developer/Xcode/DerivedData/<project>/SourcePackages/
+// checkouts/swift-crypto/Sources/CCryptoBoringSSL/crypto/asn1/a_int.cc, from BoringSSL's
+// __FILE__ in assertion messages.
+//
+// -ffile-prefix-map rewrites __FILE__ and the paths in debug information. Each target's own folder
+// (SRCROOT: for a package target, its checkout) becomes the project's name, so the path above
+// becomes swift-crypto/Sources/CCryptoBoringSSL/crypto/asn1/a_int.cc. Anything else in the build
+// account's home folder becomes ~. Clang tries the longer prefix first. Xcode also uses
+// OTHER_CFLAGS for C++ and Objective-C sources.
+//
+// Swift has no equivalent for #file and #filePath (swiftc's -file-prefix-map changes only debug,
+// coverage and index information), so a Swift path in a binary is caught by check-archive.sh
+// instead. In Swift 6 mode #file is the short "Module/File.swift" form.
+//
+// Only release archives use this file: debug builds keep full paths, so the debugger finds the
+// sources.
+OTHER_CFLAGS = $(inherited) "-ffile-prefix-map=$(SRCROOT)=$(PROJECT_NAME)" "-ffile-prefix-map=$(HOME)=~"

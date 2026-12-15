@@ -1,1 +1,1 @@
-Unprocessed RAW wherever the lens allows: one frame, never several frames merged into one. No network connections, no analytics. Cryptographically signed if you choose.
+Unprocessed RAW wherever the lens allows: one frame, never several frames stacked into one. No network connections, no analytics. Cryptographically signed if you choose.

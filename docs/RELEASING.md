@@ -148,7 +148,7 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    scripts/source-commit.sh
    xcodebuild archive -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \
      -destination 'generic/platform=iOS' -archivePath build/nope.xcarchive -allowProvisioningUpdates \
-     $(scripts/source-commit.sh)
+     -xcconfig Config/BuildPaths.xcconfig $(scripts/source-commit.sh)
    ```
 
    The first line prints the two settings the second passes: `NOPE_SOURCE_COMMIT`, the commit,
@@ -156,6 +156,12 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    Lock Screen camera, the controls and the watch app, and About shows the commit. Product ›
    Archive in Xcode records no commit (no build phase runs `git`), so its archive fails the
    check in step 5 and isn't used for a release.
+
+   `-xcconfig Config/BuildPaths.xcconfig` keeps the Mac's folder paths out of the binaries
+   (issue #311): without it, the app and the Lock Screen camera hold the path of swift-crypto's
+   sources in your home folder, user name included, and step 5 fails. Settings in
+   `Config/Base.xcconfig` don't reach the SwiftPM packages; settings given on the command line,
+   an `-xcconfig` file included, do.
 
 5. **Check the archive.** The bundle identifier and versions, the launch screen, the App Store
    ID, the source commit in every bundle (issue #203), every embedded framework (issue #165) and
@@ -180,7 +186,11 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    matching UUIDs, and when any binary in the archive (each bundle's executable, each embedded
    framework and dylib) links Core ML, Vision, Natural Language, Speech, Sound Analysis, Create
    ML or Foundation Models (`otool -L`), so AGENTS.md's rule against AI and machine-learning
-   frameworks is checked on what ships, not only on the source (`scripts/check-no-ai.sh`). App Store
+   frameworks is checked on what ships, not only on the source (`scripts/check-no-ai.sh`). It
+   fails when any of those binaries holds a path in `/Users/` or in your home folder (issue
+   #311), and when a bundle's or framework's `PrivacyInfo.xcprivacy` misses a required-reason
+   API category its binary uses, declares one it doesn't use, or gives a reason that isn't on
+   Apple's list for the category (issue #314; `docs/SECURITY_AUDIT.md`, check 6). App Store
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library
@@ -336,7 +346,6 @@ tested. No line says "faster", and there is no "bug fixes and improvements" line
 • You can take the next photo while the last one is still saving.
 • Last Photo: a clearer layout on iPhone and iPad, with the photo's facts in one place and its actions together.
 • Shooting modes: Timer and Burst show a card like the other modes, where you choose the delay and the speed. Every running card has the same layout and the same Stop button.
-• Messages: a photo that wasn't taken or saved, and the other warnings and errors, say what happened and what to do, in one consistent layout.
 • Settings: every choice row shows its value in the same place.
 • Quality and size menus list the highest first.
 • Shutter Sound, in Settings › Camera, is on unless you turn it off. Turned off, the app asks iOS to take each photo silently.

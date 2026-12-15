@@ -53,7 +53,7 @@ extension NopeWatchUITests {
     func expectResult(_ expected: String, in app: XCUIApplication, figure name: String) throws {
         expectLastPhoto(expected, in: app)
         // The chip's words are whole, not cut short (the owner's decision of 2026-11-30).
-        XCTAssertEqual(lastResult(in: app).value as? String, "whole", "the chip's words are cut short")
+        expectChipWhole(in: app)
         attachScreenshot(of: app, named: name)
         try audit(app)
     }
@@ -257,7 +257,7 @@ extension NopeWatchUITests {
         // The same screen is audited in testAWarningAfterAPhotoKeepsTheResultAsTheChip
         // (docs/TESTING.md, "Audit coverage").
         expectLastPhoto("No photo taken.", in: app)
-        XCTAssertEqual(lastResult(in: app).value as? String, "whole", "the chip's words are cut short")
+        expectChipWhole(in: app)
         attachScreenshot(of: app, named: "watch-not-taken")
         XCTAssertEqual(status(in: app).label, "Camera not available")
         XCTAssertFalse(shutter(in: app).isEnabled)

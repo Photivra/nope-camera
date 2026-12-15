@@ -132,6 +132,7 @@ scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every 
 scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
 scripts/test-check-store.sh   # the store page check
 scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
+scripts/test-check-no-networking.sh   # macOS with Xcode only: the networking check on small dylibs, an empty one included
 scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
 ```
 
@@ -891,6 +892,41 @@ Pull request #294 (build 8, `95726416` and the commit that records this) merges 
 above. The full UI suite did not run again on its final commit, and no `ui-tests (owner Mac)`
 proof was made. Its other CI checks run as usual. This is an exception for this pull request
 only, recorded in AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
+
+#### The merge gate of build 9 (owner decision, 2026-12-15)
+
+Build 9 adds the fixes from the 1.1.0 security audit (issues #309, #310, #311, #312 and #314),
+the rebuilt C2PA library `c2pa-lib-v0.92.0-3`, and the fix of the watch chip's Debug measurement
+(#316). By the owner's decision, a narrower set ran on the Mac instead of the full suite, with the
+C2PA library built from source (`NOPE_C2PA_LIB_FROM_SOURCE=1`), on `67d3e066` and, for the watch
+tests, `34b9327d` (the same changes as the pushed `24055e45`):
+
+- The repository checks, the docs build, the UI test build and the unit tests with the coverage
+  gate, on iOS 27.2 and 26.5: passed (2,913 tests on each).
+- The watch UI tests on `67d3e066`: 47 of 48 passed on watchOS 27.2 and on 26.5; on each, one test
+  failed the check that the last result's chip shows its words whole, though the recording shows
+  it drawn whole. That was the Debug measurement (#316), fixed in `34b9327d`. With the fix, the
+  48 watch UI tests passed on watchOS 27.2.
+- The 94 UI tests that `scripts/run-all-tests.sh --affected` lists for these changes, on iOS 27.2:
+  iPad Air 11-inch (M4), 91 passed and 3 skipped; iPhone 18 Pro, 91 passed and 3 skipped. None
+  failed. The skipped tests are for the other device: the iPad's three are iPhone-only sideways tests, and
+  the iPhone's three are iPad-only.
+
+The owner cut testing short on 2026-12-15 to release that day: the watch UI tests with the fix on
+watchOS 26.5 and the 94 UI tests on iOS 26.5 did not run. Pull request #308 merges on these
+results with a one-time bypass of the `main` ruleset, removed right after the merge, as for #294.
+The full UI suite did not run on its final commit, and no `ui-tests (owner Mac)` proof was made.
+This is an exception for this pull request only, recorded in AGENTS.md; the release steps in
+`docs/RELEASING.md` are unchanged.
+
+#### The accessibility release pass of 1.1.0 (owner decision, 2026-12-15)
+
+1.1.0 is released without the manual VoiceOver and Voice Control pass that AGENTS.md
+("Accessibility", "Testing is part of full coverage") makes part of the release audit. The owner
+chose to skip it on 2026-12-15. The UI tests' accessibility audits (`performAccessibilityAudit()`)
+and VoiceOver label tests run as usual. The What's New line that rested on a VoiceOver check
+("Messages: ...", `docs/RELEASING.md`) is taken out. This is an exception for 1.1.0 only,
+recorded in AGENTS.md; the release audit is unchanged for later releases.
 
 ## File compatibility (issue #58)
 
@@ -1689,7 +1725,8 @@ applied fails with that message instead of passing.
 Debug builds of the watch app differ from Release in what accessibility reports, for these tests
 only: the `WatchScreen` element's value is the text size and whether the column fits without
 scrolling ("large, fits"), and the last result's chip has the value "whole" or "cut" (whether
-its words are cut short). Since the watch rows (#226) the `WatchScreen` value ends with
+its words are cut short), or "measuring" until both of its widths are measured for the words it
+shows; the tests wait for the measurement, then require "whole" (issue #316). Since the watch rows (#226) the `WatchScreen` value ends with
 ", rows" and each row drawn, with its measured size and the frames of its parts in the row's own
 coordinates: `rows WatchDelay{size 150.0x52.0 icon 12.0 10.0 22.0 18.0 …}`
 (`WatchRowLayout` and `WatchRowReport` in `App/NopeWatch/WatchRow.swift`), which
@@ -4476,6 +4513,33 @@ a test in that target's Swift files (`scripts/ui-test-run-lib.sh --only-testing`
 an input is evaluated. `scripts/test-ui-test-shards.sh` tests the identifiers, the repeat count,
 the device choices against `build.yml` and these properties of the workflow.
 
+### Code scanning (CodeQL)
+
+`.github/workflows/codeql.yml` (`codeql`, issue #309) runs CodeQL code scanning of the app's Swift
+code. It runs weekly on `main` (Mondays, 06:23 UTC; GitHub may start a scheduled run late), by
+hand from the Actions tab (`gh workflow run codeql.yml -R Photivra/nope-camera --ref <branch>`),
+and on a pull request only when the pull request changes `codeql.yml` itself, so a change to the
+scan runs before it merges and no other pull request waits for it (AGENTS.md, "Slower scans stay
+off the pull request path").
+
+It builds the app, its extensions and the Apple Watch app with `build.yml`'s Release device
+build (the `c2pa-lib` job's networking check step), traced by CodeQL in its manual build mode, and
+uploads the results to code scanning. The C2PA library comes from `build.yml`'s cache when its
+inputs are unchanged, otherwise it is built from source, as `testflight.yml` does; either way its
+checksum must equal the pin in `Package.swift`, and it is unpacked before CodeQL starts, so the
+Rust build isn't scanned. The package's test targets and `Tools/` aren't built, so they aren't
+scanned.
+
+The results are on the repository's **Security** tab, **Code scanning**, tool "CodeQL",
+category `/language:swift`. The results of a pull request's run are also in that pull request's
+checks. Uploading them needs no repository setting on this public repository: the workflow's
+`security-events: write` permission is enough. CodeQL's default setup stays off; GitHub rejects
+the uploads of a CodeQL workflow while default setup is on.
+
+It is not a required check. Its permissions are `actions: read`, `contents: read` and
+`security-events: write`; it has no secrets. `scripts/test-workflows.sh` checks its triggers and
+permissions.
+
 ### Siri and Shortcuts in the UI tests
 
 XCTest can't speak to Siri or run a shortcut, so Debug builds take
@@ -5581,6 +5645,12 @@ lens without RAW, in the fallback:
 - with VoiceOver: each slot adjusts by swiping up and down, and the eyes-free shutter (volume
   buttons, Camera Control) still works with manual controls on and in clean view.
 
+**Recorded, 2026-12-15 (issue #288):** the owner checked the TestFlight build 1.1.0 (8), commit
+65372fc3, on an iPhone 16 Pro Max with iOS 27.3: every manual control (focus, shutter, ISO, white
+balance) on each lens changes the photo. Passed. This is a check by hand of the controls' effect;
+the DNG tag comparison and the other items in the list above were not part of it. Store
+screenshot 6 ("Manual when you want it.") rests on this record.
+
 ### The Light Meter in Spot on a device (issue #243)
 
 The UI tests (`LightMeterUITests`) can't swipe an adjustable element on iOS or watch what the
@@ -6513,6 +6583,7 @@ scripts/build-c2pa-lib.sh build/c2pa-lib-work      # needs rustup; prints the ch
 mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../c2pa-lib-work/C2PAC.xcframework.zip)
 export NOPE_C2PA_LIB_FROM_SOURCE=1                  # then run any xcodebuild command below
 scripts/check-c2pa-lib-licenses.sh build/c2pa-lib-work
+scripts/test-check-no-networking.sh
 scripts/check-no-networking.sh --allow-rust-std build/c2pa-lib/C2PAC.xcframework
 ```
 

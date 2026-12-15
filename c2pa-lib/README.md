@@ -77,17 +77,70 @@ The license texts ship in the app, after the notice on Notices and Trademarks: t
 them to `Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt` with `scripts/third_party_notices.py`
 (`--write` updates both files).
 
+## Advisories
+
+The release audit checks every crate in `Cargo.lock` against [OSV](https://osv.dev)
+(docs/SECURITY_AUDIT.md, check 1). An advisory is fixed by updating `Cargo.lock` within the
+version ranges c2pa-rs 0.92.0 requires (`cargo update -p <crate> --precise <version>`), or, when
+no fixed version is in range, recorded below as a reviewed exception: why the crate can't be
+updated, and why the affected code can't run in Photivra Nope Camera. This list is where the audit
+looks for exceptions; an advisory not fixed and not listed here fails check 1.
+
+Fixed for the 1.1.0 audit (issue #310), by updating `Cargo.lock`: ecdsa 0.17.0 → 0.17.1
+(RUSTSEC-2026-0675), p521 0.14.0 → 0.14.1 (RUSTSEC-2026-0662), serde_json 1.0.154 → 1.0.157
+(RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), url 2.5.8 → 2.5.9 (RUSTSEC-2026-0592,
+with form_urlencoded 1.2.2 → 1.2.3, which url 2.5.9 requires) and curve25519-dalek 5.0.0 → 5.1.0
+(RUSTSEC-2026-0620). Licenses are unchanged.
+
+### How the app calls the library
+
+The call paths below were read in this repository and in c2pa-rs 0.92.0's source:
+
+- `Sources/NopeSigning/ContentCredentialsSigner.swift`, `embed(_:as:manifest:key:)`, makes the only
+  signer: `Signer(algorithm: .es256, certificateChainPEM:tsa:)` with a callback, which the vendored
+  wrapper passes to `c2pa_signer_create` (`Vendor/c2pa-swift/Sources/C2PA/Signer.swift`). The
+  callback signs with the photo's P-256 key through CryptoKit (`key.signatureDER(for:)`); the
+  library never receives a private key. In c2pa-rs, `c2pa_signer_create` wraps the callback in a
+  `CallbackSigner` (`c2pa_c_ffi/src/c_api.rs`).
+- The paths that give the library a private key are `c2pa_signer_from_info` (the wrapper's
+  `Signer(info:)`), a signer in the settings JSON, and `c2pa_ed25519_sign`. Project code calls
+  none of them (`grep -rn "Signer(info\|SignerInfo\|ed25519" Sources App Tools` finds no Swift
+  file), `OfflineC2PAContext.settings` holds no signer, and the wrapper doesn't call
+  `c2pa_ed25519_sign`. Only these paths reach
+  `c2pa_raw_crypto::rust_native::signers::signer_from_private_key`, which selects the RSA, ECDSA
+  or Ed25519 signer.
+- The app reads no manifest: project code outside the tests makes no C2PA `Reader`, and signing
+  runs with `verify.verify_after_sign` and `verify.verify_trust` off
+  (`OfflineC2PAContext.settings`). The library parses only the manifest JSON the app builds and
+  the photo the app captured.
+
+### Reviewed exceptions
+
+Each was accepted by the maintainer on 2026-12-15 and is tracked for 1.2.0 in issue #315.
+
+| Advisory | Crate and version | Why it can't be updated | Why it can't reach the app |
+|---|---|---|---|
+| RUSTSEC-2023-0071 (GHSA-c38w-74pg-36hr, CVE-2023-49092): Marvin timing side channel in RSA private-key operations | rsa 0.9.10 | Fixed only in 0.10.0. c2pa_raw_crypto 0.3.0, the newest release c2pa-rs 0.92.0 allows (`^0.3.0`), requires rsa `^0.9`; `cargo update -p rsa --precise 0.10.0` fails. | The attack needs RSA operations with a private key. The library's only RSA private key is the one `RsaSigner::from_private_key` parses for PS256, PS384 or PS512, reached only through the private-key paths above, which the app doesn't call. The app signs ES256 through its callback. RSA signature verification uses public keys only, and the app verifies nothing. |
+| RUSTSEC-2026-0620: scalar multiplication error in the AVX-512 backend | curve25519-dalek 4.1.3 | Fixed only in 5.1.0. ed25519-dalek 2.2.0, which c2pa-rs 0.92.0 requires (`^2.2.0`), requires curve25519-dalek `^4`; `cargo update -p curve25519-dalek@4.1.3 --precise 5.1.0` fails. (Its 5.0.0 copy is updated to 5.1.0.) | The AVX-512 code is compiled only for x86_64 with a nightly compiler (`#[cfg(all(curve25519_dalek_backend = "simd", nightly))]` in `src/backend/mod.rs`). The library is built with stable Rust 1.99.1 (`rust-toolchain.toml`), and devices are arm64, where the serial backend is used. The x86_64 slice is for the Simulator on Intel Macs only. In the build of 2026-12-15 (`xcrun nm --no-llvm-bc -A`), the device slice has no `curve25519_dalek` vector-backend symbol, and the Simulator slice has the AVX2 backend but no `avx512ifma` symbol. The crate's callers in c2pa-rs (`CallbackSigner::ed25519_sign` and identity-assertion verification) are also not called by the app. |
+| RUSTSEC-2026-0543: chrono is unmaintained (informational, no vulnerability) | chrono 0.4.45 | No fixed version: the advisory covers every release. c2pa-rs 0.92.0 requires chrono `^0.4.44`. | No vulnerability is reported. c2pa-rs uses it for dates in manifests, validation results and time-stamp structures; the app signs with automatic time stamps off and no time-stamp authority. To review again with the next c2pa-rs update. |
+| RUSTSEC-2024-0370: proc-macro-error is unmaintained (informational, no vulnerability) | proc-macro-error 1.0.4 (and proc-macro-error-attr 1.0.4) | No fixed version. It is required by static-regular-grammar 2.0.2, a procedural macro of iref, which c2pa-rs 0.92.0 requires. | It is a procedural macro: it runs on the build machine while the library compiles, and none of its code is in the built library: no symbol in either slice names `proc_macro_error`. |
+
 ## Publishing
 
-Published: [`c2pa-lib-v0.92.0-2`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0-2),
+Current: [`c2pa-lib-v0.92.0-3`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0-3),
+the third build of c2pa-rs 0.92.0, with the dependency updates in "Advisories" (issue #310). Asset
+`C2PAC.xcframework.zip` built on 2026-12-15 with `scripts/build-c2pa-lib.sh` on a Mac (Rust
+1.99.1), SHA-256 `f983c6edc5078ed31c6014b383510015415e8f94b3dab6ecf0cd20c32d94fb6d`, the checksum
+`Package.swift` pins. From the local path, the networking and license checks passed and the
+`NopeSigningTests` unit tests passed against it. The `c2pa-lib` CI job's checksum check is the proof
+that a runner's build from source gives the same file. The `c2pa-lib` CI job also builds
+`NopeSigning` without `NOPE_C2PA_LIB_FROM_SOURCE`, so SwiftPM downloads that asset and verifies the
+checksum; that step fails until the asset is published.
+
+Earlier: [`c2pa-lib-v0.92.0-2`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0-2),
 the second build of c2pa-rs 0.92.0, for a 26.0 minimum (issue #165). Asset `C2PAC.xcframework.zip`
 built on 2026-12-05 with `scripts/build-c2pa-lib.sh` on a Mac (Xcode 27.2, Rust 1.99.1) from head
-`ece8f1a`, SHA-256 `f8e283d14cc3e93083865a3f38d0b3d8d7595813776cb7acd4f5df8823e6f800`, the
-checksum `Package.swift` pins. Before publishing, the networking and license checks passed and the
-unit tests passed against it from the local path. The `c2pa-lib` CI job's checksum check on the next
-pull request is the proof that a runner's build from source gives the same file. The `c2pa-lib` CI
-job also builds `NopeSigning` without `NOPE_C2PA_LIB_FROM_SOURCE`, so SwiftPM downloads that asset
-and verifies the checksum.
+`ece8f1a`, SHA-256 `f8e283d14cc3e93083865a3f38d0b3d8d7595813776cb7acd4f5df8823e6f800`.
 
 Earlier: [`c2pa-lib-v0.92.0`](https://github.com/Photivra/nope-camera/releases/tag/c2pa-lib-v0.92.0)
 (minimum 15.0), from CI run 43290394956 (head `394e6a6`), SHA-256

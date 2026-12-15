@@ -20,6 +20,7 @@ signed with Content Credentials when signing is on.
 | `App/NopeWatch/` | The Apple Watch app (issue #63): a remote shutter and delay for the iPhone app over WatchConnectivity, with its own `Localizable.xcstrings` and privacy manifest; `App/NopeWatchUITests/` holds its UI tests |
 | `App/Shared/` | Code and strings in the app and both extensions: `OpenCameraIntent`, `SharedSettings` (the App Group store and change signal), `Localizable.xcstrings` and `Honesty.xcstrings`; the Live Activity's attributes, Stop intent and views (`SeriesActivity.swift`, app and `NopeControls` only) |
 | `Config/Base.xcconfig` | Shared build settings; includes the untracked `Config/Local.xcconfig` |
+| `Config/BuildPaths.xcconfig` | Release archives only, passed with `-xcconfig`: maps the build machine's paths out of every target's binary, the SwiftPM packages' included (issue #311) |
 | `docs/api/` | The API exported as Markdown from the DocC comments (generated) |
 
 ## Modules
