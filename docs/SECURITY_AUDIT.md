@@ -125,6 +125,12 @@ archive (`Products/Applications/nope.app`).
   - `otool -L` on every binary: no `Network.framework`, `WebKit.framework` or
     `CFNetwork.framework` load command.
   - `codesign -dv --verbose=4 NopeApp.app` and `codesign --verify --deep --strict NopeApp.app`.
+  - `scripts/check-archive.sh` fails when any binary holds a path in `/Users/` or in the home
+    folder of the account running it (issue #311). Release archives are built with
+    `-xcconfig Config/BuildPaths.xcconfig`, which maps the build machine's paths away in every
+    target, the SwiftPM packages included (`docs/RELEASING.md`, step 4). Build 8 of 1.1.0, made
+    without it, held 181 swift-crypto source paths (BoringSSL's `__FILE__`) in the app and in the
+    Lock Screen camera; an archive of the same tree made with it holds none.
 - **Pass:** no secrets; no absolute build paths that name a person; no Debug-only tool strings;
   no networking symbols or frameworks in the app binary **or in any binary it links, including
   the C2PA library**; the signature verifies.
@@ -236,9 +242,33 @@ code calls `ProcessInfo.systemUptime` to throttle exposure readings
 |---|---|---|
 | `NSPrivacyAccessedAPICategoryUserDefaults` | Settings: formats, the master switch and each metadata item, signing, manual controls, clean view (declared, `CA92.1` and `1C8F.1`) | `CA92.1`: read and write data only the app itself uses; `1C8F.1`: data shared with the app's own extensions in its App Group |
 | `NSPrivacyAccessedAPICategoryDiskSpace` | `volumeAvailableCapacityForImportantUsageKey` for the low storage warning, the number of photos that fit, and stopping a burst before storage runs out (declared, `App/NopeApp/Camera/DeviceStatusReader.swift`, issue #44) | `E174.1`: check space before writing files; `85F4.1`: show disk space to the person (as a number of photos) |
-| `NSPrivacyAccessedAPICategoryFileTimestamp` | Only if code reads creation or modification dates (for example to clean up temp files) | `C617.1`: timestamps of files in the app container |
+| `NSPrivacyAccessedAPICategoryFileTimestamp` | `stat` and `fstat`, imported by the app and the Lock Screen camera from the Rust standard library in the C2PA library (declared since issue #314; no project code reads file dates) | `C617.1`: timestamps, size or other metadata of files inside the app container, app group container or the app's CloudKit container |
 | `NSPrivacyAccessedAPICategorySystemBootTime` | `ProcessInfo.systemUptime` for the exposure readings throttle (declared); any idle timer that uses it or `mach_absolute_time()` | `35F9.1`: measure elapsed time inside the app |
 | `NSPrivacyAccessedAPICategoryActiveKeyboards` | None expected | Not declared |
+
+**File timestamps (issue #314).** The audit of 1.1.0 build 8 found `stat` and `fstat` imported
+by the app and the Lock Screen camera and declared nowhere. Both come from the C2PA library,
+which is linked statically into those two binaries and ships no manifest of its own, so their
+manifests declare `NSPrivacyAccessedAPICategoryFileTimestamp`. On build 8, every call to them
+(found with `otool -tV` and the app's dSYM) is in the Rust standard library's file functions
+(`File::metadata`, `fs::metadata`, `fs::read`, `fs::copy`, `Seek::stream_len`), reached from
+c2pa-rs's file-based code: a resource store with a base folder, the file-based asset writers,
+and temporary files (the `tempfile` crate; reading one back calls `fstat` for its size). The
+app signs and reads through in-memory streams (`Sources/NopeSigning/InMemoryStream.swift`) and
+sets no base folder, so the only files the library can reach in the app are its own temporary
+files, in the app's temporary folder inside its container (`std::env::temp_dir()`, which reads
+`TMPDIR`; that iOS sets it to the container's `tmp/` folder is an assumption, not measured).
+`C617.1` covers that. `0A2A.1` is for a third-party SDK that declares its own wrapper and may not
+be declared by the app; `DDA9.1` and `3B52.1` don't apply (nothing is shown to the person, and
+the person picks no files). Two other callers read files outside the container, and the app
+doesn't reach either on a device: the standard library's panic backtrace printer (it reads the
+app's own executable, and only when `RUST_BACKTRACE` is set) and its OS version lookup, which
+reads `SystemVersion.plist` only when the `sysctl` lookup fails or is skipped (the Rust source
+skips it in the Simulator only). The same audit found the Lock Screen camera declaring disk space without using
+it: its binary imports no disk-space API, and `App/NopeApp/Camera/DeviceStatusReader.swift`, the
+app's only use, isn't in its target. Its manifest no longer declares
+`NSPrivacyAccessedAPICategoryDiskSpace`.
+`scripts/check-archive.sh` checks the declarations against each binary (below).
 
 Items added to 1.0.0 on 2026-11-18 (all built; #87, the Spanish translation, moved to the backlog):
 #82 (App Intents, the Assistant Access setting and its tip) is expected to use `UserDefaults`
@@ -261,6 +291,13 @@ the app and each extension.
     `UserDefaults` (`CA92.1`) only: its Release binary contains `NopeCore`'s `NopeSettings`, which
     references `UserDefaults` though the watch never runs it (checked with `nm` on the 0.3.0
     build); no boot time, disk space or file timestamp APIs were found in it.
+  - `scripts/check-archive.sh` (issue #314) reads each bundle's and framework's binary: the
+    imported symbols (`nm -u`, every architecture) and the `systemUptime`, `activeInputModes` and
+    `fileModificationDate` selectors. It fails when a used category isn't declared in that
+    bundle's own `PrivacyInfo.xcprivacy`, a declared one isn't used, or a reason isn't on
+    Apple's list for its category. It sees only what a binary imports or names: a call made
+    through `dlsym` or a syscall, or a Foundation method whose name isn't one of those selectors,
+    still needs the source search above.
   - In Xcode Organizer, select the archive and choose **Generate Privacy Report**; read the PDF.
   - `scripts/check-security.sh` (no tracking, no tracking domains).
 - **Pass:** every required-reason API in the Release binary is declared with a correct code;

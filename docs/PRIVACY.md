@@ -12,13 +12,17 @@ for any user-facing claim comes from
 - **Network:** none. The app contains no networking code; `scripts/check-security.sh` fails a
   pull request that adds any.
 - **Data collected:** none. `PrivacyInfo.xcprivacy` declares no tracking, no tracking domains and
-  no collected data types. It declares three required-reason API categories: `UserDefaults`
+  no collected data types. It declares four required-reason API categories: `UserDefaults`
   (`CA92.1` and `1C8F.1`), for the settings below; system boot time (`35F9.1`), because
-  `ProcessInfo.systemUptime` throttles the exposure readings; and disk space (`E174.1` and
-  `85F4.1`), for the low storage warning and the number of photos that fit (issue #44). The Lock
-  Screen camera's manifest declares the same three (`UserDefaults` with `CA92.1` only), the
-  controls extension's `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
-  `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6).
+  `ProcessInfo.systemUptime` throttles the exposure readings; disk space (`E174.1` and
+  `85F4.1`), for the low storage warning and the number of photos that fit (issue #44); and file
+  timestamps (`C617.1`, files inside the app's container), because the C2PA library's Rust
+  standard library imports `stat` and `fstat`; the only files the library can reach in the app
+  are its own temporary files (issue #314). The Lock Screen camera's manifest declares `UserDefaults` with `CA92.1`,
+  system boot time and file timestamps, and no disk space, which it doesn't use; the controls
+  extension's declares `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
+  `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6). `scripts/check-archive.sh` fails a release
+  archive whose binaries use a category their manifest doesn't declare, or the reverse.
 - **Permissions:** the usage strings for the camera (`NSCameraUsageDescription`) and add-only
   Photos access (`NSPhotoLibraryAddUsageDescription`) are present and localized. The app asks
   for camera access when the person presses "Allow Camera Access", and for add-only Photos access

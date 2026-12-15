@@ -602,8 +602,10 @@ cat >"$work/bin/otool" <<'SH'
 #!/usr/bin/env bash
 echo "$2:"
 SH
+# No imported symbols, so no bundle needs a privacy manifest (issue #314).
+printf '#!/usr/bin/env bash\n' >"$work/bin/nm"
 chmod +x "$work/bin/"*
-export XCODEBUILD="$work/bin/xcodebuild" DSYMUTIL="$work/bin/dsymutil" DWARFDUMP="$work/bin/dwarfdump" OTOOL="$work/bin/otool"
+export XCODEBUILD="$work/bin/xcodebuild" DSYMUTIL="$work/bin/dsymutil" DWARFDUMP="$work/bin/dwarfdump" OTOOL="$work/bin/otool" NM="$work/bin/nm"
 export XCODEBUILD_ARGS="$work/args" CALLS="$work/calls" KEY_SEEN="$work/key-seen" KEY_PATH="$work/key-path"
 
 if (cd "$repo" && scripts/archive-app.sh build/nope.xcarchive 107) >"$work/out" 2>&1; then
@@ -614,6 +616,9 @@ for want in archive -configuration Release "generic/platform=iOS" NOPE_BUNDLE_ID
             CURRENT_PROJECT_VERSION=107 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO; do
   if grep -qxF -- "$want" "$work/args"; then pass "archive argument $want"; else fail "archive argument $want"; fi
 done
+if grep -qxF Config/BuildPaths.xcconfig < <(grep -A1 -xF -- -xcconfig "$work/args"); then
+  pass "the archive maps build machine paths away (-xcconfig Config/BuildPaths.xcconfig, issue #311)"
+else fail "the archive maps build machine paths away (-xcconfig Config/BuildPaths.xcconfig, issue #311)"; fi
 if grep -q -- '-allowProvisioningUpdates\|-authenticationKey' "$work/args"; then fail "the archive uses no key"; else pass "the archive uses no key"; fi
 if [[ -d "$repo/build/nope.xcarchive/dSYMs/C2PAC.framework.dSYM" ]]; then pass "a dSYM is made for C2PAC.framework"; else fail "a dSYM is made for C2PAC.framework"; fi
 if grep -q 'check-launch-screen.sh build/nope.xcarchive/Products/Applications/nope.app' "$work/calls" && grep -q check-app-store-id.sh "$work/calls"; then
