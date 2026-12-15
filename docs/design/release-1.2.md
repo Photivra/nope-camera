@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 171 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 172 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
 
 An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
@@ -103,7 +103,7 @@ Switch Camera is shown wherever it is today, and is **selected** (3.4) while a f
 
 ### 3.3 The lens label (issue 302)
 
-**Recommended, waiting for decision 172: text on the contrast backing, no capsule.**
+**Decision 172 (2026-12-15): text on the contrast backing, no capsule.**
 
 - The lens's magnification ("1×"), and "No RAW" under it where the lens has no Bayer RAW (with section 2's rules and the switch of 2.3), drawn in the secondary text style on the backing used over the picture, in exactly the frame the lens group occupies, so nothing around it moves when the label replaces the buttons.
 - No capsule and no fill: a capsule reads as a button. No pressed state, no haptic, no slide.
