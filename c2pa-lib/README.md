@@ -116,7 +116,7 @@ The call paths below were read in this repository and in c2pa-rs 0.92.0's source
 
 ### Reviewed exceptions
 
-Each is pending the maintainer's approval.
+Each was accepted by the maintainer on 2026-12-15 and is tracked for 1.2.0 in issue #315.
 
 | Advisory | Crate and version | Why it can't be updated | Why it can't reach the app |
 |---|---|---|---|
