@@ -5581,6 +5581,12 @@ lens without RAW, in the fallback:
 - with VoiceOver: each slot adjusts by swiping up and down, and the eyes-free shutter (volume
   buttons, Camera Control) still works with manual controls on and in clean view.
 
+**Recorded, 2026-12-15 (issue #288):** the owner checked the TestFlight build 1.1.0 (8), commit
+65372fc3, on an iPhone 16 Pro Max with iOS 27.3: every manual control (focus, shutter, ISO, white
+balance) on each lens changes the photo. Passed. This is a check by hand of the controls' effect;
+the DNG tag comparison and the other items in the list above were not part of it. Store
+screenshot 6 ("Manual when you want it.") rests on this record.
+
 ### The Light Meter in Spot on a device (issue #243)
 
 The UI tests (`LightMeterUITests`) can't swipe an adjustable element on iOS or watch what the
