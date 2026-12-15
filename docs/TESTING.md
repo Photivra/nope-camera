@@ -893,6 +893,32 @@ above. The full UI suite did not run again on its final commit, and no `ui-tests
 proof was made. Its other CI checks run as usual. This is an exception for this pull request
 only, recorded in AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
 
+#### The merge gate of build 9 (owner decision, 2026-12-15)
+
+Build 9 adds the fixes from the 1.1.0 security audit (issues #309, #310, #311, #312 and #314),
+the rebuilt C2PA library `c2pa-lib-v0.92.0-3`, and the fix of the watch chip's Debug measurement
+(#316). By the owner's decision, a narrower set ran on the Mac instead of the full suite, with the
+C2PA library built from source (`NOPE_C2PA_LIB_FROM_SOURCE=1`), on `67d3e066` and, for the watch
+tests, `34b9327d` (the same changes as the pushed `24055e45`):
+
+- The repository checks, the docs build, the UI test build and the unit tests with the coverage
+  gate, on iOS 27.2 and 26.5: passed (2,913 tests on each).
+- The watch UI tests on `67d3e066`: 47 of 48 passed on watchOS 27.2 and on 26.5; on each, one test
+  failed the check that the last result's chip shows its words whole, though the recording shows
+  it drawn whole. That was the Debug measurement (#316), fixed in `34b9327d`. With the fix, the
+  48 watch UI tests passed on watchOS 27.2.
+- The 94 UI tests that `scripts/run-all-tests.sh --affected` lists for these changes, on iOS 27.2:
+  iPad Air 11-inch (M4), 91 passed and 3 skipped; iPhone 18 Pro, 91 passed and 3 skipped. None
+  failed. The skipped tests are for the other device: the iPad's three are iPhone-only sideways tests, and
+  the iPhone's three are iPad-only.
+
+The owner cut testing short on 2026-12-15 to release that day: the watch UI tests with the fix on
+watchOS 26.5 and the 94 UI tests on iOS 26.5 did not run. Pull request #308 merges on these
+results with a one-time bypass of the `main` ruleset, removed right after the merge, as for #294.
+The full UI suite did not run on its final commit, and no `ui-tests (owner Mac)` proof was made.
+This is an exception for this pull request only, recorded in AGENTS.md; the release steps in
+`docs/RELEASING.md` are unchanged.
+
 #### The accessibility release pass of 1.1.0 (owner decision, 2026-12-15)
 
 1.1.0 is released without the manual VoiceOver and Voice Control pass that AGENTS.md

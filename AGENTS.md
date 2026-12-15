@@ -482,7 +482,9 @@ Code is written for the next one to read it, whether a person or an agent.
     repairs from the 1.1.0 Mac proof"). A second, by the owner's decision of 2026-12-15: pull
     request #294 (1.1.0 build 8) merges without the full UI gate, on its full runs before two
     late changes and affected-only runs of those changes (docs/TESTING.md, "The merge gate of
-    build 8").
+    build 8"). A third, by the owner's decision of 2026-12-15: pull request #308 (1.1.0 build 9)
+    merges on a narrower set, cut short before its iOS 26.5 and watchOS 26.5 runs
+    (docs/TESTING.md, "The merge gate of build 9").
     For accessibility, by the owner's decision of 2026-12-15: 1.1.0 is released without the
     manual VoiceOver and Voice Control pass (docs/TESTING.md, "The accessibility release pass of
     1.1.0").
