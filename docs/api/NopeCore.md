@@ -8579,9 +8579,8 @@ What Switch Camera switches to, and which lenses the lens buttons show
 Switch Camera goes from a rear lens to the front lens last used (the default front lens,
 ``Lens/defaultFront(in:display:)``, until the person chooses another), and from a front lens to the
 rear lens last used (the rear wide camera until then). The lens buttons show the rear lenses,
-or, while a front lens is in use, the front lenses offered as a choice
-(``Lens/frontChoices(in:)``), or none when there is no choice: the lens buttons are then not
-shown, as in the built-in Camera app (owner decision 2026-12-14).
+or, while a front lens is in use on a device that offers a choice of front lens
+(``Lens/frontChoices(in:)``), the front lenses in their place.
 
 On a device with two displays (the iPhone Duo), the front camera is the one beside the
 display the camera is shown on (``Lens/Display``): Switch Camera goes to it, and when the camera
@@ -8620,16 +8619,14 @@ public, declared in `Sources/NopeCore/CameraSwitch.swift`
 static func lensGroup(lenses: [Lens], selected: Lens?) -> [Lens]
 ```
 
-The lenses the lens buttons show: the rear lenses while a rear lens is in use (or before
-the camera is ready); while a front lens is in use, the front lenses offered as a choice,
-or none when there is no choice: the lens buttons are then not shown, as in the built-in
-Camera app (owner decision 2026-12-14). Pinch to change lens stays rear-only
+The lenses the lens buttons show: the front lenses while one is in use and the device
+offers a choice of them, otherwise the rear lenses. Pinch to change lens stays rear-only
 (``LensPinch``).
 
 - Parameters:
   - lenses: The device's lenses, in display order.
   - selected: The lens in use, or `nil` before the camera is ready.
-- Returns: The lenses to show, in display order; empty when the lens buttons are not shown.
+- Returns: The lenses to show, in display order.
 
 ## `CameraSwitch/target(lenses:selected:lastRearID:lastFrontID:display:)`
 

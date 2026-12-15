@@ -3418,6 +3418,11 @@ trailing end of the lens row (the bottom of the column layout), rather than a le
 (issue #68; docs/design/BUILD-SPEC.md, 3.1). Disabled while the lens can't be changed
 (``LensBusyState``).
 
+While a front camera is in use it has the selected look, filled white with the symbol in the
+selected foreground, as a selected lens button and an open Q have, and the selected trait for
+VoiceOver, so it shows at a glance that the front camera is on (issue #295, the owner's
+decision of 2026-12-14). On a rear lens it has its normal look.
+
 ## `CameraFlipButton/action`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -3438,17 +3443,29 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 
 The button.
 
-## `CameraFlipButton/init(action:)`
+## `CameraFlipButton/init(isFrontInUse:action:)`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
 
 ```swift
-@MainActor init(action: @escaping () -> Void)
+@MainActor init(isFrontInUse: Bool, action: @escaping () -> Void)
 ```
 
 Creates the button.
 
-- Parameter action: Switches the camera.
+- Parameters:
+  - isFrontInUse: Whether a front camera is in use: the button is drawn selected.
+  - action: Switches the camera.
+
+## `CameraFlipButton/isFrontInUse`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor let isFrontInUse: Bool
+```
+
+Whether a front camera is in use.
 
 ## `CameraHints`
 
@@ -16076,9 +16093,7 @@ bold, and marked selected for VoiceOver; a lens without Bayer RAW says "No RAW",
 reason as its hint (issue #1, "Lenses"). It stays selectable, because its labeled fallback is
 still a photo. The front camera has its own button (``CameraFlipButton``); on a device with
 two front cameras, the group shows the front lenses (0.5×, 1×) in place of the rear ones while
-a front lens is in use, and on a front camera without a choice of front lens the buttons are
-not shown, as in the built-in Camera app; they keep their place, unseen and inert, so nothing
-moves (``shown(_:selected:)``; owner decision 2026-12-14).
+a front lens is in use (``shown(_:selected:)``).
 
 The buttons sit in one capsule group with ``NopeColor/controlFill``, the selected lens filled
 white (docs/design/BUILD-SPEC.md, 3.1): side by side in the lens row, one above the other in
@@ -16178,10 +16193,8 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 @MainActor static func shown(_ lenses: [Lens], selected: Lens?) -> [Lens]
 ```
 
-The lenses the group shows: the rear lenses while a rear lens is in use; while a front lens
-is in use, the front lenses in their place on a device with a choice of front lens, or none
-on a front camera without a choice, when the buttons are not shown
-(`CameraSwitch.lensGroup(lenses:selected:)`).
+The lenses the group shows: the rear lenses, or the front lenses in their place while one
+is in use on a device with a choice of front lens (`CameraSwitch.lensGroup(lenses:selected:)`).
 
 - Parameters:
   - lenses: All lenses.
@@ -46182,9 +46195,11 @@ Decides when ``SteadyHint`` shows: while `CameraModel.showsSteadyHint` is `true`
 least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
 
 It is put on the camera screen, a view that is always there, not on the hint: while the hint
-isn't shown it has no view, and on iOS 26 a change watched from a view with nothing in it
-didn't always arrive, so the hint stayed away in most starts (iPhone 17 Pro Simulator,
-iOS 26.5: four of five) although the camera wanted it.
+isn't shown it has no view, and modifiers on a view with no content have nowhere to live. On
+the iPhone 17 Pro Simulator (iOS 26.5) the change didn't always arrive, and the hint stayed
+away in four of five starts although the camera wanted it; the tests passed on iOS 27.2, which
+is an observation, not a guarantee. The state lives here, so both places of ``CameraHints``
+share it: the minimum time shown and the one announcement now hold across a layout change.
 
 ## `SteadyHintPresence/body(content:)`
 
@@ -48594,8 +48609,10 @@ The facts and the actions in their arrangement.
 
 One accessibility container, read in the order drawn except where the layout draws Close
 before the actions: there the facts (3), then Share… and Open in Photos in a container of
-their own (2), then Close (1). Inside a container the actions are read by their place on
-screen, Share… first (``ViewerActionCells`` keeps their tops on one line).
+their own (2), then Close (1). Inside that container Share… (2) comes before Open in
+Photos (1.5); on iOS 26.5, where the priorities don't hold in the iPhone row, the row's
+order of declaration gives the same order (``ViewerActionCells`` keeps their tops on one
+line).
 
 ## `ViewerActions/close`
 
