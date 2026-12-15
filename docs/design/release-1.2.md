@@ -24,7 +24,7 @@ Rules every section follows (as in 1.1.0):
 | --- | --- | --- | --- |
 | 1 | 281, 291, 274 | New defaults; Interval remembered | none (no new screen) |
 | 2 | 266, 267 | "No RAW" kept clear of the edges; a switch to hide it | [lenses.html](release-1.2/lenses.html) |
-| 3 | 297, 302, 303, 296 (295 is in 1.1.0) | The front camera, one-lens groups, Switch Camera and busy lenses | [lenses.html](release-1.2/lenses.html) |
+| 3 | 297, 302, 303 (295 is in 1.1.0; 296 has no case left) | The front camera, one-lens groups, Switch Camera and busy lenses | [lenses.html](release-1.2/lenses.html) |
 | 4 | 258 | Close the steady hint | [lenses.html](release-1.2/lenses.html) |
 | 5 | 256 | Light Meter: work out the ISO | none (rows listed) |
 | 6 | 282, 283, 285 | Three text fixes and the sheet title | none (words only) |
@@ -74,21 +74,25 @@ One design for these issues and 1.1.0's issue 295, as the maintainer asked (comm
 
 ### 3.1 The rule
 
+**Changed 2026-12-15 (the maintainer):** 1.1.0 build 8 hid the lens buttons while a single front lens was in use (#294). The maintainer reversed that the same day: while the front camera is in use with no front choice, the lens buttons show the rear lenses with none selected, as 1.1.0 did before build 8 (`CameraSwitch.lensGroup` on `main`). The 1.1.0 change that ships #295 restores it. This section follows that rule; the label of 3.3 is now for a single rear lens only, and issue 296 has no case left (3.6).
+
 The lens group is computed once, after the setting of 3.2 is applied (`CameraSwitch.lensGroup`):
 
-| Lens group | What the lens buttons' place shows |
+| Lens in use | What the lens buttons' place shows |
 | --- | --- |
-| Two or more lenses | The lens buttons, as today |
-| One lens, rear or front | The **lens label** (3.3): the lens's information, not a button |
+| A rear lens, and the device has two or more rear lenses | The rear lens buttons, the one in use selected |
+| A rear lens, and it is the device's only rear lens | The **lens label** (3.3): the lens's information, not a button |
+| A front lens, with a front choice (Front Camera Choices on, two front choices) | The front lens buttons, the one in use selected |
+| A front lens, with no front choice (one front camera, or Front Camera Choices off) | The rear lens buttons, **none selected**; a tap changes to that rear lens. With a single rear lens, that one lens as a button, not selected |
 | None (before the camera is ready) | Nothing, the place kept |
 
 Switch Camera is shown wherever it is today, and is **selected** (3.4) while a front lens is in use.
 
 | Device | Front Camera Choices | Rear lens in use | Front lens in use |
 | --- | --- | --- | --- |
-| One front camera | not shown | buttons (or label, one rear lens) | label "1×"; Switch Camera selected |
-| Two front choices (`twoFront`, such as the iPad Air (5th generation)) | off (default) | buttons | label "1×" (the main front lens); Switch Camera selected |
-| Two front choices | on | buttons | buttons 0.5× and 1×; Switch Camera selected |
+| One front camera | not shown | rear buttons (or the label, one rear lens) | rear buttons, none selected; Switch Camera selected |
+| Two front choices (`twoFront`, such as the iPad Air (5th generation)) | off (default) | rear buttons | rear buttons, none selected; Switch Camera selected |
+| Two front choices | on | rear buttons | front buttons 0.5× and 1×; Switch Camera selected |
 
 ### 3.2 Front Camera Choices (issue 297)
 
@@ -98,18 +102,20 @@ Switch Camera is shown wherever it is today, and is **selected** (3.4) while a f
   - Until device check D3 has recorded how the front 0.5× is made: "Offers the front camera's other choices, such as 0.5×. When this is off, the front camera has one choice." It says what the switch does and nothing about how the choice is made.
   - If D3 shows the 0.5× is made from the same sensor as 1× (for example a crop): "Offers the front camera's other choices, such as 0.5×. They are another view from the same front camera, not a second camera. Off, the front camera has one choice." Only this version says why, so it ships only with D3's evidence (the maintainer's comment of 2026-12-14).
   - Each with Learn More to the two-front-cameras topic.
-- **Off:** the front lens group is the main front lens alone (`Lens.defaultFront`), so the label shows. Switch Camera goes to the main front lens. A hidden front lens last used is never the target.
+- **Off:** the front camera has one choice, the main front lens (`Lens.defaultFront`), so while it is in use the lens buttons show the rear lenses with none selected (3.1). Switch Camera goes to the main front lens. A hidden front lens last used is never the target.
 - **Turned off while a hidden front lens is in use** (in Settings, or by a preset): the camera changes to the main front lens when Settings closes, as a lens change does, with its haptic. During a countdown or series a preset can't be applied (1.1.0 rule), so this never happens mid-series.
 - **iPhone Duo:** the front camera beside each display is a separate camera (`Lens.frontBeside`), not a choice; the setting does not change which one is used. **Assumption:** the Duo's front cameras report no shared magnification, so `frontChoices` offers none there; checked with the `CameraLayoutTests` fakes when built, and on a device with #288.
 - **Presets:** saved and restored; the preset summary lists it with the other camera settings. **Search:** "front", "0.5", "selfie". Not a Siri or Shortcuts action.
 
 ### 3.3 The lens label (issue 302)
 
+For a device's only rear lens while it is in use (3.1). Since the reversal of 2026-12-15 it is never shown for a front lens.
+
 **Decision 172 (2026-12-15): text on the contrast backing, no capsule.**
 
 - The lens's magnification ("1×"), and "No RAW" under it where the lens has no Bayer RAW (with section 2's rules and the switch of 2.3), drawn in the secondary text style on the backing used over the picture, in exactly the frame the lens group occupies, so nothing around it moves when the label replaces the buttons.
 - No capsule and no fill: a capsule reads as a button. No pressed state, no haptic, no slide.
-- **VoiceOver:** one static text element, read as the lens's name and magnification, then "No RAW" with its reason where it applies ("Front camera, 1×"). No button trait, no hint. **Voice Control:** no tap target. The viewfinder's lens announcement is unchanged. Large Content Viewer: shows the same text.
+- **VoiceOver:** one static text element, read as the lens's name and magnification, then "No RAW" with its reason where it applies ("Wide, 1×"). No button trait, no hint. **Voice Control:** no tap target. The viewfinder's lens announcement is unchanged. Large Content Viewer: shows the same text.
 - **Not a control,** so section 3.5 doesn't apply to it, and it is not excluded from the clean-view swipe (3.6).
 - **Figure:** panel C.
 
@@ -133,7 +139,7 @@ As designed for issue 295 and built in 1.1.0; listed here because the label and 
 
 ### 3.6 The clean-view swipe (issue 296)
 
-- The lens group's place is excluded from the clean-view swipe only while lens buttons are shown. With the label or nothing there, a swipe that starts there toggles clean view. The frame stays the same when the buttons return.
+- **No case left after 2026-12-15.** Issue 296 was about the place of the lens buttons hidden on a single front camera, which still blocked the swipe. With the buttons shown again (3.1), nothing is hidden there. Recommended: close issue 296 once the 1.1.0 change ships, after checking on that build that a swipe from the lens row does what it did in 1.1.0. The label of 3.3 is not a control and is not excluded from the swipe.
 
 ## 4. Close the steady hint (issue 258)
 
