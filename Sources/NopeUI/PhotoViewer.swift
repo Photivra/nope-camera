@@ -2507,8 +2507,10 @@ struct ViewerActions: View {
     ///
     /// One accessibility container, read in the order drawn except where the layout draws Close
     /// before the actions: there the facts (3), then Share… and Open in Photos in a container of
-    /// their own (2), then Close (1). Inside a container the actions are read by their place on
-    /// screen, Share… first (``ViewerActionCells`` keeps their tops on one line).
+    /// their own (2), then Close (1). Inside that container Share… (2) comes before Open in
+    /// Photos (1.5); on iOS 26.5, where the priorities don't hold in the iPhone row, the row's
+    /// order of declaration gives the same order (``ViewerActionCells`` keeps their tops on one
+    /// line).
     var body: some View {
         Group {
             switch arrangement {

@@ -768,9 +768,11 @@ struct SteadyHint: View {
 /// least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
 ///
 /// It is put on the camera screen, a view that is always there, not on the hint: while the hint
-/// isn't shown it has no view, and on iOS 26 a change watched from a view with nothing in it
-/// didn't always arrive, so the hint stayed away in most starts (iPhone 17 Pro Simulator,
-/// iOS 26.5: four of five) although the camera wanted it.
+/// isn't shown it has no view, and modifiers on a view with no content have nowhere to live. On
+/// the iPhone 17 Pro Simulator (iOS 26.5) the change didn't always arrive, and the hint stayed
+/// away in four of five starts although the camera wanted it; the tests passed on iOS 27.2, which
+/// is an observation, not a guarantee. The state lives here, so both places of ``CameraHints``
+/// share it: the minimum time shown and the one announcement now hold across a layout change.
 struct SteadyHintPresence: ViewModifier {
     /// Whether the camera wants the hint now.
     let isWanted: Bool

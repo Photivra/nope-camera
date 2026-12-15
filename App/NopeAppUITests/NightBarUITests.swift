@@ -45,12 +45,18 @@ extension NopeAppUITests {
         for bar in bars {
             let name = bar.identifier.isEmpty ? "the bar" : bar.identifier
             let area = bar.frame.insetBy(dx: -Self.nightBarMargin, dy: -Self.nightBarMargin).intersection(window)
-            // On the sheets drawn scaled down, the sheet's own rounded top corners pass through
-            // the bar's frame (``isScaledSheetRim(_:_:_:)``).
-            let test = Self.nightBarScaledSheets.contains(screen)
+            // On the sheets drawn scaled down, before iOS 27, the sheet's own rounded top corners
+            // pass through the bar's frame (``isScaledSheetRim(_:_:_:)``): a few such pixels are
+            // left out, and more than ``scaledSheetRimMost`` count as found.
+            let leavesOutTheRim = Self.nightBarScaledSheets.contains(screen)
+                && ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27
+            let test = leavesOutTheRim
                 ? { (red: Int, green: Int, blue: Int) in Self.isNightBarNotRed(red, green, blue) && !Self.isScaledSheetRim(red, green, blue) }
                 : Self.isNightBarNotRed
-            let nonRed = shot.count(in: area, test: test)
+            let rim = leavesOutTheRim
+                ? shot.count(in: area) { Self.isNightBarNotRed($0, $1, $2) && Self.isScaledSheetRim($0, $1, $2) } : 0
+            let nonRed = shot.count(in: area, test: test) + (rim > Self.scaledSheetRimMost ? rim : 0)
+            if rim != 0 { NSLog("Night bar %@ on %@: %d rim pixels left out", name, screen, rim > Self.scaledSheetRimMost ? 0 : rim) }
             NSLog("Night bar %@ on %@: %d non-red pixels in %@", name, screen, nonRed, NSCoder.string(for: area))
             if nonRed != 0 { findings.append("\(screen), \(name): \(nonRed) non-red pixels") }
             for button in bar.buttons.allElementsBoundByIndex where button.exists && !button.frame.isEmpty && button.isHittable {
@@ -111,6 +117,10 @@ extension NopeAppUITests {
     /// the sheet's width. The sheet's outline is the system's, as its window corner control is on
     /// iPad. On iOS 27.2 the same count found no pixel there.
     static let scaledSheetRimLightest = 40
+
+    /// The most rim pixels left out in one bar: the iOS 26.5 rim was 5 pixels, a line along the
+    /// corners; more would be a gray bar or glass, which the test is there to find.
+    static let scaledSheetRimMost = 40
 
     /// Whether a pixel is the gray of a scaled sheet's rim (``scaledSheetRimLightest``): neutral,
     /// with red, green and blue equal, and no lighter than that. Any color, and any lighter gray,

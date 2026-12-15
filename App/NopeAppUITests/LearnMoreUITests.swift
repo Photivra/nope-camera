@@ -55,7 +55,7 @@ extension NopeAppUITests {
         // Gone when one bar of that title fewer is left. Not by where the topic's Done was: on
         // iOS 26.5 the sheet under a topic of the same title (What's in This Photo) has its Done
         // at the same place once the topic is gone (iPhone 17 Pro Simulator).
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { bars.count < open }, "Done closes the topic", file: file, line: line)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { bars.count == open - 1 }, "Done closes the topic", file: file, line: line)
     }
 
     /// Audits a topic opened from a Help control, with the rules of `helpTopicAuditPass`. The

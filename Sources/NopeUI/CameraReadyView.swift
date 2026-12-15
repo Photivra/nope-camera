@@ -942,8 +942,9 @@ struct CameraReadyView: View {
     /// the control column already does; only the reading order changes, not the layout.
     ///
     /// The shutter is declared first, under a row that keeps its place with a clear space of its
-    /// width: iOS 26.5 doesn't reflect the sort priority in this row, and reads the order of
-    /// declaration (docs/TESTING.md, "The iOS 26.5 run of 1.1.0"). The priority stays for iOS 27.
+    /// width: on the iPhone 17 Pro Simulator (iOS 26.5) the sort priority didn't hold in this row,
+    /// and the order of declaration did (`testVoiceOverReadsTakePhotoBeforeThePhotosButton`;
+    /// docs/TESTING.md, "The iOS 26.5 run of 1.1.0"). The priority stays for iOS 27.
     ///
     /// - Parameter quickSize: Q's diameter.
     private func shutterRow(quickSize: CGFloat) -> some View {

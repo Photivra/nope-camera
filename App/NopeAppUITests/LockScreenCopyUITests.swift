@@ -313,10 +313,11 @@ extension NopeAppUITests {
             // never reached; two seconds later the window read 874 by 402 and the same scroll
             // reached it (iPhone 17 Pro Simulator).
             let isLandscape = orientation.isLandscape
-            waitUntil(timeout: .seconds(10)) {
-                let window = app.windows.firstMatch.frame
-                return window.origin == .zero && (window.width > window.height) == isLandscape
-            }
+            XCTAssertTrue(
+                waitUntil(timeout: .seconds(10)) {
+                    let window = app.windows.firstMatch.frame
+                    return window.origin == .zero && (window.width > window.height) == isLandscape
+                }, "the window didn't turn: \(app.windows.firstMatch.frame)")
             settle()
             let button = scrollSettings(app, to: lockScreenCopyTryAgain(app))
             let notice = lockScreenCopyNotice(app)

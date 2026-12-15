@@ -59,8 +59,10 @@ extension NopeAppUITests {
     /// when another test had run before it in the same boot, as in the shards (2026-12-14). Waits
     /// of 10 and 20 seconds before the key, a second Command-?, the key sent to SpringBoard and a
     /// tap on the camera first changed nothing. When the menu did open, choosing the command
-    /// opened Help, as the test asks. The menu is SpringBoard's, not the app's, so the app can't
-    /// make it open; the iPadOS 27.2 Simulator runs both tests.
+    /// opened Help, as the test asks. An assumption, not shown: the menu is SpringBoard's, and the
+    /// state that keeps it closed is the Simulator's, not the app's; an app-side cause on iPadOS
+    /// 26 isn't ruled out. The iPadOS 27.2 Simulator runs both tests. By the owner's decision of
+    /// 2026-12-14, Command-? is not checked otherwise on iPadOS 26 for 1.1.0.
     @MainActor
     private func skipTheMenuBarBeforeIPadOS27() throws {
         if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 {

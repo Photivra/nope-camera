@@ -55,13 +55,18 @@ extension NopeAppUITests {
     /// 370, 182)) and the Accessibility page's Shutter Sound row (iPad Air 11-inch (M4), frame
     /// (250, 546.75, 109.5, 20.5), after scrolling). The screen recordings at the moment of each
     /// finding show the sentence whole, on seven lines inside its row, and "Shutter Sound" whole
-    /// on one line beside "On".
-    static let measuredDefaultTexts: [String: [String]] = [
-        "Assistant Access": [assistantAccessScope],
-        "Accessibility": ["Shutter Sound"],
-    ]
+    /// on one line beside "On". Each is measured only where it was reported: on its device, before
+    /// iOS 27.
+    ///
+    /// - Parameter onPad: Whether the test runs on iPad.
+    /// - Returns: The texts measured instead, by page title; none on iOS 27 and later.
+    static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return [:] }
+        return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
+    }
 
-    /// The Assistant Access page's sentence on what the setting covers (``measuredDefaultTexts``).
+    /// The Assistant Access page's sentence on what the setting covers
+    /// (``measuredDefaultTexts(onPad:)``).
     static let assistantAccessScope =
         "This covers Photivra Nope Camera\u{2019}s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS."
 
@@ -219,7 +224,7 @@ extension NopeAppUITests {
                 app, largest: largest,
                 measuredTexts: (sideways ? Self.measuredSidewaysTexts[page.title] ?? [] : [])
                     + (largest ? Self.measuredLargestTexts[page.title] ?? [] : [])
-                    + (!largest && !sideways ? Self.measuredDefaultTexts[page.title] ?? [] : []),
+                    + (!largest && !sideways ? Self.measuredDefaultTexts(onPad: isPad)[page.title] ?? [] : []),
                 file: file, line: line)
             app.navigationBars[page.title].buttons["BackButton"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
