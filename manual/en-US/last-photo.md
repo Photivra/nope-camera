@@ -25,8 +25,7 @@ A tap on **{ui:Last Photo}** opens what [Last Photo Opens](settings:settings.las
 ## Choose what Last Photo opens {#choose}
 
 In Settings › Screen, set [Last Photo Opens](settings:settings.lastPhotoOpens); it applies at
-once. A new install starts with {fact:lastPhoto.opensDefault}; after an update from
-version 1.0, it keeps opening the viewer.
+once. A new install starts with {fact:lastPhoto.opensDefault}.
 
 ## View your photos {#view}
 
