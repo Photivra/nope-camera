@@ -97,6 +97,13 @@ for f in mac-proof-probe.sh test-mac-proof-probe.sh ui-smoke-tests.sh ui-smoke-t
   test-affected-tests.sh affected_tests.py affected-tests-rules.txt; do echo '# x' >"$repo/scripts/$f"; done
 g add -A; g commit -qm "probe, smoke and affected-tests scripts"
 expect pass "a change to the probe, smoke or affected-tests scripts keeps the key" test "$(key)" = "$k3"
+for f in build-site.py check-site.sh preview-site.sh site_checks.py site_manual.py site_release_guard.py \
+  test-check-site.sh test_check_site.py check-store.sh test-check-store.sh; do echo '# x' >"$repo/scripts/$f"; done
+g add -A; g commit -qm "site and store scripts"
+expect pass "a change to the site or store scripts keeps the key (issue #280)" test "$(key)" = "$k3"
+echo '# x' >"$repo/scripts/site_checks_extra.py"; g add -A; g commit -qm "another script"
+expect pass "a new script whose name starts like a site script changes the key" test "$(key)" != "$k3"
+g rm -q scripts/site_checks_extra.py; g commit -qm "remove it"
 mkdir -p "$repo/Vendor"; echo v >"$repo/Vendor/V.swift"; g add -A; g commit -qm vendor
 expect pass "adding Vendor changes the key" test "$(key)" != "$k3"
 g rm -q Package.resolved; g commit -qm resolved

@@ -77,6 +77,20 @@ change scripts/check-repo.sh; scope "a script" true "$start" "$tip"
 change scripts/preview-site.sh; scope "the site's preview script alone" false "$start" "$tip"
 summary_has "the preview script is in the site group" "site  scripts/preview-site.sh"
 change scripts/preview-site.sh scripts/check-repo.sh; scope "the site's preview script and another script" true "$start" "$tip"
+# The scripts that only the website or the store text use (issue #280).
+for f in build-site.py check-site.sh site_checks.py site_manual.py site_release_guard.py test-check-site.sh test_check_site.py; do
+  change "scripts/$f"; scope "the site script $f alone" false "$start" "$tip"
+  summary_has "$f is in the site group" "site  scripts/$f"
+done
+for f in check-store.sh test-check-store.sh; do
+  change "scripts/$f"; scope "the store script $f alone" false "$start" "$tip"
+  summary_has "$f is in the store group" "store scripts/$f"
+done
+change scripts/build-site.py scripts/test_check_site.py site/index.html store/description.txt
+scope "site scripts with the site and store text (as in #278)" false "$start" "$tip"
+change scripts/build-site.py Sources/NopeKit/A.swift; scope "a site script and an app file" true "$start" "$tip"
+change scripts/check-store.sh scripts/check-repo.sh; scope "a store script and another script" true "$start" "$tip"
+change scripts/site_checks_extra.py; scope "a new script whose name starts like a site script" true "$start" "$tip"
 change docs/Localizable.xcstrings; scope "a string catalog under docs/" true "$start" "$tip"
 change docs/api/NopeKit/index.md; scope "docs/api" true "$start" "$tip"
 change docs/design/tokens.md; scope "the design tokens the unit tests read" true "$start" "$tip"
