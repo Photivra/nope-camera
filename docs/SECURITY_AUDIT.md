@@ -158,7 +158,10 @@ an App Group's container.
     `codesign -d --entitlements - --xml NopeApp.app | plutil -p -`.
 - **Pass:** the signed binary has only `application-identifier`,
   `com.apple.developer.team-identifier`, `get-task-allow` = false (distribution builds),
-  `keychain-access-groups` only if Xcode adds its default, and the allowlisted keys. The app
+  `keychain-access-groups` only if Xcode adds its default, `beta-reports-active` = true on an App
+  Store distribution build (the App Store provisioning profile adds it so the build can go to
+  TestFlight; no target requests it, so it isn't in `security/allowed-entitlements.txt`; seen in
+  the signed entitlements of 1.1.0 build 8, issue #313), and the allowlisted keys. The app
   and `NopeControls` have exactly one App Group, `group.<bundle identifier>`;
   `NopeCaptureExtension` has none. No iCloud, associated domains, push, network extension,
   background modes or HealthKit. Any extra key is a Blocker until it is allowlisted by a reviewed pull request.
