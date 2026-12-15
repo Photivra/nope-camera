@@ -1,8 +1,8 @@
-Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never several frames stacked into one. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up.
+Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never many frames stacked into one. It makes no network connections, and it can cryptographically sign each photo. Open it and shoot: there's nothing to set up.
 Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)
 
 ONE FRAME. UNPROCESSED RAW.
-• With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG), with as little processing as the camera allows. These photos are never several frames stacked into one.
+• With RAW on, as it is from the start, each photo from a lens that can save RAW is a single-frame Bayer RAW (DNG), with as little processing as the camera allows, never many frames stacked into one.
 • No AI image processing in your RAW photos.
 • If a lens can't save unprocessed RAW, the app tells you before you shoot, unless you turn that marker off, and labels the photo.
 • You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off.
