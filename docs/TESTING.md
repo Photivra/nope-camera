@@ -835,7 +835,14 @@ only, and the test passed. It is recorded here and not set aside in the test.
 
 The watch UI tests passed on watchOS 26.5 and 27.2 (48 of 48 each). On iOS 27.2 the tests that
 failed on 26.5 passed on iPhone (19 of 19) and iPad (9 of 9) on the build of `0e6956dd`, and
-`scripts/run-all-tests.sh --affected` ran on the final code: RUN272_RESULT.
+`scripts/run-all-tests.sh --affected` ran on the final code (`5c012ada`): it chose the whole suite,
+and its repository checks, unit tests (with the coverage gate), file compatibility check, UI build
+and launch screen checks passed. Its UI shards ran on iOS 27.2 on that build, up to six
+Simulators at once: iPhone 817 passed, 23 skipped and 1 failed of 841; iPad 808 passed, 33
+skipped and 0 failed of 841. The failure was `testATapInSpotMovesTheSpotAndTheReading` in
+iPhone shard 1: the Metering menu stayed open after a tap, shown in the screen recording
+(issue #306); the test passed alone. The watch UI tests passed again on watchOS 27.2 on the
+build of the changes below (48 of 48).
 
 ### Changes after the full runs: Switch Camera and the lens buttons (owner decision, 2026-12-15)
 
