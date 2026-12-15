@@ -734,8 +734,9 @@ def pronunciation_html(text):
 
 def check_pronunciation(common, listing_line):
     """The three sources of the pronunciation agree (plan 3.57): the site's line, the description's
-    second line and the About screen's line."""
+    second line and the About screen's line. The site's line must have its /IPA/ part."""
     site_line = common["text"]["pronunciation"]["md"]
+    pronunciation_html(site_line)
     if listing_line != site_line:
         fail(f"store/metadata/en-US/description.txt: the second line {listing_line!r} isn't the site's pronunciation "
              f"{site_line!r} (site/content/common.json)")
