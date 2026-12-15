@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 170 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 171 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
 
 An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
@@ -244,12 +244,12 @@ With decision 168 (a), 2026-12-15: Keep Screen On keeps the camera live until th
 
 ## 13. Moving the legend, histogram and readout (issue 259)
 
-**Recommended, waiting for decision 171: snapped to set places.**
+Decision 171 (b), 2026-12-15: each overlay goes where it is dropped.
 
-- **Places:** eight inside the picture: the four corners and the middle of each edge, inset as the overlays are today. Each overlay takes one; two overlays never share a place, and a place under a menu or control is not offered.
-- **Moving by touch:** touch and hold the overlay (0.4 s, the system's long-press time) until it lifts, then drag; it settles in the nearest free place when released. A tap on the picture still focuses and places the spot; a drag that does not start on an overlay is not a move. With Reduce Motion, the overlay appears in its new place without the slide.
-- **Moving without dragging:** each overlay has the VoiceOver actions "Move to Top Leading", "Move to Top", … (strings 558 and 559, one template with the place's name), which Voice Control ("Move Histogram to Top Leading") and Switch Control use too.
-- **Stored** by place name, not by point, for each layout (stacked upright, stacked sideways, column), so it survives a change of window size, split view and right-to-left (leading and trailing, not left and right).
+- **Moving by touch:** touch and hold the overlay (0.4 s, the system's long-press time) until it lifts, then drag; it stays where it is released. A tap on the picture still focuses and places the spot; a drag that does not start on an overlay is not a move. With Reduce Motion, no lift animation.
+- **Where it may stay:** inside the picture, at least `NopeSpace.s` from its edges, not over a control, menu or another overlay (the 1.1.0 no-overlap rule). Released over one of those, it moves to the nearest position that is free, along the shortest path. The overlay never leaves the picture while dragged.
+- **Stored relative to the picture,** not in points: the overlay's center as a fraction of the picture's width and height, measured from the leading and top edges, for each layout (stacked upright, stacked sideways, column). So a change of window size (split view, rotation within a layout, another iPad size) keeps it in the same relative place, and right-to-left mirrors it. After a size change, the rule above is applied again, so it is never left over a control.
+- **Moving without dragging:** each overlay has the VoiceOver actions "Move Up", "Move Down", "Move Leading", "Move Trailing" (each a tenth of the picture) and "Move to Original Place" (strings 558 to 562), which Voice Control ("Move Histogram Up") and Switch Control use too. VoiceOver announces where it ended, as "top leading", "center" or the like (string 563, one template).
 - **Reset All Settings** returns them to today's places. **Presets** store and restore them; a preset saved before 1.2.0 holds no places and leaves them as they are.
 - **Clean view and Night Mode:** the overlays keep their places; nothing else changes.
 - **Figure:** [lenses.html](release-1.2/lenses.html), panel F.
@@ -278,4 +278,5 @@ No screen. The three signposts are in the plan (3.16). The comps are redrawn las
 | 546–552 | Localizable | Dark Pink, Dark Green, Dark Red, Dark Blue, Dark Orange, Dark Purple, Dark Gray | Theme names: a near-black background in the hue named, with white text (yellow for Dark Purple). |
 | 553–556 | Localizable | 15 Minutes, 30 Minutes, 45 Minutes, 1 Hour | Dim After choices, if the system's duration format is not used for them. |
 | 557 | H | (Keep Screen On, section 11) | Replaces the 1.1.0 explanation. Must not claim more than the English. |
-| 558–559 | Localizable | Move to %@; Move %1$@ to %2$@ | VoiceOver action and Voice Control phrase that move a viewfinder overlay; the values are the overlay's name and a place such as Top Leading. |
+| 558–562 | Localizable | Move Up; Move Down; Move Leading; Move Trailing; Move to Original Place | VoiceOver actions that move a viewfinder overlay (the histogram, the false-color legend, the readout) by a tenth of the picture, or back to where the app puts it. |
+| 563 | Localizable | Moved to %@ | VoiceOver announcement after a move; the value is a place in the picture such as \"top leading\" or \"center\". |
