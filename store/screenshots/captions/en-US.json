@@ -1,0 +1,8 @@
+{
+  "1": {"caption": "Unprocessed RAW. One frame.", "second": "Never ProRAW. Never merged."},
+  "2": {"caption": "No RAW on this lens? It says so."},
+  "3": {"caption": "No network. No analytics.", "second": "Check it in App Privacy Report."},
+  "4": {"caption": "You choose what each file keeps.", "second": "Optional details are removed by default."},
+  "5": {"caption": "Cryptographically signed, if you choose.", "second": "Off by default. A signature is not proof of who took a photo."},
+  "6": {"caption": "Manual when you want it.", "second": "Focus, shutter, ISO, white balance."}
+}
