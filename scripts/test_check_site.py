@@ -372,10 +372,10 @@ def help_cases(tree, good):
     global passed
     topic = (good / "help/shoot-raw/index.html").read_text()
     home = (good / "help/index.html").read_text()
-    if 'href="/help/" aria-current="true">Help' in topic and 'href="/help/" aria-current="page">Help' in home:
+    if 'href="/support/" aria-current="true">Help and support' in topic and 'href="/support/" aria-current="true">Help and support' in home:
         passed += 1
     else:
-        failures.append("help: the header's Help link is aria-current=page on /help/ and true under it")
+        failures.append("help: the header's Help and support link isn't aria-current=true on /help/ and under it")
     spec = importlib.util.spec_from_file_location("site_manual", tree / "scripts/site_manual.py")
     site_manual = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(site_manual)
