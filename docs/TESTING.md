@@ -817,7 +817,7 @@ The counts leave out the three tests cut off at 18:25, in iPhone shards 3 and 4 
 | iPhone 5 | 141 | 3 | 1 | `testNightBarsInSettings` |
 | iPhone 6 | 149 | 5 | 1 | `testCompareBarButtonsAreReadable` |
 | iPad 3 | 152 | 7 | 2 | `testNightBarsInSettings`, `testTurningIPadInNightModeNeverShowsTheStatusBar` |
-| iPad 4 | IPAD4_PASSED | IPAD4_SKIPPED | IPAD4_FAILED | IPAD4_TESTS |
+| iPad 4 | 154 | 12 | 0 | none (run on 5c012ada, the review fixes) |
 | iPad 5 | 170 | 11 | 2 | `testCompareBarButtonsAreReadable`, `testVoiceOverReadsTakePhotoBeforeThePhotosButton` |
 
 Each failed test failed again run alone on the build it failed on, and each passes alone on 26.5
@@ -836,6 +836,45 @@ only, and the test passed. It is recorded here and not set aside in the test.
 The watch UI tests passed on watchOS 26.5 and 27.2 (48 of 48 each). On iOS 27.2 the tests that
 failed on 26.5 passed on iPhone (19 of 19) and iPad (9 of 9) on the build of `0e6956dd`, and
 `scripts/run-all-tests.sh --affected` ran on the final code: RUN272_RESULT.
+
+### Changes after the full runs: Switch Camera and the lens buttons (owner decision, 2026-12-15)
+
+After the full runs of 1.1.0 build 8, the owner added two changes and decided that they get
+affected-only testing, not another full run: only the tests the changes can affect run, on
+iOS 26.5 and 27.2, iPhone and iPad.
+
+- Switch Camera is drawn selected while a front camera is in use (issue #295).
+- The lens buttons show the rear lenses with none selected on a single front camera and on the
+  iPhone Duo again, as in build 7; build 8 had hidden them.
+
+`scripts/affected_tests.py select` chose the whole suite for these paths, because
+`CameraReadyView.swift`, `CameraSwitch.swift` and `NopeAppUITests.swift` are shared, so the set
+was chosen by hand: every test in the files for the lenses, the front cameras and the camera's
+shell (`FrontLensUITests`, `DuoFrontCameraUITests`, `CameraShellUITests`, `LensNoRAWUITests`,
+`LensPinchUITests`, `LensWhileBusyUITests`, `ReadoutWidthUITests`, `ButtonGalleryUITests`), the
+manual's (`ManualUITests`, `HelpLinksUITests`, `ManualShotsUITests`), and each other test that
+uses Switch Camera (`testFullAutoShowsOnlyTheDefaultControls`, the camera spacing, clean view
+swipe, disabled contrast, bracket, focus bracket and processed marker tests that tap it): 99
+tests. The front lens unit tests (`FrontLensTests`) passed, 20 of 20.
+
+| Run (99 tests, build of `3cc2a464`) | Passed | Skipped | Failed |
+|---|---|---|---|
+| iPhone, iOS 26.5 | 96 | 3 | 0 |
+| iPhone, iOS 27.2 | 96 | 3 | 0 |
+| iPad, iOS 26.5 | 89 | 10 | 0 |
+| iPad, iOS 27.2 | 89 | 10 | 0 |
+
+The skipped tests are those for the other device and the iPhone Duo Simulator. The tests changed
+after review (`FrontLensUITests`, with the new `testSwitchCameraSelectedInNightMode`,
+`DuoFrontCameraUITests` and `testFullAutoShowsOnlyTheDefaultControls`; 11 tests) then passed on
+the build of `0fde59e2` on all four (10 passed and 1 skipped on each).
+
+The Light Meter's Metering menu stayed open after a tap under load (issue #306): in the iOS 27.2
+run of iPhone shard 1 (`testATapInSpotMovesTheSpotAndTheReading`), and in 2 of the 4 tests that
+use the menu when they ran on iPad, iOS 26.5, with five other Simulators running. The screen
+recordings show the menu open for about 10 seconds after the tap. The tests passed alone on
+iPhone, iOS 26.5 and 27.2. A stricter check in the test was tried and withdrawn (it failed every
+run); the issue holds the evidence.
 
 ## File compatibility (issue #58)
 
