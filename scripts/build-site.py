@@ -674,19 +674,21 @@ def check_app_store_id(site_id):
 def nav_items(t, current=None, footer=False):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]), ("/help/", t["navHelp"]),
+                 ("/accessibility/", t["footAccessibility"]),
                  ("https://github.com/Photivra/nope-camera", t["footSource"])]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
     else:
+        # Help and support are one section (the owner's decision of 2026-12-15): one link, to the
+        # support page, which leads with the links to Help.
         links = [("/privacy/", t["navPrivacy"]), ("/support/", t["navSupport"]),
-                 ("/accessibility/", t["navAccessibility"]), ("/help/", t["navHelp"]),
+                 ("/accessibility/", t["navAccessibility"]),
                  ("https://github.com/Photivra/nope-camera", t["navSource"])]
         cls = "inline-flex items-center min-h-11 px-2 font-semibold text-nav"
     items = []
     for href, label in links:
         mark = ' aria-current="page"' if href == current and not footer else ""
-        # Under /help/ the header's Help link marks the section the page is in.
-        if not mark and not footer and href == "/help/" and current and current.startswith("/help/"):
+        # Under /help/ the header's Help and support link marks the section the page is in.
+        if not mark and not footer and href == "/support/" and current and current.startswith("/help/"):
             mark = ' aria-current="true"'
 
         items.append(f'<li><a class="{cls}" href="{href}"{mark}>{label}</a></li>')
@@ -877,7 +879,7 @@ def page_home(home, common, config, version, available, badge, out):
             f'{lede}{body}{figure(entry.get("figure"))}</div></section>')
     ids = [sections_map[h].get("id") for h, _ in groups]
     tagline = "".join(
-        f'<li><a class="inline-block py-2.5" href="#{part["section"]}">{md(part, "home")}</a></li>'
+        f'<li>{md(part, "home")}</li>'
         for part in home["tagline"] if part["section"] in ids)
     if available:
         # HTML's width and height are whole pixels; Apple's badge says 119.66407 × 40.
@@ -987,8 +989,13 @@ def page_support(support, common, version):
     questions = "".join(
         f'<h3>{md(q["q"], source)}</h3><p>{md(q["a"], source)}</p>' for q in support["questions"]) + (
         f'<h3>{t["pronunciationQuestion"]}</h3><p>{pronunciation_html(common["text"]["pronunciation"]["md"])}</p>')
+    help_cards = "".join(
+        f'<li class="m-0!"><a class="block h-full px-6 py-5 border-2 border-ink rounded-small no-underline hover:bg-surface" '
+        f'href="{html.escape(card["href"])}"><strong class="block mb-1 text-h3 underline decoration-1 underline-offset-[0.2em]">{md(card["title"], source)}</strong>'
+        f'<span class="text-muted">{md(card["text"], source)}</span></a></li>' for card in support["helpCards"])
     main = fill("support.html", {
         **t,
+        "helpCards": help_cards,
         "doc": DOC,
         "metaDl": META_DL,
         "questions": questions,
