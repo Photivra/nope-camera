@@ -504,10 +504,14 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 
 MASVS-CODE-4.
 
-- **Run:** CodeQL code scanning for Swift (weekly; read the latest results for the release
-  commit); Xcode **Product › Analyze** on the Release configuration; the build with warnings as
-  errors and strict concurrency. `scripts/check-no-ai.sh` (issue #216) for the Honesty entry
-  No AI Image Processing (claim 34).
+- **Run:** CodeQL code scanning for Swift, the `codeql` workflow
+  (`.github/workflows/codeql.yml`; weekly on `main`, and by hand on a release branch; issue #309).
+  Read its results on the repository's **Security** tab, **Code scanning** (tool "CodeQL",
+  category `/language:swift`), filtered to the release branch, and check that the latest analysis
+  is of the release commit; if it isn't, run the workflow by hand on that branch first
+  (docs/TESTING.md, "Code scanning (CodeQL)"). Xcode **Product › Analyze** on the Release
+  configuration; the build with warnings as errors and strict concurrency.
+  `scripts/check-no-ai.sh` (issue #216) for the Honesty entry No AI Image Processing (claim 34).
 - **Pass:** no open high or critical findings; no analyzer warnings; `check-no-ai.sh` passes.
 
 ### 19. App Store privacy label and privacy policy

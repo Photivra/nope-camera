@@ -4486,6 +4486,33 @@ a test in that target's Swift files (`scripts/ui-test-run-lib.sh --only-testing`
 an input is evaluated. `scripts/test-ui-test-shards.sh` tests the identifiers, the repeat count,
 the device choices against `build.yml` and these properties of the workflow.
 
+### Code scanning (CodeQL)
+
+`.github/workflows/codeql.yml` (`codeql`, issue #309) runs CodeQL code scanning of the app's Swift
+code. It runs weekly on `main` (Mondays, 06:23 UTC; GitHub may start a scheduled run late), by
+hand from the Actions tab (`gh workflow run codeql.yml -R Photivra/nope-camera --ref <branch>`),
+and on a pull request only when the pull request changes `codeql.yml` itself, so a change to the
+scan runs before it merges and no other pull request waits for it (AGENTS.md, "Slower scans stay
+off the pull request path").
+
+It builds the app, its extensions and the Apple Watch app with `build.yml`'s Release device
+build (the `c2pa-lib` job's networking check step), traced by CodeQL in its manual build mode, and
+uploads the results to code scanning. The C2PA library comes from `build.yml`'s cache when its
+inputs are unchanged, otherwise it is built from source, as `testflight.yml` does; either way its
+checksum must equal the pin in `Package.swift`, and it is unpacked before CodeQL starts, so the
+Rust build isn't scanned. The package's test targets and `Tools/` aren't built, so they aren't
+scanned.
+
+The results are on the repository's **Security** tab, **Code scanning**, tool "CodeQL",
+category `/language:swift`. The results of a pull request's run are also in that pull request's
+checks. Uploading them needs no repository setting on this public repository: the workflow's
+`security-events: write` permission is enough. CodeQL's default setup stays off; GitHub rejects
+the uploads of a CodeQL workflow while default setup is on.
+
+It is not a required check. Its permissions are `actions: read`, `contents: read` and
+`security-events: write`; it has no secrets. `scripts/test-workflows.sh` checks its triggers and
+permissions.
+
 ### Siri and Shortcuts in the UI tests
 
 XCTest can't speak to Siri or run a shortcut, so Debug builds take

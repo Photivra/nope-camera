@@ -476,6 +476,55 @@ if grep -qF 'collaborators/$AUTHOR/permission' "$outside" && grep -qE '^ +admin\
   pass "outside-pull-requests.yml skips people with write access"
 else fail "outside-pull-requests.yml skips people with write access"; fi
 if grep -qE 'gh pr close "\$NUMBER" --comment ".*/blob/main/CONTRIBUTING\.md' "$outside"; then pass "outside-pull-requests.yml replies with CONTRIBUTING.md and closes"; else fail "outside-pull-requests.yml replies with CONTRIBUTING.md and closes"; fi
+# The CodeQL workflow (issue #309; AGENTS.md, "Slower scans stay off the pull request path"): a
+# weekly schedule and a run by hand, and a pull request only when it changes codeql.yml itself;
+# top-level permissions of exactly actions: read, contents: read and security-events: write, and
+# no job that sets its own.
+codeql_rules() {
+  python3 -I - "$1" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+rows = [l for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
+def section(key):
+    start = next((i for i, l in enumerate(rows) if re.match(rf"^{key}:\s*$", l)), None)
+    if start is None:
+        return None
+    end = next((i for i in range(start + 1, len(rows)) if not rows[i].startswith(" ")), len(rows))
+    return rows[start + 1:end]
+problems = []
+on = section("on")
+if on is None:
+    problems.append("no block `on:`")
+else:
+    triggers = sorted(l.strip().rstrip(":") for l in on if re.match(r"^  \S", l))
+    if triggers != ["pull_request", "schedule", "workflow_dispatch"]:
+        problems.append(f"triggers must be schedule, workflow_dispatch and pull_request, found: {triggers}")
+    after = on[next((i for i, l in enumerate(on) if l.strip() == "pull_request:"), len(on)) + 1:]
+    body = [l.strip() for l in after[:next((i for i, l in enumerate(after) if not l.startswith("    ")), len(after))]]
+    if body != ["paths:", "- .github/workflows/codeql.yml"]:
+        problems.append(f"pull_request must be limited to the path .github/workflows/codeql.yml, found: {body}")
+perms = section("permissions")
+if sorted(l.strip() for l in (perms or [])) != ["actions: read", "contents: read", "security-events: write"]:
+    problems.append(f"top-level permissions must be exactly actions: read, contents: read, security-events: write, found: {perms}")
+if any(re.match(r"^    permissions:", l) for l in rows):
+    problems.append("a job sets its own permissions")
+for p in problems:
+    print(f"codeql.yml: {p}")
+sys.exit(1 if problems else 0)
+PY
+}
+codeql="$here/.github/workflows/codeql.yml"
+if codeql_rules "$codeql" >"$work/out" 2>&1; then pass "codeql.yml: its triggers and permissions"; else fail "codeql.yml: its triggers and permissions"; fi
+cp "$codeql" "$work/codeql-every-pr.yml"
+python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  pull_request:\n    paths:\n      - .github/workflows/codeql.yml\n", "  pull_request:\n"))' "$work/codeql-every-pr.yml"
+if ! codeql_rules "$work/codeql-every-pr.yml" >"$work/out" 2>&1; then pass "codeql.yml on every pull request fails"; else fail "codeql.yml on every pull request fails"; fi
+cp "$codeql" "$work/codeql-push.yml"
+python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  push:\n"))' "$work/codeql-push.yml"
+if ! codeql_rules "$work/codeql-push.yml" >"$work/out" 2>&1; then pass "codeql.yml with a push trigger fails"; else fail "codeql.yml with a push trigger fails"; fi
+cp "$codeql" "$work/codeql-write.yml"
+python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  contents: read\n", "  contents: write\n", 1))' "$work/codeql-write.yml"
+if ! codeql_rules "$work/codeql-write.yml" >"$work/out" 2>&1; then pass "codeql.yml with contents: write fails"; else fail "codeql.yml with contents: write fails"; fi
+rm -f "$work/out"
 for name in testflight.yml store-page.yml; do
   if grep -q 'environment: app-store' "$here/.github/workflows/$name"; then pass "$name runs its key job in app-store"; else fail "$name has no app-store job"; fi
 done
