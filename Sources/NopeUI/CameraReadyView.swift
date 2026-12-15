@@ -772,7 +772,7 @@ struct CameraReadyView: View {
                 thumbnailOrShowControls
                 Spacer(minLength: 0)
                 if showsControls, let flip = flipTarget {
-                    CameraFlipButton { select(flip) }
+                    CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
@@ -899,7 +899,7 @@ struct CameraReadyView: View {
             manualControlsButton(manualPresentation)
             lensButtons(isVertical: false)
             if let flip = flipTarget {
-                CameraFlipButton { select(flip) }
+                CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                     .uprightUnit()
                     .excludedFromCleanViewSwipe(in: swipeEdges)
             } else {
@@ -1572,6 +1572,11 @@ struct CameraReadyView: View {
         CameraSwitch.target(
             lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID,
             display: model.display)
+    }
+
+    /// Whether a front camera is in use: Switch Camera has the selected look (issue #295).
+    private var isFrontInUse: Bool {
+        model.selectedLens?.kind == .front
     }
 
     /// Switches to a lens and closes the quick menu.

@@ -68,6 +68,7 @@ extension NopeAppUITests {
         let app = launchTwoFront()
         waitForLens(app, "Wide")
         assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: "Wide")
+        assertSwitchCamera(app, selected: false, "rear")
         let flip = app.buttons["Switch Camera"]
         frontLens(app, "Ultra Wide").tap()
         waitForLens(app, "Ultra Wide")
@@ -79,15 +80,18 @@ extension NopeAppUITests {
         XCTAssertEqual(frontLens(app, "Front Ultra Wide").value as? String, "0.5×")
         // Switch Camera stays where it was, so focus and the thumb don't have to move.
         XCTAssertTrue(flip.exists)
+        assertSwitchCamera(app, selected: true, "front")
         try audit(app)
         frontLens(app, "Front Ultra Wide").tap()
         waitForLens(app, "Front Ultra Wide")
         assertGroup(app, shows: ["Front Ultra Wide", "Front"], hides: ["Ultra Wide", "Wide"], selected: "Front Ultra Wide")
+        assertSwitchCamera(app, selected: true, "front ultra wide")
         try audit(app)
         // Back to the rear lens last used, then to the front lens last used.
         flip.tap()
         waitForLens(app, "Ultra Wide")
         assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: "Ultra Wide")
+        assertSwitchCamera(app, selected: false, "rear again")
         flip.tap()
         waitForLens(app, "Front Ultra Wide")
     }
@@ -127,6 +131,40 @@ extension NopeAppUITests {
         return "\(button.label) \(String(describing: button.value))"
     }
 
+    /// Checks Switch Camera's selected state (issue #295): the selected trait, and the fill between
+    /// its symbol and its edge, 38 % of its width from the center toward its leading side: light
+    /// (red, green and blue each at least 200) when selected, and dark (each at most 120) when
+    /// not, with the Standard theme.
+    @MainActor
+    private func assertSwitchCamera(
+        _ app: XCUIApplication, selected: Bool, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let flip = app.buttons["Switch Camera"]
+        XCTAssertTrue(flip.exists, "\(context): no Switch Camera", file: file, line: line)
+        XCTAssertEqual(flip.isSelected, selected, "\(context): Switch Camera's selected trait", file: file, line: line)
+        guard let image = flip.screenshot().image.cgImage, image.width > 0, image.height > 0,
+            let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return XCTFail("\(context): Switch Camera couldn't be read", file: file, line: line) }
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let bitmap = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            bitmap.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return XCTFail("\(context): Switch Camera couldn't be drawn", file: file, line: line) }
+        let offset = ((height / 2) * width + Int(Double(width) * (0.5 - 0.38))) * 4
+        let pixel = [Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2])]
+        if selected {
+            XCTAssertTrue(pixel.allSatisfy { $0 >= 200 }, "\(context): Switch Camera isn't filled white: \(pixel)", file: file, line: line)
+        } else {
+            XCTAssertTrue(pixel.allSatisfy { $0 <= 120 }, "\(context): Switch Camera is filled: \(pixel)", file: file, line: line)
+        }
+    }
+
     /// Checks that no lens button is shown.
     @MainActor
     private func assertNoLensButtons(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -153,17 +191,20 @@ extension NopeAppUITests {
             rotate(app, to: .portrait)
             settle()
         }
+        assertSwitchCamera(app, selected: false, "rear, upright")
         let flip = app.buttons["Switch Camera"]
         flip.tap()
         waitForLens(app, "Front")
         settle()
         assertNoLensButtons(app, "front, upright")
+        assertSwitchCamera(app, selected: true, "front, upright")
         assertFrames(app, equal: upright, "front, upright")
         XCTAssertEqual(manualForm(app), manual)
         try audit(app)
         if let sideways {
             try turnSideways(app)
             assertNoLensButtons(app, "front, sideways")
+            assertSwitchCamera(app, selected: true, "front, sideways")
             assertFrames(app, equal: sideways, "front, sideways")
             XCTAssertEqual(manualForm(app), manual)
             try audit(app)
@@ -175,6 +216,7 @@ extension NopeAppUITests {
         waitForLens(app, "Wide")
         settle()
         XCTAssertTrue(frontLens(app, "Wide").isSelected)
+        assertSwitchCamera(app, selected: false, "rear again")
         for name in ["Ultra Wide", "Wide", "Telephoto"] {
             XCTAssertTrue(frontLens(app, name).exists, "\(name) isn't shown")
             XCTAssertTrue(frontLens(app, name).isHittable, "\(name) can't be pressed")

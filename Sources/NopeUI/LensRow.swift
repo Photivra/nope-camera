@@ -351,14 +351,25 @@ struct LensTwoLineStyle: ButtonStyle {
 /// trailing end of the lens row (the bottom of the column layout), rather than a lens button
 /// (issue #68; docs/design/BUILD-SPEC.md, 3.1). Disabled while the lens can't be changed
 /// (``LensBusyState``).
+///
+/// While a front camera is in use it has the selected look, filled white with the symbol in the
+/// selected foreground, as a selected lens button and an open Q have, and the selected trait for
+/// VoiceOver, so it shows at a glance that the front camera is on (issue #295, the owner's
+/// decision of 2026-12-14). On a rear lens it has its normal look.
 struct CameraFlipButton: View {
+    /// Whether a front camera is in use.
+    let isFrontInUse: Bool
+
     /// Switches the camera.
     let action: () -> Void
 
     /// Creates the button.
     ///
-    /// - Parameter action: Switches the camera.
-    init(action: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isFrontInUse: Whether a front camera is in use: the button is drawn selected.
+    ///   - action: Switches the camera.
+    init(isFrontInUse: Bool = false, action: @escaping () -> Void) {
+        self.isFrontInUse = isFrontInUse
         self.action = action
     }
 
@@ -373,7 +384,8 @@ struct CameraFlipButton: View {
             .labelStyle(.iconOnly)
             .font(.title3)
         }
-        .buttonStyle(NopeIconButtonStyle())
+        .buttonStyle(NopeIconButtonStyle(isSelected: isFrontInUse))
+        .accessibilityAddTraits(isFrontInUse ? .isSelected : [])
         // Disabled while the lens can't be changed (issue #96).
         .lensBusyControl()
     }

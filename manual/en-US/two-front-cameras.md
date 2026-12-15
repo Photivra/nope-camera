@@ -13,11 +13,12 @@ tests: FrontLensTests, FrontLensUITests, LensCatalogTests
 
 Some devices offer two front cameras to apps, such as iPad Air (5th generation). The app shows
 both only where they have different zoom names; on other devices the lens buttons are hidden
-while the front camera is in use.
+on the front camera.
 
 ## Choose a front camera {#choose}
 
-1. Tap **{ui:Switch Camera}**. The front camera opens at **1×**, then at the one you used last.
+1. Tap **{ui:Switch Camera}**, now filled. The front camera opens at **1×**, then at the one
+   you used last.
 2. The lens buttons now show **0.5×** (**{ui:Front Ultra Wide}**) and **1×** (**{ui:Front}**)
    in place of the rear lenses. Tap one to use it.
 3. Tap **{ui:Switch Camera}** again to go back to the rear lens you used last.

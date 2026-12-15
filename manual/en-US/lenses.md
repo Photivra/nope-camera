@@ -27,8 +27,8 @@ lens you choose, and never changes lenses for you.
 2. {ui:Tap a lens to switch to it.}
    Or slide along them; lift on a lens.
 3. To take a selfie, tap **{ui:Switch Camera}** at the row's end; tap it again for the
-   rear lens you used last. While the front camera is in use, the lens buttons are hidden;
-   **{ui:Switch Camera}** brings them back. With [two front cameras](topic:two-front-cameras),
+   rear lens you used last. While the front camera is in use, it is filled; the lens
+   buttons are hidden until you switch back. With [two front cameras](topic:two-front-cameras),
    the lens buttons show 0.5× and 1× instead.
 
 ## Pinch to switch {#pinch}
