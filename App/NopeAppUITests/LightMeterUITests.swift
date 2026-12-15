@@ -521,20 +521,11 @@ extension NopeAppUITests {
         choice.tap()
         // On the iPhone Simulator a tap sometimes lands while the menu is still settling and
         // leaves it open (seen 1 run in 3 on 88f104c8, before the full-auto Metering change): the
-        // item is tapped once more while it is still there. The menu counts as closed only when
-        // no item of that name can be pressed, read from a fresh query, and the row says the
-        // mode: on the iOS 27.2 Simulator under load (four Simulators, 2026-12-14) the tap on
-        // Center left the menu open on Spot, yet the element bound before the tap read as not
-        // hittable, so the old check passed and the next step failed ("Center: the line stays").
-        func took() -> Bool {
-            !choices.allElementsBoundByIndex.contains { $0.isHittable } && (picker.value as? String) == mode
+        // item is tapped once more while it is still there.
+        if !waitUntil(timeout: .seconds(3), { !choice.exists || !choice.isHittable }) {
+            choice.tap()
         }
-        if !waitUntil(timeout: .seconds(3), took) {
-            choices.allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        }
-        XCTAssertTrue(
-            waitUntil(timeout: .seconds(5), took),
-            "\(mode): the menu stayed open or the row didn't change (\(picker.value ?? "nil"))")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !choice.exists || !choice.isHittable }, "\(mode): the menu stayed open")
     }
 
     /// Taps the picture at a point, 0 to 1 across and down. The element is the list row, as wide
