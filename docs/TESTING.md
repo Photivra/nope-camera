@@ -881,7 +881,16 @@ run of iPhone shard 1 (`testATapInSpotMovesTheSpotAndTheReading`), and in 2 of t
 use the menu when they ran on iPad, iOS 26.5, with five other Simulators running. The screen
 recordings show the menu open for about 10 seconds after the tap. The tests passed alone on
 iPhone, iOS 26.5 and 27.2. A stricter check in the test was tried and withdrawn (it failed every
-run); the issue holds the evidence.
+run); the issue holds the evidence. On 2026-12-15 the owner checked the menu on an iPhone 16 Pro
+Max with iOS 27.3, on build 8 (`95726416`): it closed on every tap while the reading was live, so
+the issue is about the test.
+
+#### The merge gate of build 8 (owner decision, 2026-12-15)
+
+Pull request #294 (build 8, `95726416` and the commit that records this) merges on the results
+above. The full UI suite did not run again on its final commit, and no `ui-tests (owner Mac)`
+proof was made. Its other CI checks run as usual. This is an exception for this pull request
+only, recorded in AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
 
 ## File compatibility (issue #58)
 
