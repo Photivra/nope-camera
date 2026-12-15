@@ -264,7 +264,9 @@ extension NopeAppUITests {
         XCTAssertTrue(nightStatus(app).appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: false))
         settle()
-        let bar = springboard.statusBars.firstMatch
+        // The bar's items, not the bar: on iOS 26.5 the element stays while the bar is hidden
+        // (`statusBar(isShown:)`).
+        let barItems = springboard.statusBars.descendants(matching: .any).firstMatch
         // The status bar is 24 points high on this iPad.
         let band: CGFloat = 24
         var seen: [String] = []
@@ -275,7 +277,7 @@ extension NopeAppUITests {
             var samples = 0
             while Date.now < start.addingTimeInterval(4) {
                 let time = Date.now.timeIntervalSince(start).formatted(.number.precision(.fractionLength(1)))
-                if bar.exists { seen.append("the status bar, turn to \(orientation.rawValue), \(time) s") }
+                if barItems.exists { seen.append("the status bar, turn to \(orientation.rawValue), \(time) s") }
                 if Date.now > start.addingTimeInterval(1.2) {
                     let light = lightPixelsInTheTopBandNow(height: band)
                     if light != 0 { seen.append("\(light) light pixels, turn to \(orientation.rawValue), \(time) s") }

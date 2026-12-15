@@ -477,6 +477,13 @@ extension NopeAppUITests {
         let number = app.staticTexts["guide.pageNumber"]
         XCTAssertEqual(number.label, "Page")
         XCTAssertEqual(number.value as? String, "5 of 9")
+        // The link can be scrolled to, above the foot: on iPadOS 26.5 the page didn't scroll and
+        // the link stayed under the foot (docs/TESTING.md, "The iOS 26.5 run of 1.1.0").
+        let foot = app.buttons["guide.back"]
+        for _ in 0..<4 where link.frame.maxY > foot.frame.minY {
+            text.swipeUp()
+        }
+        XCTAssertLessThanOrEqual(link.frame.maxY, foot.frame.minY, "the link can't be scrolled out from under the foot")
         // VoiceOver reads the page top to bottom: the title, the text, the link, the number.
         XCTAssertLessThan(title.frame.maxY, text.frame.minY + 1)
         XCTAssertLessThan(text.frame.maxY, link.frame.minY + 1)

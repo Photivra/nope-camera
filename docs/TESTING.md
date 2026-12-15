@@ -691,12 +691,44 @@ The failures, by cause. Each passes on iOS 27.2.
   it across 44 by 44 points (iPhone 17 Pro Simulator: at 21 points from its center on every side,
   not at 24), and in Night Mode and the iPad Settings popover the glass around it can't be
   measured from the screen. Where neither the element nor the glass is 44 points, the target is
-  now found by tapping 21.5 points from the center on each side (`barButtonTarget`). Test only.
+  now found by tapping 21.5 points from the center on each side (`barButtonTarget`). With the
+  target found, `testNightBarsInCameraSheets` then counted 5 pixels that aren't Night Mode red
+  in the Self-Timer and Burst sheets: grays from (25, 25, 25) to (34, 34, 34) along the scaled
+  sheet's top corners, 415 to 460 points down and up to 55 points in from each side. iOS 27.2
+  draws none there. The count now leaves out neutral grays no lighter than 40 in the scaled
+  sheets only (`isScaledSheetRim`). Test only.
+  In iPhone and iPad shards 3 to 6, `testNightBarsInSettings` failed on iPad 26.5, and failed again
+  run alone: its tap beside the Presets page's "?" opened the Presets topic, which is pushed with
+  the same title, and on iPadOS 26.5 the page and its "?" stay in the tree, hittable, under the
+  topic (frames of the screen recording show the topic a second after the tap). The check read
+  "opened nothing" and left the topic open. A topic is now told by its summary
+  (`help.topic.summary`), which every topic starts with. Test only.
+- **Found in iPhone and iPad shards 3 to 6, three more tests.** Each failed again run alone on
+  26.5, so none was caused by the parallel runs.
+  - `testVoiceOverReadsTakePhotoBeforeThePhotosButton` (iPhone): VoiceOver's order put Open Photos
+    before Take Photo, as in the viewer's row: iOS 26.5 doesn't reflect the shutter's sort priority
+    in the shutter row. The shutter is now declared first, under the row, which keeps its place
+    with a clear space of the shutter's width; the layout is unchanged. App fix (VoiceOver).
+  - `testHideTheControlsPageReadsInOrderAndOpensStartInCleanView` (iPad): in the guide, Hide the
+    Controls' link, Start in Clean View, was under the pinned Back and Next and couldn't be
+    scrolled to: on iPadOS 26.5 a swipe up moved nothing, while on iPadOS 27.2 the same swipe moved
+    the page 39 points and showed the link (screenshots and element frames of both, iPad Air
+    11-inch (M4)). The foot was a bottom inset over the scrolling page; it is now under the page,
+    so the page scrolls on both. The test now scrolls the link out from under the foot before it
+    compares the order. App fix.
+  - `testTurningIPadInNightModeNeverShowsTheStatusBar` (iPad): it still took SpringBoard's status
+    bar element for a shown bar, which iOS 26.5 keeps while the bar is hidden; it now looks for the
+    bar's items, as `statusBar(isShown:)` does. Test only.
 - **Contrast on the A to Z's first header, two tests** (`testHelpAToZListsEveryEntryWithItsPlace`,
   `testHelpRightToLeft`): the iOS 26.5 audit reports the header "A", black on the list's light
   gray. `auditSettingAside` called `performAccessibilityAudit` directly; it now goes through
   `performCompleteAccessibilityAudit`, as every audit does, so the finding is measured and set
-  aside at 7:1 or more ("Contrast findings set aside by measurement"). Test only.
+  aside at 7:1 or more ("Contrast findings set aside by measurement"). That alone still failed:
+  the finding's frame is the whole header row (370 by 40 points), and measured whole it read
+  1.05:1, the letter being a small part of it. For a one-letter element wider than tall,
+  `isSetAsideByMeasuredLetterHeader` now measures a square as tall as the frame at each end of the
+  row, where the letter is in either writing direction, and keeps the higher ratio, with the same
+  7:1 minimum. Test only.
 - **The steady hint, three tests** (`testShowSteadyHintSwitch`,
   `testTheSteadyHintLeavesWithManualControls`, and, by the assertion that fails,
   `testFocusAidsAtTheLargestTextSize`): "Hold it steady or use a tripod." stayed away in four of
@@ -709,7 +741,10 @@ The failures, by cause. Each passes on iOS 27.2.
   `ExplainedToggle` read "Live Activity" alone, without its explanation. The label now states the
   name and the explanation. App fix (VoiceOver).
 - **The viewer's buttons, one test** (`testViewerRowLayoutOnIPhone`): on iOS 26.5 VoiceOver's
-  order put Close before Share… and Open in Photos. The two now carry a sort priority. App fix
+  order put Close before Share… and Open in Photos. Sort priorities alone didn't change the
+  order on 26.5: iOS 26.5 doesn't reflect `accessibilitySortPriority` in that row, and the order
+  of declaration holds. The row is now a `ZStack` that declares Share… and Open in Photos first and
+  Close above them, so they read first on both versions while the layout is unchanged. App fix
   (VoiceOver).
 - **Notes found by identifier, two tests** (`testPresetNoticesAreNoteLines` on iPad,
   `testACopyThatCantBeMadeOrCheckedSharesNothing`): a note line's mark carries the line's
@@ -718,11 +753,27 @@ The failures, by cause. Each passes on iOS 27.2.
 - **Done in photo Help, one test** (`testPhotoSheetsHelp`): on iOS 26.5 the sheet under a topic
   of the same title has its Done where the topic's was, so "Done closes the topic" never held. The
   test now counts the bars of that title. Test only.
-- **Not diagnosed yet, four tests:** clipped text in Settings at the default size on iPhone (the
-  Assistant Access page's sentence) and on iPad ("Shutter Sound"),
-  `testLockScreenCopyNoticeAtTheLargestTextSize` ("Try Again stays in view under the scrolling
-  words"), and `testCommandQuestionMarkOpensHelp` on iPad (Command-? showed no Help menu): issues
-  #299, #300 and #301.
+- **Clipped text in Settings at the default size, two tests** (issue #299,
+  `testSettingsPagesHaveNoClippedTextAtTheDefaultSize` on iPhone and iPad): the iOS 26.5 audit
+  reports "Text clipped" for the Assistant Access page's scope sentence on iPhone and for "Shutter
+  Sound" on the iPad's Accessibility page. The test's screen recordings show both texts whole at
+  the moment of each finding (iPhone at about 207 to 232 seconds, iPad at about 326 seconds, after
+  scrolling). At the default size those two texts are now measured instead
+  (`measuredDefaultTexts`): the test checks that each holds its whole text, as it does at the
+  largest sizes. Test only.
+- **The Lock Screen notice at the largest text size, one test** (issue #300,
+  `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
+  Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
+  the list wasn't found, and 2 seconds later the window read 874 by 402. The test now waits up to
+  10 seconds for the window to match the orientation before it scrolls. Test only.
+- **Command-? on iPad, two tests** (issue #301, `testCommandQuestionMarkOpensHelp` and
+  `testTheHelpMenuOpensNothingInTheLockScreenCamera`): in the iPadOS 26.5 Simulator the simulated
+  Command-? opened SpringBoard's Help menu in 5 of 6 fresh boots when a menu test was the boot's
+  first test, and in 0 of 3 after another test. Waits of 10 and 20 seconds, a second Command-?, the
+  key sent to SpringBoard and a tap first changed nothing. When the menu opened, choosing its
+  command opened Help. The two tests are skipped before iPadOS 27, where the menu opens every time
+  (both pass on 27.2). Test only. By the owner's decision of 2026-12-14, the two tests stay skipped
+  before iPadOS 27 and Command-? is not checked by hand on iPadOS 26 for 1.1.0.
 
 The fixes other than the watch's are on branch `n110f-I26` and its cloud follow-up, and **have not
 been run yet**: what is written above about them is the diagnosis, not a result. They join pull

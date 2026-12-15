@@ -941,23 +941,33 @@ struct CameraReadyView: View {
     /// VoiceOver reads Take Photo first, then the last photo and Q (the owner, 2026-12-07), as
     /// the control column already does; only the reading order changes, not the layout.
     ///
+    /// The shutter is declared first, under a row that keeps its place with a clear space of its
+    /// width: iOS 26.5 doesn't reflect the sort priority in this row, and reads the order of
+    /// declaration (docs/TESTING.md, "The iOS 26.5 run of 1.1.0"). The priority stays for iOS 27.
+    ///
     /// - Parameter quickSize: Q's diameter.
     private func shutterRow(quickSize: CGFloat) -> some View {
-        HStack(spacing: 0) {
-            ZStack {
-                Color.clear.frame(width: 1, height: 1)
-                thumbnailOrShowControls
-            }
-            .frame(maxWidth: .infinity)
+        ZStack {
             shutter
                 .accessibilitySortPriority(1)
-            ZStack {
-                Color.clear.frame(width: 1, height: 1)
-                if showsControls {
-                    quickButton(size: quickSize)
+            HStack(spacing: 0) {
+                ZStack {
+                    Color.clear.frame(width: 1, height: 1)
+                    thumbnailOrShowControls
                 }
+                .frame(maxWidth: .infinity)
+                // The shutter's place: it is drawn by the layer below, centered as in this row.
+                Color.clear
+                    .frame(width: ShutterButton.diameter, height: 1)
+                    .accessibilityHidden(true)
+                ZStack {
+                    Color.clear.frame(width: 1, height: 1)
+                    if showsControls {
+                        quickButton(size: quickSize)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
         // The row is one container, so the shutter's priority orders it within the row only.
         .accessibilityElement(children: .contain)

@@ -146,11 +146,18 @@ extension NopeAppUITests {
         // The bars on screen, in the tree's order: a topic adds one (a sheet) or replaces the
         // last (a pushed page).
         func bars() -> [String] { app.navigationBars.allElementsBoundByIndex.map(\.identifier) }
+        // Every topic starts with its summary (`ManualTopicView`). That tells a topic pushed over a
+        // page of the same title, whose bar reads as before: the Presets topic over the Presets
+        // page in the iPad's Settings on iPadOS 26.5, where the page's "?" also stays in the tree,
+        // hittable, under the topic.
+        let summary = app.descendants(matching: .any).matching(identifier: "help.topic.summary").firstMatch
+        let summaryBefore = summary.exists
+        func isOnTheScreenItOpenedFrom(_ before: [String]) -> Bool { bars() == before && summary.exists == summaryBefore }
         let before = bars()
         let reach = Self.barButtonReach
         for (dx, dy) in [(-reach, 0), (reach, 0), (0, -reach), (0, reach)] {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: center.x + dx, dy: center.y + dy)).tap()
-            guard waitUntil(timeout: .seconds(3), { bars() != before }) else {
+            guard waitUntil(timeout: .seconds(3), { !isOnTheScreenItOpenedFrom(before) }) else {
                 NSLog("Bar button %@: a tap %.1f, %.1f points from its center opened nothing", name, dx, dy)
                 return false
             }
@@ -164,7 +171,7 @@ extension NopeAppUITests {
                 return false
             }
             close.tap()
-            guard waitUntil(timeout: .seconds(5), { bars() == before }) else {
+            guard waitUntil(timeout: .seconds(5), { isOnTheScreenItOpenedFrom(before) }) else {
                 NSLog("Bar button %@: its topic didn't close", name)
                 return false
             }

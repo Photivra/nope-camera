@@ -234,21 +234,27 @@ struct GuideView: View {
     /// The page, the pinned buttons and the bar.
     var body: some View {
         NavigationStack {
-            ScrollView {
-                pageContent(page)
-                    .id(page)
-                    .transition(transition)
-                    .frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                    .padding(.horizontal, NopeSpace.l)
-                    .padding(.vertical, NopeSpace.m)
-                    .frame(maxWidth: .infinity)
+            // The foot under the scrolling page, not inset over it: with a bottom inset, iPadOS
+            // 26.5 kept the page from scrolling, and the end of a long page, such as Hide the
+            // Controls' link, stayed under the foot (docs/TESTING.md, "The iOS 26.5 run of
+            // 1.1.0").
+            VStack(spacing: 0) {
+                ScrollView {
+                    pageContent(page)
+                        .id(page)
+                        .transition(transition)
+                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                        .padding(.horizontal, NopeSpace.l)
+                        .padding(.vertical, NopeSpace.m)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .simultaneousGesture(swipe)
+                foot
             }
-            .scrollBounceBehavior(.basedOnSize)
             // The screen's own background, inside night mode's red multiply: the sheet's, which
             // the multiply can't reach, would show its gray.
             .background(.background, ignoresSafeAreaEdges: .all)
-            .simultaneousGesture(swipe)
-            .safeAreaInset(edge: .bottom, spacing: 0) { foot }
             .navigationTitle(Text(GuideText.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
