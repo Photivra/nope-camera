@@ -56,7 +56,7 @@ extension NopeWatchUITests {
         // fit on 40 mm, the owner's decision of 2026-11-30), measured by the app in Debug builds.
         XCTAssertTrue(columnFits(in: app), "\(state.scenario): the column scrolls at \(window.size): \(String(describing: app.descendants(matching: .any)["WatchScreen"].value))")
         if lastResult(in: app).exists {
-            XCTAssertEqual(lastResult(in: app).value as? String, "whole", "\(state.scenario): the chip's words are cut short")
+            expectChipWhole(in: app, "\(state.scenario): ")
         }
         for element in [status(in: app), button, app.buttons["WatchDelay"]] {
             XCTAssertTrue(isInside(element.frame, window), "\(state.scenario): \(element) is cut by the edge of \(window): \(element.frame)")

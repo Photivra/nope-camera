@@ -1699,7 +1699,8 @@ applied fails with that message instead of passing.
 Debug builds of the watch app differ from Release in what accessibility reports, for these tests
 only: the `WatchScreen` element's value is the text size and whether the column fits without
 scrolling ("large, fits"), and the last result's chip has the value "whole" or "cut" (whether
-its words are cut short). Since the watch rows (#226) the `WatchScreen` value ends with
+its words are cut short), or "measuring" until both of its widths are measured for the words it
+shows; the tests wait for the measurement, then require "whole" (issue #316). Since the watch rows (#226) the `WatchScreen` value ends with
 ", rows" and each row drawn, with its measured size and the frames of its parts in the row's own
 coordinates: `rows WatchDelay{size 150.0x52.0 icon 12.0 10.0 22.0 18.0 …}`
 (`WatchRowLayout` and `WatchRowReport` in `App/NopeWatch/WatchRow.swift`), which

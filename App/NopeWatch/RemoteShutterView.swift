@@ -41,8 +41,8 @@ struct RemoteShutterView: View {
     @State private var isSmallestWatch = false
 
     #if DEBUG
-    /// Debug builds only: whether the chip's words are cut short.
-    @State private var isChipCut = false
+    /// Debug builds only: whether the chip's words are whole, cut short, or not measured yet.
+    @State private var chipFit = ChipFit.whole
     #endif
 
     #if DEBUG
@@ -365,8 +365,8 @@ struct RemoteShutterView: View {
             .accessibilityIdentifier("WatchResult")
             #if DEBUG
             // Debug builds only: whether the chip's words are cut short, for the UI tests.
-            .onPreferenceChange(ChipCutKey.self) { isChipCut = $0 }
-            .accessibilityValue(Text(verbatim: isChipCut ? "cut" : "whole"))
+            .onPreferenceChange(ChipFitKey.self) { chipFit = $0 }
+            .accessibilityValue(Text(verbatim: chipFit.rawValue))
             #endif
         }
     }
@@ -624,17 +624,17 @@ struct ColumnFit: Equatable {
 }
 
 /// The chip's words, on one line. In Debug builds it reports whether its words are cut short
-/// (``ChipCutKey``), so the UI tests can check the chip (issue #171).
+/// (``ChipFitKey``), so the UI tests can check the chip (issue #171).
 struct ChipText: View {
     /// The words.
     let text: String
 
     #if DEBUG
-    /// The width the words need on one line.
-    @State private var neededWidth: CGFloat = 0
+    /// The width the words need on one line, and the words it was measured for.
+    @State private var needed: ChipWidth?
 
-    /// The width they were given.
-    @State private var givenWidth: CGFloat = 0
+    /// The width they were given, and the words it was measured for.
+    @State private var given: ChipWidth?
     #endif
 
     /// The words, on one line.
@@ -649,27 +649,83 @@ struct ChipText: View {
         Text(verbatim: text)
             .lineLimit(1)
             #if DEBUG
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { givenWidth = $0 }
+            // Each width is stored with the words it was measured for, and the two are compared
+            // only when both belong to the words shown. The two geometry actions don't run
+            // together: before (issue #316) a new chip, or new words in it, could be compared
+            // with the needed width already measured and the given width still 0 or the old
+            // words', and reported "cut" for words drawn whole.
+            .onGeometryChange(for: ChipWidth.self) { ChipWidth(text: text, width: $0.size.width) } action: {
+                given = $0
+            }
             .background {
                 Text(verbatim: text)
                     .fixedSize()
                     .hidden()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { neededWidth = $0 }
+                    .onGeometryChange(for: ChipWidth.self) { ChipWidth(text: text, width: $0.size.width) } action: {
+                        needed = $0
+                    }
             }
-            .preference(key: ChipCutKey.self, value: neededWidth > givenWidth + 0.5)
+            .preference(key: ChipFitKey.self, value: ChipFit(text: text, needed: needed, given: given))
             #endif
     }
 }
 
 #if DEBUG
-/// Debug builds only: whether the chip's words are cut short.
-struct ChipCutKey: PreferenceKey {
-    /// Not cut.
-    static let defaultValue = false
+/// Debug builds only: a width measured for some words.
+struct ChipWidth: Equatable {
+    /// The words measured.
+    let text: String
 
-    /// Cut when any part is cut.
-    static func reduce(value: inout Bool, nextValue: () -> Bool) {
-        value = value || nextValue()
+    /// Their width, in points.
+    let width: CGFloat
+}
+
+/// Debug builds only: whether the chip's words are whole, cut short, or not measured yet. The raw
+/// value is the chip's accessibility value, which the watch UI tests read.
+enum ChipFit: String {
+    /// Every part is measured and its words fit.
+    case whole
+
+    /// A part's words aren't measured yet: a width is missing or was measured for other words.
+    case measuring
+
+    /// A part's words need more width than they were given.
+    case cut
+
+    /// The fit of one part: measuring until both widths are of the words shown, then cut when the
+    /// words need more than half a point beyond the width given.
+    ///
+    /// - Parameters:
+    ///   - text: The words shown.
+    ///   - needed: The width the words need on one line, and the words it was measured for.
+    ///   - given: The width the words were given, and the words it was measured for.
+    init(text: String, needed: ChipWidth?, given: ChipWidth?) {
+        guard let needed, let given, needed.text == text, given.text == text else {
+            self = .measuring
+            return
+        }
+        self = needed.width > given.width + 0.5 ? .cut : .whole
+    }
+
+    /// How bad the fit is: cut over measuring over whole.
+    var rank: Int {
+        switch self {
+        case .whole: 0
+        case .measuring: 1
+        case .cut: 2
+        }
+    }
+}
+
+/// Debug builds only: the chip's fit, the worst of its parts.
+struct ChipFitKey: PreferenceKey {
+    /// Whole: no part to measure.
+    static let defaultValue = ChipFit.whole
+
+    /// The worse of the two.
+    static func reduce(value: inout ChipFit, nextValue: () -> ChipFit) {
+        let next = nextValue()
+        if next.rank > value.rank { value = next }
     }
 }
 #endif

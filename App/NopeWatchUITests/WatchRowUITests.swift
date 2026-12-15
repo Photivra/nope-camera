@@ -100,7 +100,7 @@ extension NopeWatchUITests {
     func testTheDefaultTextSizeKeepsTheBottomBar() throws {
         let app = takePhoto(in: "ready")
         expectLastPhoto("Saved and signed", in: app)
-        XCTAssertEqual(lastResult(in: app).value as? String, "whole", "the chip's words are cut short")
+        expectChipWhole(in: app)
         XCTAssertTrue(app.buttons["WatchDelay"].exists)
         XCTAssertTrue(rowLayouts(in: app).isEmpty, "rows at the default size: \(screenValue(in: app))")
         XCTAssertLessThan(
