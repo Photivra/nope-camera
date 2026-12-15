@@ -9,7 +9,9 @@
 #                     linker drops it from the app when nothing calls it, which the check of the
 #                     linked app binary (run without this flag) proves.
 #
-# Checks, with `xcrun nm --no-llvm-bc -A` (plain nm can't read Rust's embedded bitcode):
+# Checks, with `xcrun nm --no-llvm-bc -A` (plain nm can't read Rust's embedded bitcode). A file nm
+# can't read fails; a Mach-O whose symbol table is empty (nsyms 0) gets only check 3's linked
+# framework part, since it has no symbols to search:
 #   1. no symbols from Rust networking crates: reqwest, hyper, hyper-util, rustls, h2, mio,
 #      socket2, ureq, native-tls, tokio's net module;
 #   2. no imports of socket functions (socket, connect, getaddrinfo, send, recv and relatives);
@@ -38,8 +40,17 @@ for path in "$@"; do
   [[ -e "$path" ]] || { echo "networking: no such file: $path"; fail=1; continue; }
   while IFS= read -r file; do
     file "$file" | grep -qE 'Mach-O|ar archive' || continue
-    symbols=$(xcrun nm --no-llvm-bc -A "$file" 2>/dev/null || true)
-    [[ -n "$symbols" ]] || { echo "networking: no symbols read from $file"; fail=1; continue; }
+    if ! symbols=$(xcrun nm --no-llvm-bc -A "$file" 2>/dev/null); then
+      echo "networking: nm could not read $file"; fail=1; continue
+    fi
+    if [[ -z "$symbols" ]]; then
+      # An empty symbol table passes only when the Mach-O says so (LC_SYMTAB nsyms 0), as for
+      # the embedded C2PAC.framework placeholder (docs/RELEASING.md, "The C2PA framework's
+      # dSYM", issue #312). It still gets the linked framework check below.
+      if [[ $(otool -l "$file" 2>/dev/null | awk '$1 == "nsyms" { n += $2; seen = 1 } END { print seen ? n : "none" }') != 0 ]]; then
+        echo "networking: no symbols read from $file"; fail=1; continue
+      fi
+    fi
     hits=$(grep -E "$crates" <<<"$symbols" | head -n 5 || true)
     if [[ -n "$hits" ]]; then
       echo "networking: Rust networking crate symbols in $file:"; echo "$hits"; fail=1

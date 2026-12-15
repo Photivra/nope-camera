@@ -135,7 +135,10 @@ archive (`Products/Applications/nope.app`).
   - `scripts/check-no-networking.sh NopeApp.app/NopeApp` on the release app binary (without
     `--allow-rust-std`), and on every other binary in the app bundle. It checks for Rust
     networking crates, socket imports and Apple's networking APIs, and fails on a linked
-    CFNetwork or Network framework.
+    CFNetwork or Network framework. The embedded `C2PAC.framework/C2PAC` is an empty dynamic
+    library (`docs/RELEASING.md`, "The C2PA framework's dSYM"): its symbol table is empty, so it
+    gets only the linked framework check, and the check fails on any file `nm` can't read
+    (issue #312).
   - By hand as a cross-check: `xcrun nm --no-llvm-bc -u` on the app binary for `socket`,
     `connect`, `getaddrinfo`, `SSL_`, `nw_`, `CFHTTP` and `URLSession`, and `otool -L`.
   - Confirm the C2PA library checksum matches the pin, so the shipped library is the

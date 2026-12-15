@@ -141,6 +141,8 @@ jobs:
           name: C2PAC.xcframework-unverified
           path: c2pa-lib-work/C2PAC.xcframework.zip
           retention-days: 7
+      - name: Test the networking check (issue #312)
+        run: scripts/test-check-no-networking.sh
       - name: No networking code in the library
         run: |
           mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../c2pa-lib-work/C2PAC.xcframework.zip)

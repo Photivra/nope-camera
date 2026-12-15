@@ -115,6 +115,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Burst Limit setting. In Burst, hold the shutter for a burst and let go to stop, or use Start Burst; a tap takes one photo. A stored limit from 1.0.0 is cleared at the first launch, and a 1.0.0 preset that holds one applies without it. Siri and Shortcuts keep their own photo count (issue #180).
 
 ### Fixed
+- `scripts/check-no-networking.sh` passes the empty `C2PAC.framework` binary embedded in the app, whose symbol table is empty, and still fails a file `nm` can't read. `scripts/test-check-no-networking.sh` tests both, and runs in the `c2pa-lib` job (issue #312).
 - With the iPhone sideways, Q's panel stays within the screen and scrolls; a tall panel ran past both edges.
 - The camera behind a sheet no longer moves when the keyboard opens in the sheet, for example for a preset's name or a search. It moved up, and its picture showed above the sheet.
 - The Apple Watch's shutter is enabled again when the phone reports the camera unavailable without a result and then ready.

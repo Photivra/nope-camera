@@ -132,6 +132,7 @@ scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every 
 scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
 scripts/test-check-store.sh   # the store page check
 scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
+scripts/test-check-no-networking.sh   # macOS with Xcode only: the networking check on small dylibs, an empty one included
 scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
 ```
 
@@ -6528,6 +6529,7 @@ scripts/build-c2pa-lib.sh build/c2pa-lib-work      # needs rustup; prints the ch
 mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../c2pa-lib-work/C2PAC.xcframework.zip)
 export NOPE_C2PA_LIB_FROM_SOURCE=1                  # then run any xcodebuild command below
 scripts/check-c2pa-lib-licenses.sh build/c2pa-lib-work
+scripts/test-check-no-networking.sh
 scripts/check-no-networking.sh --allow-rust-std build/c2pa-lib/C2PAC.xcframework
 ```
 
