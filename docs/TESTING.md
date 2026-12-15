@@ -3412,10 +3412,10 @@ code block, at most 200) and the reason for the result.
 | Group | Paths | Run |
 |---|---|---|
 | app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Vendor/`, `c2pa-lib/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md`, `manual/` | full |
-| ci | `.github/`, `scripts/` (except `scripts/preview-site.sh`, which is site) | full |
+| ci | `.github/`, `scripts/` (except the site and store scripts below) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
-| store | `store/` | light |
-| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build) | light |
+| store | `store/`, `scripts/check-store.sh` and `scripts/test-check-store.sh` (the repository checks run them on every pull request) | light |
+| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_release_guard.py`, `test-check-site.sh`, `test_check_site.py` (issue #280; the pages workflow runs them) | light |
 | none | anything else | full |
 
 The run is light only when every changed path is in a light group. It is always full:
@@ -3515,7 +3515,8 @@ the git tree ids of `App`, `Sources`, `Tests`, `Config`, `Vendor`, `Tools` and `
 `Package.swift` and `Package.resolved`, and of every file under `scripts/` except the proof
 scripts (`owner-mac-ui-proof.sh`, `check-owner-mac-proof.sh`, `test-owner-mac-proof.sh`,
 `mac-proof-probe.sh`, `test-mac-proof-probe.sh` and `ui-content-key.sh`), the smoke list and its
-script, and the affected-tests files. The workflow files, the documentation and these scripts are
+script, the affected-tests files, and the scripts that only the website and the store text use
+(the site and store scripts of "Which changes run which jobs"). The workflow files, the documentation and these scripts are
 not inputs, so a later commit that changes only them keeps the key, but the status must still be on
 that commit. For a pull request the job checks out the merge with the base branch, so a proof
 stops matching when the base branch changes a UI test input: update the branch and make a new
