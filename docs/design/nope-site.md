@@ -55,8 +55,8 @@ Every page address ends in a slash and is the page's one canonical address. The 
 owner's decisions of 2026-11-28 and 2026-11-29): the hero leads with "Unprocessed RAW. One frame
 per photo.", under the "nope." wordmark alone (the full name is in the header, and in the heading
 for screen readers only; the pronunciation moved to the support page's common questions on
-2026-12-15, the owner's decision), the tagline is three lines of plain text (links to their
-sections until the owner's decision of 2026-12-15), each with its scoped sentence, and each group of the App Store description gets its own section
+2026-12-15, the maintainer's decision), the tagline is three lines of plain text (links to their
+sections until the maintainer's decision of 2026-12-15), each with its scoped sentence, and each group of the App Store description gets its own section
 (ids `raw`, `privacy`, `signed`, `manual`, `limits`, `where`) with a headline, one sentence, its
 statements word for word, and the store's picture when the set exists. The Limits section also
 shows the app's Honesty entry "No AI Image Processing" word for word (issue #216). The outline
@@ -72,7 +72,7 @@ Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-la
 | # | Section | Content | Source of the words |
 |---|---|---|---|
 | 1 | Header | The app icon's mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code | |
-| 2 | Hero, on black | The "nope." wordmark, the page's one `h1`, whose text "Photivra Nope Camera" is for screen readers only (the header shows the name; the owner's decision of 2026-12-15); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
+| 2 | Hero, on black | The "nope." wordmark, the page's one `h1`, whose text "Photivra Nope Camera" is for screen readers only (the header shows the name; the maintainer's decision of 2026-12-15); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
 | 3 | What it does, and what it doesn't | Five groups of statements | `description.txt`, word for word (section 13) |
 | 4 | What it looks like | Four screenshots with captions, and one line saying where they were captured | The store's captures and caption strings |
 | 5 | This site keeps the same rules | No cookies, analytics or JavaScript; who hosts it and what the host receives; how to check | Draft below |
@@ -197,7 +197,7 @@ Figures: `site-support`, `site-support-dark`.
 
 **Decided, 2026-11-19: B.** GitHub issues stay the first way for bugs, and an email address is offered beside it, as a plain `mailto:` link with no script around it. The page says plainly what each way reveals. The address is **hello@photivra.com**, the same address photivra.com uses. Messages are forwarded by Cloudflare Email Routing and stored by the maintainer's email provider, used only to reply, deleted after 1 year, and deleted sooner on request (decision 11).
 
-**Changed, 2026-12-15 (the owner's decision): Help and support are one section.** The header has
+**Changed, 2026-12-15 (the maintainer's decision): Help and support are one section.** The header has
 one link, "Help and support", to `/support/`; it is marked as the current section on every page
 under `/help/` too. The page's `h1` is "Help and support"; it opens with "Read Help", three
 link cards (Help, If something goes wrong, A to Z), before "Write to us" and the contact options.
