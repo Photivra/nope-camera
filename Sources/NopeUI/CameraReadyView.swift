@@ -757,7 +757,8 @@ struct CameraReadyView: View {
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                     ScrollView {
                         VStack(spacing: NopeSpace.xs) {
-                            lensButtons(isVertical: true)
+                            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID, isVertical: true) { select($0) }
+                                .excludedFromCleanViewSwipe(in: swipeEdges)
                             manualControlsButton(.compactCapsule)
                         }
                     }
@@ -871,33 +872,14 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The lens buttons; on a front camera without a choice of front lens they keep their place, unseen and inert, so nothing moves.
-    ///
-    /// `accessibilityHidden(_:)` alone left the hidden buttons in the tree XCTest reads in the
-    /// stacked layout's lens row (iPhone 18 Pro Simulator, iOS 27.2), so they are taken out with
-    /// ``HiddenFromAssistiveTechnologies``, as the Settings button is under Q. That modifier
-    /// replaces the group when they hide or return, so the group's own lens haptic can't fire
-    /// then; the haptic here fires in its place, once, when the lens changes between a rear lens
-    /// and a front camera without a choice.
-    private func lensButtons(isVertical: Bool) -> some View {
-        let shown = LensButtons.shown(lenses, selected: model.selectedLens)
-        let isGone = shown.isEmpty
-        return LensButtons(lenses: isGone ? LensButtons.rear(lenses) : shown, selectedID: shownLensID, isVertical: isVertical) { select($0) }
-            .opacity(isGone ? 0 : 1)
-            .disabled(isGone)
-            .allowsHitTesting(!isGone)
-            .modifier(HiddenFromAssistiveTechnologies(isHidden: isGone))
-            .sensoryFeedback(NopeHaptic.lensChanged, trigger: isGone)
-            .excludedFromCleanViewSwipe(in: swipeEdges)
-    }
-
     /// The lens row with Manual Controls drawn one way.
     ///
     /// - Parameter manualPresentation: How Manual Controls is drawn.
     private func lensRow(manualPresentation: ManualControlsButton.Presentation) -> some View {
         CenteredRowLayout(spacing: NopeSpace.xs) {
             manualControlsButton(manualPresentation)
-            lensButtons(isVertical: false)
+            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
+                .excludedFromCleanViewSwipe(in: swipeEdges)
             if let flip = flipTarget {
                 CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                     .uprightUnit()

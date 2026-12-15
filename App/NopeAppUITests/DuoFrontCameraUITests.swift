@@ -44,14 +44,10 @@ extension NopeAppUITests {
             waitForViewfinder(app, "Lens: Wide. Format: single-frame RAW.")
             app.buttons["Switch Camera"].tap()
             waitForViewfinder(app, front)
-            // No choice of front lens (the two have no names), so no lens buttons on either.
+            // No choice of front lens: the two have no names.
             XCTAssertFalse(app.buttons["Front Ultra Wide"].exists)
-            XCTAssertFalse(app.buttons["Wide"].exists, "\(display): Wide is shown on the front camera")
-            XCTAssertFalse(app.buttons["Front"].exists, "\(display): Front is shown on the front camera")
             app.buttons["Switch Camera"].tap()
             waitForViewfinder(app, "Lens: Wide. Format: single-frame RAW.")
-            XCTAssertTrue(app.buttons["Wide"].appears(timeout: 5))
-            XCTAssertTrue(app.buttons["Wide"].isSelected)
             app.terminate()
         }
     }
@@ -81,8 +77,6 @@ extension NopeAppUITests {
         // The display changes 3 seconds after the front camera is in use
         // (`SimulatedDisplay.holdSeconds`).
         waitForViewfinder(app, Self.duoInnerFront, timeout: 20)
-        XCTAssertFalse(app.buttons["Wide"].exists)
-        XCTAssertFalse(app.buttons["Front"].exists)
         try audit(app)
     }
 }

@@ -116,13 +116,8 @@ struct FrontLensTests {
         #expect(
             CameraSwitch.lensGroup(lenses: Self.fourLenses, selected: Self.frontUltraWide).map(\.id)
                 == ["front-ultra", "front"])
-        // One front camera: no lens buttons while it is in use, as in the built-in Camera app.
-        #expect(CameraSwitch.lensGroup(lenses: Self.oneFront, selected: Self.onlyFront).isEmpty)
-        #expect(CameraSwitch.lensGroup(lenses: Self.oneFront, selected: Self.wide).map(\.id) == ["ultra", "wide"])
-        // iPhone Duo: two front cameras, but no choice between them, so no lens buttons on either.
-        #expect(CameraSwitch.lensGroup(lenses: Self.duo, selected: Self.innerFront).isEmpty)
-        #expect(CameraSwitch.lensGroup(lenses: Self.duo, selected: Self.outerFront).isEmpty)
-        #expect(CameraSwitch.lensGroup(lenses: Self.duo, selected: Self.wide).map(\.id) == ["wide"])
+        // One front camera: the rear lenses stay, as before.
+        #expect(CameraSwitch.lensGroup(lenses: Self.oneFront, selected: Self.onlyFront).map(\.id) == ["ultra", "wide"])
     }
 
     // MARK: - Siri and Shortcuts

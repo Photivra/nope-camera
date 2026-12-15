@@ -6,9 +6,7 @@ import SwiftUI
 /// reason as its hint (issue #1, "Lenses"). It stays selectable, because its labeled fallback is
 /// still a photo. The front camera has its own button (``CameraFlipButton``); on a device with
 /// two front cameras, the group shows the front lenses (0.5×, 1×) in place of the rear ones while
-/// a front lens is in use, and on a front camera without a choice of front lens the buttons are
-/// not shown, as in the built-in Camera app; they keep their place, unseen and inert, so nothing
-/// moves (``shown(_:selected:)``; owner decision 2026-12-14).
+/// a front lens is in use (``shown(_:selected:)``).
 ///
 /// The buttons sit in one capsule group with ``NopeColor/controlFill``, the selected lens filled
 /// white (docs/design/BUILD-SPEC.md, 3.1): side by side in the lens row, one above the other in
@@ -113,10 +111,8 @@ struct LensButtons: View {
         lenses.filter { $0.kind != .front }
     }
 
-    /// The lenses the group shows: the rear lenses while a rear lens is in use; while a front lens
-    /// is in use, the front lenses in their place on a device with a choice of front lens, or none
-    /// on a front camera without a choice, when the buttons are not shown
-    /// (`CameraSwitch.lensGroup(lenses:selected:)`).
+    /// The lenses the group shows: the rear lenses, or the front lenses in their place while one
+    /// is in use on a device with a choice of front lens (`CameraSwitch.lensGroup(lenses:selected:)`).
     ///
     /// - Parameters:
     ///   - lenses: All lenses.

@@ -7,10 +7,9 @@ import XCTest
 /// While a front lens is in use, the lens group shows the front lenses in place of the rear ones,
 /// named "Front Ultra Wide" and "Front" with their zoom names as values, each with "No RAW";
 /// Switch Camera returns to the front lens last used, and to the rear lens last used. Each state
-/// is audited. On a device with one front camera (the four-lens scenarios), the lens buttons are
-/// hidden while the front camera is in use, as in the built-in Camera app, and nothing else moves
-/// (`testOneFrontCameraHidesTheLensButtons`, `testFullAutoShowsOnlyTheDefaultControls`; owner
-/// decision 2026-12-14).
+/// is audited. On a device with one front camera the lens buttons keep showing the rear lenses,
+/// with none selected, while it is in use (`testOneFrontCameraShowsTheRearLensButtons`). On
+/// either, Switch Camera is selected while a front camera is in use (issue #295).
 extension NopeAppUITests {
     /// Launches the `twoFront` scenario and waits for the camera.
     @MainActor
@@ -96,41 +95,6 @@ extension NopeAppUITests {
         waitForLens(app, "Front Ultra Wide")
     }
 
-    /// The frames of the controls around the lens buttons, which must not move when the lens
-    /// buttons are hidden: Manual Controls, Switch Camera, the shutter and Q.
-    @MainActor
-    private func controlFrames(_ app: XCUIApplication) -> [String: CGRect] {
-        settle()
-        return [
-            "Manual Controls": app.buttons["ManualControlsButton"].frame,
-            "Switch Camera": app.buttons["Switch Camera"].frame,
-            "Take Photo": app.buttons["Take Photo"].frame,
-            "Q": quickMenuButton(app).frame,
-        ]
-    }
-
-    /// Checks that each control is where it was, within a point.
-    @MainActor
-    private func assertFrames(
-        _ app: XCUIApplication, equal expected: [String: CGRect], _ context: String, file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        let found = controlFrames(app)
-        for (name, frame) in expected {
-            guard let now = found[name] else { continue }
-            let moved = abs(now.minX - frame.minX) > 1 || abs(now.minY - frame.minY) > 1
-                || abs(now.width - frame.width) > 1 || abs(now.height - frame.height) > 1
-            XCTAssertFalse(moved, "\(context): \(name) moved from \(frame) to \(now)", file: file, line: line)
-        }
-    }
-
-    /// Manual Controls' name and value, which say how it is drawn.
-    @MainActor
-    private func manualForm(_ app: XCUIApplication) -> String {
-        let button = app.buttons["ManualControlsButton"]
-        return "\(button.label) \(String(describing: button.value))"
-    }
-
     /// Checks Switch Camera's selected state (issue #295): the selected trait, and the fill between
     /// its symbol and its edge, 38 % of its width from the center toward its leading side: light
     /// (red, green and blue each at least 200) when selected, and dark (each at most 120) when
@@ -165,75 +129,51 @@ extension NopeAppUITests {
         }
     }
 
-    /// Checks that no lens button is shown.
+    /// On a device with one front camera the lens buttons keep showing the rear lenses while it
+    /// is in use, with none selected, and Switch Camera is selected (issue #295): upright and, on
+    /// the iPhone, sideways, each with the audit; Switch Camera returns to the rear lens last used.
     @MainActor
-    private func assertNoLensButtons(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
-        for name in ["Ultra Wide", "Wide", "Telephoto", "Front"] {
-            XCTAssertFalse(frontLens(app, name).exists, "\(context): \(name) is shown", file: file, line: line)
-        }
-    }
-
-    /// On a device with one front camera the lens buttons are hidden while it is in use, as in
-    /// the built-in Camera app, and keep their place, so nothing else moves: upright, on the
-    /// iPhone sideways, and at a large text size; Switch Camera brings them back with the rear
-    /// lens last used selected.
-    @MainActor
-    func testOneFrontCameraHidesTheLensButtons() throws {
+    func testOneFrontCameraShowsTheRearLensButtons() throws {
         // `slowSaving` has the default four lenses: ultra wide, wide, telephoto and one front camera.
         let app = launchReady("slowSaving")
         waitForLens(app, "Wide")
-        let upright = controlFrames(app)
-        let manual = manualForm(app)
-        var sideways: [String: CGRect]?
-        if !isPad {
-            try turnSideways(app)
-            sideways = controlFrames(app)
-            rotate(app, to: .portrait)
-            settle()
-        }
         assertSwitchCamera(app, selected: false, "rear, upright")
         let flip = app.buttons["Switch Camera"]
         flip.tap()
         waitForLens(app, "Front")
         settle()
-        assertNoLensButtons(app, "front, upright")
+        assertRearLensesNoneSelected(app, "front, upright")
         assertSwitchCamera(app, selected: true, "front, upright")
-        assertFrames(app, equal: upright, "front, upright")
-        XCTAssertEqual(manualForm(app), manual)
         try audit(app)
-        if let sideways {
+        if !isPad {
             try turnSideways(app)
-            assertNoLensButtons(app, "front, sideways")
+            assertRearLensesNoneSelected(app, "front, sideways")
             assertSwitchCamera(app, selected: true, "front, sideways")
-            assertFrames(app, equal: sideways, "front, sideways")
-            XCTAssertEqual(manualForm(app), manual)
             try audit(app)
             rotate(app, to: .portrait)
             settle()
         }
-        // Back to the rear lens last used: the lens buttons return.
+        // Back to the rear lens last used.
         flip.tap()
         waitForLens(app, "Wide")
         settle()
         XCTAssertTrue(frontLens(app, "Wide").isSelected)
         assertSwitchCamera(app, selected: false, "rear again")
-        for name in ["Ultra Wide", "Wide", "Telephoto"] {
-            XCTAssertTrue(frontLens(app, name).exists, "\(name) isn't shown")
-            XCTAssertTrue(frontLens(app, name).isHittable, "\(name) can't be pressed")
-        }
-        assertFrames(app, equal: upright, "rear again")
-        app.terminate()
+    }
 
-        // A large text size: the controls stay put too.
-        let large = launchReady("slowSaving", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
-        waitForLens(large, "Wide")
-        let largeFrames = controlFrames(large)
-        large.buttons["Switch Camera"].tap()
-        waitForLens(large, "Front")
-        settle()
-        assertNoLensButtons(large, "front, XXXL")
-        assertFrames(large, equal: largeFrames, "front, XXXL")
-        try audit(large)
+    /// Checks that the rear lens buttons are shown and can be pressed, with none selected, and
+    /// that no front lens button is shown.
+    @MainActor
+    private func assertRearLensesNoneSelected(
+        _ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for name in ["Ultra Wide", "Wide", "Telephoto"] {
+            let lens = frontLens(app, name)
+            XCTAssertTrue(lens.exists, "\(context): \(name) isn't shown", file: file, line: line)
+            XCTAssertTrue(lens.isHittable, "\(context): \(name) can't be pressed", file: file, line: line)
+            XCTAssertFalse(lens.isSelected, "\(context): \(name) is selected", file: file, line: line)
+        }
+        XCTAssertFalse(frontLens(app, "Front").exists, "\(context): Front is shown", file: file, line: line)
     }
 
     /// Each front lens says "No RAW" under its zoom name: the two-line lens item, upright and on

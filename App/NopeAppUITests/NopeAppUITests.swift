@@ -1790,7 +1790,7 @@ final class NopeAppUITests: XCTestCase {
         }
         // Settings is in the column on iPad and in Q on the stacked camera (BUILD-SPEC.md, 3.1).
         XCTAssertEqual(app.buttons["Settings"].exists, isPad)
-        // The front camera has its own button, Switch Camera, not a lens button; no pills at the defaults.
+        // The front camera has its own button, not a lens button; no pills at the defaults.
         XCTAssertFalse(app.buttons["Front"].exists)
         XCTAssertEqual(app.buttons["ManualControlsButton"].value as? String, "Off")
         XCTAssertFalse(app.buttons["Warning. Not Signed"].exists)
@@ -1799,19 +1799,11 @@ final class NopeAppUITests: XCTestCase {
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "Lens: Front"), object: app.otherElements["Viewfinder"])],
                 timeout: 10) == .completed)
-        // On the only front camera the lens buttons are hidden, as in the built-in Camera app;
-        // Switch Camera stays to bring them back.
-        for name in ["Wide", "Ultra Wide", "Telephoto", "Front"] {
-            XCTAssertFalse(app.buttons[name].exists, "\(name) is shown on the front camera")
-        }
-        XCTAssertTrue(app.buttons["Switch Camera"].exists)
         app.buttons["Switch Camera"].tap()
         XCTAssertTrue(
             XCTWaiter().wait(
                 for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "Lens: Wide"), object: app.otherElements["Viewfinder"])],
                 timeout: 10) == .completed)
-        XCTAssertTrue(app.buttons["Wide"].appears(timeout: 5))
-        XCTAssertTrue(app.buttons["Wide"].isSelected)
     }
 
     @MainActor

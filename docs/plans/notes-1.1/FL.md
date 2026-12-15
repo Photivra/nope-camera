@@ -64,8 +64,13 @@ of an iPad Air (5th generation), 2026-12-09, and the crop check below.
   number and the name; the viewfinder says "Lens: Front Ultra Wide." Switch Camera keeps its
   place. Pinch stays rear-only. The viewer and Photo Details name a front lens rather than
   showing "1×", which would read as the rear wide camera. Photo Size lists both front lenses by
-  name. On a device with one front camera nothing changes (superseded on 2026-12-14: see "No
-  lens buttons on a single front camera" below).
+  name. On a device with one front camera nothing changes.
+
+Owner decision, 2026-12-14, reversed on 2026-12-15: build 8 hid the lens buttons while a front
+camera without a choice of front lens was in use. The owner judged that the wrong choice, so
+the lens buttons again show the rear lenses with none selected, as in 1.1.0 build 7, on a device
+with one front camera and on the iPhone Duo. Switch Camera's selected look (issue #295) shows that
+a front camera is in use.
 - **Quick Start:** page 4 says how to choose a front camera on a device with two.
 - **Manual:** the Lenses topic, below.
 
@@ -125,26 +130,6 @@ instead.
 - **Unverified on a real Duo:** that the hinge status matches the display the app is on in every
   pose, that the outer and inner cameras face the person using each display, and what the camera
   does while it changes. These are part of `docs/TESTING.md`, "iPhone Duo (foldable) on a device".
-
-## No lens buttons on a single front camera (owner decision, 2026-12-14)
-
-This supersedes "On a device with one front camera nothing changes" above. While a front lens is
-in use and the device offers no choice of front lens (one front camera, or the iPhone Duo's two
-unnamed ones), the lens buttons are hidden, as in the built-in Camera app; before, they kept
-showing the rear lenses with none selected. With two or more front lenses the group shows them as
-before; the rear is unchanged.
-
-- **Rule:** `CameraSwitch.lensGroup(lenses:selected:)` returns `Lens.frontChoices(in:)` while a
-  front lens is in use, so an empty group when there is no choice.
-- **Interface:** `CameraReadyView.lensButtons(isVertical:)` keeps the group in its place, drawn
-  with the rear lenses but unseen and inert, so Manual Controls, Switch Camera, the shutter and Q
-  don't move. `accessibilityHidden` alone left the buttons in the tree XCTest reads in the stacked
-  lens row (iPhone Simulator, iOS 27.2), so they leave it through `HiddenFromAssistiveTechnologies`,
-  as the Settings button does under Q; that replaces the group when they hide or return, so a lens
-  haptic on that change fires from the helper instead of the group.
-- **Tests:** `FrontLensTests`; `testOneFrontCameraHidesTheLensButtons` (frames unchanged upright,
-  on the iPhone sideways and at XXXL, with the audit); `testFullAutoShowsOnlyTheDefaultControls`;
-  `DuoFrontCameraUITests` (simulated cameras only; not yet checked on an iPhone Duo).
 
 ## Crop check (decision 3)
 

@@ -12,8 +12,8 @@ tests: FrontLensTests, FrontLensUITests, LensCatalogTests
 ---
 
 Some devices offer two front cameras to apps, such as iPad Air (5th generation). The app shows
-both only where they have different zoom names; on other devices the lens buttons are hidden
-on the front camera.
+two only where the device reports two front cameras with different zoom names; on other devices
+the front camera is unchanged.
 
 ## Choose a front camera {#choose}
 
