@@ -13,12 +13,20 @@ files track the user. The full design is in issue #1.
    performance claim or privacy claim. Label assumptions as assumptions. Never present a guess,
    an untested API behavior or an unmeasured result as fact. If the evidence isn't there, say so
    instead of changing the code.
-2. **Full test coverage.** Every feature and every fix ships with tests that cover it. This
-   includes:
-   - unit tests for all logic;
-   - UI tests for every user flow and every state (permissions, no-RAW fallback, each privacy
-     switch);
-   - metadata tests asserting the exact tags written for each switch combination.
+2. **Full test coverage, with unit tests first.** Every feature and every fix ships with tests
+   that cover it. New and changed code is covered 100%, lines and branches (owner's decision of
+   2026-12-15). Content needs no coverage: the text of String Catalogs, the manual's topics
+   (`manual/`), store listings (`store/metadata/`), the site's pages and copy, documentation,
+   and images and other assets. Code that reads or builds content (`scripts/build-manual.py`, a
+   view that shows a string) is still code and is covered.
+   - **Tests are unit tests.** Use a UI or other functional test only where a unit test truly
+     can't check the behavior, and say why in the pull request. Logic that a UI test exercises
+     is still unit-tested.
+   - Unit tests cover all logic, including every state and variation of a flow (permissions,
+     no-RAW fallback, each privacy switch).
+   - UI tests cover only what needs the running app: that each user flow is wired end to end,
+     and the accessibility audit of every screen and state ("Accessibility").
+   - Metadata tests assert the exact tags written for each switch combination.
 
    CI enforces 100% line and branch coverage of non-UI code, and coverage may never drop. Code
    that can only run on hardware is isolated behind a protocol, tested with a fake, and verified
