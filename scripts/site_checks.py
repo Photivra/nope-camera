@@ -74,6 +74,10 @@ HELP_INNER_TYPES = {"ListItem", "HowToStep", "HowToSection"}
 HELP_TITLE_MAX = 90
 TITLE_MAX = 60  # outside /help/ (docs/design/marketing-1.1.md, 7.1)
 DESCRIPTION_RANGE = (70, 160)
+# A flex container makes each child element and each run of text its own box, laid out side by
+# side; a sentence that mixes text with one of these elements then splits into columns on a narrow
+# screen ("Processing?" beside "One frame of ...").
+INLINE_TEXT = {"a", "abbr", "b", "code", "em", "i", "kbd", "small", "strong"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
@@ -112,12 +116,17 @@ class Page(html.parser.HTMLParser):
         self.headings_in_order = []  # (level, text, id), in the order they open
         self.statements = []  # the text of each <li> of a <ul class="statements">
         self.figcaptions = []
+        self.split_flex = []  # lines of flex containers holding both text and an INLINE_TEXT element
+        self._flex = {}     # id(attributes) of an open flex container: (line, has text, has inline element)
         self._open = []     # (tag, attributes, [text]) of the open elements
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        self._mark_flex_child(inline=tag in INLINE_TEXT)
         if tag not in VOID:
             self._open.append((tag, attributes, []))
+            if {"flex", "inline-flex"} & set(attributes.get("class", "").split()):
+                self._flex[id(attributes)] = (self.getpos()[0], False, False)
         self.elements.append((tag, attributes, self.getpos()[0]))
         if "id" in attributes:
             self.ids.add(attributes["id"])
@@ -147,6 +156,9 @@ class Page(html.parser.HTMLParser):
                 for parent in self._open[-1:]:
                     parent[2].append(content)
                 classes = attributes.get("class", "").split()
+                line, has_text, has_inline = self._flex.pop(id(attributes), (0, False, False))
+                if has_text and has_inline:
+                    self.split_flex.append(line)
                 if open_tag == "div" and "topic" in classes and self.topic_text is None:
                     self.topic_text = content
                 if open_tag == "li" and self._open and self._open[-1][0] == "ol" and "steps" in self._open[-1][1].get("class", "").split():
@@ -183,6 +195,15 @@ class Page(html.parser.HTMLParser):
             self.other_text.append(data)
         if self._open:
             self._open[-1][2].append(data)
+        if data.strip():
+            self._mark_flex_child(text=True)
+
+    def _mark_flex_child(self, text=False, inline=False):
+        """Notes text or an INLINE_TEXT element directly inside the innermost open flex container."""
+        key = id(self._open[-1][1]) if self._open else None
+        if key in self._flex:
+            line, has_text, has_inline = self._flex[key]
+            self._flex[key] = (line, has_text or text, has_inline or inline)
 
 
 class Checks:
@@ -1034,6 +1055,8 @@ class Checks:
             descriptions.setdefault(description, address)
             self.outline(address, page)
             self.images(address, page)
+            for line in page.split_flex:
+                self.fail("home", f"{address} line {line}: text and an inline element in one flex box split into columns")
             badges = sum(1 for tag, attrs, _ in page.elements
                          if tag == "img" and pathlib.Path(self.config.get("badge", "x")).stem in attrs.get("src", ""))
             if badges > 1:

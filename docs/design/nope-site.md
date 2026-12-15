@@ -53,7 +53,9 @@ Every page address ends in a slash and is the page's one canonical address. The 
 
 **From release 1.1.0** the landing page follows `docs/design/marketing-1.1.md`, section 6 (the
 owner's decisions of 2026-11-28 and 2026-11-29): the hero leads with "Unprocessed RAW. One frame
-per photo." and the pronunciation line under the name, the tagline becomes three in-page links
+per photo.", under the "nope." wordmark alone (the full name is in the header, and in the heading
+for screen readers only; the pronunciation moved to the support page's common questions on
+2026-12-15, the owner's decision), the tagline becomes three in-page links
 each with its scoped sentence, and each group of the App Store description gets its own section
 (ids `raw`, `privacy`, `signed`, `manual`, `limits`, `where`) with a headline, one sentence, its
 statements word for word, and the store's picture when the set exists. The Limits section also
@@ -497,7 +499,7 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 |---|---|---|---|
 | The privacy policy | `docs/store/privacy-policy-draft.md` (renamed when published) | Converted to HTML by the build | No hand-kept HTML copy exists; the build fails on a `[bracket]`, on "DRAFT", on Markdown it doesn't know, and on a "Last updated" date older than the file's last text change |
 | The statements on the landing page | `store/metadata/en-US/description.txt` | The first line, the groups and the last line are read from the file | The build fails on a heading it has no section entry for in `home.json`; the check fails on a statement that isn't a bullet of the file; one human review of the listing covers both |
-| The pronunciation line (from 1.1.0) | `site/content/common.json` | Shown under the name on the home page and on the support page, its IPA marked `lang="en-fonipa"` | The build fails unless the description's second line and the About screen's line (`AboutScreen.swift`) are the same string (issue #183) |
+| The pronunciation line (from 1.1.0) | `site/content/common.json` | The answer to the last of the support page's common questions ("How do you say Photivra?"; from 1.1.0 it was under the name on the home page and at the top of the support page), its IPA marked `lang="en-fonipa"` | The build fails unless the description's second line and the About screen's line (`AboutScreen.swift`) are the same string (issue #183) |
 | The Honesty entry "No AI Image Processing" and the App Store's totals (from 1.1.0) | `Sources/NopeUI/Resources/Honesty.xcstrings` | The entry is kept in `home.json` | The build fails unless the entry is a string of the Honesty catalog, word for word, and unless each sentence of the app's App Store totals entry is in the privacy policy (issues #216, #168) |
 | Titles, descriptions and other site-only sentences | `site/content/` (one file per page) | Templates | Each text names the claim ids (C1 to C12) it relies on, or `"none"` for a text that relies on no listing claim (it states no fact about the app, or its fact is checked against README.md, the app's Accessibility screen strings or `store/accessibility-status.json`); the check fails on a text with no claims list or an empty one (whether `"none"` is right is a human review), and [`docs/store/README.md`](../store/README.md)'s claim table gains a "Site" column |
 | Screenshots and captions | The store's captures and caption strings | Resized by the build | A screenshot whose gate is open isn't in the store set, so it isn't on the site |

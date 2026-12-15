@@ -816,7 +816,6 @@ def page_home(home, common, config, version, available, badge, out):
     check_tagline(home)
     check_honesty_sources(home, config["policy"])
     first, pronunciation, groups, last = description_txt()
-    pronunciation_line = pronunciation_html(common["text"]["pronunciation"]["md"])
     check_pronunciation(common, pronunciation)
     sections_map = home["groups"]
     figures = home_figures()
@@ -877,7 +876,7 @@ def page_home(home, common, config, version, available, badge, out):
             f'{lede}{body}{figure(entry.get("figure"))}</div></section>')
     ids = [sections_map[h].get("id") for h, _ in groups]
     tagline = "".join(
-        f'<li><a class="inline-flex items-center min-h-11" href="#{part["section"]}">{md(part, "home")}</a></li>'
+        f'<li><a class="inline-block py-2.5" href="#{part["section"]}">{md(part, "home")}</a></li>'
         for part in home["tagline"] if part["section"] in ids)
     if available:
         # HTML's width and height are whole pixels; Apple's badge says 119.66407 × 40.
@@ -896,7 +895,6 @@ def page_home(home, common, config, version, available, badge, out):
         **t,
         "wrap": WRAP,
         "wordmark": svg_inline("site/assets/wordmark.svg", "wordmark block"),
-        "pronunciation": pronunciation_line,
         "lead": inline(first, "description.txt"),
         "get": get,
         "heroFigure": hero,
@@ -983,8 +981,11 @@ def page_support(support, common, version):
     device_items = [b[2:].strip() for b in bullets.splitlines()]
     devices = f'<p>{inline(" ".join(intro.split()), "README.md")}</p><ul>' + "".join(
         f"<li>{inline(item, 'README.md')}</li>" for item in device_items) + "</ul>"
+    # The pronunciation is the last common question; its answer is common.json's line, the one the
+    # build checks against the store description and the About screen.
     questions = "".join(
-        f'<h3>{md(q["q"], source)}</h3><p>{md(q["a"], source)}</p>' for q in support["questions"])
+        f'<h3>{md(q["q"], source)}</h3><p>{md(q["a"], source)}</p>' for q in support["questions"]) + (
+        f'<h3>{t["pronunciationQuestion"]}</h3><p>{pronunciation_html(common["text"]["pronunciation"]["md"])}</p>')
     main = fill("support.html", {
         **t,
         "doc": DOC,

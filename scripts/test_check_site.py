@@ -447,6 +447,10 @@ HOME_CASES = [
      "og:title and og:description must equal"),
     ("home: skipped heading", "index.html", '<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">No AI Image Processing</h3>',
      '<h4 id="h-no-ai">No AI Image Processing</h4>', "a heading level is skipped"),
+    ("home: tagline link as a flex box", "index.html", '<a class="inline-block py-2.5" href="#raw">',
+     '<a class="inline-flex items-center min-h-11" href="#raw">', "split into columns"),
+    ("home: tagline item as a flex box", "index.html", '<li><a class="inline-block py-2.5" href="#privacy">',
+     '<li class="flex">See <em>this</em><a class="inline-block py-2.5" href="#privacy">', "split into columns"),
     ("home: unnamed section", "index.html", 'aria-labelledby="h-raw"', 'aria-labelledby="h-none"', "a section not named by a heading"),
     ("home: image without alternative text", "index.html", "</main>", '<img src="/favicon.ico" width="1" height="1"></main>', "without alternative text"),
     ("home: picture without WebP", "index.html", "</main>", '<picture><img src="/favicon.ico" alt="x" width="1" height="1" fetchpriority="high"></picture></main>', "a WebP source"),
@@ -498,10 +502,11 @@ def home_cases(tree, good):
         expect("home: social image size", check(tree, out), False, "1200 x 630")
     page = (good / "index.html").read_text(encoding="utf-8")
     global passed
-    if '<span lang="en-fonipa">/foʊˈtɪvɹə/</span>' in page and '<span lang="en-fonipa">' in (good / "support/index.html").read_text(encoding="utf-8"):
+    support = (good / "support/index.html").read_text(encoding="utf-8")
+    if '<h3>How do you say Photivra?</h3><p>Photivra (foh-TIV-ruh, <span lang="en-fonipa">/foʊˈtɪvɹə/</span>)</p>' in support and "en-fonipa" not in page:
         passed += 1
     else:
-        failures.append("home: the pronunciation's IPA isn't marked lang=en-fonipa on the home and support pages")
+        failures.append("home: the pronunciation isn't the support page's last common question, its IPA marked lang=en-fonipa (and not on the home page)")
     with tempfile.TemporaryDirectory() as tmp:
         out = pathlib.Path(tmp) / "site"
         shutil.copytree(good, out)
