@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 172 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 173 on 2026-12-15 (plan, section 9); the sections show those answers. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
 
 An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
@@ -163,7 +163,7 @@ As designed on 2026-12-09 and answered that day (`docs/plans/1.3.0-developer-bas
 
 ## 8. iPad: the shooting mode capsule fits its words (issue 293)
 
-**Recommended, waiting for decision 173: centered under the mode card.**
+**Decision 173 (2026-12-15): centered under the mode card.**
 
 - The capsule behind Single, Timer, Burst and Interval ends `NopeSpace.xs` past the first and last words' own shapes, plus the capsule's padding, and is centered in the stack. It is never wider than the stack; when the words need more, the existing fit rules apply (padding tightens, then the row scrolls).
 - The mode card above keeps its width. The two no longer share their edges, which section 7 of the 1.1.0 final designs set; that note is marked superseded.
