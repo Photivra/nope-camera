@@ -25,8 +25,11 @@
 # Pixel sizes: Apple, "Screenshot specifications", read on 2026-11-28:
 # https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/
 # Placement group names: Apple, "Placing assets on your App Store surfaces". Only groups whose
-# name an Apple page states are listed; add another (for the iPad and Apple Watch sets) with the
-# sizes `store-page reference` prints from App Store Connect's reference data, and cite it here.
+# name an Apple page or App Store Connect states are listed; add another with the sizes
+# `store-page reference` prints from App Store Connect's reference data, and cite it here.
+# IPAD_13_PROFILE and WATCH_SERIES_10_PROFILE were read from the placements of the 1.1.0 version's
+# en-US localization in App Store Connect on 2026-12-15; their sizes are from "Screenshot
+# specifications" above (iPad 13-inch display; Apple Watch Series 10, 46 mm).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,6 +48,10 @@ def both(*sizes):
 GROUPS = {
     # "iPhone with Dynamic Island (large display)": 1260 x 2736, 1290 x 2796, 1320 x 2868.
     "IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": both((1260, 2736), (1290, 2796), (1320, 2868)),
+    # "iPad 13-inch display": 2064 x 2752, 2048 x 2732.
+    "IPAD_13_PROFILE": both((2064, 2752), (2048, 2732)),
+    # "Apple Watch Series 10" (46 mm): 416 x 496.
+    "WATCH_SERIES_10_PROFILE": both((416, 496)),
 }
 CHARACTER_LIMITS = {"name.txt": 30, "subtitle.txt": 30, "promotional_text.txt": 170, "description.txt": 4000}
 BYTE_LIMITS = {"keywords.txt": 100}
