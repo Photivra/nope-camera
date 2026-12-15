@@ -24,7 +24,7 @@ Rules every section follows (as in 1.1.0):
 | --- | --- | --- | --- |
 | 1 | 281, 291, 274 | New defaults; Interval remembered | none (no new screen) |
 | 2 | 266, 267 | "No RAW" kept clear of the edges; a switch to hide it | [lenses.html](release-1.2/lenses.html) |
-| 3 | 295, 297, 302, 303, 296 | The front camera, one-lens groups, Switch Camera and busy lenses | [lenses.html](release-1.2/lenses.html) |
+| 3 | 297, 302, 303, 296 (295 is in 1.1.0) | The front camera, one-lens groups, Switch Camera and busy lenses | [lenses.html](release-1.2/lenses.html) |
 | 4 | 258 | Close the steady hint | [lenses.html](release-1.2/lenses.html) |
 | 5 | 256 | Light Meter: work out the ISO | none (rows listed) |
 | 6 | 282, 283, 285 | Three text fixes and the sheet title | none (words only) |
@@ -66,9 +66,11 @@ No new screen. What a person sees:
 - **Off:** a lens without RAW is drawn as a one-line capsule like the others. The format status ("Processed: No RAW on This Lens", with its triangle) and the lens button's spoken value are unchanged. Not a Siri or Shortcuts action (a display setting). In presets, Settings search ("no raw", "lens labels") and the lenses topic.
 - **Figure:** [lenses.html](release-1.2/lenses.html), panels A and B.
 
-## 3. The front camera, one-lens groups, Switch Camera and busy lenses (issues 295, 297, 302, 303, 296)
+## 3. The front camera, one-lens groups, Switch Camera and busy lenses (issues 297, 302, 303, 296)
 
-One design for the five issues, as the maintainer asked (comment on #297, 2026-12-14). It builds on 1.1.0 build 8 (#294), where a single front camera hides the lens buttons and keeps their place.
+**Changed 2026-12-15:** issue 295 (Switch Camera selected while a front lens is in use) moved into a 1.1.0 change. Section 3.4 now describes what 1.1.0 ships, as the starting point; 1.2.0 changes nothing in it, and sections 3.3 and 3.5 say how the label and the busy rule sit beside it. Where 1.1.0 builds it differently from 3.4, 1.1.0's version wins and this section is corrected.
+
+One design for these issues and 1.1.0's issue 295, as the maintainer asked (comment on #297, 2026-12-14). It builds on 1.1.0 build 8 (#294), where a single front camera hides the lens buttons and keeps their place.
 
 ### 3.1 The rule
 
@@ -111,11 +113,14 @@ Switch Camera is shown wherever it is today, and is **selected** (3.4) while a f
 - **Not a control,** so section 3.5 doesn't apply to it, and it is not excluded from the clean-view swipe (3.6).
 - **Figure:** panel C.
 
-### 3.4 Switch Camera selected (issue 295)
+### 3.4 Switch Camera selected (issue 295, shipped in 1.1.0)
+
+As designed for issue 295 and built in 1.1.0; listed here because the label and the busy rule depend on it.
+
 
 - **While a front lens is in use,** Switch Camera takes the selected look of a lens button: the white fill with the symbol in the selected foreground (`NopeCapsuleStyle(isSelected: true)`'s colors on the round button). On a rear lens it returns to its normal look.
 - **Contrast:** the symbol on white is the selected lens's pair (black on white, 21:1); the white circle against the dark row and the backing over the picture is at least 3:1 in every theme. In Night Mode it takes Night Mode's selected look (the lens buttons' selected red, with the night ink symbol), measured at 3:1. With Increase Contrast, the existing outline of selected controls.
-- **VoiceOver:** the selected trait while a front lens is in use, and the value "Front camera" (string 533); Voice Control name unchanged ("Switch Camera").
+- **VoiceOver:** the selected trait while a front lens is in use, and the value "Front camera" (string 533, added in 1.1.0 with its own number there); Voice Control name unchanged ("Switch Camera").
 - **Pressed and disabled:** pressed as today; disabled (busy) keeps the look (3.5).
 - **Figure:** panel C and D.
 
@@ -266,7 +271,7 @@ No screen. The three signposts are in the plan (3.16). The comps are redrawn las
 | 530 | H | Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW. | Footer of the switch above. Must not claim more than the English. |
 | 531 | Localizable | Front Camera Choices | Switch in Settings › Camera: offers the front camera's extra choices, such as 0.5×. |
 | 532 | H | (two versions, section 3.2) | Footer of Front Camera Choices. The longer version ships only with the device check's evidence. |
-| 533 | Localizable | Front camera | VoiceOver value of Switch Camera while the front camera is in use. |
+| 533 | — | (moved to 1.1.0 with issue 295) | |
 | 534 | Localizable | Close Hint | VoiceOver label of the close button on a camera hint. |
 | 535–538 | Localizable | (Light Meter, section 5) | As 518 to 521 of the 2026-12-09 plan. |
 | 539 | H | Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing. | Explains the Live Activity switch. Keep "Photivra Nope Camera" unchanged. |
