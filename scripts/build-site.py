@@ -68,7 +68,7 @@ CSP = (
 # The claims of docs/store/README.md that a site text may name: C1 to C12, and the claims added for
 # 1.1.0 whose proof is recorded there (docs/design/marketing-1.1.md, section 8: a claim joins this
 # set only when its row is in that table, so a text naming an unrecorded claim fails the build).
-CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32"}
+CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32", "C33"}
 HONESTY = "Sources/NopeUI/Resources/Honesty.xcstrings"
 ABOUT = "Sources/NopeUI/AboutScreen.swift"
 # The home page's pictures: the store's captures without their caption bands, written with
@@ -674,19 +674,21 @@ def check_app_store_id(site_id):
 def nav_items(t, current=None, footer=False):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]), ("/help/", t["navHelp"]),
+                 ("/accessibility/", t["footAccessibility"]),
                  ("https://github.com/Photivra/nope-camera", t["footSource"])]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
     else:
+        # Help and support are one section (the owner's decision of 2026-12-15): one link, to the
+        # support page, which leads with the links to Help.
         links = [("/privacy/", t["navPrivacy"]), ("/support/", t["navSupport"]),
-                 ("/accessibility/", t["navAccessibility"]), ("/help/", t["navHelp"]),
+                 ("/accessibility/", t["navAccessibility"]),
                  ("https://github.com/Photivra/nope-camera", t["navSource"])]
         cls = "inline-flex items-center min-h-11 px-2 font-semibold text-nav"
     items = []
     for href, label in links:
         mark = ' aria-current="page"' if href == current and not footer else ""
-        # Under /help/ the header's Help link marks the section the page is in.
-        if not mark and not footer and href == "/help/" and current and current.startswith("/help/"):
+        # Under /help/ the header's Help and support link marks the section the page is in.
+        if not mark and not footer and href == "/support/" and current and current.startswith("/help/"):
             mark = ' aria-current="true"'
 
         items.append(f'<li><a class="{cls}" href="{href}"{mark}>{label}</a></li>')
@@ -734,8 +736,9 @@ def pronunciation_html(text):
 
 def check_pronunciation(common, listing_line):
     """The three sources of the pronunciation agree (plan 3.57): the site's line, the description's
-    second line and the About screen's line."""
+    second line and the About screen's line. The site's line must have its /IPA/ part."""
     site_line = common["text"]["pronunciation"]["md"]
+    pronunciation_html(site_line)
     if listing_line != site_line:
         fail(f"store/metadata/en-US/description.txt: the second line {listing_line!r} isn't the site's pronunciation "
              f"{site_line!r} (site/content/common.json)")
@@ -816,7 +819,6 @@ def page_home(home, common, config, version, available, badge, out):
     check_tagline(home)
     check_honesty_sources(home, config["policy"])
     first, pronunciation, groups, last = description_txt()
-    pronunciation_line = pronunciation_html(common["text"]["pronunciation"]["md"])
     check_pronunciation(common, pronunciation)
     sections_map = home["groups"]
     figures = home_figures()
@@ -877,7 +879,7 @@ def page_home(home, common, config, version, available, badge, out):
             f'{lede}{body}{figure(entry.get("figure"))}</div></section>')
     ids = [sections_map[h].get("id") for h, _ in groups]
     tagline = "".join(
-        f'<li><a class="inline-flex items-center min-h-11" href="#{part["section"]}">{md(part, "home")}</a></li>'
+        f'<li>{md(part, "home")}</li>'
         for part in home["tagline"] if part["section"] in ids)
     if available:
         # HTML's width and height are whole pixels; Apple's badge says 119.66407 × 40.
@@ -896,7 +898,6 @@ def page_home(home, common, config, version, available, badge, out):
         **t,
         "wrap": WRAP,
         "wordmark": svg_inline("site/assets/wordmark.svg", "wordmark block"),
-        "pronunciation": pronunciation_line,
         "lead": inline(first, "description.txt"),
         "get": get,
         "heroFigure": hero,
@@ -983,10 +984,18 @@ def page_support(support, common, version):
     device_items = [b[2:].strip() for b in bullets.splitlines()]
     devices = f'<p>{inline(" ".join(intro.split()), "README.md")}</p><ul>' + "".join(
         f"<li>{inline(item, 'README.md')}</li>" for item in device_items) + "</ul>"
+    # The pronunciation is the last common question; its answer is common.json's line, the one the
+    # build checks against the store description and the About screen.
     questions = "".join(
-        f'<h3>{md(q["q"], source)}</h3><p>{md(q["a"], source)}</p>' for q in support["questions"])
+        f'<h3>{md(q["q"], source)}</h3><p>{md(q["a"], source)}</p>' for q in support["questions"]) + (
+        f'<h3>{t["pronunciationQuestion"]}</h3><p>{pronunciation_html(common["text"]["pronunciation"]["md"])}</p>')
+    help_cards = "".join(
+        f'<li class="m-0!"><a class="block h-full px-6 py-5 border-2 border-ink rounded-small no-underline hover:bg-surface" '
+        f'href="{html.escape(card["href"])}"><strong class="block mb-1 text-h3 underline decoration-1 underline-offset-[0.2em]">{md(card["title"], source)}</strong>'
+        f'<span class="text-muted">{md(card["text"], source)}</span></a></li>' for card in support["helpCards"])
     main = fill("support.html", {
         **t,
+        "helpCards": help_cards,
         "doc": DOC,
         "metaDl": META_DL,
         "questions": questions,

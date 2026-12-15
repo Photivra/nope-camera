@@ -53,8 +53,10 @@ Every page address ends in a slash and is the page's one canonical address. The 
 
 **From release 1.1.0** the landing page follows `docs/design/marketing-1.1.md`, section 6 (the
 owner's decisions of 2026-11-28 and 2026-11-29): the hero leads with "Unprocessed RAW. One frame
-per photo." and the pronunciation line under the name, the tagline becomes three in-page links
-each with its scoped sentence, and each group of the App Store description gets its own section
+per photo.", under the "nope." wordmark alone (the full name is in the header, and in the heading
+for screen readers only; the pronunciation moved to the support page's common questions on
+2026-12-15, the owner's decision), the tagline is three lines of plain text (links to their
+sections until the owner's decision of 2026-12-15), each with its scoped sentence, and each group of the App Store description gets its own section
 (ids `raw`, `privacy`, `signed`, `manual`, `limits`, `where`) with a headline, one sentence, its
 statements word for word, and the store's picture when the set exists. The Limits section also
 shows the app's Honesty entry "No AI Image Processing" word for word (issue #216). The outline
@@ -70,7 +72,7 @@ Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-la
 | # | Section | Content | Source of the words |
 |---|---|---|---|
 | 1 | Header | The app icon's mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code | |
-| 2 | Hero, on black | The wordmark lockup ("nope." with "Photivra Nope Camera" beneath, the page's one `h1`); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
+| 2 | Hero, on black | The "nope." wordmark, the page's one `h1`, whose text "Photivra Nope Camera" is for screen readers only (the header shows the name; the owner's decision of 2026-12-15); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
 | 3 | What it does, and what it doesn't | Five groups of statements | `description.txt`, word for word (section 13) |
 | 4 | What it looks like | Four screenshots with captions, and one line saying where they were captured | The store's captures and caption strings |
 | 5 | This site keeps the same rules | No cookies, analytics or JavaScript; who hosts it and what the host receives; how to check | Draft below |
@@ -194,6 +196,12 @@ Figures: `site-support`, `site-support-dark`.
 | Risk | App Review asks that the support address lead to an easy way to make contact; an account wall may not count as easy, and it shuts out people who won't make an account | Unwanted mail; an address to keep answered | Not acceptable under section 2 |
 
 **Decided, 2026-11-19: B.** GitHub issues stay the first way for bugs, and an email address is offered beside it, as a plain `mailto:` link with no script around it. The page says plainly what each way reveals. The address is **hello@photivra.com**, the same address photivra.com uses. Messages are forwarded by Cloudflare Email Routing and stored by the maintainer's email provider, used only to reply, deleted after 1 year, and deleted sooner on request (decision 11).
+
+**Changed, 2026-12-15 (the owner's decision): Help and support are one section.** The header has
+one link, "Help and support", to `/support/`; it is marked as the current section on every page
+under `/help/` too. The page's `h1` is "Help and support"; it opens with "Read Help", three
+link cards (Help, If something goes wrong, A to Z), before "Write to us" and the contact options.
+The draft copy below is the page before that change.
 
 ### 6.2 Outline and draft copy
 
@@ -423,7 +431,7 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
   |---|---|---|
   | `/` | Photivra Nope Camera: unprocessed RAW, no tracking | Photivra Nope Camera saves single-frame Bayer RAW (DNG), never ProRAW or merged frames. No network connections. Optional signing. Free and open source. |
   | `/privacy/` | Privacy policy · Photivra Nope Camera | The app doesn't collect any data. It has no accounts, no analytics, no ads and no crash reporting, and it makes no network connections. |
-  | `/support/` | Support · Photivra Nope Camera | How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on. |
+  | `/support/` | Help and support · Photivra Nope Camera | How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on. |
   | `/accessibility/` | Accessibility · Photivra Nope Camera | What Photivra Nope Camera has for VoiceOver, Voice Control, Switch Control, a keyboard and large text, what has been checked, and how to report a problem. |
 | `/404.html` | Page not found · Photivra Nope Camera | (none; `noindex`) |
 
@@ -497,7 +505,7 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 |---|---|---|---|
 | The privacy policy | `docs/store/privacy-policy-draft.md` (renamed when published) | Converted to HTML by the build | No hand-kept HTML copy exists; the build fails on a `[bracket]`, on "DRAFT", on Markdown it doesn't know, and on a "Last updated" date older than the file's last text change |
 | The statements on the landing page | `store/metadata/en-US/description.txt` | The first line, the groups and the last line are read from the file | The build fails on a heading it has no section entry for in `home.json`; the check fails on a statement that isn't a bullet of the file; one human review of the listing covers both |
-| The pronunciation line (from 1.1.0) | `site/content/common.json` | Shown under the name on the home page and on the support page, its IPA marked `lang="en-fonipa"` | The build fails unless the description's second line and the About screen's line (`AboutScreen.swift`) are the same string (issue #183) |
+| The pronunciation line (from 1.1.0) | `site/content/common.json` | The answer to the last of the support page's common questions ("How do you say Photivra?"; from 1.1.0 it was under the name on the home page and at the top of the support page), its IPA marked `lang="en-fonipa"` | The build fails unless the description's second line and the About screen's line (`AboutScreen.swift`) are the same string (issue #183) |
 | The Honesty entry "No AI Image Processing" and the App Store's totals (from 1.1.0) | `Sources/NopeUI/Resources/Honesty.xcstrings` | The entry is kept in `home.json` | The build fails unless the entry is a string of the Honesty catalog, word for word, and unless each sentence of the app's App Store totals entry is in the privacy policy (issues #216, #168) |
 | Titles, descriptions and other site-only sentences | `site/content/` (one file per page) | Templates | Each text names the claim ids (C1 to C12) it relies on, or `"none"` for a text that relies on no listing claim (it states no fact about the app, or its fact is checked against README.md, the app's Accessibility screen strings or `store/accessibility-status.json`); the check fails on a text with no claims list or an empty one (whether `"none"` is right is a human review), and [`docs/store/README.md`](../store/README.md)'s claim table gains a "Site" column |
 | Screenshots and captions | The store's captures and caption strings | Resized by the build | A screenshot whose gate is open isn't in the store set, so it isn't on the site |

@@ -267,7 +267,7 @@ PAGE_CASES = [
     ("broken anchor", "support/index.html", "</main>", "<a href=\"/privacy/#nowhere\">x</a></main>", "broken anchor"),
     ("http link", "support/index.html", "</main>", "<a href=\"http://photivra.com/\">x</a></main>", "http: address"),
     ("two h1", "support/index.html", "</main>", "<h1>x</h1></main>", "h1 elements"),
-    ("same title", "support/index.html", "<title>Support · Photivra Nope Camera</title>", "<title>Privacy policy · Photivra Nope Camera</title>", "the same title"),
+    ("same title", "support/index.html", "<title>Help and support · Photivra Nope Camera</title>", "<title>Privacy policy · Photivra Nope Camera</title>", "the same title"),
     ("no description", "support/index.html", "<meta name=\"description\"", "<meta name=\"x-description\"", "no meta description"),
     ("canonical", "support/index.html", "href=\"https://nope.photivra.com/support/\"", "href=\"https://nope.photivra.com/support\"", "canonical address"),
     ("lang", "support/index.html", "lang=\"en-US\"", "lang=\"en\"", "lang must be"),
@@ -317,7 +317,7 @@ PAGE_CASES = [
     ("help: markdown text", "help/shoot-raw/index.md", "2. Tap the format.", "2. Tap the button.", "its text is not the topic's text"),
     ("help: markdown title", "help/shoot-raw/index.md", "# Shoot RAW\n", "# Shoot RAW files\n", "title and summary"),
     ("help: llms extra page", "llms.txt", "## Help", "- [Elsewhere](https://nope.photivra.com/privacy/): x\n\n## Help", "isn't listed with its page's own title"),
-    ("help: llms missing page", "llms.txt", "- [Support · Photivra Nope Camera]", "- [Support]", "isn't listed with its page's own title"),
+    ("help: llms missing page", "llms.txt", "- [Help and support · Photivra Nope Camera]", "- [Support]", "isn't listed with its page's own title"),
     ("help: llms help list", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/shoot-raw/)", 'under "Help"'),
     ("help: llms broken link", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/nowhere.md)", "not a file of this site"),
     ("help: llms-full extra", "llms-full.txt", 'title: "Shoot RAW"', 'title: "Shoot RAW"\nhash: 0', "holds a topic that isn't built"),
@@ -372,10 +372,10 @@ def help_cases(tree, good):
     global passed
     topic = (good / "help/shoot-raw/index.html").read_text()
     home = (good / "help/index.html").read_text()
-    if 'href="/help/" aria-current="true">Help' in topic and 'href="/help/" aria-current="page">Help' in home:
+    if 'href="/support/" aria-current="true">Help and support' in topic and 'href="/support/" aria-current="true">Help and support' in home:
         passed += 1
     else:
-        failures.append("help: the header's Help link is aria-current=page on /help/ and true under it")
+        failures.append("help: the header's Help and support link isn't aria-current=true on /help/ and under it")
     spec = importlib.util.spec_from_file_location("site_manual", tree / "scripts/site_manual.py")
     site_manual = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(site_manual)
@@ -443,10 +443,14 @@ HOME_CASES = [
      '<meta name="description" content="Support.">', "70 to 160"),
     ("home: same description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
      '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG), never many frames stacked into one. No network connections. Optional signing. Free and open source.">', "the same meta description"),
-    ("home: og:title", "support/index.html", '<meta property="og:title" content="Support · Photivra Nope Camera">', '<meta property="og:title" content="Support">',
+    ("home: og:title", "support/index.html", '<meta property="og:title" content="Help and support · Photivra Nope Camera">', '<meta property="og:title" content="Support">',
      "og:title and og:description must equal"),
     ("home: skipped heading", "index.html", '<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">No AI Image Processing</h3>',
      '<h4 id="h-no-ai">No AI Image Processing</h4>', "a heading level is skipped"),
+    ("home: tagline item as a flex box", "index.html", '<li><strong>Processing? Nope.</strong>',
+     '<li class="flex"><strong>Processing? Nope.</strong>', "split into columns"),
+    ("home: tagline link as a flex box", "index.html", '<li><strong>Tracking? Nope.</strong>',
+     '<li><a class="inline-flex items-center min-h-11" href="#privacy">See <em>this</em></a><strong>Tracking? Nope.</strong>', "split into columns"),
     ("home: unnamed section", "index.html", 'aria-labelledby="h-raw"', 'aria-labelledby="h-none"', "a section not named by a heading"),
     ("home: image without alternative text", "index.html", "</main>", '<img src="/favicon.ico" width="1" height="1"></main>', "without alternative text"),
     ("home: picture without WebP", "index.html", "</main>", '<picture><img src="/favicon.ico" alt="x" width="1" height="1" fetchpriority="high"></picture></main>', "a WebP source"),
@@ -498,10 +502,23 @@ def home_cases(tree, good):
         expect("home: social image size", check(tree, out), False, "1200 x 630")
     page = (good / "index.html").read_text(encoding="utf-8")
     global passed
-    if '<span lang="en-fonipa">/foʊˈtɪvɹə/</span>' in page and '<span lang="en-fonipa">' in (good / "support/index.html").read_text(encoding="utf-8"):
+    support = (good / "support/index.html").read_text(encoding="utf-8")
+    if '<h3>How do you say Photivra?</h3><p>Photivra (foh-TIV-ruh, <span lang="en-fonipa">/foʊˈtɪvɹə/</span>)</p>' in support and "en-fonipa" not in page:
         passed += 1
     else:
-        failures.append("home: the pronunciation's IPA isn't marked lang=en-fonipa on the home and support pages")
+        failures.append("home: the pronunciation isn't the support page's last common question, its IPA marked lang=en-fonipa (and not on the home page)")
+    # Help and support are one section: one header link, current on the support page and under
+    # /help/; the support page leads with the links to Help.
+    topic = (good / "help/shoot-raw/index.html").read_text(encoding="utf-8")
+    nav = re.search(r'<nav class="print:hidden".*?</nav>', topic, re.S).group(0)
+    support_nav = re.search(r'<nav class="print:hidden".*?</nav>', support, re.S).group(0)
+    cards = re.search(r'<h2 id="help">.*?</ul>', support, re.S)
+    if ('href="/support/" aria-current="true">Help and support</a>' in nav and 'href="/help/"' not in nav
+            and 'href="/support/" aria-current="page">Help and support</a>' in support_nav
+            and cards and all(f'href="{h}"' in cards.group(0) for h in ("/help/", "/help/#problems", "/help/a-z/"))):
+        passed += 1
+    else:
+        failures.append("home: Help and support aren't one header link, or the support page doesn't lead with the Help links")
     with tempfile.TemporaryDirectory() as tmp:
         out = pathlib.Path(tmp) / "site"
         shutil.copytree(good, out)
@@ -564,18 +581,18 @@ def build_cases(base):
     cases = [
         ("unknown Markdown", "docs/store/privacy-policy-draft.md", "## Children\n", "## Children\n\n| a | b |\n", "doesn't know"),
         ("single asterisk", "docs/store/privacy-policy-draft.md", "## Children\n", "## Children\n\nSome *word*.\n", "doesn't know"),
-        ("no claims", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\"}", "no \"claims\""),
-        ("empty claims", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\", \"claims\": []}", "or an empty one"),
-        ("none with claims", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\", \"C1\"]}", "names \"none\" with"),
-        ("unknown claim", "site/content/support.json", "\"h1\": {\"md\": \"Support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Support\", \"claims\": [\"C99\"]}", "unknown claims"),
+        ("no claims", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\"}", "no \"claims\""),
+        ("empty claims", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\", \"claims\": []}", "or an empty one"),
+        ("none with claims", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\", \"C1\"]}", "names \"none\" with"),
+        ("unknown claim", "site/content/support.json", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"none\"]}", "\"h1\": {\"md\": \"Help and support\", \"claims\": [\"C99\"]}", "unknown claims"),
         ("new listing group", "store/metadata/en-US/description.txt", "FOR EVERYONE", "FOR ALL", "has no section in site/content/home.json"),
         # The home page's sources (docs/design/marketing-1.1.md, 7.5; plan 3.55, 3.57, 3.73).
         ("pronunciation in the description", "store/metadata/en-US/description.txt", "Photivra (foh-TIV-ruh,", "Photivra (foh-TEEV-ruh,",
          "isn't the site's pronunciation"),
         ("pronunciation on About", "Sources/NopeUI/AboutScreen.swift", '"Photivra (foh-TIV-ruh,', '"Photivra (foh-TEEV-ruh,',
          "the About screen's pronunciation line"),
-        ("home: long title", "site/content/support.json", '"md": "Support · Photivra Nope Camera"',
-         '"md": "Support · Photivra Nope Camera · get help, report a problem, devices"', "at most 60"),
+        ("home: long title", "site/content/support.json", '"md": "Help and support · Photivra Nope Camera"',
+         '"md": "Help and support · Photivra Nope Camera · get help, report a problem, devices"', "at most 60"),
         ("pronunciation without IPA", "site/content/common.json", ", /foʊˈtɪvɹə/)", ")", "has no /IPA/ part"),
         ("Honesty entry on the site", "site/content/home.json", "no generated pixels.", "no generated images.", "isn't a string of"),
         ("Honesty heading on the site", "site/content/home.json", '"md": "No AI Image Processing"', '"md": "No AI Processing"', "noAiHeading isn't a string of"),
@@ -702,7 +719,7 @@ def build_cases(base):
     tree, out = fresh("support-stale")
     set_last_updated(tree, "site/content/support.json", "2026-01-01")
     git(tree, "commit", "-q", "-am", "an old date", date=TREE_DATE)
-    edit(tree, "site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Support \"")
+    edit(tree, "site/content/support.json", "\"md\": \"Help and support\"", "\"md\": \"Help and support \"")
     expect("support last updated, in preview too", build(tree, out), False, "site/content/support.json: \"Last updated\"")
     tree_policy_done(tree)
     expect("support last updated", build(tree, out, preview=False), False, "site/content/support.json: \"Last updated\"")
@@ -711,7 +728,7 @@ def build_cases(base):
     def dated_change(name, written, committed):
         tree, out = fresh(name)
         set_last_updated(tree, "site/content/support.json", written)
-        edit(tree, "site/content/support.json", "\"md\": \"Support\"", "\"md\": \"Support \"")
+        edit(tree, "site/content/support.json", "\"md\": \"Help and support\"", "\"md\": \"Help and support \"")
         git(tree, "commit", "-q", "-am", "a dated change", date=committed)
         return build(tree, out)
 
@@ -985,7 +1002,7 @@ def guard_cases(base):
         return guard(argv=["--commit", "guard-live", *argv])
 
     pre_209 = text_edit("scripts/build-site.py", "copyright_notice(utc_today().year)", "copyright_notice(2026)")
-    support_h1 = "\"h1\": {\"md\": \"Support\""
+    support_h1 = "\"h1\": {\"md\": \"Help and support\""
     support_title = lambda text: text_edit("site/content/support.json", support_h1, f"\"h1\": {{\"md\": \"{text}\"")
     cases = [
         ("guard: only the commit differs", [], [], (), True, None),
@@ -1207,7 +1224,7 @@ def preview_cases(base):
         note("preview: _site is what build-site.py --preview writes, with nothing added", not extra, ", ".join(extra[:10]))
 
         # Return rebuilds; a page changed in the source is served after it.
-        edit(tree, "site/content/support.json", '"h1": {"md": "Support", "claims": ["none"]}', '"h1": {"md": "Support desk", "claims": ["none"]}')
+        edit(tree, "site/content/support.json", '"h1": {"md": "Help and support", "claims": ["none"]}', '"h1": {"md": "Support desk", "claims": ["none"]}')
         preview.process.stdin.write("\n")
         preview.process.stdin.flush()
         note("preview: Return rebuilds and says so", preview.wait_for("Rebuilt.") is not None, preview.text())
@@ -1221,7 +1238,7 @@ def preview_cases(base):
         note("preview: a failed rebuild says so", preview.wait_for("still serving the last good build") is not None, preview.text())
         status, body = fetch(f"{url}support/")
         note("preview: a failed rebuild keeps the last good pages", status == 200 and b"Support desk" in body, f"status {status}")
-        edit(tree, "site/content/support.json", '"h1": {"md": "Support desk"}', '"h1": {"md": "Support", "claims": ["none"]}')
+        edit(tree, "site/content/support.json", '"h1": {"md": "Support desk"}', '"h1": {"md": "Help and support", "claims": ["none"]}')
 
         # --port N: a port that is in use is refused, not replaced by another.
         busy = Preview(tree, "--port", str(port))

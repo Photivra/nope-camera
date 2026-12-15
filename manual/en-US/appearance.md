@@ -38,7 +38,7 @@ checked.
   {ui:Turn off Night Mode to choose custom colors.}
 - Outside Standard, warning marks are filled amber with black symbols or words, and
   **{ui:Stop}** is filled red, so they read the same in every theme.
-- A preset saved in this version keeps the theme; an older preset leaves it as it is.
+- A preset keeps the theme it was saved with; a preset saved without a theme leaves it as it is.
   **{ui:Factory Defaults}** returns to Standard. See [Presets](topic:presets).
 - The Lock Screen camera uses the theme in [its copy of your settings](topic:lock-screen-settings),
   but its Q has no Appearance tile.
