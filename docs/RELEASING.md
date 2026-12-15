@@ -336,7 +336,6 @@ tested. No line says "faster", and there is no "bug fixes and improvements" line
 • You can take the next photo while the last one is still saving.
 • Last Photo: a clearer layout on iPhone and iPad, with the photo's facts in one place and its actions together.
 • Shooting modes: Timer and Burst show a card like the other modes, where you choose the delay and the speed. Every running card has the same layout and the same Stop button.
-• Messages: a photo that wasn't taken or saved, and the other warnings and errors, say what happened and what to do, in one consistent layout.
 • Settings: every choice row shows its value in the same place.
 • Quality and size menus list the highest first.
 • Shutter Sound, in Settings › Camera, is on unless you turn it off. Turned off, the app asks iOS to take each photo silently.

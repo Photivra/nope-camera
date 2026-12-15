@@ -483,6 +483,9 @@ Code is written for the next one to read it, whether a person or an agent.
     request #294 (1.1.0 build 8) merges without the full UI gate, on its full runs before two
     late changes and affected-only runs of those changes (docs/TESTING.md, "The merge gate of
     build 8").
+    For accessibility, by the owner's decision of 2026-12-15: 1.1.0 is released without the
+    manual VoiceOver and Voice Control pass (docs/TESTING.md, "The accessibility release pass of
+    1.1.0").
 - The name, icon, logo and wordmark are trademarks and are not covered by the GPL.
 
 ## Writing in this repository

@@ -892,6 +892,15 @@ above. The full UI suite did not run again on its final commit, and no `ui-tests
 proof was made. Its other CI checks run as usual. This is an exception for this pull request
 only, recorded in AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
 
+#### The accessibility release pass of 1.1.0 (owner decision, 2026-12-15)
+
+1.1.0 is released without the manual VoiceOver and Voice Control pass that AGENTS.md
+("Accessibility", "Testing is part of full coverage") makes part of the release audit. The owner
+chose to skip it on 2026-12-15. The UI tests' accessibility audits (`performAccessibilityAudit()`)
+and VoiceOver label tests run as usual. The What's New line that rested on a VoiceOver check
+("Messages: ...", `docs/RELEASING.md`) is taken out. This is an exception for 1.1.0 only,
+recorded in AGENTS.md; the release audit is unchanged for later releases.
+
 ## File compatibility (issue #58)
 
 Every file the app can save must open (AGENTS.md, "Every setting the device allows"). This has two
