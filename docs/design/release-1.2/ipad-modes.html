@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Release 1.2.0 designs: iPad shooting mode capsule</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #111; color: #fff; font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin: 28px 0 6px; }
+  p.note, .cap { color: #bbb; max-width: 760px; }
+  .cap { font-size: 13px; margin-top: 8px; }
+  .stack { width: 320px; background: linear-gradient(135deg,#3a4a5a,#6a5a3a); padding: 16px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .card { background: rgba(0,0,0,.78); border-radius: 14px; padding: 10px 12px; font-size: 13px; }
+  .caps { background: rgba(0,0,0,.78); border-radius: 22px; padding: 4px; display: flex; gap: 8px; height: 44px; box-sizing: border-box; align-items: center; }
+  .caps.full { justify-content: center; }
+  .caps.fit { align-self: center; }
+  .caps.lead { align-self: flex-start; }
+  .w { padding: 0 10px; height: 36px; display: flex; align-items: center; border-radius: 18px; font-size: 14px; font-weight: 600; }
+  .w.sel { background: #fff; color: #000; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<h1>Release 1.2.0: iPad shooting mode capsule (issue 293)</h1>
+<p class="note">Column layout on iPad, the lower edge of the picture, from docs/design/release-1.2.md section 8. True point sizes; colors are Standard's over a stand-in picture.</p>
+<div class="row">
+  <div>
+    <h2>1.1.0</h2>
+    <div class="stack">
+      <div class="card">Burst · 10 photos per second</div>
+      <div class="caps full"><span class="w sel">Single</span><span class="w">Timer</span><span class="w">Burst</span><span class="w">Interval</span></div>
+    </div>
+    <div class="cap">The capsule takes the stack's width, the words centered: empty space at both ends.</div>
+  </div>
+  <div>
+    <h2>Recommended (decision 173): fitted, centered</h2>
+    <div class="stack">
+      <div class="card">Burst · 10 photos per second</div>
+      <div class="caps fit"><span class="w sel">Single</span><span class="w">Timer</span><span class="w">Burst</span><span class="w">Interval</span></div>
+    </div>
+    <div class="cap">The capsule ends just past the first and last words and is centered under the card, as the iPhone's switch is centered above the shutter.</div>
+  </div>
+  <div>
+    <h2>Option (b): fitted, leading</h2>
+    <div class="stack">
+      <div class="card">Burst · 10 photos per second</div>
+      <div class="caps lead"><span class="w sel">Single</span><span class="w">Timer</span><span class="w">Burst</span><span class="w">Interval</span></div>
+    </div>
+    <div class="cap">Fitted, lined up with the card's leading edge.</div>
+  </div>
+</div>
+</body>
+</html>
