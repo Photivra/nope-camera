@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 173 on 2026-12-15 (plan, section 9); the sections show those answers. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 173 on 2026-12-15 (plan, section 9); the sections show those answers. Decision 169 was later made moot by the maintainer's decision on issue 297 (3.2). All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
 
 An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
@@ -76,36 +76,31 @@ One design for these issues and 1.1.0's issue 295, as the maintainer asked (comm
 
 **Changed 2026-12-15 (the maintainer):** 1.1.0 build 8 hid the lens buttons while a single front lens was in use (#294). The maintainer reversed that the same day: while the front camera is in use with no front choice, the lens buttons show the rear lenses with none selected, as 1.1.0 did before build 8 (`CameraSwitch.lensGroup` on `main`). The 1.1.0 change that ships #295 restores it. This section follows that rule; the label of 3.3 is now for a single rear lens only, and issue 296 has no case left (3.6).
 
-The lens group is computed once, after the setting of 3.2 is applied (`CameraSwitch.lensGroup`):
+The lens group is computed once, after the rule of 3.2 is applied (`CameraSwitch.lensGroup`):
 
 | Lens in use | What the lens buttons' place shows |
 | --- | --- |
 | A rear lens, and the device has two or more rear lenses | The rear lens buttons, the one in use selected |
 | A rear lens, and it is the device's only rear lens | The **lens label** (3.3): the lens's information, not a button |
-| A front lens, with a front choice (Front Camera Choices on, two front choices) | The front lens buttons, the one in use selected |
-| A front lens, with no front choice (one front camera, or Front Camera Choices off) | The rear lens buttons, **none selected**; a tap changes to that rear lens. With a single rear lens, that one lens as a button, not selected |
+| A front lens, with no front choice (every device since 2026-12-15, section 3.2) | The rear lens buttons, **none selected**; a tap changes to that rear lens. With a single rear lens, that one lens as a button, not selected |
 | None (before the camera is ready) | Nothing, the place kept |
 
 Switch Camera is shown wherever it is today, and is **selected** (3.4) while a front lens is in use.
 
-| Device | Front Camera Choices | Rear lens in use | Front lens in use |
-| --- | --- | --- | --- |
-| One front camera | not shown | rear buttons (or the label, one rear lens) | rear buttons, none selected; Switch Camera selected |
-| Two front choices (`twoFront`, such as the iPad Air (5th generation)) | off (default) | rear buttons | rear buttons, none selected; Switch Camera selected |
-| Two front choices | on | rear buttons | front buttons 0.5× and 1×; Switch Camera selected |
+| Device | Rear lens in use | Front lens in use |
+| --- | --- | --- |
+| One front camera | rear buttons (or the label, one rear lens) | rear buttons, none selected; Switch Camera selected |
+| Two front choices from one sensor (`twoFront`, such as the iPad Air (5th generation)) | rear buttons | rear buttons, none selected; the uncropped front choice in use; Switch Camera selected |
 
-### 3.2 Front Camera Choices (issue 297)
+### 3.2 One front choice, no setting (issue 297)
 
-- **Name:** "Front Camera Choices" (string 531), a switch in Settings › Camera, beside the other lens settings. Off by default (the maintainer, 2026-12-14). Off for updates from 1.1.0 too (decision 169, 2026-12-15).
-- **Shown only where it changes something:** on a device where `Lens.frontChoices` offers two or more front lenses. Elsewhere the row is not shown (progressive enhancement).
-- **Footer** (string 532, H), in two versions:
-  - Until device check D3 has recorded how the front 0.5× is made: "Offers the front camera's other choices, such as 0.5×. When this is off, the front camera has one choice." It says what the switch does and nothing about how the choice is made.
-  - If D3 shows the 0.5× is made from the same sensor as 1× (for example a crop): "Offers the front camera's other choices, such as 0.5×. They are another view from the same front camera, not a second camera. Off, the front camera has one choice." Only this version says why, so it ships only with D3's evidence (the maintainer's comment of 2026-12-14).
-  - Each with Learn More to the two-front-cameras topic.
-- **Off:** the front camera has one choice, the main front lens (`Lens.defaultFront`), so while it is in use the lens buttons show the rear lenses with none selected (3.1). Switch Camera goes to the main front lens. A hidden front lens last used is never the target.
-- **Turned off while a hidden front lens is in use** (in Settings, or by a preset): the camera changes to the main front lens when Settings closes, as a lens change does, with its haptic. During a countdown or series a preset can't be applied (1.1.0 rule), so this never happens mid-series.
-- **iPhone Duo:** the front camera beside each display is a separate camera (`Lens.frontBeside`), not a choice; the setting does not change which one is used. **Assumption:** the Duo's front cameras report no shared magnification, so `frontChoices` offers none there; checked with the `CameraLayoutTests` fakes when built, and on a device with #288.
-- **Presets:** saved and restored; the preset summary lists it with the other camera settings. **Search:** "front", "0.5", "selfie". Not a Siri or Shortcuts action.
+**Changed 2026-12-15 (the maintainer):** the cropped front "lens" is never shown, and there is no setting to show it. This replaces the Front Camera Choices switch drafted earlier the same day; decision 169 (its default for updates) no longer applies, and strings 531 and 532 are dropped.
+
+- **Where it applies:** a device whose front camera offers two or more choices from one sensor (`Lens.frontChoices` non-empty today), such as 0.5× and 1× on the iPad Air (5th generation).
+- **What is offered:** only the choice that is not a crop of the other. The front camera then has one choice, so while it is in use the lens buttons show the rear lenses with none selected (3.1), and Switch Camera goes to that one front lens.
+- **Which one is the crop** is a fact about the device, settled by device check D3 (plan, section 4), not guessed. **Until D3 is recorded,** the camera keeps today's default front lens, 1× (`Lens.defaultFront`; the default was set to 1× in 1.1.0, docs/plans/notes-1.1/FL.md), and hides the other. If D3 shows the 1× is a crop of the wider sensor, the kept choice becomes the full-sensor one, in this release. **Assumption to check in D3:** the iPad Air (5th generation) has one front sensor, so one of its two front choices is made from the other by cropping.
+- **Not affected:** a front camera that is a separate camera, such as the iPhone Duo's camera beside each display (`Lens.frontBeside`).
+- **No setting, no preset entry, no Settings search entry, no Honesty footer.** The manual's two-front-cameras topic says the camera uses one front camera; it says why only as far as D3 shows.
 
 ### 3.3 The lens label (issue 302)
 
@@ -275,8 +270,7 @@ No screen. The three signposts are in the plan (3.16). The comps are redrawn las
 | --- | --- | --- | --- |
 | 529 | Localizable | Show No RAW on Lens Buttons | Switch in Settings › Camera: shows or hides the No RAW label on camera buttons for lenses that can't save RAW. |
 | 530 | H | Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW. | Footer of the switch above. Must not claim more than the English. |
-| 531 | Localizable | Front Camera Choices | Switch in Settings › Camera: offers the front camera's extra choices, such as 0.5×. |
-| 532 | H | (two versions, section 3.2) | Footer of Front Camera Choices. The longer version ships only with the device check's evidence. |
+| 531–532 | — | (dropped 2026-12-15: no Front Camera Choices setting) | |
 | 533 | — | (moved to 1.1.0 with issue 295) | |
 | 534 | Localizable | Close Hint | VoiceOver label of the close button on a camera hint. |
 | 535–538 | Localizable | (Light Meter, section 5) | As 518 to 521 of the 2026-12-09 plan. |
