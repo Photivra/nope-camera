@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 169 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 170 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
 
 An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
@@ -133,7 +133,7 @@ Switch Camera is shown wherever it is today, and is **selected** (3.4) while a f
 ## 4. Close the steady hint (issue 258)
 
 - **A close button** on "Hold it steady or use a tripod.", the one `NoticeHint` already draws for the close-up hint (`dismiss:`): the `xmark` symbol, a 44-point target, the VoiceOver label "Close Hint" (string 534) and the Voice Control name "Close". In Night Mode it is red on black like the hint.
-- **How long it lasts. Recommended, waiting for decision 170:** until the shutter is fast enough again. The next time the shutter is too slow to hold, the hint returns. This is the close-up hint's rule (it returns when the lens changes).
+- **How long it lasts (decision 170, 2026-12-15):** until the shutter is fast enough again. The next time the shutter is too slow to hold, the hint returns. This is the close-up hint's rule (it returns when the lens changes).
 - **Show Steady Hint** in Settings › Screen is unchanged: off, the hint never shows. Closing the hint does not change the switch.
 - **Other hints:** the close-up hint already has the button; the viewer's preview hint is a note in a sheet, not over the picture, and keeps no button.
 - **Figure:** panel E.
