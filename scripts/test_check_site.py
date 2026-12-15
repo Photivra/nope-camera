@@ -442,7 +442,7 @@ HOME_CASES = [
     ("home: short description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
      '<meta name="description" content="Support.">', "70 to 160"),
     ("home: same description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
-     '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG), never several frames merged into one. No network connections. Optional signing. Free and open source.">', "the same meta description"),
+     '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG), never several frames stacked into one. No network connections. Optional signing. Free and open source.">', "the same meta description"),
     ("home: og:title", "support/index.html", '<meta property="og:title" content="Support · Photivra Nope Camera">', '<meta property="og:title" content="Support">',
      "og:title and og:description must equal"),
     ("home: skipped heading", "index.html", '<h3 class="mt-8 mb-2 font-semibold text-h3 tracking-[-0.01em]" id="h-no-ai">No AI Image Processing</h3>',
