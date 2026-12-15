@@ -364,7 +364,7 @@ struct CameraFlipButton: View {
     /// - Parameters:
     ///   - isFrontInUse: Whether a front camera is in use: the button is drawn selected.
     ///   - action: Switches the camera.
-    init(isFrontInUse: Bool = false, action: @escaping () -> Void) {
+    init(isFrontInUse: Bool, action: @escaping () -> Void) {
         self.isFrontInUse = isFrontInUse
         self.action = action
     }

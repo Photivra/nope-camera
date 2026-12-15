@@ -602,7 +602,7 @@ struct GuideFigure: View {
                     LensButtons(lenses: lenses.rear, selectedID: selectedLensID) { _ in }
                 }
                 if lenses.hasFrontCamera {
-                    CameraFlipButton {}
+                    CameraFlipButton(isFrontInUse: false) {}
                 }
             }
         case .hideControls:

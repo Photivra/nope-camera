@@ -65,14 +65,14 @@ of an iPad Air (5th generation), 2026-12-09, and the crop check below.
   place. Pinch stays rear-only. The viewer and Photo Details name a front lens rather than
   showing "1×", which would read as the rear wide camera. Photo Size lists both front lenses by
   name. On a device with one front camera nothing changes.
-
-Owner decision, 2026-12-14, reversed on 2026-12-15: build 8 hid the lens buttons while a front
-camera without a choice of front lens was in use. The owner judged that the wrong choice, so
-the lens buttons again show the rear lenses with none selected, as in 1.1.0 build 7, on a device
-with one front camera and on the iPhone Duo. Switch Camera's selected look (issue #295) shows that
-a front camera is in use.
 - **Quick Start:** page 4 says how to choose a front camera on a device with two.
 - **Manual:** the Lenses topic, below.
+
+Build 8 hid the lens buttons while a front camera without a choice of front lens was in use
+(owner decision, 2026-12-14). The decision was reversed on 2026-12-15: the lens buttons again
+show the rear lenses with none selected, as in 1.1.0 build 7, on a device with one front camera
+and on the iPhone Duo. Switch Camera's selected look (issue #295) shows that a front camera is
+in use.
 
 ## Direction tracking on the iPhone Duo (decision 4)
 

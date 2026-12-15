@@ -95,13 +95,15 @@ extension NopeAppUITests {
         waitForLens(app, "Front Ultra Wide")
     }
 
-    /// Checks Switch Camera's selected state (issue #295): the selected trait, and the fill between
-    /// its symbol and its edge, 38 % of its width from the center toward its leading side: light
-    /// (red, green and blue each at least 200) when selected, and dark (each at most 120) when
-    /// not, with the Standard theme.
+    /// Checks Switch Camera's selected state (issue #295): the selected trait, and the fill
+    /// between the top of its symbol and the top of its disc (at 12 % of its height, in the
+    /// middle). With Standard the fill is light when selected (red, green and blue each at least
+    /// 200) and dark when not (each at most 120). In Night Mode it is red when selected (red at
+    /// least 120, green and blue at most 60) and dark when not (each at most 60).
     @MainActor
-    private func assertSwitchCamera(
-        _ app: XCUIApplication, selected: Bool, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    func assertSwitchCamera(
+        _ app: XCUIApplication, selected: Bool, night: Bool = false, _ context: String, file: StaticString = #filePath,
+        line: UInt = #line
     ) {
         let flip = app.buttons["Switch Camera"]
         XCTAssertTrue(flip.exists, "\(context): no Switch Camera", file: file, line: line)
@@ -120,14 +122,18 @@ extension NopeAppUITests {
             return true
         }
         guard drawn else { return XCTFail("\(context): Switch Camera couldn't be drawn", file: file, line: line) }
-        let offset = ((height / 2) * width + Int(Double(width) * (0.5 - 0.38))) * 4
+        let offset = (Int(Double(height) * 0.12) * width + width / 2) * 4
         let pixel = [Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2])]
+        let looksSelected = night
+            ? pixel[0] >= 120 && pixel[1] <= 60 && pixel[2] <= 60 : pixel.allSatisfy { $0 >= 200 }
+        let looksIdle = night ? pixel.allSatisfy { $0 <= 60 } : pixel.allSatisfy { $0 <= 120 }
         if selected {
-            XCTAssertTrue(pixel.allSatisfy { $0 >= 200 }, "\(context): Switch Camera isn't filled white: \(pixel)", file: file, line: line)
+            XCTAssertTrue(looksSelected, "\(context): Switch Camera isn't filled: \(pixel)", file: file, line: line)
         } else {
-            XCTAssertTrue(pixel.allSatisfy { $0 <= 120 }, "\(context): Switch Camera is filled: \(pixel)", file: file, line: line)
+            XCTAssertTrue(looksIdle, "\(context): Switch Camera is filled: \(pixel)", file: file, line: line)
         }
     }
+
 
     /// On a device with one front camera the lens buttons keep showing the rear lenses while it
     /// is in use, with none selected, and Switch Camera is selected (issue #295): upright and, on
@@ -159,6 +165,21 @@ extension NopeAppUITests {
         settle()
         XCTAssertTrue(frontLens(app, "Wide").isSelected)
         assertSwitchCamera(app, selected: false, "rear again")
+    }
+
+    /// In Night Mode, Switch Camera has the night selected look while the front camera is in use
+    /// (issue #295), with the audit.
+    @MainActor
+    func testSwitchCameraSelectedInNightMode() throws {
+        let app = launchReady("slowSaving", Self.nightModeOn)
+        waitForLens(app, "Wide")
+        assertSwitchCamera(app, selected: false, night: true, "night, rear")
+        app.buttons["Switch Camera"].tap()
+        waitForLens(app, "Front")
+        settle()
+        assertRearLensesNoneSelected(app, "night, front")
+        assertSwitchCamera(app, selected: true, night: true, "night, front")
+        try audit(app)
     }
 
     /// Checks that the rear lens buttons are shown and can be pressed, with none selected, and

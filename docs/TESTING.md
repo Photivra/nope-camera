@@ -2018,6 +2018,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | false color on, legend under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | front camera in use, one front camera (rear lenses, none selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons` |
 | Camera | front camera in use, one front camera (rear lenses, none selected; Switch Camera selected), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons` |
+| Camera | front camera in use, one front camera (Switch Camera selected) | default | left to right | Night Mode | both | all | `NopeAppUITests/testSwitchCameraSelectedInNightMode` |
 | Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
 | Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
 | Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |

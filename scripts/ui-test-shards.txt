@@ -834,6 +834,7 @@
 4 1 NopeAppUITests/testShortcutsSwitchBetweenTheFrontLenses 25e 27e
 1 4 NopeAppUITests/testQuickStartNamesTheTwoFrontCameras 23e 22e
 1 2 NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons 60e 40e
+2 3 NopeAppUITests/testSwitchCameraSelectedInNightMode 30e 30e
 5 3 NopeAppUITests/testNightBarsInSettings 392e 572e
 2 4 NopeAppUITests/testNightBarsInCameraSheets 246e 235e
 6 5 NopeAppUITests/testNightBarsInCompare 120e 120e
