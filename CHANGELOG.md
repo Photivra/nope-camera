@@ -116,6 +116,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - `scripts/check-no-networking.sh` passes the empty `C2PAC.framework` binary embedded in the app, whose symbol table is empty, and still fails a file `nm` can't read. `scripts/test-check-no-networking.sh` tests both, and runs in the `c2pa-lib` job (issue #312).
+- The C2PA library is rebuilt with dependency updates for published advisories: ecdsa 0.17.1 and p521 0.14.1 (P-521 signing could reuse a nonce), serde_json 1.0.157, url 2.5.9 and curve25519-dalek 5.1.0. Photivra Nope Camera signs only with P-256 keys, so the P-521 code was not called. The advisories that c2pa-rs 0.92.0 doesn't allow fixing (rsa, the 4.x curve25519-dalek, and the unmaintained chrono and proc-macro-error) are recorded with the reason each can't reach the app (c2pa-lib/README.md, "Advisories"); `Package.swift` pins the new build, `c2pa-lib-v0.92.0-3` (issue #310).
 - With the iPhone sideways, Q's panel stays within the screen and scrolls; a tall panel ran past both edges.
 - The camera behind a sheet no longer moves when the keyboard opens in the sheet, for example for a preset's name or a search. It moved up, and its picture showed above the sheet.
 - The Apple Watch's shutter is enabled again when the phone reports the camera unavailable without a result and then ready.

@@ -72,6 +72,10 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
   - Check each pinned version against the GitHub Advisory Database and
     [OSV](https://osv.dev) (search by package name and version; for the Rust core,
     `c2pa-rs` at the version the framework was built from, from its release notes).
+  - For the C2PA library's Rust crates, query OSV for every crates.io package in
+    `c2pa-lib/Cargo.lock` (`api.osv.dev/v1/querybatch`). Reviewed exceptions are kept in
+    `c2pa-lib/README.md`, "Advisories"; an advisory that is neither fixed nor listed there fails
+    this check.
   - Read each dependency's license at the pinned version and compare it with `THIRD_PARTY.md`.
   - GitHub Actions: every `uses:` in `.github/workflows/` is pinned to a full commit SHA
     (`grep -nE 'uses: [^@]+@[0-9a-f]{40}' .github/workflows/*.yml` matches every `uses:` line).
