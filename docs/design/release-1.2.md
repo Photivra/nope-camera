@@ -1,6 +1,6 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 and 168 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 169 on 2026-12-15; the sections show those answers and, for the decisions still open (plan, section 9), the recommended option, marked **Recommended, waiting for decision N**. All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
 
 An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
@@ -90,7 +90,7 @@ Switch Camera is shown wherever it is today, and is **selected** (3.4) while a f
 
 ### 3.2 Front Camera Choices (issue 297)
 
-- **Name:** "Front Camera Choices" (string 531), a switch in Settings › Camera, beside the other lens settings. Off by default (the maintainer, 2026-12-14). Whether an update from 1.1.0 also gets off is decision 169 (**Recommended, waiting for decision 169: off for everyone**).
+- **Name:** "Front Camera Choices" (string 531), a switch in Settings › Camera, beside the other lens settings. Off by default (the maintainer, 2026-12-14). Off for updates from 1.1.0 too (decision 169, 2026-12-15).
 - **Shown only where it changes something:** on a device where `Lens.frontChoices` offers two or more front lenses. Elsewhere the row is not shown (progressive enhancement).
 - **Footer** (string 532, H), in two versions:
   - Until device check D3 has recorded how the front 0.5× is made: "Offers the front camera's other choices, such as 0.5×. When this is off, the front camera has one choice." It says what the switch does and nothing about how the choice is made.
