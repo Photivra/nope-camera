@@ -7,13 +7,20 @@ import XCTest
 /// While a front lens is in use, the lens group shows the front lenses in place of the rear ones,
 /// named "Front Ultra Wide" and "Front" with their zoom names as values, each with "No RAW";
 /// Switch Camera returns to the front lens last used, and to the rear lens last used. Each state
-/// is audited. Devices with one front camera keep the old behavior, which the other UI tests
-/// (`testFullAutoShowsOnlyTheDefaultControls`) cover unchanged.
+/// is audited. On a device with one front camera the lens buttons keep showing the rear lenses,
+/// with none selected, while it is in use (`testOneFrontCameraShowsTheRearLensButtons`). On
+/// either, Switch Camera is selected while a front camera is in use (issue #295).
 extension NopeAppUITests {
     /// Launches the `twoFront` scenario and waits for the camera.
     @MainActor
     private func launchTwoFront(_ extraArguments: [String] = []) -> XCUIApplication {
-        let app = launch("twoFront", extraArguments: extraArguments)
+        launchReady("twoFront", extraArguments)
+    }
+
+    /// Launches a scenario and waits until the camera is ready.
+    @MainActor
+    private func launchReady(_ scenario: String, _ extraArguments: [String] = []) -> XCUIApplication {
+        let app = launch(scenario, extraArguments: extraArguments)
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 30))
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: shutter)
@@ -60,6 +67,7 @@ extension NopeAppUITests {
         let app = launchTwoFront()
         waitForLens(app, "Wide")
         assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: "Wide")
+        assertSwitchCamera(app, selected: false, "rear")
         let flip = app.buttons["Switch Camera"]
         frontLens(app, "Ultra Wide").tap()
         waitForLens(app, "Ultra Wide")
@@ -71,17 +79,122 @@ extension NopeAppUITests {
         XCTAssertEqual(frontLens(app, "Front Ultra Wide").value as? String, "0.5×")
         // Switch Camera stays where it was, so focus and the thumb don't have to move.
         XCTAssertTrue(flip.exists)
+        assertSwitchCamera(app, selected: true, "front")
         try audit(app)
         frontLens(app, "Front Ultra Wide").tap()
         waitForLens(app, "Front Ultra Wide")
         assertGroup(app, shows: ["Front Ultra Wide", "Front"], hides: ["Ultra Wide", "Wide"], selected: "Front Ultra Wide")
+        assertSwitchCamera(app, selected: true, "front ultra wide")
         try audit(app)
         // Back to the rear lens last used, then to the front lens last used.
         flip.tap()
         waitForLens(app, "Ultra Wide")
         assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: "Ultra Wide")
+        assertSwitchCamera(app, selected: false, "rear again")
         flip.tap()
         waitForLens(app, "Front Ultra Wide")
+    }
+
+    /// Checks Switch Camera's selected state (issue #295): the selected trait, and the fill
+    /// between the top of its symbol and the top of its disc (at 12 % of its height, in the
+    /// middle). With Standard the fill is light when selected (red, green and blue each at least
+    /// 200) and dark when not (each at most 120). In Night Mode it is red when selected (red at
+    /// least 120, green and blue at most 60) and dark when not (each at most 60).
+    @MainActor
+    func assertSwitchCamera(
+        _ app: XCUIApplication, selected: Bool, night: Bool = false, _ context: String, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let flip = app.buttons["Switch Camera"]
+        XCTAssertTrue(flip.exists, "\(context): no Switch Camera", file: file, line: line)
+        XCTAssertEqual(flip.isSelected, selected, "\(context): Switch Camera's selected trait", file: file, line: line)
+        guard let image = flip.screenshot().image.cgImage, image.width > 0, image.height > 0,
+            let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return XCTFail("\(context): Switch Camera couldn't be read", file: file, line: line) }
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let bitmap = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            bitmap.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return XCTFail("\(context): Switch Camera couldn't be drawn", file: file, line: line) }
+        let offset = (Int(Double(height) * 0.12) * width + width / 2) * 4
+        let pixel = [Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2])]
+        let looksSelected = night
+            ? pixel[0] >= 120 && pixel[1] <= 60 && pixel[2] <= 60 : pixel.allSatisfy { $0 >= 200 }
+        let looksIdle = night ? pixel.allSatisfy { $0 <= 60 } : pixel.allSatisfy { $0 <= 120 }
+        if selected {
+            XCTAssertTrue(looksSelected, "\(context): Switch Camera isn't filled: \(pixel)", file: file, line: line)
+        } else {
+            XCTAssertTrue(looksIdle, "\(context): Switch Camera is filled: \(pixel)", file: file, line: line)
+        }
+    }
+
+
+    /// On a device with one front camera the lens buttons keep showing the rear lenses while it
+    /// is in use, with none selected, and Switch Camera is selected (issue #295): upright and, on
+    /// the iPhone, sideways, each with the audit; Switch Camera returns to the rear lens last used.
+    @MainActor
+    func testOneFrontCameraShowsTheRearLensButtons() throws {
+        // `slowSaving` has the default four lenses: ultra wide, wide, telephoto and one front camera.
+        let app = launchReady("slowSaving")
+        waitForLens(app, "Wide")
+        assertSwitchCamera(app, selected: false, "rear, upright")
+        let flip = app.buttons["Switch Camera"]
+        flip.tap()
+        waitForLens(app, "Front")
+        settle()
+        assertRearLensesNoneSelected(app, "front, upright")
+        assertSwitchCamera(app, selected: true, "front, upright")
+        try audit(app)
+        if !isPad {
+            try turnSideways(app)
+            assertRearLensesNoneSelected(app, "front, sideways")
+            assertSwitchCamera(app, selected: true, "front, sideways")
+            try audit(app)
+            rotate(app, to: .portrait)
+            settle()
+        }
+        // Back to the rear lens last used.
+        flip.tap()
+        waitForLens(app, "Wide")
+        settle()
+        XCTAssertTrue(frontLens(app, "Wide").isSelected)
+        assertSwitchCamera(app, selected: false, "rear again")
+    }
+
+    /// In Night Mode, Switch Camera has the night selected look while the front camera is in use
+    /// (issue #295), with the audit.
+    @MainActor
+    func testSwitchCameraSelectedInNightMode() throws {
+        let app = launchReady("slowSaving", Self.nightModeOn)
+        waitForLens(app, "Wide")
+        assertSwitchCamera(app, selected: false, night: true, "night, rear")
+        app.buttons["Switch Camera"].tap()
+        waitForLens(app, "Front")
+        settle()
+        assertRearLensesNoneSelected(app, "night, front")
+        assertSwitchCamera(app, selected: true, night: true, "night, front")
+        try audit(app)
+    }
+
+    /// Checks that the rear lens buttons are shown and can be pressed, with none selected, and
+    /// that no front lens button is shown.
+    @MainActor
+    private func assertRearLensesNoneSelected(
+        _ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        for name in ["Ultra Wide", "Wide", "Telephoto"] {
+            let lens = frontLens(app, name)
+            XCTAssertTrue(lens.exists, "\(context): \(name) isn't shown", file: file, line: line)
+            XCTAssertTrue(lens.isHittable, "\(context): \(name) can't be pressed", file: file, line: line)
+            XCTAssertFalse(lens.isSelected, "\(context): \(name) is selected", file: file, line: line)
+        }
+        XCTAssertFalse(frontLens(app, "Front").exists, "\(context): Front is shown", file: file, line: line)
     }
 
     /// Each front lens says "No RAW" under its zoom name: the two-line lens item, upright and on

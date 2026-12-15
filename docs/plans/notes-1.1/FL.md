@@ -68,6 +68,12 @@ of an iPad Air (5th generation), 2026-12-09, and the crop check below.
 - **Quick Start:** page 4 says how to choose a front camera on a device with two.
 - **Manual:** the Lenses topic, below.
 
+Build 8 hid the lens buttons while a front camera without a choice of front lens was in use
+(owner decision, 2026-12-14). The decision was reversed on 2026-12-15: the lens buttons again
+show the rear lenses with none selected, as in 1.1.0 build 7, on a device with one front camera
+and on the iPhone Duo. Switch Camera's selected look (issue #295) shows that a front camera is
+in use.
+
 ## Direction tracking on the iPhone Duo (decision 4)
 
 Ruling, proposed by the builder for Fable's sign-off at review: **out of 1.1** (backlog #268);

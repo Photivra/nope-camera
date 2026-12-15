@@ -15,6 +15,7 @@ extension NopeAppUITests {
     func testCommandQuestionMarkOpensHelp() throws {
         try XCTSkipUnless(isPad, "the menu bar is iPad's")
         try skipTheMenuBarOnARealIPad()
+        try skipTheMenuBarBeforeIPadOS27()
         let app = launch("manual")
         waitForTheShutter(app)
         let command = try XCTUnwrap(openHelpMenu(app), "Command-? didn't show the Help menu's command")
@@ -31,6 +32,7 @@ extension NopeAppUITests {
     func testTheHelpMenuOpensNothingInTheLockScreenCamera() throws {
         try XCTSkipUnless(isPad, "the menu bar is iPad's")
         try skipTheMenuBarOnARealIPad()
+        try skipTheMenuBarBeforeIPadOS27()
         let app = launch("manual", extraArguments: ["-NopeSimulatedLockScreenCamera"])
         waitForTheShutter(app)
         let command = try XCTUnwrap(openHelpMenu(app), "Command-? didn't show the Help menu's command")
@@ -49,6 +51,24 @@ extension NopeAppUITests {
         throw XCTSkip(
             "Skipped on a real iPad: after a simulated Command-? the Help menu's command never showed (item 46 of the 1.1 bug list; docs/TESTING.md, Menu bar tests)")
         #endif
+    }
+
+    /// Skips a Help menu test before iPadOS 27 (issue #301). In the iPadOS 26.5 iPad Air 11-inch
+    /// (M4) Simulator, the simulated Command-? opened the Help menu, with this app's command in
+    /// it, in 5 of 6 fresh boots when a menu test was the boot's first test, and in none of 3
+    /// when another test had run before it in the same boot, as in the shards (2026-12-14). Waits
+    /// of 10 and 20 seconds before the key, a second Command-?, the key sent to SpringBoard and a
+    /// tap on the camera first changed nothing. When the menu did open, choosing the command
+    /// opened Help, as the test asks. An assumption, not shown: the menu is SpringBoard's, and the
+    /// state that keeps it closed is the Simulator's, not the app's; an app-side cause on iPadOS
+    /// 26 isn't ruled out. The iPadOS 27.2 Simulator runs both tests. By the owner's decision of
+    /// 2026-12-14, Command-? is not checked otherwise on iPadOS 26 for 1.1.0.
+    @MainActor
+    private func skipTheMenuBarBeforeIPadOS27() throws {
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 {
+            throw XCTSkip(
+                "Skipped before iPadOS 27: the simulated Command-? opens SpringBoard's Help menu only now and then in the iPadOS 26.5 Simulator (issue #301; docs/TESTING.md, The iOS 26.5 run of 1.1.0)")
+        }
     }
 
     /// How many times the Help menu's command is looked for after Command-?, half a second

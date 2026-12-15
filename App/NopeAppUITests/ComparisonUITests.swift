@@ -304,6 +304,11 @@ extension NopeAppUITests {
     /// inset measured 61.7, the word 4.7 points from the capsule's ends.
     static let compareDetailsMinimumGlassWidth: CGFloat = 64
 
+    /// How much wider the glass around Details measured than its element on iOS 26.5, in points:
+    /// 70.0 around 62.0 on the iPad Air 11-inch (M4) Simulator and 69.7 around 61.7 on the iPhone
+    /// 17 Pro Simulator, in light and dark (the 26.5 run of 1.1.0).
+    static let compareDetailsGlassOverElement: CGFloat = 8
+
     /// Taps 20 points below an element's center: outside a 36-point mark, inside a 44-point target.
     @MainActor
     private func tapBelowCenter(_ app: XCUIApplication, _ element: XCUIElement) {
@@ -342,7 +347,22 @@ extension NopeAppUITests {
         NSLog("Compare bar, %@: Details at %@, the title at %@ (center %.1f), the bar at %@ (center %.1f)", name,
               String(describing: details.frame), String(describing: compareTitle.frame), compareTitle.frame.midX,
               String(describing: compareBar.frame), compareBar.frame.midX)
-        if !isNightMode {
+        if !isNightMode, ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27,
+            hasGlass(app, details, title: compareBar.staticTexts["Compare"]) == false
+        {
+            // On iOS 26.5, with the Hot Pink and White themes, the glass is filled with the bar's
+            // own white (255, 255, 255) and its edge is only a shadow of 247 to 252, within
+            // ``glassEdgeDifference``, so ``glassWidth`` finds only the word's ink: 51.5 points on
+            // the iPad Air 11-inch (M4) and 51.7 on the iPhone 17 Pro Simulator, where the
+            // screenshot shows the capsule whole around the word. There the glass is judged by
+            // the element it is drawn around: in light and dark on the same Simulators the glass
+            // measured 8 points wider than the element (70.0 around 62.0, 69.7 around 61.7).
+            let narrowest = Self.compareDetailsMinimumGlassWidth - Self.compareDetailsGlassOverElement
+            NSLog("Glass of Details, %@: the bar's own color, element %.1f", name, details.frame.width)
+            if details.frame.width < narrowest {
+                problems.append(String(format: "%@: Details is %.1f points wide, under %.0f, in glass the bar's color", name, details.frame.width, narrowest))
+            }
+        } else if !isNightMode {
             // The word has room in its glass: the capsule at least 64 points wide.
             let width = glassWidth(app, details, title: compareBar.staticTexts["Compare"])
             NSLog("Glass of Details, %@: %.1f points wide, element %.1f", name, width ?? -1, details.frame.width)

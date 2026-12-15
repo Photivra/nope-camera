@@ -2507,8 +2507,10 @@ struct ViewerActions: View {
     ///
     /// One accessibility container, read in the order drawn except where the layout draws Close
     /// before the actions: there the facts (3), then Share… and Open in Photos in a container of
-    /// their own (2), then Close (1). Inside a container the actions are read by their place on
-    /// screen, Share… first (``ViewerActionCells`` keeps their tops on one line).
+    /// their own (2), then Close (1). Inside that container Share… (2) comes before Open in
+    /// Photos (1.5); on iOS 26.5, where the priorities don't hold in the iPhone row, the row's
+    /// order of declaration gives the same order (``ViewerActionCells`` keeps their tops on one
+    /// line).
     var body: some View {
         Group {
             switch arrangement {
@@ -2549,19 +2551,34 @@ struct ViewerActions: View {
             // Close keeps Last Photo's height above the bottom edge whatever the cells need: when
             // their names take more lines than the bar holds, the bar grows upward and Close
             // doesn't move.
-            HStack(alignment: rowHeight == nil ? .center : .bottom, spacing: NopeSpace.m) {
-                closeButton
-                    .frame(height: rowHeight)
-                Spacer(minLength: 0)
-                ViewerActionCells(minimumCellWidth: Self.rowCellMinimumWidth, spacing: NopeSize.targetGap) {
-                    shareButton
-                    openButton
+            //
+            // The cells are declared before Close and drawn in two layers, so VoiceOver reads
+            // Share… and Open in Photos before Close (design 6.4) by the order of the views: on
+            // iOS 26.5 the sort priorities alone left Close first in the tree (iPhone 17 Pro
+            // Simulator), as they never did on iOS 27.2. The cells' layer keeps Close's width and
+            // the gap clear at its leading edge, so the two lay out as a row of Close, the gap
+            // and the cells did.
+            ZStack(alignment: rowHeight == nil ? .center : .bottom) {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    ViewerActionCells(minimumCellWidth: Self.rowCellMinimumWidth, spacing: NopeSize.targetGap) {
+                        shareButton
+                            .accessibilitySortPriority(2)
+                        openButton
+                            .accessibilitySortPriority(1.5)
+                    }
+                    .frame(minHeight: rowHeight)
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(2)
                 }
-                .frame(minHeight: rowHeight)
-                // Read before Close, which the bar draws first.
-                .accessibilityElement(children: .contain)
-                .accessibilitySortPriority(2)
+                .padding(.leading, NopeSize.thumbnail + NopeSpace.m)
+                HStack(spacing: 0) {
+                    closeButton
+                        .frame(height: rowHeight)
+                    Spacer(minLength: 0)
+                }
             }
+            .accessibilityElement(children: .contain)
             .padding(.leading, leading)
             .padding(.trailing, NopeSpace.xl)
             .frame(minHeight: rowHeight ?? NopeSize.shutterRowMin)

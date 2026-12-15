@@ -48,6 +48,28 @@ extension NopeAppUITests {
         "Assistant Access": ["Assistant Access", assistantAccessExplanation]
     ]
 
+    /// Texts the audit reports as "Text clipped" upright at the default size although they are
+    /// whole, by page title, measured instead (issue #299). Both were reported on the iOS 26.5
+    /// Simulators, in the run of 1.1.0 and when the test ran alone, and not on iOS 27.2: the
+    /// Assistant Access page's sentence under What Assistants Get (iPhone 17 Pro, frame (16, 482,
+    /// 370, 182)) and the Accessibility page's Shutter Sound row (iPad Air 11-inch (M4), frame
+    /// (250, 546.75, 109.5, 20.5), after scrolling). The screen recordings at the moment of each
+    /// finding show the sentence whole, on seven lines inside its row, and "Shutter Sound" whole
+    /// on one line beside "On". Each is measured only where it was reported: on its device, before
+    /// iOS 27.
+    ///
+    /// - Parameter onPad: Whether the test runs on iPad.
+    /// - Returns: The texts measured instead, by page title; none on iOS 27 and later.
+    static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return [:] }
+        return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
+    }
+
+    /// The Assistant Access page's sentence on what the setting covers
+    /// (``measuredDefaultTexts(onPad:)``).
+    static let assistantAccessScope =
+        "This covers Photivra Nope Camera\u{2019}s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS."
+
     /// The Assistant Access switch's explanation. At integration, once the iPad panel took the
     /// page sizing at the largest size (612 points of text instead of about 400), the iPad audit
     /// reported it as "Text clipped" in all three audit rounds (iPad Air 11-inch (M4) Simulator,
@@ -201,7 +223,8 @@ extension NopeAppUITests {
             try auditSettingsPage(
                 app, largest: largest,
                 measuredTexts: (sideways ? Self.measuredSidewaysTexts[page.title] ?? [] : [])
-                    + (largest ? Self.measuredLargestTexts[page.title] ?? [] : []),
+                    + (largest ? Self.measuredLargestTexts[page.title] ?? [] : [])
+                    + (!largest && !sideways ? Self.measuredDefaultTexts(onPad: isPad)[page.title] ?? [] : []),
                 file: file, line: line)
             app.navigationBars[page.title].buttons["BackButton"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)

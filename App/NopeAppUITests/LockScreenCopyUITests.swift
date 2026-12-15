@@ -307,6 +307,18 @@ extension NopeAppUITests {
             let app = launchWithHandOff("tooLarge", extraArguments: Self.largestTextSize)
             changeASetting(app)
             XCUIDevice.shared.orientation = orientation
+            // The turn ends before the list is scrolled (issue #300): on iOS 26.5, right after
+            // the orientation was set, the window still read 544 by 793 points and the list
+            // wasn't found, so the drags were placed for the upright screen and Try Again was
+            // never reached; two seconds later the window read 874 by 402 and the same scroll
+            // reached it (iPhone 17 Pro Simulator).
+            let isLandscape = orientation.isLandscape
+            XCTAssertTrue(
+                waitUntil(timeout: .seconds(10)) {
+                    let window = app.windows.firstMatch.frame
+                    return window.origin == .zero && (window.width > window.height) == isLandscape
+                }, "the window didn't turn: \(app.windows.firstMatch.frame)")
+            settle()
             let button = scrollSettings(app, to: lockScreenCopyTryAgain(app))
             let notice = lockScreenCopyNotice(app)
             XCTAssertTrue(notice.appears(timeout: 5))

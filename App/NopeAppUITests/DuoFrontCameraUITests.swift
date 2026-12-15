@@ -44,8 +44,12 @@ extension NopeAppUITests {
             waitForViewfinder(app, "Lens: Wide. Format: single-frame RAW.")
             app.buttons["Switch Camera"].tap()
             waitForViewfinder(app, front)
-            // No choice of front lens: the two have no names.
+            // No choice of front lens: the two have no names. The lens buttons show the rear
+            // lens, not selected, and Switch Camera is selected (issue #295).
             XCTAssertFalse(app.buttons["Front Ultra Wide"].exists)
+            XCTAssertTrue(app.buttons["Wide"].exists, "\(display): Wide isn't shown on the front camera")
+            XCTAssertFalse(app.buttons["Wide"].isSelected, "\(display): Wide is selected on the front camera")
+            XCTAssertTrue(app.buttons["Switch Camera"].isSelected, "\(display): Switch Camera isn't selected")
             app.buttons["Switch Camera"].tap()
             waitForViewfinder(app, "Lens: Wide. Format: single-frame RAW.")
             app.terminate()

@@ -45,17 +45,31 @@ extension NopeAppUITests {
         for bar in bars {
             let name = bar.identifier.isEmpty ? "the bar" : bar.identifier
             let area = bar.frame.insetBy(dx: -Self.nightBarMargin, dy: -Self.nightBarMargin).intersection(window)
-            let nonRed = shot.count(in: area, test: Self.isNightBarNotRed)
+            // On the sheets drawn scaled down, before iOS 27, the sheet's own rounded top corners
+            // pass through the bar's frame (``isScaledSheetRim(_:_:_:)``): a few such pixels are
+            // left out, and more than ``scaledSheetRimMost`` count as found.
+            let leavesOutTheRim = Self.nightBarScaledSheets.contains(screen)
+                && ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27
+            let test = leavesOutTheRim
+                ? { (red: Int, green: Int, blue: Int) in Self.isNightBarNotRed(red, green, blue) && !Self.isScaledSheetRim(red, green, blue) }
+                : Self.isNightBarNotRed
+            let rim = leavesOutTheRim
+                ? shot.count(in: area) { Self.isNightBarNotRed($0, $1, $2) && Self.isScaledSheetRim($0, $1, $2) } : 0
+            let nonRed = shot.count(in: area, test: test) + (rim > Self.scaledSheetRimMost ? rim : 0)
+            if rim != 0 { NSLog("Night bar %@ on %@: %d rim pixels left out", name, screen, rim > Self.scaledSheetRimMost ? 0 : rim) }
             NSLog("Night bar %@ on %@: %d non-red pixels in %@", name, screen, nonRed, NSCoder.string(for: area))
             if nonRed != 0 { findings.append("\(screen), \(name): \(nonRed) non-red pixels") }
             for button in bar.buttons.allElementsBoundByIndex where button.exists && !button.frame.isEmpty && button.isHittable {
                 let label = button.identifier.isEmpty ? button.label : button.identifier
                 let frame = button.frame
                 // On the system's glass (Done) the element is the 36-point content and the
-                // target is the glass around it, as measureBar measures it.
-                let isSmall = frame.width < Self.barButtonMinimumSide - 0.5 || frame.height < Self.barButtonMinimumSide - 0.5
-                let target = isSmall ? glassSize(app, button) ?? frame.size : frame.size
-                if !Self.nightBarScaledSheets.contains(screen),
+                // target is the glass around it, as measureBar measures it; a "?" has no glass
+                // in Night Mode, and where its element is smaller (iOS 26.5) its target is
+                // found by tapping (`barButtonTarget`). Not on the sheets drawn scaled down,
+                // whose targets aren't checked.
+                let isScaled = Self.nightBarScaledSheets.contains(screen)
+                let target = isScaled ? frame.size : barButtonTarget(app, button)
+                if !isScaled,
                     target.width < Self.barButtonMinimumSide - 1 || target.height < Self.barButtonMinimumSide - 1 {
                     findings.append("\(screen), \(name): \(label) is \(target.width) × \(target.height), under 44 points")
                 }
@@ -93,6 +107,26 @@ extension NopeAppUITests {
     /// Whether a pixel isn't black or red, by the rule of ``nonRedPixels(_:outside:)``.
     nonisolated static func isNightBarNotRed(_ red: Int, _ green: Int, _ blue: Int) -> Bool {
         max(green, blue) > max(24, red / 4)
+    }
+
+    /// The lightest neutral gray of the rim iOS 26.5 draws along a sheet's rounded top corners
+    /// on the sheets drawn scaled down (``nightBarScaledSheets``), in Night Mode: in the iPhone 17
+    /// Pro Simulator (iOS 26.5) the Self-Timer and Burst sheets' corners showed a one-pixel line
+    /// of grays from (25, 25, 25) to (34, 34, 34) against the picture's (16, 16, 16), from 415 to
+    /// 460 points down and up to 55 points in from each side, inside the bar's frame, which spans
+    /// the sheet's width. The sheet's outline is the system's, as its window corner control is on
+    /// iPad. On iOS 27.2 the same count found no pixel there.
+    static let scaledSheetRimLightest = 40
+
+    /// The most rim pixels left out in one bar: the iOS 26.5 rim was 5 pixels, a line along the
+    /// corners; more would be a gray bar or glass, which the test is there to find.
+    static let scaledSheetRimMost = 40
+
+    /// Whether a pixel is the gray of a scaled sheet's rim (``scaledSheetRimLightest``): neutral,
+    /// with red, green and blue equal, and no lighter than that. Any color, and any lighter gray,
+    /// still counts as non-red.
+    nonisolated static func isScaledSheetRim(_ red: Int, _ green: Int, _ blue: Int) -> Bool {
+        red == green && green == blue && red <= scaledSheetRimLightest
     }
 
     /// Whether a pixel is visibly red, by the rule of ``redPixels(_:inside:)``.

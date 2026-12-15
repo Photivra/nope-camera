@@ -118,6 +118,31 @@ enum MeasuredContrast {
         return drawn ? ratio(ofRGBA: bytes) : nil
     }
 
+    /// The number of pixels of an image other than its most common color, its background, or
+    /// 0 when it can't be drawn: tells which of two cuts holds a letter.
+    ///
+    /// - Parameter image: The image, such as one end of a section header.
+    static func foregroundPixels(of image: CGImage) -> Int {
+        let width = image.width, height = image.height
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return 0 }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return 0 }
+        var colors: [UInt32: Int] = [:]
+        for index in 0..<(width * height) {
+            let offset = index * 4
+            colors[UInt32(bytes[offset]) << 16 | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]), default: 0] += 1
+        }
+        return width * height - (colors.values.max() ?? 0)
+    }
+
     /// The relative luminance of a color packed as `0xRRGGBB`.
     private static func luminance(of packed: UInt32) -> Double {
         relativeLuminance(red: UInt8(packed >> 16 & 0xFF), green: UInt8(packed >> 8 & 0xFF), blue: UInt8(packed & 0xFF))
@@ -170,6 +195,67 @@ extension XCUIApplication {
         attachment.name = String(format: "Contrast set aside, %.2f to 1, %@: %@", measured, system, element.label)
         attachment.lifetime = .keepAlways
         XCTContext.runActivity(named: "Contrast finding set aside: \(element.label), \(String(format: "%.2f", measured)):1, \(system)") {
+            $0.add(attachment)
+        }
+        return true
+    }
+
+    /// Whether a contrast finding on a one-letter section header, such as the A to Z's "A", is
+    /// set aside by measuring the letter alone (docs/TESTING.md,
+    /// "The iOS 26.5 run of 1.1.0"). The header's element is as wide as the list, 370 by 40
+    /// points on the iPhone 17 Pro Simulator, and its one letter covers less of that frame than
+    /// ``MeasuredContrast/foregroundShare``, so the whole frame measured 1.05:1 while the
+    /// screenshot showed a black "A" on the list's light gray. The letter sits at the leading
+    /// end of the frame, which is its right end in right-to-left layout, so a square as tall as
+    /// the frame is cut at each end, and the letter's end is the one with the most pixels other
+    /// than its background (``MeasuredContrast/foregroundPixels(of:)``); only that end is
+    /// measured, so a light letter can't pass on the other end's marks. On the iPhone 17 Pro
+    /// Simulator (iOS 26.5) both ends returned a ratio, so a rule of one measuring end set
+    /// nothing aside. The label must be one capital letter, as the A to Z's headers are. The
+    /// minimum and the record are those of ``isSetAsideByMeasuredContrast(_:)``.
+    ///
+    /// - Parameter issue: A finding of the accessibility audit.
+    /// - Returns: `false` for any finding other than contrast on an element whose label is one
+    ///   character, and when neither end measures at least the minimum.
+    @MainActor
+    func isSetAsideByMeasuredLetterHeader(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.currentElement, element.label.count == 1,
+            element.label.first?.isUppercase == true
+        else { return false }
+        let frame = element.frame
+        guard !frame.isEmpty, frame.width > frame.height, windows.firstMatch.frame.contains(frame) else { return false }
+        let appFrame = self.frame
+        guard let whole = screenshot().image.cgImage, appFrame.width > 0 else { return false }
+        let scale = CGFloat(whole.width) / appFrame.width
+        let ends = [
+            CGRect(x: frame.minX, y: frame.minY, width: frame.height, height: frame.height),
+            CGRect(x: frame.maxX - frame.height, y: frame.minY, width: frame.height, height: frame.height),
+        ]
+        let images = ends.compactMap { end in
+            whole.cropping(
+                to: CGRect(
+                    x: (end.minX - appFrame.minX) * scale, y: (end.minY - appFrame.minY) * scale, width: end.width * scale,
+                    height: end.height * scale
+                ).integral)
+        }
+        let letterEnd = images.max { MeasuredContrast.foregroundPixels(of: $0) < MeasuredContrast.foregroundPixels(of: $1) }
+        let measuredEnds = letterEnd.flatMap { image in MeasuredContrast.ratio(of: image).map { [(ratio: $0, image: image)] } } ?? []
+        let best = measuredEnds.first
+        let system = "iOS \(UIDevice.current.systemVersion)"
+        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: element.isEnabled)
+        guard let best, best.ratio >= minimum else {
+            NSLog(
+                "Letter header contrast finding kept: \"%@\" at %@, the letter's end measured %.2f:1, %@", element.label, "\(frame)",
+                best?.ratio ?? 0, system)
+            return false
+        }
+        NSLog(
+            "Contrast finding set aside: %@ on the letter header \"%@\" at %@, measured %.2f:1, %@", issue.compactDescription,
+            element.label, "\(frame)", best.ratio, system)
+        let attachment = XCTAttachment(image: UIImage(cgImage: best.image))
+        attachment.name = String(format: "Contrast set aside, %.2f to 1, %@: letter header %@", best.ratio, system, element.label)
+        attachment.lifetime = .keepAlways
+        XCTContext.runActivity(named: "Contrast finding set aside: letter header \(element.label), \(String(format: "%.2f", best.ratio)):1, \(system)") {
             $0.add(attachment)
         }
         return true

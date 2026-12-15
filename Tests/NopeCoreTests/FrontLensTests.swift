@@ -118,6 +118,9 @@ struct FrontLensTests {
                 == ["front-ultra", "front"])
         // One front camera: the rear lenses stay, as before.
         #expect(CameraSwitch.lensGroup(lenses: Self.oneFront, selected: Self.onlyFront).map(\.id) == ["ultra", "wide"])
+        // iPhone Duo: no choice between its two front cameras, so the rear lenses stay on either.
+        #expect(CameraSwitch.lensGroup(lenses: Self.duo, selected: Self.innerFront).map(\.id) == ["wide"])
+        #expect(CameraSwitch.lensGroup(lenses: Self.duo, selected: Self.outerFront).map(\.id) == ["wide"])
     }
 
     // MARK: - Siri and Shortcuts

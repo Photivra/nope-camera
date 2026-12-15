@@ -3418,6 +3418,11 @@ trailing end of the lens row (the bottom of the column layout), rather than a le
 (issue #68; docs/design/BUILD-SPEC.md, 3.1). Disabled while the lens can't be changed
 (``LensBusyState``).
 
+While a front camera is in use it has the selected look, filled white with the symbol in the
+selected foreground, as a selected lens button and an open Q have, and the selected trait for
+VoiceOver, so it shows at a glance that the front camera is on (issue #295, the owner's
+decision of 2026-12-14). On a rear lens it has its normal look.
+
 ## `CameraFlipButton/action`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
@@ -3438,17 +3443,29 @@ internal, declared in `Sources/NopeUI/LensRow.swift`
 
 The button.
 
-## `CameraFlipButton/init(action:)`
+## `CameraFlipButton/init(isFrontInUse:action:)`
 
 internal, declared in `Sources/NopeUI/LensRow.swift`
 
 ```swift
-@MainActor init(action: @escaping () -> Void)
+@MainActor init(isFrontInUse: Bool, action: @escaping () -> Void)
 ```
 
 Creates the button.
 
-- Parameter action: Switches the camera.
+- Parameters:
+  - isFrontInUse: Whether a front camera is in use: the button is drawn selected.
+  - action: Switches the camera.
+
+## `CameraFlipButton/isFrontInUse`
+
+internal, declared in `Sources/NopeUI/LensRow.swift`
+
+```swift
+@MainActor let isFrontInUse: Bool
+```
+
+Whether a front camera is in use.
 
 ## `CameraHints`
 
@@ -3473,17 +3490,19 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The hints that apply, or nothing.
 
-## `CameraHints/init(model:)`
+## `CameraHints/init(model:showsSteadyHint:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor init(model: CameraModel)
+@MainActor init(model: CameraModel, showsSteadyHint: Bool)
 ```
 
 Creates the hints.
 
-- Parameter model: The camera model.
+- Parameters:
+  - model: The camera model.
+  - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
 
 ## `CameraHints/model`
 
@@ -3494,6 +3513,16 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 ```
 
 The camera model.
+
+## `CameraHints/showsSteadyHint`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor let showsSteadyHint: Bool
+```
+
+Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``).
 
 ## `CameraIdlePause`
 
@@ -46109,8 +46138,8 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 @MainActor struct SteadyHint
 ```
 
-"Hold it steady or use a tripod.": shown while `CameraModel.showsSteadyHint` is `true`, and
-at least ``SteadyHintTiming/minimumShown`` once shown; it leaves with ``NopeMotion/fade``.
+"Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
+leaves with ``NopeMotion/fade``.
 
 ## `SteadyHint/body`
 
@@ -46122,19 +46151,94 @@ internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 The hint, or nothing.
 
-## `SteadyHint/init(isWanted:)`
+## `SteadyHint/init(isShown:)`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
 ```swift
-@MainActor init(isWanted: Bool)
+@MainActor init(isShown: Bool)
 ```
 
 Creates the hint.
 
-- Parameter isWanted: Whether the camera wants the hint now.
+- Parameter isShown: Whether the hint shows.
 
-## `SteadyHint/isWanted`
+## `SteadyHint/isShown`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor let isShown: Bool
+```
+
+Whether the hint shows (``SteadyHintPresence``).
+
+## `SteadyHint/text`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor static var text: String { get }
+```
+
+The sentence.
+
+## `SteadyHintPresence`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor struct SteadyHintPresence
+```
+
+Decides when ``SteadyHint`` shows: while `CameraModel.showsSteadyHint` is `true`, and at
+least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
+
+It is put on the camera screen, a view that is always there, not on the hint: while the hint
+isn't shown it has no view, and modifiers on a view with no content have nowhere to live. On
+the iPhone 17 Pro Simulator (iOS 26.5) the change didn't always arrive, and the hint stayed
+away in four of five starts although the camera wanted it; the tests passed on iOS 27.2, which
+is an observation, not a guarantee. The state lives here, so both places of ``CameraHints``
+share it: the minimum time shown and the one announcement now hold across a layout change.
+
+## `SteadyHintPresence/body(content:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The screen, unchanged, with the hint's state kept up to date.
+
+- Parameter content: The camera screen.
+
+## `SteadyHintPresence/init(isWanted:isShown:)`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@MainActor init(isWanted: Bool, isShown: Binding<Bool>)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - isWanted: Whether the camera wants the hint now.
+  - isShown: Whether the hint shows; set here.
+
+## `SteadyHintPresence/isShown`
+
+internal, declared in `Sources/NopeUI/FocusAids.swift`
+
+```swift
+@Binding @MainActor var isShown: Bool { get nonmutating set }
+```
+
+Whether the hint shows.
+
+## `SteadyHintPresence/isWanted`
 
 internal, declared in `Sources/NopeUI/FocusAids.swift`
 
@@ -48505,8 +48609,10 @@ The facts and the actions in their arrangement.
 
 One accessibility container, read in the order drawn except where the layout draws Close
 before the actions: there the facts (3), then Share… and Open in Photos in a container of
-their own (2), then Close (1). Inside a container the actions are read by their place on
-screen, Share… first (``ViewerActionCells`` keeps their tops on one line).
+their own (2), then Close (1). Inside that container Share… (2) comes before Open in
+Photos (1.5); on iOS 26.5, where the priorities don't hold in the iPhone row, the row's
+order of declaration gives the same order (``ViewerActionCells`` keeps their tops on one
+line).
 
 ## `ViewerActions/close`
 

@@ -66,6 +66,16 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// A note line (`NoticeLine`) by its identifier: its words, which are the element VoiceOver
+    /// reads, with the severity's word first. The line's mark is hidden from VoiceOver but carries
+    /// the line's identifier too, and the iOS 26.5 Simulator lists it before the words (iOS 27.2
+    /// lists the words first), so the line is looked up as text, not as the first element with
+    /// the identifier.
+    @MainActor
+    func noteLine(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.staticTexts.matching(identifier: identifier).firstMatch
+    }
+
     /// An element of the share's screens, scrolled into view. The step and the summary are lists
     /// that draw only the rows on screen, so a row further down exists only once it is scrolled
     /// to. The sheet scrolls down only: a swipe down at the top would close it.
@@ -420,7 +430,7 @@ extension NopeAppUITests {
                 extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails") + Self.simulatedShare(condition))
             takeAPhotoAndOpenTheViewer(app)
             tapShare(app)
-            let failed = shareElement(app, "share.failed")
+            let failed = noteLine(app, "share.failed")
             XCTAssertTrue(failed.appears(timeout: 15), "\(condition): no failure shown")
             // A note line with the failure mark (issue #221): VoiceOver reads "Not done." first.
             XCTAssertEqual(failed.label, "Not done. " + message, "\(condition)")

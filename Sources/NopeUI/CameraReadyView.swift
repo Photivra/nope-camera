@@ -184,6 +184,9 @@ struct CameraReadyView: View {
     /// Whether the full-auto exposure dial is open (the Exposure item).
     @State private var showsExposureDial = false
 
+    /// Whether "Hold it steady or use a tripod." shows now (``SteadyHintPresence``).
+    @State private var showsSteadyHint = false
+
     /// Whether the presets sheet is shown (issue #72).
     @State private var showsPresets = false
 
@@ -361,6 +364,9 @@ struct CameraReadyView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
+        // there (``SteadyHintPresence``).
+        .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
@@ -698,7 +704,7 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             modeCards
-            CameraHints(model: model)
+            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -767,7 +773,7 @@ struct CameraReadyView: View {
                 thumbnailOrShowControls
                 Spacer(minLength: 0)
                 if showsControls, let flip = flipTarget {
-                    CameraFlipButton { select(flip) }
+                    CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                         .excludedFromCleanViewSwipe(in: swipeEdges)
                 }
             }
@@ -875,7 +881,7 @@ struct CameraReadyView: View {
             LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
                 .excludedFromCleanViewSwipe(in: swipeEdges)
             if let flip = flipTarget {
-                CameraFlipButton { select(flip) }
+                CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                     .uprightUnit()
                     .excludedFromCleanViewSwipe(in: swipeEdges)
             } else {
@@ -917,23 +923,34 @@ struct CameraReadyView: View {
     /// VoiceOver reads Take Photo first, then the last photo and Q (the owner, 2026-12-07), as
     /// the control column already does; only the reading order changes, not the layout.
     ///
+    /// The shutter is declared first, under a row that keeps its place with a clear space of its
+    /// width: on the iPhone 17 Pro Simulator (iOS 26.5) the sort priority didn't hold in this row,
+    /// and the order of declaration did (`testVoiceOverReadsTakePhotoBeforeThePhotosButton`;
+    /// docs/TESTING.md, "The iOS 26.5 run of 1.1.0"). The priority stays for iOS 27.
+    ///
     /// - Parameter quickSize: Q's diameter.
     private func shutterRow(quickSize: CGFloat) -> some View {
-        HStack(spacing: 0) {
-            ZStack {
-                Color.clear.frame(width: 1, height: 1)
-                thumbnailOrShowControls
-            }
-            .frame(maxWidth: .infinity)
+        ZStack {
             shutter
                 .accessibilitySortPriority(1)
-            ZStack {
-                Color.clear.frame(width: 1, height: 1)
-                if showsControls {
-                    quickButton(size: quickSize)
+            HStack(spacing: 0) {
+                ZStack {
+                    Color.clear.frame(width: 1, height: 1)
+                    thumbnailOrShowControls
                 }
+                .frame(maxWidth: .infinity)
+                // The shutter's place: it is drawn by the layer below, centered as in this row.
+                Color.clear
+                    .frame(width: ShutterButton.diameter, height: 1)
+                    .accessibilityHidden(true)
+                ZStack {
+                    Color.clear.frame(width: 1, height: 1)
+                    if showsControls {
+                        quickButton(size: quickSize)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
         // The row is one container, so the shutter's priority orders it within the row only.
         .accessibilityElement(children: .contain)
@@ -1265,7 +1282,7 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model)
+            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
@@ -1537,6 +1554,11 @@ struct CameraReadyView: View {
         CameraSwitch.target(
             lenses: lenses, selected: model.selectedLens, lastRearID: lastRearLensID, lastFrontID: lastFrontLensID,
             display: model.display)
+    }
+
+    /// Whether a front camera is in use: Switch Camera has the selected look (issue #295).
+    private var isFrontInUse: Bool {
+        model.selectedLens?.kind == .front
     }
 
     /// Switches to a lens and closes the quick menu.

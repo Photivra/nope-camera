@@ -117,9 +117,14 @@ extension NopeWatchUITests {
         attachScreenshot(of: app, named: figure)
         try audit(app)
         if let last = lines.indices.last { scroll(to: app.staticTexts["WatchSheetLine\(last)"], in: app) }
-        // The system's swipe closes it.
-        app.swipeDown(velocity: .fast)
-        if sheetTitle.exists { app.buttons.element(boundBy: 0).tap() }
+        // The system's close button closes it. It is found by its identifier, not as the first
+        // button: on watchOS 26 the main screen's buttons stay in the accessibility tree under
+        // the sheet and come first, and a swipe down closes the sheet on neither watchOS 26 nor 27.
+        let close = app.buttons.matching(identifier: "close-sheet").firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "the sheet has the system's close button")
+        XCTAssertEqual(close.label, "Close")
+        scroll(to: close, in: app)
+        close.tap()
         XCTAssertTrue(sheetTitle.waitForNonExistence(timeout: 10))
     }
 

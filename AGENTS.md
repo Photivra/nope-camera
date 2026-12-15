@@ -479,7 +479,10 @@ Code is written for the next one to read it, whether a person or an agent.
     full run passed, never by hand and never by an agent on its own. One exception, by the owner's
     decision of 2026-12-13: the 1.1.0 release's status was posted by hand after the full run on
     202b447f and a targeted rerun of the fixed and affected tests (docs/TESTING.md, "UI test
-    repairs from the 1.1.0 Mac proof").
+    repairs from the 1.1.0 Mac proof"). A second, by the owner's decision of 2026-12-15: pull
+    request #294 (1.1.0 build 8) merges without the full UI gate, on its full runs before two
+    late changes and affected-only runs of those changes (docs/TESTING.md, "The merge gate of
+    build 8").
 - The name, icon, logo and wordmark are trademarks and are not covered by the GPL.
 
 ## Writing in this repository
