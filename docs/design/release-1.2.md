@@ -31,7 +31,7 @@ Rules every section follows (as in 1.1.0):
 | 7 | 195 | Open Help and Open Quick Start for Siri and Shortcuts | none (no new screen) |
 | 8 | 293 | iPad: the shooting mode capsule fits its words | [ipad-modes.html](release-1.2/ipad-modes.html) |
 | 9 | 257, 298 | Sixteen themes, one-word names, full-row Custom Colors | [themes.html](release-1.2/themes.html) |
-| 10 | 269 | Night Mode through the palette | none (no visible change) |
+| 10 | (269) | Moved out of 1.2.0 | none |
 | 11 | 260 | Longer Dim After times | none (rows listed) |
 | 12 | 272 | The clean-view swipe follows the layout | none (mapping table) |
 | 13 | 259 | Moving the legend, histogram and readout | [lenses.html](release-1.2/lenses.html), last panel |
@@ -213,14 +213,9 @@ The seven dark themes are as computed on 2026-12-09 (`docs/plans/1.3.0-developer
 - Each row ("Background", "Text and Buttons") is one control across the full width and height: the system `ColorPicker` with the row as its label, so a tap anywhere on the row opens the picker. The swatch stays at the trailing end. **Assumption:** `ColorPicker`'s whole label is its tap target in a `List` row; if the build shows only the swatch opens it, the row becomes a button that presents the picker.
 - **VoiceOver:** one element per row, the label as its name and the color as its value; Full Keyboard Access focuses the row.
 
-## 10. Night Mode through the palette (issue 269)
+## 10. Moved out of 1.2.0 (issue 269)
 
-No visible change: Night Mode looks exactly as in 1.1.0. The design is the list of palette roles, each with one Night value (red on black), which group NM confirms against 1.1.0's colors before it builds:
-
-- The theme roles: background, text levels (primary, secondary, tertiary, disabled), rows, fills, panels, separators, tint.
-- The roles a theme doesn't set today: warnings, the false-color legend, zebras, the histogram, success and status marks, the selected fill and its foreground.
-- The red multiply stays only on images: the viewfinder and photo thumbnails.
-- System-drawn parts (menus, alerts, the keyboard, the system switch) keep their 1.1.0 handling.
+The maintainer moved issue 269 (Night Mode through the palette) to the backlog with no milestone on 2026-12-16. Night Mode in 1.2.0 draws as in 1.1.0. The section number is kept so later sections keep theirs.
 
 ## 11. Longer Dim After times (issue 260)
 
