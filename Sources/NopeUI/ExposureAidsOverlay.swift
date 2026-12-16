@@ -33,7 +33,9 @@ struct ExposureAidsLayer: View {
     var body: some View {
         let live = model.live
         if live.needs.contains(.falseColor), let map = live.analysis?.falseColor {
-            FalseColorOverlay(map: map, isNightMode: isNightMode, isPatterned: isNightMode || differentiatesWithoutColor)
+            FalseColorOverlay(
+                map: map, isNightMode: isNightMode,
+                isPatterned: ExposurePattern.isShown(isNightMode: isNightMode, differentiatesWithoutColor: differentiatesWithoutColor))
                 .allowsHitTesting(false)
         } else if live.needs.contains(.zebras), let map = live.analysis?.zebras {
             ZebraOverlay(map: map, level: live.zebraLevel)
@@ -278,6 +280,18 @@ enum ExposurePattern: Equatable {
     case crosshatch
     /// The zebras' light stripes, the other diagonal from the bands' stripes.
     case zebra
+
+    /// Whether the false color bands show their patterns over their colors: in Night Mode, where
+    /// the bands are red, and with Differentiate Without Color, so no band is told apart by its
+    /// color alone (AGENTS.md, "Vision settings"; issue #321).
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether Night Mode is on.
+    ///   - differentiatesWithoutColor: Whether the system's Differentiate Without Color is on.
+    /// - Returns: Whether the patterns are drawn.
+    static func isShown(isNightMode: Bool, differentiatesWithoutColor: Bool) -> Bool {
+        isNightMode || differentiatesWithoutColor
+    }
 
     /// A band's pattern.
     ///
