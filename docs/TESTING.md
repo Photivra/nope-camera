@@ -3519,8 +3519,7 @@ macOS jobs:
 - `ui-tests` fails unless the smoke tests passed (`scripts/ui-smoke-tests.sh require`; a light
   run of documents, store text or the site needs none), and the three UI checks pass on the proof;
 - everything else runs as usual: `repo-checks`, the unit tests with coverage, `docs`, the
-  `c2pa-lib` build from source, `ui-build`, `file-compat`, and the iOS 26 and watchOS 26 jobs,
-  which run the first iPhone shard and the watch tests on the oldest supported systems.
+  `c2pa-lib` build from source, `release-checks`, `ui-build` and `file-compat`.
 
 On the push to `main` after a squash merge, the probe looks up the merged pull request's head and
 uses its proof when the content key still matches, so the merge doesn't run the shards again.
@@ -3528,6 +3527,45 @@ Without a valid proof, or on any error, the probe answers no and the shards run 
 smoke list is checked in `repo-checks` (`scripts/ui-smoke-tests.sh check`: every test is in the
 shard list, none twice, at most 20). The probe, the smoke list and the affected-tests files are not
 content-key inputs, so changing them keeps a proof valid.
+
+### A test-only fix after a failed run (issue #329)
+
+When the full proof of a commit fails on a test bug, not an app bug, and the next commit fixes only
+tests, the Mac runs only the fixed tests and its proof counts in full for the new commit:
+
+```sh
+scripts/owner-mac-ui-proof.sh                  # on commit A: fails, and keeps a record of the run
+# fix the tests, commit B, push it
+scripts/owner-mac-ui-proof.sh --after <A> --dry-run
+scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on B when they pass
+```
+
+- **The record.** Each full run that reaches the watch tests writes
+  `~/.nope-proof-records/<commit>` (`NOPE_PROOF_RECORDS`; outside the repository): the content key,
+  `complete yes` only when every shard and the watch tests left per-test results, every failed
+  shard names a failed test and no test was cut short, and each test that failed or passed only on
+  a second try (`scripts/test_only_fix.py failed`).
+- **When B qualifies** (`scripts/test_only_fix.py decide`): A's record is complete with at least
+  one failed test; every path B changes is a test source (`Tests/`, `App/NopeAppUITests/`,
+  `App/NopeAppIntentsUITests/`, `App/NopeWatchUITests/`, `scripts/ui-test-shards.txt`,
+  `scripts/audit-coverage-baseline.txt`); A and B have the same content key without those paths
+  (`scripts/ui-content-key.sh --without-tests`), so they build the same app; every failed test is
+  defined in a file B changes; and `scripts/affected_tests.py` doesn't choose the whole suite (a
+  changed helper that other test files call runs everything). Anything else stops before a build:
+  run the full proof.
+- **What runs.** Every test in each changed UI test file and each failed UI test, once, without
+  retry, on the iPhone and then the iPad Simulator, and the watch tests when a watch test file
+  changed or a watch test failed. Their accessibility audits run with them. A failure posts
+  nothing.
+- **The proof.** On success it posts `ui-tests (owner Mac)` on B with B's own content key
+  ("Targeted after <A>: <n> UI tests passed; key <key>"), so `scripts/check-owner-mac-proof.sh`,
+  the probe and the squash merge's run on `main` accept it as they accept a full proof. Only the
+  script posts it, after its run passed.
+- **Unit tests and coverage** are unchanged: CI's `unit-tests` runs them all on B, with the
+  coverage gate.
+
+`scripts/test-test-only-fix.sh` (in `repo-checks`) and `scripts/test-owner-mac-proof.sh` cover each
+rule with a passing and a failing case.
 
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 

@@ -64,6 +64,8 @@ jobs:
         run: scripts/test-mac-proof-probe.sh
       - name: Test the affected-tests selection
         run: scripts/test-affected-tests.sh
+      - name: Test the test-only fix decision (issue #329)
+        run: scripts/test-test-only-fix.sh
       - name: Test the audit coverage check, then check that every accessibility audit is in the coverage table
         run: scripts/test-check-audit-coverage.sh && scripts/check-audit-coverage.sh
       - name: Test the manual checks, then check the manual (the one source against the app's file)
