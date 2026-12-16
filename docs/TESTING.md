@@ -40,8 +40,10 @@ The devices and any iPad skip are read from `build.yml`, so a change there reach
 `scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
 `repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
 stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
-and checks it and the Release app for networking code, run by hand when a change touches the
-library ("The C2PA library and the networking check"); `scope`, which decides which jobs a
+(or reuses it when its inputs are unchanged) and checks it for networking code, run by hand when
+a change touches the library ("The C2PA library and the networking check"); `release-checks`,
+the Release builds checked for networking code, Debug-only tools and the notices, run by hand
+before a release (docs/SECURITY_AUDIT.md); `scope`, which decides which jobs a
 change needs and isn't a test; the site's dependency review, which
 GitHub runs on a pull request; and the site's deploy, which publishes.
 
@@ -3576,8 +3578,8 @@ script alone during a build or the watch tests takes effect when that command en
 Two differences from the GitHub shards:
 
 - The proof builds against the published C2PA library that `Package.swift` pins by checksum,
-  not one built from source; the `c2pa-lib` job, which `unit-tests` needs, still checks that the
-  two are the same.
+  not one built from source; the `c2pa-lib` job checks that the two are the same, and the
+  `release-checks` job, which `unit-tests` needs, builds against the published one.
 - The check can't tell why the GitHub shards didn't pass: a valid proof stands in whether they
   failed on the runner or on a test. Before making a proof, read the failed shards' summaries
   (each says whether it was a test failure or an infrastructure failure); when a shard reports a
@@ -4548,7 +4550,7 @@ scan runs before it merges and no other pull request waits for it (AGENTS.md, "S
 off the pull request path").
 
 It builds the app, its extensions and the Apple Watch app with `build.yml`'s Release device
-build (the `c2pa-lib` job's networking check step), traced by CodeQL in its manual build mode, and
+build (the `release-checks` job's networking check step), traced by CodeQL in its manual build mode, and
 uploads the results to code scanning. The C2PA library comes from `build.yml`'s cache when its
 inputs are unchanged, otherwise it is built from source, as `testflight.yml` does; either way its
 checksum must equal the pin in `Package.swift`, and it is unpacked before CodeQL starts, so the
@@ -6624,7 +6626,7 @@ scripts/test-check-no-networking.sh
 scripts/check-no-networking.sh --allow-rust-std build/c2pa-lib/C2PAC.xcframework
 ```
 
-CI's `c2pa-lib` job also builds `Tools/NopeSigningLinkCheck` and the app in Release for a device
+CI's `release-checks` job builds `Tools/NopeSigningLinkCheck` and the app in Release for a device
 and runs `scripts/check-no-networking.sh` on both, with no exceptions; for the app it checks the
 app binary, both extension binaries (`NopeCaptureExtension`, `NopeControls`, which also draws
 the Live Activity) and the embedded Apple Watch app (`Watch/NopeWatch.app/NopeWatch`).

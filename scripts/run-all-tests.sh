@@ -79,10 +79,11 @@ oldest_steps=(unit-tests-ios26 ui-tests-ios26 ui-tests-watch-watchos26)
 jobs_table() {
   cat <<'TABLE'
 repo-checks.yml	repo-checks	repo-checks	the repository checks
-build.yml	c2pa-lib	-	builds the C2PA library from source and checks it and the Release app for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
+build.yml	c2pa-lib	-	builds the C2PA library from source, or reuses it when its inputs are unchanged, and checks it for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
+build.yml	release-checks	-	the Release builds of the signing link check and the app, checked for networking code, Debug-only tools and the notices, and the normal build that fetches the published library; run by hand before a release (docs/SECURITY_AUDIT.md)
 build.yml	scope	-	decides which jobs a change needs; not a test
 build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate
-build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run passed, or when the scope says the change doesn't need it
+build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run and release-checks passed, or when the scope says the change doesn't need it
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
 build.yml	ui-tests-smoke	ui-tests	the smoke tests, run in place of the shards when a proof from the owner's Mac covers the change; the ui-tests step runs every one of them
