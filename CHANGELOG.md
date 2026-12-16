@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
+- Website: the header and footer of every page link to the app's App Store page.
 
 ## [1.1.0] - 2026-12-14
 

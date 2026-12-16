@@ -502,6 +502,14 @@ def home_cases(tree, good):
         expect("home: social image size", check(tree, out), False, "1200 x 630")
     page = (good / "index.html").read_text(encoding="utf-8")
     global passed
+    # Not on the App Store (the test tree's default): no App Store link in any page's header or footer.
+    pages = [(good / p).read_text(encoding="utf-8") for p in ("index.html", "support/index.html", "help/shoot-raw/index.html")]
+    links = [re.search(r'<nav class="print:hidden".*?</nav>', text, re.S).group(0) for text in pages]
+    links += [re.search(r'<footer.*?</ul>', text, re.S).group(0) for text in pages]
+    if any("apps.apple.com" in h for h in links) or not all('href="/privacy/"' in h for h in links):
+        failures.append("home: the header or footer links the App Store while the app isn't available")
+    else:
+        passed += 1
     support = (good / "support/index.html").read_text(encoding="utf-8")
     if '<h3>How do you say Photivra?</h3><p>Photivra (foh-TIV-ruh, <span lang="en-fonipa">/foʊˈtɪvɹə/</span>)</p>' in support and "en-fonipa" not in page:
         passed += 1
@@ -715,6 +723,18 @@ def build_cases(base):
         failures.append("on the App Store: the home page doesn't link the App Store, or still says it isn't on it")
     if 'app-store-badge' not in home or 'width="120" height="40"' not in home:
         failures.append("on the App Store: the home page has no App Store badge drawn at 120 by 40")
+    # The header's App Store link (the maintainer's request of 2026-12-16): on every page while the
+    # app is available, last, after Source code. home_cases checks it is absent while it isn't.
+    store_link = ('<a class="inline-flex items-center min-h-11 px-2 font-semibold text-nav" '
+                  'href="https://apps.apple.com/us/app/id6838151647">App Store</a></li></ul></nav>')
+    foot_link = ('<a class="inline-flex items-center min-h-11 text-ink font-semibold text-small" '
+                 'href="https://apps.apple.com/us/app/id6838151647">App Store</a></li></ul>\n<p')
+    for page in ("index.html", "support/index.html", "help/shoot-raw/index.html"):
+        text = (out / page).read_text() if (out / page).exists() else ""
+        if store_link not in text:
+            failures.append(f"on the App Store: {page}'s header has no App Store link, last")
+        if foot_link not in text:
+            failures.append(f"on the App Store: {page}'s footer has no App Store link, last")
 
     tree, out = fresh("support-stale")
     set_last_updated(tree, "site/content/support.json", "2026-01-01")
