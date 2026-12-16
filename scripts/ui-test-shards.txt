@@ -697,7 +697,6 @@
 5 5 NopeAppUITests/testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy 50e 51e
 5 5 NopeAppUITests/testShareFileNameIsNotHyphenatedAtTheLargestTextSize 114e 82e
 4 1 NopeAppUITests/testMakingTheCopyShowsProgressWithContinueUnavailable 51e 47e
-6 1 NopeAppUITests/testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames 57e 62e
 6 1 NopeAppUITests/testAsSavedConfirmsAFileThatHoldsItsLocation 62e 59e
 2 4 NopeAppUITests/testPrivacyCoverHidesTheShareStep 30e 32e
 4 3 NopeAppUITests/testShareAsSavedSharesTheSavedFilesUnderARandomName 30e 28e
