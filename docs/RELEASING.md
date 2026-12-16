@@ -71,7 +71,20 @@ CI" and "The Mac proof and the smoke tests"):
    Also run `scripts/run-all-tests.sh --only repo-checks`, `--only unit-tests` and `--only docs`
    (and `--site` when the site changed) on the same commit. A failure is fixed on a branch, merged,
    and the proof is made again on the new commit.
-3. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
+3. Run the release's iOS 26 check on the same commit (issue #287): the unit tests and the
+   first iPhone shard on an iOS 26 Simulator, and the watch tests on watchOS 26:
+
+   ```sh
+   scripts/run-all-tests.sh --only unit-tests-ios26
+   scripts/run-all-tests.sh --only ui-tests-ios26
+   scripts/run-all-tests.sh --only ui-tests-watch-watchos26
+   ```
+
+   Record the date, commit, Simulators and results in docs/TESTING.md, under a heading named for
+   the release (as "The iOS 26.5 run of 1.1.0"), and file an issue in the release's milestone for
+   each failure. The fallbacks this run reaches are listed in docs/TESTING.md, "The iOS 27 APIs
+   and their iOS 26 fallbacks".
+4. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
    tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
    same proof. A later push that changes only documents or workflows keeps it; a push that changes
    a UI test input (the app, its tests, the package or the scripts the tests use) needs a new

@@ -928,6 +928,30 @@ and VoiceOver label tests run as usual. The What's New line that rested on a Voi
 ("Messages: ...", `docs/RELEASING.md`) is taken out. This is an exception for 1.1.0 only,
 recorded in AGENTS.md; the release audit is unchanged for later releases.
 
+### The iOS 27 APIs and their iOS 26 fallbacks (issue #287)
+
+The app supports iOS 26.0 and later, and uses these newer APIs behind `if #available` or
+`@available` checks. Each fallback is the path taken on iOS 26. Where the fallback is a decision,
+it is a plain value in `OlderSystemFallbacks` (`Sources/NopeCapture/OlderSystemFallbacks.swift`),
+checked by unit tests on every iOS version; the calls into AVFoundation around it need a camera
+and are covered by the release's iOS 26 run (docs/RELEASING.md) and the device checks.
+
+| Where | API (version) | Fallback on iOS 26 | Test |
+|---|---|---|---|
+| `CameraDisplay.display(forHingeStatus:)` | `DeviceHinge.Status` (27.1) | not called | `CameraDisplayTests` (skips before 27.1) |
+| `CameraDisplayFollower.body(content:)` | `onHingeChange` (27.1) | the screen as it is, one display | the iOS 26 UI run: every camera screen |
+| `SystemCaptureHardware.physicalDeviceTypes` | the iPhone Duo front camera types (27.1) | the other physical types | `MappingTests` (`discoveryTypes(includesDuoTypes: false)`) |
+| `SystemCaptureHardware.manualSupport(of:)` | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
+| `SystemCaptureHardware` custom exposure | `setExposureModeCustom(lensAperture:duration:iso:)` (27.0) | `setExposureModeCustom(duration:iso:)` with a fixed ISO and duration, nothing otherwise | `OlderSystemFallbacksTests.aCustomExposureNeedsAFixedISOAndDuration` |
+| `SystemCaptureHardware.iso(_:format:)` | `AVCaptureDevice.autoISO` (27.0) | the current ISO | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
+| `SystemCaptureHardware.duration(_:format:)` | `AVCaptureDevice.autoExposureDuration` (27.0) | the current duration | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
+| `SystemCaptureHardware.aperture(_:format:)` | `autoLensAperture`, `currentLensAperture`, the format's aperture range (27.0) | not called: only the iOS 27 custom exposure uses it | none needed |
+| `SystemCaptureHardware.aperture(of:)` | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
+
+The Simulator has no camera, so the capture rows run on iOS 26 only through the unit tests and
+the simulated camera; a device on iOS 26 is the only place the AVFoundation calls themselves run.
+Add a row here with any new `#available` check.
+
 ## File compatibility (issue #58)
 
 Every file the app can save must open (AGENTS.md, "Every setting the device allows"). This has two
