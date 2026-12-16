@@ -44,6 +44,5 @@ other details.
 
 ## Good to know {#notes}
 
-- If you write, your message and your email address are forwarded by Cloudflare Email
-  Routing and stored by the project's email provider. They are used only to answer you, and
-  deleted after a year, or sooner if you ask.
+- If you write, your message and email address are used only to answer you, and deleted
+  after a year, or sooner if you ask.

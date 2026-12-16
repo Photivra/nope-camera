@@ -1,6 +1,6 @@
 # Photivra Nope Camera privacy policy
 
-Effective date: 2026-11-23. Last updated: 2026-12-14. App version: 1.1.0.
+Effective date: 2026-11-23. Last updated: 2026-12-16. App version: 1.1.0.
 
 This policy covers the Photivra Nope Camera app for iPhone and iPad, and its Apple Watch app, published by
 Shackelford Creative, LLC. It doesn't cover photivra.com or other Photivra products, which have their own policies.
@@ -127,7 +127,7 @@ photo stays in it.
 
 ## This website
 
-This policy is published at nope.photivra.com. The site uses no cookies, no analytics and no JavaScript, and loads nothing from other sites. It is hosted on GitHub Pages: when you load a page, GitHub receives your IP address and logs it for security, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+This policy is published at nope.photivra.com. The site uses no cookies, no analytics and no JavaScript, and loads nothing from other sites. It is hosted on GitHub Pages, which receives your IP address when you load a page ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
 
 ## Children
 
@@ -148,4 +148,4 @@ the code to check these statements: [https://github.com/Photivra/nope-camera](ht
 
 Questions about this policy: write to [hello@photivra.com](mailto:hello@photivra.com), or open an issue in the GitHub repository, [github.com/Photivra/nope-camera/issues](https://github.com/Photivra/nope-camera/issues). Issues are public, so please don't include personal information. To report a security problem privately, use the repository's private vulnerability reporting (Security › Report a vulnerability).
 
-The app never sends email, and it collects nothing. If you choose to write to us by email, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to reply to you. We delete messages after 1 year, and you can ask us to delete yours sooner.
+The app never sends email, and it collects nothing. If you choose to write to us by email, your message and email address are stored by our email service providers. We use them only to reply to you. We delete messages after 1 year, or sooner if you ask.
