@@ -6,7 +6,8 @@
 #   scripts/run-all-tests.sh --affected BASE [--dry-run]
 #                                       only what the changes since BASE can affect (below)
 #   scripts/run-all-tests.sh --list     the steps in order, and the CI jobs each one stands for
-#   scripts/run-all-tests.sh --jobs     every CI job and the step that runs it, or why none does
+#   scripts/run-all-tests.sh --jobs     every CI job and the step that runs it, or why none does;
+#                                       a row whose workflow is - is a step with no CI job
 #
 # The steps, with the CI jobs they stand for (.github/workflows/build.yml unless named):
 #   repo-checks     every `run:` command of repo-checks.yml, in its order (repo-checks)
@@ -27,8 +28,8 @@
 #                   scripts/check-site.sh --preview (pages.yml, build)
 #   unit-tests-ios26, ui-tests-ios26, ui-tests-watch-watchos26
 #                   with --oldest-os: the iOS 26 and watchOS 26 jobs, each when its Simulator
-#                   runtime is installed on the Mac (it isn't downloaded here); otherwise skipped
-#                   (unit-tests-oldest-os, ui-tests-oldest-os, ui-tests-watch-oldest-os, oldest-os)
+#                   runtime is installed on the Mac (it isn't downloaded here); otherwise skipped.
+#                   No CI job: the release's iOS 26 run (docs/RELEASING.md, issue #280)
 # --only STEP runs one step; --from STEP runs that step and the ones after it (a step that
 # --site or --oldest-os adds runs only with that option, unless it is the step named). The UI test
 # steps use the build of an earlier ui-build in the same output directory.
@@ -93,10 +94,7 @@ build.yml	ui-tests-ipad	ui-tests-ipad	passes when the iPad shards pass
 build.yml	ui-tests-watch-run	ui-tests-watch	the watch tests
 build.yml	ui-tests-watch-again	ui-tests-watch	the watch tests on a second runner when the first was lost
 build.yml	ui-tests-watch	ui-tests-watch	passes when the watch tests pass
-build.yml	unit-tests-oldest-os	unit-tests-ios26	unit tests on iOS 26
-build.yml	ui-tests-oldest-os	ui-tests-ios26	the first iPhone shard on iOS 26
-build.yml	ui-tests-watch-oldest-os	ui-tests-watch-watchos26	the watch tests on watchOS 26
-build.yml	oldest-os	unit-tests-ios26,ui-tests-ios26,ui-tests-watch-watchos26	passes when the three iOS and watchOS 26 jobs pass
+-	release-ios26	unit-tests-ios26,ui-tests-ios26,ui-tests-watch-watchos26	no CI job: the release's iOS 26 run on the Mac (docs/RELEASING.md); the CI jobs were removed because the runner's Xcode didn't recognize the 26.5 runtime (issue #280)
 build.yml	file-compat	file-compat	the external file validators
 build.yml	docs-run	docs	the DocC build and docs/api
 build.yml	docs	docs	the reporting job: passes when docs-run passed, or when the scope says the change doesn't need it

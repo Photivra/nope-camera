@@ -34,7 +34,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
-| `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | `unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`, `ui-tests-watch (watchOS 26)`, `oldest-os` |
+| `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | none: the release's iOS 26 run (docs/RELEASING.md); CI has no iOS 26 job since issue #280 |
 
 The devices and any iPad skip are read from `build.yml`, so a change there reaches the script.
 `scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
@@ -3356,7 +3356,8 @@ runners at all ("Which changes run which jobs", below). Jobs:
 |---|---|
 | `scope` | `scripts/ci-scope.sh` on an Ubuntu runner: classifies the changed paths and decides a full run or a light run |
 | `unit-tests-run` | Coverage gate tests, the tag dumper's TIFF walker test, NopeKit unit tests on the iOS 27.2 Simulator (they also write and upload the file compatibility fixtures), the coverage gate, the store page tool's tests (`Tools/StorePage`, recorded responses only) |
-| `unit-tests` | Passes when `unit-tests-run` passed, or when the scope said the change doesn't need it; a required status check |
+| `release-checks` | The Release builds of `Tools/NopeSigningLinkCheck` and the app for a device, checked for networking code, Debug-only tools and the bundled notices, and the normal build that fetches the published C2PA library; beside the tests, not before them (issue #280) |
+| `unit-tests` | Passes when `unit-tests-run` and `release-checks` passed, or when the scope said the change doesn't need them; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
 | `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator |
@@ -3365,10 +3366,6 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
 | `ui-tests-watch 1/1 (second runner)` | The same, only when the first job's runner was lost before the job ended |
 | `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
-| `unit-tests (iOS 26)` | The NopeKit unit tests on an iPhone 17 Pro Simulator with iOS 26.5 (no coverage gate: `unit-tests` has it), with `scripts/run-unit-tests-oldest-os.sh` |
-| `ui-tests 1/6 (iOS 26)` | The first iPhone UI test shard on the same iOS 26.5 Simulator, from the `ui-build` build, with `scripts/run-ui-test-shard.sh` and `SIMULATOR_OS=26.5` |
-| `ui-tests-watch (watchOS 26)` | The watch UI tests on an Apple Watch Series 11 (46mm) Simulator with watchOS 26.5 |
-| `oldest-os` | Passes when the three iOS and watchOS 26 jobs passed, or when the scope said the change doesn't need them. On an ordinary pull request it also passes, with a warning, when a job's Simulator could not be made ready and no test started ("A runner problem on the oldest-OS jobs", below); advisory, not a required check (read by eye before a release merge: its runtime download depends on Apple's servers) |
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 
@@ -3377,7 +3374,7 @@ request and push to `main`, whatever the scope.
 
 The ruleset on `main` requires `repo-checks`, `unit-tests`, `ui-tests`, `ui-tests-ipad`,
 `ui-tests-watch` and `docs` (since 2026-11-22; before, only `repo-checks`, `unit-tests`,
-`ui-tests` and `docs`). `file-compat` and `oldest-os` are not required. Read them before merging a
+`ui-tests` and `docs`). `file-compat` is not required. Read them before merging a
 release.
 
 Four steps added after the last `build` run on GitHub were run locally first, on 2026-11-22 on
@@ -3392,7 +3389,18 @@ keeps the earlier date until the release pull request's last push, `docs/RELEASI
 build stops at that date rule until then). The Nu HTML Checker step wasn't run locally
 (it needs Java, which that Mac doesn't have); it runs in the workflow.
 
-The jobs above the `oldest-os` rows use the iOS 27.2 and watchOS 27.2 Simulators. The app
+The jobs use the iOS 27.2 and watchOS 27.2 Simulators. CI has no iOS 26 or watchOS 26 job since
+issue #280 (the maintainer's decision of 2026-12-16): from 2026-11-29 every run of
+`unit-tests (iOS 26)` failed before a test ran, with "iPhone 17 Pro's iOS Simulator (null)
+doesn't match NopeUITests's iOS Simulator 26.0 deployment target" for each test target, although
+the runtime had been downloaded, was ready and the Simulator was listed as available (for example
+runs 49577634328, 49658178288 and 49724539645); the same tests ran on iOS 26.5 on the
+maintainer's Mac. The four jobs (`unit-tests (iOS 26)`, `ui-tests 1/6 (iOS 26)`,
+`ui-tests-watch (watchOS 26)` and `oldest-os`, none of them required) took up to four runner hours
+a run and tested nothing. Each release now runs the iOS 26 tests on the Mac (docs/RELEASING.md;
+"The iOS 27 APIs and their iOS 26 fallbacks"). The rest of this section and "A runner problem on
+the oldest-OS jobs" below describe the removed jobs as they were; the scripts stay, since
+`scripts/run-all-tests.sh --oldest-os` uses them on the Mac. The app
 supports iOS, iPadOS and watchOS 26 and 27 (issue #78). The `xcode-27` image has no iOS 26 or
 watchOS 26 Simulator runtime, and the `macos-26` image, which has them, has no Xcode 27, which
 the app needs (it uses iOS 27 APIs behind `#available(iOS 27, *)` checks). So the three iOS
@@ -3454,7 +3462,7 @@ The run is light only when every changed path is in a light group. It is always 
   can't be read, or the scope job fails or is canceled: every job then runs.
 
 On a light run the jobs that do the work are skipped, and the required checks keep their names
-and report: `unit-tests`, `docs`, `ui-tests`, `ui-tests-ipad`, `ui-tests-watch` and `oldest-os` each
+and report: `unit-tests`, `docs`, `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` each
 run `scripts/ci-required.sh`, which writes one line in the job summary, "Ran and passed" or "Not
 needed for this change: only documents, store text or the site changed". A work job that failed
 or was canceled always fails its check, and so does work that was skipped on a full run (for
@@ -3483,8 +3491,8 @@ outside the app folders adds that file to the app group of the rules.
 in a real run, and `scripts/test-ci-scope.sh` has run only with macOS's bash 3.2 so far
 (`repo-checks` runs it with the Ubuntu runner's bash 5). On the first pull requests after this
 reached `main`, check: the scope job's summary; on a documents-only pull request, that the macOS
-jobs are skipped and the six reporting jobs (`unit-tests`, `ui-tests`, `ui-tests-ipad`,
-`ui-tests-watch`, `oldest-os`, `docs`) pass with "Not needed for this change"; on a full
+jobs are skipped and the five reporting jobs (`unit-tests`, `ui-tests`, `ui-tests-ipad`,
+`ui-tests-watch`, `docs`) pass with "Not needed for this change"; on a full
 run, that each says "Ran and passed"; and that the `main` ruleset still sees `unit-tests` and
 `docs`, which now run on Ubuntu, as the same required checks. Record the runs here.
 
@@ -3618,9 +3626,7 @@ iPad shards, each its own job:
 |---|---|---|---|
 | `ui-tests 1/6` … `6/6` | 118 minutes each | 125 minutes | 150 minutes |
 | `ui-tests-ipad 1/5` … `5/5` | 131 to 133 minutes | 138 to 140 minutes | 180 minutes |
-| `ui-tests 1/6 (iOS 26)` | 118 minutes | 135 minutes, with the runtime download | 160 minutes |
 | `ui-tests-watch` | 2 minutes | 13 minutes, with its build | 45 minutes |
-| `ui-tests-watch (watchOS 26)` | 2 minutes | 23 minutes, with the runtime download | 70 minutes, with room for the runtime wait |
 
 Before that rebalance (issue #157, X6) the 1.1.0 tests had brought the listed times to 147 to
 152 minutes per iPhone shard and 179 to 192 per iPad shard, past the limits; the shards are
@@ -3999,26 +4005,12 @@ is checked and retried; the tests are not.
   failed".
 - **The UI shard and the watch tests on 26** keep their own recovery: a preparation that fails
   adds the runtime and device again and prepares once more (`scripts/ui-test-run-lib.sh`).
-- **"Setup failed" is recorded** by each of the three jobs in its last step
-  (`scripts/ci-required.sh --setup-outcome`, the job output `setup`): when the step that adds the
-  Simulator failed; when the unit-test script said so (its second try couldn't use the
-  Simulator, or adding it again failed); or, for the UI jobs, when the Simulator couldn't be
-  prepared on the second try before any test started. The UI test lib then writes the tests
-  step's output `setup` itself: `failed` when the Simulator's device isn't listed as available or
-  its runtime isn't ready, `ready` when both are, so preparing failed in installing or launching
-  the app, which is a test failure. Without that output, a tests step that failed and left no
-  result bundle and no per-test result counts as "setup failed". A build error, an app that
-  can't be installed or launched, or a test that started and failed is never "setup failed".
-- **What `oldest-os` does with it** (decision 86): when every job that didn't pass recorded
-  "setup failed" and the others passed, the check passes with a warning that names the runner
-  problem on an ordinary pull request, and fails on a release pull request (to `main` from
-  `release-*`, `release/*` or `int-*`), on a push to `main` and on any other event, because a
-  release isn't made without the oldest supported OS tested. A test failure in any job always
-  fails the check. `scripts/test-ci-scope.sh` covers each outcome, and
-  `scripts/test-ui-test-shards.sh` the runtime, device and unit-test steps with stand-ins for
-  `simctl` and `xcodebuild`.
+- **"Setup failed" and decision 86** (the `oldest-os` check passing with a warning on an
+  ordinary pull request when only the Simulator setup failed) went with the jobs in issue #280:
+  `scripts/ci-required.sh` no longer has `--setup-outcome` or `--runner-setup`. The scripts still
+  write the output `setup`, which nothing reads now.
 
-This has not yet run on a GitHub runner: the first run is the release run of 1.1.0 (decision 85).
+On the GitHub runner it never got past the "(null)" Simulator, so the jobs were removed (issue #280).
 
 #### A Simulator that dies on the runner
 

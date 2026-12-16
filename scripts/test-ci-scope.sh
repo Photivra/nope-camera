@@ -239,12 +239,12 @@ required() {
 }
 required "the work passed" pass "Ran and passed." unit-tests success true success
 required "the work passed, no scope output" pass "Ran and passed." unit-tests failure "" success
-required "several work jobs passed" pass "Ran and passed." oldest-os success true success success success
+required "several work jobs passed" pass "Ran and passed." unit-tests success true success success
 required "not needed" pass "Not needed for this change: only documents, store text or the site changed" docs success false skipped
-required "not needed, several jobs" pass "Not needed for this change" oldest-os success false skipped skipped skipped
+required "not needed, several jobs" pass "Not needed for this change" unit-tests success false skipped skipped
 required "the work failed" fail "failed" unit-tests success true failure
 required "the work was canceled" fail "failed" unit-tests success true cancelled
-required "one of several failed" fail "failed" oldest-os success true success failure success
+required "one of several failed" fail "failed" unit-tests success true success failure
 required "skipped on a full run" fail "failed" unit-tests success true skipped
 required "skipped when the scope failed" fail "failed" unit-tests failure "" skipped
 required "skipped when the scope was canceled" fail "failed" unit-tests cancelled "" skipped
@@ -269,84 +269,10 @@ required "UI: canceled with app=false goes to the proof check" fail "proof check
 required "UI: an unknown result goes as failure" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true neutral
 required "UI: the scope failed and the shards passed" pass "proof check: ui-tests success" "${proof[@]}" ui-tests failure "" success
 
-# Decision 86 (`oldest-os`, --runner-setup): a job whose Simulator could not be made ready, with no
-# test started, passes with a warning on an ordinary pull request and fails on a release pull
-# request, on a push to main and without an event.
-pr=(NOPE_CI_EVENT=pull_request NOPE_CI_BASE_REF=main NOPE_CI_HEAD_REF=feature)
-setup() { # setup <name> <want> <text> <event variables…> -- <setup states> <work results…>
-  local name=$1 want=$2 text=$3 vars=()
-  shift 3
-  while [[ $1 != -- ]]; do vars+=("$1"); shift; done
-  shift
-  local states=$1
-  shift
-  env ${vars[@]+"${vars[@]}"} bash -c "$(declare -f required bad ok); repo='$repo' work='$work' failures=0; required \"\$@\"; exit \$failures" \
-    _ "$name" "$want" "$text" --runner-setup "$states" oldest-os success true "$@" || failures=$((failures + 1))
-}
-setup "86: setup failed on an ordinary pull request passes with a warning" pass "::warning::oldest-os: runner problem" \
-  "${pr[@]}" -- "ready,failed,ready" success failure success
-setup "86: the warning names the runner problem in the summary" pass "passed with a warning" \
-  "${pr[@]}" -- "failed,failed,failed" failure failure failure
-setup "86: a pull request to int-1.1.0 is ordinary" pass "passed with a warning" \
-  NOPE_CI_EVENT=pull_request NOPE_CI_BASE_REF=int-1.1.0 NOPE_CI_HEAD_REF=n110-U2 -- ",failed," success failure success
-setup "86: setup failed on the release pull request (int-*) fails" fail "A release pull request and a push to main need" \
-  NOPE_CI_EVENT=pull_request NOPE_CI_BASE_REF=main NOPE_CI_HEAD_REF=int-1.1.0 -- "ready,failed,ready" success failure success
-setup "86: setup failed on a release-* pull request fails" fail "Runner problem, not a test failure" \
-  NOPE_CI_EVENT=pull_request NOPE_CI_BASE_REF=main NOPE_CI_HEAD_REF=release-1.1.0 -- "failed,," failure success success
-setup "86: setup failed on a release/* pull request fails" fail "Runner problem, not a test failure" \
-  NOPE_CI_EVENT=pull_request NOPE_CI_BASE_REF=main NOPE_CI_HEAD_REF=release/1.1.0 -- "failed,," failure success success
-setup "86: setup failed on a push to main fails" fail "Runner problem, not a test failure" \
-  NOPE_CI_EVENT=push NOPE_CI_BASE_REF= NOPE_CI_HEAD_REF= -- "ready,ready,failed" success success failure
-setup "86: setup failed without an event fails" fail "Runner problem, not a test failure" \
-  -- "ready,ready,failed" success success failure
-setup "86: a test failure fails an ordinary pull request" fail "The work jobs' results are" \
-  "${pr[@]}" -- "ready,ready,ready" success failure success
-setup "86: a test failure beside a setup failure fails" fail "The work jobs' results are" \
-  "${pr[@]}" -- "failed,ready,ready" failure failure success
-setup "86: a setup failure beside a skipped job fails" fail "The work jobs' results are" \
-  "${pr[@]}" -- "failed,," failure skipped success
-setup "86: a setup failure beside a canceled job fails" fail "The work jobs' results are" \
-  "${pr[@]}" -- "failed,," failure cancelled success
-setup "86: a setup state on a job that passed changes nothing" pass "Ran and passed." \
-  "${pr[@]}" -- "failed,failed,failed" success success success
-NOPE_CI_EVENT=pull_request required "86: not needed stays not needed" pass "Not needed for this change" \
-  --runner-setup ",," oldest-os success false skipped skipped skipped
-setup "86: too few setup states fails" fail "setup states" \
-  "${pr[@]}" -- "failed,ready" success failure success
-
-# --setup-outcome: what each oldest-OS job records.
-outcome() { # outcome <name> <want> <arguments…> (run in $work/outcome)
-  local name=$1 want=$2 got
-  shift 2
-  : >"$work/outcome-output"
-  got=$(cd "$work/outcome" && GITHUB_OUTPUT="$work/outcome-output" "$repo/scripts/ci-required.sh" --setup-outcome "$@" 2>&1) || got="exit $?: $got"
-  if [[ $got == "setup=$want" && $(cat "$work/outcome-output") == "setup=$want" ]]; then ok "setup outcome: $name ($want)"
-  else bad "setup outcome: $name" "expected setup=$want, got $got"; fi
-}
-mkdir -p "$work/outcome"
-outcome "the Simulator couldn't be added" failed failure skipped "" r.xcresult
-outcome "the unit tests said setup failed" failed success failure failed -
-outcome "the unit tests failed with a test started" ready success failure "" -
-outcome "the tests passed" ready success success "" r.xcresult
-outcome "a step before failed and the tests were skipped (a build error)" ready success skipped "" r.xcresult
-outcome "UI: no bundle and no per-test result" failed success failure "" r.xcresult
-outcome "UI: the lib said setup failed" failed success failure failed r.xcresult
-outcome "UI: no bundle, but the lib said the Simulator was ready (the app didn't install)" ready success failure ready r.xcresult
-: >"$work/outcome/r-results.jsonl"
-outcome "UI: no bundle and an empty per-test result file" failed success failure "" r.xcresult
-echo '{"test": "A/testB", "result": "interrupted"}' >"$work/outcome/r-results.jsonl"
-outcome "UI: no bundle but a test started" ready success failure "" r.xcresult
-rm "$work/outcome/r-results.jsonl"; mkdir "$work/outcome/r.xcresult"
-outcome "UI: a bundle: xcodebuild ran on a prepared Simulator" ready success failure "" r.xcresult
-if (cd "$work/outcome" && "$repo/scripts/ci-required.sh" --setup-outcome success failure "") >/dev/null 2>&1; then
-  bad "setup outcome: too few arguments are refused"
-else ok "setup outcome: too few arguments are refused"; fi
-
 # --- build.yml: every job follows the scope rule --------------------------------------------------
 # check_workflow <file>: every job but `scope` needs `scope`. A job that does work runs only when
 # `!cancelled()` and the scope didn't say app=false; a reporting job runs `if: always()` and
-# decides its check with scripts/ci-required.sh. The required checks and `oldest-os` are
-# reporting jobs.
+# decides its check with scripts/ci-required.sh. The required checks are reporting jobs.
 check_workflow() {
   awk '
     function finish() {
@@ -379,7 +305,7 @@ check_workflow() {
   done <"$work/jobs"
   [[ $names == *" scope "* ]] || problems+=("there is no scope job")
   local name
-  for name in unit-tests docs ui-tests ui-tests-ipad ui-tests-watch oldest-os; do
+  for name in unit-tests docs ui-tests ui-tests-ipad ui-tests-watch; do
     grep -q "^$name"$'\037'".*"$'\037'"yes\$" "$work/jobs" || problems+=("$name must be a reporting job (scripts/ci-required.sh)")
   done
   if ((${#problems[@]} > 0)); then printf '%s\n' "${problems[@]}"; return 1; fi
@@ -391,28 +317,6 @@ if out=$(check_workflow "$workflow"); then
 else
   bad "build.yml: every job needs scope and is a work job or a reporting job" "$out"
 fi
-
-# Decision 86 in build.yml: each oldest-OS job records its setup outcome in its last step, always,
-# and `oldest-os` passes the three outcomes, in the order of its work results, with the event.
-job_text() { awk -v j="  $1:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$workflow"; }
-problems=()
-for job in unit-tests-oldest-os ui-tests-oldest-os ui-tests-watch-oldest-os; do
-  text=$(job_text "$job")
-  grep -qF 'setup: ${{ steps.setup.outputs.setup }}' <<<"$text" || problems+=("$job has no output setup")
-  awk '/- name: Record whether the Simulator setup failed/ { on = 1 } on && /id: setup/ { id = 1 } on && /if: always\(\)/ { a = 1 }
-       on && /run: scripts\/ci-required\.sh --setup-outcome / { r = 1; exit } END { exit !(id && a && r) }' <<<"$text" \
-    || problems+=("$job has no always-run setup step with scripts/ci-required.sh --setup-outcome")
-done
-text=$(job_text oldest-os)
-grep -qF 'SETUP: ${{ needs.unit-tests-oldest-os.outputs.setup }},${{ needs.ui-tests-oldest-os.outputs.setup }},${{ needs.ui-tests-watch-oldest-os.outputs.setup }}' <<<"$text" \
-  || problems+=("oldest-os doesn't pass the three setup outcomes in order")
-grep -qF 'run: scripts/ci-required.sh --runner-setup "$SETUP" oldest-os "$SCOPE_RESULT" "$SCOPE_APP" "$UNIT" "$UI" "$WATCH"' <<<"$text" \
-  || problems+=("oldest-os doesn't decide with --runner-setup and the results in the same order")
-for var in NOPE_CI_EVENT NOPE_CI_BASE_REF NOPE_CI_HEAD_REF; do
-  grep -q "^          $var: " <<<"$text" || problems+=("oldest-os doesn't pass $var")
-done
-if ((${#problems[@]} == 0)); then ok "build.yml: the oldest-OS jobs record their setup and oldest-os decides by decision 86"
-else bad "build.yml: the oldest-OS jobs record their setup and oldest-os decides by decision 86" "${problems[@]}"; fi
 
 # The check itself finds a job that escapes the rule.
 expect_workflow_fails() { # expect_workflow_fails <name> <file>

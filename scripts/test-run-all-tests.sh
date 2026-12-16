@@ -37,8 +37,11 @@ for workflow in build.yml repo-checks.yml pages.yml; do
   done < <(job_ids "$root/.github/workflows/$workflow")
 done
 echo "ok   every CI job has a step or a reason (checked above)"
-while IFS=$'\t' read -r workflow job steps _; do
-  if ! job_ids "$root/.github/workflows/$workflow" | grep -qx -- "$job"; then
+while IFS=$'\t' read -r workflow job steps reason; do
+  if [[ $workflow == - ]]; then
+    # A step with no CI job (the release's iOS 26 run) says why.
+    [[ -n $reason ]] || { echo "FAIL run-all-tests.sh lists $job with no CI job and no reason"; failures=$((failures + 1)); }
+  elif ! job_ids "$root/.github/workflows/$workflow" | grep -qx -- "$job"; then
     echo "FAIL run-all-tests.sh names $workflow job $job, which doesn't exist"; failures=$((failures + 1))
   fi
   [[ $steps == - ]] && continue
@@ -181,8 +184,8 @@ check "--oldest-os with the runtimes runs the iOS and watchOS 26 jobs" "$(calls)
 check "the iOS 26 shard runs on build.yml's oldest iPhone and OS" "$(grep -c "^run-ui-test-shard.sh 1 iPhone 17 Pro " "$d/calls")/$(grep -c 'SIMULATOR_OS=26.5' "$d/env")" 1/1
 check "the iOS 26 unit tests run with build.yml's job script on the iPhone the runtime script gave" \
   "$(grep -c "^run-unit-tests-oldest-os.sh 26.5 iPhone-17-Pro iPhone 17 Pro OLD-1 $d/out/DerivedData-unit-ios26 $d/out/unit-tests-ios26.xcresult$" "$d/calls")" 1
-check "build.yml's unit-tests (iOS 26) job runs the same script" \
-  "$(awk '/^  unit-tests-oldest-os:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c 'scripts/run-unit-tests-oldest-os.sh "$OLDEST_OS" "$OLDEST_IPHONE_TYPE" "$OLDEST_IPHONE" "$UDID"')" 1
+check "no build.yml job runs the iOS 26 unit tests (issue #280)" \
+  "$(grep -c 'run-unit-tests-oldest-os.sh' "$root/.github/workflows/build.yml" || true)" 0
 
 # Each repo-checks command runs in a shell of its own: a failure in the first part of an `&&`
 # list fails the step, though a later command passes.

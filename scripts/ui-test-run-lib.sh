@@ -47,8 +47,8 @@
 # The caller's udid, when set, names the Simulator for setup_state (below).
 #
 # When preparing the Simulator failed on its second try, run_classified writes the step output
-# setup=failed or setup=ready (GITHUB_OUTPUT) from setup_state, which scripts/ci-required.sh
-# --setup-outcome reads: "failed" only when the Simulator's device isn't listed as available or
+# setup=failed or setup=ready (GITHUB_OUTPUT) from setup_state (read by the removed iOS 26 jobs
+# until issue #280): "failed" only when the Simulator's device isn't listed as available or
 # its runtime isn't ready (scripts/wait-for-simulator-runtimes.sh --not-ready); otherwise
 # preparing failed in installing or launching the app, and that is a test failure, not a setup
 # failure. A caller may define its own setup_state.
