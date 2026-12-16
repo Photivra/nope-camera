@@ -1,7 +1,7 @@
 # UA: the ten UI tests that become unit tests (issue #273)
 
-Status: **list for the maintainer's approval, 2026-12-16. No test has changed.** The moves start
-only after the maintainer approves this list (issue #273, step 2).
+Status: **approved by the maintainer on 2026-12-16 and moved the same day**, one commit per test
+(see "Moves" below). The spot checks and the full UI run wait for the Mac.
 
 ## Method
 
@@ -27,7 +27,7 @@ Listed seconds are iPhone / iPad CI estimates.
 | Rank | Test | Seconds | Its checks | Where the unit test goes |
 |---|---|---|---|---|
 | 120 | `testKeepScreenOnPresetRoundTrip` (`KeepScreenOnUITests.swift`) | 100 / 111 | Keep Screen On saved in a preset; Factory Defaults turns it off; applying the preset turns it on | `SettingsPresetsTests` (NopeCore): save with it on, Factory Defaults, apply |
-| 174 | `testHonestyEntriesInBothForms` (`DeviceFeedbackUITests.swift`) | 89 / 82 | The close-up entry's sentence without and with a close-up ultra wide lens; "macro" finds Honesty | **Needs a small app change:** the sentence is built as a `Text` inside `HonestyScreen`. Moving it to a `String` function the view uses lets `HonestyLimitsCatalogTests` check both forms; "macro" goes to `SettingsSearchTests` |
+| 174 | `testHonestyEntriesInBothForms` (`DeviceFeedbackUITests.swift`) | 89 / 82 | The close-up entry's sentence without and with a close-up ultra wide lens; "macro" finds Honesty | **Needs a small app change:** the sentence is built as a `Text` inside `HonestyScreen`. Moving it to a `String` function the view uses lets `DeviceFeedbackTests` check both forms; "macro" goes to `SettingsSearchTests` |
 | 176 | `testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOn` (`ShutterSoundUITests.swift`) | 80 / 91 | A preset saved with the sound on doesn't turn it on; Factory Defaults does; the On explanation | `SettingsPresetsTests` (already has `factoryDefaultsTurnShutterSoundOnAndUndoPutsItBack`; adds the preset case) and `ShutterSoundTests` (the explanation per state) |
 | 226 | `testSettingsSearchFindsEveryRootRowByName` (`SettingsUITests.swift`) | 67 / 75 | Search finds seven root rows by their names | `SettingsSearchTests` (already has `everyRowIsFoundByItsOwnTitle`; adds the seven names as typed, prefix match) |
 | 293 | `testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames` (`WhenSharingUITests.swift`) | 57 / 62 | Factory Defaults sets When Sharing to As Saved and leaves Neutral File Names (decision 40) | `SettingsPresetsTests` |
@@ -54,6 +54,25 @@ small.
 - None of the ten audits a screen, so no row of `scripts/audit-coverage-baseline.txt` moves.
 - What the unit tests can't see: that the drawn switch or row shows the model's value. The other
   UI tests that open these pages (audits, alignment, Night Mode) keep the pages wired.
+
+## Moves
+
+Each move removed the UI test and its line in `scripts/ui-test-shards.txt` in the same commit.
+"Existing" means a unit test already made every check, so the move adds none. Spot checks are
+listed in each commit and run on the Mac with the full suite; results are recorded here then.
+
+| UI test | Unit tests | App change | Spot check (not run yet) |
+|---|---|---|---|
+| `testHonestyEntriesInBothForms` | `DeviceFeedbackTests.theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus`, `.theHonestyResultOpensTheHonestyPage`; existing `searchFindsHonestyForACloseUpWord` | `HonestyScreen.closeUpFocusSentence(closeUpLensLabel:)` | swap its two branches |
+| `testKeepScreenOnPresetRoundTrip` | `KeepScreenOnTests.keepScreenOnIsInPresetsAndFactoryDefaultsTurnsItOff` | none | drop `keepsScreenOn` from the preset snapshot |
+| `testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOn` | `ShutterSoundTests.theExplanationFollowsTheSwitch`; existing `SettingsPresetsTests.factoryDefaultsTurnShutterSoundOnAndUndoPutsItBack` | `ShutterSoundText.explanation(isOn:)` | return the Off explanation for both states |
+| `testSettingsSearchFindsEveryRootRowByName` | `SettingsSearchTests.aRootRowIsFoundByItsName` (7 cases) | none | drop a row from `SettingsSearch.searchable` |
+| `testSettingsSearchFindsShowSteadyHint` | existing `ShootingModesSettingsTests.searchFindsTheSwitch` (the same five words) | none | remove "tripod" from the keywords |
+| `testShootingModesStoredChoiceAppliesAtLaunch` | `ShootingModesSettingsTests.aStoredChoiceAppliesAtLaunch` | none | make `storable` keep Single |
+| `testHidingTheModeInUseSwitchesToSingle` | existing `ShootingModesTests.hidingTheDriveModeInUseSwitchesToSingle`, `.singleIsAlwaysShownAndTheOrderNeverChanges` | none | make `leaveHiddenShootingMode` keep the mode |
+| `testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames` | existing `ShareSettingsTests.factoryDefaultsSetsAsSavedAndLeavesNeutralFileNames` | none | make Factory Defaults reset Neutral File Names |
+| `testFormatNamesTheSavedFileWithRAWOff` | `StatusLineTests.theViewfinderSaysTheLensAndTheFormat`; existing `theFormatNameNamesTheSavedFiles` | `CameraReadyView.viewfinderSentence(lensName:formatName:)` | swap its placeholders |
+| `testSettingsSearchFindsHowToUse` | `SettingsSearchTests.tutorialFindsQuickStartAndTheResultShowsItsRow`; existing `howToUseFindsQuickStart` | none | remove "tutorial" from the keywords |
 
 ## Tests read and passed over
 
