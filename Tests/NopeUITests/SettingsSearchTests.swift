@@ -418,6 +418,21 @@ struct SettingsSearchTests {
         #expect(!SettingsSearch.searchable.contains { String(localized: SettingsText.title(of: $0)).contains("nope.") })
     }
 
+    /// "tutorial" also finds Quick Start, and choosing the result ends the search and scrolls
+    /// the Settings list to the row (moved from the UI test `testSettingsSearchFindsHowToUse`,
+    /// issue #273).
+    @Test func tutorialFindsQuickStartAndTheResultShowsItsRow() {
+        for query in ["how to use", "tutorial"] {
+            #expect(SettingsSearch.settings(matching: query, availability: .init()).contains(.howToUse), "\(query)")
+        }
+        let navigation = SettingsNavigation()
+        navigation.searchText = "tutorial"
+        navigation.openSearchResult(.howToUse)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.searchText.isEmpty)
+        #expect(navigation.scrollTarget == .howToUse)
+    }
+
     /// The Help row's place and keywords (`docs/design/manual-1.1.md`, 6.1 and 20.2, R29). Search
     /// doesn't list it until the row is drawn in More.
     @Test func theHelpRowHasItsKeywordsAndIsListedWhereHelpIsOffered() throws {

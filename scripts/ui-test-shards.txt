@@ -504,7 +504,6 @@
 6 2 NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting 240e 235e
 2 5 NopeAppUITests/testSettingsSearchFindsAssistantAccessByKeyword 36e 35e
 2 3 NopeAppUITests/testSettingsSearchFindsDimAfter 49e 52e
-3 1 NopeAppUITests/testSettingsSearchFindsHowToUse 39e 40e
 3 1 NopeAppUITests/testSettingsSearchFindsKeepScreenOn 36e 39e
 6 5 NopeAppUITests/testSettingsSearchFindsLevelByTap 26e 27e
 4 1 NopeAppUITests/testSettingsSearchFindsLocationByKeyword 25e 27e
