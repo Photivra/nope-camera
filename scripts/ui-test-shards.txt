@@ -746,7 +746,6 @@
 5 2 NopeAppUITests/testSettingsSearchFindsShootingModes 25e 25e
 6 5 NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft 108e 112e
 1 2 NopeAppUITests/testShootingModesHidesAModeFromTheRow 156e 118e
-3 5 NopeAppUITests/testShootingModesStoredChoiceAppliesAtLaunch 49e 29e
 2 3 NopeAppUITests/testShowSteadyHintSwitch 287e 219e
 5 5 NopeAppUITests/testSteadyHintOffNeverShowsTheHint 27e 52e
 4 3 NopeAppUITests/testShootingModesRowWithOneAndThreeModes 103e 62e

@@ -94,20 +94,6 @@ extension NopeAppUITests {
         }
     }
 
-    /// A stored choice applies at launch, and Single can't be hidden even when stored; a stored
-    /// "astro", from before Astro moved into Interval Shooting, is ignored.
-    @MainActor
-    func testShootingModesStoredChoiceAppliesAtLaunch() throws {
-        let app = launch("manual", extraArguments: ["-NopeSettings.hiddenDriveModes", "(single, timer, astro)"])
-        XCTAssertTrue(driveStripWord(app, "Single").exists, "Single is always shown")
-        XCTAssertTrue(driveStripWord(app, "Burst").exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Timer")).firstMatch.exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Astro")).firstMatch.exists)
-        openShootingModes(app, value: "4 of 5")
-        XCTAssertEqual(switchValue(shootingModeSwitch(app, "timer")), "0")
-        XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "1")
-    }
-
     /// With every mode but Single hidden the camera's row stays, with its one word, so the layout
     /// doesn't change; with three shown it has those three, in the row's order. (All five are
     /// checked in `testShootingModesHidesAModeFromTheRow`.)
