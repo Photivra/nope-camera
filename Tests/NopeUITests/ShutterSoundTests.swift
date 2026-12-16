@@ -1,5 +1,6 @@
 import Foundation
 import NopeCore
+import SwiftUI
 import Testing
 
 @testable import NopeUI
@@ -84,6 +85,16 @@ struct ShutterSoundTests {
         #expect(required.offers(.honestyShutterSound))
         #expect(!SettingsSearch.settings(matching: "shutter sound", availability: required).contains(.shutterSound))
         #expect(SettingsSearch.settings(matching: "shutter sound", availability: SettingsSearch.Availability()).contains(.shutterSound))
+    }
+
+    /// The switch's explanation follows its state, so after Factory Defaults turns the sound on
+    /// the row explains On (moved from the UI test
+    /// `testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOn`, issue #273; the presets'
+    /// part is `SettingsPresetsTests.factoryDefaultsTurnShutterSoundOnAndUndoPutsItBack`).
+    @Test func theExplanationFollowsTheSwitch() {
+        #expect(ShutterSoundText.explanation(isOn: true) == ShutterSoundText.onExplanation)
+        #expect(ShutterSoundText.explanation(isOn: false) == ShutterSoundText.offExplanation)
+        #expect(ShutterSoundText.onExplanation != ShutterSoundText.offExplanation)
     }
 
     @Test func theValuesReadAsDesigned() {

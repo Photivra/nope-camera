@@ -19,6 +19,15 @@ enum ShutterSoundText {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Shutter Sound switch while it is on (issue #232). Replaces \"On: iOS plays its shutter sound for each photo.\" The sound is iOS's own; the app plays none. Silent Mode is the iOS name; use the name iOS shows in this language. Device variant: ipad says \"your iPad\". Must not claim more than the English. Wording approved by the owner. Draft for the Honesty review.")
 
+    /// The explanation under the switch for its state (moved from a UI test to
+    /// `ShutterSoundTests`, issue #273).
+    ///
+    /// - Parameter isOn: Whether Shutter Sound is on.
+    /// - Returns: ``onExplanation`` or ``offExplanation``.
+    static func explanation(isOn: Bool) -> Text {
+        isOn ? onExplanation : offExplanation
+    }
+
     /// The value Off on the Accessibility page's row (string 231).
     static let off = LocalizedStringResource(
         "Shutter Sound: Off", defaultValue: "Off", bundle: SettingsText.bundle,
@@ -107,7 +116,7 @@ struct ShutterSoundSettingRow: View {
             ExplainedToggle(
                 isOn: Binding(get: { settings.shutterSound }, set: { settings.setShutterSound($0) }),
                 title: Text(SettingsText.shutterSound),
-                explanation: settings.shutterSound ? ShutterSoundText.onExplanation : ShutterSoundText.offExplanation)
+                explanation: ShutterSoundText.explanation(isOn: settings.shutterSound))
             .settingsRow(.shutterSound, learnMore: nil)
         }
     }

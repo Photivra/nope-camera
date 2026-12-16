@@ -435,7 +435,6 @@
 5 5 NopeAppUITests/testPinchSideways 31e 32e
 2 1 NopeAppUITests/testPinchWithMagnifyOnKeepsMagnify 24e 25e
 3 3 NopeAppUITests/testPresetsAtTheLargestTextSize 52e 43e
-6 2 NopeAppUITests/testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOn 80e 91e
 5 2 NopeAppUITests/testPresetsFromTheTrayInNightMode 28e 28e
 4 4 NopeAppUITests/testPresetsInRightToLeftLayout 32e 30e
 1 4 NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete 102e 105e
