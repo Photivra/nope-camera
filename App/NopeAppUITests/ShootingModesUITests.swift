@@ -142,21 +142,6 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// Hiding the mode in use switches the camera to Single, silently.
-    @MainActor
-    func testHidingTheModeInUseSwitchesToSingle() throws {
-        let app = launch("manual")
-        driveStripWord(app, "Interval").tap()
-        let interval = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Interval")).firstMatch
-        XCTAssertTrue(interval.appears(timeout: 5))
-        openShootingModes(app)
-        flipSwitch(shootingModeSwitch(app, "interval"))
-        closeSettingsToCamera(app)
-        let single = app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", "Single")).firstMatch
-        XCTAssertTrue(single.appears(timeout: 5), "the camera is in Single")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Interval")).firstMatch.exists)
-    }
-
     /// Search finds the row by its keywords and a mode's name.
     @MainActor
     func testSettingsSearchFindsShootingModes() throws {

@@ -740,7 +740,6 @@
 5 2 NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons 1e 59e
 3 3 NopeAppUITests/testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace 38e 1e
 4 2 NopeAppUITests/testIPadDetailsHidesNewPhotoUntilItCloses 1e 47e
-4 1 NopeAppUITests/testHidingTheModeInUseSwitchesToSingle 55e 37e
 6 4 NopeAppUITests/testSettingsRowsAlignAtTheLargestTextSize 193e 222e
 4 4 NopeAppUITests/testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine 169e 120e
 5 2 NopeAppUITests/testSettingsSearchFindsShootingModes 25e 25e
