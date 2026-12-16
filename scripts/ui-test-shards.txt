@@ -744,7 +744,6 @@
 6 4 NopeAppUITests/testSettingsRowsAlignAtTheLargestTextSize 193e 222e
 4 4 NopeAppUITests/testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine 169e 120e
 5 2 NopeAppUITests/testSettingsSearchFindsShootingModes 25e 25e
-4 2 NopeAppUITests/testSettingsSearchFindsShowSteadyHint 45e 45e
 6 5 NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft 108e 112e
 1 2 NopeAppUITests/testShootingModesHidesAModeFromTheRow 156e 118e
 3 5 NopeAppUITests/testShootingModesStoredChoiceAppliesAtLaunch 49e 29e
