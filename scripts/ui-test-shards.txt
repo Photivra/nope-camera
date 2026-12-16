@@ -406,6 +406,8 @@
 4 4 NopeAppUITests/testOpenPhotosBeforeTheFirstPhoto 38e 39e
 6 1 NopeAppUITests/testOpenPhotosIsNotOfferedWhereItCantBeUsed 55e 56e
 2 3 NopeAppUITests/testTheFilledStopIsMeasuredInNightMode 60e 60e
+3 2 NopeAppUITests/testTheFirstTapAfterALaunchAndAfterTheBackgroundTakesOnePhoto 60e 60e
+1 2 NopeAppUITests/testTheFirstTapAfterTheFirstRunScreenTakesOnePhoto 40e 40e
 1 3 NopeAppUITests/testTheSlideOutlinePassesTheAudit 32e 37e
 4 5 NopeAppUITests/testTimerAndBurstAreRememberedAfterARelaunch 120e 120e
 5 1 NopeAppUITests/testViewerColumnLayout 300e 10e

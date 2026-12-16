@@ -5482,6 +5482,18 @@ and `ShutterTouchesTests`. A real touch and the real capture events need a phone
   shutter view goes away with the finger down (then `onDisappear` does). On the iPhone Duo
   Simulator a fold can't be made with a finger held down, so this is not checked there.
 
+### The first shutter tap on a device (issue #279)
+
+`FirstTapUITests` checks in the Simulator that one tap, as soon as Take Photo is enabled, takes
+one photo after Continue on the first-run screen, after a cold launch and after the app returns
+from the background. On a phone:
+
+- Launch the app, wait for the camera, tap the shutter once: one photo is saved.
+- Delete and reinstall (or reset the first-run screen), tap Continue, then tap the shutter once
+  as soon as it is enabled: one photo is saved.
+
+Record the device, iOS version, commit, date and result here. Not run yet.
+
 ### Bursts on a camera without responsive capture (issue 29 of the 1.1 device findings)
 
 A Bayer RAW request waits while another is in flight unless the photo output has responsive
