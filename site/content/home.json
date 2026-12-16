@@ -43,7 +43,7 @@
     "captured": {"md": "Screens of Photivra Nope Camera {version}, unedited. The camera screens show a photo taken by the developer in place of the live camera picture. They were captured in Apple’s Simulator, which has no camera.", "claims": ["none"]},
     "siteHeading": {"md": "This site keeps the same rules", "claims": ["none"]},
     "site1": {"md": "No cookies. No analytics. No JavaScript. Every file on these pages comes from nope.photivra.com, and nothing is loaded from another site.", "claims": ["none"]},
-    "site2": {"md": "The site is hosted on GitHub Pages. Like any web host, GitHub receives your IP address when you load a page, and it logs that address for security. GitHub’s [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) covers it.", "claims": ["none"]},
+    "site2": {"md": "Like any website, the site’s host receives your IP address when you load a page.", "claims": ["none"]},
     "site3": {"md": "Check it yourself: your browser’s network inspector shows every request a page makes, and the site’s files are in the [public repository](https://github.com/Photivra/nope-camera).", "claims": ["none"]},
     "needHeading": {"md": "What you need", "claims": ["none"]},
     "devicesHeading": {"md": "Devices", "claims": ["none"]},

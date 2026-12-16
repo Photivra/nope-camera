@@ -1,6 +1,6 @@
 {
   "about": "Site-only sentences of the support page (docs/design/nope-site.md, section 6). \"claims\" as in home.json. The device list itself is read from README.md, \"Requirements\". lastUpdated is checked against the last change to this file.",
-  "lastUpdated": "2026-12-15",
+  "lastUpdated": "2026-12-16",
   "title": {"md": "Help and support · Photivra Nope Camera", "claims": ["none"]},
   "description": {"md": "How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.", "claims": ["none"]},
   "text": {
@@ -14,7 +14,7 @@
     "issueNote": {"md": "Issues are public. Don’t include personal information, and attach a photo only if you’re willing to make it public: a photo can carry its location and other details.", "claims": ["none"]},
     "emailHeading": {"md": "Write by email", "claims": ["none"]},
     "email": {"md": "[hello@photivra.com](mailto:hello@photivra.com)", "claims": ["none"]},
-    "emailNote": {"md": "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask.", "claims": ["none"]},
+    "emailNote": {"md": "If you write, we use your message and email address only to answer you. We delete messages after 1 year, or sooner if you ask.", "claims": ["none"]},
     "securityHeading": {"md": "Report a security problem privately", "claims": ["none"]},
     "security": {"md": "Use [private vulnerability reporting](https://github.com/Photivra/nope-camera/security/advisories/new) on GitHub. Please don’t open a public issue for a security problem.", "claims": ["none"]},
     "includeHeading": {"md": "What helps us help you", "claims": ["none"]},
