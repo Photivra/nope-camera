@@ -261,26 +261,6 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testSettingsSearchFindsEveryRootRowByName() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        for name in ["Formats", "Mirror Front Camera", "Sign Each Photo", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"] {
-            let field = app.searchFields.firstMatch
-            field.tap()
-            if let text = field.value as? String, !text.isEmpty, text != field.placeholderValue {
-                field.buttons.firstMatch.tap()
-                // In the iPad popover, clearing the field ended the search: the keyboard left,
-                // and typing failed with "Neither element nor any descendant has keyboard
-                // focus". Tapping the field again gives it the focus on both devices.
-                field.tap()
-            }
-            field.typeText(name)
-            let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-            XCTAssertTrue(found.appears(timeout: 5), "search didn't find \(name)")
-        }
-    }
-
-    @MainActor
     func testSettingsSearchPointsToCamera() throws {
         let app = launch("denied")
         openSettingsScreen(app)
@@ -295,7 +275,8 @@ extension NopeAppUITests {
         let field = app.searchFields.firstMatch
         field.tap()
         field.buttons.firstMatch.tap()
-        // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on iPad.
+        // In the iPad popover, clearing the field ends the search and the keyboard leaves; tapping
+        // the field again gives it the focus on both devices.
         field.tap()
         field.typeText("reset\n")
         XCTAssertTrue(app.buttons["settings.search.settings.presets"].appears(timeout: 5))

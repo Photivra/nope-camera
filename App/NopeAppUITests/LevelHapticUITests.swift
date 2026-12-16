@@ -173,8 +173,8 @@ extension NopeAppUITests {
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
-                // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on
-                // iPad.
+                // In the iPad popover, clearing the field ends the search and the keyboard leaves; tapping
+                // the field again gives it the focus on both devices.
                 field.tap()
             }
             field.typeText(word + "\n")
