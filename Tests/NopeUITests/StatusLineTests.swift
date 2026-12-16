@@ -37,6 +37,19 @@ struct StatusLineTests {
         #expect(FormatChip.spokenName(for: .processedFallback(.jpeg), savedFormats: formats) == "JPEG with some device processing")
     }
 
+    /// The viewfinder's VoiceOver value names the lens and the saved files with RAW off (moved
+    /// from the UI test `testFormatNamesTheSavedFileWithRAWOff`, issue #273).
+    @Test(arguments: [
+        ([PhotoFormat.heif], "Lens: Wide. Format: HEIF from one RAW frame."),
+        ([.jpeg], "Lens: Wide. Format: JPEG from one RAW frame."),
+        ([.heif, .jpeg], "Lens: Wide. Format: HEIF and JPEG from one RAW frame."),
+        ([.raw], "Lens: Wide. Format: single-frame RAW."),
+    ])
+    func theViewfinderSaysTheLensAndTheFormat(formats: [PhotoFormat], sentence: String) {
+        let name = FormatChip.spokenName(for: Self.raw, savedFormats: formats)
+        #expect(CameraReadyView.viewfinderSentence(lensName: "Wide", formatName: name) == sentence)
+    }
+
     /// The format sheet says "saved as RAW" only while RAW is chosen (issue #197, decision 65):
     /// with RAW off, the sentence says only the copies are saved.
     @Test(arguments: zip(

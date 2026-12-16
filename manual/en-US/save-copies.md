@@ -8,7 +8,7 @@ index: HEIF; JPEG; HEIC (see); JPG (see); RAW plus JPEG (see); Save Each Photo A
 since: 1.0.0
 claims: C3
 related: open-raw-files
-tests: StatusLineTests, StatusLineUITests/testFormatNamesTheSavedFileWithRAWOff, CaptureSettingsTests, CaptureSettingsUITests, FileOptionsTests, EncodingSettingsTests, SettingsUITests/testCopiesPageWithRAWOnly
+tests: StatusLineTests, StatusLineTests/theViewfinderSaysTheLensAndTheFormat, CaptureSettingsTests, CaptureSettingsUITests, FileOptionsTests, EncodingSettingsTests, SettingsUITests/testCopiesPageWithRAWOnly
 ---
 
 A HEIF or JPEG copy is a finished picture that you can view and send right away. On a lens
