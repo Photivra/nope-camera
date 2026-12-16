@@ -505,27 +505,34 @@ extension NopeAppUITests {
         let picker = app.buttons["lightMeterMetering"].firstMatch
         scrollUntilHittable(app, picker)
         XCTAssertTrue(picker.appears(timeout: 10), "no Metering row")
-        picker.tap()
-        let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
-        XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
-        // The menu's item, not a control of the same name on a page under it.
-        let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
-        // On iPad the menu opens as a popover that grows into place; a tap before it is still
-        // lands on no item and leaves the menu open.
-        var lastFrame = CGRect.null
-        _ = waitUntil(timeout: .seconds(3)) {
-            let frame = choice.frame
-            defer { lastFrame = frame }
-            return choice.isHittable && frame == lastFrame
-        }
-        choice.tap()
-        // On the iPhone Simulator a tap sometimes lands while the menu is still settling and
-        // leaves it open (seen 1 run in 3 on 88f104c8, before the full-auto Metering change): the
-        // item is tapped once more while it is still there.
-        if !waitUntil(timeout: .seconds(3), { !choice.exists || !choice.isHittable }) {
+        // The row's value names the mode in use (issue #306). Under Simulator load the menu
+        // could stay open after a tap on an item while the item still read as gone or not
+        // hittable, so the mode itself is the sign that the choice took: up to three tries, each
+        // opening the menu again if it closed without the choice.
+        for _ in 0..<3 where picker.value as? String != mode {
+            let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
+            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) {
+                picker.tap()
+            }
+            XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
+            // The menu's item, not a control of the same name on a page under it.
+            let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
+            // On iPad the menu opens as a popover that grows into place; a tap before it is
+            // still lands on no item and leaves the menu open.
+            var lastFrame = CGRect.null
+            _ = waitUntil(timeout: .seconds(3)) {
+                let frame = choice.frame
+                defer { lastFrame = frame }
+                return choice.isHittable && frame == lastFrame
+            }
             choice.tap()
+            _ = waitUntil(timeout: .seconds(5)) { picker.value as? String == mode }
         }
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !choice.exists || !choice.isHittable }, "\(mode): the menu stayed open")
+        XCTAssertEqual(picker.value as? String, mode, "\(mode): the choice didn't take")
+        let open = app.buttons.matching(NSPredicate(format: "label == %@", mode)).allElementsBoundByIndex
+            .filter { $0.isHittable && $0.identifier != "lightMeterMetering" }
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { open.allSatisfy { !$0.exists || !$0.isHittable } }, "\(mode): the menu stayed open")
     }
 
     /// Taps the picture at a point, 0 to 1 across and down. The element is the list row, as wide
