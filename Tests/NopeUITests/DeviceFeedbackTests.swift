@@ -156,6 +156,25 @@ struct DeviceFeedbackTests {
         #expect(SettingsSearch.matches(["macro"], title: "Honesty", keywords: list))
     }
 
+    /// The close-up statement in both forms (moved from the UI test
+    /// `testHonestyEntriesInBothForms`, issue #273): without a close-up lens it says only to move
+    /// back; with one it names the Ultra Wide lens by its label.
+    @Test func theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus() {
+        let without = HonestyScreen.closeUpFocusSentence(closeUpLensLabel: nil)
+        #expect(without.hasSuffix("For a close-up, move back until the picture is sharp."))
+        #expect(!without.contains("Ultra Wide"))
+        let with = HonestyScreen.closeUpFocusSentence(closeUpLensLabel: "0.5×")
+        #expect(with.hasSuffix("For a close-up, try the Ultra Wide lens (0.5×), or move back until the picture is sharp."))
+        #expect(with.hasPrefix("Photivra Nope Camera never changes lenses for you"))
+    }
+
+    /// Search's Honesty result opens the Honesty page (moved from the same UI test).
+    @Test func theHonestyResultOpensTheHonestyPage() {
+        let navigation = SettingsNavigation()
+        navigation.openSearchResult(.honesty)
+        #expect(navigation.path == [.honesty])
+    }
+
     @Test func theLensLabelIsTheLensButtonsLabel() {
         let ultraWide = Lens(id: "u", kind: .ultraWide, bayerRAWFormat: nil, magnification: 0.5)
         #expect(LensName.magnificationLabel(for: ultraWide) == "0.5×")

@@ -69,15 +69,27 @@ struct HonestyScreen: View {
     /// The last sentence of Lenses Never Switch on Their Own names the ultra wide lens only on a
     /// device whose ultra wide lens can focus.
     private var closeUpFocusText: Text {
+        Text(verbatim: Self.closeUpFocusSentence(closeUpLensLabel: closeUpLensLabel))
+    }
+
+    /// The statement under Lenses Never Switch on Their Own (issue #273 moved its check from a
+    /// UI test to `HonestyLimitsCatalogTests`).
+    ///
+    /// - Parameter closeUpLensLabel: The lens row's label for the ultra wide lens that can
+    ///   autofocus, such as "0.5×", or `nil` where no lens can.
+    /// - Returns: The statement; it names the ultra wide lens only when there is a label.
+    static func closeUpFocusSentence(closeUpLensLabel: String?) -> String {
         if let closeUpLensLabel {
-            Text(
-                "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (\(closeUpLensLabel)), or move back until the picture is sharp.",
-                tableName: "Honesty", bundle: .module,
+            String(
+                localized:
+                    "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (\(closeUpLensLabel)), or move back until the picture is sharp.",
+                table: "Honesty", bundle: .module,
                 comment: "Honesty statement under Lenses Never Switch on Their Own, on a device whose Ultra Wide lens can autofocus. The value is that lens's label on the lens buttons, such as 0.5×. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
         } else {
-            Text(
-                "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp.",
-                tableName: "Honesty", bundle: .module,
+            String(
+                localized:
+                    "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp.",
+                table: "Honesty", bundle: .module,
                 comment: "Honesty statement under Lenses Never Switch on Their Own, on a device without an Ultra Wide lens that can autofocus. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
         }
     }

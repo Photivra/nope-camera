@@ -307,7 +307,6 @@
 5 3 NopeAppUITests/testHeatPauseIsExplained 17e 18e
 4 2 NopeAppUITests/testHoldKeepsTheReading 40e 41e
 6 4 NopeAppUITests/testHonestyEntriesAtTheLargestTextSizeRightToLeftAndInNightMode 123e 232e
-2 2 NopeAppUITests/testHonestyEntriesInBothForms 89e 82e
 5 3 NopeAppUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved 40e 41e
 6 4 NopeAppUITests/testInterruptionIsExplained 17e 17e
 6 3 NopeAppUITests/testIntervalCardOpensSettings 32e 32e

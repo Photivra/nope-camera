@@ -207,33 +207,6 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Switch to Ultra Wide"].exists)
     }
 
-    /// The Honesty page in both forms: the ultra wide lens named where it can focus, "move
-    /// back" only where it can't; Your Photo Library Is Never Read in both. Search for "macro"
-    /// finds Honesty.
-    @MainActor
-    func testHonestyEntriesInBothForms() throws {
-        let app = launch("slowSaving")
-        openSettings(app)
-        open(app, row: "Honesty")
-        XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "Your Photo Library Is Never Read").exists)
-        let entry = closeUpEntry(app)
-        scrollUntilHittable(app, entry)
-        XCTAssertTrue(entry.label.contains("For a close-up, move back until the picture is sharp."))
-        XCTAssertFalse(entry.label.contains("Ultra Wide"), "the ultra wide lens here can't focus")
-
-        let aids = launch("aids")
-        openSettings(aids)
-        searchSettings(aids, for: "macro")
-        let result = aids.buttons["settings.search.settings.honesty"]
-        XCTAssertTrue(result.appears(timeout: 5))
-        result.tap()
-        XCTAssertTrue(aids.navigationBars["Honesty"].appears(timeout: 5))
-        let named = closeUpEntry(aids)
-        scrollUntilHittable(aids, named)
-        XCTAssertTrue(named.label.contains("try the Ultra Wide lens (0.5×)"))
-    }
-
     /// The Honesty page with the new entries at the largest text size, right to left and in
     /// night mode.
     @MainActor
