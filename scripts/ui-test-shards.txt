@@ -326,7 +326,6 @@
 6 3 NopeAppUITests/testKeepScreenOnInNightMode 29e 28e
 3 1 NopeAppUITests/testKeepScreenOnNotUsedUnderASheet 86e 87e
 6 3 NopeAppUITests/testKeepScreenOnNotUsedWhileBatteryLowShows 52e 55e
-3 3 NopeAppUITests/testKeepScreenOnPresetRoundTrip 100e 111e
 5 4 NopeAppUITests/testKeepScreenOnRow 116e 139e
 2 2 NopeAppUITests/testKeepScreenOnRowAtTheLargestTextSizeAndRightToLeft 123e 150e
 5 5 NopeAppUITests/testLandscapeAtTheLargestTextSize 22e 27e
