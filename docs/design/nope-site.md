@@ -71,7 +71,7 @@ Figures: `site-home` (dark), `site-home-light`, `site-home-phone`, `site-home-la
 
 | # | Section | Content | Source of the words |
 |---|---|---|---|
-| 1 | Header | The app icon's mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code | |
+| 1 | Header | The app icon's mark, "Photivra Nope Camera", and four links: Privacy, Support, Accessibility, Source code; and, while the app is on the App Store, a fifth, "App Store" (the maintainer's request of 2026-12-16; the footer's links end with it too) | |
 | 2 | Hero, on black | The "nope." wordmark, the page's one `h1`, whose text "Photivra Nope Camera" is for screen readers only (the header shows the name; the maintainer's decision of 2026-12-15); the tagline; one scoped sentence; the App Store badge, or the "not yet" note; screenshot 1 | The lockup and tagline: AGENTS.md. The sentence: the first line of `description.txt` |
 | 3 | What it does, and what it doesn't | Five groups of statements | `description.txt`, word for word (section 13) |
 | 4 | What it looks like | Four screenshots with captions, and one line saying where they were captured | The store's captures and caption strings |

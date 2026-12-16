@@ -609,7 +609,7 @@ def build(out, preview):
     all_text = " ".join(re.sub(r"<[^>]+>", " ", p["main"]) for p in pages.values())
     credit = apple_credit(all_text + " " + plain(home["description"]), available)
     footer_values = {
-        "footItems": nav_items(common_text, footer=True),
+        "footItems": nav_items(common_text, footer=True, app_store=store_url(config) if available else None),
         "built": md(common["text"]["built"], "common", version=version, commit=sha[:7],
                     commitUrl=f"{config['repository']}/commit/{sha}"),
         "owner": md(common["text"]["owner"], "common", copyright=copyright_line),
@@ -628,7 +628,7 @@ def build(out, preview):
             "name": common_text["name"],
             "homeCurrent": ' aria-current="page"' if path == "/" else "",
             "navLabel": common_text["navLabel"],
-            "navItems": nav_items(common_text, current=current),
+            "navItems": nav_items(common_text, current=current, app_store=store_url(config) if available else None),
         })
         meta = head_meta(page, path, base, social, common)
         html_text = fill("layout.html", {
@@ -671,11 +671,17 @@ def check_app_store_id(site_id):
             fail(f"site/site.json appStoreId ({site_id}) differs from {swift.relative_to(ROOT)} ({match.group(1)})")
 
 
-def nav_items(t, current=None, footer=False):
+def store_url(config):
+    """The app's App Store page, from site.json's appStoreId."""
+    return f"https://apps.apple.com/us/app/id{config['appStoreId']}"
+
+
+def nav_items(t, current=None, footer=False, app_store=None):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
                  ("/accessibility/", t["footAccessibility"]),
                  ("https://github.com/Photivra/nope-camera", t["footSource"])]
+        store_label = t["footAppStore"]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
     else:
         # Help and support are one section (the owner's decision of 2026-12-15): one link, to the
@@ -683,7 +689,12 @@ def nav_items(t, current=None, footer=False):
         links = [("/privacy/", t["navPrivacy"]), ("/support/", t["navSupport"]),
                  ("/accessibility/", t["navAccessibility"]),
                  ("https://github.com/Photivra/nope-camera", t["navSource"])]
+        store_label = t["navAppStore"]
         cls = "inline-flex items-center min-h-11 px-2 font-semibold text-nav"
+    # The App Store link, last, only while the app is available there (the maintainer's request of
+    # 2026-12-16).
+    if app_store:
+        links.append((app_store, store_label))
     items = []
     for href, label in links:
         mark = ' aria-current="page"' if href == current and not footer else ""
@@ -884,11 +895,11 @@ def page_home(home, common, config, version, available, badge, out):
     if available:
         # HTML's width and height are whole pixels; Apple's badge says 119.66407 × 40.
         width, height = svg_size(f"site/{config['badge']}")
-        store_url = f"https://apps.apple.com/us/app/id{config['appStoreId']}"
-        get = (f'<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4"><a class="inline-block m-2.5" href="{store_url}">'
+        app_store = store_url(config)
+        get = (f'<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4"><a class="inline-block m-2.5" href="{app_store}">'
                f'<img class="h-10 w-auto" src="{badge}" width="{round(width)}" height="{round(height)}" alt="{html.escape(plain(home["text"]["badgeLabel"]))}"></a>'
                f'<p class="text-small text-muted max-w-[19rem]">{t["badgeLine"]}</p></div>')
-        closing = f'<p class="mt-4"><a href="{store_url}">{t["closing"]}</a></p>'
+        closing = f'<p class="mt-4"><a href="{app_store}">{t["closing"]}</a></p>'
     else:
         get = (f'<div class="mt-8 max-w-[34rem] px-5 py-4 border border-rule rounded-small">'
                f'<p><strong class="block">{t["notYetTitle"]}</strong>{t["notYet"]}</p></div>')
@@ -933,7 +944,7 @@ def page_home(home, common, config, version, available, badge, out):
         app["screenshot"] = [{"@type": "ImageObject", "url": f"https://{config['domain']}{url}", "caption": e["caption"]}
                              for e, url in shown]
     if available:
-        app["downloadUrl"] = f"https://apps.apple.com/us/app/id{config['appStoreId']}"
+        app["downloadUrl"] = store_url(config)
         app["offers"] = {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
     data = json.dumps(jsonld, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return {
