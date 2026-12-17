@@ -3801,9 +3801,19 @@ Class/test <seconds>e <seconds>e`: its iPhone shard, its iPad shard and its time
 the runner on each device, or, with an `e`, an earlier or estimated time
 (twice the local time for a new test) until the runner has measured it. Each device's shards
 are balanced by its own times (longest test first, into the shard with the least time so
-far). To rebalance, take the times from the per-test result files (see "Flaky tests") or from
-the `Test Case … passed (n seconds)` lines of the shard jobs' logs; `scripts/ui-test-shards.sh
-times` prints each shard's total.
+far). `scripts/ui-test-shards.sh times` prints each shard's total.
+
+**Measured times (issue #335).** `scripts/shard_times.py measure scripts/ui-test-shards.txt
+<results.jsonl>…` writes the runner's times into the list from the per-test result files of one
+full GitHub run (the `test-results-…` artifacts of every iPhone and iPad shard; see "Flaky
+tests"). It refuses files from two runs, so the list names one run in its header comment, which
+is updated by hand. Only a test that passed in a single run counts: a failed, flaky, skipped or
+repeated test keeps its listed time. A time is rounded up to whole seconds and loses its `e`.
+`scripts/shard_times.py balance scripts/ui-test-shards.txt` then puts the tests into shards again
+by the rule above, keeping the number of shards and every time; it prints each shard's total and
+how many times the shortest the longest is. Each job's `timeout-minutes` in `build.yml` is then
+set from its measured shard time, with the setup and margin stated in the table above; a limit is
+never raised to pass a run. `scripts/test-shard-times.sh`, in `repo-checks`, tests both commands.
 
 `scripts/ui-test-shards.sh args <iphone|ipad> <n>` prints the `-only-testing` arguments of that
 device's shard n, and `count <iphone|ipad>` the number of its shards.

@@ -15,6 +15,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CI: a UI test that fails fails its job; it is no longer run once more (issue #333).
 - Tests: the contrast measurement's tests run as unit tests (`ContrastMeasurementTests`) instead of UI tests, and the repository checks fail on a UI test class that never launches the app (issue #336).
 - Tests: UI tests wait for a condition or for the layout to hold still instead of fixed sleeps, and the repository checks fail on a fixed wait in a UI test without a stated reason (issue #334).
+- Tests: the long Settings sweeps audit only what no other test audits in their setting and size, and the Shutter Sound row's growth at each text size is a unit test (issue #331).
+- CI: `scripts/shard_times.py` writes the runner's measured times from one full run into the UI test shard list and balances the shards on them (issue #335).
 
 ## [1.1.0] - 2026-12-14
 
