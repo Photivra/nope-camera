@@ -1282,18 +1282,39 @@ final class NopeAppUITests: XCTestCase {
 
     /// The list under the open screen's navigation bar, as ``settingsListFrame(_:)`` finds it, or
     /// `nil` when there is none.
+    ///
+    /// Right after a row opens a page, both pages' lists are on screen while the push runs, and
+    /// the outgoing one goes away as its frame is read: in CI (run 49976211729, About and
+    /// Licenses) the query found two lists, and reading the second one's frame failed the test
+    /// because only one was left. So each frame is read from a snapshot, which fails without
+    /// failing the test, and the choice waits, up to ``settingsListSettleTimeout``, until the
+    /// lists can all be read and at most one sits under the bar (none on a page without a list,
+    /// as before). After that it takes the first one under the bar, as before.
     @MainActor
     func settingsList(_ app: XCUIApplication) -> XCUIElement? {
         let bar = app.navigationBars.firstMatch
         guard bar.exists else { return nil }
-        let barFrame = bar.frame
-        let lists = app.collectionViews.allElementsBoundByIndex
-        return lists.first { list in
-            let frame = list.frame
-            return abs(frame.minX - barFrame.minX) < 2 && abs(frame.width - barFrame.width) < 2
-                && frame.maxY > barFrame.maxY
-        }
+        var candidates: [XCUIElement] = []
+        let deadline = Date().addingTimeInterval(Self.settingsListSettleTimeout)
+        repeat {
+            guard let barFrame = (try? bar.snapshot())?.frame else { return nil }
+            let lists = app.collectionViews.allElementsBoundByIndex
+            let frames = lists.map { (try? $0.snapshot())?.frame }
+            candidates = zip(lists, frames).compactMap { list, frame in
+                guard let frame, abs(frame.minX - barFrame.minX) < 2, abs(frame.width - barFrame.width) < 2,
+                    frame.maxY > barFrame.maxY
+                else { return nil }
+                return list
+            }
+            if candidates.count <= 1, !frames.contains(where: { $0 == nil }) { return candidates.first }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return candidates.first
     }
+
+    /// How long ``settingsList(_:)`` waits for a page's push to end, in seconds: a push takes
+    /// well under one second, and a slow CI runner is given several times that.
+    static let settingsListSettleTimeout: TimeInterval = 5
 
     /// Goes back one screen in the navigation stack, with the back button: the system's, or in
     /// Night Mode the night one, which has the system's identifier.
