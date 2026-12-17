@@ -1,7 +1,7 @@
 # UA: the ten UI tests that become unit tests (issue #273)
 
 Status: **approved by the maintainer on 2026-12-16 and moved the same day**, one commit per test
-(see "Moves" below). The spot checks and the full UI run wait for the Mac.
+(see "Moves" below). The spot checks ran on the Mac on 2026-12-17 (see "Spot checks").
 
 ## Method
 
@@ -61,7 +61,7 @@ Each move removed the UI test and its line in `scripts/ui-test-shards.txt` in th
 "Existing" means a unit test already made every check, so the move adds none. Spot checks are
 listed in each commit and run on the Mac with the full suite; results are recorded here then.
 
-| UI test | Unit tests | App change | Spot check (not run yet) |
+| UI test | Unit tests | App change | Spot check |
 |---|---|---|---|
 | `testHonestyEntriesInBothForms` | `DeviceFeedbackTests.theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus`, `.theHonestyResultOpensTheHonestyPage`; existing `searchFindsHonestyForACloseUpWord` | `HonestyScreen.closeUpFocusSentence(closeUpLensLabel:)` | swap its two branches |
 | `testKeepScreenOnPresetRoundTrip` | `KeepScreenOnTests.keepScreenOnIsInPresetsAndFactoryDefaultsTurnsItOff` | none | drop `keepsScreenOn` from the preset snapshot |
@@ -73,6 +73,27 @@ listed in each commit and run on the Mac with the full suite; results are record
 | `testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames` | existing `ShareSettingsTests.factoryDefaultsSetsAsSavedAndLeavesNeutralFileNames` | none | make Factory Defaults reset Neutral File Names |
 | `testFormatNamesTheSavedFileWithRAWOff` | `StatusLineTests.theViewfinderSaysTheLensAndTheFormat`; existing `theFormatNameNamesTheSavedFiles` | `CameraReadyView.viewfinderSentence(lensName:formatName:)` | swap its placeholders |
 | `testSettingsSearchFindsHowToUse` | `SettingsSearchTests.tutorialFindsQuickStartAndTheResultShowsItsRow`; existing `howToUseFindsQuickStart` | none | remove "tutorial" from the keywords |
+
+## Spot checks
+
+Run on 2026-12-17 on the Mac (Xcode 27.3, iPhone 18 Pro Simulator, iOS 27.2), on
+`claude/project-thread-trgztg` at 861daa8c. Each value was broken in the working tree only, the
+unit test suite named was run with `xcodebuild test -scheme NopeKit-Package -only-testing:<suite>`,
+and the change was put back. Every break made the move's unit test fail; none passed.
+
+| UI test moved | Break | Suite run | Failed |
+|---|---|---|---|
+| `testHonestyEntriesInBothForms` | `closeUpFocusSentence` takes the branch without the lens | `DeviceFeedbackTests` | `theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus` |
+| `testKeepScreenOnPresetRoundTrip` | applying a preset leaves `keepsScreenOn` out | `KeepScreenOnTests` | `keepScreenOnIsInPresetsAndFactoryDefaultsTurnsItOff`, `theSettingIsOffByDefaultAndStored` |
+| `testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOn` | `explanation(isOn:)` returns the Off explanation for both states | `ShutterSoundTests` (NopeUI) | `theExplanationFollowsTheSwitch` |
+| `testSettingsSearchFindsEveryRootRowByName` | Formats left out of `SettingsSearch.searchable` | `SettingsSearchTests` | `aRootRowIsFoundByItsName` ("Formats"), `fileFormatAbbreviationsFindTheirSettings` |
+| `testSettingsSearchFindsShowSteadyHint` | "tripod" removed from the keywords (code and catalog) | `ShootingModesSettingsTests` | `searchFindsTheSwitch` ("tripod") |
+| `testShootingModesStoredChoiceAppliesAtLaunch` | `storable` keeps Single | `ShootingModesSettingsTests` | `aStoredChoiceAppliesAtLaunch` |
+| `testHidingTheModeInUseSwitchesToSingle` | `switchesToSingle` always false | `ShootingModesTests` | `hidingTheDriveModeInUseSwitchesToSingle` (3 cases) and three more |
+| `testFactoryDefaultsSetsWhenSharingToAsSavedAndKeepsNeutralFileNames` | Factory Defaults keeps When Sharing | `ShareSettingsTests` | `factoryDefaultsSetsAsSavedAndLeavesNeutralFileNames`, `undoingFactoryDefaultsBringsWhenSharingBack` |
+| (same) | Factory Defaults turns Neutral File Names off | `ShareSettingsTests` | `factoryDefaultsSetsAsSavedAndLeavesNeutralFileNames` (line 189) |
+| `testFormatNamesTheSavedFileWithRAWOff` | `viewfinderSentence` swaps its placeholders | `StatusLineTests` | `theViewfinderSaysTheLensAndTheFormat` (4 cases) |
+| `testSettingsSearchFindsHowToUse` | "tutorial" removed from the keywords (code and catalog) | `SettingsSearchTests` | `tutorialFindsQuickStartAndTheResultShowsItsRow` |
 
 ## Tests read and passed over
 
