@@ -658,6 +658,32 @@ one with the small bounds 11 seconds, most of it waiting for the main actor. The
 `WatchBurstTests`, `WatchRetryTests` and `WatchTests`) don't have that limit in 1.1.0: a hang in
 one of them still shows only as a stalled run, ended by the job's own time limit.
 
+### The iOS 26.5 run of the 1.2.0 testing fixes (2026-12-17)
+
+The release's iOS 26 check (docs/RELEASING.md, step 3), run on pull request #330 at `2d08a396`
+(the unit tests, built from that commit) with `scripts/run-all-tests.sh --only unit-tests-ios26`,
+`--only ui-tests-ios26` and `--only ui-tests-watch-watchos26`: an iPhone 17 Pro Simulator on iOS
+26.5 and an Apple Watch Series 11 (46mm) Simulator on watchOS 26.5, built with Xcode 27.3 (27C47),
+not CI's 27.2: Xcode updated itself on 2026-12-14. Each UI test ran once with no retry.
+
+| Part | Tests run | Passed | Skipped | Failed |
+|---|---|---|---|---|
+| Unit tests (NopeKit) | 2174 | 2174 | 0 | 0 |
+| iPhone shard 1 | 147 | 140 | 6 | 1 |
+| Watch UI tests | 48 | 48 | 0 | 0 |
+
+Two of the unit tests passed with a known issue each (Swift Testing's `withKnownIssue`:
+`aWaitTheTestDidNotAcceptFailsInsteadOfHanging`, `waitOrFailReportsAConditionThatNeverHolds`), which don't fail
+the run. Times: unit tests 2 min 8 s, iPhone shard 1 85 min 15 s, watch tests 16 min 36 s.
+
+- **`testTheAstroSwitchIsDisabledWhileTheFramesRun`** failed, and failed twice more alone. The
+  screen dims when Astro's frames begin, and a tap on a dimmed screen only brightens it. The test
+  looked for Brighten Screen before the 10-second start delay had ended, so it tapped Stop on the
+  dimmed screen and the frames went on (the recording shows the dim after "Frame 1 of 300"). It
+  failed the same way on iOS 27.2 from a cold start. Test only: it now waits for the first frame
+  before it brightens the screen and taps Stop (`3489455e`). It then passed twice on iOS 26.5,
+  twice on iOS 27.2 and once on the iPad Air 11-inch (M4).
+
 ### The iOS 26.5 run of 1.1.0 (2026-12-14)
 
 The full suite of the 1.1.0 commit (`77f16a36`, pull request #277) on iOS, iPadOS and watchOS
@@ -3610,6 +3636,32 @@ commit runs in full. A push to `main` always runs in full (or uses the Mac proof
 
 `scripts/test-test-only-fix.sh`, `scripts/test-targeted-run-probe.sh` (both in `repo-checks`) and
 `scripts/test-owner-mac-proof.sh` cover each rule with a passing and a failing case.
+
+A run's per-test results name a UI test `Class/testName`, and `-only-testing` needs
+`Target/Class/testName`. `decide` adds the target from the `App/<Target>/` folder of the changed
+file that defines the failed test. Before this, a failed test of the class `NopeAppUITests` was
+listed a second time without its target (an id that selects nothing), and the watch tests were
+chosen only when the failed test's class had the watch target's name.
+
+**Measured, 2026-12-17 (the 1.2.0 testing fixes).** Base c522abe4, where
+`testTheAstroSwitchIsDisabledWhileTheFramesRun` failed on iOS 26.5; head 3489455e, which changes
+only `App/NopeAppUITests/AstroUITests.swift`. `decide` chose 9 tests (that file's), without the
+watch tests. On the maintainer's Mac (Xcode 27.3, iOS 27.2 Simulators), run by hand as the proof
+runs them, with a clean build:
+
+| Step | Time |
+|---|---|
+| `build-for-testing` of `NopeApp` | 70 s |
+| 9 tests on iPhone 18 Pro | 276 s (xcodebuild: 9 executed, 0 failures) |
+| 9 tests on iPad Air 11-inch (M4) | 273 s (9 executed, 0 failures) |
+| Total | 619 s, about 10 minutes |
+
+For comparison, measured full runs: on the same Mac, the first iPhone shard alone (147 tests on
+iOS 26.5) took 85 min 15 s. On GitHub's runners, build run 49724693633 (710e7a1c, 2026-12-16)
+ran `ui-build` from 12:07 UTC and its last UI shard ended at 03:40 UTC the next day, 15 h 33 min
+in all; its two iPad shards that passed took 2 h 53 min and 2 h 59 min each, and the six iPhone
+shards were canceled after about 2 h 30 min each. The proof (`scripts/owner-mac-ui-proof.sh
+--after`) itself was not run: it requires Xcode 27.2, and the Mac had 27.3.
 
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 
