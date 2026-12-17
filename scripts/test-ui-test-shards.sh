@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/ui-test-shards.sh, the classification, retry and second-run rules of
+# Tests for scripts/ui-test-shards.sh, the classification and second-run rules of
 # scripts/ui-test-run-lib.sh, the on-demand modes of scripts/run-ui-test-shard.sh and
 # scripts/run-watch-ui-tests.sh, scripts/flaky-tests.sh, scripts/stop-simulator-push.sh,
 # scripts/stop-simulator-background-tasks.sh, scripts/wait-for-simulator-runtimes.sh,
@@ -12,7 +12,7 @@ script="$here/ui-test-shards.sh"
 failures=0
 # The tests set how often a test runs themselves (scripts/ui-test-run-lib.sh).
 unset NOPE_UI_TEST_RETRY NOPE_UI_TEST_SECOND_RUN NOPE_UI_TEST_REPEAT SIMULATOR_RUNTIME_SETTLE_SECONDS
-# The cases run as on GitHub Actions, where the retry is on by default, unless a case says
+# The cases run as on GitHub Actions, which runs each test once as a Mac does, unless a case says
 # otherwise (env -u GITHUB_ACTIONS: a run on a Mac).
 export GITHUB_ACTIONS=true
 # Nothing here reads or writes the runner's record of added runtimes.
@@ -162,26 +162,20 @@ The operation couldn’t be completed. (Mach error -308 - (ipc/mig) server died)
 case_class test "a test cut short with no sign that the Simulator died" 65 0 "$started
 Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches."
 
-# With the retry, a test that failed and then passed is flaky and the run passes; one that
-# failed twice, or failed and was cut short on its retry, is a test failure. With repeated runs
-# (the on-demand workflow), a test that passed some runs and failed others fails the run.
+# There is no retry (issue #333): a test that failed fails the run, and a test that both failed
+# and passed in one log (xcodebuild ran it twice) fails it too. With repeated runs (the on-demand
+# workflow), a test that passed some runs and failed others fails the run.
 failed_one="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.0 seconds)."
 passed_one="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' passed (3.0 seconds)."
-case_class passed "a test that failed and passed on its retry" 0 0 "$started
+case_class test "a test that failed and then passed fails the run" 0 0 "$started
 $failed_one
 $started
 $passed_one"
-# With a failure status from xcodebuild, the job decides by whether every test has a result.
-case_class test "a flaky pass with a failure status from xcodebuild is left to the job's check" 65 0 "$started
-$failed_one
-$started
-$passed_one
-** TEST FAILED **"
-case_class test "a test that failed on its retry too" 65 0 "$started
-$failed_one
-$started
+case_class test "a test that failed once fails the run" 65 0 "$started
 $failed_one"
-case_class test "a test that failed and was cut short on its retry" 65 1 "$started
+case_class passed "a test that passed once passes the run" 0 0 "$started
+$passed_one"
+case_class test "a test that failed and was then cut short fails the run" 65 1 "$started
 $failed_one
 $started
 	The iOS 27.2 simulator runtime is not available."
@@ -191,11 +185,11 @@ $started
 $failed_one
 $started
 $passed_one"
-# The second run's first run of a test cut short in the first run is its retry: a later run of
-# it isn't counted.
+# The second run's first run of a test cut short in the first run is the one that counts: a
+# later run of it isn't counted.
 nc=$(mktemp); echo NopeAppUITests/testOne >"$nc"
 log=$(mktemp); printf '%s\n' "$started" "$failed_one" "$started" "$passed_one" >"$log"
-check "a retry in the second run of a test already retried isn't counted" "$("$lib" --classify "$log" 0 0 "$nc")" test
+check "a later run in the second run of a test cut short isn't counted" "$("$lib" --classify "$log" 0 0 "$nc")" test
 rm -f "$nc" "$log"
 
 # The second run after an infrastructure failure skips the tests that passed or were skipped,
@@ -240,7 +234,7 @@ if [[ $got == "$want" ]]; then echo "ok   per-test results"; else echo "FAIL per
 rm -f "$log"
 
 # A flaky test's row: its runs in order, its first failure, the mode; with a no-credit file, a
-# test whose first run in the log was its retry keeps that run's result.
+# test whose first run in the log was its second run keeps that run's result.
 log=$(mktemp)
 printf '%s\n' "Test Case '-[T.C testOne]' started." \
   "/path/A.swift:12: error: -[T.C testOne] : XCTAssertTrue failed - the button" \
@@ -257,12 +251,12 @@ for line in sys.stdin:
     r = json.loads(line)
     print(r["test"], r["result"], "/".join(r["iterations"]), r["seconds"], r["mode"], r.get("first_failure", "-"), r.get("retry_not_counted", False))'; }
 check "a flaky test's row" "$("$lib" --results "$log" 1 | rows | head -1)" \
-  "C/testOne flaky failed/passed 7.0 retry XCTAssertTrue failed - the button False"
-check "a retry that isn't counted keeps the first run's result" "$("$lib" --results "$log" 2 "$nc" | rows | tail -1)" \
-  "C/testTwo failed failed/passed 4.0 retry failed with no message in the log True"
+  "C/testOne flaky failed/passed 7.0 once XCTAssertTrue failed - the button False"
+check "a later run that isn't counted keeps the first run's result" "$("$lib" --results "$log" 2 "$nc" | rows | tail -1)" \
+  "C/testTwo failed failed/passed 4.0 once failed with no message in the log True"
 check "repeated runs are marked" "$(NOPE_UI_TEST_REPEAT=2 "$lib" --results "$log" 1 | rows | head -1)" \
   "C/testOne flaky failed/passed 7.0 repeat XCTAssertTrue failed - the button False"
-check "a test run once" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | head -1 | cut -d' ' -f5)" once
+check "a test run once" "$("$lib" --results "$log" 1 | rows | head -1 | cut -d' ' -f5)" once
 rm -f "$log" "$nc"
 
 # An expected failure (XCTExpectFailure in tapIfStillThere) is not a test's first failure.
@@ -277,25 +271,20 @@ printf '%s\n' "Test Case '-[T.C testOne]' started." \
   "Test Case '-[T.C testThree]' started." \
   "/path/A.swift:20: error: -[T.C testThree] : XCTAssertEqual failed - the expected failure: count" \
   "Test Case '-[T.C testThree]' failed (1.0 seconds)." >"$log"
-check "a real failure that mentions an expected failure keeps its text" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | tail -1)" \
+check "a real failure that mentions an expected failure keeps its text" "$("$lib" --results "$log" 1 | rows | tail -1)" \
   "C/testThree failed failed 1.0 once XCTAssertEqual failed - the expected failure: count False"
-check "an expected failure isn't the first failure" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | head -1)" \
+check "an expected failure isn't the first failure" "$("$lib" --results "$log" 1 | rows | head -1)" \
   "C/testOne failed failed 4.0 once XCTAssertTrue failed - the photo False"
-check "a test with only an expected failure passed" "$(NOPE_UI_TEST_RETRY=0 "$lib" --results "$log" 1 | rows | sed -n 2p)" \
+check "a test with only an expected failure passed" "$("$lib" --results "$log" 1 | rows | sed -n 2p)" \
   "C/testTwo passed passed 2.0 once - False"
 rm -f "$log"
 
-# How often a test runs: one retry by default, none with NOPE_UI_TEST_RETRY=0, n runs with
-# NOPE_UI_TEST_REPEAT (1 to 20).
-check "UI tests retry a failed test once" "$("$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "
-check "no retry when it is turned off" "$(NOPE_UI_TEST_RETRY=0 "$lib" --iteration-args | tr '\n' ' ')" ""
-d0=$(mktemp -d)
-check "no retry by default outside GitHub Actions" "$(env -u GITHUB_ACTIONS "$lib" --iteration-args | tr '\n' ' ')" ""
-check "outside GitHub Actions, a test runs once by default" "$(printf '%s\n' "Test Case '-[T.C testOne]' started." "Test Case '-[T.C testOne]' passed (1.0 seconds)." >"$d0/log"
-  env -u GITHUB_ACTIONS "$lib" --results "$d0/log" 1 | rows | cut -d' ' -f5)" once
-check "outside GitHub Actions, NOPE_UI_TEST_RETRY=1 asks for the retry" \
-  "$(env -u GITHUB_ACTIONS NOPE_UI_TEST_RETRY=1 "$lib" --iteration-args | tr '\n' ' ')" "-retry-tests-on-failure -test-iterations 2 "
-rm -rf "$d0"
+# How often a test runs: once, on GitHub Actions and elsewhere (no retry, issue #333), n runs with
+# NOPE_UI_TEST_REPEAT (1 to 20). NOPE_UI_TEST_RETRY, which once asked for a retry, does nothing.
+check "UI tests on GitHub Actions run each test once" "$(GITHUB_ACTIONS=true "$lib" --iteration-args | tr '\n' ' ')" ""
+check "UI tests outside GitHub Actions run each test once" "$(env -u GITHUB_ACTIONS "$lib" --iteration-args | tr '\n' ' ')" ""
+check "the old retry switch asks for no retry" "$(GITHUB_ACTIONS=true NOPE_UI_TEST_RETRY=1 "$lib" --iteration-args | tr '\n' ' ')" ""
+check "the library has no retry left" "$(grep -c -- '-retry-tests-on-failure\|NOPE_UI_TEST_RETRY' "$lib" || true)" 0
 check "a repeat count" "$(NOPE_UI_TEST_REPEAT=20 "$lib" --iteration-args | tr '\n' ' ')" "-test-iterations 20 "
 check "a repeat count of one runs each test once" "$(NOPE_UI_TEST_REPEAT=1 "$lib" --iteration-args | tr '\n' ' ')" ""
 for bad in 0 21 -3 2x "1 2" '$(true)'; do
@@ -461,11 +450,10 @@ Test Case '-[T.C testThree]' passed (1.0 seconds)."
 CASE_JOB_FLAKY=0 case_job "a job whose tests pass" 0 1 "ui-tests 1/3: Passed" ok 0 "$one
 $two
 $three"
-CASE_JOB_FIRST_RUN_ARGS="-retry-tests-on-failure -test-iterations 2" \
-  case_job "a test that failed on its retry too fails the job, with no second run" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" \
+  case_job "a test that failed fails the job, with no retry and no second run" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 Test Case '-[T.C testTwo]' started.
-Test Case '-[T.C testTwo]' failed (1.0 seconds).
-Test Case '-[T.C testTwo]' started.
+/x/A.swift:9: error: -[T.C testTwo] : XCTAssertTrue failed - the menu
 Test Case '-[T.C testTwo]' failed (1.0 seconds).
 $three"
 flaky_two="Test Case '-[T.C testTwo]' started.
@@ -473,22 +461,13 @@ flaky_two="Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' failed (1.0 seconds).
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' passed (1.0 seconds)."
-CASE_JOB_FLAKY=1 case_job "a fail then a pass: the job passes and names the flaky test" 0 1 "Passed with 1 flaky test(s)" ok 0 "$one
+CASE_JOB_FLAKY=1 case_job "a fail then a pass fails the job and names the test" 1 1 "ui-tests 1/3: Test failure" ok 0 "$one
 $flaky_two
 $three"
-case_job "the flaky test's first failure is in the summary" 0 1 "C/testTwo.: XCTAssertTrue failed - the menu" ok 0 "$one
+case_job "the failed test's first failure is in the summary" 1 1 "C/testTwo.: XCTAssertTrue failed - the menu" ok 65 "$one
 $flaky_two
 $three"
-case_job "a flaky pass with a failure status passes when every test has a result" 0 1 "after every test had a result" ok 65 "$one
-$flaky_two
-$three"
-case_job "a flaky pass with a failure status and a test missing is a test failure" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
-$flaky_two"
-NOPE_UI_TEST_RETRY=0 \
-  case_job "with the retry off, a failure status fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
-$two
-$three"
-case_job "with the retry, a failure status with no flaky test fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
+case_job "a failure status fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 $two
 $three"
 unset GITHUB_ACTIONS
@@ -497,11 +476,6 @@ CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" \
 $flaky_two
 $three"
 export GITHUB_ACTIONS=true
-CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" NOPE_UI_TEST_RETRY=0 \
-  case_job "with the retry turned off, a test that failed once fails the job" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
-Test Case '-[T.C testTwo]' started.
-Test Case '-[T.C testTwo]' failed (1.0 seconds).
-$three"
 CASE_JOB_FIRST_RUN_ARGS="-test-iterations 3" CASE_JOB_NOT_IN_FIRST_RUN="-retry-tests-on-failure" NOPE_UI_TEST_REPEAT=3 \
   case_job "repeated runs: one failed run of three fails the job and is counted" 1 1 "C/testTwo.: 2 of 3 passed" ok 65 "$one
 Test Case '-[T.C testTwo]' started.
@@ -546,7 +520,7 @@ CASE_JOB_READDS=1 CASE_JOB_OUTPUT="the run ended with an infrastructure failure"
   case_job "the runtime is added back before the second run after an infrastructure failure" 0 2 "Passed" ok 65 "Testing started" 0 "$one
 $two
 $three"
-# One retry in all: a test cut short in the first run gets the second run as its retry.
+# A test cut short in the first run counts its first run in the second run, not a later one.
 case_job "a test cut short, then failed and passed in the second run, fails the job" 1 2 "its run in the second run counted" ok 65 "$one
 Test Case '-[T.C testTwo]' started.
 	The iOS 27.2 simulator runtime is not available." 0 "$flaky_two
@@ -556,7 +530,7 @@ CASE_JOB_SECOND_RUN_ARGS="-skip-testing:T/C/testTwo" \
 Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' started.
 	The iOS 27.2 simulator runtime is not available." 0 "$three"
-case_job "a test that never started gets its retry in the second run" 0 2 "Passed with 1 flaky test(s)" ok 65 "$one
+case_job "in the second run, a test that failed and then passed fails the job" 1 2 "C/testThree.: failed with no message" ok 65 "$one
 Test Case '-[T.C testTwo]' started.
 	The iOS 27.2 simulator runtime is not available." 0 "Test Case '-[T.C testTwo]' started.
 Test Case '-[T.C testTwo]' passed (1.0 seconds).
@@ -582,7 +556,7 @@ row() { # row <test> <result> <attempt> <job> <sha> <run>
 got=$("$here/flaky-tests.sh" --from "$d")
 want="5 results of 3 tests from 3 run(s) on 2 commit(s)
 
-Flaky (failed, then passed on the retry):
+Flaky (failed and passed in the same job):
   none
 
 Passed and failed on the same commit:
@@ -606,7 +580,7 @@ flaky_row() { # flaky_row <test> <job> <run> [mode]
 flaky_row C/testOne "ui-tests 1/3" 2 >"$d/2/results.jsonl"
 flaky_row C/testThree "ui-tests on demand (iPhone 18 Pro)" 3 repeat >"$d/3/results.jsonl"
 got=$("$here/flaky-tests.sh" --from "$d" | sed -n '/^Flaky/,/^$/p')
-want="Flaky (failed, then passed on the retry):
+want="Flaky (failed and passed in the same job):
   C/testOne (iPhone): 2 run(s); flaky in 2 or more runs: open an issue
   C/testTwo (iPhone): 1 run(s)"
 check "flaky tests, and one flaky in two runs needs an issue" "$got" "$want"

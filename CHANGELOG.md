@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
+- CI: a UI test that fails fails its job; it is no longer run once more (issue #333).
 
 ## [1.1.0] - 2026-12-14
 

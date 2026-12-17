@@ -91,7 +91,7 @@ cp "$here/run-ui-test-shard.sh" "$d/repo/scripts/run-ui-test-shard.real.sh"
 stub() { # stub <path> [extra shell lines]: records "<name> <args>" and fails when $d/fail matches
   printf '%s\n' '#!/usr/bin/env bash' \
     "line=\"\$(basename \"\$0\") \$*\"; echo \"\$line\" >>'$d/calls'" \
-    "{ printf '%s %s ' \"\$(basename \"\$0\")\" \"\${1:-}\"; env | grep -E '^(NOPE_UI_TEST_RETRY|NOPE_UI_TEST_SECOND_RUN|SIMULATOR_OS)=' | sort | tr '\\n' ' '; echo; } >>'$d/env'" \
+    "{ printf '%s %s ' \"\$(basename \"\$0\")\" \"\${1:-}\"; env | grep -E '^(NOPE_UI_TEST_SECOND_RUN|SIMULATOR_OS)=' | sort | tr '\\n' ' '; echo; } >>'$d/env'" \
     "if [[ -s '$d/fail' ]] && grep -qF -- \"\$(cat '$d/fail')\" <<<\"\$line\"; then echo 'stand-in failure'; exit 1; fi" \
     "${2:-}" >"$1"
   chmod +x "$1"
@@ -146,8 +146,8 @@ check "a full run runs the steps in CI's order" "$(calls)" \
 check "the summary table lists each part and a total" "$(sed -n '/^Step /,$p' <<<"$output" | grep -cE '^(repo-checks|ui-tests 2/2|ui-tests-ipad 1/1|ui-tests-watch|docs|total) ')" 6
 check "the file validators are skipped when they aren't installed" "$(grep -c '^file-compat  *skipped' <<<"$output")" 2
 check "a full run says every step passed" "$(tail -1 <<<"$output")" "Every step that ran passed."
-check "each UI test runs once: no retry, no second run" \
-  "$(grep -E '^run-(ui-test-shard|watch-ui-tests)\.sh [0-9p]' "$d/env" | grep -vc 'NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0' || true)/$(grep -cE '^run-(ui-test-shard|watch-ui-tests)\.sh [0-9p]' "$d/env")" 0/4
+check "each UI test runs once: no second run" \
+  "$(grep -E '^run-(ui-test-shard|watch-ui-tests)\.sh [0-9p]' "$d/env" | grep -vc 'NOPE_UI_TEST_SECOND_RUN=0' || true)/$(grep -cE '^run-(ui-test-shard|watch-ui-tests)\.sh [0-9p]' "$d/env")" 0/4
 check "the other steps keep their environment" "$(grep -E '^(check-one|check-docs)\.sh ' "$d/env" | grep -c NOPE_UI_TEST || true)" 0
 
 echo "run-ui-test-shard.sh 2" >"$d/fail"

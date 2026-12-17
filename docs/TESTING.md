@@ -52,8 +52,8 @@ prints a table of the steps and their times at the end, and exits 0 only when ev
 passed; a skipped step is listed as skipped. Its logs, result bundles and builds are in
 `build/run-all-tests` (`NOPE_RUN_ALL_DIR` sets another directory), and `--from` and `--only`
 reuse the build of an earlier `ui-build` there. It runs in the working tree and posts nothing to
-GitHub. Where it differs from CI, on purpose: each UI test runs once, with no retry and no second
-run after an infrastructure failure; the runner's wait for a runtime remount is off; and the
+GitHub. Where it differs from CI, on purpose: there is no second run after an infrastructure
+failure (each UI test runs once, with no retry, here and on CI alike); the runner's wait for a runtime remount is off; and the
 builds use the published C2PA library that `Package.swift` pins by checksum (the `c2pa-lib` job
 checks that it is the one built from source).
 
@@ -61,8 +61,8 @@ How long a full run takes: not measured yet. The time of the first full run on t
 Mac is recorded here.
 
 A failure is fixed, not rerun until it passes, and a test that passed only on a second try counts
-as a failure: the script runs each UI test once, so locally there is no second try. (In CI a UI
-test that fails runs once more in its job, and a pass then is recorded as flaky; "Flaky tests".)
+as a failure: the script runs each UI test once, so locally there is no second try, and CI has
+none either ("Flaky tests").
 The full run repeats after each fix until it is clean; only then does the branch go to CI.
 
 `scripts/owner-mac-ui-proof.sh` is the full UI run of a release's final commit ("The Mac proof and
@@ -3841,8 +3841,8 @@ two others failed to launch the app within its time limit; both happened on a Si
 runner had to boot itself. Such a run, in which the test runner failed before any test started (any "… while preparing to
 run tests" error, including "Test crashed with signal term while preparing to run tests", which
 ended an iPad shard of build 43786103024 after its Simulator took five minutes to boot), is an
-infrastructure failure and is run again once; a test that fails runs once more in the same run,
-and a pass then is recorded as flaky (see "Flaky tests" below). `scripts/test-ui-test-shards.sh` tests the scripts.
+infrastructure failure and is run again once; a test that fails fails the shard, with no retry
+(see "Flaky tests" below). `scripts/test-ui-test-shards.sh` tests the scripts.
 
 On the runner the tests wait for state rather than assume speed: a new launch waits until the
 previous run of the app has exited (`launchAfterThePreviousRunExits()`; a launch right after
@@ -4219,8 +4219,8 @@ second job yet; a lost runner there fails the build.
 `scripts/ui-test-run-lib.sh`, used by the shard jobs and the watch job, classifies a failed
 run from its `xcodebuild` log:
 
-- **Test failure:** a test's result is failed: it failed, and failed again or was cut short on
-  its retry (`Test Case '…' failed`; "Flaky tests" below). It isn't run again, whatever else
+- **Test failure:** a test's result is failed or flaky: it failed (`Test Case '…' failed`), or
+  it both failed and passed in one run ("Flaky tests" below). It isn't run again, whatever else
   happened in the run. A test that was cut short with no sign that the Simulator died (the test
   runner crashed or was ended) counts as a test failure too.
 - **Infrastructure failure:** no test failed, and no test started, or the Simulator's host
@@ -4239,41 +4239,35 @@ job, the tests that have no result yet (the finished ones are passed to `xcodebu
 run per job at most, and no workflow-level rerun, so no passed job or test is repeated. The
 first run's result bundle is kept and uploaded as `…-interrupted.xcresult`.
 
-The job summary on GitHub names the classification ("ui-tests 2/4: Passed", "Passed with N
-flaky test(s)", "Test failure" or "Infrastructure failure"), says whether a second run happened, and lists the tests that failed
+The job summary on GitHub names the classification ("ui-tests 2/4: Passed", "Test failure" or
+"Infrastructure failure"), says whether a second run happened, and lists the tests that failed
 or were cut short.
 
 #### Flaky tests
 
-**One retry for a UI test (issue #159).** In the UI test jobs (the iPhone and iPad shards, the
-watch jobs and the iOS and watchOS 26 jobs), a test that fails runs once more in the same
-`xcodebuild` run (`-retry-tests-on-failure -test-iterations 2`, added by
-`scripts/ui-test-run-lib.sh`). When it passes on that retry, the job passes, the test's result is
-`flaky`, and the job summary lists it by name with its first failure ("Passed with 1 flaky
-test(s)"). When it fails again, the job fails as a test failure. Unit tests never retry. This is
-the one exception to running each test once per tree and environment: UI tests, one retry,
-recorded. Together with the second run after an infrastructure failure ("Infrastructure and test
-failures"), a test still gets one retry at most: a test cut short in the first run gets the
-second run as its retry, and a later run of it there isn't counted (`retry_not_counted`); a test
-that ran twice in the first run isn't run a third time. Locally, a pass on a second try counts as
-a failure: the retry is on by default only on GitHub Actions, and `scripts/run-all-tests.sh` and
-the owner's Mac proof turn it off explicitly ("Run every test locally before CI"). When
-`xcodebuild` ends with a failure status after every test has a result, the job passes only with
-the retry on and at least one test `flaky`; otherwise it is a test failure.
+**No retry (issue #333).** Each UI test runs once, on GitHub Actions and on a Mac alike; a test
+that fails fails its job. Until 1.2.0 the UI test jobs retried a failed test once in the same
+`xcodebuild` run (`-retry-tests-on-failure -test-iterations 2`, issue #159) and passed the job when
+the retry passed. That hid flaky tests and added the failed test's whole time again, and it went
+against the rule that a test that passes only on a second try counts as a failure, so it was
+removed. Unit tests never retried. A test that both failed and passed in one log (`flaky`: with
+`NOPE_UI_TEST_REPEAT`, or if `xcodebuild` ran it twice) fails the run.
+
+The second run after an infrastructure failure ("Infrastructure and test failures") stays: it
+runs only tests that have no result because the Simulator died under them, so it isn't a retry of
+a test. A test cut short in the first run counts its first run in the second run, and a later run
+of it there isn't counted (`retry_not_counted`); a test cut short twice in the first run isn't
+run a third time. When `xcodebuild` ends with a failure status, the job fails even when every test
+passed.
 
 An expected failure (`XCTExpectFailure`, as in `tapIfStillThere(_:)`, "Timed readings and
 controls that end on their own") doesn't fail its test and is never taken as a test's first
 failure: a failure message that starts with "Expected failure:" is skipped, and any other
 message, even one that mentions an expected failure, counts.
 
-**Not yet seen in a real run.** The retry is built from `xcodebuild`'s documented options and
-tested against written logs only. Still to confirm on the Mac: one shard run with
-`NOPE_UI_TEST_RETRY=1` from `test-without-building -xctestrun`, with a test made to fail once,
-whose log has two `started` lines for that test and whose `xcodebuild` exit status is read as
-described above (the watch job, which runs a whole scheme, needs exit 0 for a fail then a pass);
-that `xcrun simctl runtime list -j` gives a downloaded runtime `"state": "Ready"`, the key the
-runtime wait reads; and how `xcodebuild` prints an expected failure. In CI, the first runs show
-whether the job time limits leave room for a retry; they were not changed for it.
+**Not yet seen in a real run.** Still to confirm on the Mac: that `xcrun simctl runtime list -j`
+gives a downloaded runtime `"state": "Ready"`, the key the runtime wait reads; and how
+`xcodebuild` prints an expected failure.
 
 **Issues.** A test that was flaky in two or more runs gets an issue. `scripts/flaky-tests.sh`
 marks it ("flaky in 2 or more runs: open an issue"), and whoever reads the list opens the issue,
@@ -4285,9 +4279,9 @@ permissions.
 kept 30 days): a JSON Lines file with one line per test and `xcodebuild` run, holding `test`
 (Class/test); `result` (`passed`, `failed`, `skipped`, `flaky` for a test that both failed and
 passed, or `interrupted` for a test that started and has no result); `iterations`, each run's
-outcome in order (`["failed", "passed"]` for a pass on the retry); `seconds`, for all of them;
-`attempt` (2 for the second run after an infrastructure failure); `mode` (`retry`, `once`
-without the retry, or `repeat` in the on-demand workflow); `first_failure`, the first failure
+outcome in order; `seconds`, for all of them; `attempt` (2 for the second run after an
+infrastructure failure); `mode` (`once`, or `repeat` in the on-demand workflow; `retry` in files
+from before issue #333); `first_failure`, the first failure
 message, for a test that failed or was cut short; `retry_not_counted`, as above; and `job`,
 `device`, `shard`, `runner_image`, `run_id`, `run_attempt` and `sha` (the pull request's head
 commit). The test step also gives the number of flaky tests as its output `flaky`.
@@ -4632,10 +4626,7 @@ xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeApp \
 scripts/run-ui-test-shard.sh 1 "iPhone 18 Pro" DerivedData/Build/Products ui-tests.xcresult
 ```
 
-Run this way, each test runs once: the retry is on by default only on GitHub Actions
-(`GITHUB_ACTIONS` set). `NOPE_UI_TEST_RETRY=1` turns it on locally, to see what CI would do, and
-`NOPE_UI_TEST_RETRY=0` turns it off anywhere. `scripts/run-all-tests.sh` and the owner's Mac proof
-always set it off.
+Run this way, each test runs once, as on GitHub Actions: there is no retry (issue #333).
 
 ### On-demand UI tests
 

@@ -38,9 +38,9 @@
 # reaches this script. scripts/test-run-all-tests.sh (in repo-checks) fails when a CI job has no
 # step here, or a step has no job.
 #
-# Differences from CI, on purpose: each UI test runs once, with no retry and no second run after
-# an infrastructure failure (NOPE_UI_TEST_RETRY=0, NOPE_UI_TEST_SECOND_RUN=0): locally a test that
-# passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
+# Differences from CI, on purpose: no second run after an infrastructure failure
+# (NOPE_UI_TEST_SECOND_RUN=0). Each UI test runs once here as on CI, with no retry (issue #333):
+# a test that passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
 # (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library that
 # Package.swift pins by checksum, as the owner's Mac proof does; the c2pa-lib job builds it from
 # source and is run by hand when a change touches the library.
@@ -177,7 +177,7 @@ out=$(cd "$out" && pwd)
 cd "$root"
 
 # Each UI test runs once here (see the top of this file): the UI test scripts run with this.
-ui=(env NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0 SIMULATOR_RUNTIME_SETTLE_SECONDS=0)
+ui=(env NOPE_UI_TEST_SECOND_RUN=0 SIMULATOR_RUNTIME_SETTLE_SECONDS=0)
 export SIMULATOR_ADDED_RUNTIMES_FILE="$out/added-runtimes"
 : >"$SIMULATOR_ADDED_RUNTIMES_FILE"
 
