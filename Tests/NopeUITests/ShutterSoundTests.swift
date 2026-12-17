@@ -200,7 +200,7 @@ struct ShutterSoundCatalogTests {
     ///   - size: The text size.
     ///   - width: The column's width in points, or `nil` for the view's ideal size.
     /// - Returns: The size in points.
-    static func laidOutSize(of view: some View, at size: DynamicTypeSize, width: CGFloat? = nil) -> CGSize {
+    @MainActor static func laidOutSize(of view: some View, at size: DynamicTypeSize, width: CGFloat? = nil) -> CGSize {
         UIHostingController(rootView: view.environment(\.dynamicTypeSize, size))
             .sizeThatFits(in: CGSize(width: width ?? .greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
     }
@@ -213,7 +213,7 @@ struct ShutterSoundCatalogTests {
     /// laid out at its ideal size and in a 320-point column, the narrowest window. Each is larger
     /// at each size than at the size before. The area is compared, as the UI test did: a line that
     /// wraps gets narrower and taller.
-    @Test func theAccessibilityRowsTitleAndValueGrowAtEveryTextSize() {
+    @Test @MainActor func theAccessibilityRowsTitleAndValueGrowAtEveryTextSize() {
         let parts: [(name: String, view: AnyView)] = [
             ("the title", AnyView(SettingsValueRow(title: Text(SettingsText.shutterSound), value: nil, mark: .chevron))),
             ("the value", AnyView(SettingsValueRow(title: Text(verbatim: ""), value: Text(ShutterSoundText.value(.on)), mark: .none))),
@@ -236,7 +236,7 @@ struct ShutterSoundCatalogTests {
     }
 
     /// Where iOS always plays the sound there is no row, so it takes no room at any text size.
-    @Test func theAccessibilityRowTakesNoRoomWhereTheSoundIsRequired() {
+    @Test @MainActor func theAccessibilityRowTakesNoRoomWhereTheSoundIsRequired() {
         for size in [DynamicTypeSize.large, .accessibility5] {
             #expect(Self.laidOutSize(of: ShutterSoundPointerRow(state: .alwaysOn), at: size, width: 320).height == 0)
         }
