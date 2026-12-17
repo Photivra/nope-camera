@@ -88,6 +88,7 @@ build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run an
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
 build.yml	ui-tests-smoke	ui-tests	the smoke tests, run in place of the shards when a proof from the owner's Mac covers the change; the ui-tests step runs every one of them
+build.yml	ui-tests-targeted	-	only a test-only fix after a failed CI run (issue #329): the chosen tests; on the Mac, scripts/owner-mac-ui-proof.sh --after does the same
 build.yml	ui-tests	ui-tests	passes when the iPhone shards pass, or with a Mac proof and the smoke tests
 build.yml	ui-tests-ipad-shard	ui-tests-ipad	the iPad shards
 build.yml	ui-tests-ipad	ui-tests-ipad	passes when the iPad shards pass

@@ -3361,6 +3361,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
 | `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator |
+| `ui-tests targeted iPhone 18 Pro`, `… iPad Air 11-inch (M4)` | Only for a test-only fix after a failed run, in place of the shards: the chosen tests once on each device ("A test-only fix after a failed run", issue #329) |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
 | `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
@@ -3564,8 +3565,24 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
 - **Unit tests and coverage** are unchanged: CI's `unit-tests` runs them all on B, with the
   coverage gate.
 
-`scripts/test-test-only-fix.sh` (in `repo-checks`) and `scripts/test-owner-mac-proof.sh` cover each
-rule with a passing and a failing case.
+**On GitHub's runners** the same rules apply to a push to a pull request after the previous
+head's `build` run failed on UI tests. The scope job's `scripts/targeted-run-probe.sh` takes the
+previous head (the push's `before`) as the base when its newest run finished and failed, no job was
+canceled, and every failed job is a UI shard (or a check that reports one); it reads each failed
+shard's per-test results (the artifacts `test-results-…`), which must name the failed tests, and
+asks `scripts/test_only_fix.py decide`. When it says targeted:
+
+- the iPhone and iPad shards are skipped, and `ui-tests targeted` runs the chosen tests once on
+  each device (two jobs, a matrix); `ui-tests` and `ui-tests-ipad` report its result;
+- the watch jobs run only when a watch test is chosen; otherwise `ui-tests-watch` passes;
+- everything else runs in full: `repo-checks`, the unit tests with the coverage gate, `docs`, the
+  C2PA library, `release-checks`, `ui-build` and `file-compat`.
+
+A failed unit-test job is not a base, because its failed tests aren't recorded per test: the next
+commit runs in full. A push to `main` always runs in full (or uses the Mac proof).
+
+`scripts/test-test-only-fix.sh`, `scripts/test-targeted-run-probe.sh` (both in `repo-checks`) and
+`scripts/test-owner-mac-proof.sh` cover each rule with a passing and a failing case.
 
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 
