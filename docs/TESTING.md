@@ -1512,11 +1512,14 @@ other finding fails the test:
   finding came back with the row scrolled to the middle of the popover, and the audit's frames
   for the two texts were up to 355 points from the row's. Launched at each size from Extra Small
   to the largest, the audit also reported the two texts as "unsupported" at most of the standard
-  sizes. `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` measures both texts at each size
-  from Large to the largest: the title 109.5 × 20.5, 122 × 23, 131.5 × 25.5, 143 × 27.5,
+  sizes. Measured in the UI tests at each size from Large to the largest (1.1.0): the title 109.5 × 20.5, 122 × 23, 131.5 × 25.5, 143 × 27.5,
   173.5 × 33.5, 203.5 × 39.5, 245 × 48, 287 × 56.5 and 322.5 × 63.5 points, the value 22.5 × 20.5,
   25 × 23, 27 × 25.5, 29.5 × 27.5, 36 × 33.5, 42.5 × 39.5, 51.5 × 48, 60 × 56.5 and 67.5 × 63.5
-  (iPad popover), larger at every step. Only the Dynamic Type check, on those two texts, while the
+  (iPad popover), larger at every step. Since issue #331 the unit test
+  `ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` lays the row's title,
+  value and whole row out at those nine sizes and checks that each grows, and
+  `testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad` checks both texts in the row on
+  iPad at the largest size, with the screenshot. Only the Dynamic Type check, on those two texts, while the
   Accessibility page shows the row, is skipped; every other finding still fails;
 - a finding from the 1.1.0 final build, set aside after it was measured
   (`isCompareBarTextFinding` in `NopeAppUITests.swift`): "Dynamic Type font sizes are partially

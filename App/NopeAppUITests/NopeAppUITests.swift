@@ -949,7 +949,9 @@ final class NopeAppUITests: XCTestCase {
     static let measuredTypeRowIdentifiers: Set<String> = ["bracketSettings.type.title", "bracketSettings.type.value"]
 
     /// The texts of the Accessibility page's Shutter Sound row the audit reported: its title and
-    /// its value when on. `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` measures them.
+    /// its value when on. `ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` (unit
+    /// test) measures them at every text size, and
+    /// `testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad` on iPad at the largest.
     static let measuredShutterSoundRowLabels = ["Shutter Sound", "On"]
 
     /// Whether an issue is a Dynamic Type finding on a text of the Shutter Sound row

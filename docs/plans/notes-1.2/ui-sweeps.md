@@ -163,3 +163,14 @@ Every page's foot and the guide are still audited, and every page is still opene
 measured texts and, at the largest size, its word widths checked. At the largest size the other
 pages' tops rely on S2: the light run checks their contrast, the dark run every other check.
 `NopeAppUITests/clippedTextTopsAuditedHere(largest:)` holds the list.
+
+## S3 as built
+
+`ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` (`Tests/NopeUITests`)
+lays out the row's title and value, each alone in the row's own layout, and the whole row at its
+ideal size and in a 320-point column, at the nine sizes from Large to the largest, and checks
+that each is larger at each size than at the one before. The UI test is now
+`testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad`: one launch, on iPad only, which
+checks that both texts are in the row and at least one body line high at the largest size, and
+attaches the screenshot and the sizes. Its shard times (1 s iPhone, 100 s iPad) are estimates
+until it is measured.

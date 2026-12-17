@@ -400,7 +400,9 @@ reason to stay in option A is "layout".
 
 ### ShutterSoundUITests.swift
 
-- `NopeAppUITests/testShutterSoundAccessibilityRowGrowsAtEveryTextSize` (B; 890 s on iPad)
+- `NopeAppUITests/testShutterSoundAccessibilityRowGrowsAtEveryTextSize` (B; 890 s on iPad; since
+  replaced by `testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad`, one launch, which
+  stays on iPad: issue #331, S3)
 - `NopeAppUITests/testShutterSoundIsOnOverAStoreWrittenBy100` (A, B; 21 s on iPad)
 - `NopeAppUITests/testTheShutterSoundSwitchChangesTheCapture` (A, B; 80 s on iPad)
 

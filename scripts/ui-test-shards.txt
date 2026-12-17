@@ -512,7 +512,7 @@
 7 1 NopeAppUITests/testShowControlsMirrorsRightToLeft 21e 24e
 3 3 NopeAppUITests/testShowControlsSitsUnderTheShutterOnIPad 1e 79e
 2 7 NopeAppUITests/testShowProcessedMarkerSwitch 95e 84e
-2 1 NopeAppUITests/testShutterSoundAccessibilityRowGrowsAtEveryTextSize 1450e 890e
+2 1 NopeAppUITests/testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad 1e 100e
 5 3 NopeAppUITests/testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize 366e 332e
 5 5 NopeAppUITests/testShutterSoundAccessibilityRowShowsTheValueAndOpensTheSwitch 147e 139e
 1 4 NopeAppUITests/testShutterSoundHonestyEntryIsLastInWhatIOSMayStillDo 106e 95e
