@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Apple Watch app's UI tests in CI from a build made with xcodebuild build-for-testing:
 #
-#   scripts/run-watch-ui-tests.sh [--only "<ids>"] "<xcodebuild destination>" <derived data dir> <result bundle>
+#   scripts/run-watch-ui-tests.sh [--only "<ids>" | --shard <n>] "<xcodebuild destination>" <derived data dir> <result bundle>
 #
 # It boots the watch Simulator and its paired iPhone, each step with a time limit, and launches
 # the watch app once (scripts/prepare-simulator.sh); when that fails or runs out of time it is
@@ -9,20 +9,26 @@
 # added the watchOS runtime and the watch (scripts/add-simulator-runtime.sh, as the watchOS 26
 # job does), they are added again before it prepares once more, so a runtime or device that went
 # away is added back, not looked up (issue #163). It then runs the NopeWatch scheme's tests (with
-# --only, the given test identifiers, Target/Class/testName) with test-without-building, and
+# --only, the given test identifiers, Target/Class/testName; with --shard, the tests of that shard
+# in scripts/watch-ui-test-shards.txt) with test-without-building, and
 # handles a failed run as the iPhone and iPad shards do (scripts/ui-test-run-lib.sh): a failed
 # test runs once more, and a pass then is recorded as flaky; an infrastructure failure is run
 # again once, without the tests that already passed. It writes the classification to the job
 # summary and the per-test results to <result>-results.jsonl.
 set -euo pipefail
 
-only=
+usage="usage: $0 [--only \"<ids>\" | --shard <n>] <destination> <derived data dir> <result bundle>"
+only= shard=
 if [[ ${1:-} == --only ]]; then
-  [[ $# -ge 2 ]] || { echo "usage: $0 [--only \"<ids>\"] <destination> <derived data dir> <result bundle>" >&2; exit 2; }
+  [[ $# -ge 2 ]] || { echo "$usage" >&2; exit 2; }
   only=$2
   shift 2
+elif [[ ${1:-} == --shard ]]; then
+  [[ $# -ge 2 && $2 =~ ^[1-9][0-9]*$ ]] || { echo "$usage" >&2; exit 2; }
+  shard=$2
+  shift 2
 fi
-[[ $# -eq 3 ]] || { echo "usage: $0 [--only \"<ids>\"] <destination> <derived data dir> <result bundle>" >&2; exit 2; }
+[[ $# -eq 3 ]] || { echo "$usage" >&2; exit 2; }
 destination=$1 derived=$2 result=$3
 scripts=$(cd "$(dirname "$0")" && pwd)
 set --
@@ -62,6 +68,12 @@ readd() {
   "$scripts/wait-for-simulator-runtimes.sh"
 }
 
+# A shard's tests, from scripts/watch-ui-test-shards.txt (scripts/watch_ui_test_shards.py).
+shards=
+if [[ -n $shard ]]; then
+  only=$(python3 -I "$scripts/watch_ui_test_shards.py" ids "$shard" "$scripts/..") || exit 2
+  shards=$(python3 -I "$scripts/watch_ui_test_shards.py" count "$scripts/..") || exit 2
+fi
 tests=()
 if [[ -n $only ]]; then
   listed=$(only_testing "$only") || exit 2
@@ -69,5 +81,9 @@ if [[ -n $only ]]; then
 fi
 xcodebuild_args=()
 job_label="ui-tests-watch" device_label=$(field name) shard_label="1/1"
-[[ -z $only ]] || job_label="ui-tests on demand ($device_label)" shard_label=only
+if [[ -n $shard ]]; then
+  shard_label="$shard/$shards"
+elif [[ -n $only ]]; then
+  job_label="ui-tests on demand ($device_label)" shard_label=only
+fi
 run_classified

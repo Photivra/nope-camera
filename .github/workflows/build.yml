@@ -600,22 +600,22 @@ jobs:
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-ipad "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
   # The Apple Watch app's UI tests (issue #63), with a simulated phone and accessibility audits.
-  # Three jobs, so the required check keeps its name: the tests ("ui-tests-watch 1/1"); the same
-  # tests on a second runner, only when the first runner was lost before the job ended (in build
-  # 44222358365 the job stopped reporting in its boot step, left no log and was cancelled after
-  # 55 minutes); and "ui-tests-watch", which passes when either of them passed. A job that ended
-  # on its runner, with a test failure or an infrastructure failure, is not run again by the
-  # second job (docs/TESTING.md, "A runner that is lost").
-  ui-tests-watch-run:
-    name: ui-tests-watch 1/1
+  # Built once ("ui-build-watch"), then run in two shards (scripts/watch-ui-test-shards.txt,
+  # balanced by the runner's measured times; docs/TESTING.md, "The watch UI test shards"). In
+  # build 49976211729 the single job ran out of its 45 minutes after 23 of 48 tests: its
+  # Simulator step took 14.5 minutes and its build 18. Three jobs keep the required check's
+  # name: the shards ("ui-tests-watch <n>/2"); a shard on a second runner, only when the first
+  # runner was lost before the job ended (in build 44222358365 the job stopped reporting in its
+  # boot step, left no log and was cancelled after 55 minutes); and "ui-tests-watch", which
+  # passes when every shard passed on one runner or the other. A shard that ended on its
+  # runner, with a test failure or an infrastructure failure, is not run again by the second
+  # job (docs/TESTING.md, "A runner that is lost").
+  ui-build-watch:
+    name: ui-build-watch
     needs: [scope, c2pa-lib]
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.c2pa-lib.result == 'success' }}
     runs-on: xcode-27
-    timeout-minutes: 45
-    env:
-      NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-    outputs:
-      ended: ${{ steps.ended.outputs.ended }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -626,23 +626,64 @@ jobs:
           name: C2PAC.xcframework
       - name: Unpack the C2PA library
         run: mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../C2PAC.xcframework.zip)
-      # The watch Simulator is named by its identifier: on the runner the name also matches the
-      # iPhone paired with it, and build-for-testing stopped with "multiple devices matched".
-      # The watch and its paired iPhone start booting here, so they boot during the build, but
-      # this step doesn't wait for them and doesn't fail when a boot doesn't start: waiting for
-      # the boot is part of the test step, where it has a time limit and a failure is run again
-      # once as an infrastructure failure (docs/TESTING.md).
-      - name: Find the watch Simulator and start booting it and its paired iPhone
-        id: watch
-        run: scripts/prepare-simulator.sh --start "$WATCH_SIMULATOR"
+      # A generic destination needs no Simulator: on the runner a Simulator name also matches
+      # the iPhone paired with the watch, and build-for-testing stopped with "multiple devices
+      # matched". The shards run the packed products with test-without-building.
       - name: Build the watch app and its UI tests
         run: >
           xcodebuild build-for-testing
           -project App/NopeCamera.xcodeproj
           -scheme NopeWatch
-          -destination "id=${{ steps.watch.outputs.udid }}"
+          -destination "generic/platform=watchOS Simulator"
           -derivedDataPath DerivedData
           CODE_SIGNING_ALLOWED=NO
+      - name: Pack the test run and the apps
+        run: |
+          cd DerivedData/Build/Products
+          tar -czf "$GITHUB_WORKSPACE/ui-tests-watch-build.tgz" *.xctestrun Debug-watchsimulator
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests-watch-build
+          path: ui-tests-watch-build.tgz
+          retention-days: 1
+
+  ui-tests-watch-run:
+    name: ui-tests-watch ${{ matrix.shard }}/2
+    needs: [scope, ui-build-watch]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build-watch.result == 'success' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    # One output name per shard: a matrix job's outputs are combined from all its jobs, and an
+    # output with an empty value is not set, so it doesn't override another shard's
+    # (docs.github.com, workflow syntax, "jobs.<job_id>.outputs").
+    outputs:
+      ended_1: ${{ steps.ended.outputs.ended_1 }}
+      ended_2: ${{ steps.ended.outputs.ended_2 }}
+      passed_1: ${{ steps.passed.outputs.passed_1 }}
+      passed_2: ${{ steps.passed.outputs.passed_2 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The watch and its paired iPhone start booting here, so they boot while the build is
+      # unpacked, but this step doesn't wait for them and doesn't fail when a boot doesn't start:
+      # waiting for the boot is part of the test step, where it has a time limit and a failure is
+      # run again once as an infrastructure failure (docs/TESTING.md).
+      - name: Find the watch Simulator and start booting it and its paired iPhone
+        run: scripts/prepare-simulator.sh --start "$WATCH_SIMULATOR"
+      - name: Get the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-tests-watch-build
+      - name: Unpack the build
+        run: mkdir -p DerivedData/Build/Products && tar -xzf ui-tests-watch-build.tgz -C DerivedData/Build/Products
       # Boots the watch Simulator and its paired iPhone before the tests, so the iPhone doesn't
       # boot during the first test, whose launch then timed out. As for the iPhone and iPad
       # shards, the app is launched once before the tests (its first launch on a Simulator that
@@ -650,14 +691,17 @@ jobs:
       # same run (a pass then is recorded as flaky), and an infrastructure failure, a failed or
       # stuck boot included, is run again once, without the tests that passed
       # (scripts/run-watch-ui-tests.sh).
-      - name: Run the watch UI tests with accessibility audits
+      - name: Run the watch UI tests of this shard with accessibility audits
         id: tests
-        run: scripts/run-watch-ui-tests.sh "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
+        run: scripts/run-watch-ui-tests.sh --shard "${{ matrix.shard }}" "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
+      - name: Note that the shard passed
+        id: passed
+        run: echo "passed_${{ matrix.shard }}=yes" >> "$GITHUB_OUTPUT"
       - name: Upload the per-test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-ui-tests-watch
+          name: test-results-ui-tests-watch-${{ matrix.shard }}
           path: ui-tests-watch-results.jsonl
           if-no-files-found: ignore
           retention-days: 30
@@ -666,68 +710,67 @@ jobs:
         if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-tests-watch-xcresult
+          name: ui-tests-watch-${{ matrix.shard }}-xcresult
           path: |
             ui-tests-watch.xcresult
             ui-tests-watch-interrupted.xcresult
           retention-days: 7
       # Reached whenever the job ends on its runner, whatever its result. When the runner itself
-      # is lost, it isn't, and the job below runs the watch tests on a second runner.
+      # is lost, it isn't, and the job below runs the shard on a second runner.
       - name: Note that the job ended on its runner
         id: ended
         if: always()
-        run: echo "ended=yes" >> "$GITHUB_OUTPUT"
+        run: echo "ended_${{ matrix.shard }}=yes" >> "$GITHUB_OUTPUT"
 
   ui-tests-watch-again:
-    name: ui-tests-watch 1/1 (second runner)
-    needs: [scope, c2pa-lib, ui-tests-watch-run]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.c2pa-lib.result == 'success' && needs.ui-tests-watch-run.result != 'success' && needs.ui-tests-watch-run.outputs.ended != 'yes' }}
+    name: ui-tests-watch ${{ matrix.shard }}/2 (second runner)
+    needs: [scope, ui-build-watch, ui-tests-watch-run]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build-watch.result == 'success' && needs.ui-tests-watch-run.result != 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
+      # A shard that passed on its runner needs nothing here; one that ended on its runner
+      # without passing failed there and is not run again; only a lost runner's shard runs.
+      - name: Whether this shard runs again
+        id: again
+        env:
+          PASSED: ${{ needs.ui-tests-watch-run.outputs[format('passed_{0}', matrix.shard)] }}
+          ENDED: ${{ needs.ui-tests-watch-run.outputs[format('ended_{0}', matrix.shard)] }}
+        run: |
+          if [[ $PASSED == yes ]]; then echo "The shard passed on its runner."; echo "run=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [[ $ENDED == yes ]]; then echo "The shard ended on its runner without passing; it is not run again."; exit 1; fi
+          echo "The shard's runner was lost; running it here."
+          echo "run=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.again.outputs.run == 'yes'
         with:
           persist-credentials: false
-      - name: Get the C2PA library built from source
+      - name: Find the watch Simulator and start booting it and its paired iPhone
+        if: steps.again.outputs.run == 'yes'
+        run: scripts/prepare-simulator.sh --start "$WATCH_SIMULATOR"
+      - name: Get the build
+        if: steps.again.outputs.run == 'yes'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: C2PAC.xcframework
-      - name: Unpack the C2PA library
-        run: mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../C2PAC.xcframework.zip)
-      # The watch Simulator is named by its identifier: on the runner the name also matches the
-      # iPhone paired with it, and build-for-testing stopped with "multiple devices matched".
-      # The watch and its paired iPhone start booting here, so they boot during the build, but
-      # this step doesn't wait for them and doesn't fail when a boot doesn't start: waiting for
-      # the boot is part of the test step, where it has a time limit and a failure is run again
-      # once as an infrastructure failure (docs/TESTING.md).
-      - name: Find the watch Simulator and start booting it and its paired iPhone
-        id: watch
-        run: scripts/prepare-simulator.sh --start "$WATCH_SIMULATOR"
-      - name: Build the watch app and its UI tests
-        run: >
-          xcodebuild build-for-testing
-          -project App/NopeCamera.xcodeproj
-          -scheme NopeWatch
-          -destination "id=${{ steps.watch.outputs.udid }}"
-          -derivedDataPath DerivedData
-          CODE_SIGNING_ALLOWED=NO
-      # Boots the watch Simulator and its paired iPhone before the tests, so the iPhone doesn't
-      # boot during the first test, whose launch then timed out. As for the iPhone and iPad
-      # shards, the app is launched once before the tests (its first launch on a Simulator that
-      # has just booted took longer than XCTest waits), a test that fails runs once more in the
-      # same run (a pass then is recorded as flaky), and an infrastructure failure, a failed or
-      # stuck boot included, is run again once, without the tests that passed
-      # (scripts/run-watch-ui-tests.sh).
-      - name: Run the watch UI tests with accessibility audits
+          name: ui-tests-watch-build
+      - name: Unpack the build
+        if: steps.again.outputs.run == 'yes'
+        run: mkdir -p DerivedData/Build/Products && tar -xzf ui-tests-watch-build.tgz -C DerivedData/Build/Products
+      - name: Run the watch UI tests of this shard with accessibility audits
         id: tests
-        run: scripts/run-watch-ui-tests.sh "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
+        if: steps.again.outputs.run == 'yes'
+        run: scripts/run-watch-ui-tests.sh --shard "${{ matrix.shard }}" "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
       - name: Upload the per-test results
-        if: always()
+        if: always() && steps.again.outputs.run == 'yes'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-ui-tests-watch-second-runner
+          name: test-results-ui-tests-watch-${{ matrix.shard }}-second-runner
           path: ui-tests-watch-results.jsonl
           if-no-files-found: ignore
           retention-days: 30
@@ -736,17 +779,19 @@ jobs:
         if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-tests-watch-second-runner-xcresult
+          name: ui-tests-watch-${{ matrix.shard }}-second-runner-xcresult
           path: |
             ui-tests-watch.xcresult
             ui-tests-watch-interrupted.xcresult
+          # A shard that isn't run again here has no bundle.
+          if-no-files-found: ignore
           retention-days: 7
 
-  # Passes when the watch tests passed on either runner; otherwise only with a valid proof from
-  # the owner's Mac, as `ui-tests` (scripts/check-owner-mac-proof.sh).
+  # Passes when every watch shard passed, on its runner or on a second one; otherwise only with
+  # a valid proof from the owner's Mac, as `ui-tests` (scripts/check-owner-mac-proof.sh).
   ui-tests-watch:
     name: ui-tests-watch
-    needs: [scope, ui-tests-watch-run, ui-tests-watch-again]
+    needs: [scope, ui-build-watch, ui-tests-watch-run, ui-tests-watch-again]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -757,7 +802,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The watch tests passed, on the first runner or on the second, or a proof from the owner's Mac, or the change doesn't need them
+      - name: Every watch shard passed, on its runner or on a second one, or a proof from the owner's Mac, or the change doesn't need them
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}

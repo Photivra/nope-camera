@@ -98,6 +98,8 @@ done
 workflow="$root/.github/workflows/build.yml"
 if [[ -f $workflow && $errors -eq 0 ]]; then
   while IFS='|' read -r name matrix; do
+    # The watch shards have their own list (scripts/watch_ui_test_shards.py).
+    [[ $name != ui-tests-watch\ * ]] || continue
     if [[ $name == ui-tests-ipad\ * ]]; then count=$ipad_count device=iPad; else count=$iphone_count device=iPhone; fi
     want="[$(seq 1 "$count" | paste -sd, - | sed 's/,/, /g')]"
     [[ $name == *"}}/$count" ]] || fail "build.yml names a shard job '$name', but there are $count $device shards"

@@ -46,6 +46,7 @@ case "$*" in
     [[ -z ${FAKE_FAIL_JOBS:-} ]] || exit 1
     python3 -I -c 'import json, sys; print(json.dumps({"jobs": [{"name": w.split("=")[0], "conclusion": w.split("=")[1]} for w in sys.argv[1:]]}))' ${FAKE_JOBS} ;;
   "api repos/Photivra/nope-camera/actions/runs/7/artifacts?name="*" --jq .artifacts[0].archive_download_url // empty")
+    [[ -z ${FAKE_ASKED:-} ]] || { a=${2#*name=}; echo "${a%% *}" >>"$FAKE_ASKED"; }
     [[ -n ${FAKE_NO_ARTIFACT:-} ]] || echo "https://api.github.com/repos/Photivra/nope-camera/actions/artifacts/9/zip" ;;
   "api repos/Photivra/nope-camera/actions/artifacts/9/zip")
     [[ -z ${FAKE_FAIL_DOWNLOAD:-} ]] || exit 1
@@ -95,6 +96,13 @@ JOBS="scope=success ui-tests=failure" expect "only a reporting job failed" false
 JOBS="ui-tests-ipad_3/5=failure ui-tests-watch_1/1=failure ui-tests-watch_1/1_(second_runner)=failure ui-tests-ipad=failure" \
   FAKE_NO_ARTIFACT=1 expect "the iPad and watch shards map to their artifacts (none here)" false "has no artifact test-results-ui-tests-ipad-3"
 FAKE_FAIL_DOWNLOAD=1 expect "an artifact that can't be downloaded" false "couldn't be downloaded"
+# Each failed shard's artifact, the watch shards' and their second runners' included.
+: >"$work/asked"
+JOBS="ui-tests_9/9=failure ui-tests-ipad_7/7=failure ui-tests-watch_2/2=failure ui-tests-watch_1/2_(second_runner)=failure ui-tests-watch=failure" \
+  FAKE_ASKED="$work/asked" probe >/dev/null
+want="test-results-ui-tests-9;test-results-ui-tests-ipad-7;test-results-ui-tests-watch-2;test-results-ui-tests-watch-1-second-runner;"
+[[ $(tr '\n' ';' <"$work/asked") == "$want" ]] && ok "every failed shard maps to its artifact" || bad "every failed shard maps to its artifact" "$(cat "$work/asked")"
+JOBS="ui-tests_2/9_(second_runner)=failure" expect "only the watch shards have a second runner" false "the job ui-tests 2/9 (second runner) failed, and only UI test shards may"
 
 # A failed shard whose results name no failed test, or a test cut short.
 printf '{"test": "NopeAppUITests/ViewerUITests/testCloses()", "result": "passed"}\n' >"$work/artifact/ui-tests-results.jsonl"
