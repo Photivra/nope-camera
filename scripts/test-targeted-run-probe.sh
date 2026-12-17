@@ -62,7 +62,7 @@ probe() { # probe: the probe's output for the fix after the base, with the varia
     FAKE_JOBS="${JOBS:-$base_jobs}" GITHUB_STEP_SUMMARY="$work/summary" scripts/targeted-run-probe.sh)
 }
 # Job names have spaces; the stand-in takes them with "_" for a space, and the probe sees spaces.
-sed -i 's/{"name": w.split("=")\[0\]/{"name": w.split("=")[0].replace("_", " ")/' "$work/gh"
+sed -i.orig 's/{"name": w.split("=")\[0\]/{"name": w.split("=")[0].replace("_", " ")/' "$work/gh"
 expect() { # expect <name> <want targeted> <text in the summary>
   : >"$work/summary"
   local out
