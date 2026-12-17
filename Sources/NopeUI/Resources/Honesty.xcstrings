@@ -519,7 +519,7 @@
       "extractionState" : "manual"
     },
     "HEIF with some device processing" : {
-      "comment" : "Spoken format name for the no-RAW fallback. HEIF is a file format name.",
+      "comment" : "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own HEIF instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. HEIF is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes." : {
@@ -599,7 +599,7 @@
       "extractionState" : "manual"
     },
     "JPEG with some device processing" : {
-      "comment" : "Spoken format name for the no-RAW fallback. JPEG is a file format name.",
+      "comment" : "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own JPEG instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. JPEG is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "JPEG, %@ px" : {
