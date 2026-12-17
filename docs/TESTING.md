@@ -29,8 +29,8 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage"), and the store page tool's tests (`swift test --package-path Tools/StorePage`) | `unit-tests-run`, `unit-tests` |
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
-| `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/6` … `6/6`, `ui-tests` |
-| `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/5` … `5/5`, `ui-tests-ipad` |
+| `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/9` … `9/9`, `ui-tests` |
+| `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/7` … `7/7`, `ui-tests-ipad` |
 | `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
@@ -3386,8 +3386,8 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `release-checks` | The Release builds of `Tools/NopeSigningLinkCheck` and the app for a device, checked for networking code, Debug-only tools and the bundled notices, and the normal build that fetches the published C2PA library; beside the tests, not before them (issue #280) |
 | `unit-tests` | Passes when `unit-tests-run` and `release-checks` passed, or when the scope said the change doesn't need them; a required status check |
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
-| `ui-tests 1/6` … `6/6` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
-| `ui-tests-ipad 1/5` … `5/5` | The same tests in five shards on the iPad Air 11-inch (M4) Simulator |
+| `ui-tests 1/9` … `9/9` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
+| `ui-tests-ipad 1/7` … `7/7` | The same tests in seven shards on the iPad Air 11-inch (M4) Simulator |
 | `ui-tests targeted iPhone 18 Pro`, `… iPad Air 11-inch (M4)` | Only for a test-only fix after a failed run, in place of the shards: the chosen tests once on each device ("A test-only fix after a failed run", issue #329) |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
@@ -3538,7 +3538,7 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | `release-checks` | the app, the package, `Tools/NopeSigningLinkCheck`, `Config/`, `Vendor/` | about 15 (the moved steps took 14.5 in run 49658178288) |
 | `unit-tests-run` | `Sources/`, `Tests/`, the package, `Vendor/`, `Tools/StorePage`, the coverage scripts | 20 to 23 |
 | `ui-build` | the app, the package, `Config/`, `Vendor/` | 7 to 8 |
-| `ui-tests 1/6` … `6/6`, `ui-tests-ipad 1/5` … `5/5` | the build and `App/NopeAppUITests` | 125 to 140 each |
+| `ui-tests 1/9` … `9/9`, `ui-tests-ipad 1/7` … `7/7` | the build and `App/NopeAppUITests` | 119 to 136 each (listed times) |
 | `ui-tests-watch 1/1` | the watch app and its tests | 13 to 45 |
 | `docs-run` | `Sources/`, the `.docc` catalogs, `docs/api/` | 36 to 45 |
 | `file-compat` | the fixtures from `unit-tests-run` | 1 to 2 |
@@ -3741,8 +3741,8 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 709 minutes of test time on the iPhone Simulator
-and 658 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+By the listed times the UI suite takes about 1,007 minutes of test time on the iPhone Simulator
+and 904 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
 Mac, so CI limits are sized from runner times, never from local ones). Every time is an
 estimate (`e`): twice the test's time in a local run of the whole suite (2026-12-06, after
 the cuts of issue #157, below), on a Mac that was running two other groups' tests at the
@@ -3753,14 +3753,23 @@ merged after the rebalance (the Astro card's end line, the Live Activity's misse
 Learn More links) carry twice their time in a local run of those tests alone, each added to the
 shard with the least time on each device. The manual picture tests (`ManualShotsUITests`, 7 since
 the 37 pictures no topic used were removed in 1.1.0) carry the estimates of their group, each added
-the same way. CI runs it in six iPhone shards and five
+the same way. CI runs it in nine iPhone shards and seven
 iPad shards, each its own job:
 
 | Job | Tests (listed times) | With about 7 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/6` … `6/6` | 118 minutes each | 125 minutes | 150 minutes |
-| `ui-tests-ipad 1/5` … `5/5` | 131 to 133 minutes | 138 to 140 minutes | 180 minutes |
+| `ui-tests 1/9` … `9/9` | 112 minutes each | 119 minutes | 150 minutes |
+| `ui-tests-ipad 1/7` … `7/7` | 129 minutes each | 136 minutes | 180 minutes |
 | `ui-tests-watch` | 2 minutes | 13 minutes, with its build | 45 minutes |
+
+Before the rebalance of 2026-12-17 the tests added since issue #157 had brought the listed times
+to 163 to 186 minutes per iPhone shard and 176 to 190 per iPad shard, past the limits. In build
+run 49724693633 (2026-12-16) every iPhone shard was canceled at its 150-minute limit, and the two
+iPad shards that finished took 2 h 53 min and 2 h 59 min. The tests were balanced again from the
+same listed times, longest first into the shard with the least time
+(`scripts/ui-test-shards.sh times`: 6,709 to 6,714 s per iPhone shard, 7,749 to 7,750 s per iPad
+shard), into nine and seven shards so that each keeps the room the limits were sized for. The
+limits are unchanged.
 
 Before that rebalance (issue #157, X6) the 1.1.0 tests had brought the listed times to 147 to
 152 minutes per iPhone shard and 179 to 192 per iPad shard, past the limits; the shards are
