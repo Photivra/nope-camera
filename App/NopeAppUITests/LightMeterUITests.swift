@@ -163,7 +163,12 @@ extension NopeAppUITests {
             XCTAssertGreaterThan(over, under + 20, "\(context): the scale is mirrored (over \(over), under \(under))")
             if context == "right to left" { try audit(app) }
         }
-        let app = launch("lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode)
+        // The camera's idle pause is held off for this part: in CI (run 49976211729, an iPad
+        // shard) the night audit of the camera took over 3 minutes, the idle pause's period, so
+        // the camera had paused and the tap on Manual Tools only woke it. The pause has its own
+        // tests (CameraPausedUITests).
+        let app = launch(
+            "lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode + ["-NopeSimulatedIdlePauseSeconds", "900"])
         setManual(app, "ISO")
         XCTAssertTrue(meterScale(app).appears(timeout: 5))
         try audit(app)

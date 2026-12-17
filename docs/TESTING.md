@@ -1597,7 +1597,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedKeepSettings` | Keeps the UI test settings store as the previous launch left it instead of emptying it (`SimulatedCameraLaunch.swift`), so a test can relaunch and check what the app remembered: `testTimerAndBurstAreRememberedAfterARelaunch` (issue #265) |
 | `-NopeSimulatedLastPhotoInstall new\|update` | Runs the first-launch choice of Last Photo Opens on the emptied UI test store (`SimulatedCameraLaunch.swift`; `LastPhotoOpensUITests.swift`): `new` gives Photos, `update` puts 1.0.0's marker in first and gives Viewer. Without it the store holds Viewer, so the tests that open the viewer from Last Photo keep doing so (issue #263) |
 | `-NopeSimulatedZoomDuringDrag <points>`, `-NopeSimulatedDragCancel <points>` | The Last Photo viewer's swipe down (`SimulatedViewerDrag.swift`; `PhotoViewerUITests.swift`): the photo zooms to its limit once the swipe has traveled that far, as a second finger's pinch does, or the swipe is turned off at that travel until the finger lifts, as when the system takes the touch |
-| `-NopeSimulatedIdlePauseSeconds <seconds>` | Shortens the 3 minutes before the camera pauses for being idle, so the UI tests can reach the pause (issue #179; `CameraPausedView.swift`; `CameraPausedUITests.swift`). Only the wait changes |
+| `-NopeSimulatedIdlePauseSeconds <seconds>` | Changes the 3 minutes before the camera pauses for being idle: shorter, so the UI tests can reach the pause (issue #179; `CameraPausedView.swift`; `CameraPausedUITests.swift`), or longer, where a test's audits outlast 3 minutes on the CI iPad (`testMeterScaleIsNotMirroredAndNightMode`). Only the wait changes |
 | `-NopeSimulatedShortcutAfter <seconds>` | With `-NopeSimulatedShortcut`, sends the simulated requests that long after launch, so one can reach a camera paused for being idle (`SimulatedShortcut.swift`; `CameraPausedUITests.swift`) |
 | `-NopeSimulatedWatchBurst <seconds>` | Sends the watch's Start Burst with that delay (0, 3 or 10) each time the test posts its `notify_post` name, through a `WatchCommandServer` as the watch's message does (issue #181; `SimulatedWatchBurst.swift`; `WatchBurstCountdownUITests.swift`) |
 | `-NopeSimulatedColorPick <role>:<#RRGGBB>` | Adds a row to the Appearance sheet that stores that color for `background` or `foreground` as the color picker would, which a UI test can't drive (issue #138; `AppearanceSheet.swift`; `AppearanceSheetUITests.swift`) |
@@ -3743,26 +3743,28 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 1,007 minutes of test time on the iPhone Simulator
-and 904 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
-Mac, so CI limits are sized from runner times, never from local ones). Every time is an
-estimate (`e`): twice the test's time in a local run of the whole suite (2026-12-06, after
-the cuts of issue #157, below), on a Mac that was running two other groups' tests at the
-same time, so the runner is expected to measure less. Five tests carry twice their time alone
-instead: four that stalled in that run on XCTest's idle waits while the Simulator keyboard
-did not answer, and the Help test that now also opens a topic at the largest text size. Twelve tests
-merged after the rebalance (the Astro card's end line, the Live Activity's missed photos and the
-Learn More links) carry twice their time in a local run of those tests alone, each added to the
-shard with the least time on each device. The manual picture tests (`ManualShotsUITests`, 7 since
-the 37 pictures no topic used were removed in 1.1.0) carry the estimates of their group, each added
-the same way. CI runs it in nine iPhone shards and seven
+By the listed times the UI suite takes about 912 minutes of test time on the iPhone Simulator
+and 909 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+Mac, so CI limits are sized from runner times, never from local ones). The times are the ones
+build run 49976211729 (2026-12-17) measured on the runner; a test that failed there, or passed
+only on its second try, keeps an estimate (`e`): twice its local time, or, for
+`testMeterScaleIsNotMirroredAndNightMode` on iPad, its time per try in that run. The setup
+before the first test took 8 to 26 minutes in that run, so the table counts 26. CI runs it in nine iPhone shards and seven
 iPad shards, each its own job:
 
-| Job | Tests (listed times) | With about 7 minutes of setup | Limit |
+| Job | Tests (listed times) | With up to 26 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/9` … `9/9` | 112 minutes each | 119 minutes | 150 minutes |
-| `ui-tests-ipad 1/7` … `7/7` | 129 minutes each | 136 minutes | 180 minutes |
+| `ui-tests 1/9` … `9/9` | 101 minutes each | 127 minutes | 150 minutes |
+| `ui-tests-ipad 1/7` … `7/7` | 130 minutes each | 156 minutes | 180 minutes |
 | `ui-tests-watch 1/2`, `2/2` | 11 minutes each (measured) | about 18 minutes | 45 minutes |
+
+The first rebalance of 2026-12-17 (below) used estimates, and in build run 49976211729 the iPad
+times came out uneven: `ui-tests-ipad 4/7` measured 154 minutes of tests and was canceled at its
+180-minute limit. Its overlay contrast tests took 1,060 and 254 seconds against estimates of 125
+and 43; the same two tests took 791 and 174 seconds on a Mac with Xcode 27.3, also on the commit
+that build run 49724693633 had measured at 92 and 31 seconds, so the change is in the runner and
+Simulator, not in the app. The shards were balanced again, from that run's measured times, into
+the same nine and seven shards; the limits are unchanged.
 
 Before the rebalance of 2026-12-17 the tests added since issue #157 had brought the listed times
 to 163 to 186 minutes per iPhone shard and 176 to 190 per iPad shard, past the limits. In build
