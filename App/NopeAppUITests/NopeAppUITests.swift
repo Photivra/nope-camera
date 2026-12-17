@@ -99,8 +99,9 @@ final class NopeAppUITests: XCTestCase {
             XCTAssertTrue(shaped, "the window didn't rotate", file: file, line: line)
         }
         iPhoneSideways = !isPad && orientation.isLandscape
-        // UIKit's rotation animation takes about 0.4 s; wait it out before reading frames.
-        Thread.sleep(forTimeInterval: 1.5)
+        // UIKit's rotation animation takes about 0.4 s: frames are read once the layout holds
+        // still, at most the 1.5 seconds this used to sleep (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(1500))
     }
 
     /// The error a sideways test throws when the app never showed the turn.
@@ -1228,6 +1229,8 @@ final class NopeAppUITests: XCTestCase {
         for _ in 0..<40 {
             point(0.7).press(forDuration: 0.05, thenDragTo: point(0.3))
             // Until the scroll indicator has faded, so two pictures of the same place are equal.
+            // Fixed wait: the pause between two screenshots compared to see the scrolling end; the scroll
+            // indicator fades only after it.
             Thread.sleep(forTimeInterval: 1.5)
             let now = XCUIScreen.main.screenshot().pngRepresentation
             if now == last { return }

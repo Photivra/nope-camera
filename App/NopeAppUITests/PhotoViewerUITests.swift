@@ -871,6 +871,7 @@ extension NopeAppUITests {
         XCTAssertTrue(openInPhotos.exists, "Open in Photos left")
         try audit(app)
         // Nothing leaves on a timer.
+        // Fixed wait: the test checks that the message doesn't leave on a timer, so time has to pass.
         Thread.sleep(forTimeInterval: 10)
         XCTAssertTrue(message.exists, "the message left on a timer")
         // Closing the viewer takes the viewer's message away.

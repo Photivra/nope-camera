@@ -62,6 +62,8 @@ extension NopeAppUITests {
             }
             swipes += 1
             guard !(element.exists && element.isHittable) else { break }
+            // Fixed wait: the pause between two screenshots compared to see the scrolling end; the scroll
+            // indicator fades only after it.
             Thread.sleep(forTimeInterval: 1.5)
             let now = XCUIScreen.main.screenshot().pngRepresentation
             if now == last { break }

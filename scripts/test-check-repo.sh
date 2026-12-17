@@ -116,6 +116,17 @@ d=$(new_tree ui-no-launch 2026-12-20 2026); mkdir -p "$d/App/NopeWatchUITests"
 printf 'import XCTest\nclass MathTests: XCTestCase {\n    func testSum() { XCTAssertEqual(1 + 1, 2) }\n}\n' >"$d/App/NopeWatchUITests/MathTests.swift"; git -C "$d" add -A
 expect fail "a UI test class that never launches the app" "$d" "MathTests.swift: a UI test class that never uses XCUIApplication"
 
+# Fixed waits in UI tests are each explained (issue #334).
+d=$(new_tree sleep-explained 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf '    // The message must stay.\n    // Fixed wait: nothing leaves on a timer, so time has to pass.\n    Thread.sleep(forTimeInterval: 5)\n    /// A doc line naming `Thread.sleep(forTimeInterval:)`.\n' >"$d/App/NopeAppUITests/AUITests.swift"; git -C "$d" add -A
+expect pass "an explained fixed wait, and one named in a comment" "$d"
+d=$(new_tree sleep-bare 2026-12-20 2026); mkdir -p "$d/App/NopeWatchUITests"
+printf '    // The animation ends.\n    _ = XCTWaiter().wait(for: [XCTestExpectation(description: "x")], timeout: 2)\n' >"$d/App/NopeWatchUITests/BUITests.swift"; git -C "$d" add -A
+expect fail "a fixed wait with no reason" "$d" "BUITests.swift:2:"
+d=$(new_tree sleep-reason-below 2026-12-20 2026); mkdir -p "$d/App/NopeAppIntentsUITests"
+printf '    try? await Task.sleep(for: .seconds(2))\n    // Fixed wait: a reason below the line doesn\x27t count.\n' >"$d/App/NopeAppIntentsUITests/CUITests.swift"; git -C "$d" add -A
+expect fail "a reason below the wait doesn't count" "$d" "CUITests.swift:1:"
+
 # scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
 d=$(new_tree set 2027-01-15 2026)
 "$set_year" --root "$d" >"$work/set.out" 2>&1 || { echo "FAIL set-copyright-year.sh failed"; cat "$work/set.out"; failures=$((failures + 1)); }

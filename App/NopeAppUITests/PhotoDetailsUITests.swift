@@ -75,12 +75,10 @@ extension NopeAppUITests {
     /// - Returns: The last screenshot, as PNG data.
     @MainActor
     private func stillScreen() -> Data {
-        var last = XCUIScreen.main.screenshot().pngRepresentation
-        Thread.sleep(forTimeInterval: 0.3)
-        waitUntil(timeout: .seconds(3), poll: .milliseconds(300)) {
-            let now = XCUIScreen.main.screenshot().pngRepresentation
-            defer { last = now }
-            return now == last
+        var last = Data()
+        waitUntilUnchanged(timeout: .seconds(3)) {
+            last = XCUIScreen.main.screenshot().pngRepresentation
+            return last
         }
         return last
     }
@@ -482,7 +480,8 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.detailsKept)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 1.5)
+        // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(1500))
         openPhotoDetails(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG) and HEIF").appears(timeout: 5))
         // Sideways the sheet turns with the device; only its first screen is audited, since a

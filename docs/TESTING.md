@@ -1197,6 +1197,18 @@ deadline on the monotonic clock (`ContinuousClock`), never a `Date()` deadline: 
 Simulator's or device's time can't cut the wait short or stretch it. The camera probe of the
 Debug tools (`CameraProbeHelpers.swift`) waits the same way.
 
+**No unexplained fixed waits (issue #334).** A UI test doesn't sleep for an animation, a turn or
+a layout pass: it waits for the state it needs (`appears(timeout:)`, `waitUntil`, an element
+going away), or until the layout holds still: `waitForStillLayout(_:timeout:)` reads the frames
+of every element in one snapshot (`layoutFrames(_:)`) and returns once two readings 0.3 seconds
+apart are equal (`waitUntilUnchanged(timeout:interval:_:)`), with the old sleep's length as its
+longest wait. A wait that has to be fixed (a test that checks nothing leaves on a timer, time
+away from the app, the pause inside a wait for a condition) has a comment just above it that
+starts "Fixed wait:" and says why. `scripts/check-repo.sh` fails on a `Thread.sleep`,
+`Task.sleep`, `sleep(`, a wait on an expectation nobody fulfills, or a run of the run loop in
+`App/*Tests*` without that comment (`scripts/test-check-repo.sh` has a passing and two failing
+cases).
+
 The night mode checks (`nonRedPixels`) count every sampled pixel that isn't red or black. On
 iPad they leave out the window's bottom trailing corner (`windowCorner(_:)`, 40 points), where
 iPadOS draws its window resize control: it is the system's, drawn outside the app's views where
@@ -4401,8 +4413,8 @@ So the rules never read the element itself:
   element or the element is gone; a failure on such an element says "an element no longer on
   screen".
 - When an audit reports a finding whose element is already gone,
-  `performCompleteAccessibilityAudit` waits three seconds for the screen to settle and audits it
-  once more, and that audit's findings are judged instead.
+  `performCompleteAccessibilityAudit` waits for the layout to hold still, up to three seconds
+  (`waitForStillLayout`, issue #334), and audits it once more, and that audit's findings are judged instead.
 - A finding whose element is gone again is not one the audit named no element for: the rules for
   element-less findings don't apply to it, and a rule that places or names an element (by frame,
   label or identifier) can't set it aside, so it fails. Only the rules that already skipped an

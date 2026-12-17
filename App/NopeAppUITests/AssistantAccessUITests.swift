@@ -297,6 +297,7 @@ extension NopeAppUITests {
         let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnEveryAction)
         let notice = app.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch
         XCTAssertTrue(notice.appears(timeout: 30))
+        // Fixed wait: the test checks that the hint outlasts the old 12-second timer, so time has to pass.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Longer than the old timer")], timeout: 14)
         XCTAssertTrue(notice.exists, "the hint left on a timer")
         // The hint's Dismiss, the notices' shared close button.

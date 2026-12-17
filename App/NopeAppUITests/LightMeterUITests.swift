@@ -756,6 +756,8 @@ extension NopeAppUITests {
         scrollBackUntilHittable(app, app.buttons["lightMeterHold"])
         try pageAudit(app)
         hold(app, at: Self.readingOver)
+        // Fixed wait: the test checks that a held reading doesn't change while the light does, so time has to
+        // pass.
         Thread.sleep(forTimeInterval: 2.5)
         XCTAssertTrue(meterReading(app).label.contains(Self.readingOver), "the held reading changed")
         app.buttons["lightMeterHold"].tap()

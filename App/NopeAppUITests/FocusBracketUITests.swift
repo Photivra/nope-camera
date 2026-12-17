@@ -199,6 +199,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Stop Bracket"].appears(timeout: 10))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        // Fixed wait: the bracket is checked after time away from the app.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
         // Not brightened again: the series can end, and the cover go, before a tap lands, and

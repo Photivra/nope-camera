@@ -72,6 +72,7 @@ extension NopeAppUITests {
         XCTAssertFalse(detailsPhotosLine(app).exists, "a message before any answer")
         let message = failOpenInDetails(app)
         // Nothing leaves on a timer.
+        // Fixed wait: the test checks that the line doesn't leave on a timer, so time has to pass.
         Thread.sleep(forTimeInterval: 5)
         XCTAssertTrue(message.exists, "the line left on a timer")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)

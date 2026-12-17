@@ -52,6 +52,7 @@ extension NopeAppUITests {
     private func settledRowFrames(_ app: XCUIApplication) -> [CGRect] {
         var last = readoutRowFrames(app)
         for _ in 0..<20 {
+            // Fixed wait: the pause between two readings of a condition (the row holding still).
             Thread.sleep(forTimeInterval: 0.5)
             let now = readoutRowFrames(app)
             if now == last { return now }
@@ -69,6 +70,7 @@ extension NopeAppUITests {
         let first = settledRowFrames(app)
         var values = Set<String>()
         for _ in 0..<Self.watchedSteps {
+            // Fixed wait: the row is watched as the light changes step by step, at each half second.
             Thread.sleep(forTimeInterval: 0.5)
             values.insert(iso.value as? String ?? "")
             assertSameFrames(first, readoutRowFrames(app), context, file: file, line: line)
@@ -155,7 +157,7 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.steppingLight + Self.largestTextSize)
         XCTAssertTrue(manualToolsButton(app).appears(timeout: 20))
         XCTAssertTrue(app.steppers.firstMatch.exists || app.switches.firstMatch.exists, "no list at the largest text size")
-        Thread.sleep(forTimeInterval: 1)
+        waitForStillLayout(app, timeout: .seconds(1))
         try auditScrollingScreen(app)
     }
 }
