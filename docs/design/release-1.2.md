@@ -146,7 +146,7 @@ As designed for issue 295 and built in 1.1.0; listed here because the label and 
 
 ## 5. Light Meter: work out the ISO (issue 256)
 
-As designed on 2026-12-09 and answered that day (`docs/plans/1.3.0-developer-base.md`, section 5.9). In short:
+As designed on 2026-12-09 and answered that day (`docs/plans/1.2.0-developer-base.md`, section 5.9). In short:
 
 - **Calculate** has three segments: Shutter, Aperture, ISO. With ISO worked out, the Film or Sensor ISO row is hidden and the group begins with Calculate; Aperture and Shutter are the two given values.
 - **The result:** "ISO 400", the nearest third of a stop in 25 to 6400, with "Nearest third of a stop. Exact: ISO 387." under it. Outside 25 to 6400 the exact value alone ("ISO 12", "ISO 25,600"); below ISO 1, one decimal place.
@@ -180,7 +180,7 @@ As designed on 2026-12-09 and answered that day (`docs/plans/1.3.0-developer-bas
 
 ### 9.1 The themes and their names
 
-The seven dark themes are as computed on 2026-12-09 (`docs/plans/1.3.0-developer-base.md`, 5.10): white text (Dark Purple keeps yellow), each "toward" step, every text ratio above 7:1 and secondary text above 4.5:1. Names by decision 167 (2026-12-15) and issue 298 (2026-12-14):
+The seven dark themes are as computed on 2026-12-09 (`docs/plans/1.2.0-developer-base.md`, 5.10): white text (Dark Purple keeps yellow), each "toward" step, every text ratio above 7:1 and secondary text above 4.5:1. Names by decision 167 (2026-12-15) and issue 298 (2026-12-14):
 
 | Order | Name | Identifier | Background | Text |
 | --- | --- | --- | --- | --- |
