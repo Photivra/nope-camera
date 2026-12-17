@@ -25,6 +25,7 @@
 		C80000000000000000000101 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000102 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000103 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
+		C90000000000000000000101 /* MeasuredContrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90000000000000000000501 /* MeasuredContrast.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,6 +123,7 @@
 		B70000000000000000000501 /* NopeWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NopeWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70000000000000000000502 /* NopeWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C80000000000000000000501 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignTokens.swift; path = ../Sources/NopeUI/DesignTokens.swift; sourceTree = "<group>"; };
+		C90000000000000000000501 /* MeasuredContrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MeasuredContrast.swift; path = ../Tests/ContrastMeasurementTests/MeasuredContrast.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -232,6 +234,7 @@
 			children = (
 				A10000000000000000000504 /* Base.xcconfig */,
 				C80000000000000000000501 /* DesignTokens.swift */,
+				C90000000000000000000501 /* MeasuredContrast.swift */,
 				A10000000000000000000503 /* NopeApp.entitlements */,
 				A10000000000000000000508 /* NopeApp-Info.plist */,
 				A10000000000000000000507 /* NopeControls.entitlements */,
@@ -572,6 +575,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C90000000000000000000101 /* MeasuredContrast.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

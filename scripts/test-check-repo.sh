@@ -107,6 +107,15 @@ d=$(new_tree standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeUITests"
 printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeUITests/SomeTests.swift"; git -C "$d" add -A
 expect fail "a unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
 
+# UI test targets hold only tests that launch the app (issue #336).
+d=$(new_tree ui-launch 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf 'import XCTest\nfinal class LaunchUITests: XCTestCase {\n    func testIt() { XCUIApplication().launch() }\n}\n' >"$d/App/NopeAppUITests/LaunchUITests.swift"
+printf 'extension LaunchUITests {\n    func testMore() {}\n}\n' >"$d/App/NopeAppUITests/MoreUITests.swift"; git -C "$d" add -A
+expect pass "a UI test class that launches the app" "$d"
+d=$(new_tree ui-no-launch 2026-12-20 2026); mkdir -p "$d/App/NopeWatchUITests"
+printf 'import XCTest\nclass MathTests: XCTestCase {\n    func testSum() { XCTAssertEqual(1 + 1, 2) }\n}\n' >"$d/App/NopeWatchUITests/MathTests.swift"; git -C "$d" add -A
+expect fail "a UI test class that never launches the app" "$d" "MathTests.swift: a UI test class that never uses XCUIApplication"
+
 # scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
 d=$(new_tree set 2027-01-15 2026)
 "$set_year" --root "$d" >"$work/set.out" 2>&1 || { echo "FAIL set-copyright-year.sh failed"; cat "$work/set.out"; failures=$((failures + 1)); }

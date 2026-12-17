@@ -154,5 +154,15 @@ if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 
   echo "a unit test uses a real UserDefaults store; use ScratchDefaults or MemoryDefaults:"; echo "$hits"; fail=1
 fi
 
+# UI test targets hold only tests that launch the app (issue #336): a file in App/*UITests that
+# declares an XCTestCase class names XCUIApplication. A test that needs no app is a unit test
+# under Tests/, where it doesn't launch on both Simulators.
+while IFS= read -r file; do
+  [[ -n $file ]] || continue
+  if ! grep -q 'XCUIApplication' "$file"; then
+    echo "$file: a UI test class that never uses XCUIApplication; move it to a unit test target under Tests/ (issue #336)"; fail=1
+  fi
+done < <(git grep -l -E '^(final )?class [A-Za-z0-9_]+ *: *XCTestCase' -- 'App/*UITests/*.swift' 2>/dev/null || true)
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"

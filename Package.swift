@@ -89,6 +89,10 @@ let package = Package(
             ],
             swiftSettings: strictSettings),
         .testTarget(name: "NopeUITests", dependencies: ["NopeUI", "NopeCore"], swiftSettings: strictSettings),
+        // The contrast measurement the UI tests' accessibility audits use, unit-tested without
+        // the app (issue #336); App/NopeCamera.xcodeproj builds its MeasuredContrast.swift into
+        // the UI test target too.
+        .testTarget(name: "ContrastMeasurementTests", swiftSettings: strictSettings),
     ],
     swiftLanguageModes: [.v6]
 )

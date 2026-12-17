@@ -7,16 +7,6 @@
 # tests merged after the rebalance; the manual picture tests keep their group's estimates.
 # Rebalanced into nine iPhone and seven iPad shards on 2026-12-17 (docs/TESTING.md). Balanced per device, longest test first into the shard with the least time; add a new
 # test to the shard with the least time on each device, with twice its local time and an "e".
-7 4 MeasuredContrastTests/testAFrameWithOneColorOrNoPixelsHasNoMeasurement 1e 2e
-6 3 MeasuredContrastTests/testAnImageIsDrawnInSRGB 1e 1e
-8 5 MeasuredContrastTests/testADisabledControlIsSetAsideOnlyAtItsFloor 1e 2e
-4 2 MeasuredContrastTests/testAntiAliasedEdgesCountTowardTheLowerContrast 1e 1e
-3 3 MeasuredContrastTests/testStrayPixelsDontRaiseTheResult 1e 2e
-9 1 MeasuredContrastTests/testTextOnAPlainBackground 1e 1e
-8 7 MeasuredContrastTests/testTheBackgroundIsTheMostCommonColorWhicheverIsLighter 1e 1e
-7 2 MeasuredContrastTests/testTheNightRedOnTheNightRows 1e 2e
-6 6 MeasuredContrastTests/testTheWCAGFormulasFixedPoints 1e 1e
-4 5 MeasuredContrastTests/testTooFewForegroundPixelsHaveNoMeasurement 1e 1e
 1 5 NopeAppUITests/testABurstShowsTheNeutralTile 21e 22e
 6 3 NopeAppUITests/testACancelledQuestionChangesNothing 49e 33e
 6 1 NopeAppUITests/testACloseUpSweepBringsTheHint 20e 20e

@@ -22,6 +22,8 @@ none *.md
 none llms.txt
 full .github/workflows/build.yml
 none .github/*
+# The contrast measurement is a unit test file that the UI test target builds too (issue #336).
+full Tests/ContrastMeasurementTests/MeasuredContrast.swift
 none Tests/*
 none scripts/affected-tests-rules.txt
 none scripts/affected_tests.py
@@ -47,7 +49,7 @@ none App/NopeAppIntentsUITests/*
 # --- Shared by every screen: the whole suite -------------------------------------------------------
 full App/NopeAppUITests/UITestSupport.swift
 full App/NopeAppUITests/NopeAppUITests.swift
-full App/NopeAppUITests/MeasuredContrast.swift
+full App/NopeAppUITests/MeasuredContrastAudit.swift
 full scripts/run-all-tests.sh
 full scripts/run-ui-test-shard.sh
 full scripts/ui-test-run-lib.sh

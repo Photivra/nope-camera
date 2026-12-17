@@ -4530,7 +4530,8 @@ The rule: every audit goes through `performCompleteAccessibilityAudit`
 (`UITestSupport.swift`), which, for each contrast finding on an element that exists and lies
 wholly in the window, cuts the element's frame (read in one snapshot) from a screenshot of the
 app and measures its contrast
-(`MeasuredContrast` in `MeasuredContrast.swift`): the frame's most common color is the
+(`MeasuredContrast` in `Tests/ContrastMeasurementTests/MeasuredContrast.swift`, which the UI
+test target builds too; issue #336): the frame's most common color is the
 background, and the foreground is the color that at least 0.5% of the frame's pixels reach
 (nine pixels at least); the ratio is the WCAG 2.2 contrast of the two. The finding is set aside
 only when the measured ratio is **7:1 or more**, WCAG 2.2's enhanced level for text (1.4.6). A
@@ -4549,7 +4550,8 @@ Each finding set aside is written to the test log as "Contrast finding set aside
 finding, the element's label, identifier and frame, the measured ratio and the iOS version, and
 the element's screenshot is attached to the test result under the same ratio and version. A
 finding measured and kept is logged as "Contrast finding kept" with its ratio.
-`MeasuredContrastTests` checks the measurement on drawn images: the WCAG formula's fixed points
+`MeasuredContrastTests`, a unit test target (`ContrastMeasurementTests`) that launches no app,
+checks the measurement on drawn images: the WCAG formula's fixed points
 (21:1 for white on black, 5.25:1 for the night red on black), the background found by count, and
 that a few stray pixels can't raise the result.
 
