@@ -21,6 +21,7 @@
 5 5 NopeAppUITests/testACloseUpSweepBringsTheHint 20e 20e
 4 4 NopeAppUITests/testAFailedSaveIsMarkedUntilTheMessageIsDismissed 28e 38e
 5 4 NopeAppUITests/testAMetadataFailureKeepsNoPreview 20e 22e
+2 1 NopeAppUITests/testARealisticSimulatedRAWSize 30e 30e
 3 3 NopeAppUITests/testAboutCloseUpFocusOpensTheHonestyEntry 32e 32e
 6 5 NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel 298e 354e
 5 3 NopeAppUITests/testAfterAPinchControlsStayAndATapStillFocuses 29e 36e

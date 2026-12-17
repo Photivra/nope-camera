@@ -169,6 +169,11 @@ first-run screen; neither takes a photo. A script waits for the shutter's `enabl
 `waitForTheShutter` in the UI tests does, or for at least 3 seconds after the camera screen
 shows; one tap then takes one photo (`FirstTapUITests`).
 
+For a picture of What's in This Photo, launch the Debug build with `-NopeSimulatedRAWMegapixels 12`
+(or 48 for a 48-megapixel lens) so the RAW file's size reads as a real file's, about 24 MB (issue
+#284); without it the simulated DNG is about 150 kB. The padded size is an approximation: two bytes
+per photosite, as an uncompressed DNG with 16-bit samples stores them.
+
 ## 4. Screenshot layout
 
 One layout for all three device classes:

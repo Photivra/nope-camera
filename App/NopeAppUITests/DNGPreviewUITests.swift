@@ -62,6 +62,21 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 
+    /// `-NopeSimulatedRAWMegapixels 12` (issue #284) pads the simulated DNG to 24,000,000 bytes
+    /// before its 150,000-byte preview, so the RAW file's size reads as a real file's would.
+    @MainActor
+    func testARealisticSimulatedRAWSize() throws {
+        let app = launch(
+            "manual",
+            extraArguments: Self.detailsSettings(formats: ["raw"], items: [], signs: false)
+                + ["-NopeSimulatedRAWMegapixels", "12"])
+        openPhotoDetails(app)
+        let size = element(app, containing: "of which preview")
+        XCTAssertTrue(scrollDetails(app, to: size))
+        // 24,150,021 bytes in the system's file size format (decimal units).
+        XCTAssertTrue(size.label.contains("24.2 MB"), size.label)
+    }
+
     /// A HEIF photo has no preview row, no size line and no explanation.
     @MainActor
     func testNoPreviewRowForAHEIF() throws {
