@@ -58,6 +58,8 @@ jobs:
         run: scripts/test-count-design-screens.sh
       - name: Every UI test is in exactly one CI shard
         run: scripts/ui-test-shards.sh check
+      - name: Test the watch UI test shard check, then check that every watch UI test is in exactly one shard
+        run: scripts/test-watch-ui-test-shards.sh && scripts/watch_ui_test_shards.py check
       - name: Every UI smoke test is a listed UI test
         run: scripts/ui-smoke-tests.sh check
       - name: Test the Mac proof probe and the smoke requirement

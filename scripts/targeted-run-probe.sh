@@ -86,13 +86,10 @@ for job in jobs:
         continue
     if conclusion != "failure":
         print(f"no the job {name} is {conclusion}"); sys.exit()
-    match = re.fullmatch(r"ui-tests(-ipad)? (\d+)/\d+", name)
-    if match:
-        names.append("test-results-ui-tests" + (match.group(1) or "") + "-" + match.group(2))
-    elif name == "ui-tests-watch 1/1":
-        names.append("test-results-ui-tests-watch")
-    elif name == "ui-tests-watch 1/1 (second runner)":
-        names.append("test-results-ui-tests-watch-second-runner")
+    match = re.fullmatch(r"ui-tests(-ipad|-watch)? (\d+)/\d+( \(second runner\))?", name)
+    if match and not (match.group(3) and match.group(1) != "-watch"):
+        names.append("test-results-ui-tests" + (match.group(1) or "") + "-" + match.group(2)
+                     + ("-second-runner" if match.group(3) else ""))
     elif name not in reporting:
         print(f"no the job {name} failed, and only UI test shards may"); sys.exit()
 if not names:

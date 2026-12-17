@@ -269,6 +269,10 @@ extension NopeAppUITests {
             XCTAssertLessThan(spoken.frame.minY, pointer.frame.minY, "after the VoiceOver sentence")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
+            // The audit scrolled the page, and in the iPad popover the list then let the row go:
+            // in CI (run 49976211729, an iPad shard) it was no longer there to tap. Back into view
+            // first, as the Settings tests reach a row.
+            XCTAssertTrue(scrollSettings(app, to: pointer).isHittable, "the row is back in view")
             pointer.tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
             XCTAssertFalse(app.navigationBars["Accessibility"].exists)

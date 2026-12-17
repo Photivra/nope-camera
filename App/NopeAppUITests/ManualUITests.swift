@@ -132,7 +132,15 @@ extension NopeAppUITests {
         let field = night.appears(timeout: 2) ? night : app.searchFields["Search Help"]
         XCTAssertTrue(field.appears(timeout: 10), "no Search Help field", line: line)
         field.tap()
-        field.typeText(text + "\n")
+        // In CI (run 49976211729, an iPad shard) the keys were typed before the keyboard was up:
+        // the field read "zq" of "zqxj" seconds later and Return never arrived. So the typing waits
+        // for the keyboard, and Return waits until the field holds the whole text.
+        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 10), "the keyboard didn't open", line: line)
+        field.typeText(text)
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) { field.value as? String == text },
+            "the field reads \(field.value as? String ?? "nothing"), not \(text)", line: line)
+        field.typeText("\n")
     }
 
     @MainActor

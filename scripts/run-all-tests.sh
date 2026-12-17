@@ -21,8 +21,9 @@
 #   ui-tests        every iPhone shard (scripts/run-ui-test-shard.sh; ui-tests-shard, ui-tests)
 #   ui-tests-ipad   every iPad shard, with the test the iPad jobs skip left out, read from
 #                   build.yml (ui-tests-ipad-shard, ui-tests-ipad)
-#   ui-tests-watch  the watch app's build and UI tests (scripts/run-watch-ui-tests.sh;
-#                   ui-tests-watch-run, ui-tests-watch-again, ui-tests-watch)
+#   ui-tests-watch  the watch app's build and UI tests, every shard in one run
+#                   (scripts/run-watch-ui-tests.sh; ui-build-watch, ui-tests-watch-run,
+#                   ui-tests-watch-again, ui-tests-watch)
 #   docs            scripts/check-docs.sh (docs-run, docs)
 #   site            with --site: the site's tools, scripts/test-check-site.sh and
 #                   scripts/check-site.sh --preview (pages.yml, build)
@@ -92,9 +93,10 @@ build.yml	ui-tests-targeted	-	only a test-only fix after a failed CI run (issue 
 build.yml	ui-tests	ui-tests	passes when the iPhone shards pass, or with a Mac proof and the smoke tests
 build.yml	ui-tests-ipad-shard	ui-tests-ipad	the iPad shards
 build.yml	ui-tests-ipad	ui-tests-ipad	passes when the iPad shards pass
-build.yml	ui-tests-watch-run	ui-tests-watch	the watch tests
-build.yml	ui-tests-watch-again	ui-tests-watch	the watch tests on a second runner when the first was lost
-build.yml	ui-tests-watch	ui-tests-watch	passes when the watch tests pass
+build.yml	ui-build-watch	ui-tests-watch	builds the watch app and its UI tests once for the watch shards
+build.yml	ui-tests-watch-run	ui-tests-watch	the watch shards
+build.yml	ui-tests-watch-again	ui-tests-watch	a watch shard on a second runner when its first was lost
+build.yml	ui-tests-watch	ui-tests-watch	passes when every watch shard passes
 -	release-ios26	unit-tests-ios26,ui-tests-ios26,ui-tests-watch-watchos26	no CI job: the release's iOS 26 run on the Mac (docs/RELEASING.md); the CI jobs were removed because the runner's Xcode didn't recognize the 26.5 runtime (issue #280)
 build.yml	file-compat	file-compat	the external file validators
 build.yml	docs-run	docs	the DocC build and docs/api

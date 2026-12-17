@@ -31,7 +31,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/9` … `9/9`, `ui-tests` |
 | `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/7` … `7/7`, `ui-tests-ipad` |
-| `ui-tests-watch` | The watch app's build and UI tests (`scripts/run-watch-ui-tests.sh`) | the three `ui-tests-watch` jobs |
+| `ui-tests-watch` | The watch app's build and UI tests, every shard in one run (`scripts/run-watch-ui-tests.sh`) | `ui-build-watch` and the three `ui-tests-watch` jobs |
 | `docs` | `scripts/check-docs.sh` | `docs-run`, `docs` |
 | `site` (`--site`) | The site's tools, `scripts/test-check-site.sh` and `scripts/check-site.sh --preview` ("The website") | `site build and checks` |
 | `unit-tests-ios26`, `ui-tests-ios26`, `ui-tests-watch-watchos26` (`--oldest-os`) | The iOS 26 and watchOS 26 jobs, each when its runtime is installed (it isn't downloaded here; `xcodebuild -downloadPlatform iOS -buildVersion 26.5` adds it); otherwise skipped | none: the release's iOS 26 run (docs/RELEASING.md); CI has no iOS 26 job since issue #280 |
@@ -1612,7 +1612,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedKeepSettings` | Keeps the UI test settings store as the previous launch left it instead of emptying it (`SimulatedCameraLaunch.swift`), so a test can relaunch and check what the app remembered: `testTimerAndBurstAreRememberedAfterARelaunch` (issue #265) |
 | `-NopeSimulatedLastPhotoInstall new\|update` | Runs the first-launch choice of Last Photo Opens on the emptied UI test store (`SimulatedCameraLaunch.swift`; `LastPhotoOpensUITests.swift`): `new` gives Photos, `update` puts 1.0.0's marker in first and gives Viewer. Without it the store holds Viewer, so the tests that open the viewer from Last Photo keep doing so (issue #263) |
 | `-NopeSimulatedZoomDuringDrag <points>`, `-NopeSimulatedDragCancel <points>` | The Last Photo viewer's swipe down (`SimulatedViewerDrag.swift`; `PhotoViewerUITests.swift`): the photo zooms to its limit once the swipe has traveled that far, as a second finger's pinch does, or the swipe is turned off at that travel until the finger lifts, as when the system takes the touch |
-| `-NopeSimulatedIdlePauseSeconds <seconds>` | Shortens the 3 minutes before the camera pauses for being idle, so the UI tests can reach the pause (issue #179; `CameraPausedView.swift`; `CameraPausedUITests.swift`). Only the wait changes |
+| `-NopeSimulatedIdlePauseSeconds <seconds>` | Changes the 3 minutes before the camera pauses for being idle: shorter, so the UI tests can reach the pause (issue #179; `CameraPausedView.swift`; `CameraPausedUITests.swift`), or longer, where a test's audits outlast 3 minutes on the CI iPad (`testMeterScaleIsNotMirroredAndNightMode`). Only the wait changes |
 | `-NopeSimulatedShortcutAfter <seconds>` | With `-NopeSimulatedShortcut`, sends the simulated requests that long after launch, so one can reach a camera paused for being idle (`SimulatedShortcut.swift`; `CameraPausedUITests.swift`) |
 | `-NopeSimulatedWatchBurst <seconds>` | Sends the watch's Start Burst with that delay (0, 3 or 10) each time the test posts its `notify_post` name, through a `WatchCommandServer` as the watch's message does (issue #181; `SimulatedWatchBurst.swift`; `WatchBurstCountdownUITests.swift`) |
 | `-NopeSimulatedColorPick <role>:<#RRGGBB>` | Adds a row to the Appearance sheet that stores that color for `background` or `foreground` as the color picker would, which a UI test can't drive (issue #138; `AppearanceSheet.swift`; `AppearanceSheetUITests.swift`) |
@@ -3400,9 +3400,10 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-tests targeted iPhone 18 Pro`, `… iPad Air 11-inch (M4)` | Only for a test-only fix after a failed run, in place of the shards: the chosen tests once on each device ("A test-only fix after a failed run", issue #329) |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
-| `ui-tests-watch 1/1` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator (`NopeWatch` scheme) |
-| `ui-tests-watch 1/1 (second runner)` | The same, only when the first job's runner was lost before the job ended |
-| `ui-tests-watch` | Passes when the watch tests passed on the first runner or on the second, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
+| `ui-build-watch` | Builds the watch app and its UI tests once (`NopeWatch` scheme, `build-for-testing` for a generic watchOS Simulator) for the watch shards |
+| `ui-tests-watch 1/2`, `2/2` | The Apple Watch app's UI tests with accessibility audits on the Apple Watch Series 12 (46mm) Simulator, one shard per job (`test-without-building`; "The watch UI test shards") |
+| `ui-tests-watch 1/2 (second runner)`, `2/2 (second runner)` | A shard again, only when its first job's runner was lost before the job ended |
+| `ui-tests-watch` | Passes when every watch shard passed, on its runner or on a second one, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 
@@ -3548,7 +3549,8 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | `unit-tests-run` | `Sources/`, `Tests/`, the package, `Vendor/`, `Tools/StorePage`, the coverage scripts | 20 to 23 |
 | `ui-build` | the app, the package, `Config/`, `Vendor/` | 7 to 8 |
 | `ui-tests 1/9` … `9/9`, `ui-tests-ipad 1/7` … `7/7` | the build and `App/NopeAppUITests` | 119 to 136 each (listed times) |
-| `ui-tests-watch 1/1` | the watch app and its tests | 13 to 45 |
+| `ui-build-watch` | the watch app and its tests | 11 to 18 (the build step in runs 49959345634 and 49976211729) |
+| `ui-tests-watch 1/2`, `2/2` | the watch build and `App/NopeWatchUITests` | about 11 minutes of tests each (listed times) and setup |
 | `docs-run` | `Sources/`, the `.docc` catalogs, `docs/api/` | 36 to 45 |
 | `file-compat` | the fixtures from `unit-tests-run` | 1 to 2 |
 | reporting jobs | the results above | under 1 minute each |
@@ -3574,7 +3576,7 @@ commits, newest first: the content key is always the checked-out commit's, so a 
 changed only documents or workflows keeps the proof. With a valid proof, on a run that needs the
 macOS jobs:
 
-- the iPhone and iPad shards and the two watch jobs are skipped;
+- the iPhone and iPad shards and the watch jobs are skipped;
 - `ui-tests smoke` runs the tests in `scripts/ui-smoke-tests.txt` on GitHub's iPhone Simulator: one
   quick test of each main area (the camera, a saved photo, Settings, the viewer, Q, Help, sharing,
   the Light Meter, presets, Burst, Night Mode, the overlays, zebras and a Shortcut), so a clean
@@ -3750,26 +3752,37 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 1,007 minutes of test time on the iPhone Simulator
-and 904 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
-Mac, so CI limits are sized from runner times, never from local ones). Every time is an
-estimate (`e`): twice the test's time in a local run of the whole suite (2026-12-06, after
-the cuts of issue #157, below), on a Mac that was running two other groups' tests at the
-same time, so the runner is expected to measure less. Five tests carry twice their time alone
-instead: four that stalled in that run on XCTest's idle waits while the Simulator keyboard
-did not answer, and the Help test that now also opens a topic at the largest text size. Twelve tests
-merged after the rebalance (the Astro card's end line, the Live Activity's missed photos and the
-Learn More links) carry twice their time in a local run of those tests alone, each added to the
-shard with the least time on each device. The manual picture tests (`ManualShotsUITests`, 7 since
-the 37 pictures no topic used were removed in 1.1.0) carry the estimates of their group, each added
-the same way. CI runs it in nine iPhone shards and seven
+By the listed times the UI suite takes about 895 minutes of test time on the iPhone Simulator
+and 837 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+Mac, so CI limits are sized from runner times, never from local ones). The times are the ones
+build run 49976211729 (2026-12-17) measured on the runner; a test that failed there, or passed
+only on its second try, keeps an estimate (`e`): twice its local time, or, for
+`testMeterScaleIsNotMirroredAndNightMode` on iPad, its time per try in that run. The setup
+before the first test took 8 to 26 minutes in that run, so the table counts 26. CI runs it in nine iPhone shards and seven
 iPad shards, each its own job:
 
-| Job | Tests (listed times) | With about 7 minutes of setup | Limit |
+| Job | Tests (listed times) | With up to 26 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/9` … `9/9` | 112 minutes each | 119 minutes | 150 minutes |
-| `ui-tests-ipad 1/7` … `7/7` | 129 minutes each | 136 minutes | 180 minutes |
-| `ui-tests-watch` | 2 minutes | 13 minutes, with its build | 45 minutes |
+| `ui-tests 1/9` … `9/9` | 99 minutes each | 125 minutes | 150 minutes |
+| `ui-tests-ipad 1/7` … `7/7` | 120 minutes each | 146 minutes | 180 minutes |
+| `ui-tests-watch 1/2`, `2/2` | 11 minutes each (measured) | about 18 minutes | 45 minutes |
+
+The 1.2.0 test-time changes then took tests out of the list or off iPad: the contrast
+measurement's ten tests became unit tests (issue #336), 97 tests run on iPhone only (issue #332),
+and the Shutter Sound row's nine launches became one iPad launch (issue #331, S3, estimated at
+100 s). `scripts/shard_times.py balance` put the rest into the same nine and seven shards
+(5,967 to 5,968 s per iPhone shard, 7,175 to 7,180 s per iPad shard). The times of the sweeps
+that issue #331 shortened (S1 and S2) are still the ones measured before the change, so the
+listed times are high for them; the limits are left as they are until the next full run has
+measured the new code (issue #335).
+
+The first rebalance of 2026-12-17 (below) used estimates, and in build run 49976211729 the iPad
+times came out uneven: `ui-tests-ipad 4/7` measured 154 minutes of tests and was canceled at its
+180-minute limit. Its overlay contrast tests took 1,060 and 254 seconds against estimates of 125
+and 43; the same two tests took 791 and 174 seconds on a Mac with Xcode 27.3, also on the commit
+that build run 49724693633 had measured at 92 and 31 seconds, so the change is in the runner and
+Simulator, not in the app. The shards were balanced again, from that run's measured times, into
+the same nine and seven shards; the limits are unchanged.
 
 Before the rebalance of 2026-12-17 the tests added since issue #157 had brought the listed times
 to 163 to 186 minutes per iPhone shard and 176 to 190 per iPad shard, past the limits. In build
@@ -4224,7 +4237,7 @@ Now every `simctl` call that prepares a Simulator runs under `scripts/with-timeo
 shard jobs and the watch job: 180 seconds to start a boot, 600 to finish it, 180 and 300 to
 stop the scheduler and the push service, 300 to install the app, 120 to launch it. A call that
 runs out of time fails the preparation, which is an infrastructure failure and is done once
-more (next section). The watch job starts both boots before its build without waiting for them
+more (next section). A watch shard job starts both boots before it unpacks the build, without waiting for them
 (`prepare-simulator.sh --start`) and waits for them, with those limits, in its test step
 (`scripts/run-watch-ui-tests.sh`), so a boot that fails or never finishes is classified and
 tried again like any other. Installing the watch app is tried up to three times: on a Mac,
@@ -4232,15 +4245,42 @@ right after the watch and its iPhone had booted, the pairing service removed the
 was being installed ("Client appconduitd … requested uninstall") and the next install went
 through.
 
+#### The watch UI test shards
+
+The watch app is built once, by `ui-build-watch` (`build-for-testing` for the generic destination
+`generic/platform=watchOS Simulator`, so no Simulator is needed and no name matches two devices),
+and its UI tests run in two shards, `ui-tests-watch 1/2` and `2/2`, with `test-without-building`
+on the packed products (`scripts/run-watch-ui-tests.sh --shard <n>`).
+`scripts/watch-ui-test-shards.txt` lists every test in `App/NopeWatchUITests` as
+`<shard> Class/test <seconds>`, the seconds being the test's time on the runner in build run
+49959345634; the tests are balanced longest first into the shard with the least time (660 s
+each). `scripts/watch_ui_test_shards.py check` (in `repo-checks`, with
+`scripts/test-watch-ui-test-shards.sh`) fails when a watch test is in no shard or in two, a listed
+test doesn't exist, or `build.yml`'s two watch shard jobs don't run every shard. A new watch test
+goes in the shard with the least time, with twice its local time.
+
+Why: until 2026-12-17 one job built the watch app and ran all 48 tests in its 45 minutes. On
+c522abe4 (run 49959345634) it took 39 of them: 2 minutes to find and start the Simulator, 11 to
+build and 26 for the tests. On a6e92389 (run 49976211729) the Simulator step took 14.5 minutes and
+the build 18, and the job ran out of time after 23 of the 48 tests, none of which failed. Built
+once and split in two, a shard's work is its 11 minutes of tests and the Simulator's start, with
+room for the remount wait. Measured on the maintainer's Mac on 2026-12-17: a `generic/platform=watchOS
+Simulator` build, packed (`*.xctestrun` and `Debug-watchsimulator`, 16 MB) and unpacked into a
+new folder, ran both shards with `scripts/run-watch-ui-tests.sh --shard` on the watchOS 27.2
+Simulator: shard 1, 24 tests in 463 s, and shard 2, 24 tests in 515 s, all 48 passing on their
+first run. The time limit is unchanged.
+
 #### A runner that is lost
 
 A time limit inside the job doesn't help when the runner itself is lost, as it may have been
 in build 44222358365: nothing in the job runs any more. For the watch tests there is
-therefore a second job, `ui-tests-watch 1/1 (second runner)`. The first job's last step notes
-that the job ended on its runner (it runs whatever the job's result); the second job runs
-only when the first didn't pass and that note is missing. A job that ended on its runner with
-a test failure or an infrastructure failure is not run again this way. The required check
-`ui-tests-watch` passes when either job passed. The iPhone and iPad shard jobs have no such
+therefore a second job, `ui-tests-watch <n>/2 (second runner)`, one per shard. Each shard job
+notes that it passed (`passed_<n>`) and, in its last step, that it ended on its runner
+(`ended_<n>`, whatever its result); a matrix job's outputs are combined from its jobs, so each
+shard has its own names. The second job's shard passes at once when its shard passed, fails
+when its shard ended on its runner without passing (a test failure or an infrastructure
+failure is not run again this way), and runs the shard only when that note is missing. The
+required check `ui-tests-watch` passes when every shard passed on one runner or the other. The iPhone and iPad shard jobs have no such
 second job yet; a lost runner there fails the build.
 
 #### Infrastructure and test failures
@@ -4304,7 +4344,7 @@ with the test, the runs and their first failures. CI opens no issue and keeps re
 permissions.
 
 **Result files.** Each shard job and the watch job uploads its per-test results as an artifact
-(`test-results-ui-tests-<n>`, `test-results-ui-tests-ipad-<n>`, `test-results-ui-tests-watch`,
+(`test-results-ui-tests-<n>`, `test-results-ui-tests-ipad-<n>`, `test-results-ui-tests-watch-<n>`,
 kept 30 days): a JSON Lines file with one line per test and `xcodebuild` run, holding `test`
 (Class/test); `result` (`passed`, `failed`, `skipped`, `flaky` for a test that both failed and
 passed, or `interrupted` for a test that started and has no result); `iterations`, each run's

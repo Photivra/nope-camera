@@ -91,5 +91,5 @@ c2pa-lib-work/
 _site/
 site/node_modules/
 
-# Python bytecode from the repository scripts
+# Python bytecode the scripts leave beside themselves when they run (scripts/*.py).
 __pycache__/
