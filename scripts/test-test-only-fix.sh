@@ -73,6 +73,11 @@ final class HelpUITests: XCTestCase {
     func testHelp() { openSettings() }
 }
 EOF
+cat >"$repo/App/NopeAppUITests/NopeAppUITests.swift" <<'EOF'
+final class NopeAppUITests: XCTestCase {
+    func testFirstTap() { XCTAssert(false) }
+}
+EOF
 cat >"$repo/App/NopeWatchUITests/WatchUITests.swift" <<'EOF'
 final class WatchUITests: XCTestCase {
     func testWatchShutter() {}
@@ -146,6 +151,22 @@ out=$(decide "$watch" NopeWatchUITests/WatchUITests/testWatchShutter NopeCoreTes
 check "decide: a watch and a unit test fix are targeted" "$(head -1 <<<"$out")" "targeted=true"
 check "decide: no iPhone or iPad test runs" "$(grep '^ids=' <<<"$out")" "ids="
 check "decide: the watch tests run" "$(tail -1 <<<"$out")" "watch=true"
+reset
+
+# Failed tests named as a run's results name them, Class/test.
+out=$(decide "$fix" ViewerUITests/testViewerCloses)
+check "decide: a Class/test failure runs as Target/Class/test" "$(grep '^ids=' <<<"$out")" \
+  "ids=NopeAppUITests/ViewerUITests/testViewerCloses,NopeAppUITests/ViewerUITests/testViewerOpens"
+reset
+sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeAppUITests/NopeAppUITests.swift"
+rm -f "$repo"/App/NopeAppUITests/*.orig
+named=$(commit named)
+out=$(decide "$named" NopeAppUITests/testFirstTap)
+check "decide: a class named like its target is listed once, with its target" "$(grep '^ids=' <<<"$out")" \
+  "ids=NopeAppUITests/NopeAppUITests/testFirstTap"
+out=$(cd "$repo" && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import test_only_fix as t
+print(t.qualified(".", "Gone/testGone", ["App/NopeAppUITests/NopeAppUITests.swift", "Sources/Core.swift"]))')
+check "decide: a Class/test no changed App file defines stays as it is" "$out" "Gone/testGone"
 reset
 
 out=$(cd "$repo" && python3 -I scripts/test_only_fix.py decide "$base" no-such-commit "$work/failed")

@@ -104,6 +104,20 @@ def defined_in(root, test, paths):
     return False
 
 
+def qualified(root, test, paths):
+    """The test as Target/Class/test. A run's results name a UI test Class/test (the
+    xcresult's form), while xcodebuild's -only-testing needs the target too: it is the
+    App/<Target> folder of the changed file that defines the test. A test with three parts,
+    or one no changed App file defines, is returned as it is."""
+    if test.count("/") != 1:
+        return test
+    for path in paths:
+        parts = path.split("/")
+        if len(parts) > 2 and parts[0] == "App" and defined_in(root, test, [path]):
+            return f"{parts[1]}/{test}"
+    return test
+
+
 def decide(root, changed, failed, same_app):
     """Returns (targeted, why, ids, watch) for a head that changes `changed` after a run whose
     failed tests are `failed`; `same_app` says whether the keys without tests are equal."""
@@ -122,6 +136,7 @@ def decide(root, changed, failed, same_app):
     mode, watch, ids, _ = affected_tests.select(root, changed)
     if mode == "full":
         return False, "a changed file is used by other test files, so everything runs", [], True
+    failed = [qualified(root, test, changed) for test in failed]
     prefix = affected_tests.TARGET + "/"
     ids = sorted(set(ids) | {test for test in failed if test.startswith(prefix)})
     watch = watch or any(test.startswith("NopeWatchUITests/") for test in failed)
