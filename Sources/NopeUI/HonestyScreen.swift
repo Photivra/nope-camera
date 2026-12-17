@@ -298,7 +298,7 @@ struct HonestyScreen: View {
                 text: Text(
                     "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+                    comment: "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Before an App Gets the RAW", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera's own electronics handle the sensor data before any app receives the RAW. RAW is a file format name. Draft for the Honesty review."),
                 text: Text(
