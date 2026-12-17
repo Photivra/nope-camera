@@ -1,707 +1,287 @@
 # Designs for 1.2.0
 
-Status: proposed 2026-12-07 for release 1.2.0. Not built, and not in the screen counts of [README.md](README.md). **The owner answered decisions 90 to 103 on 2026-12-07** ([docs/plans/1.2.0.md](../plans/1.2.0.md), section 9), and this document is in step with the answers: issue 202 moved to milestone 1.3.0 (section 11), issue 208 moved to the backlog (section 13, kept for a later plan), and issue 207 is built without a research gate (section 12). Seven choices by the design lead that a person would see were put to the owner as decisions 104 to 110 and answered (a) the same day (plan, 9.1); this document shows those options. All wording is a draft until the Honesty review. The figures are HTML and SVG files in [release-1.2/](release-1.2/); they are sketches of layout, states and wording at true point sizes, not pixel-exact screens. The full screen set (`screens/`) is redrawn when each design is accepted and built.
+Status: proposed 2026-12-15 for release 1.2.0, with [docs/plans/1.2.0.md](../plans/1.2.0.md). Not built, and not in the screen counts of [README.md](README.md). The maintainer answered decisions 167 to 173 on 2026-12-15 (plan, section 9); the sections show those answers. Decision 169 was later made moot by the maintainer's decision on issue 297 (3.2). All wording is a draft until the Honesty review. The figures in [release-1.2/](release-1.2/) are HTML sketches of layout, states and wording at true point sizes, not pixel-exact screens.
+
+An earlier file with this name described the designs that became the final build of 1.1.0; it is `docs/design/release-1.1-final.md` on branch `plan-1.1.0-final`, and was removed from this branch on 2026-12-15 so that this name describes 1.2.0.
 
 How this was made, and its limits:
 
-- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-07: issues 202, 207, 208 and 217 to 228. Issues 229, 230 and 231 joined the milestone later the same day and are sections 2A, 2B and 2C; issues 232 and 233 followed and are sections 5A and 5B. Issue 206 (milestone 1.3.0) was read because issue 202 belongs to it.
-- The code was read on `int-1.1.0` at `4051f9d8`, which holds 1.1.0 as far as it is built. File names and line numbers are from that commit. Two fixes are still to land there (a capture failure and a movement in Save Preset); neither changes a file's role in this design.
-- **Nothing was built, run or measured.** No Simulator picture was taken: the machine was running test suites. The "Before" figures are redrawn from the code and from the issues' descriptions. Sizes of text are estimated from the system's type sizes and are confirmed when each part is built.
-- Statements about what iOS, a file format or another app does are marked as assumptions, each with the research step that settles it (plan, section 4).
-- An earlier document with this file's name, on branch `plan-1.1.0`, described issue 83 (protection for high-risk use), which is now in milestone 1.3.0. It was renamed there to `release-1.3.md` on 2026-12-07 (decision 91).
+- Every open issue of milestone 1.2.0 was read with its comments on 2026-12-15.
+- The code was read on `n110f-FC` (1.1.0 build 8) for the files the plan lists. Other facts about the code come from the issues and are confirmed by each group before it builds.
+- **Nothing was built, run or measured.** No Simulator picture was taken. Statements about what iOS does are marked as assumptions, with the step that settles them.
 
-Rules every section follows:
+Rules every section follows (as in 1.1.0):
 
-- **Shared parts, and a few forms chosen by need.** A form is chosen by what the person needs at that moment, not to make every case look alike. Where two cases have the same need they use the same form; where the needs differ, the forms differ and share their parts (type styles, marks, spacing, button styles, reading order).
-- **Quick Controls (Q) is not changed.** No section adds, removes, reorders or edits a tile, and nothing new opens from Q.
+- **Shared parts, and a form chosen by need.** Where two cases have the same need they use the same form.
+- **Quick Controls (Q) is not changed,** except that its Dim After and theme values show the new choices and names.
 - **No setting copies an iOS setting.**
-- **Night Mode** stays red on black for everything the app draws. A section says so where a new part needs more than the camera's night filter.
-- **Accessibility is part of each design:** contrast (4.5:1 text, 3:1 marks and controls, 3:1 disabled), no clipped or truncated text at any Dynamic Type size, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without Color, right-to-left layout. Each section lists only what is particular to it.
-- **Wording:** U.S. English. The app is "Photivra Nope Camera" on first use in a passage and "the app" after it; "nope." appears only where an existing interface string is quoted. Nothing describes a feature that is not built and verified; zebras and false color are described in the store text, the site and the manual only after their device check has passed (section 12).
-- **Strings** are numbered from 400, leaving 330 to 399 for 1.1.0. "H" marks a string for `Honesty.xcstrings`. Every string has its translator comment. English only.
+- **Night Mode** stays red on black for everything the app draws.
+- **Accessibility is part of each design:** contrast (4.5:1 text, 3:1 marks and controls, 3:1 disabled; the themes 7:1 for text), no clipped or truncated text at any Dynamic Type size, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without Color, right-to-left layout. Each section lists only what is particular to it.
+- **Wording:** U.S. English; "Photivra Nope Camera" in full where the app is named. Nothing describes a feature that is not built and verified.
+- **Strings** are numbered from 529 (section 15). "H" marks a string for `Honesty.xcstrings`.
 
-| Section | Issue | What | Figure |
+| Section | Issues | What | Figure |
 | --- | --- | --- | --- |
-| 1 | 218 | App icon: the "n" centered in the frame | [icon-centering.svg](release-1.2/icon-centering.svg) |
-| 2 | 219 | Lens button: "1×" with "No RAW" | [lens-button.html](release-1.2/lens-button.html) |
-| 2A | 229 | Manual readout row: fixed tile widths (added 2026-12-07) | [readout-row.html](release-1.2/readout-row.html) |
-| 2B | 230 | Manual row: Pro Tools in one tap; All Auto inside Pro Tools (added 2026-12-07) | [pro-tools.html](release-1.2/pro-tools.html) |
-| 2C | 231 | Clean view: the eye button, filled (added 2026-12-07) | [eye-button.html](release-1.2/eye-button.html) |
-| 3 | 221 | Notices and error messages: shared parts, six forms | [notices.html](release-1.2/notices.html) |
-| 4 | 220 | Settings: one structure for every choice row | [settings-rows.html](release-1.2/settings-rows.html) |
-| 5 | 228 | About without the How to Use nope. row | [settings-rows.html](release-1.2/settings-rows.html) |
-| 5A | 232 | Shutter Sound: the On text names Silent Mode (added 2026-12-07) | none (words only) |
-| 5B | 233 | Shutter Sound: on by default for new installs (added 2026-12-07) | none (no new screen) |
-| 6 | 222, 217 | Last Photo viewer: one layout system | [viewer.html](release-1.2/viewer.html) |
-| 7 | 224 | Running cards for shooting modes | [mode-cards.html](release-1.2/mode-cards.html) |
-| 8 | 225 | Timer and Burst options on the card | [mode-cards.html](release-1.2/mode-cards.html) |
-| 9 | 226 | Watch remote: one row structure | [watch-rows.html](release-1.2/watch-rows.html) |
-| 10 | 227 | The full name in Siri answers, Shortcuts, the Live Activity and the control | none (words only) |
-| 11 | 202 | Reusable modules as a Swift package: moved to milestone 1.3.0 | none (no screen) |
-| 12 | 207 | Zebras and false color | [exposure-aids.html](release-1.2/exposure-aids.html) |
-| 13 | 208 | Clip-on and anamorphic lenses: moved to the backlog, not in 1.2.0 | [clip-on-lens.html](release-1.2/clip-on-lens.html) |
-| 14 | | Every draft string | |
+| 1 | 281, 291, 274 | New defaults; Interval remembered | none (no new screen) |
+| 2 | 266, 267 | "No RAW" kept clear of the edges; a switch to hide it | [lenses.html](release-1.2/lenses.html) |
+| 3 | 297, 302, 303 (295 is in 1.1.0; 296 has no case left) | The front camera, one-lens groups, Switch Camera and busy lenses | [lenses.html](release-1.2/lenses.html) |
+| 4 | 258 | Close the steady hint | [lenses.html](release-1.2/lenses.html) |
+| 5 | 256 | Light Meter: work out the ISO | none (rows listed) |
+| 6 | 282, 283, 285 | Three text fixes and the sheet title | none (words only) |
+| 7 | 195 | Open Help and Open Quick Start for Siri and Shortcuts | none (no new screen) |
+| 8 | 293 | iPad: the shooting mode capsule fits its words | [ipad-modes.html](release-1.2/ipad-modes.html) |
+| 9 | 257, 298 | Sixteen themes, one-word names, full-row Custom Colors | [themes.html](release-1.2/themes.html) |
+| 10 | 269 | Night Mode through the palette | none (no visible change) |
+| 11 | 260 | Longer Dim After times | none (rows listed) |
+| 12 | 272 | The clean-view swipe follows the layout | none (mapping table) |
+| 13 | 259 | Moving the legend, histogram and readout | [lenses.html](release-1.2/lenses.html), last panel |
+| 14 | 254 | Signposts and redrawn comps | none |
+| 15 | | Draft strings | |
 
-## 1. App icon: the "n" centered in the frame (issue 218)
+## 1. New defaults; Interval remembered (issues 281, 291, 274)
 
-**Need.** The mark should sit in the middle of its frame at every size it is drawn. Today the "n" is 16 units high of center on the 1024-unit canvas.
+No new screen. What a person sees:
 
-**Design.** The geometry of the issue, unchanged: on the 128-unit grid of `icon.html` the "n" and the period move down 2 units (stem `M48 78V42`, arch `M48 59A17 17 0 0 1 82 59V78`, period `cy 74`). On the 1024-unit canvas the "n" spans y 304 to 656 (center 480, the frame's center) and the period's center is y 592. Horizontal positions, stroke widths, colors and the frame do not change.
+- **Look** (Settings › HEIF and JPEG Copies › Look): Flat is checked on a new install and after Factory Defaults. An update from 1.1.0 keeps Standard (decided 2026-12-14). The manual's Look topic names Flat as the default through `{fact:look.default}`.
+- **HEIF Compression and JPEG Compression:** one group of three choices, highest first (as section 18 of the 1.1.0 final designs set): Maximum Quality, High, Medium. The System Default group and its row are gone. Maximum Quality is checked on a new install. A person who had System Default sees Maximum Quality checked, and nothing else in Settings changes.
+- **Interval:** the Interval card opens with the photo count and spacing used last, also after a relaunch. The camera still opens on Single, never on Interval. A preset or a Shortcut that sets Interval values uses its own.
+- **Factory Defaults' confirmation** is unchanged; its list of what is reset already covers these settings.
 
-**Where it is drawn.** `docs/design/icon.html` is the source. From it: `App/NopeApp/AppIcon.icon` and `App/NopeWatch/AppIcon.icon` (`n.svg`, `period.svg`; `icon.json` only if it holds an offset), `site/assets/icon.svg`, `site/assets/apple-touch-icon.png`, `site/assets/favicon.ico`, `docs/design/launch-mark.svg` if it repeats the geometry, and the store's icon at the next store update. They are regenerated from the source geometry by one script, not edited one by one (plan, group IC).
+## 2. "No RAW" clear of the edges; a switch to hide it (issues 266, 267)
 
-**States to check.** Each rendered size (app, watch, Settings, Spotlight, notification, the site's favicon and touch icon), in the default, dark and tinted appearances. At the smallest sizes a 2-unit move is under a pixel; the check there is that nothing else moved.
+### 2.1 The inset
 
-**Accessibility.** No change: the icon carries no text and its contrast is unchanged.
+- **A token, `NopeSpace.noRAWInset`, 4 points:** the least space between the "No RAW" text's frame and the button's outline on each side, measured to the outline's continuous corner where the text is beside a corner. Chosen by the design lead: the two-line lens item is 36 points high with 8 points each side (`LensTwoLineStyle`), so 4 points keeps both lines inside without changing the 44-point row.
+- **Where it applies:** the lens button, upright and sideways; the pinch label; the lens rows at accessibility sizes; the line under a manual control's value; and any other camera button that shows the words (`FormatChip`, `LensBusy` were named by the issue; the group checks each).
 
-**Out of scope.** Any other change to the mark, its colors or the wordmark.
+### 2.2 The short form: "RAW" struck through
 
-## 2. Lens button: "1×" with "No RAW" (issue 219)
+- **Used where "No RAW" can't keep the inset:** sideways, where the label is 36 points wide and today wraps to "No" over "RAW", and at the text sizes where the measured two-line item would fail the inset. Upright at the default sizes, the words stay.
+- **Drawn by the app,** not a symbol or a font glyph: the word "RAW" in the label's style, with one straight line from the text frame's lower leading corner to its upper trailing corner, extended 1 point past each end, 1.5 points thick (2 points with Bold Text), in the text's own color, so it has the text's contrast (at least 4.5:1, above the 3:1 the issue asks for). In right-to-left the line mirrors.
+- **The name is unchanged:** VoiceOver and Voice Control still say "No RAW"; the Large Content Viewer shows "No RAW" in words. If neither form fits, the item grows or the layout uses the lens rows; text is never clipped.
 
-**Need.** Before choosing a lens, a person must be able to read that it cannot save RAW. The two lines must read as one button, in a row that cannot grow past 44 points.
+### 2.3 The switch
 
-**What exists.** `LensButton` (`LensRow.swift`) stacks "1×" (`NopeFont.lens`, footnote semibold, 13 points) and "No RAW" (`NopeFont.readoutMode`, caption 2 bold, 11 points) with no space between them inside the one-line capsule: 36 points high, 4 points of side padding.
+- **"Show No RAW on Lens Buttons"** (string 529), a switch, on by default, in Settings › Camera after the lens settings. Footer (string 530, H): "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW."
+- **Off:** a lens without RAW is drawn as a one-line capsule like the others. The format status ("Processed: No RAW on This Lens", with its triangle) and the lens button's spoken value are unchanged. Not a Siri or Shortcuts action (a display setting). In presets, Settings search ("no raw", "lens labels") and the lenses topic.
+- **Figure:** [lenses.html](release-1.2/lenses.html), panels A and B.
 
-**Design: the two-line lens item.** Only a lens without RAW uses it; other lenses keep the capsule.
+## 3. The front camera, one-lens groups, Switch Camera and busy lenses (issues 297, 302, 303, 296)
 
-- Shape: a rounded rectangle with 10-point continuous corners (new token `NopeRadius.lensItemTwoLine`), so the second line is not in a capsule's curve. Selected: the same white fill and dark text as the capsule. Not selected: no fill of its own, as today.
-- Height 36 points, unchanged. Line one at a fixed 15-point line height, line two at 13, 2 points between them (new `NopeSpace.lensLines`), which leaves 3 points above and below.
-- Side padding 8 points (`NopeSpace.xs`). Minimum width stays 40.
-- **iPhone sideways.** Each button is turned upright, so its width becomes the row's thickness and may not pass 44 points. "No RAW" is about 43 points wide (estimated), so sideways the item is 36 points wide and the string wraps at its space into "No" over "RAW" (one string; the width does the wrapping). The item grows along the row to about 48 points instead. The group stays 44 points thick.
-- The pinch label (`LensPinchLabel`) gets the same 2 points between its lines. The rows of the scrolling layout (`LensRows`) already give each line its own row and do not change.
-- The wording "No RAW" does not change.
+**Changed 2026-12-15:** issue 295 (Switch Camera selected while a front lens is in use) moved into a 1.1.0 change. Section 3.4 now describes what 1.1.0 ships, as the starting point; 1.2.0 changes nothing in it, and sections 3.3 and 3.5 say how the label and the busy rule sit beside it. Where 1.1.0 builds it differently from 3.4, 1.1.0's version wins and this section is corrected.
 
-**Accessibility.** VoiceOver is unchanged (the lens's name, the magnification as value, the reason as hint). The Large Content Viewer shows both lines. Contrast is unchanged. At accessibility text sizes the scrolling layout is used, not this item.
+One design for these issues and 1.1.0's issue 295, as the maintainer asked (comment on #297, 2026-12-14). It builds on 1.1.0 build 8 (#294), where a single front camera hides the lens buttons and keeps their place.
 
-**Out of scope.** The lens row's order, the pinch gesture, and any mark for other lens limits.
+### 3.1 The rule
 
-## 2A. Manual readout row: fixed tile widths (issue 229)
+**Changed 2026-12-15 (the maintainer):** 1.1.0 build 8 hid the lens buttons while a single front lens was in use (#294). The maintainer reversed that the same day: while the front camera is in use with no front choice, the lens buttons show the rear lenses with none selected, as 1.1.0 did before build 8 (`CameraSwitch.lensGroup` on `main`). The 1.1.0 change that ships #295 restores it. This section follows that rule; the label of 3.3 is now for a single rear lens only, and issue 296 has no case left (3.6).
 
-Added 2026-12-07, when the owner put issue 229 in the milestone. Decisions 111 and 112 were answered (a) by the owner the same day (plan, 9.2): compact forms in one row where the widest values do not fit, and widths from the widest values across every rear lens.
+The lens group is computed once, after the rule of 3.2 is applied (`CameraSwitch.lensGroup`):
 
-**Need.** While framing in changing light with settings on A, the row of readouts must hold still. A tile that moves makes its neighbor's value harder to read and puts a different control under the thumb.
+| Lens in use | What the lens buttons' place shows |
+| --- | --- |
+| A rear lens, and the device has two or more rear lenses | The rear lens buttons, the one in use selected |
+| A rear lens, and it is the device's only rear lens | The **lens label** (3.3): the lens's information, not a button |
+| A front lens, with no front choice (every device since 2026-12-15, section 3.2) | The rear lens buttons, **none selected**; a tap changes to that rear lens. With a single rear lens, that one lens as a button, not selected |
+| None (before the camera is ready) | Nothing, the place kept |
 
-**What exists.** `ReadoutRowLayout` (`ManualControlsView.swift`) gives the six readouts equal widths, and a readout whose current value needs more than its share takes what it needs while the others share the rest. So "ISO 64" becoming "ISO 1,250" widens one tile and narrows five. When the values do not fit, the row gives up side inset (8 to 4 points), then draws a value at 85% or moves "ISO" above its number, then takes two rows of four. Each of those steps also follows the current values. The values' font does not use monospaced digits everywhere.
+Switch Camera is shown wherever it is today, and is **selected** (3.4) while a front lens is in use.
 
-**Design.**
-
-- **Each tile is measured with its setting's widest value, not its current one.** New `SlotValue.widestText(for:in:)` gives, for each control, the widest text the tile can show on this device: the longest of the formatted ends of the control's range (for example "ISO 12,800", "1/16000" or "30 s", "10,000 K", "−2.0"), the fixed value where the control is fixed ("ƒ1.78"), "n/a" and the dash. The layout reads the width of that text; the tile draws the current value centered in it.
-- **Monospaced digits** in every readout value (`NopeFont.readout` with `monospacedDigit()`), so "1/111" and "1/888" are the same width and the widest value can be found from the number of digits.
-- **The ranges of every rear lens of the device are used, not only the lens in use** (decision 112), so changing lens does not move the row either. The front camera, which has its own layout state, uses its own.
-- **The arrangement is chosen once.** The layout's existing steps stay, in the same order, but they are decided from the widest values: equal widths when every widest value fits its share; otherwise the wider tiles take their widest width and the rest share equally; then the smaller inset; then the compact forms; then two rows. Whatever step is reached is kept for every value (decision 111). The row's total width and its 4-point gaps do not change.
-- **When widths are worked out again:** the text size changes, the row's available width changes (rotation, an iPad window), or the device's capabilities are published. Never when a value changes, when a setting moves between A and manual, or when a dial opens.
-- **The A badge and the selected tile** do not change a tile's width: the badge is inside the measured tile, and the open tile changes only its fill.
-- **Accessibility text sizes** keep the existing list (`testManualReadoutListAtTheLargestTextSize`): one full-width row per control, where widths already do not depend on values.
-- More stays 44 points wide. The meter scale under the row is unchanged.
-
-**States.** Every setting on A in changing light; one or more set by hand; a control that is fixed or not available on a lens; Astro (which sets a high ISO); iPhone upright and sideways; iPad; Night Mode; a 375-point-wide iPhone, where the compact forms are most likely.
-
-**Accessibility.** VoiceOver, the adjustable action, Voice Control names and the Large Content Viewer are unchanged. Values are never truncated: the widest value is the measure, so every real value fits. Contrast is unchanged. The audits for clipped text and contrast run in each state above.
-
-**Out of scope.** The order of the tiles, their values' formats, the dials, and the drive strip.
-
-## 2B. Manual row: Pro Tools in one tap; All Auto inside Pro Tools (issue 230)
-
-Added 2026-12-07, when the owner put issue 230 in the milestone. Decisions 113 to 116 were answered (a) by the owner the same day (plan, 9.3): the name "Set All Controls to Auto", first in Pro Tools in its own group, the sliders symbol named "Pro Tools", and Pro Tools closes after the tap.
-
-**Need.** Pro Tools is opened often and should take one tap. Putting every control back on Auto is used less often, must not be hit by accident, and must say exactly what it does.
-
-**What exists.** The row's last tile (`ManualOptionsMenu`, the ellipsis, named "More Manual Controls") opens a menu: All Auto, Pro Tools. All Auto returns every manual control to Auto, turns off both locks and sets Metering back to its default; Manual Controls stay on. It is disabled when every control is already automatic; it gives the `allAuto` haptic and the announcement "All controls on Auto". Each readout has a VoiceOver action "All Auto".
-
-**Design.**
-
-- **The last tile opens Pro Tools directly.** No menu. Same size (44 points wide, the readout's height) and place, so section 2A's widths do not change.
-  - **Symbol** (decision 115): the sliders symbol (`slider.horizontal.3`), which the menu's Pro Tools item had. An ellipsis promises a menu of more things; the tile now opens one thing and shows it.
-  - **Name**: "Pro Tools" (the existing string) for VoiceOver, Voice Control and the Large Content Viewer; hint "Opens Pro Tools." (string 494). Voice Control also accepts "More", the old short name, as an input label for this release.
-  - The test identifier becomes `manualRowProTools`; UI tests find the tile by it, not by its name.
-- **The control in Pro Tools.**
-  - **Name** (decision 113): "Set All Controls to Auto" (string 492).
-  - **Place** (decision 114): the first group of the sheet, alone, above Exposure Mode. It stays two taps from the camera, as today, with no scrolling at any text size.
-  - **Footer**: "Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on." (string 493). It states everything the action does today; nothing about the action changes.
-  - **Form**: a plain button row in the tint color, as Done is; not destructive, because nothing is lost that one dial turn does not bring back.
-  - **Disabled** when every control is already automatic, at the disabled contrast, with the footer "Every manual control is on Auto." (string 495) in place of 493.
-  - **After a tap** (decision 116): the controls are set, the sheet closes so that the readouts are in view, and the haptic and the announcement "All controls on Auto" are given as today. An open dial closes, as today.
-- **The VoiceOver action on each readout** stays, so that no one has to leave the row: it is renamed to the control's name, "Set All Controls to Auto", and is offered only when it would do something, as today. The other actions ("Switch to Auto", "Switch to Manual") are unchanged.
-- **The Lock Screen camera and iPad** use the same row and sheet. Where the row's readouts are not shown but the last tile is (`CameraLayout.swift` describes such a column), the tile behaves the same; group RT confirms that case in code.
-
-**Help, the guide and search.**
-
-- `manual/en-US/manual-controls.md`: the readouts list ends with **Pro Tools**, not with a menu; "to put every control back on Auto" becomes: open Pro Tools, then **Set All Controls to Auto**. Its index keeps "All Auto" as a "see" entry pointing to the new name, so a search for the old name still finds it.
-- `manual/en-US/pro-tools.md`: a first entry for the control, with what it resets; the sentence about locks and Metering names the control by its new name.
-- `manual/en-US/voiceover.md`: the action's new name.
-- The names are `{ui:...}` tokens, so they follow the catalog. The pictures of the Manual row and of Pro Tools are retaken.
-- The guide (How to Use nope.) does not name All Auto today; its Manual page's picture of the row is retaken.
-- Settings search has no entry for All Auto or Pro Tools today, because neither is in Settings; none is added. Help's search finds "All Auto" and "reset" through the index entries above.
-- `docs/design/SETTING-SCOPE.md`, `navigation.md`, `level-haptic.md` and `tokens.md` name All Auto; each gets the new name and path.
-
-**States.** Controls all on Auto (row disabled); one or more set by hand; a lock on; a dial open when the tile is tapped (it closes, and Pro Tools opens); a series running (the readouts and the tile are hidden, as today); Astro; iPhone upright and sideways; iPad; the largest text size (the scrolling layout's list gets a full-width "Pro Tools" row in the tile's place); Night Mode.
-
-**Accessibility.** One tap fewer for everyone, and one swipe fewer for VoiceOver. The tile keeps a 44-point target. The disabled row meets 3:1. The sheet's reading order: title, Set All Controls to Auto, its footer, then the rest as today. Voice Control: "Tap Pro Tools", then "Tap Set All Controls to Auto".
-
-**Out of scope.** What the action resets; the rest of Pro Tools; any change to Q.
-
-## 2C. Clean view: the eye button, filled (issue 231)
-
-Added 2026-12-07, when the owner put issue 231 in the milestone. Decisions 117 and 118 were answered (a) by the owner the same day (plan, 9.4): a full light disc with a black eye, and in Night Mode a filled red disc with a black eye.
-
-**Need.** In clean view the eye button is the only way back to the controls that is on screen. It must read as a button at a glance, on the dark row under the picture.
-
-**What exists.** `ShowControlsButton` (`CameraReadyView.swift`) uses `NopeIconButtonStyle` with the quiet prominence, made for 1.1.0 (issue 120): no fill, a 1.5-point ring and the eye in `NopeColor.quietControl` (a 46% gray, 4.62:1 on black); red in Night Mode; brighter with Increase Contrast. This issue reverses that choice.
-
-**Design.**
-
-- **Filled.** The disc is filled with the label color and the eye is drawn in the background color: white with a black eye in Standard, a dark disc with a light eye on a theme with a light background. This is the look a filled (selected) icon button already has, so no new color is added.
-- **A new prominence, `filled`,** takes the place of `quiet` in `NopeControlProminence`. It uses the selected button's fill and symbol colors without the selected trait: the button is not a switch that is on. `quiet`, `NopeColor.quietControl` and `NopeSize.quietOutline` have no other use and are removed with their gallery samples and tests.
-- **Size, place and target do not change:** 52 points (`NopeSize.thumbnail`) at Last Photo's place, upright when the iPhone is sideways, in the column on iPad. The eye stays `eye` at the title 3 size.
-- **Night Mode** (decision 118): the disc in the red Night Mode gives filled buttons, the eye black. Nothing white is drawn.
-- **Pressed, focused, Increase Contrast, Reduce Transparency:** as the filled icon button already behaves. No ring is added in any of them; the fill is the strongest contrast available.
-- **Disabled** does not occur: the button is shown only when it can act.
-- The swipe and the tap that also bring the controls back, and the button's hiding during the first-run guide card, do not change.
-
-**Accessibility.** The name stays "Show Controls" for VoiceOver and Voice Control, a button, not selected. Disc against row and eye against disc are far above 3:1 in every provided theme (calculated: 21:1 in Standard, about 5:1 in Night Mode) and are measured in `CleanViewContrastUITests` and `AppearanceMeasuredUITests`. Custom themes take the person's two colors, as every filled button does.
-
-**Pictures.** Everything that shows clean view is retaken: the guide's page on hiding the controls, the Help topic on clean view, `docs/design/screens/` for clean view, and any store screenshot that shows it. The 1.1.0 figures of the quiet button (`release-1.1/eye-button.svg`, `clean-view.html`) are marked superseded by this section when the 1.1.0 documents are next edited.
-
-**Out of scope.** The eye symbol, the button's place, what clean view hides, and any other quiet control (there is none).
-
-## 3. Notices and error messages (issue 221)
-
-**Need.** A person should see at a glance what happened, what it means for the next photo, and what to do first. The app's notices should look like one family without forcing one shape on cases with different needs (the maintainer's comment of 2026-12-06).
-
-### 3.1 The inventory
-
-Every notice and error the app shows today, grouped by the need it answers. "Blocks" means no photo can be taken until it clears.
-
-| Need | Cases today | Blocks | Must act | Stays | Where |
-| --- | --- | --- | --- | --- | --- |
-| A. A condition that lasts and may matter for coming photos | The five warning chips: Not Signed, Storage Low or Full, Battery Low, Light Unavailable, Location On (`WarningChip`); the "Processed" marker on the format chip; "Highlights clipped", "Shadows clipped" | No (Storage Full says the next photo will not fit) | No | While the condition lasts | Camera, top of the picture |
-| B. Something happened to a photo and the person should know | Ten "not saved" and "not taken" messages, "N of M photos were not saved", "Bracket stopped" (`FailureBanner`); "Photos couldn't be opened." (`CameraPhotosNotOpenedBanner`); the viewer's "Photo Not Saved" chip | No | Sometimes (Try Again, Open Settings) | Until dismissed or the next photo saves | Camera, over the picture; viewer |
-| C. Advice for this moment | Steady hint, Compare hint, Close-Up suggestion, the viewer's zoom hint, the Siri or Shortcuts line (`AssistantNoticeHint`), the assistant card | No | No (Close-Up and the assistant card offer one action) | Until the moment passes, or dismissed | Camera and viewer, over the picture |
-| D. The camera cannot take a photo | Seven session messages (in use elsewhere, too hot, paused, could not start…), Camera Access Is Off, No Camera Available, Nothing to Compare | Yes | Sometimes | Until the condition clears | In the picture's place, or the whole screen |
-| E. A lasting problem with a setting, needing an action | The Lock Screen camera has not received the settings (four sentences) | No | Yes (Try Again) | Until it clears | Settings |
-| F. A limit or a result that belongs to one control | Interval and Astro storage estimates, the bracket frame limit, "not used now" notes, "Unlock to change.", "At least one format is required.", location access notes, the preset result and name problems, the share failure, the "no longer holds this photo's file" line, the Light Meter's out-of-range line, "Mail didn't open." | No | No | With its control | Settings, sheets, viewer |
-| G. What the remote camera is doing | The watch's status line (8 plain, 6 warning), the last result | n/a | Sometimes, on the phone | While true | Watch |
-| H. A question before something that cannot be undone | Delete a preset; share files that include their location | n/a | Yes | Until answered | System dialog |
-
-### 3.2 The shared parts
-
-New file `Sources/NopeUI/Notices.swift`. Every form below is built only from these.
-
-- **Severity** (`NoticeSeverity`): three, each with one symbol and one color token. Three shapes, so severity never rests on color.
-  - *Information*: `info.circle`, the label color. Nothing went wrong.
-  - *Warning*: `exclamationmark.triangle.fill`, `NopeColor.warning`. Something may go wrong, or a limit applies. This is today's mark.
-  - *Failure*: `exclamationmark.octagon.fill`, `NopeColor.destructive`. Something did not happen or was not kept. New (decision 92 (a), decided).
-  - The mark is drawn by the existing `WarningMark` rules, extended to the three: in the Standard theme the symbol in its color; in other themes the dark symbol on a small filled square of the mark color; in Night Mode red, where the three shapes still differ.
-- **Text**: a *title* that says what happened (`NopeFont.status`, subheadline semibold, title case, no period) and an optional *sentence* that says what it means or what to do (subheadline; footnote inside a Settings row). A form that has room for only one line uses the sentence alone.
-- **Actions** (`NoticeActions`): at most two. The *primary* action first, a compact capsule (`NopeCapsuleStyle(isCompact: true)`, 36 points in a 44-point target). *Learn More* second: `LearnMoreLink`, underlined, in the sentence's size. Side by side with 12 points between them; one per line when they do not fit. *Dismiss*, where the case allows it, is the round close button at the top trailing corner, never in the action row.
-- **Spacing**: 16 points of padding (`NopeSpace.m`); 8 between mark and text; 4 between title and sentence; 12 between text and actions. Text and actions share one leading edge, after the mark.
-- **Reading order** for VoiceOver: the severity word ("Warning" or "Not done"; nothing for information), title, sentence, primary action, Learn More, Dismiss. A new notice is announced once, at low priority, except a failure, which takes focus as `FailureBanner` does today.
-- **Haptics** are unchanged: `NopeHaptic.notSaved` for a failure; none for the others.
-
-### 3.3 The forms
-
-| Form | For need | Built as | Changes from today |
-| --- | --- | --- | --- |
-| 1. Status chip | A | `NoticeChip` (today's `WarningChip`) | Place and size unchanged. Its pop-over uses the shared title, sentence and Learn More. |
-| 2. Camera banner | B | `NoticeBanner` | Mark, title and sentence in one text column; Dismiss top trailing; actions in one row under the text. Failure severity for a photo that was not saved or not taken; warning for "Photos couldn't be opened." Solid backing, large radius, outline in the severity color, as today. |
-| 3. Hint | C | `NoticeHint` (today's `HintLabel`) | Unchanged: one line on the backing with the hint's own symbol, no severity mark, no title. A hint with an action puts the shared action row under its sentence; Dismiss is the shared close button. |
-| 4. Blocking state | D | `StatusMessageView`, `SessionStatusView` | Layout unchanged. Symbols come from the shared set where they are severity marks; the primary button stays the large prominent one, because here it is the screen's one action. |
-| 5. Notice card | E | `NoticeCard` | The first group of the Settings list, with the grouped row's fill, radius and inset and the standard gap to the next group; no outline. It scrolls with the list (decision 101 (a), decided). Title, sentence, then Try Again and Learn More in one row. |
-| 6. Note line | F | `NoticeLine` | Footnote text at the row's or sheet's text width, with a severity mark only when something is limited or failed. On a picture or a dark screen the same line sits on the backing, at most 480 points wide. |
-| Watch status | G | `StatusLineView` (watch) | Unchanged in form. It uses the same three symbols and color tokens. |
-| System dialog | H | `confirmationDialog` | Unchanged. |
-
-The viewer's "Photo Not Saved" chip becomes a camera banner without actions (it is need B, not A). "Highlights clipped" and "Shadows clipped" stay lines of the live aids panel, with the warning mark.
-
-### 3.4 Wording that changes
-
-The banner now has a title, so sentences that began with one are split. The facts stated do not change. All are Honesty strings and go to the Honesty review (strings 400 to 415).
-
-| Today | Title | Sentence |
+| Device | Rear lens in use | Front lens in use |
 | --- | --- | --- |
-| No photo was taken: the camera is paused. | No Photo Taken | The camera is paused. |
-| The photo wasn't taken. Try again. | No Photo Taken | Try again. |
-| No photo was taken: the camera sent a blank picture. | No Photo Taken | The camera sent a blank picture. |
-| Not saved: the photo couldn't be developed. Try again. | Photo Not Saved | It couldn't be developed. Try again. |
-| Not saved: Photivra Nope Camera couldn't confirm that the photo holds only the details you chose. | Photo Not Saved | Photivra Nope Camera couldn't confirm that the photo holds only the details you chose. |
-| Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app. | Photo Not Saved | Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app. |
-| Not saved: the photo library couldn't add the photo. Try again. | Photo Not Saved | The photo library couldn't add it. Try again. |
-| No photos were taken: the camera wasn't ready for the bracket. Try again. | No Photos Taken | The camera wasn't ready for the bracket. Try again. |
-| Not saved: this version of the app can't save photos. | Photo Not Saved | This version of the app can't save photos. |
-| 2 of 3 photos were not saved: (reason) | 2 of 3 Photos Not Saved | (the reason, as a sentence) |
-| Photos couldn't be opened. | Photos Couldn't Be Opened | (none) |
-| The Lock Screen camera hasn't received this change. It is still using your earlier settings. | Lock Screen Camera Not Updated | It hasn't received this change and is still using your earlier settings. |
-| The Lock Screen camera hasn't received your settings. It is using its first-launch settings. | Lock Screen Camera Not Updated | It hasn't received your settings and is using its first-launch settings. |
-| The Lock Screen camera can't receive these settings: together they are too large for iOS to pass on. It is still using your earlier settings. | Lock Screen Camera Not Updated | These settings are too large for iOS to pass on. It is still using your earlier settings. |
-| (the same, first-launch) | Lock Screen Camera Not Updated | These settings are too large for iOS to pass on. It is using its first-launch settings. |
+| One front camera | rear buttons (or the label, one rear lens) | rear buttons, none selected; Switch Camera selected |
+| Two front choices from one sensor (`twoFront`, such as the iPad Air (5th generation)) | rear buttons | rear buttons, none selected; the uncropped front choice in use; Switch Camera selected |
 
-Every other notice keeps its words.
+### 3.2 One front choice, no setting (issue 297)
 
-### 3.5 States and sizes
+**Changed 2026-12-15 (the maintainer):** the cropped front "lens" is never shown, and there is no setting to show it. This replaces the Front Camera Choices switch drafted earlier the same day; decision 169 (its default for updates) no longer applies, and strings 531 and 532 are dropped.
 
-- Banner: full width of the picture less 16 points each side; height by content; at accessibility text sizes the actions go one per line and the banner may scroll inside half the picture's height, as the Lock Screen notice does today.
-- Card: full row width; never taller than half the page before its sentence scrolls (today's rule, kept).
-- Try Again while it runs: the label is "Trying…" and the button is disabled, in place, with no change of width.
-- Light and dark, the themes, Night Mode, Increase Contrast (the outline and the mark's square go to the label color), right-to-left (the mark leads, Dismiss trails).
+- **Where it applies:** a device whose front camera offers two or more choices from one sensor (`Lens.frontChoices` non-empty today), such as 0.5× and 1× on the iPad Air (5th generation).
+- **What is offered:** only the choice that is not a crop of the other. The front camera then has one choice, so while it is in use the lens buttons show the rear lenses with none selected (3.1), and Switch Camera goes to that one front lens.
+- **Which one is the crop** is a fact about the device, settled by device check D3 (plan, section 4), not guessed. **Until D3 is recorded,** the camera keeps today's default front lens, 1× (`Lens.defaultFront`; the default was set to 1× in 1.1.0, docs/plans/notes-1.1/FL.md), and hides the other. If D3 shows the 1× is a crop of the wider sensor, the kept choice becomes the full-sensor one, in this release. **Assumption to check in D3:** the iPad Air (5th generation) has one front sensor, so one of its two front choices is made from the other by cropping.
+- **Not affected:** a front camera that is a separate camera, such as the iPhone Duo's camera beside each display (`Lens.frontBeside`).
+- **No setting, no preset entry, no Settings search entry, no Honesty footer.** The manual's two-front-cameras topic says the camera uses one front camera; it says why only as far as D3 shows.
 
-### 3.6 Accessibility
+### 3.3 The lens label (issue 302)
 
-- Contrast of each mark and of the banner's outline against its backing is measured in `AppearanceMeasuredUITests` for the Standard theme, each provided theme and Night Mode: 3:1 for marks, 4.5:1 for text.
-- The failure color on the solid backing is calculated at about 7:1; it is measured when built.
-- Nothing disappears on a timer except a hint whose moment has passed, and a hint is announced before it goes (today's rule).
-- Voice Control names match the visible words: "Try Again", "Learn More", "Dismiss".
+For a device's only rear lens while it is in use (3.1). Since the reversal of 2026-12-15 it is never shown for a front lens.
 
-### 3.7 The spec
+**Decision 172 (2026-12-15): text on the contrast backing, no capsule.**
 
-`docs/design/NOTICES.md` is written by the group that builds the parts (plan, group NF): the inventory above kept current, the forms, the tokens, and the rule for choosing a form for a new notice: find the need in the inventory's first column; if none fits, the need is described and a form proposed before anything is built.
+- The lens's magnification ("1×"), and "No RAW" under it where the lens has no Bayer RAW (with section 2's rules and the switch of 2.3), drawn in the secondary text style on the backing used over the picture, in exactly the frame the lens group occupies, so nothing around it moves when the label replaces the buttons.
+- No capsule and no fill: a capsule reads as a button. No pressed state, no haptic, no slide.
+- **VoiceOver:** one static text element, read as the lens's name and magnification, then "No RAW" with its reason where it applies ("Wide, 1×"). No button trait, no hint. **Voice Control:** no tap target. The viewfinder's lens announcement is unchanged. Large Content Viewer: shows the same text.
+- **Not a control,** so section 3.5 doesn't apply to it, and it is not excluded from the clean-view swipe (3.6).
+- **Figure:** panel C.
 
-**Out of scope.** New notices; the wording of any notice not listed in 3.4; the Live Activity's layout.
+### 3.4 Switch Camera selected (issue 295, shipped in 1.1.0)
 
-## 4. Settings: one structure for every choice row (issue 220)
+As designed for issue 295 and built in 1.1.0; listed here because the label and the busy rule depend on it.
 
-**Need.** A person reading down a Settings page should find each row's current value in the same place and know from the mark what a tap does.
 
-**Design.** The row spec of the issue's section 4, taken as written, with these additions.
+- **While a front lens is in use,** Switch Camera takes the selected look of a lens button: the white fill with the symbol in the selected foreground (`NopeCapsuleStyle(isSelected: true)`'s colors on the round button). On a rear lens it returns to its normal look.
+- **Contrast:** the symbol on white is the selected lens's pair (black on white, 21:1); the white circle against the dark row and the backing over the picture is at least 3:1 in every theme. In Night Mode it takes Night Mode's selected look (the lens buttons' selected red, with the night ink symbol), measured at 3:1. With Increase Contrast, the existing outline of selected controls.
+- **VoiceOver:** the selected trait while a front lens is in use, and the value "Front camera" (string 533, added in 1.1.0 with its own number there); Voice Control name unchanged ("Switch Camera").
+- **Pressed and disabled:** pressed as today; disabled (busy) keeps the look (3.5).
+- **Figure:** panel C and D.
 
-- **Components.** `SettingsValueRow` stays the one layout. `SettingsChoiceRow` (today's `SettingsMenuRow`, extended) opens a menu or pushes a page and is used by every row in the issue's table: Dim After, Pinch, HEIF Compression, HEIF Bit Depth, JPEG Compression, Color Space, Copy Size, Paired with RAW, Photo Size (one per lens), and Interval's Start Delay. `SettingsChoiceGroup` is the one helper for a list of choices with a checkmark; it always hides the picker's label.
-- **Menu or page.** A menu for up to five short choices that need no explanation of their own; a page with a choice group otherwise. Paired with RAW, Photo Size and Start Delay stay pages. In Night Mode a row whose menu would open as a bright system menu keeps a page for that reason; the spec lists them.
-- **The row stays drawn while its menu is open.** The row is drawn as an ordinary view, and a clear `Menu` covers it as the target, so the system has no label to move. The menu must open within the row's trailing half. This is tried first as a half-day spike (plan, step S1); if the system cannot place the menu there, the fallback is a system button with a menu (`UIButton`, `showsMenuAsPrimaryAction`) under the same row.
-- **One mark** (`SettingsRowMark`): How to Use nope., the Accessibility page's Shutter Sound row and About's page rows use it, so every forward mark is footnote semibold, tertiary, on the title's first line.
-- **A one-word title wider than its line** ("Accessibility" at the largest size on a narrow iPhone): the title takes the row's full width and the mark moves to the trailing edge of the row's last line. Tightening is allowed before that. A word is hyphenated only when it is wider than the whole row, which is recorded as an exception with its size and device.
-- **Details in Each Photo** at the default size: the summary "All Optional Removed" becomes "Required Only" (string 420), so that title and value fit on one line of a 402-point screen. The other summaries are unchanged. (Honesty review: it must not say more than the longer text.)
-- **The guide's Next button**: each layout candidate keeps Next on one line (`fixedSize` on the label), so the stacked layouts are used when it does not fit.
-- **iPhone, landscape, accessibility sizes**: the search field scrolls away with the list (`.navigationBarDrawer(displayMode: .automatic)`) when the height is compact.
-- **iPad, accessibility sizes**: the Settings panel uses the page sizing, the window's size less 64 points on each side, in place of the fixed 470 × 700 points.
-- **Tokens**: `NopeSpace.rowTitleToValue` (16), `NopeSpace.rowLines` (4) and the mark's style, so rows do not repeat literals.
-- The "Text clipped" audit exception of issue 141 (Dim After and Live Activity rows) is checked again and removed.
+### 3.5 No dimming while busy (issue 303)
 
-**States.** At rest; menu open; stacked; disabled (the value and mark at the disabled contrast of issue 142); with one or two notes; right-to-left; Night Mode; iPhone at 375 points wide, which the issue's audit did not cover and the tests add.
+- During a photo, bracket, countdown, burst, interval series, astro run or comparison, the lens buttons, lens rows, Switch Camera and the close-up hint's switch button **keep their look** and ignore taps (the maintainer, 2026-12-15). Switch Camera stays white while a front lens is in use.
+- They are still reported as unavailable: `.disabled`, so VoiceOver reads "dimmed"; during a series the hint "The camera is taking photos. Try again when it's done." stays. Voice Control, Switch Control and Full Keyboard Access can't activate them.
+- **Only the shutter shows progress.** Its in-progress look is unchanged from 1.1.0 and is checked in every theme, Night Mode, Increase Contrast and both layouts (the maintainer's design check).
+- `docs/design/lens-while-busy.md` records the exception: a control that looks enabled but ignores a tap, for the length of a capture, with the reason.
 
-**Accessibility.** One VoiceOver element per row: title, value, then the notes; the trait is a button with the hint "Opens the choices." for a menu (string 421) and none extra for a page. The UI tests of the issue's section 5 are taken as written (plan, group SR).
+### 3.6 The clean-view swipe (issue 296)
 
-**Out of scope.** The order of settings, their wording other than string 420, and any new setting.
+- **No case left after 2026-12-15.** Issue 296 was about the place of the lens buttons hidden on a single front camera, which still blocked the swipe. With the buttons shown again (3.1), nothing is hidden there. Recommended: close issue 296 once the 1.1.0 change ships, after checking on that build that a swipe from the lens row does what it did in 1.1.0. The label of 3.3 is not a control and is not excluded from the swipe.
 
-## 5. About without the How to Use nope. row (issue 228)
+## 4. Close the steady hint (issue 258)
 
-**Design.** The row is removed from About. About's first group is Version, Built from Commit and the copyright line. `SettingsID.aboutHowToUse` is removed; searching "How to Use" lands on the Settings › More row, which is the only search entry (it already was: the About row was excluded from search). The manual's About topic drops the row's name.
+- **A close button** on "Hold it steady or use a tripod.", the one `NoticeHint` already draws for the close-up hint (`dismiss:`): the `xmark` symbol, a 44-point target, the VoiceOver label "Close Hint" (string 534) and the Voice Control name "Close". In Night Mode it is red on black like the hint.
+- **How long it lasts (decision 170, 2026-12-15):** until the shutter is fast enough again. The next time the shutter is too slow to hold, the hint returns. This is the close-up hint's rule (it returns when the lens changes).
+- **Show Steady Hint** in Settings › Screen is unchanged: off, the hint never shows. Closing the hint does not change the switch.
+- **Other hints:** the close-up hint already has the button; the viewer's preview hint is a note in a sheet, not over the picture, and keeps no button.
+- **Figure:** panel E.
 
-**Accessibility.** The audit coverage table loses one row; nothing else changes.
+## 5. Light Meter: work out the ISO (issue 256)
 
-## 5A. Shutter Sound: the On text names Silent Mode (issue 232)
+As designed on 2026-12-09 and answered that day (`docs/plans/1.2.0-developer-base.md`, section 5.9). In short:
 
-Added 2026-12-07, when the owner put issue 232 in the milestone. The wording is the owner's; there is no decision to make.
+- **Calculate** has three segments: Shutter, Aperture, ISO. With ISO worked out, the Film or Sensor ISO row is hidden and the group begins with Calculate; Aperture and Shutter are the two given values.
+- **The result:** "ISO 400", the nearest third of a stop in 25 to 6400, with "Nearest third of a stop. Exact: ISO 387." under it. Outside 25 to 6400 the exact value alone ("ISO 12", "ISO 25,600"); below ISO 1, one decimal place.
+- **VoiceOver:** one element, "ISO, 400. Nearest third of a stop. Exact: ISO 387."
+- **At the accessibility sizes,** if "Aperture" would be clipped in three segments on a 375-point screen, Calculate becomes a menu row; the UI test at the largest size decides.
+- **Strings:** 535 to 538 (they were 518 to 521 in the 2026-12-09 plan).
 
-**Need.** A person who turns Shutter Sound on and hears nothing should learn why from the setting itself. With the switch on, iOS does not play its shutter sound while the device is in Silent Mode (observed on an iPhone 16 Pro Max with the 1.1.0 test build; the issue). The text under the switch says the sound plays for each photo and does not mention this.
+## 6. Three text fixes and the sheet title (issues 282, 283, 285)
 
-**What exists.** `ShutterSoundSettingRow.swift` shows "On: iOS plays its shutter sound for each photo." under the switch while it is on (1.1.0, string 3b, in `Honesty.xcstrings`). The manual's topic `shutter-sound.md` quotes it.
+- **Live Activity** (string 539, H, replacing the 1.1.0 string at `SettingsScreen.swift:534`): "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." One wording, true on every device: iOS offers no API that reports a Dynamic Island (plan, R2), and a list of models would go stale.
+- **Manual** (no interface string): `shoot-raw.md`, "The RAW file is one frame, never several frames merged into one."; `unprocessed.md`, "It is one frame, never several frames merged into one." The `proraw` keyword stays.
+- **The sheet title** (What's in This Photo, and every sheet with "?" and Done): the title is centered in the bar on every iPhone size. It is set as the bar's principal item, so the two trailing buttons no longer push it toward the leading edge. **Assumption:** a principal toolbar item stays centered when the trailing items fit beside it; the 402-point UI test confirms it. Where the title and the buttons don't fit together (the largest text sizes), the title wraps to two lines and stays centered; it is never truncated. "?" and Done keep their 44-point targets and places (design 19 of the 1.1.0 final designs).
 
-**Design.**
+## 7. Open Help and Open Quick Start (issue 195)
 
-- **The On text** becomes string 496: "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode." On iPad it says "your iPad", as a device variant of the same catalog entry, which is how the app's other strings name the device. "Silent Mode" is capitalized as iOS writes it.
-- **Nothing else on the row changes:** the Off text, the switch, the row's place and the Accessibility page's row and value.
-- **Where iOS always plays the sound,** there is no row (section 5B), so the On text is never shown there. Silent Mode does not mute the sound on those devices.
-- **The Honesty entry** The Shutter Sound is reworded with issue 233 (section 5B, string 497) and names Silent Mode there.
-- **The manual's topic:** the On choice quotes string 496; "Good to know" gains "With Shutter Sound on, Silent Mode still mutes the sound, except where iOS always plays it."; "silent mode" joins the keywords, and the index gains "Silent Mode, and the shutter sound".
+- **Two actions:** "Open Help" and "Open Quick Start" (strings 540 and 541), each opening the app on Help's home page or on Quick Start, through the Assistant Access check, reading no photo and changing no setting.
+- **Phrases** follow the existing App Shortcuts phrases' pattern for the app's name (design 10 of the 1.1.0 final designs): for example "Open Help in Photivra Nope Camera" (strings 542 and 543).
+- **Not on the Lock Screen camera:** Help is not shown there, so neither action is offered while the device is locked.
+- The manual's Siri and Shortcuts topic lists both.
 
-**States.** Switch on (the new text); switch off (unchanged). The text is longer by about half a line; it wraps under the switch at every text size, as the Off text does.
+## 8. iPad: the shooting mode capsule fits its words (issue 293)
 
-**Accessibility.** VoiceOver reads the new sentence as the switch's explanation, as it reads the old one. No layout, target or contrast changes.
+**Decision 173 (2026-12-15): centered under the mode card.**
 
-**Out of scope.** Detecting Silent Mode, showing its state in the app, and any sound of the app's own.
+- The capsule behind Single, Timer, Burst and Interval ends `NopeSpace.xs` past the first and last words' own shapes, plus the capsule's padding, and is centered in the stack. It is never wider than the stack; when the words need more, the existing fit rules apply (padding tightens, then the row scrolls).
+- The mode card above keeps its width. The two no longer share their edges, which section 7 of the 1.1.0 final designs set; that note is marked superseded.
+- With fewer modes shown (down to Single alone), the capsule shrinks with them and stays centered. Right-to-left, Night Mode, both orientations and every text size as today.
+- **Figure:** [ipad-modes.html](release-1.2/ipad-modes.html).
 
-## 5B. Shutter Sound: on by default for new installs (issue 233)
+## 9. Sixteen themes, one-word names, full-row Custom Colors (issues 257, 298)
 
-Added 2026-12-07, when the owner put issue 233 in the milestone (decided the same day). Decisions 119 and 120 were answered (a) by the owner the same day (plan, 9.5).
+### 9.1 The themes and their names
 
-**Need.** A person who installs a camera app expects it to sound as the built-in Camera app does: the shutter sound plays, and Silent Mode mutes it. A person who already uses the app, and has it silent, must not find it making a sound after an update.
+The seven dark themes are as computed on 2026-12-09 (`docs/plans/1.2.0-developer-base.md`, 5.10): white text (Dark Purple keeps yellow), each "toward" step, every text ratio above 7:1 and secondary text above 4.5:1. Names by decision 167 (2026-12-15) and issue 298 (2026-12-14):
 
-**What exists.** In 1.1.0 Shutter Sound is off for everyone (issue 128, decided 2026-11-21): a missing value reads as off, Factory Defaults sets off, and presets do not hold the setting.
-
-**Design.**
-
-- **New installs:** Shutter Sound is on. The switch, its place in Settings › Camera and its two explanations stay; the On text is string 496.
-- **Updates:** the switch stays as it was, Off included, also for a person who never touched it. An update never turns the sound on. Updating from 1.0 directly follows the same rule and gives off (decision 120).
-- **Factory Defaults** turns Shutter Sound on, and its Undo puts back what it was.
-- **Presets** do not hold Shutter Sound, and applying one leaves it as it is, as in 1.1.0. No saved preset changes.
-- **Where iOS always plays the sound, the row is hidden** (the owner's addition to the issue, 2026-12-07). Settings › Camera has no Shutter Sound row, the Accessibility page has none, and Settings search does not list it: a row that cannot be changed is not a setting. This replaces 1.1.0's "Shutter Sound: Always On" row and its sentence. The Camera group keeps its other rows, so no empty group or gap is left.
-- **The Honesty entry there** is string 498: "The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here." ("this iPad" on iPad.) It names no country or region. Search by "sound", "silent" or "mute" still finds the entry.
-- **Help there:** the topic's section on where iOS always plays the sound says that Settings has no Shutter Sound row on such a device and why. A Help link to the setting opens Settings › Camera.
-- **The Lock Screen camera** follows the same value, also when it opens before the app does.
-- **The Honesty entry** The Shutter Sound becomes string 497: "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it."
-- **The manual's topic:** "It is on when you install the app. If you updated from an earlier version, it stays as it was, Off included." Factory Defaults "turns it on". The Presets topic's line says the same.
-- **No notice, card or prompt** tells a person about the default. What's New states it.
-
-**States.** Fresh install (on); update with off, with on, and with nothing chosen (off); after Factory Defaults (on); where iOS always plays the sound (no row; the Honesty entry with string 498).
-
-**Accessibility.** No information depends on hearing the sound: each photo is still confirmed on screen, by a haptic and by VoiceOver. The Accessibility page's Shutter Sound row shows the value as before, and is absent where iOS always plays the sound, so VoiceOver meets no row that does nothing. The "Hearing" rule of AGENTS.md is written for the off default; its new text is decision 119 (a), applied when group SS is built.
-
-**What this supersedes in the 1.1.0 documents** (on branch `plan-1.1.0`; they stay true for 1.1.0 and are marked when next edited): `release-1.1.md`, section 2 ("the setting is off by default"; the Lock Screen camera "with no snapshot: off, the default"; "Factory Defaults sets it to off"; the Always On row of 2.2 and the Accessibility row's Always On value of 2.4), and `docs/plans/1.1.0.md`, 3.3 and decision 82, for 1.2.0 and later.
-
-**Out of scope.** A sound of the app's own, a volume control, detecting Silent Mode, and storing Shutter Sound in presets.
-
-## 6. Last Photo viewer (issues 222, 217)
-
-**Need.** Look at the photo as large as the screen allows; read what was saved (formats, signing, lens, time) in one place; do one of three things (see every detail, share, open in Photos); and get back to the camera with the thumb, from the spot that opened the viewer.
-
-**What exists.** Three arrangements (`CameraLayout.arrangement`): stacked (iPhone upright), column (iPad, and iPhone sideways) and scrolling (accessibility text sizes). Stacked draws text pills that wrap; column draws round buttons; facts are in three places; a note is drawn in the 104-point column on iPad.
-
-### 6.1 Three parts
-
-The same three parts in every arrangement, from the same components.
-
-1. **The photo area**: everything the other two parts do not use. The photo is fitted inside it. Notes about the photo are drawn here, never among the actions.
-2. **The facts block** (`ViewerFacts`): line one, the formats and the signing status ("RAW + HEIF · Signed"), in `NopeFont.status`; line two, position, lens and time ("3 of 5 · 1× · 11:10 PM"), in `NopeFont.pill`, secondary, monospaced digits. The signing status keeps its mark (the seal for Signed, the warning mark when signing failed, none when signing is off) and "Processed" keeps its warning mark. **The block is the Photo Details button**: it ends in "Details" with the forward mark (string 430), and opens "What's in This Photo". There is no separate Photo Details button.
-3. **The actions** (`ViewerActions`): Share…, Open in Photos, and Close. Share… and Open in Photos are one component (`ViewerActionButton`): a 44-point round button with its name under it in `NopeFont.tileName`, two lines allowed. Order is fixed: Share…, Open in Photos. Close is the 52-point round close button at the place Last Photo has on the camera (decision 93 (a), decided).
-
-### 6.2 The arrangements
-
-- **Row** (iPhone upright; a window that is compact in width and taller than wide): photo area; under it the facts block as one full-width row, at least 44 points high, 16 points of side padding; under that the action bar in the shutter row's place, at least 88 points high: Close leading, then Share… and Open in Photos trailing in cells of equal width (96 points at the default size; the cells widen with the text). The status row above the photo is gone, so the photo gains at least 44 points of height.
-- **Column** (iPad in either orientation and in any window that is regular in both size classes or wider than tall; iPhone sideways): photo area leading; the column trailing, at the camera column's width. In the column, top to bottom as one group: the facts block with one fact per line, the two actions, then Close at Last Photo's height, 20 points apart. Nothing is placed above the group. If the column is too short, the facts and actions scroll and Close stays.
-- **Scrolling** (accessibility text sizes): the photo, then the facts as a Photo Details row (the Settings value row of section 4: title, forward mark, the facts as its detail lines), then one full-width button for Share… and one for Open in Photos, then Close. As today, with the facts row replacing the separate lines and button.
-- **When a fourth action is ever added**, or when two cells cannot show both names in two lines each, the last action moves into a More menu at the end of the bar. With today's two actions this does not happen at any size below the accessibility sizes (estimated; the UI tests check it at the largest of them and with double-length text).
-
-### 6.3 States
-
-| State | Photo area | Facts | Actions |
-| --- | --- | --- | --- |
-| Photo with a preview | The photo; pinch, double tap and pan as today | Both lines | All enabled |
-| Zoomed past the preview | The hint "A screen-size preview, not the full photo." (notices, form 3) on the photo's lower edge | Same | Same |
-| Preview Not Kept, No Preview, the Lock Screen version | One centered group, at most 480 points wide: thumbnail or symbol, title, sentence, then any note line | Same | Share… dimmed in place when the file is no longer held; its reason is the note line and the button's hint |
-| File no longer held, preview kept | The note line (notices, form 6) on the backing at the photo's lower edge, at most 480 points wide | Same | Share… dimmed |
-| "Photos couldn't be opened." | A banner without actions at the photo's top edge (notices, form 2) | Same | Same |
-| Photo Not Saved | The same banner form; a tap closes the viewer, as today | Hidden | Close only |
-| A new photo was taken | "New Photo →" on the photo's lower edge, as today | Same | Same |
-| Bracket frame | The bracket chip at the photo's top leading corner, as today | Same | Same |
-| Controls hidden (single tap) | The photo alone | Hidden | Hidden; Close returns with a tap |
-| Photo Details open on iPad | As today: the viewer's facts and actions are hidden behind the sheet | | |
-
-Gestures, paging, the swipe down to close, the privacy cover, keyboard keys and Night Mode are unchanged.
-
-### 6.4 Accessibility
-
-- VoiceOver order: the photo ("Photo 3 of 5"; its value keeps the save message and any no-preview or zoom sentence), the facts ("Photo Details", value "RAW + HEIF, Signed, 1×, 11:10 PM", hint "Shows what's in this photo."), Share…, Open in Photos, Close. The formats, lens and time move from the photo's value to the facts, so they are read once.
-- Every name is shown in full at every size; no pill row wraps unevenly. Targets are 44 points or more with 8 points between them.
-- The facts block on a photo-free background needs no backing; in the column over a bright window edge it sits on the screen's own black, never on the photo.
-- The round buttons keep their outline in Night Mode and with Increase Contrast.
-- UI tests of the issue are taken as written, with the audit for clipped text, contrast and hit regions in each arrangement (plan, group VW).
-
-**Out of scope.** The contents of Photo Details, the share flow, Compare, and any new action.
-
-## 7. Running cards for shooting modes (issue 224)
-
-**Need.** While a series runs a person glances for three things: how far along it is, what happens next and when, and how to stop it. Stopping must be easy to hit and hard to mistake.
-
-**What each mode must show** is in the table of [mode-cards.html](release-1.2/mode-cards.html), built from today's strings. The need differs by mode in two ways only: whether a total is known (a bar) and whether stopping loses nothing (Cancel) or ends a series (Stop). Focus bracket keeps its focus track in the bar's place, because it shows position as well as progress.
-
-**Design: one anatomy** (`ModeCard`, `DriveControls.swift`).
-
-- **Padding** 16 points on every side (`NopeSpace.m`); corner radius and backing unchanged (`NopeRadius.large`, `ModeCardBackground`).
-- **Text column**: status (`NopeFont.status`, monospaced digits), 2 points, detail (`NopeFont.pill`, secondary). Lines wrap; nothing is truncated.
-- **Stop**: one place, trailing, centered on the text column; one style in every mode: 44 points high, at least 88 wide, the stop fill with the dark mark ink (`NopeControlAppearance.stopFilled`, which exists), the `stop.fill` symbol and the word "Stop" (string 440). VoiceOver and Voice Control keep each mode's own name ("Stop Burst", "Stop Frames", "Stop Bracket", "Stop Interval"), with "Stop" as an input label (decision 96 (a), decided).
-- **Cancel** (a countdown that has taken no photo): the same place and size, the neutral capsule, the word "Cancel" (existing strings).
-- **Progress**: a 4-point bar (new `NopeSize.modeCardBar`), the width of the card's content, 12 points under the text, drawn only where a total is known. Hidden from VoiceOver, as today; the status line says the same thing.
-- **Width and place**: the card has the mode switch's leading and trailing edges in every arrangement (the picture's width less 8 points each side on iPhone; at most 480 points on iPad). 12 points (`NopeSpace.s`) separate card and switch.
-- **While a series runs, where the switch is over the picture** (iPad and the column arrangement), the switch is set aside: it cannot change the mode then, and the running card takes its place, 8 points above the picture's lower edge. It returns when the series ends, with a crossfade (none with Reduce Motion). Under the picture on iPhone the switch stays in its row, dimmed, as today.
-- **The shutter's reach**: the card never enters the shutter row or the column; in the column arrangement it stays inside the picture's width.
-- **Accessibility text sizes**: the text takes the card's full width, the bar is under it, and Stop is a full-width button under the bar (64 points high, the scrolling layout's row button).
-
-**The Live Activity and the watch** use the same status sentences in the same order (status, then detail, then signing). Their wording already matches the cards'; only the app's name in them changes (section 10).
-
-**Accessibility.**
-
-- VoiceOver order: status, detail, Stop. The card is a container; the status element has the "updates frequently" trait and is not announced on a timer. Announcements stay at today's rate: the start, a countdown's seconds, a focus bracket's frames at low priority, "Each photo takes longer than the interval" once, and the end sentence.
-- Stop's dark text on the stop fill is calculated at about 8:1; the fill against the backing at over 3:1. Both are measured when built, in every theme and Night Mode (in Night Mode Stop is the filled red control with the stop square; shape, not color, marks it).
-- UI tests as the issue lists them, with a check in each mode that Stop stops the series (plan, group MC).
-
-**Out of scope.** What the modes do, their end sentences, the Live Activity's layout.
-
-## 8. Timer and Burst options on the card (issue 225)
-
-**Need.** One way to see and change what the shutter will do, for every mode.
-
-**The convention.** Selecting a mode shows its card. The card says what the shutter will do; a tap on it, or a second tap on the mode's word, opens the mode's options; the running card replaces it while the mode runs. Single has no card: it has nothing to say or set.
-
-**Timer.**
-
-- Idle card (`SettingsCard`): "Photo after 3 seconds" (string 441) over "Press the shutter to start." (442), with the forward mark. VoiceOver: "Timer Settings" (443), value "Photo after 3 seconds".
-- It opens the **Self-Timer** sheet (444): one choice group headed "Delay" (445) with "3 seconds" and "10 seconds" (existing), and the footer "The delay goes back to 3 seconds when the app is opened again." (446), which states today's behavior. Half height on iPhone, a form sheet on iPad, full height at accessibility text sizes. Choosing a delay does not close the sheet; Done does.
-- Values and defaults are unchanged: 3 seconds, for the session.
-- The mode word still reads "Timer, 3 seconds" to VoiceOver; its hint becomes "Opens its settings.", as Interval's.
-
-**Burst.**
-
-- The idle card keeps its lines ("Fast burst" or "Slow burst: up to 2 a second"; "Hold the shutter. A tap takes one photo.") and Start Burst.
-- Where the lens offers more than one speed, the card gains the forward mark and opens the **Burst** sheet (447): a choice group headed "Speed" (448) with "Fast", "As fast as the camera is ready", and "Slow", "Up to 2 photos a second" (existing strings). Start Burst stays its own button on the card; the rest of the card is the target that opens the sheet.
-- With one speed there is no mark and no sheet.
-
-No mode keeps a pop-up menu (decision 95 (a), decided).
-
-**Accessibility.** The sheets are standard lists; each choice is a button with the selected trait. At the largest text size the card's lines wrap and the forward mark stays on the first line. Tests: each delay and each speed chosen through the card, on iPhone and iPad, at the default and largest sizes, with a check that the shutter uses the value (plan, group MC).
-
-**Out of scope.** New delays or speeds; storing the delay.
-
-## 9. Watch remote: one row structure (issue 226)
-
-**Need.** On a small screen each row must read in one glance: what it is, its current value, and whether it opens something. Rows and the main button must look like parts of one screen.
-
-**Design** (`App/NopeWatch/`, new `WatchRow`).
-
-- **The row**: a rounded rectangle with 16-point corners and the control fill, the full width of the main button, with the same leading and trailing edges; 12 points of side padding, 8 above and below, at least 44 points high. A capsule is kept for the main button only: it holds one line, and the row holds two or three.
-- **Grid**: the icon in a fixed column; the title beside it (`headline`); the forward mark at the trailing edge of the first line, where the row opens something; each secondary line (`footnote`, secondary) under the title's text, not under the icon, left-aligned when it wraps.
-- **Delay**: timer icon, "Delay", then the value ("Off", "3 seconds", "10 seconds").
-- **Last photo, Last burst**: the result's icon, the title, then the age ("Just now"), then the result ("Saved and signed"). Three lines, the same left edge.
-- **Spacing**: 8 points between status line, main button and rows (4 in the compact fit, as decided for 1.1.0). The scroll view has 8 points of padding under its last row, so nothing is cut by the screen's edge.
-- The bottom toolbar's delay item and result chip, where they are shown in place of the rows, do not change.
-- Every state of the screen (connecting, ready, burst ready, countdown, burst, saving, out of reach, the camera problems) uses the same rows; a disabled row keeps its layout and takes the disabled contrast.
-- The warning lines use the shared severity symbols and colors (section 3).
-
-**Accessibility.** VoiceOver is unchanged: "Delay, Off"; "Last photo, just now, Saved and signed". Always On keeps the outline treatment the main button has. Tests: the Delay and Last photo or Last burst rows in the connecting and ready states at the default and largest text sizes, checking that each value's frame is inside the row's inset frame and that rows and main button share edges. CI runs 46 mm watches; the 40 mm check is added as a Simulator run on the Mac and a line in the device checks (plan, section 8).
-
-**Out of scope.** What the remote can do; the delay list; the result sheet.
-
-## 10. The full name in Siri answers, Shortcuts, the Live Activity and the control (issue 227)
-
-**Need.** The app is named the same way wherever its words appear, and a spoken or tightly placed sentence stays short.
-
-**The rule, by place.**
-
-- **Siri and Shortcuts answers** (spoken and shown): "Photivra Nope Camera" at the first mention in the answer, "the app" after it.
-- **Shortcuts action descriptions**: the same. The path "nope. › Settings › Privacy" becomes "the app's Settings › Privacy".
-- **Live Activity lines** (little room, and iOS shows the app's icon beside them): "the app".
-- **The control**: its name stays "Open nope." (decision 100 (a), decided); its description uses the full name.
-- Unchanged, as in 1.1.0: the Home Screen name, the permission prompts and the quoted Siri phrases.
-
-**The strings.** Translator comments keep their meaning and gain "Use the app's full name; do not shorten it" or "'the app' is Photivra Nope Camera" as fits.
-
-`App/Shared/Honesty.xcstrings`:
-
-| Today | 1.2.0 |
-| --- | --- |
-| Not every photo is signed. Open nope. for details. | Not every photo is signed. Open the app for details. |
-| Not signed. Open nope. for details. | Not signed. Open the app for details. |
-| Open nope. to do this. Nothing changed. | Open Photivra Nope Camera to do this. Nothing changed. |
-| Assistant Access is off. You can turn it on in nope. › Settings › Privacy. | Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy. |
-| Timer started, %lld seconds. nope. shows the result. | Timer started, %lld seconds. Photivra Nope Camera shows the result. |
-| Unlock this device to use nope.'s actions. Nothing changed. | Unlock this device to use Photivra Nope Camera's actions. Nothing changed. |
-| You can change this in nope. › Settings › Privacy. | You can change this in Photivra Nope Camera, in Settings › Privacy. |
-| Open nope. to check. Photos already saved are in Photos. | Open the app to check. Photos already saved are in Photos. |
-| nope. didn't finish taking the photo in time. Open nope. to see whether it was saved. | Photivra Nope Camera didn't finish taking the photo in time. Open the app to see whether it was saved. |
-| Paused: %lld of %lld photos taken, %lld missed. Open nope. to continue. | Paused: %lld of %lld photos taken, %lld missed. Open the app to continue. |
-| Paused: %lld photos taken, %lld missed · %@ left. Open nope. to continue. | Paused: %lld photos taken, %lld missed · %@ left. Open the app to continue. |
-
-`App/Shared/Localizable.xcstrings`:
-
-| Today | 1.2.0 |
-| --- | --- |
-| %lld of %lld photos saved. nope. shows why the others weren't. | %lld of %lld photos saved. Photivra Nope Camera shows why the others weren't. |
-| As Set in nope. | As Set in the App |
-| “%@” applied, but some settings couldn't be applied as saved. Presets in nope. shows which, and can undo it. | “%@” applied, but some settings couldn't be applied as saved. Presets in Photivra Nope Camera shows which, and can undo it. |
-| A photo wasn't saved. Open nope. for details. | A photo wasn't saved. Open the app for details. |
-| Camera access is off for nope. You can turn it on in the Settings app. | Camera access is off for Photivra Nope Camera. You can turn it on in the Settings app. |
-| Factory Defaults applied, but some settings couldn't be applied as saved. Presets in nope. shows which, and can undo it. | Factory Defaults applied, but some settings couldn't be applied as saved. Presets in Photivra Nope Camera shows which, and can undo it. |
-| nope. is already taking a photo. | Photivra Nope Camera is already taking a photo. |
-| nope. is busy. The lens didn't change. | Photivra Nope Camera is busy. The lens didn't change. |
-| nope. is still doing an earlier request. Nothing changed. | Photivra Nope Camera is still doing an earlier request. Nothing changed. |
-| Open nope. | Open nope. (unchanged; decision 100 (a)) |
-| Open nope. to allow camera access. | Open Photivra Nope Camera to allow camera access. |
-| Opens the nope. camera. | Opens Photivra Nope Camera. |
-| Paused: %lld of %lld frames. Open nope. to continue. | Paused: %lld of %lld frames. Open the app to continue. |
-| Paused: %lld of %lld photos taken. Open nope. to continue. | Paused: %lld of %lld photos taken. Open the app to continue. |
-| Saving paused. Open nope. to finish. | Saving paused. Open the app to finish. |
-| The photo wasn't saved. nope. shows why. | The photo wasn't saved. Photivra Nope Camera shows why. |
-| This device has no camera nope. can use. | This device has no camera Photivra Nope Camera can use. |
-| Turns nope.'s night mode on or off: every nope. screen in red on black. | Turns night mode on or off in Photivra Nope Camera: every screen of the app in red on black. |
-| Paused: %lld photos taken · %@ left. Open nope. to continue. | Paused: %lld photos taken · %@ left. Open the app to continue. |
-| Opens nope.'s Settings at Assistant Access, where you choose which assistants and Shortcuts can use nope. It changes nothing. | Opens Photivra Nope Camera's Settings at Assistant Access, where you choose which assistants and Shortcuts can use the app. It changes nothing. |
-| Stops nope.'s interval shooting, astro frames or focus bracket. Every photo already taken is saved. | Stops interval shooting, astro frames or a focus bracket in Photivra Nope Camera. Every photo already taken is saved. |
-
-The fourteen Shortcuts action descriptions that end "Needs Assistant Access, in nope. › Settings › Privacy." follow one pattern: "nope." at the first mention becomes "Photivra Nope Camera", a later "nope." or "nope.'s" becomes "the app" or "the app's", and the ending becomes "Needs Assistant Access, in the app's Settings › Privacy." For example: "Opens Photivra Nope Camera and takes a photo with the current settings, after an optional delay. Needs Assistant Access, in the app's Settings › Privacy."; "Opens Photivra Nope Camera and turns on the steady light. It turns off when the app closes. Needs Assistant Access, in the app's Settings › Privacy."; "Turns off the steady light in Photivra Nope Camera. Needs Assistant Access, in the app's Settings › Privacy."; "Turns on or off whether faces the camera detects steer the autofocus and auto exposure of Photivra Nope Camera. Needs Assistant Access, in the app's Settings › Privacy." Group NM writes all fourteen and lists them for the Honesty review.
-
-**Checks.** `scripts/localization_check.py` applies the name rule to `App/Shared/` with three exceptions: the control's name, the quoted Siri phrases and the permission prompts.
-
-**Accessibility.** Siri speaks "Photivra Nope Camera" (the pronunciation is in About since 1.1.0). The longest Live Activity line gets shorter, not longer, so no layout changes; `LiveActivityUITests` checks the lines at the largest text size.
-
-**Out of scope.** The Home Screen name; the Siri phrases; the manual, which already uses the full name.
-
-## 11. Reusable modules as a Swift package (issue 202)
-
-**Moved to milestone 1.3.0 with issue 206 (decision 90 (a), the owner, 2026-12-07). 1.2.0 changes nothing in the package.** The rest of this section is kept for the 1.3.0 plan. There is no screen.
-
-Facts that shape the choice: the five modules are already products of the package at the repository's root, and the app uses it as a local package. Release tags are `vMAJOR.MINOR.PATCH`, which Swift Package Manager reads as package versions, so an outside project can already resolve the package at an app release. No document says which symbols are a supported interface or how they may change. Several modules contain the app's own name: the software name written into each photo (`MetadataPlan.swift:19`), the name in each signature (`ClaimGenerator.swift`, `SelfIssuedCertificate.swift`), the feedback address and the source link. Issue 206, part 2, moves those into one configuration.
-
-- **Option (b), not chosen, a preview before issue 206:** `docs/PACKAGE.md` says what can be used today and on what terms: the package's version is the app's version; before issue 206 is done nothing is promised to stay the same between releases; `NopeCore` and `NopeDevelop` (the DNG preview writer, the metadata allowlist and its verifier) are the modules an outside project can use as they are; `NopeSigning` and `NopeUI` carry this app's name and are not yet for outside use; the license is GPL-3.0-only, and the name and marks are not licensed with the code (TRADEMARKS.md). A small consumer package under `Tools/PackageConsumer/` is built in CI against the package so that a break is seen. A license review of every file and dependency in the two modules is recorded in `THIRD_PARTY.md`. No interface is renamed or made public for it.
-
-## 12. Zebras and false color (issue 207)
-
-**Built in 1.2.0 without a research gate (the owner, 2026-12-07).** The aids must be useful at the rate and resolution the battery rules allow; that is measured on a phone inside the build and at the device check (plan, 3.10 and section 8). Until the device check has passed, nothing in the store text, the site or the manual mentions them.
-
-**Need.** While framing, see where the preview is at or near clipping (zebras), or read the brightness of every part of the frame at once (false color), without looking away to the histogram.
-
-**What exists.** The histogram and the clipping warnings are computed from `LumaFrame`: the preview's brightness on about 160 × 120 cells, at most four times a second (twice in Low Power Mode or serious heat; resting at critical heat). It is the processed preview's brightness, not the RAW data, and the panel says "Preview". Focus peaking is drawn from the same frame as one rectangle per cell.
-
-### 12.1 One measurement
-
-Both aids read the same `LumaFrame` as the histogram, so they agree with it by construction: the zebra level "Clipping" uses `Histogram.highlightThreshold` (252 of 255), and the false-color bands "Highlights clipped" and "Shadows clipped" use the histogram's two thresholds.
-
-**Each cell is classified by comparing its own brightness with the thresholds, on every path that draws it.** No lookup table indexed by a channel's value is built or used, in the analysis or in the drawing. New `NopeCore/ExposureBands.swift`: `ExposureBand`, `ExposureBand.band(forLuma:)` (comparisons only), `ZebraLevel` and `ZebraLevel.includes(_:)`.
-
-### 12.2 Zebras
-
-- **Level** (`ZebraLevel`): Clipping (default), 95%, 90%, 80%, 70%: the share of the preview's full brightness at or above which stripes are drawn (242, 230, 204 and 179 of 255 for the four percentages).
-- **Drawing**: diagonal stripes, a light and a dark stripe each 3 points wide (tokens `NopeColor.zebraLight`, `zebraDark`), so they show on bright and on mid-tone areas. They do not move: no timer runs, and nothing depends on Reduce Motion. Drawn as one shape made of the cells at or above the level, filled with the stripe pattern, under focus peaking and above the picture.
-- **The live aids panel** gains one line, "Zebras: Clipping" or "Zebras: 90%" (strings 462, 463), so the level in use is on screen.
-
-### 12.3 False color
-
-- **Bands** (`ExposureBand`), by the preview's brightness as a share of full scale:
-
-| Band | Range | Color token | Pattern (Night Mode, Differentiate Without Color) |
-| --- | --- | --- | --- |
-| Highlights clipped | 252 to 255 | `bandHighlightsClipped` (red) | solid |
-| Near clipping | 95% to under clipping | `bandNearClipping` (orange) | dense diagonal stripes |
-| Bright | 78% to under 95% | `bandBright` (yellow) | wide diagonal stripes |
-| Middle gray | 42% to 50% | `bandMiddleGray` (green) | dots |
-| Deep shadows | above clipping to 10% | `bandDeepShadows` (blue) | level lines |
-| Shadows clipped | 0 to 3 | `bandShadowsClipped` (violet) | crosshatch |
-
-  The ranges are the design's own; they are tuned in the build against a gray card and a step chart, and the legend shows whatever ships.
-- **Drawing** (decision 97 (a), decided): the live view is covered by a brightness map made from the cells: gray at the cell's brightness outside the bands, the band's color inside one. The map is a small image scaled to the picture with smoothing. The live picture is not altered; it is covered on screen. Focus peaking, the grid, the level and the focus point stay on top. Zebras are not drawn while false color is on.
-- **Legend**: a panel on the picture's edge opposite the histogram: six swatches with their names, brightest first, and "Preview · other areas in gray" (string 470). At accessibility text sizes, where the live aids panel is not drawn over the picture, the legend is a full-width block under the picture in the scrolling layout, so it is readable at every size.
-- **Night Mode**: the camera's night filter makes every band red, so each band also has a pattern, drawn at screen resolution inside the band's area. The same patterns are drawn with Differentiate Without Color. In Night Mode the areas outside the bands are plain dark red by brightness.
-
-### 12.4 Where they are turned on
-
-Settings › Viewfinder Overlays › Live Aids, and the Pro Tools sheet, which shows the same rows (`LiveAidToggles`): a Zebras switch, a Zebra Level menu row (section 4's choice row), a False Color switch. All off by default. No Q tile, no control on the camera screen, no new Siri action (the other live aids have none either). The settings are stored like every other setting and travel in presets; nothing about their use is written to any file.
-
-The Honesty note under Live Aids gains: "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." (string 471, H).
-
-### 12.5 States
-
-Off; zebras on with nothing at the level (no stripes; the panel line still shows the level); false color on; both switches on (false color is drawn, zebras are not); Low Power Mode or heat (slower updates, as every aid); critical heat or the camera paused (the aids rest, and the map is removed rather than left stale); clean view (zebras and false color follow focus peaking's rule; the legend is hidden with the other panels); right-to-left (the legend and the histogram swap sides).
-
-### 12.6 Accessibility
-
-- The legend is one VoiceOver element: "False color", value: each band present with its share of the picture, brightest first ("Highlights clipped, 4 percent. Bright, 20 percent. Middle gray, 35 percent."), or "No band is present." (strings 472 to 474). Shares are counted from the same cells. It is read on focus and never announced on a timer.
-- Zebras add to the histogram's spoken summary nothing new at the Clipping level (it already says "Highlights clipped"); at another level the panel's line is read: "Zebras at 90 percent: 12 percent of the picture." (string 464). The histogram's own summary is unchanged and neither aid replaces it.
-- Legend text on the backing meets 4.5:1 and each swatch 3:1 against the backing, measured in each theme and Night Mode.
-- Color is the content of false color, so it is never the only carrier: the legend's order and names, the patterns, and the spoken shares carry the same information.
-
-**Out of scope.** A shadow zebra; a waveform; custom bands; any reading of the RAW data before capture; recording which aid was on.
-
-## 13. Clip-on and anamorphic lenses (issue 208)
-
-**Not in 1.2.0.** The owner moved issue 208 to the backlog, with no milestone, on 2026-12-07. This section, its figure and strings 480 to 491 are kept as written for the plan that picks it up; nothing here is built, and decisions 98, 99 and 102 are moot until then. As first written: built only if research step R2 is a go (plan, section 4): the pixel-shape tag must be written into a valid DNG that every tested app still opens, and the feature must be checked on a phone with a real anamorphic clip-on lens. Until then nothing in the store text, the site or the manual mentions it, and the wording below is a draft that names no other app.
-
-**Need.** A person who puts a lens in front of the phone's lens wants the photo to say so, and, with an anamorphic lens, wants to frame an undistorted picture and get a file that opens at the right shape, with the RAW data exactly as the sensor recorded it.
-
-### 13.1 The setting
-
-Settings › Camera › **Clip-On Lens** (a page row; value "None", "Clip-On Lens", "Anamorphic 1.33×" or "Anamorphic 1.55×"). The page:
-
-- A choice group: **None** (default); **Clip-On Lens** ("No squeeze. Only the name is recorded."); **Anamorphic 1.33×**; **Anamorphic 1.55×**.
-- **Used On**: a menu row listing the device's rear lenses by their buttons' text ("0.5×", "1×", "5×"). The clip-on lens applies only while that built-in lens is in use; default, the lens in use when the clip-on lens is turned on.
-- **Name**: an optional text of up to 40 characters, letters, digits, spaces and common punctuation. It is recorded only when Lens Make and Model is on in Details in Each Photo.
-- A footer that says what is and is not done (string 486, H).
-
-The setting is stored, travels in presets and reaches the Lock Screen camera with the other settings. A Siri and Shortcuts action "Set Clip-On Lens" (None, Clip-On Lens, Anamorphic 1.33×, Anamorphic 1.55×) goes through Assistant Access, because every user action has one.
-
-### 13.2 What the files record
-
-- **RAW (DNG).** The sensor data is not resampled, cropped or stretched. For an anamorphic lens the file records the pixel shape in the DNG tag `DefaultScale` (two rationals: 1.33 or 1.55 along the sensor's long side, 1 along the short side), which the DNG specification defines for images whose pixels are not square. Whether the system's DNG writer accepts the tag, or the app adds it with tested byte-level code as it adds the preview's entry today, is R2's first question.
-- **The lens.** With Lens Make and Model on, the lens model keeps the system's text and gains " + " and the clip-on lens: "… + Anamorphic 1.33×", or "… + " and the name when one is given, followed by the squeeze (decision 98). With that switch off, no lens text is written; `DefaultScale` is still written, because a file needs it to open at the right shape.
-- **The allowlist** (`docs/PRIVACY.md`) gains `DefaultScale` as a locked field (its only allowed values are 1/1 and the two squeezes, on the long side) and the rule for the lens model's added text. The read-back check rejects any other value.
-- **HEIF and JPEG copies** are developed copies and are made desqueezed, at full width along the long side, in the same resampling step as Copy Size (decision 99). The Honesty text says so.
-- **A lens that cannot save RAW** ("No RAW"): its photo is processed by the phone before the app receives it and is saved as received, squeezed, with the lens recorded. The page says so when Used On is such a lens (string 487, H). The app does not re-encode it.
-- **The embedded preview** in the DNG and the signature are R2 questions: whether readers expect the preview squeezed like the RAW data, and that the tag is written before the file is signed.
-- Lens corrections for clip-on lenses are not made or recorded.
-
-### 13.3 The camera
-
-- **The picture** is drawn desqueezed: its long side is 1.33 or 1.55 times as long in proportion (4:3 becomes about 16:9 or 2.07:1), fitted in the same area. Only the on-screen layer is scaled; the capture is not touched. The assumption that the squeeze is along the sensor's long side is checked in R2 with the lens mounted as its maker intends.
-- **Everything placed on the picture** (grid, level, focus point and focus lock, peaking, zebras and false color, the magnifier) uses the picture's unit coordinates and follows the desqueezed frame.
-- **A state pill** names the clip-on lens for as long as it applies: "Anamorphic 1.33×", or the name. A tap opens the Clip-On Lens page. It uses the existing pill row; when the built-in lens in use is not the Used On lens, the pill is not shown and nothing is recorded.
-- **VoiceOver**: the viewfinder's lens announcement adds "with clip-on lens Anamorphic 1.33×" (string 488).
-- **The viewer** draws the preview desqueezed, as the camera did. **Photo Details**, Lens section: "Clip-On Lens" and, for an anamorphic lens, "Pixel Shape", "1.33 : 1", with "Recorded in the RAW file. Its pixels are not resampled." (strings 489 to 491).
-
-### 13.4 States
-
-None; a plain clip-on lens (name only); anamorphic on the Used On lens; another built-in lens in use (not applied, no pill); the Used On lens removed from the list on another device through a preset (the setting falls back to None and the preset's result says which setting could not be applied, as presets do today); a No RAW lens; Lens Make and Model off; the Lock Screen camera (applies the setting; shows the pill); burst, bracket, interval and astro (every file of the series is recorded the same way); iPad; iPhone sideways; accessibility text sizes (the pill becomes a row of the scrolling layout, as the other pills do).
-
-### 13.5 Accessibility
-
-- The page is standard rows; the Name field has a label and its character limit is announced when reached.
-- The desqueezed picture is smaller in one direction; controls and targets do not change size.
-- The pill meets the pill contrast rules; it has text, not only a symbol.
-
-**Out of scope.** Lens corrections; other squeeze factors; detecting a lens; desqueezing a processed (No RAW) photo; video.
-
-## 14. Draft strings
-
-Drafts for the Honesty review. "H" marks strings for `Honesty.xcstrings`. Durations, counts and percentages come from the system's formatters. Strings 480 to 491 belong to issue 208 and are not in 1.2.0.
-
-| # | Where | Text | Translator comment | H |
+| Order | Name | Identifier | Background | Text |
 | --- | --- | --- | --- | --- |
-| 400 | Camera banner, title | No Photo Taken | Title of the banner shown over the camera when pressing the shutter took no photo. | H |
-| 401 | Camera banner, title | No Photos Taken | Title of the banner when a bracket took no photos. | H |
-| 402 | Camera banner, title | Photo Not Saved | Title of the banner when a photo was taken but could not be saved. | H |
-| 403 | Camera banner, title | %1$lld of %2$lld Photos Not Saved | Title of the banner when some waiting photos could not be saved: how many were not saved, of how many. Never implies the others were lost. Plural variants in the catalog. | H |
-| 404 | Banner sentence | The camera is paused. | Sentence under "No Photo Taken". | H |
-| 405 | Banner sentence | Try again. | Sentence under "No Photo Taken" when taking the photo failed. | H |
-| 406 | Banner sentence | The camera sent a blank picture. | Sentence under "No Photo Taken": the app discarded a completely blank picture. | H |
-| 407 | Banner sentence | It couldn't be developed. Try again. | Sentence under "Photo Not Saved": the RAW photo could not be turned into a copy. | H |
-| 408 | Banner sentence | The photo library couldn't add it. Try again. | Sentence under "Photo Not Saved". | H |
-| 409 | Banner sentence | Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app. | Sentence under "Photo Not Saved". Use the app's full name. | H |
-| 410 | Banner sentence | The camera wasn't ready for the bracket. Try again. | Sentence under "No Photos Taken". | H |
-| 411 | Banner, title | Photos Couldn't Be Opened | Title of the banner when the Photos app did not open. Photos is the name of the iOS app. | |
-| 412 | Settings notice, title | Lock Screen Camera Not Updated | Title of the notice at the top of Settings while the Lock Screen camera has not received the settings. Lock Screen is the name of an iOS feature. | H |
-| 413 | Settings notice, sentence | It hasn't received this change and is still using your earlier settings. | Under "Lock Screen Camera Not Updated". Must not claim more than the English. | H |
-| 414 | Settings notice, sentence | It hasn't received your settings and is using its first-launch settings. | As 413, when it has no copy it can use. | H |
-| 415 | Settings notice, sentence | These settings are too large for iOS to pass on. It is still using your earlier settings. | As 413, when nothing was sent. A second variant ends "It is using its first-launch settings." | H |
-| 416 | Notices, VoiceOver | Not done. %@ | VoiceOver label of a failure notice: the words "Not done", then the title. | |
-| 420 | Settings, Details in Each Photo, value | Required Only | Row value: the master switch is on and no optional details are saved. Replaces "All Optional Removed"; must not say more than it. | H |
-| 421 | Settings, VoiceOver hint | Opens the choices. | Hint of a Settings row that opens a menu of choices. | |
-| 430 | Viewer, facts block | Details | Short word at the end of the viewer's facts line; with the forward mark it opens Photo Details. | |
-| 431 | Viewer, VoiceOver hint | Shows what's in this photo. | Hint of the facts block, which opens the "What's in This Photo" sheet. | |
-| 440 | Mode card, button | Stop | The one button on a running shooting-mode card. Ends the series; photos already taken are kept. | |
-| 441 | Timer card, title | Photo after %@ | What the shutter will do with Timer selected; the placeholder is a duration such as "3 seconds". | |
-| 442 | Timer card, detail | Press the shutter to start. | Under "Photo after 3 seconds". | |
-| 443 | Timer card, VoiceOver name | Timer Settings | Name of the Timer card's button. | |
-| 444 | Sheet title | Self-Timer | Title of the sheet with the timer's delay. | |
-| 445 | Sheet, section | Delay | Header of the delay choices. | |
-| 446 | Sheet, footer | The delay goes back to 3 seconds when the app is opened again. | States that the chosen delay is kept only until the app closes. | |
-| 447 | Sheet title | Burst | Title of the sheet with the burst speed. | |
-| 448 | Sheet, section | Speed | Header of the burst speed choices. | |
-| 449 | Mode card, VoiceOver | Stop Interval | VoiceOver and Voice Control name of Stop while an interval series runs. | |
-| 460 | Settings, switch | Zebras | Live aid: stripes over bright parts of the preview. | |
-| 461 | Settings, row | Zebra Level | The brightness at or above which the stripes are drawn. Choices: "Clipping", and percentages from the system's formatter. | |
-| 462 | Live aids panel | Zebras: Clipping | The level in use, on the camera. | |
-| 463 | Live aids panel | Zebras: %@ | As 462 with a percentage. | |
-| 464 | VoiceOver | Zebras at %1$@: %2$@ of the picture. | Spoken value of the zebra line: the level and the share of the picture at or above it. | |
-| 465 | Settings, note | Stripes over the parts of the preview at or above the Zebra Level. | Under the Zebras switch. | |
-| 466 | Settings, switch | False Color | Live aid: the preview's brightness shown as colors. | |
-| 467 | Settings, note | Shows the preview's brightness as colors, with a legend. | Under the False Color switch. | |
-| 468 | Legend | Highlights clipped · Near clipping · Bright · Middle gray · Deep shadows · Shadows clipped | Six strings, one per band; "Highlights clipped" and "Shadows clipped" are the histogram's existing strings. | |
-| 470 | Legend | Preview · other areas in gray | Last line of the legend: the map measures the preview, and brightness outside the bands is gray. Night Mode variant: "Preview · other areas plain". | H |
-| 471 | Settings, Live Aids footer | Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo. | Honesty note. Must not claim more than the English. | H |
-| 472 | VoiceOver | False color | Label of the legend. | |
-| 473 | VoiceOver | %1$@, %2$@. | One band and its share of the picture, in the legend's spoken value. | |
-| 474 | VoiceOver | No band is present. | The legend's spoken value when no part of the picture is in a band. | |
-| 480 | Settings row and page title | Clip-On Lens | A lens the person attaches in front of the phone's lens. | |
-| 481 | Choices | None · Clip-On Lens · Anamorphic %@ | The page's choices; the placeholder is the squeeze, "1.33×" or "1.55×". | |
-| 482 | Choice note | No squeeze. Only the name is recorded. | Under the "Clip-On Lens" choice. | H |
-| 483 | Row | Used On | The built-in lens the clip-on lens covers. | |
-| 484 | Row note | The built-in lens the clip-on lens covers. Other lenses are not changed. | Under Used On. | |
-| 485 | Row and its note | Name · Recorded with the lens model when Lens Make and Model is on in Details in Each Photo. | Optional name of the clip-on lens. | H |
-| 486 | Page footer | With an anamorphic lens, the RAW file's pixels are saved as the sensor recorded them. The file records the pixel shape, so apps that read it show the photo at its full width. HEIF and JPEG copies are made at full width. | Honesty text. Final wording follows R2: it names only what was verified. | H |
-| 487 | Page note | This lens can't save RAW. Its photos are saved as the phone made them, not at full width. | Shown when Used On is a lens without RAW. | H |
-| 488 | VoiceOver | with clip-on lens %@ | Added to the viewfinder's lens announcement, in a whole-sentence variant per lens. | |
-| 489 | Photo Details | Clip-On Lens | Row title in the Lens section. | |
-| 490 | Photo Details | Pixel Shape | Row title: the recorded width-to-height shape of one pixel, such as "1.33 : 1". | |
-| 491 | Photo Details, note | Recorded in the RAW file. Its pixels are not resampled. | Under Pixel Shape. | H |
-| 492 | Pro Tools, button; VoiceOver action on each readout | Set All Controls to Auto | Returns every manual control to automatic in one tap. Replaces "All Auto". Auto is the app's word for a control the camera sets. | |
-| 493 | Pro Tools, footer | Every manual control goes back to Auto, both locks turn off and Metering goes back to its default. Manual Controls stay on. | Under "Set All Controls to Auto". Manual Controls is the name of a setting. | |
-| 494 | Manual row, VoiceOver hint | Opens Pro Tools. | Hint of the last tile of the manual controls row. | |
-| 495 | Pro Tools, footer | Every manual control is on Auto. | Under "Set All Controls to Auto" while it is disabled because there is nothing to set. | |
-| 496 | Settings › Camera, under Shutter Sound while it is on | On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode. | Explains the Shutter Sound switch while it is on. Replaces "On: iOS plays its shutter sound for each photo." The sound is iOS's own; the app plays none. Silent Mode is the iOS name. Device variant: `ipad` says "your iPad". Must not claim more than the English. Wording approved by the owner (issue 232). | H |
-| 497 | Honesty, under The Shutter Sound | The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it. | Replaces the 1.1.0 statement, which was written for the off default (issue 233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. | H |
-| 498 | Honesty, under The Shutter Sound, where iOS always plays the sound | The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here. | Shown in place of string 497 on a device where iOS doesn't allow the shutter sound to be turned off; Settings has no Shutter Sound row there (issue 233). Device variant: `ipad` says "this iPad". Name no country or region. Must not claim more than the English. | H |
+| 1 | Standard | `standard` | `#000000` | white |
+| 2 | White | `white` | (as 1.1.0) | (as 1.1.0) |
+| 3 | Pink (was Hot Pink) | `hotPink` | `#FF69B4` | black |
+| 4 | Dark Pink | `darkHotPink` | `#33051E` | white |
+| 5 | Green | `green` | `#46552C` | white |
+| 6 | Dark Green | `darkGreen` | `#141A0A` | white |
+| 7 | Red | `red` | `#A3120F` | white |
+| 8 | Dark Red | `darkRed` | `#2E0504` | white |
+| 9 | Blue | `blue` | `#0B3C8C` | white |
+| 10 | Dark Blue | `darkBlue` | `#031330` | white |
+| 11 | Orange | `orange` | `#FF8A1F` | black |
+| 12 | Dark Orange | `darkOrange` | `#331A02` | white |
+| 13 | Purple (was Purple and Yellow) | `purpleAndYellow` | `#3F2378` | `#FFD60A` |
+| 14 | Dark Purple | `darkPurpleAndYellow` | `#150A2B` | `#FFD60A` |
+| 15 | Gray | `gray` | `#4A4A4A` | white |
+| 16 | Dark Gray | `darkGray` | `#1A1A1A` | white |
+| — | Custom | `custom` | the person's | the person's |
+
+- **Identifiers keep the old names** (`hotPink`, `purpleAndYellow`) so stored settings, presets and Shortcuts load with no migration; the new identifiers follow them. A stored theme is its identifier; an unknown one (a 1.2.0 theme read by an older build) is the compatibility case of 5.10 of the 2026-12-09 plan, which group TH traces first.
+- **Names** (strings 544 to 552): "Pink", "Purple", and the seven "Dark" names. Each translator comment says what the theme looks like ("Dark Purple: a near-black violet background with yellow text").
+- **Dark Purple's rows** come out muted brown-violet (`#2F2027`) under the "toward" rule; the figure shows it, and the maintainer looks at it on a phone before it ships.
+- **The grid:** eight rows of two, each dark theme beside its original, then Custom. A two-line name ("Dark Purple" may wrap at large sizes) makes its row as tall as the longer tile. At accessibility sizes the grid is one column (to confirm in the build).
+- **Figure:** [themes.html](release-1.2/themes.html).
+
+### 9.2 Custom Colors rows
+
+- Each row ("Background", "Text and Buttons") is one control across the full width and height: the system `ColorPicker` with the row as its label, so a tap anywhere on the row opens the picker. The swatch stays at the trailing end. **Assumption:** `ColorPicker`'s whole label is its tap target in a `List` row; if the build shows only the swatch opens it, the row becomes a button that presents the picker.
+- **VoiceOver:** one element per row, the label as its name and the color as its value; Full Keyboard Access focuses the row.
+
+## 10. Night Mode through the palette (issue 269)
+
+No visible change: Night Mode looks exactly as in 1.1.0. The design is the list of palette roles, each with one Night value (red on black), which group NM confirms against 1.1.0's colors before it builds:
+
+- The theme roles: background, text levels (primary, secondary, tertiary, disabled), rows, fills, panels, separators, tint.
+- The roles a theme doesn't set today: warnings, the false-color legend, zebras, the histogram, success and status marks, the selected fill and its foreground.
+- The red multiply stays only on images: the viewfinder and photo thumbnails.
+- System-drawn parts (menus, alerts, the keyboard, the system switch) keep their 1.1.0 handling.
+
+## 11. Longer Dim After times (issue 260)
+
+With decision 168 (a), 2026-12-15: Keep Screen On keeps the camera live until the screen dims.
+
+- **What 1.1.0 does (read in the code, not measured):** Keep Screen On is used only while the camera runs (`KeepScreenOnConditions.isCameraRunning`), and the idle pause stops the camera after 180 seconds without activity (`IdlePause.period`) whatever Keep Screen On says (design 37.2 of 1.1.0). So when nothing is touched, the camera pauses at 3 minutes and Keep Screen On ends, and Dim After's 5 minutes is never reached. Device check D4 confirms it on a phone.
+- **Choices,** in the picker and in Q, in this order: 1 Minute, 2 Minutes, 5 Minutes, 15 Minutes, 30 Minutes, 45 Minutes, 1 Hour, Never (strings 553 to 556 for the new four; the formatting is the system's duration style, as the existing values). The default stays 2 minutes.
+- **The rule while Keep Screen On is on, the camera screen is in front and Low Power Mode is off:**
+  1. The idle pause waits for the Dim After time instead of 3 minutes. The picture stays live and bright.
+  2. At the Dim After time, the screen dims to 10% and the camera pauses, together. The paused message shows on the dimmed screen; a touch brightens the screen and resumes the camera, and does nothing else.
+  3. The phone's Auto-Lock applies again at the limit, which rises from 30 minutes to **1 hour** after the last touch or photo, so that every Dim After value comes before it. With Never, the camera stays live and bright until the limit.
+- **Unchanged:** with Keep Screen On off, the idle pause is 3 minutes. In Low Power Mode the screen dims after 30 seconds and the idle pause is 3 minutes, whatever Dim After says. Battery Low and heat end Keep Screen On as today. A series keeps its own rules.
+- **Keep Screen On's explanation** (string 557, H, replacing 1.1.0's): "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." Any statement of how much battery is used waits for D4.
+- **Compatibility:** a stored value an older build doesn't know falls back to 2 minutes (the default); group DA confirms that `NopeSettings` already falls back rather than resetting other settings.
+
+## 12. The clean-view swipe follows the layout (issue 272)
+
+| Layout | Controls are | Hides the controls | Shows them |
+| --- | --- | --- | --- |
+| Stacked, upright (iPhone portrait) | below the picture | swipe down | swipe up |
+| Column (iPhone landscape, iPad) | on one side | swipe toward that side | swipe away from it |
+
+- **The side is where the controls are on screen,** not the device's orientation: turned the other way, or in right-to-left, the side follows the layout.
+- **In the column layout the vertical swipe keeps working too,** so a person who learned it in 1.1.0 isn't stopped. A swipe counts by its larger component.
+- The excluded areas (the shutter, the lens buttons while shown) stay excluded. Hide Controls and Show Controls in Q remain the equivalents.
+- The manual's clean-view topic and the Guide describe the gesture as "toward the controls".
+
+## 13. Moving the legend, histogram and readout (issue 259)
+
+Decision 171 (b), 2026-12-15: each overlay goes where it is dropped.
+
+- **Moving by touch:** touch and hold the overlay (0.4 s, the system's long-press time) until it lifts, then drag; it stays where it is released. A tap on the picture still focuses and places the spot; a drag that does not start on an overlay is not a move. With Reduce Motion, no lift animation.
+- **Where it may stay:** inside the picture, at least `NopeSpace.s` from its edges, not over a control, menu or another overlay (the 1.1.0 no-overlap rule). Released over one of those, it moves to the nearest position that is free, along the shortest path. The overlay never leaves the picture while dragged.
+- **Stored relative to the picture,** not in points: the overlay's center as a fraction of the picture's width and height, measured from the leading and top edges, for each layout (stacked upright, stacked sideways, column). So a change of window size (split view, rotation within a layout, another iPad size) keeps it in the same relative place, and right-to-left mirrors it. After a size change, the rule above is applied again, so it is never left over a control.
+- **Moving without dragging:** each overlay has the VoiceOver actions "Move Up", "Move Down", "Move Leading", "Move Trailing" (each a tenth of the picture) and "Move to Original Place" (strings 558 to 562), which Voice Control ("Move Histogram Up") and Switch Control use too. VoiceOver announces where it ended, as "top leading", "center" or the like (string 563, one template).
+- **Reset All Settings** returns them to today's places. **Presets** store and restore them; a preset saved before 1.2.0 holds no places and leaves them as they are.
+- **Clean view and Night Mode:** the overlays keep their places; nothing else changes.
+- **Figure:** [lenses.html](release-1.2/lenses.html), panel F.
+
+## 14. Signposts and redrawn comps (issue 254)
+
+No screen. The three signposts are in the plan (3.16). The comps are redrawn last: each figure in `docs/design/` that shows a screen is compared with a 1.2.0 Simulator picture and redrawn, or marked superseded.
+
+## 15. Draft strings
+
+| # | Table | Text | Comment for translators |
+| --- | --- | --- | --- |
+| 529 | Localizable | Show No RAW on Lens Buttons | Switch in Settings › Camera: shows or hides the No RAW label on camera buttons for lenses that can't save RAW. |
+| 530 | H | Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW. | Footer of the switch above. Must not claim more than the English. |
+| 531–532 | — | (dropped 2026-12-15: no Front Camera Choices setting) | |
+| 533 | — | (moved to 1.1.0 with issue 295) | |
+| 534 | Localizable | Close Hint | VoiceOver label of the close button on a camera hint. |
+| 535–538 | Localizable | (Light Meter, section 5) | As 518 to 521 of the 2026-12-09 plan. |
+| 539 | H | Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing. | Explains the Live Activity switch. Keep "Photivra Nope Camera" unchanged. |
+| 540 | Localizable | Open Help | Siri and Shortcuts action: opens the app's Help. |
+| 541 | Localizable | Open Quick Start | Siri and Shortcuts action: opens Quick Start, the short introduction. |
+| 542–543 | Localizable | (phrases, section 7) | App Shortcuts phrases for 540 and 541. |
+| 544 | Localizable | Pink | Theme name (was Hot Pink): a hot pink background with black text. |
+| 545 | Localizable | Purple | Theme name (was Purple and Yellow): a deep purple background with yellow text. |
+| 546–552 | Localizable | Dark Pink, Dark Green, Dark Red, Dark Blue, Dark Orange, Dark Purple, Dark Gray | Theme names: a near-black background in the hue named, with white text (yellow for Dark Purple). |
+| 553–556 | Localizable | 15 Minutes, 30 Minutes, 45 Minutes, 1 Hour | Dim After choices, if the system's duration format is not used for them. |
+| 557 | H | (Keep Screen On, section 11) | Replaces the 1.1.0 explanation. Must not claim more than the English. |
+| 558–562 | Localizable | Move Up; Move Down; Move Leading; Move Trailing; Move to Original Place | VoiceOver actions that move a viewfinder overlay (the histogram, the false-color legend, the readout) by a tenth of the picture, or back to where the app puts it. |
+| 563 | Localizable | Moved to %@ | VoiceOver announcement after a move; the value is a place in the picture such as \"top leading\" or \"center\". |

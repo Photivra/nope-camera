@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Release 1.2.0 designs: lens group, Switch Camera, steady hint, overlays</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #111; color: #fff; font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin: 28px 0 6px; }
+  p.note { color: #bbb; max-width: 760px; margin: 4px 0 12px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .frame { background: #000; border: 1px solid #333; border-radius: 12px; padding: 16px; width: 360px; }
+  .cap { color: #bbb; font-size: 13px; margin-top: 8px; }
+  .lensbar { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+  .group { display: flex; gap: 4px; background: #262626; border-radius: 22px; padding: 4px; }
+  .lens { min-width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; color: #fff; }
+  .lens.sel { background: #fff; color: #000; }
+  .two { flex-direction: column; border-radius: 10px; padding: 0 8px; line-height: 1.05; font-size: 12px; }
+  .two small { font-size: 10px; font-weight: 500; }
+  .inset { outline: 1px dashed #4cf; outline-offset: -4px; }
+  .struck { position: relative; display: inline-block; font-size: 11px; }
+  .struck::after { content: ""; position: absolute; left: -1px; right: -1px; top: 50%; border-top: 1.5px solid currentColor; transform: rotate(-28deg); }
+  .flip { width: 44px; height: 44px; border-radius: 22px; background: #262626; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .flip.sel { background: #fff; color: #000; }
+  .label { height: 36px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; border-radius: 8px; background: rgba(0,0,0,.72); color: #d6d6d6; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.05; }
+  .label small { font-size: 10px; font-weight: 500; }
+  .hint { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.78); border-radius: 12px; padding: 8px 4px 8px 12px; }
+  .hint .x { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #ddd; }
+  .pic { position: relative; height: 240px; background: linear-gradient(135deg,#3a4a5a,#6a5a3a); border-radius: 6px; }
+  .slot { position: absolute; width: 22px; height: 22px; border: 1px dashed rgba(255,255,255,.5); border-radius: 4px; }
+  .ov { position: absolute; background: rgba(0,0,0,.75); border-radius: 6px; font-size: 11px; padding: 4px 6px; }
+  .shutter { width: 64px; height: 64px; border-radius: 32px; border: 4px solid #fff; margin: 12px auto 0; display: flex; align-items: center; justify-content: center; }
+  .shutter .ring { width: 48px; height: 48px; border-radius: 24px; border: 3px solid #fff; border-top-color: transparent; }
+</style>
+</head>
+<body>
+<h1>Release 1.2.0: lens group, Switch Camera, steady hint, overlays</h1>
+<p class="note">Sketches at true point sizes of the stacked layout's lens row (iPhone, upright), from docs/design/release-1.2.md sections 2, 3, 4 and 13. Colors are Standard's. Not a pixel-exact screen. ⟲ stands for the Switch Camera symbol (arrow.triangle.2.circlepath.camera), drawn by the system in the app.</p>
+
+<h2>A. "No RAW" with the 4-point inset (section 2.1)</h2>
+<div class="row">
+  <div class="frame">
+    <div class="lensbar">
+      <div class="group">
+        <div class="lens">0.5×</div>
+        <div class="lens sel">1×</div>
+        <div class="lens two inset">5×<small>No RAW</small></div>
+      </div>
+      <div class="flip">⟲</div>
+    </div>
+    <div class="cap">Upright, default text size. The dashed line marks the 4-point inset (NopeSpace.noRAWInset) the text may not cross; it is not drawn in the app.</div>
+  </div>
+  <div class="frame">
+    <div class="lensbar">
+      <div class="group">
+        <div class="lens">0.5×</div>
+        <div class="lens sel">1×</div>
+        <div class="lens two">5×<span class="struck">RAW</span></div>
+      </div>
+      <div class="flip">⟲</div>
+    </div>
+    <div class="cap">The short form, used sideways and where the words can't keep the inset: "RAW" with one line through it, in the text's color. Spoken "No RAW".</div>
+  </div>
+</div>
+
+<h2>B. Show No RAW on Lens Buttons off (section 2.3)</h2>
+<div class="row">
+  <div class="frame">
+    <div class="lensbar">
+      <div class="group"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div></div>
+      <div class="flip">⟲</div>
+    </div>
+    <div class="cap">The 5× lens is drawn like the others. The format status on the camera still reads "Processed: No RAW on This Lens" on 5×, and VoiceOver still says "No RAW".</div>
+  </div>
+</div>
+
+<h2>C. Front lens in use, and the one-rear-lens label (sections 3.1, 3.3, 3.4)</h2>
+<div class="row">
+  <div class="frame">
+    <div class="lensbar">
+      <div class="group"><div class="lens">0.5×</div><div class="lens">1×</div><div class="lens">5×</div></div>
+      <div class="flip sel">⟲</div>
+    </div>
+    <div class="cap">Front lens in use (every device: the cropped front choice is never offered, #297): the rear lens buttons with none selected, as 1.1.0 did before build 8 (the maintainer, 2026-12-15); a tap changes to that rear lens. Switch Camera white (#295, in 1.1.0).</div>
+  </div>
+  <div class="frame">
+    <div class="lensbar">
+      <div class="label">1×<small>No RAW</small></div>
+      <div class="flip">⟲</div>
+    </div>
+    <div class="cap">Decided (decision 172): a device with one rear lens, rear in use: the lens label, text on the backing with no capsule, read as "Wide, 1×, No RAW", not a button, with "No RAW" where the lens has no Bayer RAW. Switch Camera in its normal look.</div>
+  </div>
+</div>
+
+<h2>D. During a burst on the front camera (section 3.5)</h2>
+<div class="row">
+  <div class="frame">
+    <div class="lensbar">
+      <div class="group"><div class="lens">0.5×</div><div class="lens">1×</div><div class="lens">5×</div></div>
+      <div class="flip sel">⟲</div>
+    </div>
+    <div class="shutter"><div class="ring"></div></div>
+    <div class="cap">Nothing in the lens row changes its look; the buttons and Switch Camera ignore taps and are reported as dimmed to VoiceOver. Only the shutter shows the burst in progress (its 1.1.0 look, sketched).</div>
+  </div>
+</div>
+
+<h2>E. The steady hint with its close button (section 4)</h2>
+<div class="row">
+  <div class="frame">
+    <div class="hint"><span>✋</span><span style="flex:1">Hold it steady or use a tripod.</span><span class="x" aria-label="Close Hint">✕</span></div>
+    <div class="cap">The close button is the one NoticeHint draws for the close-up hint: 44-point target, "Close Hint" for VoiceOver, "Close" for Voice Control. Decided (decision 170): the hint returns the next time the shutter is too slow to hold.</div>
+  </div>
+</div>
+
+<h2>F. Overlay places (section 13)</h2>
+<div class="row">
+  <div class="frame">
+    <div class="pic">
+      <div class="slot" style="left:6px;top:6px"></div><div class="slot" style="left:169px;top:6px"></div><div class="slot" style="right:6px;top:6px"></div>
+      <div class="slot" style="left:6px;top:109px"></div><div class="slot" style="right:6px;top:109px"></div>
+      <div class="slot" style="left:6px;bottom:6px"></div><div class="slot" style="left:169px;bottom:6px"></div><div class="slot" style="right:6px;bottom:6px"></div>
+      <div class="ov" style="right:6px;top:6px">Histogram</div>
+      <div class="ov" style="left:6px;bottom:6px">Legend</div>
+      <div class="ov" style="left:140px;top:6px">1/60 · ISO 400</div>
+    </div>
+    <div class="cap">Decision 171: free placement. Touch and hold an overlay, drag, and it stays where it is released, inside the picture and off every control and other overlay (the dashed squares are only examples of positions, not fixed places). VoiceOver: "Move Up", "Move Leading" and the others, by a tenth of the picture.</div>
+  </div>
+</div>
+</body>
+</html>
