@@ -1976,7 +1976,12 @@ table between its two markers and fails when:
 5. the checks column doesn't start with "all" and isn't "contrast only", or claims a check the
    test never runs: when every audit call in the test passes `checksContrast: false` (or
    `checksDynamicType: false`), each of its rows must set aside contrast (or Dynamic Type), and
-   when every call passes `false` or `!isPad`, each of its iPad and "both" rows must (issue #236).
+   when every call passes `false` or `!isPad`, each of its iPad and "both" rows must (issue #236);
+6. a test that runs on iPhone only (its iPad shard in `scripts/ui-test-shards.txt` is `-`, issue
+   #332) calls an audit helper, or its own body checks the device idiom or size class (`isPad`,
+   `userInterfaceIdiom`, a size class) or turns the device (`XCUIDevice.shared.orientation`).
+   Shared helpers that adapt to the device, such as opening Settings as a popover on iPad, don't
+   count, because nearly every test calls one.
 
 `scripts/test-check-audit-coverage.sh` tests the check. A new audit adds a row; a test that
 audits a new state adds a row; a removed screen takes its rows out of the table and the baseline
@@ -3796,10 +3801,20 @@ infrastructure failure. Until build 44149517211 there were eight shards per devi
 larger jobs, fewer jobs per build boot a Simulator (12 with the iOS 26 shard, against 17), and the runner's Simulator
 failures start in the minutes after a job's first use of the Simulator.
 
-`scripts/ui-test-shards.txt` lists every UI test as `<iPhone shard 1-6> <iPad shard 1-5>
+`scripts/ui-test-shards.txt` lists every UI test as `<iPhone shard 1-9> <iPad shard 1-7>
 Class/test <seconds>e <seconds>e`: its iPhone shard, its iPad shard and its time in seconds on
 the runner on each device, or, with an `e`, an earlier or estimated time
-(twice the local time for a new test) until the runner has measured it. Each device's shards
+(twice the local time for a new test) until the runner has measured it.
+
+**Tests on iPhone only (issue #332).** A test whose iPad shard and iPad time are both `-` runs on
+the iPhone Simulator only: in CI, in the Mac proof and in `scripts/run-all-tests.sh --affected`
+(`scripts/ui-test-shards.sh ipad-ids` leaves it out of the iPad run). The maintainer chose
+option A of `docs/plans/notes-1.2/ipad-subset.md` on 2026-12-17: 97 tests that neither audit,
+check the device idiom or size class, turn the device, are smoke tests, nor measure the layout
+(overlaps, contrast, pixels or frames). Two checks keep the rule: `scripts/ui-test-shards.sh
+check` refuses a smoke test on iPhone only, and `scripts/check-audit-coverage.sh` (rule 6) one
+that audits or whose own steps depend on the device. A new test runs on both devices unless it
+is chosen the same way; the on-demand workflow still runs any test on the device it is given. Each device's shards
 are balanced by its own times (longest test first, into the shard with the least time so
 far). `scripts/ui-test-shards.sh times` prints each shard's total.
 

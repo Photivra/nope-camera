@@ -14,6 +14,9 @@
         each device, the longest test first, each into the shard with the least time so far (the
         lowest-numbered shard on a tie), keeping the number of shards. The times are not changed.
 
+A test that runs on iPhone only has "-" for its iPad shard and time (issue #332): it gets no iPad
+time and stays out of the iPad balance.
+
 Both rewrite the list in place and keep its comments, blank lines and the order of its tests,
 and print a summary. A device is the iPad when its name contains "iPad", as in
 scripts/run-ui-test-shard.sh. Exit status: 0 done, 1 an input that can't be used, 2 usage.
@@ -49,16 +52,20 @@ def read_list(path):
             lines.append(line)
             continue
         fields = stripped.split()
-        if len(fields) != 5 or not fields[0].isdigit() or not fields[1].isdigit():
+        iphone_only = len(fields) == 5 and fields[1] == "-" and fields[4] == "-"
+        if len(fields) != 5 or not fields[0].isdigit() or not (fields[1].isdigit() or iphone_only):
             raise InputError(f"{path}:{number} isn't a test line")
         seconds = {}
-        for device, field in (("iphone", fields[3]), ("ipad", fields[4])):
+        if iphone_only:
+            fields = fields[:4]
+        for device, field in zip(("iphone", "ipad"), fields[3:]):
             estimated = field.endswith("e")
             value = field[:-1] if estimated else field
             if not value.isdigit():
                 raise InputError(f"{path}:{number} has a time that isn't whole seconds: {field}")
             seconds[device] = [int(value), estimated]
-        lines.append({"iphone": int(fields[0]), "ipad": int(fields[1]), "name": fields[2], "seconds": seconds})
+        ipad = None if iphone_only else int(fields[1])
+        lines.append({"iphone": int(fields[0]), "ipad": ipad, "name": fields[2], "seconds": seconds})
     tests = [line for line in lines if isinstance(line, dict)]
     if not tests:
         raise InputError(f"{path} lists no tests")
@@ -69,6 +76,8 @@ def write_list(path, lines):
     """Writes the lines back in the list's format."""
 
     def time(entry):
+        if entry is None:
+            return "-"
         return f"{entry[0]}{'e' if entry[1] else ''}"
 
     out = []
@@ -77,8 +86,8 @@ def write_list(path, lines):
             out.append(line)
         else:
             out.append(
-                f"{line['iphone']} {line['ipad']} {line['name']} "
-                f"{time(line['seconds']['iphone'])} {time(line['seconds']['ipad'])}")
+                f"{line['iphone']} {'-' if line['ipad'] is None else line['ipad']} {line['name']} "
+                f"{time(line['seconds']['iphone'])} {time(line['seconds'].get('ipad'))}")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(out) + "\n")
 
@@ -136,6 +145,10 @@ def measure(list_path, result_paths):
             kept += 1
             continue
         device = device_of(row)
+        if line[device] is None:
+            # A test on iPhone only (issue #332) run on iPad, as an on-demand run may: no iPad time.
+            kept += 1
+            continue
         line["seconds"][device] = [max(1, math.ceil(float(row["seconds"]))), False]
         measured[device] += 1
     write_list(list_path, lines)
@@ -151,9 +164,12 @@ def measure(list_path, result_paths):
 def balance(list_path):
     """Puts the tests into shards again; returns each shard's total time."""
     lines = read_list(list_path)
-    tests = [line for line in lines if isinstance(line, dict)]
     summary = []
     for device, label in (("iphone", "iPhone"), ("ipad", "iPad")):
+        # A test on iPhone only (issue #332) has no iPad shard and stays out of the iPad balance.
+        tests = [line for line in lines if isinstance(line, dict) and line[device] is not None]
+        if not tests:
+            raise InputError(f"{list_path} has no {label} tests")
         count = max(line[device] for line in tests)
         totals = [0] * count
         # Longest first; the list's order settles a tie, so the result doesn't depend on Python's sort.

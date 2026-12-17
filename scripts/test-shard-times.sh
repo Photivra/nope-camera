@@ -24,6 +24,7 @@ new_list() {
 1 1 A/testOne 100e 50e
 2 2 A/testTwo 10e 20e
 1 2 B/testThree 30e 30
+2 - C/testPhone 5e -
 EOF
 }
 # row <test> <result> <seconds> <device> [mode] [run]
@@ -33,19 +34,20 @@ row() { printf '{"test": "%s", "result": "%s", "seconds": %s, "device": "%s", "m
 # --- measure ---------------------------------------------------------------------------------
 new_list
 { row "A/testOne()" passed 61.2 "iPhone 18 Pro"; row A/testTwo passed 0.2 "iPhone 18 Pro"
-  row B/testThree failed 99 "iPhone 18 Pro"; row C/testGone passed 5 "iPhone 18 Pro"; } >"$work/iphone.jsonl"
+  row B/testThree failed 99 "iPhone 18 Pro"; row C/testGone passed 5 "iPhone 18 Pro"; row C/testPhone passed 7 "iPhone 18 Pro"; } >"$work/iphone.jsonl"
 { row A/testOne flaky 70 "iPad Air 11-inch (M4)"; row A/testTwo passed 12 "iPad Air 11-inch (M4)" repeat
-  echo; row B/testThree passed 44.01 "iPad Air 11-inch (M4)"; } >"$work/ipad.jsonl"
+  echo; row B/testThree passed 44.01 "iPad Air 11-inch (M4)"; row C/testPhone passed 9 "iPad Air 11-inch (M4)"; } >"$work/ipad.jsonl"
 out=$(times measure "$list" "$work/iphone.jsonl" "$work/ipad.jsonl")
 check "measure: passing single runs are written, rounded up, at least 1 s, without the e; the rest keep theirs" \
   "$(cat "$list")" "# A comment, kept.
 
 1 1 A/testOne 62 50e
 2 2 A/testTwo 1 20e
-1 2 B/testThree 30e 45"
+1 2 B/testThree 30e 45
+2 - C/testPhone 7 -"
 check "measure: the summary names the run and counts" "$out" \
-  "run 42/1: 2 iPhone and 1 iPad times measured
-3 results kept their listed time (not a single passing run)
+  "run 42/1: 3 iPhone and 1 iPad times measured
+4 results kept their listed time (not a single passing run)
 1 tests in the results aren't in the list: C/testGone"
 new_list
 row A/testOne passed 3 "iPhone 18 Pro" >"$work/one.jsonl"
@@ -85,6 +87,11 @@ refused "measure: a time that isn't whole seconds" "isn't whole seconds" measure
 echo '# only a comment' >"$work/none.txt"
 refused "measure: a list with no tests" "lists no tests" measure "$work/none.txt" "$work/one.jsonl"
 
+echo '1 1 A/testOne 1 -' >"$work/half.txt"
+refused "measure: an iPad time of - with an iPad shard" "isn't whole seconds" measure "$work/half.txt" "$work/one.jsonl"
+echo '1 - A/testOne 1 2' >"$work/half2.txt"
+refused "measure: an iPad shard of - with an iPad time" "isn't a test line" measure "$work/half2.txt" "$work/one.jsonl"
+
 # --- balance ---------------------------------------------------------------------------------
 cat >"$list" <<'EOF'
 # Balanced on measured times.
@@ -93,29 +100,34 @@ cat >"$list" <<'EOF'
 2 1 A/t3 30 5e
 2 2 A/t4 20 5
 3 1 A/t5 20 1
+1 - A/t6 15 -
 EOF
 out=$(times balance "$list")
-# iPhone, longest first: t2 40 -> 1; t3 30 -> 2; t4 20 -> 3; t5 20 -> 3 (20 < 30); t1 10 -> 2.
+# iPhone, longest first: t2 40 -> 1; t3 30 -> 2; t4 20 -> 3; t5 20 -> 3 (20 < 30); t6 15 -> 2;
+# t1 10 -> 1 (40 < 45). t6 runs on iPhone only and stays out of the iPad balance.
 # iPad: t3 5 -> 1; t4 5 -> 2; then t1, t2 and t5 (1 s each, in the list's order) each go to the
 # shard with less time, the lower-numbered one on a tie: 1, 2, 1.
 check "balance: longest first into the shard with the least time, keeping the shard count and times" \
   "$(cat "$list")" "# Balanced on measured times.
-2 1 A/t1 10 1
+1 1 A/t1 10 1
 1 2 A/t2 40 1
 2 1 A/t3 30 5e
 3 2 A/t4 20 5
-3 1 A/t5 20 1"
+3 1 A/t5 20 1
+2 - A/t6 15 -"
 check "balance: the summary gives each shard's time and the spread" "$out" \
-  "iPhone shard 1: 40 s (1 min)
-iPhone shard 2: 40 s (1 min)
+  "iPhone shard 1: 50 s (1 min)
+iPhone shard 2: 45 s (1 min)
 iPhone shard 3: 40 s (1 min)
-iPhone: the longest shard is 1.00 × the shortest
+iPhone: the longest shard is 1.25 × the shortest
 iPad shard 1: 7 s (0 min)
 iPad shard 2: 6 s (0 min)
 iPad: the longest shard is 1.17 × the shortest"
 echo '1 1 A/t1 0 0' >"$work/zero.txt"
 out=$(times balance "$work/zero.txt")
 check "balance: a shard of no time has no spread" "$(grep -c "no spread" <<<"$out")" 2
+echo '1 - A/t1 3 -' >"$work/phone.txt"
+refused "balance: a list with no iPad test" "has no iPad tests" balance "$work/phone.txt"
 refused "balance: a missing list" "can't be read" balance "$work/missing.txt"
 
 # --- usage -----------------------------------------------------------------------------------

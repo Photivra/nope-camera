@@ -1,6 +1,9 @@
 # iPad UI test subset (issue #332)
 
-Status: **draft for the maintainer's approval.** No test or shard has changed yet.
+Status: **option A approved by the maintainer on 2026-12-17 and built.** The 97 tests marked "A"
+below have `-` for their iPad shard in `scripts/ui-test-shards.txt` (docs/TESTING.md, "Tests on
+iPhone only"). The times below are the estimates of the day; `testShutterSoundAccessibilityRowGrowsAtEveryTextSize`
+has since been replaced (issue #331, S3).
 
 ## Today
 

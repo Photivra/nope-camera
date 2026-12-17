@@ -225,5 +225,24 @@ check "the installed validators are named to check-file-compat.sh" \
 check "the file validators aren't skipped when they're installed" "$(grep -c '^file-compat  *skipped' <<<"$output" || true)" 0
 run_path=$without_validators
 
+# --affected on iPad leaves out the tests that run on iPhone only (issue #332): the iPad step runs
+# the ids scripts/ui-test-shards.sh ipad-ids gives, and is skipped when it gives none.
+printf '%s\n' 'print("mode=some\nwatch=false\ncount=2\nids=NopeAppUITests/A/testOne,NopeAppUITests/A/testTwo")' >"$d/repo/scripts/affected_tests.py"
+stub "$d/repo/scripts/ui-test-shards.sh" "[[ \$1 != count ]] || echo 1; [[ \$1 != ipad-ids ]] || cat '$d/ipad-ids'"
+git -C "$d/repo" init -q && git -C "$d/repo" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m base
+mkdir -p "$d/out/DerivedData-ui/Build/Products"
+echo "NopeAppUITests/A/testOne" >"$d/ipad-ids"
+run --affected HEAD
+check "--affected: iPhone runs every chosen test, iPad the ones ipad-ids keeps" \
+  "$status/$(grep -E '^run-ui-test-shard.sh --only' "$d/calls" | cut -d' ' -f1-4 | tr '\n' ';')" \
+  "0/run-ui-test-shard.sh --only NopeAppUITests/A/testOne,NopeAppUITests/A/testTwo iPhone;run-ui-test-shard.sh --only NopeAppUITests/A/testOne iPad;"
+: >"$d/ipad-ids"
+run --affected HEAD
+check "--affected: no iPad run when every chosen test is iPhone only" \
+  "$status/$(grep -c 'run-ui-test-shard.sh --only' "$d/calls")/$(grep -c '^ui-tests-ipad affected  *skipped: every affected UI test runs on iPhone only' <<<"$output")" "0/1/1"
+stub "$d/repo/scripts/ui-test-shards.sh" "[[ \$1 != count ]] || echo 1; [[ \$1 != ipad-ids ]] || exit 1"
+run --affected HEAD
+check "--affected: a failed ipad-ids fails the iPad step" "$status/$(grep -c 'ipad-ids failed' <<<"$output")" "1/1"
+
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all run-all-tests tests passed"

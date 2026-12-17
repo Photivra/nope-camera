@@ -93,6 +93,45 @@ case_tree fail "arguments of an iPad shard that doesn't exist" "$all" args ipad 
 case_tree fail "arguments without a device" "$all" args 2
 case_tree pass "the number of a device's shards" "$all" count ipad
 
+# A test that runs on iPhone only (issue #332): "-" for its iPad shard and its iPad time.
+phone_only='1 1 FirstUITests/testOne 10 12
+2 - FirstUITests/testTwo 20e -
+2 1 SecondUITests/testThree 30 32e'
+case_tree pass "a test on iPhone only" "$phone_only"
+case_tree fail "an iPad shard of - with an iPad time" "1 1 FirstUITests/testOne 10 12
+2 - FirstUITests/testTwo 20 22
+2 1 SecondUITests/testThree 30 32"
+case_tree fail "an iPad time of - with an iPad shard" "1 1 FirstUITests/testOne 10 12
+2 1 FirstUITests/testTwo 20 -
+2 1 SecondUITests/testThree 30 32"
+case_tree fail "an iPhone shard of -" "1 1 FirstUITests/testOne 10 12
+- 1 FirstUITests/testTwo - 22
+2 1 SecondUITests/testThree 30 32"
+case_tree fail "every test on iPhone only leaves no iPad shard" "1 - FirstUITests/testOne 10 -
+2 - FirstUITests/testTwo 20 -
+2 - SecondUITests/testThree 30 -"
+status=0; "$script" ipad-ids >/dev/null 2>&1 || status=$?
+check "ipad-ids without ids is refused" "$status" 2
+d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/scripts"
+printf '%s\n' "$tests" >"$d/App/NopeAppUITests/A.swift"
+printf '%s\n' "$phone_only" >"$d/scripts/ui-test-shards.txt"
+printf '%s\n' '# smoke' 'SecondUITests/testThree' >"$d/scripts/ui-smoke-tests.txt"
+check "check counts the tests on iPhone only" "$("$script" check "$d")" "UI test shards checked: 3 tests in 2 iPhone and 1 iPad shards (1 on iPhone only)"
+check "iphone-only lists them" "$("$script" iphone-only "$d")" "FirstUITests/testTwo"
+check "the iPad shard leaves them out" "$("$script" args ipad 1 "$d" | tr '\n' ' ')" \
+  "-only-testing:NopeAppUITests/FirstUITests/testOne -only-testing:NopeAppUITests/SecondUITests/testThree "
+check "the iPhone shard keeps them" "$("$script" args iphone 2 "$d" | tr '\n' ' ')" \
+  "-only-testing:NopeAppUITests/FirstUITests/testTwo -only-testing:NopeAppUITests/SecondUITests/testThree "
+check "the iPad time leaves them out" "$("$script" times "$d" | tail -1)" "iPad shard 1: 44 s (1 min)"
+check "ipad-ids drops them, keeps other targets, and takes commas and spaces" \
+  "$("$script" ipad-ids "NopeAppUITests/FirstUITests/testTwo, NopeAppUITests/FirstUITests/testOne NopeAppIntentsUITests/FirstUITests/testTwo" "$d")" \
+  "NopeAppUITests/FirstUITests/testOne,NopeAppIntentsUITests/FirstUITests/testTwo"
+check "ipad-ids is empty when every id runs on iPhone only" "$("$script" ipad-ids "NopeAppUITests/FirstUITests/testTwo" "$d")" ""
+printf '%s\n' 'FirstUITests/testTwo' >>"$d/scripts/ui-smoke-tests.txt"
+status=0; out=$("$script" check "$d" 2>&1) || status=$?
+check "a smoke test can't run on iPhone only" "$status/$(grep -c "is a smoke test" <<<"$out")" "1/1"
+rm -rf "$d"
+
 # The workflow's shard matrices and job names must match each device's shards (2 and 1 here).
 case_workflow() { # case_workflow "want" "name" "workflow"
   local want=$1 name=$2 workflow=$3 d got

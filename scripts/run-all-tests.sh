@@ -313,8 +313,18 @@ shards() { # shards <iPhone|iPad> <label>
     while IFS= read -r arg; do [[ -n $arg ]] && skips+=("$arg"); done < <(ipad_skips)
   fi
   if [[ -n $selected_ids ]]; then
+    local ids=$selected_ids
+    # The tests that run on iPhone only (issue #332) aren't run on iPad here either.
+    if [[ $kind == iPad ]]; then
+      ids=$("$scripts/ui-test-shards.sh" ipad-ids "$selected_ids" "$root") \
+        || { echo "error: scripts/ui-test-shards.sh ipad-ids failed" >&2; return 1; }
+    fi
+    if [[ -z $ids ]]; then
+      skip "$label affected" "every affected UI test runs on iPhone only (scripts/ui-test-shards.txt)"
+      return
+    fi
     part "$label affected" "$out/$label-affected.xcresult" \
-      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$selected_ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
+      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
     return
   fi
   for ((n = 1; n <= count; n++)); do
