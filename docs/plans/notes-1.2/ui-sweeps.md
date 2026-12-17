@@ -148,3 +148,18 @@ every Settings audit, so those states now have no audit in the light setting: th
 leave the coverage table and the baseline, and the dark run's rows of the same states remain.
 The eight iPhone rows at each page's top change from "all" to "contrast only". The camera's
 Camera Access Is Off screen keeps its full audit.
+
+## S1 as built
+
+Read again with the checks each other audit makes (not only its type), and with the sweep's lens
+without RAW, the upright sweeps keep the top audits of:
+
+- the Settings list (it shows Photo Size only for a lens without RAW, which the other tests at
+  these sizes don't use) and Formats (its choices depend on the lens's RAW), at both sizes;
+- Shooting Modes, at both sizes, and Presets at the largest size (no other audit there);
+- When Sharing at the largest size: its other audit there is after a scroll, without contrast.
+
+Every page's foot and the guide are still audited, and every page is still opened, with its
+measured texts and, at the largest size, its word widths checked. At the largest size the other
+pages' tops rely on S2: the light run checks their contrast, the dark run every other check.
+`NopeAppUITests/clippedTextTopsAuditedHere(largest:)` holds the list.
