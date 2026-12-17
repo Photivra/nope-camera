@@ -103,8 +103,14 @@ extension NopeAppUITests {
             XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
             try auditVisibleElements(app, skipDynamicType: true)
             app.swipeDown(velocity: .fast)
-            if brighten.appears(timeout: 2) { brighten.tap() }
         }
+        // The screen dims when the frames begin, and a tap on a dimmed screen only brightens it.
+        // The frames begin when the 10-second start delay ends, which can be after the checks
+        // above: on the iOS 26.5 Simulator, and on iOS 27.2 at times, Stop was tapped on the
+        // dimmed screen and the frames went on. So the test waits for the first frame, then
+        // brightens the screen if it dimmed, before Stop.
+        XCTAssertTrue(element(app, containing: "Frame ").appears(timeout: 20), "the frames didn't begin")
+        if brighten.appears(timeout: 5) { brighten.tap() }
         stop.tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 10))
     }
