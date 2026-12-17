@@ -3498,6 +3498,32 @@ jobs are skipped and the five reporting jobs (`unit-tests`, `ui-tests`, `ui-test
 run, that each says "Ran and passed"; and that the `main` ruleset still sees `unit-tests` and
 `docs`, which now run on Ubuntu, as the same required checks. Record the runs here.
 
+#### What each job reads and how long it takes (issue #280)
+
+Times are from run 49724539645 (`main`, 2026-12-16, the C2PA library reused from the cache) and
+run 49658178288 (2026-12-15, the library built). Before issue #280 every job but `scope` waited
+for `c2pa-lib`, which took 14 to 18 minutes even with the library reused, because its Release builds
+of the app read the app's sources; those builds are now `release-checks`, beside the tests.
+
+| Job | Reads | Time |
+|---|---|---|
+| `scope` | the changed paths, the Mac proof status, the previous head's run | under 1 minute |
+| `c2pa-lib` | `c2pa-lib/`, its build and licence scripts (the cache key) | about 1 to 2 minutes reused (estimate after the split), 37 built |
+| `release-checks` | the app, the package, `Tools/NopeSigningLinkCheck`, `Config/`, `Vendor/` | about 15 (the moved steps took 14.5 in run 49658178288) |
+| `unit-tests-run` | `Sources/`, `Tests/`, the package, `Vendor/`, `Tools/StorePage`, the coverage scripts | 20 to 23 |
+| `ui-build` | the app, the package, `Config/`, `Vendor/` | 7 to 8 |
+| `ui-tests 1/6` … `6/6`, `ui-tests-ipad 1/5` … `5/5` | the build and `App/NopeAppUITests` | 125 to 140 each |
+| `ui-tests-watch 1/1` | the watch app and its tests | 13 to 45 |
+| `docs-run` | `Sources/`, the `.docc` catalogs, `docs/api/` | 36 to 45 |
+| `file-compat` | the fixtures from `unit-tests-run` | 1 to 2 |
+| reporting jobs | the results above | under 1 minute each |
+
+A change of documents, store text or the site alone is a light run: `scope` and the reporting
+jobs, about 1 minute of runner time (run 49928456321). A test-only fix after a failed UI run skips
+the shards ("A test-only fix after a failed run"). Every other change to an app input runs every
+job above; skipping `unit-tests-run` or `docs-run` when their own inputs are unchanged is still
+open in issue #280.
+
 ### The Mac proof and the smoke tests
 
 The full UI suite runs once on a release's final commit, on the owner's Mac, and GitHub doesn't run
