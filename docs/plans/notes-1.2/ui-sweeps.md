@@ -1,7 +1,7 @@
 # Long UI sweeps: what each checks, and what can go (issue #331)
 
-Status: **draft for the maintainer's approval.** No test has changed yet. The issue asks for the
-before and after lists to be approved before tests change.
+Status: **approved by the maintainer on 2026-12-17 (S1, S2 and S3).** S2 is built for the light
+setting only; see "S2 as built" below.
 
 The times are the estimates in `scripts/ui-test-shards.txt` (twice a local run; issue #335
 replaces them with measured runner times), so every saving below is an estimate too.
@@ -135,3 +135,16 @@ Light setting, upright, left to right; "both" means iPhone and iPad.
 - Settings › Honesty: `testLockScreenCopyCardScrollsWithTheList`, `testSettingsScreensPassAccessibilityAuditsInTheLightSetting`
 - Settings › About and Licenses: `testBuiltFromCommitNotRecorded`, `testFeedbackSectionHasBothLinksBetweenSourceCodeAndAppStore`, `testGuideOpensFromSettingsAndNotFromAbout` and 2 more
 - Quick Start guide: **none: the sweep keeps this audit**
+
+## S2 as built
+
+Only the light setting runs the contrast check alone. Night Mode keeps every check: on iPad,
+Settings in Night Mode is a sheet rather than the popover (`testChooseDetailsTextGrowsAtEveryTextSize`
+says so), so Night Mode changes layout, not only colors, and the premise of S2 doesn't hold
+there.
+
+In the light setting the contrast check is off on iPad (the popover) and after a scroll, as in
+every Settings audit, so those states now have no audit in the light setting: their eleven rows
+leave the coverage table and the baseline, and the dark run's rows of the same states remain.
+The eight iPhone rows at each page's top change from "all" to "contrast only". The camera's
+Camera Access Is Off screen keeps its full audit.
