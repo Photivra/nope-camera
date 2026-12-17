@@ -963,12 +963,20 @@ status=0
   scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
 check "a watch shard passes" "$status" 0
 check "a watch shard runs only its tests" "$(grep -o 'only-testing:[^ ]*' "$d/xcodebuild-args" | tr '\n' ' ')" "only-testing:NopeWatchUITests/WatchUITests/testShutter "
+check "a watch shard without an .xctestrun runs the scheme" "$(grep -o -- '-scheme NopeWatch' "$d/xcodebuild-args")" "-scheme NopeWatch"
 check "a watch shard's results carry its label" "$(python3 -c 'import json,sys; r=json.loads(open(sys.argv[1]).readline()); print(r["job"], r["shard"])' "$d/w-results.jsonl")" "ui-tests-watch 2/2"
 rm -f "$d/xcodebuild-args"
 status=0; (cd "$d" && PATH="$d/bin:$PATH" scripts/run-watch-ui-tests.sh --shard 3 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
 check "a watch shard that isn't listed is refused" "$status/$([[ -e $d/xcodebuild-args ]] && echo ran || echo none)" "2/none"
 status=0; (cd "$d" && scripts/run-watch-ui-tests.sh --shard x "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
 check "a watch shard that isn't a number is a usage error" "$status" 2
+touch "$d/derived/Build/Products/NopeWatch_NopeWatch_watchsimulator27.2-arm64.xctestrun"
+status=0
+(cd "$d" && PATH="$d/bin:$PATH" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
+  scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
+check "a watch shard with the build's .xctestrun passes" "$status" 0
+check "a watch shard with the build's .xctestrun runs it, not the scheme" \
+  "$(grep -o -- '-xctestrun [^ ]*\.xctestrun\|-scheme' "$d/xcodebuild-args" | sed 's|.*/||')" "NopeWatch_NopeWatch_watchsimulator27.2-arm64.xctestrun"
 rm -rf "$d"
 
 # The iOS 26 unit tests (scripts/run-unit-tests-oldest-os.sh, issue #211). Stand-ins: the runtime

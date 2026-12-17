@@ -37,6 +37,7 @@ source "$scripts/ui-test-run-lib.sh"
 
 app="$derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
 [[ -d $app ]] || { echo "error: $app not found" >&2; exit 1; }
+xctestrun=$(find "$derived/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
 field() { sed -nE "s/.*(^|,)$1=([^,]*).*/\2/p" <<<"$destination"; }
 
 udid=
@@ -46,9 +47,17 @@ prepare() {
   echo "$output"
   udid=$(sed -n 's/^udid=//p' <<<"$output" | head -1)
   [[ -n $udid ]] || return 1
-  xcodebuild_args=(
-    -project App/NopeCamera.xcodeproj -scheme NopeWatch -destination "id=$udid"
-    -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO)
+  # With the build's .xctestrun (CI's watch shards unpack it from the ui-build-watch job),
+  # xcodebuild runs the tests without resolving the package graph, which took 13 to 15 minutes
+  # on a GitHub runner (build run 50154058091); the iPhone and iPad shards run the same way.
+  # Without one (a local build into a derived data folder of its own), it runs the scheme.
+  if [[ -n $xctestrun ]]; then
+    xcodebuild_args=(-xctestrun "$xctestrun" -destination "id=$udid")
+  else
+    xcodebuild_args=(
+      -project App/NopeCamera.xcodeproj -scheme NopeWatch -destination "id=$udid"
+      -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO)
+  fi
 }
 
 # The watch and its paired iPhone both boot again in prepare.
