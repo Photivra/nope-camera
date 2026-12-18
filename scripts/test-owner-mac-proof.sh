@@ -190,7 +190,7 @@ fi
 [[ $1 == -version ]] || { echo "xcodebuild stand-in: unexpected call $*" >&2; exit 1; }
 # Like the real one: two lines, and more than a pipe buffer, so a reader that stops after the
 # first line (head -1) breaks the pipe and, with pipefail, stops the proof (exit 141).
-echo "Xcode 27.2"
+echo "Xcode ${FAKE_XCODE_VERSION:-27.2}"
 echo "Build version 27C52"
 head -c 200000 /dev/zero | tr '\0' ' '
 echo
@@ -205,6 +205,19 @@ for FAKE_SHARDS in fail 0 x; do
   expect fail "no build ran and nothing was posted ($FAKE_SHARDS)" grep -qE "xcodebuild stand-in|Posted" "$work/proof-out"
 done
 unset FAKE_SHARDS
+
+# The Xcode version: 27.2 (CI's) and anything newer get past the check, to the shard counts; an
+# older one, or a version that can't be read, stops the proof before it makes a worktree.
+for FAKE_XCODE_VERSION in 27.3 28.0 27.1 26.4 beta; do
+  rm -rf "$work/proof-tree-fail"; git -C "$repo" worktree prune
+  export FAKE_XCODE_VERSION FAKE_SHARDS=fail
+  expect fail "Xcode $FAKE_XCODE_VERSION: the proof stops" real_proof
+  case $FAKE_XCODE_VERSION in
+    27.3 | 28.0) expect_output "Xcode $FAKE_XCODE_VERSION is accepted (it reaches the shard counts)" "the shard counts couldn't be read; nothing was posted" ;;
+    *) expect_output "Xcode $FAKE_XCODE_VERSION is refused" "error: the proof needs Xcode 27.2 or later, this is Xcode $FAKE_XCODE_VERSION" ;;
+  esac
+done
+unset FAKE_XCODE_VERSION FAKE_SHARDS
 
 # Full runs with the stand-ins: 3 iPhone and 3 iPad shards, no stagger between the lanes.
 runs=0

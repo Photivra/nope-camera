@@ -7,8 +7,8 @@
 #
 #   scripts/owner-mac-ui-proof.sh [--dry-run]
 #
-# Run it in a clean checkout of the commit to prove, pushed to GitHub, with Xcode 27.2 and the
-# iOS and watchOS 27.2 Simulators. It refuses a tree with changes or untracked files, checks that
+# Run it in a clean checkout of the commit to prove, pushed to GitHub, with the newest Xcode
+# installed on the Mac (27.2, the version CI uses, or later) and the iOS and watchOS 27.2 Simulators. It refuses a tree with changes or untracked files, checks that
 # the gh login is listed in .github/owner-mac-proof-allowed.txt and that GitHub has the commit,
 # then in a new detached worktree of the commit (so ignored local files such as
 # Config/Local.xcconfig don't take part) runs, in order, with build.yml's scripts and
@@ -91,9 +91,15 @@ if [[ -n $dry_run ]]; then
   exit 0
 fi
 
+# The maintainer's rule (2026-12-18): the proof uses the newest Xcode installed on the Mac, never an
+# older one kept only to match CI. Only a version older than CI's 27.2 is refused; the Simulators
+# stay the 27.2 runtimes that CI uses.
 # sed reads all of xcodebuild's output: with pipefail, head would end it early and stop the script (141).
 version=$(xcodebuild -version | sed -n 1p)
-[[ $version == "Xcode 27.2" ]] || { echo "error: CI uses Xcode 27.2, this is $version (select it with xcode-select or DEVELOPER_DIR)" >&2; exit 1; }
+if ! [[ $version =~ ^Xcode\ ([0-9]+)\.([0-9]+) ]] || ((BASH_REMATCH[1] < 27 || (BASH_REMATCH[1] == 27 && BASH_REMATCH[2] < 2))); then
+  echo "error: the proof needs Xcode 27.2 or later, this is $version (select the newest with xcode-select or DEVELOPER_DIR)" >&2
+  exit 1
+fi
 
 [[ ! -e $work ]] || { echo "error: $work exists; remove it (git worktree remove --force) or set NOPE_PROOF_DIR" >&2; exit 1; }
 git worktree add --detach "$work" "$sha"
