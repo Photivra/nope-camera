@@ -51,6 +51,16 @@ final class OverlapUITests: XCTestCase {
         "-NopeSettings.flashMode", "on", "-NopeSettings.fastShutter", "freezeMotion", "-NopeSimulatedDeviceStatus", "lowBattery",
     ]
 
+    /// ``busyStatus`` without the fast shutter, for the hint scenarios. The simulated `dimLight`
+    /// and `tooClose` cameras send their one reading at start, slower than 1/500 s; with Fast
+    /// Shutter's limit in use, full auto sets that reading aside as taken before the limit
+    /// applied (`AutoShutter.predatesLimit`), and no later reading comes, so neither hint
+    /// shows. Measured on the iPhone 18 Pro Simulator, iOS 27.2: both hints show with the
+    /// flash and Battery Low, in portrait and landscape, and neither with Fast Shutter.
+    private static let busyStatusForHints = [
+        "-NopeSettings.flashMode", "on", "-NopeSimulatedDeviceStatus", "lowBattery",
+    ]
+
     /// Manual controls on.
     private static let manual = ["-NopeSimulatedCamera", "manual", "-NopeSettings.showsManualControls", "YES"]
 
@@ -483,7 +493,8 @@ final class OverlapUITests: XCTestCase {
             ("aids", ["-NopeSimulatedGuideCard"], nil),
         ]
         for (scenario, extraArguments, hint) in scenarios {
-            let app = launch(["-NopeSimulatedCamera", scenario] + extraArguments + Self.someAids + Self.busyStatus + extra, orientation: orientation)
+            let status = hint == nil ? Self.busyStatus : Self.busyStatusForHints
+            let app = launch(["-NopeSimulatedCamera", scenario] + extraArguments + Self.someAids + status + extra, orientation: orientation)
             if let hint {
                 let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", hint)).firstMatch
                 XCTAssertTrue(shown.appears(timeout: 20), "\(name) \(scenario): the hint didn't show")
