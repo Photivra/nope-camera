@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CI: `scripts/shard_times.py` writes the runner's measured times from one full run into the UI test shard list and balances the shards on them (issue #335).
 - CI: 97 UI tests that neither audit nor depend on the device run on the iPhone Simulator only, and the repository checks keep any test that audits or depends on the device on iPad (issue #332).
 
+### Fixed
+- Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

@@ -115,6 +115,12 @@ expect pass "a UI test class that launches the app" "$d"
 d=$(new_tree ui-no-launch 2026-12-20 2026); mkdir -p "$d/App/NopeWatchUITests"
 printf 'import XCTest\nclass MathTests: XCTestCase {\n    func testSum() { XCTAssertEqual(1 + 1, 2) }\n}\n' >"$d/App/NopeWatchUITests/MathTests.swift"; git -C "$d" add -A
 expect fail "a UI test class that never launches the app" "$d" "MathTests.swift: a UI test class that never uses XCUIApplication"
+d=$(new_tree ui-no-launch-why 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf 'import XCTest\n/// Launches no app: the rule takes an audit type only this target has.\nfinal class RuleTests: XCTestCase {\n    func testRule() {}\n}\n' >"$d/App/NopeAppUITests/RuleTests.swift"; git -C "$d" add -A
+expect pass "a UI test class that launches no app and says why" "$d"
+d=$(new_tree ui-no-launch-empty-why 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf 'import XCTest\n/// Launches no app:\nfinal class RuleTests: XCTestCase {\n    func testRule() {}\n}\n' >"$d/App/NopeAppUITests/RuleTests.swift"; git -C "$d" add -A
+expect fail "a Launches no app comment with no reason" "$d" "RuleTests.swift: a UI test class that never uses XCUIApplication"
 
 # Fixed waits in UI tests are each explained (issue #334).
 d=$(new_tree sleep-explained 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"

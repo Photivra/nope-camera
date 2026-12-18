@@ -10,6 +10,10 @@
 # iPad shard and time of "-" mark a test that runs on iPhone only (issue #332). Balanced per device,
 # longest test first into the shard with the least time; add a new test to the shard with the
 # least time on each device, with twice its local time and an "e".
+9 7 HelpSheetAuditRuleTests/testOtherChecksWithNoElementStillFail 1e 1e
+8 6 HelpSheetAuditRuleTests/testNothingIsSetAsideOnIPhone 1e 1e
+8 6 HelpSheetAuditRuleTests/testATextSizeFindingOnAnElementStillFails 1e 1e
+9 7 HelpSheetAuditRuleTests/testATextSizeFindingWithNoElementOnIPadIsSetAside 1e 1e
 8 3 NopeAppUITests/testABurstShowsTheNeutralTile 36 18
 7 - NopeAppUITests/testACancelledQuestionChangesNothing 49 -
 6 - NopeAppUITests/testACloseUpSweepBringsTheHint 14 -
@@ -651,7 +655,7 @@
 5 - NopeAppUITests/testTheScanFindsALeftoverAndTheNextLaunchSweepsIt 33 -
 5 4 NopeAppUITests/testHelpAToZAndTopicInNightMode 47 62
 5 7 NopeAppUITests/testHelpAToZListsEveryEntryWithItsPlace 87 114
-9 5 NopeAppUITests/testHelpAtTheLargestTextSize 152 171
+9 5 NopeAppUITests/testHelpAtTheLargestTextSize 380e 420
 1 1 NopeAppUITests/testHelpFileThatCantBeRead 13 18
 7 5 NopeAppUITests/testHelpGroupListsItsTopicsWithTheirSummaries 20 27
 6 2 NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ 181 117

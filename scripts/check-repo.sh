@@ -156,11 +156,13 @@ fi
 
 # UI test targets hold only tests that launch the app (issue #336): a file in App/*UITests that
 # declares an XCTestCase class names XCUIApplication. A test that needs no app is a unit test
-# under Tests/, where it doesn't launch on both Simulators.
+# under Tests/, where it doesn't launch on both Simulators. The one exception is a test of code
+# only the UI test target can hold (an XCUIAccessibilityAuditType rule of the audit helper): its
+# file says why in a comment with "Launches no app:".
 while IFS= read -r file; do
   [[ -n $file ]] || continue
-  if ! grep -q 'XCUIApplication' "$file"; then
-    echo "$file: a UI test class that never uses XCUIApplication; move it to a unit test target under Tests/ (issue #336)"; fail=1
+  if ! grep -q 'XCUIApplication' "$file" && ! grep -qE '^ *(//|///) .*Launches no app: [^ ]' "$file"; then
+    echo "$file: a UI test class that never uses XCUIApplication; move it to a unit test target under Tests/, or say why it can't move with a \"Launches no app:\" comment (issue #336)"; fail=1
   fi
 done < <(git grep -l -E '^(final )?class [A-Za-z0-9_]+ *: *XCTestCase' -- 'App/*UITests/*.swift' 2>/dev/null || true)
 

@@ -1197,6 +1197,13 @@ deadline on the monotonic clock (`ContinuousClock`), never a `Date()` deadline: 
 Simulator's or device's time can't cut the wait short or stretch it. The camera probe of the
 Debug tools (`CameraProbeHelpers.swift`) waits the same way.
 
+**UI test targets hold only tests that launch the app (issue #336).** A test that needs no app is
+a unit test under `Tests/`, where it doesn't wait for a Simulator on both devices.
+`scripts/check-repo.sh` fails on a file in `App/*UITests` that declares an `XCTestCase` class
+and never names `XCUIApplication`, unless a comment in it says why the test can't move, after
+"Launches no app:" (as `HelpSheetAuditRuleTests` does: its rule takes
+`XCUIAccessibilityAuditType` and belongs to this target's audit helper).
+
 **No unexplained fixed waits (issue #334).** A UI test doesn't sleep for an animation, a turn or
 a layout pass: it waits for the state it needs (`appears(timeout:)`, `waitUntil`, an element
 going away), or until the layout holds still: `waitForStillLayout(_:timeout:)` reads the frames
@@ -4408,6 +4415,21 @@ is the audit's, not the layout's. The audit no longer fails on a Dynamic Type fi
 two texts (by label, `measuredDynamicTypeLabels`), and `testChooseDetailsTextGrowsAtEveryTextSize`
 checks what the audit was asked instead, on iPhone and iPad: both texts and the master switch's
 title are larger at every text size than at the size before.
+
+#### Help pages in the iPad sheet
+
+In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
+text size in `testHelpAtTheLargestTextSize` on iPad reported "Dynamic Type font sizes are
+unsupported" ("User will not be able to change the font size of this element") with no element;
+on the Mac's iPad Simulator two audits of three did. Which text it measured couldn't be found: with
+the topic's bulleted list removed the audit reported nothing; with the list's first three lines,
+once; with its last three, or any one line alone, nothing. The bullet dots and the screen under the
+sheet were ruled out. It depends on how far the page runs, as a row cut by the sheet's lower edge
+does, not on a text. By the maintainer's decision of 2026-12-18 the test's Help audits
+(`auditHelpPageRowByRow`) set aside, on iPad only, a Dynamic Type finding that names no element,
+and log each one; every other finding fails, and each page is audited again a screen at a time as it
+is scrolled to its end, so every row is audited whole. `HelpSheetAuditRuleTests` checks the rule
+both ways.
 
 #### Menu bar tests
 
