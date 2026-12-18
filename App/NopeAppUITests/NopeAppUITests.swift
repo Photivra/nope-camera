@@ -1980,6 +1980,11 @@ final class NopeAppUITests: XCTestCase {
         openSettings(app)
         let window = app.windows.firstMatch
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Settings didn't rotate")
+        // The window reports its landscape frame as the turn starts. In CI (run 49976211729,
+        // iPhone) the audit began then, and its recording shows the sheet still turning; the
+        // audit reported "Potentially inaccessible text" with no element. The audit waits until
+        // the screen is still.
+        settle()
         // Settings is audited in full in portrait (testSettingsScreensPassAccessibilityAudits);
         // in landscape the Dynamic Type and clipped-text checks ran past the audit's time limit,
         // so this audit runs the others.
