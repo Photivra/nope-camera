@@ -6,7 +6,7 @@ kind: reference
 keywords: layout, buttons, controls, interface, status line, viewfinder, what is this, icons
 index: Camera screen; Dimmed controls > #shutter; Status line > #top; Pills, on the status line > #top; Warning chips, where they are > #picture; Viewfinder > #picture; Lens row > #lenses; Drive strip > #drive; Shutter row > #shutter; Settings, opening from the camera > #shutter
 since: 1.0.0
-related: take-a-photo, shoot-raw, clean-view, quick-menu, ipad
+related: viewfinder-preview, take-a-photo, shoot-raw, clean-view, quick-menu, ipad
 tests: CameraShellUITests, DisabledContrastUITests, StatusLineUITests, StatusLineTests, CameraShellTests
 ---
 
@@ -20,7 +20,7 @@ On an iPhone held upright, the camera has these parts from top to bottom.
 
 ## The picture {#picture}
 
-What the lens sees. Tap it to set focus and exposure, or touch and hold to lock them. Swipe
+The lens's [live preview](topic:viewfinder-preview). Tap it to set focus and exposure, or touch and hold to lock them. Swipe
 down on it, or on the space below it, to hide the controls, and up to show them. See
 [Hide the controls](topic:clean-view).
 
