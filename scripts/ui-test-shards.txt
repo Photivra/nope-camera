@@ -12,6 +12,7 @@
 8 6 HelpSheetAuditRuleTests/testNothingIsSetAsideOnIPhone 1e 1e
 8 6 HelpSheetAuditRuleTests/testATextSizeFindingOnAnElementStillFails 1e 1e
 9 7 HelpSheetAuditRuleTests/testATextSizeFindingWithNoElementOnIPadIsSetAside 1e 1e
+9 7 AuditTypesTests/testTheSingleAuditsAreTheDefinedTypes 1e 1e
 6 7 MeasuredContrastTests/testAFrameWithOneColorOrNoPixelsHasNoMeasurement 1 5
 1 5 MeasuredContrastTests/testAnImageIsDrawnInSRGB 3 2
 7 5 MeasuredContrastTests/testADisabledControlIsSetAsideOnlyAtItsFloor 1 1
