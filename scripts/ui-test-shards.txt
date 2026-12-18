@@ -8,6 +8,7 @@
 # those times into nine iPhone and seven iPad shards (docs/TESTING.md). Balanced per device,
 # longest test first into the shard with the least time; add a new test to the shard with the
 # least time on each device, with twice its local time and an "e".
+9 7 AuditTypesTests/testTheSingleAuditsAreTheDefinedTypes 1e 1e
 6 7 MeasuredContrastTests/testAFrameWithOneColorOrNoPixelsHasNoMeasurement 1 5
 1 5 MeasuredContrastTests/testAnImageIsDrawnInSRGB 3 2
 7 5 MeasuredContrastTests/testADisabledControlIsSetAsideOnlyAtItsFloor 1 1

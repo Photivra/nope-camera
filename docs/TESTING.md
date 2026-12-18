@@ -3854,7 +3854,11 @@ previous run of the app has exited (`launchAfterThePreviousRunExits()`; a launch
 waits until the camera runs, and a value is awaited with a predicate instead of read once. When
 an accessibility audit can't finish within XCTest's fixed time ("Audit failed to complete in
 time", error -56; XCTest has no setting for it), `performCompleteAccessibilityAudit` runs the same
-checks again as one smaller audit per type, so every check still runs. In the second sharded run
+checks again as one smaller audit per type, so every check still runs. The types are the ones
+XCTest defines for iOS (`singleAuditTypes`), not the bits of `.all`, which is every bit set: until
+issue #337 the audits per type ran for undefined bits too, and in build run 49976211729 the audit of
+bit 4, which names no type, ran past the time limit after the four defined types before it had
+passed. In the second sharded run
 the app showed no crash report, and the spindump XCTest took at a failed launch shows the app's
 main thread idle in its run loop with 0.014 s of CPU in 75 s while its threads waited to run: the
 runner, not the app, was stalled.
