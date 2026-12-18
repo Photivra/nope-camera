@@ -1,0 +1,28 @@
+import XCTest
+
+/// Tests of ``NopeAppUITests/isSetAsideOnAHelpSheet(_:namesElement:isPad:)``, the one finding set
+/// aside on Help pages in the iPad sheet (the maintainer's decision of 2026-12-18). They launch
+/// no app.
+final class HelpSheetAuditRuleTests: XCTestCase {
+    /// A Dynamic Type finding with no element on iPad is set aside.
+    func testATextSizeFindingWithNoElementOnIPadIsSetAside() {
+        XCTAssertTrue(NopeAppUITests.isSetAsideOnAHelpSheet(.dynamicType, namesElement: false, isPad: true))
+    }
+
+    /// A Dynamic Type finding on an element still fails.
+    func testATextSizeFindingOnAnElementStillFails() {
+        XCTAssertFalse(NopeAppUITests.isSetAsideOnAHelpSheet(.dynamicType, namesElement: true, isPad: true))
+    }
+
+    /// On iPhone, where Help isn't a sheet, nothing is set aside.
+    func testNothingIsSetAsideOnIPhone() {
+        XCTAssertFalse(NopeAppUITests.isSetAsideOnAHelpSheet(.dynamicType, namesElement: false, isPad: false))
+    }
+
+    /// Other checks with no element still fail.
+    func testOtherChecksWithNoElementStillFail() {
+        for type: XCUIAccessibilityAuditType in [.contrast, .textClipped, .hitRegion, .elementDetection, .trait] {
+            XCTAssertFalse(NopeAppUITests.isSetAsideOnAHelpSheet(type, namesElement: false, isPad: true), "\(type.rawValue)")
+        }
+    }
+}

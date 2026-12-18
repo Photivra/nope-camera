@@ -4377,6 +4377,21 @@ two texts (by label, `measuredDynamicTypeLabels`), and `testChooseDetailsTextGro
 checks what the audit was asked instead, on iPhone and iPad: both texts and the master switch's
 title are larger at every text size than at the size before.
 
+#### Help pages in the iPad sheet
+
+In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
+text size in `testHelpAtTheLargestTextSize` on iPad reported "Dynamic Type font sizes are
+unsupported" ("User will not be able to change the font size of this element") with no element;
+on the Mac's iPad Simulator two audits of three did. Which text it measured couldn't be found: with
+the topic's bulleted list removed the audit reported nothing; with the list's first three lines,
+once; with its last three, or any one line alone, nothing. The bullet dots and the screen under the
+sheet were ruled out. It depends on how far the page runs, as a row cut by the sheet's lower edge
+does, not on a text. By the maintainer's decision of 2026-12-18 the test's Help audits
+(`auditHelpPageRowByRow`) set aside, on iPad only, a Dynamic Type finding that names no element,
+and log each one; every other finding fails, and each page is audited again a screen at a time as it
+is scrolled to its end, so every row is audited whole. `HelpSheetAuditRuleTests` checks the rule
+both ways.
+
 #### Menu bar tests
 
 The iPad menu bar's menus are drawn by another process: SpringBoard's element tree shows
