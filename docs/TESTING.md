@@ -4381,6 +4381,19 @@ two texts (by label, `measuredDynamicTypeLabels`), and `testChooseDetailsTextGro
 checks what the audit was asked instead, on iPhone and iPad: both texts and the master switch's
 title are larger at every text size than at the size before.
 
+Issue #340 (maintainer's decision of 2026-12-18) added two more texts of the same page. In build run
+49976211729, in `testSettingsAtTheLargestTextSizeInTheLightSetting` on GitHub's iPad runner (Xcode
+27.2), all three audits of Details in Each Photo reported the master switch's title ("Remove All
+Optional Details") and the Location switch's explanation ("Latitude, longitude and altitude, while
+the camera is open. Off: nothing is lost.") as "Dynamic Type font sizes are partially
+unsupported", while the run's recording shows both at the largest size; the test passed on its
+second try, and the audit on a Mac (Xcode 27.3) reported nothing in two runs. The audit no longer
+fails on a Dynamic Type finding on these two texts (`measuredLightDetailsLabels`), and
+`testDetailsSwitchTextsGrowAtEveryTextSize` measures them instead, in the light setting where the
+audit reported them (in night mode the master switch's title has no element of its own): each is
+larger at every one of the nine text sizes than at the size before. `TextSizeGrowthTests` checks
+that rule fails a text that keeps its size, shrinks or doesn't scale.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
