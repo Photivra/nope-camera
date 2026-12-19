@@ -27,7 +27,7 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 | 3 | 22 | The format line and its labels (V1) |
 | 4 | 22 | Tools in Video: what carries over, the audio level meter |
 | 5 | 22, 251 | Video settings (V3, V4, V5, V7) |
-| 6 | 22 | The viewfinder for Log and RAW (V6) |
+| 6 | 22 | The viewfinder for Log and RAW (V6, decided) |
 | 7 | 22 | The Honesty screen's Video section |
 | 8 | 22, 251 | Warnings and results |
 | 9 | | Draft strings |
@@ -116,15 +116,20 @@ A new page, Settings › Video, after Shooting Modes:
 Each row explains itself in one line underneath, as Settings does today. Rows hide what the
 device does not offer (progressive enhancement). Full auto needs none of them.
 
-## 6. The viewfinder for Log and RAW (V6, recommended option)
+## 6. The viewfinder for Log and RAW (V6, decided 2026-12-19)
 
-- Log and RAW look flat and grey. The viewfinder converts them for display through the
-  viewfinder lookup table of #350 (Apple Log or Log 2 to Rec. 709; for ProRes RAW, the preview
-  the device supplies), and says so with a small "Preview converted" label on the picture's
-  backing.
-- With a picture style chosen (#362), the viewfinder shows the style instead, labelled with its
-  name, as in Photo. The recording itself is never changed (PS21: styles on video files later).
+- **By default the viewfinder shows the unmodified video:** Log and RAW look flat and grey, as
+  recorded. Nothing is converted unless the person turns it on.
+- **Viewfinder LUT** (Settings › Video, a switch, off by default; also in the Q menu while in
+  Video, since it is a viewing aid, not a file setting): when on, the viewfinder converts the
+  picture in real time through the viewfinder lookup table of #350: Apple Log or Log 2 to normal
+  contrast (Rec. 709), or, if a picture style is chosen (#362), that style. A "LUT" label on the
+  picture's backing names what is applied ("LUT: Log to Rec. 709" or the style's name). The
+  recording is never changed (PS21: styles on video files later).
+- For HEVC (already normal contrast) the switch offers only picture styles.
 - Night Mode's red table wins over both, as in Photo (PS18).
+- **Assumption:** ProRes RAW's preview frames arrive already developed by the device, so a
+  Log conversion does not apply to them; VS2 checks what the preview of a ProRes RAW format holds.
 
 ## 7. The Honesty screen's Video section
 
