@@ -285,7 +285,7 @@ public final class ComparisonModel {
     ///
     /// - Parameter saved: The app's saved photo.
     /// - Returns: Its details' ``PhotoDetails/appName``, or empty for a photo without details.
-    static func appName(of saved: SavedPhoto) -> String {
+    nonisolated static func appName(of saved: SavedPhoto) -> String {
         saved.details?.appName ?? ""
     }
 
