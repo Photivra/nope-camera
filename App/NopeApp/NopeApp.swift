@@ -7,6 +7,7 @@ import NopeDevelop
 import NopeSigning
 import NopeUI
 import NopeViewfinder
+import NopeWatchLink
 import SwiftUI
 import UIKit
 import WidgetKit

@@ -23,7 +23,9 @@
 		B70000000000000000000101 /* NopeWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B70000000000000000000501 /* NopeWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B70000000000000000000102 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = B70000000000000000000201 /* NopeCore */; };
 		D10000000000000000000101 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000201 /* NopeViewfinder */; };
+		D10000000000000000000102 /* NopeWatchLink in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000202 /* NopeWatchLink */; };
 		D10000000000000000000103 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000203 /* NopeViewfinder */; };
+		D10000000000000000000104 /* NopeWatchLink in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000204 /* NopeWatchLink */; };
 		C80000000000000000000101 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000102 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000103 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
@@ -190,6 +192,7 @@
 				A10000000000000000000106 /* NopeDevelop in Frameworks */,
 				A10000000000000000000107 /* NopeSigning in Frameworks */,
 				D10000000000000000000101 /* NopeViewfinder in Frameworks */,
+				D10000000000000000000102 /* NopeWatchLink in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -233,6 +236,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B70000000000000000000102 /* NopeCore in Frameworks */,
+				D10000000000000000000104 /* NopeWatchLink in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -316,6 +320,7 @@
 				A10000000000000000000206 /* NopeDevelop */,
 				A10000000000000000000207 /* NopeSigning */,
 				D10000000000000000000201 /* NopeViewfinder */,
+				D10000000000000000000202 /* NopeWatchLink */,
 			);
 			productName = NopeApp;
 			productReference = A10000000000000000000501 /* nope.app */;
@@ -439,6 +444,7 @@
 			name = NopeWatch;
 			packageProductDependencies = (
 				B70000000000000000000201 /* NopeCore */,
+				D10000000000000000000204 /* NopeWatchLink */,
 			);
 			productName = NopeWatch;
 			productReference = B70000000000000000000501 /* NopeWatch.app */;
@@ -1070,9 +1076,17 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeViewfinder;
 		};
+		D10000000000000000000202 /* NopeWatchLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeWatchLink;
+		};
 		D10000000000000000000203 /* NopeViewfinder */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeViewfinder;
+		};
+		D10000000000000000000204 /* NopeWatchLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeWatchLink;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
