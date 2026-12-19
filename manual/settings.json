@@ -67,14 +67,6 @@
     "title": "HEIF Bit Depth",
     "place": "Photos › HEIF and JPEG Copies"
   },
-  "settings.copies.heifCompression": {
-    "title": "HEIF Compression",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
-  "settings.copies.jpegCompression": {
-    "title": "JPEG Compression",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
   "settings.copies.look": {
     "title": "Look",
     "place": "Photos › HEIF and JPEG Copies"

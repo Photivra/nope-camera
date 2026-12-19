@@ -81,8 +81,8 @@ struct ManualFactsTests {
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
         "distortionCorrection.default": .compare { FactWords.onOff(FactWords.newSettings().correctsDistortion) },
         "look.default": .compare { try FactWords.english(CopiesSettingsView.title(of: FactWords.newSettings().developedLook)) },
-        "copies.heifCompressionDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifQuality)) },
-        "copies.jpegCompressionDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().jpegQuality)) },
+        "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
+        "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.heifBitDepthDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifBitDepth)) },
         "copies.colorSpaces": .compare {
             FactWords.list(OutputColorSpace.allCases.map { CopiesSettingsView.name(of: $0) }, "or")

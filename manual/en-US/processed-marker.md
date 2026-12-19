@@ -11,7 +11,7 @@ needs: offersProcessedMarker
 since: 1.0.0
 claims: C1, C2
 related: shoot-raw, unprocessed, whats-in-this-photo, photo-size
-tests: ProcessedMarkerUITests, StatusLineTests, DistortionCorrectionSettingTests
+tests: ProcessedMarkerUITests, StatusLineTests, DistortionCorrectionSettingTests, AppConfigurationTests
 ---
 
 Not every lens gives apps unprocessed RAW. On such a lens, the device processes the photo
@@ -26,7 +26,8 @@ does, and the one file the lens saves.
 
 ## What is saved {#saved}
 
-A lens without RAW saves one file: HEIF, or JPEG on a lens that has no HEIF.
+A lens without RAW saves one file: HEIF, or JPEG on a lens that has no HEIF, at maximum quality
+({fact:processed.quality}).
 {ui:Photo Format sheet: choices are for the other lenses} To shoot RAW, switch to a lens
 that doesn't show the marker. See [Shoot RAW](topic:shoot-raw).
 

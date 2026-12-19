@@ -23,13 +23,13 @@
     "text": "Standard",
     "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"
   },
-  "copies.heifCompressionDefault": {
-    "text": "System Default",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifQuality, CompressionQuality.systemDefault"
+  "processed.quality": {
+    "text": "1.0",
+    "compare": "CaptureConfig.options.processed.compressionQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/CaptureConfig.swift)"
   },
-  "copies.jpegCompressionDefault": {
-    "text": "Maximum Quality",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().jpegQuality, CompressionQuality.maximum"
+  "copies.quality": {
+    "text": "1.0",
+    "compare": "FilesConfig.copyQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/FilesConfig.swift)"
   },
   "copies.heifBitDepthDefault": {
     "text": "10-bit",
