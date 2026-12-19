@@ -13,7 +13,7 @@ func violations(
 }
 
 struct MetadataVerifierTests {
-    static let plan = MetadataPlan()
+    static let plan = MetadataPlan(policy: .documented)
 
     @Test func cleanFilesPass() {
         for format in PhotoFormat.allCases {
@@ -86,7 +86,7 @@ struct MetadataVerifierTests {
     @Test func theStandardUnknownDatePassesOnlyForTheDateWithTheStandardTagsOn() {
         var minimal = MetadataSettings()
         minimal.writesStandardFileTags = false
-        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal), false)] {
+        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal, policy: .documented), false)] {
             let allowlist = plan.allowlist(for: .raw, signed: false)
             for tag: UInt16 in [0x0132, 0x010F, 0x0110, 0x0131] {
                 let root = CleanFiles.tiff(for: allowlist)
@@ -126,7 +126,7 @@ struct MetadataVerifierTests {
         var minimal = MetadataSettings()
         minimal.writesStandardFileTags = false
         let dateTime: UInt16 = 0x0132
-        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal), false)] {
+        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal, policy: .documented), false)] {
             let allowlist = plan.allowlist(for: .raw, signed: false)
             for (value, isBlank, isEmpty) in encodings {
                 let root = CleanFiles.tiff(for: allowlist)
@@ -185,7 +185,7 @@ struct MetadataVerifierTests {
         var settings = MetadataSettings()
         settings.set(.dateAndTime, isOn: true)
         settings.set(.appNameAndVersion, isOn: true)
-        let allowlist = MetadataPlan(settings: settings, appVersion: "1.0.0", softwareName: TestBrand.softwareName).allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(settings: settings, appVersion: "1.0.0", softwareName: TestBrand.softwareName, policy: .documented).allowlist(for: .heif, signed: false)
         let photoshop = MetadataPlan.photoshopNamespace, xmp = MetadataPlan.xmpNamespace
         let packet = HEIFBuilder.xmp([
             ("photoshop", photoshop, "DateCreated", "2026-11-12T00:11:51"),
@@ -208,7 +208,7 @@ struct MetadataVerifierTests {
         settings.set(.nameAndCopyright, isOn: true)
         settings.ownerName = "A. Person"
         settings.copyrightNotice = "A. Person"
-        let allowlist = MetadataPlan(settings: settings).allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .heif, signed: false)
         let dc = MetadataPlan.dublinCoreNamespace
         let packet = HEIFBuilder.xmp([("dc", dc, "creator", "A. Person"), ("dc", dc, "rights", "Someone else")])
         let file = HEIFBuilder.build(items: [.init(id: 1, type: "mime", contentType: "application/rdf+xml", data: packet)])
@@ -245,7 +245,7 @@ struct MetadataFailClosedFuzzTests {
         var generator = SeededGenerator(seed: 25)
         for _ in 0..<64 {
             let mask = Int.random(in: 0..<(1 << MetadataItem.allCases.count), using: &generator)
-            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented)
             for directory in [TIFFDirectory.primary, .exif] {
                 let raw = plan.allowlist(for: .raw, signed: false)
                 let dng = CleanFiles.dng(for: raw, extra: [(directory, Self.futureSystemTag)])
@@ -266,7 +266,7 @@ struct MetadataFailClosedFuzzTests {
     /// Every tag number that isn't on the allowlist, in every directory, is rejected.
     @Test func everyTagOffTheAllowlistIsRejected() {
         var generator = SeededGenerator(seed: 7)
-        let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false)
         let pointers: Set<UInt16> = [0x014A, 0x8769, 0x8825, 0xA005]
         for _ in 0..<500 {
             let tag = UInt16.random(in: 0...UInt16.max, using: &generator)
@@ -278,7 +278,7 @@ struct MetadataFailClosedFuzzTests {
     }
 
     @Test func unexpectedContainerBlocksAreRejected() {
-        let jpegAllowlist = MetadataPlan().allowlist(for: .jpeg, signed: false)
+        let jpegAllowlist = MetadataPlan(policy: .documented).allowlist(for: .jpeg, signed: false)
         for (marker, payload, name) in [
             (UInt8(0xE2), Array("MPF\0".utf8), "jpeg:APP2"), (0xED, [0x01], "jpeg:APP13"), (0xEB, [0x4A], "jpeg:APP11"),
             (0xE9, [0x00], "jpeg:APP9"),
@@ -286,14 +286,14 @@ struct MetadataFailClosedFuzzTests {
             let file = CleanFiles.jpeg(for: jpegAllowlist, extraSegments: [(marker, payload)])
             #expect(violations(file, .jpeg, jpegAllowlist) == [.unexpectedBlock(name)])
         }
-        let heifAllowlist = MetadataPlan().allowlist(for: .heif, signed: false)
+        let heifAllowlist = MetadataPlan(policy: .documented).allowlist(for: .heif, signed: false)
         let thumbnail = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], references: ["thmb"])
         #expect(violations(thumbnail, .heif, heifAllowlist) == [.unexpectedBlock("heif:reference:thmb")])
         let gainMap = HEIFBuilder.build(items: [.init(id: 1, type: "tmap")], properties: ["ispe"])
         #expect(violations(gainMap, .heif, heifAllowlist) == [.unexpectedBlock("heif:item:tmap")])
         let manifest = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.box("uuid", [1])])
         #expect(violations(manifest, .heif, heifAllowlist) == [.unexpectedBlock("heif:box:uuid")])
-        #expect(violations(manifest, .heif, MetadataPlan().allowlist(for: .heif, signed: true)).isEmpty)
+        #expect(violations(manifest, .heif, MetadataPlan(policy: .documented).allowlist(for: .heif, signed: true)).isEmpty)
         let xmp = HEIFBuilder.build(items: [.init(id: 1, type: "mime", contentType: "application/rdf+xml", data: HEIFBuilder.xmp([]))])
         #expect(violations(xmp, .heif, heifAllowlist) == [.unexpectedBlock("heif:item:mime:application/rdf+xml")])
     }
@@ -302,7 +302,7 @@ struct MetadataFailClosedFuzzTests {
     /// only ever accepted if everything the reader found is allowed.
     @Test func mutatedFilesNeverCrashTheReaders() {
         var generator = SeededGenerator(seed: 2026)
-        let plan = MetadataPlan(settings: ExpectedTags.settings(mask: 0b1_1111_1111_1111), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        let plan = MetadataPlan(settings: ExpectedTags.settings(mask: 0b1_1111_1111_1111), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented)
         let raw = plan.allowlist(for: .raw, signed: true), jpeg = plan.allowlist(for: .jpeg, signed: true)
         let heif = plan.allowlist(for: .heif, signed: true)
         let tiff = TIFFBuilder.build(CleanFiles.tiff(for: heif))

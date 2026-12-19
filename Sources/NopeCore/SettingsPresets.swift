@@ -86,15 +86,12 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
         case camera
     }
 
-    /// The settings of a fresh install, which Factory Defaults applies: no stored setting, so
-    /// every one is the app's factory value (``NopeConfiguration/factorySettings``), or the
-    /// package's default where the app gives none. Also the default of
-    /// ``NopeConfiguration/factorySettings``: no factory values of the app's own.
+    /// The settings of a fresh install, which Factory Defaults applies: no stored setting
+    /// (``NopeSettingsSnapshot/empty``), so every one is the app's factory value
+    /// (``NopeConfiguration/factorySettings``), or the package's built-in value where the app's
+    /// snapshot holds none.
     public static var factorySettings: NopeSettingsSnapshot {
-        // A binary property list of an empty dictionary can always be written, so this can't
-        // throw.
-        NopeSettingsSnapshot(
-            values: try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0))
+        .empty
     }
 }
 

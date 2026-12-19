@@ -231,7 +231,7 @@ struct AVFoundationCaptureBackendTests {
         let tele = try await Self.lens(backend, "tele")
         var settings = MetadataSettings()
         settings.set(.location, isOn: true)
-        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented)
         let request = CaptureRequest(lens: tele, metadata: plan)
         try await backend.startSession(CaptureRequest(lens: tele))
         let photo = try await backend.capturePhoto(request)

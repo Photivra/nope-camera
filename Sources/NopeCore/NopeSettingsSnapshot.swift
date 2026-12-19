@@ -25,6 +25,17 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
     /// The stored values, as a binary property list of a dictionary from key to value.
     public let values: Data
 
+    /// The snapshot that holds no setting: every setting reads as the package's built-in value
+    /// (decision 202, as changed by decision 209). An app passes it as its
+    /// ``NopeConfiguration/factorySettings`` when it has no factory values of its own; it is also
+    /// what a fresh install stores, so Factory Defaults applies it (``SettingsPreset/factorySettings``).
+    public static var empty: NopeSettingsSnapshot {
+        // A binary property list of an empty dictionary can always be written, so this can't
+        // throw.
+        NopeSettingsSnapshot(
+            values: try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0))
+    }
+
     /// Creates a snapshot from its encoded values.
     ///
     /// - Parameter values: A binary property list of a dictionary from key to value.

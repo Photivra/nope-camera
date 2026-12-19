@@ -89,7 +89,8 @@ public struct PhotoSaver: Sendable {
     ///   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
     ///     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
     ///     another.
-    ///   - metadataPolicy: The app's metadata policy. ``MetadataPolicy/standard`` by default.
+    ///   - metadataPolicy: The app's metadata policy (``NopeConfiguration/metadataPolicy``), such
+    ///     as ``MetadataPolicy/documented``. Required: the package has no default policy.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
         library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil,
@@ -98,7 +99,7 @@ public struct PhotoSaver: Sendable {
         shareStaging: (any SharedFileStaging)? = nil,
         copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
             ShareWithoutDetails.imageDataMatches,
-        metadataPolicy: MetadataPolicy = .standard
+        metadataPolicy: MetadataPolicy
     ) {
         self.metadataPolicy = metadataPolicy
         self.shareStaging = shareStaging

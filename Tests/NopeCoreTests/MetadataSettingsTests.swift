@@ -16,7 +16,7 @@ struct MetadataSettingsTests {
     }
 
     @Test func defaultsWhenCustomizingMatchThePrivacyTable() {
-        let on = Set(MetadataItem.allCases.filter(\.isOnWhenCustomizing))
+        let on = TestConfiguration.itemsOnWhenCustomizing
         #expect(
             on == [
                 .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
@@ -28,7 +28,7 @@ struct MetadataSettingsTests {
         var settings = MetadataSettings()
         settings.setRemovesAllOptionalDetails(false)
         #expect(settings.isCustom)
-        #expect(settings.enabledItems == Set(MetadataItem.allCases.filter(\.isOnWhenCustomizing)))
+        #expect(settings.enabledItems == TestConfiguration.itemsOnWhenCustomizing)
     }
 
     @Test func turningAnItemOnTurnsTheMasterOffAndOnlyThatItemOn() {

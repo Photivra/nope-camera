@@ -34,31 +34,31 @@ struct MetadataPlanBrandTests {
     ])
     func anotherAppsNameIsWritten(app: Bool, system: Bool, expected: String) {
         let plan = MetadataPlan(
-            settings: Self.settings(app: app, system: system), appVersion: "2.0.0", softwareName: Self.example)
+            settings: Self.settings(app: app, system: system), appVersion: "2.0.0", softwareName: Self.example, policy: .documented)
         #expect(Self.software(plan) == [expected, expected, expected])
         #expect(!Self.software(plan).contains { $0?.contains("Photivra") == true })
     }
 
     @Test func anotherAppsNameIsTheAllowlistsRule() {
         let tag = MetadataAllowlist.TagID(.primary, 0x0131)
-        let exactly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0", softwareName: Self.example)
+        let exactly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0", softwareName: Self.example, policy: .documented)
         #expect(exactly.allowlist(for: .raw, signed: false).textRules[tag] == .exactly("Example Camera 2.0.0"))
-        let prefix = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0", softwareName: Self.example)
+        let prefix = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0", softwareName: Self.example, policy: .documented)
         #expect(prefix.allowlist(for: .raw, signed: false).textRules[tag] == .prefix("Example Camera 2.0.0"))
-        let noVersion = MetadataPlan(settings: Self.settings(app: true, system: false), softwareName: Self.example)
+        let noVersion = MetadataPlan(settings: Self.settings(app: true, system: false), softwareName: Self.example, policy: .documented)
         #expect(noVersion.appSoftwareName == "Example Camera")
     }
 
     /// A plan that names no app (the default) has no name to write: the switch writes nothing,
     /// and the system's version is written on its own.
     @Test func aPlanWithNoNameWritesNoAppName() {
-        let appOnly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0")
+        let appOnly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0", policy: .documented)
         #expect(appOnly.softwareName.isEmpty)
         #expect(appOnly.appSoftwareName == nil)
         #expect(appOnly.softwareRule == .any)
         #expect(appOnly.softwareValue(systemSoftware: "27.2.1") == nil)
         #expect(Self.software(appOnly) == ["", nil, nil])
-        let both = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0")
+        let both = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0", policy: .documented)
         #expect(both.softwareValue(systemSoftware: "27.2.1") == "27.2.1")
     }
 

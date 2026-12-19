@@ -144,13 +144,13 @@ struct ManualFactsTests {
         "lastPhoto.sessionLimit": .compare { FactWords.count(SessionPhotos.maximumCount, "photo") },
         "lastPhoto.previews": .compare { String(SessionPhotos.maximumPreviews) },
         "details.onWhenCustomizing": .compare {
-            let titles = MetadataItem.offeredInSettings.filter(\.isOnWhenCustomizing)
+            let titles = MetadataItem.offeredInSettings.filter(NopeConfiguration.app.itemsOnWhenCustomizing.contains)
                 .map { String(localized: PrivacySettingsView.title(of: $0)) }
             return FactWords.list(titles, "and", serialComma: true)
         },
         "details.removeAllDefault": .compare { FactWords.onOff(MetadataSettings().removesAllOptionalDetails) },
         "location.default": .compare {
-            FactWords.onOff(MetadataSettings().isOn(.location) || MetadataItem.location.isOnWhenCustomizing)
+            FactWords.onOff(MetadataSettings().isOn(.location) || NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))
         },
         "standardFileTags.default": .compare { FactWords.onOff(MetadataSettings().writesStandardFileTags) },
         "signing.default": .compare { FactWords.onOff(MetadataSettings().signsPhotos) },

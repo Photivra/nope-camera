@@ -37,7 +37,7 @@ struct ShareCopyHonestyTests {
             developer: PreviewingFixtureDeveloper(),
             signer: ContentCredentialsSigner(
                 keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: CompatibilityRun.appVersion), certificateName: TestBrand.certificateName),
-            reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion, softwareName: TestBrand.softwareName)
+            reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion, softwareName: TestBrand.softwareName, metadataPolicy: .documented)
         var settings = SaveSettings()
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: compatibilityCase.formats.contains(format)) }
         settings.metadata = compatibilityCase.metadata

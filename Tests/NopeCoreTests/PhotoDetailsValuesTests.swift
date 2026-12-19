@@ -120,7 +120,7 @@ struct PhotoDetailsValuesTests {
         capture: PhotoDetails.CaptureReport? = nil
     ) -> PhotoDetails {
         PhotoDetails.build(
-            files: files, plan: MetadataPlan(settings: settings, appVersion: "1.0.0", softwareName: TestBrand.softwareName), look: .standard,
+            files: files, plan: MetadataPlan(settings: settings, appVersion: "1.0.0", softwareName: TestBrand.softwareName, policy: .documented), look: .standard,
             signature: .signed, timings: SaveTimings(), options: options, pairing: pairing, capture: capture)
     }
 

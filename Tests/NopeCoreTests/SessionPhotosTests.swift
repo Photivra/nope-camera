@@ -64,7 +64,7 @@ struct SessionPhotosTests {
     static func saver(previewer: RecordingPreviewer? = RecordingPreviewer()) -> PhotoSaver {
         PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            previewer: previewer)
+            previewer: previewer, metadataPolicy: .documented)
     }
 
     // MARK: - Values
@@ -236,7 +236,7 @@ struct SessionPhotosTests {
         #expect(Self.saver(previewer: previewer).makesPreviews)
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            previewer: previewer, makesPreviews: false)
+            previewer: previewer, makesPreviews: false, metadataPolicy: .documented)
         #expect(!saver.makesPreviews)
         let result = try await saver.saveWithPreview(PhotoSaverTests.rawPhoto(), settings: SaveSettings.rawPlusHEIFSigned)
         #expect(result.preview == nil)

@@ -6,7 +6,7 @@ import Foundation
 /// Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 /// starts from an empty dictionary and copies in only the values of fields in the app's
-/// ``MetadataPolicy`` (``MetadataField/catalog`` by default) that the switches allow, so a tag a
+/// ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
 /// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
 /// built from the same policy.
 public struct MetadataPlan: Equatable, Sendable {
@@ -121,9 +121,8 @@ public struct MetadataPlan: Equatable, Sendable {
     /// The person's choices.
     public let settings: MetadataSettings
 
-    /// The fields a file may carry and the switch of each (decision 201): the app's policy,
-    /// ``MetadataPolicy/standard`` by default. The allowlist and the written metadata both come
-    /// from it.
+    /// The fields a file may carry and the switch of each (decision 201): the app's policy. The
+    /// allowlist and the written metadata both come from it.
     public let policy: MetadataPolicy
 
     /// The app's version, such as `0.2.0`, written with the app's name when
@@ -155,10 +154,11 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - appVersion: The app's version, from its bundle.
     ///   - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
     ///     saves nothing.
-    ///   - policy: The fields a file may carry. ``MetadataPolicy/standard`` by default.
+    ///   - policy: The fields a file may carry: the app's policy
+    ///     (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
     public init(
         settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "",
-        policy: MetadataPolicy = .standard
+        policy: MetadataPolicy
     ) {
         self.settings = settings
         self.appVersion = appVersion

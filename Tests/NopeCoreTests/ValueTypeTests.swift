@@ -136,7 +136,7 @@ struct CaptureFormatTests {
         let file = PhotoFile(format: .raw, data: Data([1]))
         #expect(file.format == .raw && file.data == Data([1]))
         let request = CaptureRequest(lens: Lens(id: "t", kind: .telephoto, bayerRAWFormat: nil), format: .processedFallback(.jpeg))
-        #expect(request.metadata == MetadataPlan())
+        #expect(request.metadata == CaptureRequest.unkeptPlan)
     }
 }
 

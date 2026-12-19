@@ -15,7 +15,7 @@ extension ImageIOTests {
             let settings = try #require(EncodingSettings(format: format))
             return try PhotoEncoder.encode(
                 try testImage(width: 320, height: 240), settings: settings,
-                properties: MetadataPlan().properties(for: format, from: [:], orientation: orientation))
+                properties: MetadataPlan(policy: .documented).properties(for: format, from: [:], orientation: orientation))
         }
 
         @Test(arguments: [PhotoFormat.heif, .jpeg])
@@ -48,7 +48,7 @@ extension ImageIOTests {
             let settings = try #require(EncodingSettings(format: format))
             let data = try PhotoEncoder.encode(
                 try testImage(width: 4032, height: 3024), settings: settings,
-                properties: MetadataPlan().properties(for: format, from: [:], orientation: 6))
+                properties: MetadataPlan(policy: .documented).properties(for: format, from: [:], orientation: 6))
             let previewer = ImageIOPreviewer()
             let preview = try #require(previewer.preview(of: PhotoFile(format: format, data: data)))
             // Orientation 6 turns the photo upright: portrait.

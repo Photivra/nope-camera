@@ -781,12 +781,12 @@ public final class CameraModel {
     ///
     /// - Parameters:
     ///   - lens: The lens; the selected one.
-    ///   - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
-    ///     camera uses: the session is not configured by it.
+    ///   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
+    ///     the camera uses: the session is not configured by it.
     ///   - flashMode: When the flash fires. Defaults to off.
     /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
     ///   session is not configured by the silence or the flash either; they apply per photo.
-    func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off)
+    func captureRequest(for lens: Lens, metadata: MetadataPlan = CaptureRequest.unkeptPlan, flashMode: FlashMode = .off)
         -> CaptureRequest
     {
         CaptureRequest(
@@ -858,7 +858,10 @@ public final class CameraModel {
         lastPressPhotos = []
         captureStatus = .capturing
         let settings = saveSettings
-        var plan = saver?.plan(for: settings.metadata) ?? MetadataPlan(settings: settings.metadata)
+        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
+        // carries the mirroring and location fields below.
+        var plan = saver?.plan(for: settings.metadata)
+            ?? MetadataPlan(settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.

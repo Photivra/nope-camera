@@ -5,6 +5,12 @@ import Foundation
 /// The model builds it from the selected lens with ``CaptureFormat/init(for:)``, so the format
 /// decision stays in `NopeCore`.
 public struct CaptureRequest: Equatable, Sendable {
+    /// The plan of a request whose file is not kept: starting or reconfiguring the camera, which
+    /// takes no photo, and a test. Every optional detail removed, under the documented allowlist
+    /// (``MetadataPolicy/documented``). ``CameraModel`` gives every photo it saves the app's own
+    /// plan (``PhotoSaver/plan(for:)``), so this is never an app's policy for a saved photo.
+    public static let unkeptPlan = MetadataPlan(policy: .documented)
+
     /// The lens to use.
     public let lens: Lens
 
@@ -38,15 +44,15 @@ public struct CaptureRequest: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - lens: The lens to use.
-    ///   - metadata: The metadata plan. Defaults to the first-launch settings: every optional
-    ///     detail removed.
+    ///   - metadata: The metadata plan. Defaults to ``unkeptPlan``, for a request whose file is not
+    ///     kept, such as starting the camera; a photo that is saved always has the app's plan.
     ///   - flashMode: When the flash fires. Defaults to off.
     ///   - photoSize: The photo size to configure, or `nil` for the lens's default.
     ///   - silent: Whether the photo asks for silence. Defaults to `true`, which is not the
     ///     first-launch setting (Shutter Sound is on by default, issue #233): ``CameraModel``
     ///     always passes the setting (``CameraModel/shutterSoundIsOn``).
     public init(
-        lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
+        lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
         silent: Bool = true
     ) {
         self.lens = lens
@@ -66,11 +72,11 @@ public struct CaptureRequest: Equatable, Sendable {
     /// - Parameters:
     ///   - lens: The lens to use.
     ///   - format: The format to capture. A Bayer RAW format must be one the lens supports.
-    ///   - metadata: The metadata plan. Defaults to the first-launch settings.
+    ///   - metadata: The metadata plan. Defaults to ``unkeptPlan``.
     ///
     /// The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
     /// capture makes no sound where the system allows that.
-    public init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = MetadataPlan()) {
+    public init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan) {
         self.lens = lens
         self.format = format
         self.metadata = metadata

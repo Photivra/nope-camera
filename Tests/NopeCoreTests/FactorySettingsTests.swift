@@ -3,10 +3,10 @@ import Testing
 
 @testable import NopeCore
 
-/// The app's configuration (issue #206, part 4; decisions 201 and 202): ``NopeConfiguration``'s
-/// standard values written out as 1.1.0 has them, and a second configuration with its own factory
-/// settings, factory camera and customizing items, through first launch, Factory Defaults, a
-/// saved preset and Undo.
+/// The app's configuration (issue #206, part 4; decisions 201, 202 and 209): a configuration
+/// keeps every value it is given, the empty snapshot gives every setting the package's built-in
+/// value, and a second configuration with its own factory settings, factory camera and
+/// customizing items goes through first launch, Factory Defaults, a saved preset and Undo.
 @MainActor
 struct FactorySettingsTests {
     /// A second factory snapshot: night mode on, a torch level of 0.25, the grid shown, JPEG
@@ -19,7 +19,7 @@ struct FactorySettingsTests {
             "NopePresets.saved": Data("not a setting".utf8),
             "Other.key": "ignored",
         ]
-        let draft = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+        let draft = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
         draft.setFormat(.jpeg, isSelected: true)
         var all = values
         all["NopeSettings.save"] = draft.store.data(forKey: "NopeSettings.save")
@@ -33,30 +33,38 @@ struct FactorySettingsTests {
         camera.lens = CameraSetup.LensChoice(CameraSetupTests.telephoto)
         camera.drive = CameraSetup.driveName(.burst)
         return NopeConfiguration(
-            metadataPolicy: MetadataPolicy(fields: MetadataPolicy.standard.fields.filter { $0 != .software }),
+            metadataPolicy: MetadataPolicy(fields: MetadataPolicy.documented.fields.filter { $0 != .software }),
             factorySettings: try secondFactorySettings(), factoryCamera: camera, itemsOnWhenCustomizing: [.dateAndTime])
     }
 
-    // MARK: - The standard configuration, as 1.1.0
+    // MARK: - The empty snapshot and the built-in values
 
-    @Test func theStandardConfigurationIsThePackagesDefaults() {
-        #expect(NopeConfiguration() == .standard)
-        #expect(NopeConfiguration.standard.metadataPolicy == .standard)
-        #expect(NopeConfiguration.standard.factorySettings == SettingsPreset.factorySettings)
-        #expect(NopeConfiguration.standard.factoryCamera == .factory)
-        #expect(NopeConfiguration.standard.itemsOnWhenCustomizing == MetadataItem.standardItemsOnWhenCustomizing)
+    /// The configuration keeps the four values it is given; the package adds none.
+    @Test func theConfigurationKeepsTheValuesItIsGiven() {
+        let configuration = NopeConfiguration(
+            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location])
+        #expect(configuration.metadataPolicy == .documented)
+        #expect(configuration.factorySettings == .empty)
+        #expect(configuration.factoryCamera == .factory)
+        #expect(configuration.itemsOnWhenCustomizing == [.location])
+        #expect(configuration != .test)
     }
 
-    /// The items 1.1.0 turns on when "Remove all optional details" is turned off, written out.
-    @Test func theItemsOnWhenCustomizingAreThoseOf110() {
-        #expect(
-            MetadataItem.standardItemsOnWhenCustomizing == [
-                .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
-                .exposureSettings, .appNameAndVersion,
-            ])
+    /// The empty snapshot holds no value, and it is what a fresh install has and Factory
+    /// Defaults applies.
+    @Test func theEmptySnapshotHoldsNoSetting() throws {
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: NopeSettingsSnapshot.empty.values, format: nil) as? [String: Any])
+        #expect(values.isEmpty)
+        #expect(SettingsPreset.factorySettings == .empty)
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .test).makeSnapshot() == .empty)
+    }
+
+    /// Remove All Optional Details turns on exactly the items it is given, and none when on.
+    @Test func theItemsOnWhenCustomizingAreTheOnesGiven() {
         var metadata = MetadataSettings()
-        metadata.setRemovesAllOptionalDetails(false)
-        #expect(metadata.enabledItems == MetadataItem.standardItemsOnWhenCustomizing)
+        metadata.setRemovesAllOptionalDetails(false, customizing: TestConfiguration.itemsOnWhenCustomizing)
+        #expect(metadata.enabledItems == TestConfiguration.itemsOnWhenCustomizing)
         metadata.setRemovesAllOptionalDetails(false, customizing: [.location])
         #expect(metadata.enabledItems == [.location])
         metadata.setRemovesAllOptionalDetails(true, customizing: [.location])
@@ -65,29 +73,23 @@ struct FactorySettingsTests {
 
     @Test func aConfigurationKeepsEveryValueItIsGiven() throws {
         let configuration = try Self.secondConfiguration()
-        #expect(configuration != .standard)
+        #expect(configuration != .test)
         #expect(configuration.factorySettings == (try Self.secondFactorySettings()))
         #expect(configuration.factoryCamera.drive == CameraSetup.driveName(.burst))
         #expect(configuration.itemsOnWhenCustomizing == [.dateAndTime])
         #expect(!configuration.metadataPolicy.fields.contains(.software))
     }
 
-    /// The standard configuration reads a fresh store as `init(defaults:)` always has.
-    @Test func theStandardConfigurationReadsAFreshStoreAs110() {
-        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
-        let old = NopeSettings(defaults: ScratchDefaults().defaults)
-        #expect(settings.configuration == .standard)
-        #expect(old.configuration == .standard)
-        let names = SettingsPresetsTests.storedProperties(of: settings).filter {
-            !["store", "configuration", "$observationRegistrar"].contains($0)
-        }
-        for name in names {
-            #expect(
-                SettingsPresetsTests.value(name, of: settings) == SettingsPresetsTests.value(name, of: old), "\(name)")
-        }
+    /// With the empty snapshot, a fresh store reads the package's built-in values: the ones
+    /// 1.1.0 started with.
+    @Test func theEmptySnapshotReadsAFreshStoreAsTheBuiltInValues() {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        #expect(settings.configuration == .test)
         #expect(!settings.isNightModeOn)
         #expect(settings.formats == [.raw])
         #expect(settings.torchLevel == LightModel.defaultTorchLevel)
+        #expect(settings.save == SaveSettings())
+        #expect(!settings.showsManualControls)
     }
 
     // MARK: - A second factory snapshot
@@ -136,7 +138,8 @@ struct FactorySettingsTests {
     }
 
     @Test func anUnreadableFactorySnapshotGivesThePackagesDefaults() {
-        let configuration = NopeConfiguration(factorySettings: NopeSettingsSnapshot(values: Data("damaged".utf8)))
+        var configuration = NopeConfiguration.test
+        configuration.factorySettings = NopeSettingsSnapshot(values: Data("damaged".utf8))
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: configuration)
         #expect(!settings.isNightModeOn)
         #expect(settings.save == SaveSettings())
@@ -243,9 +246,9 @@ struct FactorySettingsTests {
         settings.setRemovesAllOptionalDetails(true)
         #expect(settings.metadata.enabledItems.isEmpty)
 
-        let standard = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
-        standard.setRemovesAllOptionalDetails(false)
-        #expect(standard.metadata.enabledItems == MetadataItem.standardItemsOnWhenCustomizing)
+        let tested = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        tested.setRemovesAllOptionalDetails(false)
+        #expect(tested.metadata.enabledItems == TestConfiguration.itemsOnWhenCustomizing)
     }
 
     /// Reload keeps the store and the configuration.

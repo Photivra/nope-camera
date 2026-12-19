@@ -223,7 +223,7 @@ struct ShutterSoundTests {
             await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: keepsPrivacySettings)
                 .isApplied)
         #expect(settings.shutterSound)
-        #expect(NopeSettings(store: settings.store, configuration: .standard).shutterSound, "and it loads as on")
+        #expect(NopeSettings(store: settings.store, configuration: .test).shutterSound, "and it loads as on")
     }
 
     @Test func undoingFactoryDefaultsBringsItBack() async {

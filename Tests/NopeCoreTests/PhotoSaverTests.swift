@@ -81,7 +81,7 @@ struct FakeSigner: PhotoSigning {
         switch file.format {
         case .raw:
             let root = CleanFiles.tiff(
-                for: MetadataPlan(settings: rawSettings, appVersion: "0.2.0", softwareName: TestBrand.softwareName).allowlist(for: .raw, signed: false))
+                for: MetadataPlan(settings: rawSettings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented).allowlist(for: .raw, signed: false))
             root.entries.append((0xCD41, .bytes(Array("c2pa".utf8))))
             if changesRawData { root.entries.removeAll { $0.0 == 0x0111 }; root.entries.append((0x0111, .blobs([[9]]))) }
             data = TIFFBuilder.build(root)
@@ -129,7 +129,7 @@ struct PhotoSaverTests {
 
     /// A captured RAW whose DNG is clean for the settings.
     static func rawPhoto(_ settings: MetadataSettings = MetadataSettings()) -> CapturedPhoto {
-        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName).allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented).allowlist(for: .raw, signed: false)
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide",
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil,
@@ -140,7 +140,7 @@ struct PhotoSaverTests {
         developer: FakeDeveloper = FakeDeveloper(), signer: FakeSigner? = nil, reader: BytesReader = BytesReader(),
         library: FakeLibrary
     ) -> PhotoSaver {
-        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented)
     }
 
     @Test func theRAWClippingMeasuredAtCaptureIsInTheDetails() async throws {
@@ -260,7 +260,7 @@ struct PhotoSaverTests {
 
     @Test func aFileWithATagOffTheAllowlistIsNeverSaved() async {
         let library = FakeLibrary()
-        let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false)
         let photo = CapturedPhoto(
             data: CleanFiles.dng(for: allowlist, extra: [(.primary, 0xC7FF)]), format: .bayerRAW(pixelFormat: "bgg4"),
             lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil,
@@ -308,7 +308,7 @@ struct PhotoSaverTests {
     @Test(arguments: [ProcessedFallback.heif, .jpeg])
     func processedFallbackSavesItsOwnFile(fallback: ProcessedFallback) async throws {
         let format: PhotoFormat = fallback == .heif ? .heif : .jpeg
-        let allowlist = MetadataPlan().allowlist(for: format, signed: false)
+        let allowlist = MetadataPlan(policy: .documented).allowlist(for: format, signed: false)
         let data = format == .heif ? FakeFiles.heif(for: allowlist) : CleanFiles.jpeg(for: allowlist)
         let photo = CapturedPhoto(
             data: data, format: .processedFallback(fallback), lensID: "tele", dimensions: PhotoDimensions(width: 4, height: 3),
@@ -325,7 +325,7 @@ struct PhotoSaverTests {
 
     @Test(arguments: DistortionCorrection.allCases)
     func theLensDistortionCorrectionReachesOnlyAFallbacksDetails(correction: DistortionCorrection) async throws {
-        let allowlist = MetadataPlan().allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(policy: .documented).allowlist(for: .heif, signed: false)
         let fallback = CapturedPhoto(
             data: FakeFiles.heif(for: allowlist), format: .processedFallback(.heif), lensID: "tele",
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil)

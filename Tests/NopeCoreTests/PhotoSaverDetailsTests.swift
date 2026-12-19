@@ -44,7 +44,7 @@ struct PhotoSaverDetailsTests {
     ) -> PhotoSaver {
         PhotoSaver(
             developer: FakeDeveloper(), signer: signer, reader: reader, library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            thumbnailer: thumbnailer, now: clock.now)
+            thumbnailer: thumbnailer, now: clock.now, metadataPolicy: .documented)
     }
 
     @Test func theThumbnailComesFromTheDevelopedFile() async throws {

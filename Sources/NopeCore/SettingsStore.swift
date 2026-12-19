@@ -14,7 +14,7 @@ import Foundation
 /// thread-safe. ``NopeSettings`` calls it from the main actor.
 ///
 /// ```swift
-/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
 /// settings.setNightMode(true)
 /// ```
 public protocol SettingsStoring: AnyObject, Sendable {
@@ -306,7 +306,7 @@ public final class UserDefaultsSettingsStore: SettingsStoring, @unchecked Sendab
 /// building a factory snapshot (``NopeConfiguration/factorySettings``):
 ///
 /// ```swift
-/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
 /// settings.setFormat(.heif, isSelected: true)
 /// let factory = try settings.makeSnapshot()
 /// ```

@@ -109,7 +109,7 @@ struct HeldFilesTests {
     {
         let saver = PhotoSaver(
             developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            shareStaging: staging)
+            shareStaging: staging, metadataPolicy: .documented)
         return CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
     }
 
@@ -230,7 +230,7 @@ struct HeldFilesTests {
 
     @Test func aFailedStagingReportsIt() async throws {
         let model = Self.model(staging: RecordingStaging(fails: true))
-        let id = Self.keep([PhotoFile(format: .jpeg, data: CleanFiles.jpeg(for: MetadataPlan(settings: MetadataSettings()).allowlist(for: .jpeg, signed: false)))], in: model)
+        let id = Self.keep([PhotoFile(format: .jpeg, data: CleanFiles.jpeg(for: MetadataPlan(settings: MetadataSettings(), policy: .documented).allowlist(for: .jpeg, signed: false)))], in: model)
         var (share, effects) = try #require(model.beginShare(of: id))
         let first = try #require(effects.first)
         let event = try #require(await model.perform(first))
@@ -250,7 +250,7 @@ struct HeldFilesTests {
     static func sharingSaver() -> PhotoSaver {
         PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            shareStaging: RecordingStaging())
+            shareStaging: RecordingStaging(), metadataPolicy: .documented)
     }
 
     /// Runs a held burst of three frames on a model with share staging.

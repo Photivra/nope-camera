@@ -172,7 +172,7 @@ extension ImageIOTests {
 
         /// A file encoded as the app saves one, which passes its own plan's read-back.
         static func saved(_ format: PhotoFormat, settings: MetadataSettings, image: CGImage? = nil) throws -> Data {
-            var plan = MetadataPlan(settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName)
+            var plan = MetadataPlan(settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented)
             plan.location = PhotoLocation(latitude: -33.5, longitude: -70.25, altitude: 512)
             let encoding = try #require(EncodingSettings(format: format))
             let data = try PhotoEncoder.encode(
@@ -188,7 +188,7 @@ extension ImageIOTests {
         /// image data and the account.
         @discardableResult
         static func checkedCopy(of saved: Data, format: PhotoFormat, settings: MetadataSettings) throws -> Data {
-            let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0", softwareName: TestBrand.softwareName)
+            let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented)
             let copy = try #require(DetailFreeCopyWriter().detailFreeCopy(of: PhotoFile(format: format, data: saved), plan: plan))
             #expect(copy.format == format)
             #expect(copy.contentCredentials == nil)
@@ -222,7 +222,7 @@ extension ImageIOTests {
             try Self.checkedCopy(of: saved, format: format, settings: settings)
             if format == .heif {
                 // The system copy alone keeps the XMP item, which HEIFXMPRemoval then removes.
-                let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0", softwareName: TestBrand.softwareName)
+                let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented)
                 let system = try #require(DetailFreeCopyWriter.systemCopy(of: saved, format: .heif, plan: plan))
                 #expect(try #require(HEIFLayout([UInt8](system))).itemTypes.values.contains("mime"))
             }
@@ -252,14 +252,14 @@ extension ImageIOTests {
         @Test func theCopyKeepsWhetherTheDeviceProcessedIt() throws {
             let settings = MetadataSettings()
             let saved = try Self.saved(.jpeg, settings: settings)
-            let plan = MetadataPlan(settings: settings)
+            let plan = MetadataPlan(settings: settings, policy: .documented)
             let copy = DetailFreeCopyWriter().detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved, isProcessedByDevice: true), plan: plan)
             #expect(copy?.isProcessedByDevice == true)
             #expect(RAWDeveloper().detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved), plan: plan)?.isProcessedByDevice == false)
         }
 
         @Test func aFileThatCantBeCopiedGivesNoCopy() throws {
-            let plan = MetadataPlan()
+            let plan = MetadataPlan(policy: .documented)
             let writer = DetailFreeCopyWriter()
             for format in PhotoFormat.allCases {
                 #expect(writer.detailFreeCopy(of: PhotoFile(format: format, data: Data([0x49, 0x49, 1, 2])), plan: plan) == nil)

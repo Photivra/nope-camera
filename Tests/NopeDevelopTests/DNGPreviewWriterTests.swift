@@ -184,7 +184,7 @@ struct DNGPreviewLayoutTests {
         #expect((result.count - jpeg.count - 2 - 11 * 12 - 4 - 8) % 2 == 0)
         // The file passes the read-back: its tags are exactly the allowlist's.
         let violations = MetadataVerifier.violations(
-            in: MetadataReadBack(file: after, imageIOKeys: []), allowlist: MetadataPlan().allowlist(for: .raw, signed: false),
+            in: MetadataReadBack(file: after, imageIOKeys: []), allowlist: MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false),
             expectedRawImageData: Data(PreviewTestDNG.pixels()))
         #expect(violations.isEmpty, "\(violations)")
         // A file that already has a preview can't take a second.
@@ -489,7 +489,7 @@ extension ImageIOTests {
             #expect(preview.byteCount <= DNGPreviewRules.maximumByteCount)
             #expect(readBack.file.rawImageData == Data(PreviewTestDNG.pixels()))
             let violations = MetadataVerifier.violations(
-                in: readBack, allowlist: MetadataPlan().allowlist(for: .raw, signed: false),
+                in: readBack, allowlist: MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false),
                 expectedRawImageData: Data(PreviewTestDNG.pixels()))
             #expect(violations.isEmpty, "\(violations)")
             // The preview's JPEG decodes as the picture: red, at its size.
@@ -613,7 +613,7 @@ extension ImageIOTests {
             let settings = try #require(EncodingSettings(format: .jpeg))
             let data = try PhotoEncoder.encode(
                 try testImage(width: 320, height: 240), settings: settings,
-                properties: MetadataPlan().properties(for: .jpeg, from: [:], orientation: 6))
+                properties: MetadataPlan(policy: .documented).properties(for: .jpeg, from: [:], orientation: 6))
             let picture = try #require(DNGPreviewWriter.decodedPicture(of: data, maximumPixelSize: 160))
             #expect(picture.width == 160 && picture.height == 120)
             #expect(picture.bitsPerComponent == 8)

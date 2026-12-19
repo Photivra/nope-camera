@@ -451,7 +451,7 @@ struct PhotoViewerTests {
         // a note on the photo's lower edge, at most 480 points wide, and not the fallback's line.
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
-            shareStaging: NoStaging())
+            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         let large = SessionPhotos.maximumHeldFileBytes / 2 + 1
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
@@ -482,7 +482,7 @@ struct PhotoViewerTests {
         // or under the fallback.
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
-            shareStaging: NoStaging())
+            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
         model.holdSavedFiles([PhotoFile(format: .raw, data: Data([1]))])

@@ -11,7 +11,7 @@ import Testing
 struct SettingsStoreSecondImplementationTests {
     @Test func settingsRoundTripThroughAStoreInMemory() {
         let store = InMemorySettingsStore()
-        let settings = NopeSettings(store: store, configuration: .standard)
+        let settings = NopeSettings(store: store, configuration: .test)
         #expect(settings.store === store)
         #expect(settings.configuration == .standard)
         settings.setNightMode(true)
@@ -23,7 +23,7 @@ struct SettingsStoreSecondImplementationTests {
         overlays.showsGrid = true
         settings.setOverlays(overlays)
 
-        let reloaded = NopeSettings(store: store, configuration: .standard)
+        let reloaded = NopeSettings(store: store, configuration: .test)
         #expect(reloaded.isNightModeOn)
         #expect(reloaded.formats == [.raw, .jpeg])
         #expect(reloaded.torchLevel == 0.5)
@@ -36,7 +36,7 @@ struct SettingsStoreSecondImplementationTests {
     }
 
     @Test func aPresetIsSavedAndAppliedInAStoreInMemory() async throws {
-        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
         let presets = SettingsPresets(settings: settings)
         settings.setNightMode(true)
         let preset = try presets.saveCurrent(named: "Night", camera: nil)
@@ -48,10 +48,10 @@ struct SettingsStoreSecondImplementationTests {
     }
 
     @Test func aSnapshotCarriesTheStoresSettingsToAnotherStore() throws {
-        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
         settings.setNightMode(true)
         settings.setShutterSound(false)
-        let other = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+        let other = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
         #expect(other.apply(try settings.makeSnapshot()))
         #expect(other.isNightModeOn)
         #expect(!other.shutterSound)
@@ -61,7 +61,7 @@ struct SettingsStoreSecondImplementationTests {
     /// a snapshot copies it while the store holds it, as with a launch argument.
     @Test func theOldManualControlsKeyIsCopiedWhileTheStoreHoldsIt() throws {
         let store = InMemorySettingsStore()
-        let settings = NopeSettings(store: store, configuration: .standard)
+        let settings = NopeSettings(store: store, configuration: .test)
         #expect(!settings.storedSettingsKeys().contains(NopeSettings.Key.legacyManualControls))
         store.set(true, forKey: NopeSettings.Key.legacyManualControls)
         #expect(settings.storedSettingsKeys().contains(NopeSettings.Key.legacyManualControls))
@@ -71,7 +71,7 @@ struct SettingsStoreSecondImplementationTests {
     }
 
     @Test func theSyncPostsChangesMadeThroughAStoreInMemory() async {
-        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
         let signal = FakeChangeSignal()
         var changes = 0
         let sync = SharedSettingsSync(settings: settings, signal: signal) { changes += 1 }
@@ -83,7 +83,7 @@ struct SettingsStoreSecondImplementationTests {
 
     @Test func theGuideAndTheAssistantSessionKeepTheirValuesInTheSettingsStore() {
         let store = InMemorySettingsStore()
-        let settings = NopeSettings(store: store, configuration: .standard)
+        let settings = NopeSettings(store: store, configuration: .test)
         GuideInvitation(settings: settings).dismiss()
         #expect(GuideInvitation(store: store).isAnswered)
         #expect(store.bool(forKey: GuideInvitation.answeredKey))

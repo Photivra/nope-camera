@@ -16,9 +16,9 @@ struct AppearanceTests {
     /// A configuration whose factory settings give the appearance `standard`, as Photivra Nope
     /// Camera's do (`App/NopeUI/Configs/`).
     static func standardLook() throws -> NopeConfiguration {
-        let draft = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+        let draft = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
         draft.setAppearance("standard")
-        var configuration = NopeConfiguration.standard
+        var configuration = NopeConfiguration.test
         configuration.factorySettings = try draft.makeSnapshot()
         return configuration
     }

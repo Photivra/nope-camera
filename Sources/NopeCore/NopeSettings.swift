@@ -20,7 +20,7 @@ import Observation
 /// The model is isolated to the main actor, so an interface can read its properties directly.
 ///
 /// ```swift
-/// let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .standard)
+/// let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .app)
 /// settings.setFormat(.jpeg, isSelected: true)
 /// settings.setSignsPhotos(false)
 /// model.saveSettings = settings.save
@@ -272,8 +272,8 @@ public final class NopeSettings {
     /// - Parameters:
     ///   - store: The store to read and write, such as ``UserDefaultsSettingsStore`` over the
     ///     App Group's suite. Tests pass ``InMemorySettingsStore``.
-    ///   - configuration: The app's configuration. ``NopeConfiguration/standard`` keeps the
-    ///     package's defaults.
+    ///   - configuration: The app's configuration. There is none by default (decision 209): an
+    ///     app passes its own, such as `.app` in its configuration folder.
     public init(store: any SettingsStoring, configuration: NopeConfiguration) {
         self.store = store
         self.configuration = configuration
@@ -354,15 +354,6 @@ public final class NopeSettings {
         save.showsSteadyHint = showsSteadyHint
         migrateManualControlsOption()
         removeRetiredSettings()
-    }
-
-    /// Loads the settings from a `UserDefaults` with this package's default configuration
-    /// (``NopeConfiguration/standard``), as every version before configurations did.
-    ///
-    /// - Parameter defaults: The store to read and write, normally the App Group's suite or
-    ///   `UserDefaults.standard`. Tests pass a store of their own.
-    public convenience init(defaults: UserDefaults) {
-        self.init(store: UserDefaultsSettingsStore(defaults), configuration: .standard)
     }
 
     /// The formats each photo is saved in. Never empty; RAW only by default.

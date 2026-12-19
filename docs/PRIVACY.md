@@ -557,11 +557,15 @@ explains each one in plain words.
 The settings model is `MetadataSettings` in `NopeCore`; `MetadataPlan` turns it into each file's
 allowlist and metadata.
 
-The allowlist on this page is `MetadataPolicy.standard` (`MetadataField.catalog`), the policy
-Photivra Nope Camera uses. Another app built on these packages may pass its own
-`MetadataPolicy` (issue #206); that policy is then that app's allowlist, and that app's statement
-to document. The method stays the same: metadata is built from the policy, and every file is read
-back against it before it is saved.
+The allowlist on this page is `MetadataPolicy.documented` (`MetadataField.catalog`), the policy
+Photivra Nope Camera names in its configuration (`NopeConfiguration.app`). The package has no
+default policy and no default switch settings (decision 209): every app names its policy and the
+details that come on when the master is turned off, and Photivra Nope Camera's values are pinned
+against 1.1.0's by its unit tests (`AppConfigurationTests`). Another app built on these packages
+may pass its own `MetadataPolicy` (issue #206); that policy is then that app's allowlist, and that
+app's statement to document. A statement on this page is true of a file only when the app passed
+`MetadataPolicy.documented`. The method stays the same: metadata is built from the policy, and
+every file is read back against it before it is saved.
 
 **Master switch: "Remove all optional details", on by default.**
 - **When on,** every switch below is off, so files carry only the locked items, plus the
@@ -570,7 +574,8 @@ back against it before it is saved.
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
 
-The "Default" column below is each item's setting when the user turns the master off. Because
+The "Default" column below is each item's setting when the user turns the master off: Photivra
+Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`. Because
 turning the master on clears every item, turning it off always starts from these defaults.
 
 ### Switches (removing these never breaks the photo)

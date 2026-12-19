@@ -172,7 +172,7 @@ struct LensWhileBusyTests {
         let ticker = Ticker()
         let saver =
             library.map {
-                PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: $0, appVersion: "1.0.0", softwareName: TestBrand.softwareName)
+                PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: $0, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented)
             } ?? CameraModelTests.saver()
         let sleep: @Sendable (Double) async throws -> Void
         if ticks {

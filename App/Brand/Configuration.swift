@@ -6,12 +6,18 @@ import NopeCore
 // with its own.
 
 extension NopeConfiguration {
-    /// Photivra Nope Camera's configuration: the package's defaults, written out in NopeCore.
-    ///
-    /// Each argument left out of `NopeConfiguration(...)` is the package's default: the standard
-    /// metadata policy (`MetadataField.catalog`, docs/PRIVACY.md), no factory settings of the
-    /// app's own (every setting starts at the package's default), the factory camera, and the
-    /// standard items that come on when Remove All Optional Details is turned off. So this app
-    /// behaves, and writes its files, exactly as 1.1.0 did.
-    static let app = NopeConfiguration()
+    /// Photivra Nope Camera's configuration, every value written out (the package has no default;
+    /// decision 209): the documented metadata policy (`MetadataField.catalog`, docs/PRIVACY.md),
+    /// no factory settings of the app's own (every setting starts at the package's built-in value),
+    /// the factory camera (full auto on the default lens), and the seven details that come on when
+    /// Remove All Optional Details is turned off. So this app behaves, and writes its files,
+    /// exactly as 1.1.0 did.
+    static let app = NopeConfiguration(
+        metadataPolicy: .documented,
+        factorySettings: .empty,
+        factoryCamera: .factory,
+        itemsOnWhenCustomizing: [
+            .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
+            .exposureSettings, .appNameAndVersion,
+        ])
 }

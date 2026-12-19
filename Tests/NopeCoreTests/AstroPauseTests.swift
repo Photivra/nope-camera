@@ -314,7 +314,7 @@ struct AstroPauseTests {
         let ticker = Ticker()
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FailingLibrary(failingAdd: 2),
-            appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented)
         let (model, backend) = await makeModel(sleep: { _ in await ticker.sleep() }, saver: saver)
         await backend.setOnCapture { number in
             // The app leaves while the second frame is taken; its save, collected before the

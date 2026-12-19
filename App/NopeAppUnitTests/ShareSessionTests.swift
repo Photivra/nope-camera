@@ -67,7 +67,7 @@ struct ShareSessionTests {
         let copier = GatedCopier()
         let saver = PhotoSaver(
             developer: copier, signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
-            shareStaging: NoStaging())
+            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         var save = model.saveSettings
         save.whenSharing = .withoutOptionalDetails
