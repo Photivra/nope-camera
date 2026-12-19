@@ -34,7 +34,7 @@ struct NopeApp: App {
 
     /// The settings object, created once so the App Intents change the same one the camera
     /// screen shows (``SetNightModeIntent``).
-    private static let sharedSettings = NopeSettings(defaults: makeSettingsStore())
+    private static let sharedSettings = NopeSettings(store: UserDefaultsSettingsStore(makeSettingsStore()), configuration: .app)
 
     /// Keeps the settings in step with the Control Center controls (issue #42); `nil` without the
     /// App Group and in UI tests, whose settings are their own.
@@ -572,7 +572,8 @@ struct NopeApp: App {
                 certificateName: NopeBrand.app.certificateName),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
             appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
-            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging())
+            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy)
     }
 
     /// Decodes both photos of the comparison shot for the compare view (issue #55): ImageIO, in

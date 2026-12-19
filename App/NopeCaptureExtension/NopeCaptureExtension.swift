@@ -49,7 +49,7 @@ struct LockedCameraView: View {
 
     /// The extension's own settings, in its own container, which the system erases when the
     /// extension closes: the copy from the app once ``hasSettings`` is `true`.
-    @State private var settings = NopeSettings(defaults: .standard)
+    @State private var settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .app)
 
     /// Whether the settings from the app are applied, so the camera never shows in the wrong mode
     /// (a white screen in night mode) before they arrive.
@@ -168,6 +168,7 @@ struct LockedCameraView: View {
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
                 certificateName: NopeBrand.app.certificateName),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
-            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer())
+            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy)
     }
 }

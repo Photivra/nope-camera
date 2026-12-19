@@ -707,7 +707,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NopeApp.entitlements;
 				INFOPLIST_FILE = "NopeApp-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
@@ -731,7 +731,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NopeApp.entitlements;
 				INFOPLIST_FILE = "NopeApp-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
@@ -794,7 +794,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = NopeCaptureExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -814,7 +814,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = NopeCaptureExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -835,7 +835,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NopeControls.entitlements;
 				INFOPLIST_FILE = NopeControls/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -853,7 +853,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NopeControls.entitlements;
 				INFOPLIST_FILE = NopeControls/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -870,7 +870,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_FILE = "NopeWatch-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(NOPE_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
@@ -893,7 +893,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_FILE = "NopeWatch-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(NOPE_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
