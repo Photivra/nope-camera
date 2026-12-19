@@ -5,6 +5,14 @@ Android planned. It captures a photo with as little processing as the device all
 with C2PA Content Credentials (off by default), and saves it to Photos. Neither the app nor its
 files track the user. The full design is in issue #1.
 
+The repository holds two things: a Swift package (`Sources/`, with `Vendor/` and `Package.swift`)
+that any camera app can be built on, and Photivra Nope Camera itself (`App/`), built on that
+package. The rules come in two parts (decision 211): "The package's guarantees" hold for every
+app built on the package, whatever configuration it passes; "Photivra Nope Camera's own rules"
+hold for this app, and the values behind them are set in its configuration folder,
+`App/NopeUI/Configs/` (decision 212). The rules that always apply, "Code", and the sections from
+"Third-party licenses" on cover the whole repository.
+
 ## Rules that always apply
 
 1. **Evidence-based.** Every change and every suggestion must be backed by evidence: Apple or
@@ -28,12 +36,15 @@ files track the user. The full design is in issue #1.
      and the accessibility audit of every screen and state ("Accessibility").
    - Metadata tests assert the exact tags written for each switch combination.
 
-   CI enforces 100% line and branch coverage of non-UI code, and coverage may never drop. Code
-   that can only run on hardware is isolated behind a protocol, tested with a fake, and verified
-   on a device before release.
+   CI enforces 100% line and branch coverage of non-UI code, and coverage may never drop.
+   Non-UI app code lives in `App/NopeUI/Logic/` and `App/NopeUI/Configs/`, and both are gated at
+   100% by `scripts/check-coverage.sh`. Code that can only run on hardware is isolated behind a
+   protocol, tested with a fake, and verified on a device before release.
 3. **Honesty.** These rules are not traded away for convenience:
    - As little processing as the device allows: single-frame Bayer RAW, never ProRAW or
-     multi-frame capture.
+     multi-frame capture. For Photivra Nope Camera this is set in its capture configuration
+     file, `App/NopeUI/Configs/CaptureConfig.swift`. The package's RAW is single-frame Bayer RAW
+     only, for every app ("The package's guarantees").
    - Signing is the person's choice and off by default. When it is on, every photo is signed,
      with a fresh key per photo, and a photo that could not be signed says so.
    - Nothing in the app or its files can track the user.
@@ -56,6 +67,8 @@ files track the user. The full design is in issue #1.
 
 ## Code
 
+These hold for the package and for Photivra Nope Camera alike.
+
 - **Swift and SwiftUI, iOS and iPadOS 26+, watchOS 26+.** Use native frameworks first:
   - AVFoundation for capture and DNG metadata;
   - Core Image for RAW development;
@@ -64,6 +77,117 @@ files track the user. The full design is in issue #1.
   - CryptoKit with the Secure Enclave;
   - LockedCameraCapture, WidgetKit and App Intents for launch;
   - Accelerate for the histogram.
+- **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
+  maintainer's approval, and it must be GPLv3-compatible.
+- **No AI or machine-learning frameworks,** in the package or in the app: the package's rule is
+  under "The package's guarantees", and the app's, with what changing it takes, under "Photivra
+  Nope Camera's own rules".
+- **Battery.**
+  - The camera session runs only while the camera screen is in use. Stop it in the background,
+    on interruptions and after an idle pause.
+  - No background modes, polling, timers that keep running, or work done ahead of need.
+  - Cap the preview frame rate. Run the histogram, zebras and focus peaking on reduced frames
+    at a reduced rate.
+  - Respect Low Power Mode and the thermal state.
+  - Release RAW buffers as soon as each photo is saved.
+  - Measure energy with Instruments on real devices before each release. No telemetry.
+
+## The package's guarantees
+
+What the package (`Sources/`) does the same way for every app built on it. An app chooses its
+configuration (the capture and develop options, its metadata policy, its factory settings, its
+brand), but none of these rules is a configuration value: no app can turn one off by what it
+passes. Five of them sit behind a protocol the app passes (`PhotoDeveloping`,
+`SigningKeyProvider`, `PhotoLibrary`): they bind the package's own implementation, and an app
+that passes its own owns that property. What any adapter writes is still read back against the
+app's policy.
+
+- **Capture: one checked single-frame Bayer RAW per photo, never ProRAW.**
+  - The only RAW is Bayer RAW. Apple ProRAW is off and never counts as a lens's RAW format.
+  - Every photo of a RAW capture is checked to be one unmerged Bayer frame before it is
+    accepted; a photo that fails is not saved.
+  - A Bayer RAW photo is taken as the platform's Bayer RAW rules require (at `.speed`, at zoom
+    1.0); only physical cameras are attached, never a virtual multi-camera device.
+  - Deferred photo delivery is off, and no depth data, Live Photo, embedded thumbnail, preview
+    image or matte is asked for.
+  - A front photo is mirrored through the orientation value only, never in its pixels.
+  - The comparison shot's second photo is never saved, signed, written to disk or logged.
+  - The limits that follow a measured failure or protect memory (requests in flight, the save
+    queue) stay fixed.
+- **Development.** RAW development to HEIF and JPEG stays in the package for every app. The
+  file's own white balance, color matrices, highlight recovery and baseline exposure are kept; a
+  copy is rendered upright, at 16 bits, in Display P3.
+- **Encoders.** Use the system HEIF/HEVC encoder only; never bundle an encoder. Copies carry no
+  embedded thumbnail.
+- **Metadata is allowlisted and verified, never blocklisted.**
+  - Every saved file carries only metadata on the policy the app passes: the data required to
+    open the RAW, plus the items the person's switches turn on. Anything else is dropped by
+    default, including tags a future iOS version adds. Photivra Nope Camera's policy is
+    `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents ("Photivra Nope
+    Camera's own rules").
+  - Build metadata from the allowlist rather than deleting known tags from what the system
+    wrote.
+  - **Fail closed:** after writing a file, read it back with the project's own tag reader,
+    against the policy the app passes. If any tag, IFD or embedded block isn't on the allowlist,
+    remove it. If it can't be removed safely, don't save the photo, and tell the user plainly.
+  - A DNG always holds the tags it needs to open (`CFARepeatPatternDim`, `CFAPattern`,
+    `DNGVersion`, `UniqueCameraModel`, `ColorMatrix1`), and its RAW image data equals, byte for
+    byte, the data the camera returned.
+  - Metadata tests assert the exact tag set of every format for each switch combination; any
+    unexpected tag fails the test.
+  - Rerun the on-device tag check (`docs/TESTING.md`) on each new iOS and iPadOS beta and major
+    release, and before every app release. Update the allowlist only by a reviewed pull
+    request.
+- **Signing.** Signing is offline: no network host, no timestamp, no OCSP, no remote manifest,
+  no thumbnail. The package's key providers make a new key for every file and never store it.
+  The signed claim's sentences are the package's, chosen from what the capture actually did; a
+  signed file is read back, and the unsigned file is saved if it fails.
+- **Photos never linger.** They go from memory to Photos. Any temporary file uses complete file
+  protection and is deleted immediately. One exception: the capture staging file that hands a
+  RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
+  while the phone is locked keeps the pair together; it is still deleted right after the save.
+  The files of the newest photos may stay in memory, never on disk, so that they can be shared;
+  they are released when the app leaves the foreground. A copy being shared is a temporary file
+  with complete file protection, removed when the share ends and at the next launch.
+  Logs mark every value private, and never contain photo data or metadata.
+- **Add-only Photos access.** The package's Photos adapter asks for add-only access, so it
+  cannot read the library, and sets no location or date on the asset. Location is asked for
+  "while using the app" only.
+- **No network, no AI and no `print` in the package.** The package's modules make no network
+  call, import no networking, analytics, crash-reporting or advertising code, and use no
+  `print`, `NSLog` or `debugPrint`. They import or link no AI or machine-learning framework and
+  hold no model file. Their only non-platform dependency is the C2PA library.
+- **Prevention first:**
+  - no code loaded at run time;
+  - no private APIs;
+  - no homemade cryptography;
+  - remove metadata through system APIs, never by editing bytes, and fuzz any byte-level code
+    that can't be avoided;
+  - strict concurrency, and no `unsafe` code outside tested, isolated spots: every file that
+    uses an `Unsafe` pointer API is listed in `security/allowed-unsafe.txt`.
+
+  These hold for Photivra Nope Camera's own code too.
+- **A setting's built-in value** is the most private one, and the most private save settings
+  are used when stored ones can't be read.
+
+`scripts/check-security.sh --scope package` and `scripts/check-no-ai.sh --scope package` check
+the package's guarantees over `Sources/`, `Vendor/` and `Package.swift` ("Security checks").
+
+## Photivra Nope Camera's own rules
+
+What this app (`App/`) chooses for itself, on top of the package's guarantees. Every value it
+passes to the package is set in one folder, `App/NopeUI/Configs/` (decision 212): one Swift file
+per configuration, such as `CaptureConfig.swift` for the capture options, with its brand, its
+metadata policy and privacy switches' defaults, its factory settings and its develop options.
+`AppConfigurationTests` in `App/NopeAppUnitTests/` pins each value, so a change to one fails a
+test, and the Honesty wording is then reviewed. Another app built on the package sets its own.
+
+- **The capture and the files.** Photivra Nope Camera captures single-frame Bayer RAW on every
+  lens that has it, with the least processing the camera allows on the others, and develops its
+  copies with noise reduction, sharpening, lens correction and the tone curve all off. Each value
+  is in `App/NopeUI/Configs/`, and each Honesty statement rests on the value it describes.
+- **Metadata.** The app passes `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md`
+  documents, from its configuration folder.
 - **Native interface elements:** use standard SwiftUI controls and system styling wherever one
   exists:
   - **Controls:** `Toggle`, `Picker`, `Slider`, `Stepper`, `Button`, `Menu`.
@@ -78,8 +202,6 @@ files track the user. The full design is in issue #1.
     themes are the exception: they set the background and the text color of the app's own
     screens through the design tokens. What iOS draws (menus, alerts, the share sheet, the
     keyboard) keeps the system's look.
-- **The only non-platform dependency is the C2PA library.** Adding a dependency needs the
-  maintainer's approval, and it must be GPLv3-compatible.
 - **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
   machine-learning model. App code doesn't import or link Core ML, Vision, Natural Language,
   Speech, Sound Analysis, Create ML or Foundation Models. Changing this needs the maintainer's
@@ -91,59 +213,26 @@ files track the user. The full design is in issue #1.
   what is offered is in `docs/research/capture-and-file-settings.md`; keep it current.
 - **Progressive enhancement.** Detect each capability at run time; show a feature only where
   the device supports it.
-- **Prevention first:**
+- **Prevention first,** besides the package's list ("The package's guarantees"):
   - no web views, custom URL schemes, clipboard access or file import; an `https` link may
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
-  - no code loaded at run time;
-  - no private APIs;
   - no background modes;
-  - least-privilege entitlements;
-  - no homemade cryptography;
-  - remove metadata through system APIs, never by editing bytes, and fuzz any byte-level code
-    that can't be avoided;
-  - strict concurrency, and no `unsafe` code outside tested, isolated spots.
-- **Metadata is allowlisted and verified, never blocklisted.**
-  - Every saved file carries only metadata on the documented allowlist (`docs/PRIVACY.md`):
-    the data required to open the RAW, plus the items the user's switches turn on. Anything
-    else is dropped by default, including tags a future iOS version adds.
-  - Build metadata from the allowlist rather than deleting known tags from what the system
-    wrote.
-  - **Fail closed:** after writing a file, read it back with the project's own tag reader. If
-    any tag, IFD or embedded block isn't on the allowlist, remove it. If it can't be removed
-    safely, don't save the photo, and tell the user plainly.
-  - Metadata tests assert the exact tag set of every format for each switch combination; any
-    unexpected tag fails the test.
-  - Rerun the on-device tag check (`docs/TESTING.md`) on each new iOS and iPadOS beta and major
-    release, and before every app release. Update the allowlist only by a reviewed pull
-    request.
-- **Photos never linger.** They go from memory to Photos. Any temporary file uses complete file
-  protection and is deleted immediately. One exception: the capture staging file that hands a
-  RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
-  while the phone is locked keeps the pair together; it is still deleted right after the save.
-  The files of the newest photos may stay in memory, never on disk, so that they can be shared;
-  they are released when the app leaves the foreground. A copy being shared is a temporary file
-  with complete file protection, removed when the share ends and at the next launch.
-  Logs mark every value private, and never contain photo data or metadata.
-- **Battery.**
-  - The camera session runs only while the camera screen is in use. Stop it in the background,
-    on interruptions and after an idle pause.
-  - No background modes, polling, timers that keep running, or work done ahead of need.
-  - Cap the preview frame rate. Run the histogram, zebras and focus peaking on reduced frames
-    at a reduced rate.
-  - Respect Low Power Mode and the thermal state.
-  - Release RAW buffers as soon as each photo is saved.
-  - Measure energy with Instruments on real devices before each release. No telemetry.
+  - least-privilege entitlements.
 - **Siri and Shortcuts.** Every user action is exposed as an App Intent, with App Shortcuts
   phrases localized in every language that ships. Intents call `NopeCore` like any other interface,
   and hold no business rules of their own. Every Siri and Shortcuts action goes through the
   Assistant Access check (`AssistantAccess`, issue #82); no action reads photos or changes a
   Privacy setting.
-- **Encoders.** Use the system HEIF/HEVC encoder only; never bundle an encoder.
 
-## Accessibility
+`scripts/check-security.sh --scope app` and `scripts/check-no-ai.sh --scope app` check this
+app's rules, and the package's guarantees, over `App/`, `Config/`, `Tools/` and the Xcode project
+("Security checks"). The sections "Accessibility", "Name and wordmark" and "Localization" below
+are this app's own rules too.
+
+### Accessibility
 
 Photivra Nope Camera aims to be fully usable by everyone, including blind, low-vision, deaf, and motor- and
 cognitively-impaired photographers. The baseline is Apple's Human Interface Guidelines for
@@ -203,43 +292,7 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
     largest text size is part of the release audit.
   - An accessibility failure is a release blocker.
 
-## Third-party licenses
-
-Every third-party license is respected in full: code, packages, fonts, icons, images, sample
-files, data, specifications, documentation and tools.
-- **Check before use.** Read the actual license before adding anything. Use only what is free to
-  use for this project:
-  - anything bundled in the app must be compatible with GPL-3.0-only;
-  - nothing with fees, field-of-use limits, non-commercial terms or "no modification" terms
-    that would apply to us;
-  - if a license is unclear, don't use it, and ask the maintainer.
-- **Keep every notice.** Preserve copyright and license notices exactly. Ship the required
-  license texts in the app's Notices and Trademarks screen, and record each item in
-  `THIRD_PARTY.md` (name, version, license, source, use).
-- **Follow each license's conditions,** including attribution, notice files, share-alike terms,
-  trademark limits and usage terms. Specifically:
-  - **Adobe DNG.** The app writes DNG files, so it carries the notice required by Adobe's DNG
-    specification patent license: "This product includes DNG technology under license by
-    Adobe." It appears in `NOTICE`, the README and the Notices and Trademarks screen.
-  - **SF Symbols and system fonts.** They are used only in the app's interface on Apple
-    platforms, as Apple's terms allow. Never in the icon, logos, the wordmark or marketing
-    artwork.
-  - **Apple design resources** (device frames, interface kits). Used only as their license
-    allows, for example in store screenshots and mockups.
-  - **Specifications** (C2PA, DNG, EXIF, XMP) are implemented from their published text. Quote
-    them only within their licenses, with a citation.
-- **No copying around a license.**
-  - Never copy code, text or images from sources without a compatible license. That includes
-    answers from forums or Q&A sites, unless their license is compatible and they're credited.
-  - Never strip, alter or hide license or copyright notices.
-  - Never trace, redraw or closely imitate restricted works.
-  - Write from documentation, not from someone else's code.
-- **Test files and samples** are our own captures or freely licensed, with their source and
-  license recorded. Never use other people's photos without permission.
-- **Reviewed with every dependency change.** A pull request that adds or updates a dependency
-  states its license and any license changes, and updates `THIRD_PARTY.md`.
-
-## Name and wordmark
+### Name and wordmark
 
 - **Full name:** "Photivra Nope Camera", with capitals and no period. Use it in the store listing
   and anywhere the full product name is needed.
@@ -269,7 +322,7 @@ files, data, specifications, documentation and tools.
   - Record every font and its license in `THIRD_PARTY.md`, and ship the license text with any
     bundled font.
 
-## Localization
+### Localization
 
 Version 1.0.0 ships in English (`en`, the development language) only (issue #86). Spanish (`es`,
 with `es-419` overrides) is in the backlog (#87). The app stays ready for other languages:
@@ -305,6 +358,42 @@ with `es-419` overrides) is in the backlog (#87). The app stays ready for other 
   human) marked "needs review". No string ships untranslated in a language that ships.
 - **Store listings** (name, subtitle, description, keywords, screenshots) are localized for
   every app language.
+
+## Third-party licenses
+
+Every third-party license is respected in full: code, packages, fonts, icons, images, sample
+files, data, specifications, documentation and tools.
+- **Check before use.** Read the actual license before adding anything. Use only what is free to
+  use for this project:
+  - anything bundled in the app must be compatible with GPL-3.0-only;
+  - nothing with fees, field-of-use limits, non-commercial terms or "no modification" terms
+    that would apply to us;
+  - if a license is unclear, don't use it, and ask the maintainer.
+- **Keep every notice.** Preserve copyright and license notices exactly. Ship the required
+  license texts in the app's Notices and Trademarks screen, and record each item in
+  `THIRD_PARTY.md` (name, version, license, source, use).
+- **Follow each license's conditions,** including attribution, notice files, share-alike terms,
+  trademark limits and usage terms. Specifically:
+  - **Adobe DNG.** The app writes DNG files, so it carries the notice required by Adobe's DNG
+    specification patent license: "This product includes DNG technology under license by
+    Adobe." It appears in `NOTICE`, the README and the Notices and Trademarks screen.
+  - **SF Symbols and system fonts.** They are used only in the app's interface on Apple
+    platforms, as Apple's terms allow. Never in the icon, logos, the wordmark or marketing
+    artwork.
+  - **Apple design resources** (device frames, interface kits). Used only as their license
+    allows, for example in store screenshots and mockups.
+  - **Specifications** (C2PA, DNG, EXIF, XMP) are implemented from their published text. Quote
+    them only within their licenses, with a citation.
+- **No copying around a license.**
+  - Never copy code, text or images from sources without a compatible license. That includes
+    answers from forums or Q&A sites, unless their license is compatible and they're credited.
+  - Never strip, alter or hide license or copyright notices.
+  - Never trace, redraw or closely imitate restricted works.
+  - Write from documentation, not from someone else's code.
+- **Test files and samples** are our own captures or freely licensed, with their source and
+  license recorded. Never use other people's photos without permission.
+- **Reviewed with every dependency change.** A pull request that adds or updates a dependency
+  states its license and any license changes, and updates `THIRD_PARTY.md`.
 
 ## Security checks
 
