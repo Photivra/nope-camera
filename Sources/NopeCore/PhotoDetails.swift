@@ -300,6 +300,9 @@ public struct PhotoDetails: Equatable, Sendable {
     public let inPhotos: PhotosPairing?
     /// Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
     public let writesStandardFileTags: Bool
+    /// The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
+    /// part of `Software` from the system's; empty when the plan named no app.
+    public let appName: String
 
     /// Creates details.
     ///
@@ -317,11 +320,13 @@ public struct PhotoDetails: Equatable, Sendable {
     ///   - capture: What the camera reported, or `nil`.
     ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
     ///   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+    ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
     public init(
         files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
         signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
         distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
-        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true
+        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true,
+        appName: String = ""
     ) {
         self.rawClipping = rawClipping
         self.distortionCorrection = distortionCorrection
@@ -335,6 +340,7 @@ public struct PhotoDetails: Equatable, Sendable {
         self.capture = capture
         self.inPhotos = inPhotos
         self.writesStandardFileTags = writesStandardFileTags
+        self.appName = appName
     }
 
     /// The optional items that were written.
@@ -529,17 +535,19 @@ extension PhotoDetails {
         let inventories = files.map(\.readBack.file.inventory)
         let formats = Set(files.map(\.file.format))
         return PhotoDetails(
-            files: files.map { fileDetails($0, look: look, options: options) },
+            files: files.map { fileDetails($0, look: look, options: options, appName: plan.softwareName) },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
             items: MetadataItem.allCases.map { item in
-                let state = state(of: item, settings: plan.settings, inventories: inventories)
+                let state = state(
+                    of: item, settings: plan.settings, inventories: inventories, appName: plan.softwareName)
                 return ItemReceipt(
-                    item: item, state: state, value: state == .written ? value(of: item, in: inventories) : nil)
+                    item: item, state: state,
+                    value: state == .written ? value(of: item, in: inventories, appName: plan.softwareName) : nil)
             },
             lockedItems: lockedItems(for: formats), signature: signature, timings: timings, rawClipping: rawClipping,
             distortionCorrection: distortionCorrection, lensAndCamera: lensAndCamera(in: inventories),
             capture: capture, inPhotos: PhotosPairing(files: files.map(\.file), pairing: pairing),
-            writesStandardFileTags: plan.settings.writesStandardFileTags)
+            writesStandardFileTags: plan.settings.writesStandardFileTags, appName: plan.softwareName)
     }
 
     /// One file's details.
@@ -548,9 +556,11 @@ extension PhotoDetails {
     ///   - checked: The file and its read-back.
     ///   - look: The developed look.
     ///   - options: The options developed copies were made with.
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
     /// - Returns: The details.
     static func fileDetails(
-        _ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions()
+        _ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(),
+        appName: String
     ) -> File {
         let file = checked.file
         let inventory = checked.readBack.file.inventory
@@ -568,7 +578,7 @@ extension PhotoDetails {
             whiteLevels: isRAW ? values(Tag.whiteLevel, in: inventory) : [],
             storesLensCorrections: isRAW && inventory.tags.contains { $0.directory == .primary && Tag.opcodeLists.contains($0.tag) },
             processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory),
-            entries: entries(of: inventory), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
+            entries: entries(of: inventory, appName: appName), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
             preview: isRAW ? Preview(inventory.previews.first) : nil)
@@ -684,13 +694,14 @@ extension PhotoDetails {
     ///   - item: The item.
     ///   - settings: The metadata choices the files were written with.
     ///   - inventories: Each file's read-back.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
     /// - Returns: The state.
     static func state(
-        of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory]
+        of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String
     ) -> ItemReceipt.State {
         guard settings.isOn(item) else { return .removed }
         let tags = inventories.flatMap(\.tags).filter { $0.text?.isEmpty != true }
-        return tags.contains { holds(item, $0) } ? .written : .nothingToWrite
+        return tags.contains { holds(item, $0, appName: appName) } ? .written : .nothingToWrite
     }
 
     /// Whether a tag carries an item.
@@ -698,8 +709,10 @@ extension PhotoDetails {
     /// - Parameters:
     ///   - item: The item.
     ///   - tag: A tag with a value.
+    ///   - appName: The app's ``NopeBrand/softwareName``: a `Software` value that starts with it
+    ///     carries the app's name. Empty when the app named none.
     /// - Returns: `true` if the tag is one of the item's.
-    static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag) -> Bool {
+    static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String) -> Bool {
         switch item {
         case .location:
             return tag.directory == .gps
@@ -709,8 +722,9 @@ extension PhotoDetails {
             return tag.tag == MetadataField.uniqueCameraModel.tag && tag.text != MetadataPlan.genericUniqueCameraModel
         case .appNameAndVersion, .systemVersion:
             guard tag.directory == .primary, tag.tag == MetadataField.software.tag, let text = tag.text else { return false }
-            let hasAppName = text.hasPrefix(MetadataPlan.appName)
-            return item == .appNameAndVersion ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text) != nil
+            let hasAppName = !appName.isEmpty && text.hasPrefix(appName)
+            return item == .appNameAndVersion
+                ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text, appName: appName) != nil
         default:
             return MetadataField.catalog.contains { field in
                 field.directory == tag.directory && field.tag == tag.tag && field.group == .optional([item])

@@ -325,7 +325,7 @@ enum SimulatedCameraLaunch {
             library: SimulatedPhotoLibrary(
                 allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst, .burstFailsLater].contains(scenario) ? 0.5 : 0,
                 successfulAdds: [.firstSaveOnly, .manualFirstSaveOnly].contains(scenario) ? 1 : nil),
-            appVersion: appVersion, thumbnailer: SimulatedThumbnailer(),
+            appVersion: appVersion, softwareName: NopeBrand.app.softwareName, thumbnailer: SimulatedThumbnailer(),
             // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`), and
             // shares nothing (issue #132).
             previewer: isLockScreenCamera ? nil : SimulatedPreviewer(),

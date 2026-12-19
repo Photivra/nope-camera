@@ -484,7 +484,7 @@ enum CompatibilityRun {
     /// The plan the capture backend builds for the photo (`CameraModel` sets the mirroring and
     /// location of each capture).
     static func capturePlan(for compatibilityCase: CompatibilityCase) -> MetadataPlan {
-        var plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion)
+        var plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion, softwareName: TestBrand.softwareName)
         plan.mirrorsHorizontally = compatibilityCase.mirrored
         plan.location = compatibilityCase.location
         return plan
@@ -519,8 +519,8 @@ enum CompatibilityRun {
         let saver = PhotoSaver(
             developer: PreviewingFixtureDeveloper(),
             signer: ContentCredentialsSigner(
-                keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: appVersion)),
-            reader: ImageIOReadBack(), library: library, appVersion: appVersion)
+                keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: appVersion), certificateName: TestBrand.certificateName),
+            reader: ImageIOReadBack(), library: library, appVersion: appVersion, softwareName: TestBrand.softwareName)
         var settings = SaveSettings()
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         for format in PhotoFormat.allCases where !compatibilityCase.formats.contains(format) {
@@ -563,7 +563,7 @@ enum CompatibilityRun {
     static func diagnose(_ photo: CapturedPhoto, case compatibilityCase: CompatibilityCase, settings: SaveSettings)
         async throws
     {
-        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion)
+        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion, softwareName: TestBrand.softwareName)
         var files = [PhotoFile(format: photo.format.isBayerRAW ? .raw : .heif, data: photo.data)]
         if photo.format.isBayerRAW {
             for format in [PhotoFormat.heif, .jpeg] where compatibilityCase.formats.contains(format) {
@@ -593,7 +593,7 @@ enum CompatibilityRun {
             return capture.properties(for: file.format, from: compatibilityCase.systemMetadata)
         }
         if file.format == .raw { return capture.properties(for: .raw, from: compatibilityCase.systemMetadata) }
-        return MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion).properties(
+        return MetadataPlan(settings: compatibilityCase.metadata, appVersion: appVersion, softwareName: TestBrand.softwareName).properties(
             for: file.format, from: rawProperties, orientation: RAWDeveloper.uprightOrientation)
     }
 
@@ -680,7 +680,7 @@ enum FileCheck {
 
         // Exactly the allowlisted tags: nothing extra (the fail-closed read-back) and nothing the
         // plan wrote missing.
-        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: CompatibilityRun.appVersion)
+        let plan = MetadataPlan(settings: compatibilityCase.metadata, appVersion: CompatibilityRun.appVersion, softwareName: TestBrand.softwareName)
         let readBack = try ImageIOReadBack().readBack(file)
         let violations = MetadataVerifier.violations(
             in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed),

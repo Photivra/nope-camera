@@ -109,7 +109,7 @@ extension ImageIOTests {
             for item in MetadataItem.allCases where item != .location && item != .makerNotes { settings.set(item, isOn: true) }
             settings.ownerName = "A. Person"
             settings.copyrightNotice = "A. Person"
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
             let source: [String: Any] = [
                 "{Exif}": [
                     "ExposureTime": 0.01, "FNumber": 1.78, "ISOSpeedRatings": [250], "DateTimeOriginal": "2026:11:12 00:11:51",

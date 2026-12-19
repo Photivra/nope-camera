@@ -204,7 +204,8 @@ public struct ShareCopy: Equatable, Sendable {
 
     /// Whether a saved file holds a location, so As Saved confirms first (string 31b).
     public var savedFilesHoldALocation: Bool {
-        ShareWithoutDetails.held(.location, in: savedInventories)
+        // The app's name tells only `Software` apart, never the location, so none is needed here.
+        ShareWithoutDetails.held(.location, in: savedInventories, appName: "")
     }
 
     /// The name the files of a choice get (string 51; ``ExportFileName``): for As Saved, from the

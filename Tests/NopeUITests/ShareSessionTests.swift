@@ -66,7 +66,7 @@ struct ShareSessionTests {
     @Test func aCopyThatFinishesAfterItsShareEndedNeverReachesTheNextShare() async throws {
         let copier = GatedCopier()
         let saver = PhotoSaver(
-            developer: copier, signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0",
+            developer: copier, signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging())
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         var save = model.saveSettings

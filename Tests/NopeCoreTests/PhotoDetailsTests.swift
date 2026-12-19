@@ -56,7 +56,7 @@ struct PhotoDetailsTests {
 
     static func build(_ files: [PhotoDetails.CheckedFile], settings: MetadataSettings = MetadataSettings(), look: DevelopedLook = .standard) -> PhotoDetails {
         PhotoDetails.build(
-            files: files, plan: MetadataPlan(settings: settings, appVersion: "0.2.0"), look: look, signature: .signed,
+            files: files, plan: MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName), look: look, signature: .signed,
             timings: SaveTimings(capture: .milliseconds(30)))
     }
 
@@ -120,7 +120,7 @@ struct PhotoDetailsTests {
 
     @Test func detailsKeepTheRAWClipping() {
         let measured = PhotoDetails.build(
-            files: [Self.checked(.raw, Self.rawInventory)], plan: MetadataPlan(settings: MetadataSettings(), appVersion: "0.2.0"),
+            files: [Self.checked(.raw, Self.rawInventory)], plan: MetadataPlan(settings: MetadataSettings(), appVersion: "0.2.0", softwareName: TestBrand.softwareName),
             look: .standard, signature: .signed, timings: SaveTimings(), rawClipping: .notMeasured(.sizeMismatch))
         #expect(measured.rawClipping == .notMeasured(.sizeMismatch))
         #expect(Self.build([Self.checked(.raw, Self.rawInventory)]).rawClipping == nil)
@@ -209,7 +209,7 @@ struct PhotoDetailsTests {
     }
 
     @Test func softwareAndModelRulesMatchOnlyTheirValues() {
-        func holds(_ item: MetadataItem, _ tag: Tag) -> Bool { PhotoDetails.holds(item, tag) }
+        func holds(_ item: MetadataItem, _ tag: Tag) -> Bool { PhotoDetails.holds(item, tag, appName: TestBrand.softwareName) }
         let appOnly = Tag(directory: .primary, tag: 0x0131, text: "Photivra Nope Camera 0.2.0")
         #expect(holds(.appNameAndVersion, appOnly) && !holds(.systemVersion, appOnly))
         let systemOnly = Tag(directory: .primary, tag: 0x0131, text: "27.2.1")

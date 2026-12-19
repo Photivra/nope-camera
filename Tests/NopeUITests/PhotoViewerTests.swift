@@ -450,7 +450,7 @@ struct PhotoViewerTests {
         // keeps 20 previews, so a RAW photo's files go while its preview stays. String 106 is then
         // a note on the photo's lower edge, at most 480 points wide, and not the fallback's line.
         let saver = PhotoSaver(
-            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0",
+            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging())
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         let large = SessionPhotos.maximumHeldFileBytes / 2 + 1
@@ -481,7 +481,7 @@ struct PhotoViewerTests {
         // sentence says Share… is dimmed (issue #263), so no note line shows, on the photo's edge
         // or under the fallback.
         let saver = PhotoSaver(
-            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0",
+            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging())
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))

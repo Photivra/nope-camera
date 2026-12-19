@@ -12,7 +12,7 @@ struct SelfIssuedCertificateTests {
     let key = SimulatorSoftwareSigningKey()
 
     func certificate() throws -> Certificate {
-        try Certificate(pemEncoded: SelfIssuedCertificate.pem(for: key))
+        try Certificate(pemEncoded: SelfIssuedCertificate.pem(for: key, commonName: TestBrand.certificateName))
     }
 
     @Test func subjectAndIssuerAreOnlyTheGenericName() throws {

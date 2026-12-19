@@ -13,11 +13,6 @@ public struct MetadataPlan: Equatable, Sendable {
     /// that names no device.
     public static let genericUniqueCameraModel = "Generic camera"
 
-    /// The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on:
-    /// the full product name, as the owner decided (2026-11-12), so files say "Photivra Nope
-    /// Camera 0.2.0", or "Photivra Nope Camera 0.2.0 (27.2.1)" with the system version.
-    public static let appName = "Photivra Nope Camera"
-
     /// The `{TIFF}` fields a DNG's replacement metadata must always contain: `DateTime`, `Make`,
     /// `Model` and `Software`.
     ///
@@ -128,6 +123,12 @@ public struct MetadataPlan: Equatable, Sendable {
     /// ``MetadataItem/appNameAndVersion`` is on.
     public let appVersion: String
 
+    /// The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on,
+    /// the app's ``NopeBrand/softwareName``: files say "<name> 0.2.0", or "<name> 0.2.0 (27.2.1)"
+    /// with the system version. Empty for a plan that names no app: then the switch writes
+    /// nothing, because the library has no name of its own to write.
+    public let softwareName: String
+
     /// Whether the photo is saved mirrored left to right: a front camera photo with
     /// ``SaveSettings/mirrorsFrontCamera`` on (issue #45). The mirroring is done only through
     /// the orientation value (``mirroredOrientation(_:)``): the sensor data is never changed.
@@ -145,22 +146,27 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - settings: The person's choices. Defaults to the first-launch settings: every optional
     ///     detail removed.
     ///   - appVersion: The app's version, from its bundle.
-    public init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "") {
+    ///   - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
+    ///     saves nothing.
+    public init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "") {
         self.settings = settings
         self.appVersion = appVersion
+        self.softwareName = softwareName
     }
 
-    /// The `Software` value that names the app, such as `Photivra Nope Camera 0.2.0`.
-    var appSoftwareName: String {
-        appVersion.isEmpty ? Self.appName : "\(Self.appName) \(appVersion)"
+    /// The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
+    /// switch is off or the plan names no app.
+    var appSoftwareName: String? {
+        guard settings.isOn(.appNameAndVersion), !softwareName.isEmpty else { return nil }
+        return appVersion.isEmpty ? softwareName : "\(softwareName) \(appVersion)"
     }
 
     /// What `Software` (and XMP `CreatorTool`) must be: the app's name, the system's version, or
     /// both, as the switches say.
     var softwareRule: MetadataAllowlist.TextRule {
-        switch (settings.isOn(.appNameAndVersion), settings.isOn(.systemVersion)) {
-        case (true, true): .prefix(appSoftwareName)
-        case (true, false): .exactly(appSoftwareName)
+        switch (appSoftwareName, settings.isOn(.systemVersion)) {
+        case (let app?, true): .prefix(app)
+        case (let app?, false): .exactly(app)
         default: .any
         }
     }
@@ -287,7 +293,9 @@ public struct MetadataPlan: Equatable, Sendable {
         if settings.isOn(.location), let location { result[MetadataField.gps] = location.gpsProperties }
         if settings.writesStandardFileTags { addStandardFileTags(for: format, to: &result) }
         let sourceSoftware = Self.value(of: ImageIOKey(MetadataField.tiff, "Software"), in: source) as? String
-        if let software = softwareValue(systemSoftware: Self.systemVersion(fromSoftware: sourceSoftware)) {
+        if let software = softwareValue(
+            systemSoftware: Self.systemVersion(fromSoftware: sourceSoftware, appName: softwareName))
+        {
             Self.put(software, at: ImageIOKey(MetadataField.tiff, "Software"), in: &result)
         }
         if writes(.uniqueCameraModel, in: format) {
@@ -386,17 +394,20 @@ public struct MetadataPlan: Equatable, Sendable {
     }
 
     /// The system's version in a `Software` value: the value itself when the system wrote it, the
-    /// part in parentheses when the app wrote both ("Photivra Nope Camera 0.2.0 (27.2.1)"), or none.
+    /// part in parentheses when the app wrote both ("Example Camera 0.2.0 (27.2.1)"), or none.
     ///
     /// A HEIF or JPEG is developed from the DNG's metadata, whose `Software` the app already
     /// wrote, so reading it as the system's own value would nest the app's name:
-    /// "Photivra Nope Camera 0.2.0 (Photivra Nope Camera 0.2.0 (27.2.1))".
+    /// "Example Camera 0.2.0 (Example Camera 0.2.0 (27.2.1))".
     ///
-    /// - Parameter software: The source's `Software` value, if any.
+    /// - Parameters:
+    ///   - software: The source's `Software` value, if any.
+    ///   - appName: The app's ``NopeBrand/softwareName``; empty when the app named none, so the
+    ///     whole value is the system's.
     /// - Returns: The system's version, or `nil` if there is none (also for an empty value).
-    static func systemVersion(fromSoftware software: String?) -> String? {
+    static func systemVersion(fromSoftware software: String?, appName: String) -> String? {
         guard let software, !software.isEmpty else { return nil }
-        guard software.hasPrefix(appName) else { return software }
+        guard !appName.isEmpty, software.hasPrefix(appName) else { return software }
         guard software.hasSuffix(")"), let open = software.range(of: " (", options: .backwards) else { return nil }
         let version = software[open.upperBound..<software.index(before: software.endIndex)]
         return version.isEmpty ? nil : String(version)
@@ -407,7 +418,7 @@ public struct MetadataPlan: Equatable, Sendable {
     /// - Parameter systemSoftware: The system's `Software` value, if it wrote one.
     /// - Returns: The value to write, or `nil` to write none.
     func softwareValue(systemSoftware: String?) -> String? {
-        let app = settings.isOn(.appNameAndVersion) ? appSoftwareName : nil
+        let app = appSoftwareName
         let system = settings.isOn(.systemVersion) ? systemSoftware : nil
         switch (app, system) {
         case (let app?, let system?): return "\(app) (\(system))"

@@ -194,7 +194,7 @@ struct ReadBack {
     /// tag in the preview's directory fails.
     @Test func theExactTagSetWithThePreviewForEverySwitchCombination() {
         for mask in stride(from: 0, to: 1 << MetadataItem.allCases.count, by: 37) {
-            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
             for signed in [false, true] {
                 let allowlist = plan.allowlist(for: .raw, signed: signed)
                 #expect(ExpectedTags.preview.isSubset(of: allowlist.tags))
@@ -326,7 +326,7 @@ struct PreviewOnlyReader: MetadataReading {
 extension DNGPreviewTests {
 /// The save: the preview's place in the order, and every way it falls back.
 struct Save {
-    static let allowlist = MetadataPlan(appVersion: "0.2.0").allowlist(for: .raw, signed: false)
+    static let allowlist = MetadataPlan(appVersion: "0.2.0", softwareName: TestBrand.softwareName).allowlist(for: .raw, signed: false)
 
     /// A captured RAW whose DNG is the camera's: no preview.
     static func rawPhoto() -> CapturedPhoto {
@@ -340,7 +340,7 @@ struct Save {
         developer: PreviewingDeveloper = PreviewingDeveloper(), signer: (any PhotoSigning)? = nil,
         reader: any MetadataReading = BytesReader(), library: FakeLibrary
     ) -> PhotoSaver {
-        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0")
+        PhotoSaver(developer: developer, signer: signer, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
     }
 
     static func hasPreview(_ file: PhotoFile?) -> Bool {
@@ -483,7 +483,7 @@ struct Save {
         #expect(await library.added.first?.first?.primary.format == .heif)
         #expect(SaveTimings().preview == nil && SaveTimings(preview: .zero).preview == .zero)
         let fallback = CapturedPhoto(
-            data: CleanFiles.jpeg(for: MetadataPlan(appVersion: "0.2.0").allowlist(for: .jpeg, signed: false)),
+            data: CleanFiles.jpeg(for: MetadataPlan(appVersion: "0.2.0", softwareName: TestBrand.softwareName).allowlist(for: .jpeg, signed: false)),
             format: .processedFallback(.jpeg), lensID: "front", dimensions: PhotoDimensions(width: 4, height: 3),
             exposureDuration: nil, iso: nil)
         _ = try await Self.saver(developer: developer, library: FakeLibrary()).save(fallback, settings: Self.rawPlusHEIF)

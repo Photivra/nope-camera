@@ -298,7 +298,8 @@ struct SimulatedFileTags: Sendable {
     ///   - minimal: The minimal tags.
     /// - Returns: The tags.
     func tags(for format: PhotoFormat, replacing minimal: [MetadataInventory.Tag]) -> [MetadataInventory.Tag] {
-        let plan = MetadataPlan(settings: settings().metadata, appVersion: appVersion)
+        let plan = MetadataPlan(
+            settings: settings().metadata, appVersion: appVersion, softwareName: NopeBrand.app.softwareName)
         let allowlist = plan.allowlist(for: format, signed: false)
         var tags = minimal
         for candidate in Self.candidates {

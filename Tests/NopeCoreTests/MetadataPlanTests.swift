@@ -135,7 +135,7 @@ struct MetadataPlanTests {
         var app = MetadataSettings()
         app.set(.appNameAndVersion, isOn: true)
         #expect(
-            MetadataPlan(settings: app, appVersion: "0.2.0").allowlist(for: .raw, signed: false)
+            MetadataPlan(settings: app, appVersion: "0.2.0", softwareName: TestBrand.softwareName).allowlist(for: .raw, signed: false)
                 .textRules[MetadataAllowlist.TagID(.primary, 0x0131)] == .exactly("Photivra Nope Camera 0.2.0"))
     }
 
@@ -144,7 +144,7 @@ struct MetadataPlanTests {
     @Test func everySwitchCombinationAllowsExactlyItsTags() {
         for mask in 0..<(1 << MetadataItem.allCases.count) {
             let settings = ExpectedTags.settings(mask: mask)
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
             for format in PhotoFormat.allCases {
                 for signed in [false, true] {
                     let allowlist = plan.allowlist(for: format, signed: signed)
@@ -182,7 +182,7 @@ struct MetadataPlanTests {
         var settings = MetadataSettings()
         settings.set(.appNameAndVersion, isOn: app)
         settings.set(.systemVersion, isOn: system)
-        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0").allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName).allowlist(for: .heif, signed: false)
         #expect(allowlist.textRules[MetadataAllowlist.TagID(.primary, 0x0131)] == rule)
         #expect(allowlist.xmpTextRules[MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, "CreatorTool")] == rule)
     }
@@ -324,7 +324,7 @@ struct MetadataPropertiesTests {
         let system = Self.systemMetadata["{TIFF}"] as! [String: Any]
         for mask in 0..<(1 << MetadataItem.allCases.count) {
             let settings = ExpectedTags.settings(mask: mask)
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
             let tiff = plan.properties(for: .raw, from: Self.systemMetadata)["{TIFF}"] as? [String: Any] ?? [:]
             let expected: [String: String] = [
                 "DateTime": settings.isOn(.dateAndTime)
@@ -347,7 +347,7 @@ struct MetadataPropertiesTests {
         for item in MetadataItem.allCases { settings.set(item, isOn: true) }
         settings.ownerName = "A. Person"
         settings.copyrightNotice = "© A. Person"
-        let properties = MetadataPlan(settings: settings, appVersion: "0.2.0").properties(
+        let properties = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName).properties(
             for: .raw, from: Self.systemMetadata)
         let keys = Self.keys(properties)
         #expect(!keys.contains("{Exif}.FutureTag"))
@@ -393,7 +393,7 @@ struct MetadataPropertiesTests {
         var settings = MetadataSettings()
         settings.set(.appNameAndVersion, isOn: app)
         settings.set(.systemVersion, isOn: system)
-        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0")
+        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         func software(_ properties: [String: Any]) -> String? {
             (properties["{TIFF}"] as? [String: Any])?["Software"] as? String
         }
@@ -419,7 +419,7 @@ struct MetadataPropertiesTests {
         ("Photivra Nope Camera (27.2.1)", "27.2.1"), ("Photivra Nope Camera 0.2.0 ()", nil),
     ])
     func systemVersionIsReadFromAnyWrittenValue(source: String?, expected: String?) {
-        #expect(MetadataPlan.systemVersion(fromSoftware: source) == expected)
+        #expect(MetadataPlan.systemVersion(fromSoftware: source, appName: TestBrand.softwareName) == expected)
     }
 
     @Test(arguments: [
@@ -434,7 +434,8 @@ struct MetadataPropertiesTests {
         settings.set(.systemVersion, isOn: system)
         var metadata: [String: Any] = [:]
         if let source { metadata["{TIFF}"] = ["Software": source] }
-        let properties = MetadataPlan(settings: settings).properties(for: .jpeg, from: metadata)
+        let properties = MetadataPlan(settings: settings, softwareName: TestBrand.softwareName)
+            .properties(for: .jpeg, from: metadata)
         #expect((properties["{TIFF}"] as? [String: Any])?["Software"] as? String == expected)
     }
 }

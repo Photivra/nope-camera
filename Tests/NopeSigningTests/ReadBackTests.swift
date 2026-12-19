@@ -11,7 +11,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct ReadBackTests {
     let signer = ContentCredentialsSigner(
-        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: "0.1.0"))
+        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), certificateName: TestBrand.certificateName)
 
     /// The app's read-back: the project's own reader plus ImageIO, which must open the file as
     /// exactly one image of its format (issue #66: a DNG signed by the C2PA library's own writer

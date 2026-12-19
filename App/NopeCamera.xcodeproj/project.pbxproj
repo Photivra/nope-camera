@@ -149,6 +149,22 @@
 			);
 			target = A10000000000000000000404 /* NopeControls */;
 		};
+		A10000000000000000000E04 /* Exceptions for "Brand" folder in "NopeApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Brand.xcconfig,
+				README.md,
+			);
+			target = A10000000000000000000401 /* NopeApp */;
+		};
+		A10000000000000000000E05 /* Exceptions for "Brand" folder in "NopeCaptureExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Brand.xcconfig,
+				README.md,
+			);
+			target = A10000000000000000000403 /* NopeCaptureExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -157,6 +173,7 @@
 		C10000000000000000000602 /* NopeAppIntentsUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeAppIntentsUITests; sourceTree = "<group>"; };
 		A10000000000000000000603 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		A10000000000000000000604 /* NopeCaptureExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E02 /* Exceptions for "NopeCaptureExtension" folder in "NopeCaptureExtension" target */, ); path = NopeCaptureExtension; sourceTree = "<group>"; };
+		A10000000000000000000606 /* Brand */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E04 /* Exceptions for "Brand" folder in "NopeApp" target */, A10000000000000000000E05 /* Exceptions for "Brand" folder in "NopeCaptureExtension" target */, ); path = Brand; sourceTree = "<group>"; };
 		A10000000000000000000605 /* NopeControls */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E03 /* Exceptions for "NopeControls" folder in "NopeControls" target */, ); path = NopeControls; sourceTree = "<group>"; };
 		B70000000000000000000601 /* NopeWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeWatch; sourceTree = "<group>"; };
 		B70000000000000000000602 /* NopeWatchUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeWatchUITests; sourceTree = "<group>"; };
@@ -240,6 +257,7 @@
 				A10000000000000000000602 /* NopeAppUITests */,
 				C10000000000000000000602 /* NopeAppIntentsUITests */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Brand */,
 				A10000000000000000000604 /* NopeCaptureExtension */,
 				A10000000000000000000605 /* NopeControls */,
 				B70000000000000000000601 /* NopeWatch */,
@@ -286,6 +304,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000601 /* NopeApp */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Brand */,
 			);
 			name = NopeApp;
 			packageProductDependencies = (
@@ -360,6 +379,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000604 /* NopeCaptureExtension */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Brand */,
 			);
 			name = NopeCaptureExtension;
 			packageProductDependencies = (

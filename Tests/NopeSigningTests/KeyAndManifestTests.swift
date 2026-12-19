@@ -38,7 +38,7 @@ struct KeyProviderTests {
 struct ManifestTests {
     @Test func jsonIsExactlyTheManifest() {
         let manifest = ContentCredentialsManifest(
-            file: .singleFrameRAW, generator: ClaimGenerator(version: "1.2.3"),
+            file: .singleFrameRAW, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
             instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!)
         #expect(
             manifest.json()
@@ -48,33 +48,43 @@ struct ManifestTests {
 
     @Test(arguments: SignableFile.allCases)
     func formatFollowsTheContainer(file: SignableFile) {
-        let manifest = ContentCredentialsManifest(file: file, generator: ClaimGenerator(version: "1"), instanceID: UUID())
+        let manifest = ContentCredentialsManifest(file: file, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID())
         #expect(manifest.format == file.mediaType)
     }
 
     @Test func descriptionsClaimNoMoreThanIsTrue() {
         #expect(
-            ContentCredentialsManifest.description(of: .singleFrameRAW)
+            ContentCredentialsManifest.description(of: .singleFrameRAW, by: TestBrand.signerName)
                 == "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the device allows.")
         for file in [SignableFile.developedHEIF, .developedJPEG] {
             #expect(
-                ContentCredentialsManifest.description(of: file)
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
                     == "Developed by Photivra Nope Camera on the device from a single frame of RAW sensor data.")
         }
         for file in [SignableFile.deviceProcessedHEIF, .deviceProcessedJPEG] {
             #expect(
-                ContentCredentialsManifest.description(of: file)
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
                     == "Captured by Photivra Nope Camera and processed by the device's camera, because this lens can't save RAW.")
         }
         for file in SignableFile.allCases {
-            #expect(!ContentCredentialsManifest.description(of: file).localizedCaseInsensitiveContains("zero processing"))
+            #expect(!ContentCredentialsManifest.description(of: file, by: TestBrand.signerName).localizedCaseInsensitiveContains("zero processing"))
         }
     }
 
-    @Test func claimGeneratorIsNope() {
-        let generator = ClaimGenerator(version: "0.1.0")
+    @Test func claimGeneratorIsTheBrandsSigner() {
+        let generator = ClaimGenerator(name: TestBrand.signerName, version: "0.1.0")
         #expect(generator.name == "Photivra Nope Camera")
         #expect(generator.version == "0.1.0")
+        #expect(ClaimGenerator(name: "Example Camera", version: "2.0.0").name == "Example Camera")
+    }
+
+    /// Issue #206, part 2: the recorded sentences take the app's name, and only the name changes.
+    @Test(arguments: SignableFile.allCases)
+    func descriptionsTakeTheAppsName(file: SignableFile) {
+        let photivra = ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+        let example = ContentCredentialsManifest.description(of: file, by: "Example Camera")
+        #expect(example == photivra.replacingOccurrences(of: "Photivra Nope Camera", with: "Example Camera"))
+        #expect(!example.contains("Photivra"))
     }
 }
 
@@ -104,13 +114,13 @@ struct OfflineContextTests {
         let builder = try Builder(
             context: OfflineC2PAContext.make(),
             manifestJSON: ContentCredentialsManifest(
-                file: .developedJPEG, generator: ClaimGenerator(version: "1"), instanceID: UUID()
+                file: .developedJPEG, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID()
             ).json())
         try builder.setRemote(url: URL(string: "https://example.invalid/manifest.c2pa")!)
         builder.setNoEmbed()
         let key = SimulatorSoftwareSigningKey()
         let signer = try Signer(
-            algorithm: .es256, certificateChainPEM: SelfIssuedCertificate.pem(for: key), tsa: nil
+            algorithm: .es256, certificateChainPEM: SelfIssuedCertificate.pem(for: key, commonName: TestBrand.certificateName), tsa: nil
         ) { try key.signatureDER(for: $0) }
         let destination = InMemoryFile()
         try builder.sign(

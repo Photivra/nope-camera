@@ -1,4 +1,4 @@
-// Shared build settings for the nope. app and its tests.
+// Shared build settings for the app and its tests.
 // Signing: automatic, with the development team supplied by an untracked Local.xcconfig.
 // Copy Config/Local.xcconfig.example to Config/Local.xcconfig and set DEVELOPMENT_TEAM there.
 // Team IDs, certificates and profiles are never committed (AGENTS.md, "Keep the repository clean").
@@ -15,13 +15,11 @@ CURRENT_PROJECT_VERSION = 9
 NOPE_SOURCE_COMMIT =
 NOPE_SOURCE_MODIFIED = NO
 
-NOPE_BUNDLE_IDENTIFIER = com.photivra.nope.dev
+// The app's bundle identifier and App Group are the brand's (NOPE_BUNDLE_IDENTIFIER,
+// NOPE_APP_GROUP_IDENTIFIER), set in App/Brand/Brand.xcconfig (issue #206, part 2).
+#include "../App/Brand/Brand.xcconfig"
 PRODUCT_BUNDLE_IDENTIFIER = $(NOPE_BUNDLE_IDENTIFIER)
 
-// The App Group that the app and its Control Center controls share for the person's settings
-// (issue #42), named after the bundle identifier so each build has its own. The entitlements and
-// the Info.plists read it; automatic signing registers it. No team ID is involved.
-NOPE_APP_GROUP_IDENTIFIER = group.$(NOPE_BUNDLE_IDENTIFIER)
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM =
 

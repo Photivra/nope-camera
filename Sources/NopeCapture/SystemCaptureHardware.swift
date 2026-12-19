@@ -11,8 +11,11 @@ import os
 
 extension AVFoundationCaptureBackend {
     /// Creates the backend for the device's cameras, with the system permission prompt.
-    public init() {
-        self.init(hardware: SystemCaptureHardware(), authorization: SystemCameraAuthorization())
+    ///
+    /// - Parameter brand: The app's brand; its ``NopeBrand/logSubsystem`` names the capture's
+    ///   logs, signposts and queues.
+    public init(brand: NopeBrand) {
+        self.init(hardware: SystemCaptureHardware(brand: brand), authorization: SystemCameraAuthorization())
     }
 }
 
@@ -93,8 +96,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// The photo output.
     private let photoOutput = AVCapturePhotoOutput()
 
-    /// The serial queue every session call runs on, because `startRunning()` blocks.
-    private let queue = DispatchQueue(label: "com.photivra.nope.capture")
+    /// The serial queue every session call runs on, because `startRunning()` blocks. Labelled
+    /// `<subsystem>.capture`.
+    private let queue: DispatchQueue
 
     /// The current camera input. Queue-confined.
     private var currentInput: AVCaptureDeviceInput?
@@ -118,14 +122,14 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     private var torchObservation: NSKeyValueObservation?
 
     /// Logs failures without values (AGENTS.md, "Logs mark every value private").
-    private let logger = Logger(subsystem: "com.photivra.nope", category: "Capture")
+    private let logger: Logger
 
     /// Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
     /// "Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
     /// a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
     /// the device; no photo data, metadata or setting value. Nothing leaves the device unless the
     /// person records it with Instruments.
-    static let signposter = OSSignposter(subsystem: "com.photivra.nope", category: .pointsOfInterest)
+    private let signposter: OSSignposter
 
     /// The cameras whose zero shutter lag is off for as long as the app runs (design 37.4,
     /// rule 3). Queue-confined.
@@ -151,12 +155,20 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
 
     /// Creates the hardware adapter and starts observing interruptions, runtime errors and the
     /// thermal state.
-    init() {
+    ///
+    /// - Parameter brand: The app's brand: the subsystem of the logs and signposts, and the
+    ///   prefix of the queues' labels.
+    init(brand: NopeBrand) {
+        queue = DispatchQueue(label: brand.label("capture"))
+        logger = Logger(subsystem: brand.logSubsystem, category: "Capture")
+        signposter = OSSignposter(subsystem: brand.logSubsystem, category: .pointsOfInterest)
         (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
         (exposureReadings, readingsContinuation) = AsyncStream.makeStream(of: ExposureReading.self)
         preview = CaptureSessionPreviewSource(session: session)
         previewSource = preview
-        live = SystemLiveView(session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation)
+        live = SystemLiveView(
+            session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation,
+            analysisQueueLabel: brand.label("live-analysis"))
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -334,8 +346,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Throws: `CaptureError.notRunning` as soon as the session isn't running.
     private func waitUntilReady() async throws(CaptureError) {
-        let state = Self.signposter.beginInterval("Capture readiness")
-        defer { Self.signposter.endInterval("Capture readiness", state) }
+        let state = signposter.beginInterval("Capture readiness")
+        defer { signposter.endInterval("Capture readiness", state) }
         _ = try await CaptureReadiness.waitUntilReady(
             timeout: Self.readinessTimeoutSeconds, interval: Self.readinessPollSeconds
         ) {
@@ -1173,12 +1185,12 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         let id = settings.uniqueID
         let cameraID = device.uniqueID
         let continuation = continuation
-        let signpost = Self.signposter.beginInterval("Capture", id: Self.signposter.makeSignpostID())
+        let signpost = signposter.beginInterval("Capture", id: signposter.makeSignpostID())
         let delegate = PhotoCaptureDelegate(
             exposureDuration: device.exposureDuration.seconds, iso: Double(device.iso), metadata: metadata,
             plan: plan, bracketFrameCount: bracketFrameCount,
             zeroShutterLagOn: photoOutput.isZeroShutterLagEnabled, exposureIsCustom: device.exposureMode == .custom,
-            signpost: signpost, onExposureStarted: { continuation.yield(.exposureStarted) },
+            signpost: signpost, signposter: signposter, onExposureStarted: { continuation.yield(.exposureStarted) },
             onRefused: { self.queue.async { self.refuseZeroShutterLag(for: cameraID) } }
         ) { result in
             self.queue.async {
@@ -1279,6 +1291,8 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     private let exposureIsCustom: Bool
     /// The capture's "Capture" signpost interval.
     private let signpost: OSSignpostIntervalState
+    /// The signposter the capture's interval belongs to, which marks each stage.
+    private let signposter: OSSignposter
     /// Called for each photo when its exposure starts.
     private let onExposureStarted: @Sendable () -> Void
     /// Called once, at the end, if any photo was not one unprocessed Bayer frame.
@@ -1305,12 +1319,13 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     ///   - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
     ///   - exposureIsCustom: Whether the exposure mode was custom at the request.
     ///   - signpost: The capture's signpost interval, ended when the capture finishes.
+    ///   - signposter: The signposter the interval belongs to, which marks each stage.
     ///   - onExposureStarted: Called for each photo when its exposure starts.
     ///   - onRefused: Called once if any photo was refused.
     ///   - completion: Called once with the result.
     init(
         exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?,
-        zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState,
+        zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, signposter: OSSignposter,
         onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void,
         completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void
     ) {
@@ -1322,6 +1337,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
         self.zeroShutterLagOn = zeroShutterLagOn
         self.exposureIsCustom = exposureIsCustom
         self.signpost = signpost
+        self.signposter = signposter
         self.onExposureStarted = onExposureStarted
         self.onRefused = onRefused
         self.completion = completion
@@ -1333,7 +1349,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// Reports that a photo's exposure started: the system's own "will capture" moment, sent once
     /// for each photo, a bracket's frames included (`CaptureEvent.exposureStarted`, issue #129).
     func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
-        SystemCaptureHardware.signposter.emitEvent("Exposure started")
+        signposter.emitEvent("Exposure started")
         onExposureStarted()
     }
 
@@ -1353,7 +1369,6 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     /// design 37.4, rule 3). A photo that isn't is dropped, the capture fails closed, and zero
     /// shutter lag is turned off for the camera (`onRefused`).
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
-        let signposter = SystemCaptureHardware.signposter
         signposter.emitEvent("Photo delivered")
         guard error == nil else {
             failed = true
@@ -1478,9 +1493,9 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
     ) {
         // Two fixed messages, so the signpost carries no value (scripts/check-security.sh).
         if zeroShutterLagMayHaveApplied {
-            SystemCaptureHardware.signposter.endInterval("Capture", signpost, "zero shutter lag on")
+            signposter.endInterval("Capture", signpost, "zero shutter lag on")
         } else {
-            SystemCaptureHardware.signposter.endInterval("Capture", signpost, "zero shutter lag off")
+            signposter.endInterval("Capture", signpost, "zero shutter lag off")
         }
         if refused { onRefused() }
         completion(error == nil && !failed && !photos.isEmpty ? .success(photos) : .failure(.captureFailed))
