@@ -7,7 +7,7 @@ import NopeCore
 /// - one `c2pa.created` action, with the IPTC digital source type `digitalCapture` (the image
 ///   was captured from real life by a digital camera) and a plain description of what happened
 ///   to the file;
-/// - who generated the claim: ``ClaimGenerator`` (Photivra Nope Camera and its version).
+/// - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 ///
 /// Privacy rule: no time (`when`), creator, location, device, title, thumbnail or ingredient is
 /// written, and the instance ID is a random UUID made for this file alone
@@ -105,7 +105,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// A random instance ID for this file alone, `xmp:iid:` followed by a UUID.
     let instanceID: String
 
-    /// Photivra Nope Camera and its version.
+    /// The app's name and version.
     let claimGeneratorInfo: [GeneratorInfo]
 
     /// The single actions assertion.
@@ -129,7 +129,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///
     /// - Parameters:
     ///   - file: What the file is.
-    ///   - generator: Photivra Nope Camera and its version.
+    ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
     init(file: SignableFile, generator: ClaimGenerator, instanceID: UUID) {
         self.format = file.mediaType
@@ -141,7 +141,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 data: Actions(actions: [
                     Action(
                         action: Self.createdAction, digitalSourceType: Self.digitalCapture,
-                        description: Self.description(of: file))
+                        description: Self.description(of: file, by: generator.name))
                 ]))
         ]
     }
@@ -153,18 +153,22 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// processing". It says "device", not "phone", because an iPad writes the same text, and a
     /// signed file can't be corrected later.
     ///
-    /// - Parameter file: What the file is.
+    /// The sentences are facts about what the library did, so their wording stays here; only the
+    /// app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2).
+    ///
+    /// - Parameters:
+    ///   - file: What the file is.
+    ///   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
     /// - Returns: One or two plain sentences.
-    static func description(of file: SignableFile) -> String {
+    static func description(of file: SignableFile, by app: String) -> String {
         switch file {
         case .singleFrameRAW:
-            "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little "
-                + "processing as the device allows."
+            "Captured by \(app) as a single frame of RAW sensor data, with as little processing as the "
+                + "device allows."
         case .developedHEIF, .developedJPEG:
-            "Developed by Photivra Nope Camera on the device from a single frame of RAW sensor data."
+            "Developed by \(app) on the device from a single frame of RAW sensor data."
         case .deviceProcessedHEIF, .deviceProcessedJPEG:
-            "Captured by Photivra Nope Camera and processed by the device's camera, because this lens "
-                + "can't save RAW."
+            "Captured by \(app) and processed by the device's camera, because this lens can't save RAW."
         }
     }
 

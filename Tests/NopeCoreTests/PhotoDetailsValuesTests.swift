@@ -120,7 +120,7 @@ struct PhotoDetailsValuesTests {
         capture: PhotoDetails.CaptureReport? = nil
     ) -> PhotoDetails {
         PhotoDetails.build(
-            files: files, plan: MetadataPlan(settings: settings, appVersion: "1.0.0"), look: .standard,
+            files: files, plan: MetadataPlan(settings: settings, appVersion: "1.0.0", softwareName: TestBrand.softwareName), look: .standard,
             signature: .signed, timings: SaveTimings(), options: options, pairing: pairing, capture: capture)
     }
 
@@ -335,13 +335,13 @@ struct PhotoDetailsValuesTests {
 
     @Test func itemsWithoutValuesInTheFilesHaveNone() {
         for item in MetadataItem.allCases {
-            #expect(PhotoDetails.value(of: item, in: [MetadataInventory()]) == nil, "\(item)")
+            #expect(PhotoDetails.value(of: item, in: [MetadataInventory()], appName: TestBrand.softwareName) == nil, "\(item)")
         }
     }
 
     @Test func placesFollowTheDirectoryAndTagNumber() {
         func place(_ directory: TIFFDirectory, _ tag: UInt16) -> PhotoDetails.TagEntry.Place {
-            PhotoDetails.place(of: MetadataComparison.tagItem(MetadataInventory.Tag(directory: directory, tag: tag)))
+            PhotoDetails.place(of: MetadataComparison.tagItem(MetadataInventory.Tag(directory: directory, tag: tag), appName: TestBrand.softwareName))
         }
         #expect(place(.primary, 0x0100) == .tiff && place(.primary, 0xC612) == .dng && place(.primary, 0xCD41) == .contentCredentials)
         #expect(place(.exif, 0x829A) == .exif && place(.interoperability, 1) == .exif && place(.gps, 2) == .gps)
@@ -355,14 +355,14 @@ struct PhotoDetailsValuesTests {
         let structure = MetadataComparison.Item(
             id: "x", name: "CreatorTool", kind: .xmp(namespace: MetadataPlan.xmpNamespace), value: .present, item: nil,
             isIdentifying: false, isSignature: false)
-        #expect(PhotoDetails.mirroredItem(structure) == nil)
+        #expect(PhotoDetails.mirroredItem(structure, appName: TestBrand.softwareName) == nil)
         let rights = MetadataComparison.Item(
             id: "r", name: "rights", kind: .xmp(namespace: MetadataPlan.dublinCoreNamespace), value: .text("© Ada"), item: nil,
             isIdentifying: false, isSignature: false)
-        #expect(PhotoDetails.mirroredItem(rights) == .nameAndCopyright)
+        #expect(PhotoDetails.mirroredItem(rights, appName: TestBrand.softwareName) == .nameAndCopyright)
         let block = MetadataComparison.Item(
             id: "b", name: "CreatorTool", kind: .block, value: .text("x"), item: nil, isIdentifying: false, isSignature: false)
-        #expect(PhotoDetails.mirroredItem(block) == nil)
+        #expect(PhotoDetails.mirroredItem(block, appName: TestBrand.softwareName) == nil)
     }
 
     @Test func megapixelsAreWholeFromTenUp() {

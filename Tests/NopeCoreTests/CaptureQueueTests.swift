@@ -237,7 +237,7 @@ struct CaptureQueueTests {
     @Test func aBurstWithPreviewsOffMakesNone() async {
         let previewer = SizingPreviewer()
         let saver = PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer, makesPreviews: false)
         let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
         await model.send(.start)
@@ -258,7 +258,7 @@ struct CaptureQueueTests {
     /// A model in Burst whose saves make previews with the previewer.
     static func previewModel(_ previewer: SizingPreviewer) async -> CameraModel {
         let saver = PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer)
         let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
         await model.send(.start)
@@ -269,7 +269,7 @@ struct CaptureQueueTests {
     // MARK: - Overlapping requests
 
     static func saver(_ library: any PhotoLibrary) -> PhotoSaver {
-        PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0")
+        PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
     }
 
     func burstModel(_ backend: any CaptureBackend, saver: PhotoSaver? = CameraModelTests.saver()) async -> CameraModel {
@@ -458,7 +458,7 @@ struct CaptureQueueTests {
     @Test func aFailedSaveStopsTheRunAndEveryFrameTakenIsStillSaved() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let library = FailingLibrary(failingAdd: 2)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0")
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         let model = await burstModel(backend, saver: saver)
         await model.send(.drive(.startBurst))
         let taken = await backend.captureRequests.count
@@ -474,7 +474,7 @@ struct CaptureQueueTests {
     @Test func eachFrameIsSignedInItsOwnSave() async {
         let signer = CountingSigner(heldCall: 1, failingCall: 2)
         let library = FakeLibrary()
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: signer, reader: BytesReader(), library: library, appVersion: "0.2.0")
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: signer, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         var settings = SaveSettings.rawPlusHEIFSigned
         settings.setFormat(.heif, isSelected: false)
         let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
@@ -511,7 +511,7 @@ struct CaptureQueueTests {
         let model = CameraModel(
             backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: PhotoSaver(
-                developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0",
+                developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName,
                 previewer: RecordingPreviewer()),
             sleep: { clock.sleep($0) }, now: { clock.now() })
         model.wallClock = { SessionPhotosTests.noon }
@@ -558,7 +558,7 @@ struct CaptureQueueTests {
         let library = GatedLibrary(gatedAdd: 1)
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let saver = PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0",
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer)
         let model = await burstModel(backend, saver: saver)
         let burst = Task { await model.send(.drive(.startBurst)) }

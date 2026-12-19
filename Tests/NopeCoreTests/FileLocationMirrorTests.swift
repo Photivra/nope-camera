@@ -214,7 +214,7 @@ struct PhotoSaverOptionTests {
         options.heifBitDepth = .eight
         settings.fileOptions = options
         let saver = PhotoSaver(
-            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0")
+            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         _ = try await saver.save(PhotoSaverTests.rawPhoto(), settings: settings)
         #expect(await developer.recorder.options == [options, options])
     }

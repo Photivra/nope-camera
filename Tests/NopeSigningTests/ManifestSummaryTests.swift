@@ -9,7 +9,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct ManifestSummaryTests {
     let signer = ContentCredentialsSigner(
-        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: "0.2.0"))
+        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: "0.2.0"), certificateName: TestBrand.certificateName)
 
     @Test(arguments: SignableFile.allCases)
     func aSignedFileSummarizesItsManifest(file: SignableFile) async throws {
@@ -18,7 +18,7 @@ struct ManifestSummaryTests {
         let first = try #require(try await signer.sign(unsigned).contentCredentials)
         #expect(first.generatorName == "Photivra Nope Camera")
         #expect(first.generatorVersion == "0.2.0")
-        #expect(first.actionDescription == ContentCredentialsManifest.description(of: file))
+        #expect(first.actionDescription == ContentCredentialsManifest.description(of: file, by: TestBrand.signerName))
         #expect(first.manifestSHA256.count == 64)
         #expect(first.manifestSHA256.allSatisfy { "0123456789abcdef".contains($0) })
         // A new key and instance ID for every file, so every manifest store, and its hash, differs.

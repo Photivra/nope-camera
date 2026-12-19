@@ -13,14 +13,11 @@ import X509
 /// Privacy rule: every field except the key and the random serial number is the same for every
 /// file and every person, so the certificate identifies no one and links no two files
 /// (docs/PRIVACY.md, "Content Credentials"):
-/// - the subject and issuer are only the common name ``commonName``;
+/// - the subject and issuer are only one common name, the app's ``NopeBrand/certificateName``;
 /// - the validity is a fixed range, ``notValidBefore`` to ``notValidAfter``, so it doesn't
 ///   reveal when the photo was taken;
 /// - there is no email address, location, organization or device detail.
 enum SelfIssuedCertificate {
-    /// The certificate's subject and issuer common name, the same for every file.
-    static let commonName = "Photivra Nope Camera anonymous signer"
-
     /// The start of the fixed validity range: 2000-01-01 00:00:00 UTC.
     ///
     /// A fixed range keeps the capture time out of the certificate. With no timestamp,
@@ -41,12 +38,14 @@ enum SelfIssuedCertificate {
     /// `emailProtection` for compatibility. It also carries subject and authority key
     /// identifiers, which the C2PA library requires (c2pa-rs, `certificate_profile.rs`).
     ///
-    /// - Parameter key: The file's one-use key. It signs the certificate and its public key goes
-    ///   into it.
+    /// - Parameters:
+    ///   - key: The file's one-use key. It signs the certificate and its public key goes into it.
+    ///   - commonName: The subject and issuer common name, the app's ``NopeBrand/certificateName``:
+    ///     the same for every file.
     /// - Returns: The certificate as a PEM string.
     /// - Throws: An error from swift-certificates if the key can't sign or the certificate can't
     ///   be encoded.
-    static func pem(for key: any PerPhotoSigningKey) throws -> String {
+    static func pem(for key: any PerPhotoSigningKey, commonName: String) throws -> String {
         let privateKey = key.certificateKey
         let name = try DistinguishedName {
             CommonName(commonName)

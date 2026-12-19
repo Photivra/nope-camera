@@ -561,9 +561,10 @@ struct NopeApp: App {
         return PhotoSaver(
             developer: RAWDeveloper(),
             signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(),
-            appVersion: version, thumbnailer: ImageIOThumbnailer(),
+                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+                certificateName: NopeBrand.app.certificateName),
+            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging())
     }
 
@@ -584,7 +585,7 @@ struct NopeApp: App {
         #if DEBUG
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
-        return AVFoundationCaptureBackend()
+        return AVFoundationCaptureBackend(brand: .app)
     }
 }
 

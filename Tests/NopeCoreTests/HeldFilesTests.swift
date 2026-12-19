@@ -108,7 +108,7 @@ struct HeldFilesTests {
         -> CameraModel
     {
         let saver = PhotoSaver(
-            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             shareStaging: staging)
         return CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
     }
@@ -210,7 +210,8 @@ struct HeldFilesTests {
         effects = share.handle(try #require(await model.perform(staging2)))
         let staged = try #require(staging.staged.first?.first)
         #expect(staged != files[0])
-        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataFileReader.read(staged.data, format: .jpeg).inventory))
+        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(
+            MetadataFileReader.read(staged.data, format: .jpeg).inventory, appName: TestBrand.softwareName))
         #expect(staging.names == [summary.name])
     }
 
@@ -248,7 +249,7 @@ struct HeldFilesTests {
     /// A save pipeline that holds files for sharing, as the app's.
     static func sharingSaver() -> PhotoSaver {
         PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             shareStaging: RecordingStaging())
     }
 

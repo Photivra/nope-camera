@@ -179,7 +179,7 @@ struct CameraModelBracketTests {
         let recorded = CameraModel(
             backend: backend,
             saver: PhotoSaver(
-                developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0"))
+                developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName))
         box.model = recorded
         await recorded.send(.start)
         await recorded.manual.record(Fixtures.reading)

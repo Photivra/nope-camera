@@ -151,7 +151,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(backend: AVFoundationCaptureBackend(), saver: makeSaver())
+        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }
@@ -164,8 +164,9 @@ struct LockedCameraView: View {
         return PhotoSaver(
             developer: RAWDeveloper(),
             signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(),
-            appVersion: version, thumbnailer: ImageIOThumbnailer())
+                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+                certificateName: NopeBrand.app.certificateName),
+            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer())
     }
 }

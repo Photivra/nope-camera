@@ -13,7 +13,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct DNGPreviewSigningTests {
     let signer = ContentCredentialsSigner(
-        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: "0.1.0"))
+        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), certificateName: TestBrand.certificateName)
 
     /// The synthetic DNG with a 512 × 384 preview placed by the app's writer.
     static func previewedDNG() throws -> Data {

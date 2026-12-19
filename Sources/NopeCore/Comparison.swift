@@ -253,7 +253,9 @@ public final class ComparisonModel {
             nopeImage: await nopeImage, phoneImage: await phoneImage,
             nopeFile: shown.flatMap { file in saved.details?.files.first { $0.format == file.format } },
             phoneFormat: phonePhoto.format, phoneDimensions: phonePhoto.dimensions,
-            metadata: MetadataComparison(phone: phonePhoto.metadata, nope: nopeInventory), secondPhotoDelay: delay,
+            metadata: MetadataComparison(
+                phone: phonePhoto.metadata, nope: nopeInventory, appName: Self.appName(of: saved)),
+            secondPhotoDelay: delay,
             mirrorsPhoneImage: mirrorsPhoneImage)
         guard state == .preparing else { return }
         state = .ready(result)
@@ -276,6 +278,15 @@ public final class ComparisonModel {
     /// - Returns: The file's read-back, or an empty inventory without a file.
     static func inventory(of file: PhotoFile?, in saved: SavedPhoto) -> MetadataInventory {
         file.flatMap { saved.metadata[$0.format] } ?? MetadataInventory()
+    }
+
+    /// The app's name the saved photo's files were written with, which tells the app's part of
+    /// `Software` from the system's in the comparison.
+    ///
+    /// - Parameter saved: The app's saved photo.
+    /// - Returns: Its details' ``PhotoDetails/appName``, or empty for a photo without details.
+    static func appName(of saved: SavedPhoto) -> String {
+        saved.details?.appName ?? ""
     }
 
     /// Decodes a file into a picture, off the main actor.
