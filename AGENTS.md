@@ -345,7 +345,8 @@ The interface is a replaceable layer. Anyone must be able to build a different i
 (minimal, accessibility-first, iPad-specific, or experimental) without touching capture,
 privacy, signing or development code.
 
-- **Modules** (Swift packages under `Sources/`):
+- **Modules** (the Swift package's modules under `Sources/`, and the app's interface `NopeUI`,
+  which is a framework target of the app's project in `App/NopeUI/` and not part of the package):
 
   | Module | Holds | May import |
   |---|---|---|
@@ -353,10 +354,10 @@ privacy, signing or development code.
   | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
-  | `NopeUI` | SwiftUI views | `NopeCore`, SwiftUI |
+  | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI |
   | `NopeViewfinder` | The live viewfinder view | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation |
   | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity | `NopeCore`, WatchConnectivity |
-  | App target | Wires the adapters into `NopeCore` and hosts `NopeUI` | Everything |
+  | App targets | Wire the adapters into `NopeCore` and host `NopeUI` | Everything |
 
 - **One direction of flow.**
   - The interface reads state from `NopeCore` (observable models) and sends it intents, such as
@@ -370,8 +371,8 @@ privacy, signing or development code.
   stops) is published by `NopeCore` as plain values. Any interface can render it without knowing
   the hardware.
 - **Testability follows.** The logic modules are tested with fakes of the hardware protocols, to
-  full coverage. `NopeUI` is tested with UI tests and accessibility audits against a fake
-  `NopeCore`.
+  full coverage. `NopeUI` is tested by the app's unit tests (`App/NopeAppUnitTests`, the
+  `NopeUI` scheme), and by UI tests and accessibility audits against a fake `NopeCore`.
 - **Enforced in CI.** `scripts/check-architecture.sh` fails if a module imports something outside
   its column. `docs/ARCHITECTURE.md` documents the public `NopeCore` API that interfaces use.
 
