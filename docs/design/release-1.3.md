@@ -120,8 +120,8 @@ device does not offer (progressive enhancement). Full auto needs none of them.
 
 - **By default the viewfinder shows the unmodified video:** Log and RAW look flat and grey, as
   recorded. Nothing is converted unless the person turns it on.
-- **Viewfinder LUT** (Settings › Video, a switch, off by default; also in the Q menu while in
-  Video, since it is a viewing aid, not a file setting): when on, the viewfinder converts the
+- **Viewfinder LUT** (Settings › Video, a switch, off by default; V5 keeps video settings out
+  of the Q menu): when on, the viewfinder converts the
   picture in real time through the viewfinder lookup table of #350: Apple Log or Log 2 to normal
   contrast (Rec. 709), or, if a picture style is chosen (#362), that style. A "LUT" label on the
   picture's backing names what is applied ("LUT: Log to Rec. 709" or the style's name). The
