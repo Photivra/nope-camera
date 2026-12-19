@@ -22,6 +22,8 @@
 		A10000000000000000000109 /* NopeCaptureExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000505 /* NopeCaptureExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B70000000000000000000101 /* NopeWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B70000000000000000000501 /* NopeWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B70000000000000000000102 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = B70000000000000000000201 /* NopeCore */; };
+		D10000000000000000000101 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000201 /* NopeViewfinder */; };
+		D10000000000000000000103 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000203 /* NopeViewfinder */; };
 		C80000000000000000000101 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000102 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000103 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
@@ -128,7 +130,6 @@
 		A10000000000000000000E01 /* Exceptions for "NopeApp" folder in "NopeCaptureExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Camera/CameraPreviewView.swift,
 				Camera/SystemAppearance.swift,
 				InfoPlist.xcstrings,
 			);
@@ -188,6 +189,7 @@
 				A10000000000000000000103 /* NopeCapture in Frameworks */,
 				A10000000000000000000106 /* NopeDevelop in Frameworks */,
 				A10000000000000000000107 /* NopeSigning in Frameworks */,
+				D10000000000000000000101 /* NopeViewfinder in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -214,6 +216,7 @@
 				A1000000000000000000010C /* NopeCapture in Frameworks */,
 				A1000000000000000000010D /* NopeDevelop in Frameworks */,
 				A1000000000000000000010E /* NopeSigning in Frameworks */,
+				D10000000000000000000103 /* NopeViewfinder in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -312,6 +315,7 @@
 				A10000000000000000000203 /* NopeCapture */,
 				A10000000000000000000206 /* NopeDevelop */,
 				A10000000000000000000207 /* NopeSigning */,
+				D10000000000000000000201 /* NopeViewfinder */,
 			);
 			productName = NopeApp;
 			productReference = A10000000000000000000501 /* nope.app */;
@@ -387,6 +391,7 @@
 				A1000000000000000000020A /* NopeCapture */,
 				A1000000000000000000020B /* NopeDevelop */,
 				A1000000000000000000020C /* NopeSigning */,
+				D10000000000000000000203 /* NopeViewfinder */,
 			);
 			productName = NopeCaptureExtension;
 			productReference = A10000000000000000000505 /* NopeCaptureExtension.appex */;
@@ -1060,6 +1065,14 @@
 		B70000000000000000000201 /* NopeCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeCore;
+		};
+		D10000000000000000000201 /* NopeViewfinder */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeViewfinder;
+		};
+		D10000000000000000000203 /* NopeViewfinder */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeViewfinder;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
