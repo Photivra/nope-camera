@@ -421,7 +421,7 @@ extension PhotoDetails {
 }
 
 extension PhotoDetails {
-    /// Every entry of a read-back, from ``MetadataComparison/items(in:)``.
+    /// Every entry of a read-back, from ``MetadataComparison/items(in:appName:)``.
     ///
     /// - Parameters:
     ///   - inventory: The read-back.

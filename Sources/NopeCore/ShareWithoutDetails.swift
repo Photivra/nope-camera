@@ -110,7 +110,7 @@ extension ShareWithoutDetails {
     }
 
     /// Whether a read-back holds an optional detail (a ``MetadataItem``): a tag with a value that
-    /// carries it (``held(_:in:)``). A copy that holds one is never shared, whatever the
+    /// carries it (``held(_:in:appName:)``). A copy that holds one is never shared, whatever the
     /// allowlist says.
     ///
     /// - Parameters:

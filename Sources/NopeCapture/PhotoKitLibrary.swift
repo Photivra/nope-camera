@@ -29,7 +29,7 @@ public struct PhotoKitLibrary: PhotoLibrary {
 
     /// Creates the library adapter.
     ///
-    /// - Parameter brand: The app's brand; its ``NopeBrand/logSubsystem`` is the subsystem of the
+    /// - Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the
     ///   failure log.
     public init(brand: NopeBrand) {
         logger = Logger(subsystem: brand.logSubsystem, category: "Photos")

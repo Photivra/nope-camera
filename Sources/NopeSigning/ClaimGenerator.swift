@@ -3,11 +3,11 @@ import Foundation
 /// The software named in each manifest as the claim generator: the app's name and version.
 ///
 /// The C2PA specification requires `claim_generator_info.name` (C2PA 2.2, §10.2). The name comes
-/// from the app's brand (``NopeBrand/signerName``); the library names no app. Privacy rule: the
+/// from the app's brand (`NopeBrand.signerName`); the library names no app. Privacy rule: the
 /// name and version are the same for everyone running that version of the app; no device,
 /// operating system or user detail is added.
 public struct ClaimGenerator: Equatable, Sendable {
-    /// The generator's name, the app's ``NopeBrand/signerName``.
+    /// The generator's name, the app's `NopeBrand.signerName`.
     public let name: String
 
     /// The app's marketing version, for example `0.1.0`.
@@ -16,7 +16,7 @@ public struct ClaimGenerator: Equatable, Sendable {
     /// Creates the claim generator for a version of an app.
     ///
     /// - Parameters:
-    ///   - name: The name every manifest gives: the app's ``NopeBrand/signerName``.
+    ///   - name: The name every manifest gives: the app's `NopeBrand.signerName`.
     ///   - version: The app's marketing version (`CFBundleShortVersionString`), for example
     ///     `0.1.0`.
     public init(name: String, version: String) {

@@ -5,7 +5,7 @@ import NopeCore
 ///
 /// It implements `LocationProviding`; the rules (ask only when the person turns Location on,
 /// follow the location only while the camera runs) are in `LocationTagging`. The decisions made
-/// here are tested with fakes: how a Core Location status maps to ``NopeCore/LocationAccess``,
+/// here are tested with fakes: how a Core Location status maps to `LocationAccess`,
 /// answering the callers that wait for the prompt, skipping a fix without a valid position, and
 /// leaving out an altitude without a valid vertical accuracy. The Core Location calls themselves
 /// are in `SystemLocation.swift`, verified on a device (docs/TESTING.md, "File options, pairing, mirroring and location").

@@ -12,7 +12,7 @@ import os
 extension AVFoundationCaptureBackend {
     /// Creates the backend for the device's cameras, with the system permission prompt.
     ///
-    /// - Parameter brand: The app's brand; its ``NopeBrand/logSubsystem`` names the capture's
+    /// - Parameter brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's
     ///   logs, signposts and queues.
     public init(brand: NopeBrand) {
         self.init(hardware: SystemCaptureHardware(brand: brand), authorization: SystemCameraAuthorization())

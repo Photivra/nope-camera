@@ -243,7 +243,7 @@ public struct MetadataComparison: Equatable, Sendable {
     }
 
     /// A tag's name: from the allowlist's catalog, from ``otherTagNames``, or its directory and
-    /// number (``PhotoDetails/name(of:)``).
+    /// number (``PhotoDetails/name(of:fields:)``).
     ///
     /// - Parameter tag: The tag.
     /// - Returns: The name.

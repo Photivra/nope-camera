@@ -17,7 +17,7 @@ set -euo pipefail
 derived="${1:?usage: check-docs.sh <derived-data-path> [--write]}"
 mode="${2:-check}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
-modules=(NopeCore NopeCapture NopeDevelop NopeSigning)
+modules=(NopeCore NopeCapture NopeDevelop NopeSigning NopeViewfinder NopeWatchLink)
 cd "$here"
 
 build_log=$(mktemp)
