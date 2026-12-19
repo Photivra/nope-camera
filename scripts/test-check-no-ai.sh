@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Tests for scripts/check-no-ai.sh (issue #216): each case builds a small tree and checks pass or
 # fail: a passing tree, and a failing tree for each framework, each form of the import, MLModel, a
-# Vision request, a linked framework and a model file.
+# Vision request, a linked framework and a model file. Most cases run with no --scope, so both
+# scopes run; the cases at the end give each scope, the package's and Photivra Nope Camera's, a
+# passing and a failing tree (decision 211, question 5).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 check="$here/scripts/check-no-ai.sh"
 failures=0
 
-expect() { # expect pass|fail "name" dir
+expect() { # expect pass|fail "name" dir [check options...]
   local want=$1 name=$2 dir=$3 got
-  if "$check" "$dir" >"$dir.out" 2>&1; then got=pass; else got=fail; fi
+  shift 3
+  if "$check" "$@" "$dir" >"$dir.out" 2>&1; then got=pass; else got=fail; fi
   if [[ $got == "$want" ]]; then echo "ok   $name"; else
     echo "FAIL $name (expected $want, got $got)"; sed 's/^/     /' "$dir.out"; failures=$((failures + 1)); fi
   rm -rf "$dir" "$dir.out"
@@ -85,6 +88,26 @@ expect fail "a compiled .mlmodelc folder" "$(tree Tests/Fixtures/Faces.mlmodelc/
 expect fail "a model file with a name outside ASCII" "$(tree 'Sources/NopeCore/Resources/Fäces.mlmodel' 'x')"
 expect fail "an import in a folder with a name outside ASCII" "$(tree 'Sources/Nöpe/A.swift' 'import Vision\n')"
 expect fail "a model file in any letter case" "$(tree docs/Faces.MLModel 'x')"
+
+# The two scopes. The package's scope reads Sources/, Vendor/ and the package manifests; the app's
+# reads App/, Config/, Tools/ and the Xcode project. Each passes a clean tree, fails its own
+# import, and does not read the other's files.
+expect pass "package scope: a clean package" "$(tree Sources/NopeCore/A.swift 'import Foundation\n')" --scope package
+expect fail "package scope: an import in Sources/" "$(tree Sources/NopeCore/A.swift 'import Vision\n')" --scope package
+expect fail "package scope: an import in Vendor/" "$(tree Vendor/c2pa-swift/Sources/C2PA/A.swift 'import CoreML\n')" --scope package
+expect fail "package scope: linkedFramework in Package.swift" "$(tree Package.swift 'linkerSettings: [.linkedFramework("Vision")]\n')" --scope package
+expect fail "package scope: a model file in Sources/" "$(tree Sources/NopeCore/Resources/Faces.mlmodel 'x')" --scope package
+expect pass "package scope: does not read App/" "$(tree App/NopeUI/A.swift 'import Vision\n')" --scope package
+expect pass "app scope: a clean app" "$(tree App/NopeUI/A.swift 'import SwiftUI\n')" --scope app
+expect fail "app scope: an import in App/" "$(tree App/NopeUI/A.swift 'import Vision\n')" --scope app
+expect fail "app scope: a linker flag in Config/" "$(tree Config/Base.xcconfig 'OTHER_LDFLAGS = -framework CoreML\n')" --scope app
+expect fail "app scope: a model file outside the package" "$(tree docs/Faces.mlmodel 'x')" --scope app
+expect pass "app scope: does not read Sources/" "$(tree Sources/NopeCore/A.swift 'import Vision\n')" --scope app
+expect fail "no scope: fails when only the package fails" "$(tree Sources/NopeCore/A.swift 'import Vision\n')"
+expect fail "no scope: fails when only the app fails" "$(tree App/NopeUI/A.swift 'import Vision\n')"
+expect pass "--scope=app is read like --scope app" "$(tree Sources/NopeCore/A.swift 'import Vision\n')" --scope=app
+expect fail "an unknown scope" "$(tree App/NopeUI/A.swift 'import SwiftUI\n')" --scope everything
+expect fail "--scope with no value" "$(tree App/NopeUI/A.swift 'import SwiftUI\n')" --scope=
 
 if [[ $failures -ne 0 ]]; then echo "$failures no-AI check test(s) failed"; exit 1; fi
 echo "all no-AI check tests passed"

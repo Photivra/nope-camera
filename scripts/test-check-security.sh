@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/check-security.sh: each case builds a small tree and checks pass or fail.
+# Most cases run with no --scope, so both scopes run; the cases at the end give each scope, the
+# package's and Photivra Nope Camera's, passing and failing trees (decision 211, question 5).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,9 +20,10 @@ allow_networking() { # allow_networking <tree> <entry>
   echo "$2" >>"$1/security/allowed-networking.txt"
 }
 
-expect() { # expect pass|fail "name" dir
+expect() { # expect pass|fail "name" dir [check options...]
   local want=$1 name=$2 dir=$3 got
-  if "$check" "$dir" >/dev/null 2>&1; then got=pass; else got=fail; fi
+  shift 3
+  if "$check" "$@" "$dir" >/dev/null 2>&1; then got=pass; else got=fail; fi
   if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
   rm -rf "$dir"
 }
@@ -437,6 +440,50 @@ for code in 'Text("\(count) photos"); Text("Failed: \(error)")' 'Text(String(des
   d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$code" >"$d/App/NopeUI/A.swift"
   expect fail "an interface string: $code" "$d"
 done
+
+# The two scopes. The package's scope reads Sources/, Vendor/, the package manifests and the root
+# Package.resolved; the app's reads everything else. Each holds the package's guarantees (no
+# network, no print, the unsafe list, the dependency list), passes a clean tree, and does not read
+# the other's files.
+for scope in package app; do
+  if [[ $scope == package ]]; then own=Sources/NopeCore other=App/NopeUI; else own=App/NopeUI other=Sources/NopeCore; fi
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'import Foundation\nstruct A {}\n' >"$d/$own/A.swift"
+  expect pass "$scope scope: a clean tree" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'let s = URLSession.shared\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: networking in $own" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'print("exif")\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: print in $own" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'let p: UnsafeRawPointer? = nil\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: an Unsafe pointer API in $own outside the list" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$own"; printf 'logger.info("\\(name, privacy: .public)")\n' >"$d/$own/A.swift"
+  expect fail "$scope scope: a public log value in $own" "$d" --scope "$scope"
+  d=$(new_tree); mkdir -p "$d/$other"; printf 'let s = URLSession.shared\nprint(s)\n' >"$d/$other/A.swift"
+  expect pass "$scope scope: does not read $other" "$d" --scope "$scope"
+done
+d=$(new_tree); printf '{"pins":[{"identity":"some-analytics"}]}\n' >"$d/Package.resolved"
+expect fail "package scope: an unlisted dependency in the root Package.resolved" "$d" --scope package
+d=$(new_tree); printf '{"pins":[{"identity":"some-analytics"}]}\n' >"$d/Package.resolved"
+expect pass "app scope: does not read the root Package.resolved" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App/App.xcodeproj/project.xcworkspace"; printf '{"pins":[{"identity":"some-analytics"}]}\n' >"$d/App/App.xcodeproj/project.xcworkspace/Package.resolved"
+expect fail "app scope: an unlisted dependency in the Xcode project's Package.resolved" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App"; printf '<plist><dict><key>com.apple.developer.networking.wifi-info</key><true/></dict></plist>\n' >"$d/App/App.entitlements"
+expect fail "app scope: an unlisted entitlement" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App"; printf '<plist><dict><key>com.apple.developer.networking.wifi-info</key><true/></dict></plist>\n' >"$d/App/App.entitlements"
+expect pass "package scope: does not read the app's entitlements" "$d" --scope package
+d=$(new_tree); allow_networking "$d" Tools/Missing.swift
+expect fail "app scope: an allowed networking entry naming a missing file" "$d" --scope app
+d=$(new_tree); allow_networking "$d" Tools/Missing.swift
+expect pass "package scope: does not read the allowed networking entries" "$d" --scope package
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'print("x")\n' >"$d/Sources/NopeCore/A.swift"
+expect fail "no scope: fails when only the package fails" "$d"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'print("x")\n' >"$d/App/NopeUI/A.swift"
+expect fail "no scope: fails when only the app fails" "$d"
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'print("x")\n' >"$d/Sources/NopeCore/A.swift"
+expect pass "--scope=app is read like --scope app" "$d" --scope=app
+d=$(new_tree)
+expect fail "an unknown scope" "$d" --scope everything
+d=$(new_tree)
+expect fail "--scope with no value" "$d" --scope=
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all security check tests passed"

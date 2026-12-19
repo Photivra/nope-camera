@@ -399,6 +399,19 @@ files, data, specifications, documentation and tools.
 
 Fast checks run on every pull request inside the required `repo-checks` job. They take seconds
 and need no build.
+- **Two scopes (decision 211).** `scripts/check-security.sh` and `scripts/check-no-ai.sh` each
+  run in two scopes, as two labeled passes:
+  - `--scope package`: the package's guarantees ("The package's guarantees") over `Sources/`,
+    `Vendor/`, the package manifests and the root `Package.resolved`;
+  - `--scope app`: Photivra Nope Camera's own rules ("Photivra Nope Camera's own rules") over
+    everything else: `App/`, `Config/`, `Tools/` and the Xcode project.
+
+  With no option, both run and the check fails if either does, so `repo-checks.yml` and
+  `scripts/run-all-tests.sh` call them unchanged. The package's guarantees in
+  `scripts/check-security.sh` (no network, no analytics or advertising SDKs, no `print`, the
+  unsafe list, the dependency list, private logs) and the no-AI check are held in both scopes.
+  The security check's other rules still read the package's code too, as they did before the
+  split.
 - **`scripts/check-security.sh` fails the pull request** when app code:
   - uses networking, web views, or analytics, crash-reporting or advertising SDKs;
   - uses `print`, `NSLog` or `debugPrint` (use `Logger` with private values);
@@ -420,9 +433,12 @@ and need no build.
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
   explains why in its description. Never work around a check; change the allowlist openly or
-  change the code. A new line in `security/allowed-networking.txt` needs the owner's review: it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses an entry outside `Tools/` or one that names a missing file.
-- **Changes to the checks are tested.** `scripts/test-check-security.sh` covers each one, and
-  a new check gets a passing and a failing case.
+  change the code. A new line in `security/allowed-networking.txt` needs the maintainer's review:
+  it lets one file outside the app use networking APIs, and `scripts/check-security.sh` refuses
+  an entry outside `Tools/` or one that names a missing file.
+- **Changes to the checks are tested.** `scripts/test-check-security.sh` and
+  `scripts/test-check-no-ai.sh` cover each one, and a new check gets a passing and a failing
+  case. Each scope has a passing and a failing case of its own.
 - **Security self-check.** A pull request that touches privacy-relevant code (metadata,
   signing, files, permissions) answers the self-check questions in the pull request template.
 - **Slower scans stay off the pull request path.** CodeQL code scanning for Swift runs weekly
