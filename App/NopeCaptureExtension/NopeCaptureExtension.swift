@@ -143,7 +143,7 @@ struct LockedCameraView: View {
         }
         // The app's Timer and Burst choices from the settings copy (issue #265). Nothing is
         // stored here: the extension's container is erased when it closes.
-        .task { await model.restoreDrive(from: settings) }
+        .task { await model.restoreCamera(from: settings) }
     }
 
     /// The camera model. A burst keeps one frame waiting to be saved here, as in 1.0.0, not the

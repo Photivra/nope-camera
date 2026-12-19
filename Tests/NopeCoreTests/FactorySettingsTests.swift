@@ -227,12 +227,13 @@ struct FactorySettingsTests {
         #expect(settings.isNightModeOn, "unchanged when saved, so the factory value")
     }
 
-    /// Factory Defaults sets the camera to the configuration's factory camera (answer 1a: the
-    /// factory camera applies on Factory Defaults only).
+    /// Factory Defaults sets the camera to the configuration's factory camera. Starting the
+    /// camera alone doesn't; the app's launch does, through `restoreCamera(from:)`
+    /// (`FactoryCameraLaunchTests`).
     @Test func factoryDefaultsSetsTheFactoryCamera() async throws {
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: try Self.secondConfiguration())
         let model = await CameraSetupTests.makeModel()
-        #expect(model.selectedLensID == "wide", "starting the camera doesn't apply the factory camera")
+        #expect(model.selectedLensID == "wide", "starting the camera alone doesn't apply the factory camera")
         let result = await SettingsPresets(settings: settings).apply(.factoryDefaults, camera: model, location: nil)
         #expect(result.isApplied)
         #expect(model.selectedLensID == "tele")

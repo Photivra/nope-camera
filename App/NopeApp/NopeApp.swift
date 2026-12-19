@@ -301,7 +301,7 @@ struct NopeApp: App {
             // A Timer the person hid since is not where the camera opens, now or once it is
             // shown again (issue #265).
             if !Self.simulatesLockScreenCamera { settings.forgetTimerStartIfHidden() }
-            await model.restoreDrive(from: settings)
+            await model.restoreCamera(from: settings)
         }
         .onChange(of: model.rememberedDrive) { old, choices in
             if !Self.simulatesLockScreenCamera { settings.storeRememberedDrive(choices, changedFrom: old) }

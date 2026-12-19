@@ -159,8 +159,8 @@ extension CameraModel {
     /// bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
     /// Bracket and Interval as modes are never opened again.
     ///
-    /// The app and the Lock Screen camera call it once their settings are read. It isn't the
-    /// person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
+    /// ``restoreCamera(from:)`` calls it, which the app and the Lock Screen camera call once their
+    /// settings are read. It isn't the person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
     /// through its intent, so nothing changes while a countdown or burst runs.
     ///
     /// - Parameter settings: The person's settings.
@@ -171,6 +171,41 @@ extension CameraModel {
             return
         }
         await handle(.setMode(.timer(settings.timerDelay)))
+    }
+
+    /// Opens the camera on the app's factory camera (``NopeConfiguration/factoryCamera``;
+    /// decision 202, as answered on 2026-12-19), then gives it the stored Timer and Burst choices
+    /// (``restoreDrive(from:)``).
+    ///
+    /// The camera's lens, exposure, drive mode and astro values aren't stored, so the camera opens
+    /// on the factory camera at every launch, as it does after Factory Defaults; the stored Timer
+    /// and Burst choices, which are the person's, go on top, so an update keeps them. With
+    /// ``CameraSetup/factory`` (full auto on the default lens), where the camera starts anyway,
+    /// only the stored choices are applied. Another factory camera is applied through
+    /// ``applyCameraSetup(_:manualControlsOn:)`` as soon as the camera is ready, or at once when
+    /// it already is.
+    ///
+    /// The app and the Lock Screen camera call it once their settings are read, in place of
+    /// ``restoreDrive(from:)``.
+    ///
+    /// - Parameter settings: The person's settings, whose configuration holds the factory camera.
+    public func restoreCamera(from settings: NopeSettings) async {
+        let setup = settings.configuration.factoryCamera
+        if setup != .factory {
+            pendingFactoryCamera = (setup, settings)
+            if capabilities != nil { await applyPendingFactoryCamera() }
+        }
+        await restoreDrive(from: settings)
+    }
+
+    /// Applies the factory camera ``restoreCamera(from:)`` left waiting, once, with manual
+    /// controls as the settings have them, then the stored Timer and Burst choices again, which
+    /// the setup's drive mode replaced.
+    func applyPendingFactoryCamera() async {
+        guard let (setup, settings) = pendingFactoryCamera else { return }
+        pendingFactoryCamera = nil
+        _ = await applyCameraSetup(setup, manualControlsOn: settings.showsManualControls)
+        await restoreDrive(from: settings)
     }
 
     /// Applies a preset's Timer and Burst choices after its camera setup (issue #265): the burst

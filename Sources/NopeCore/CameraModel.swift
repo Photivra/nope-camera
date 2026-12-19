@@ -224,6 +224,12 @@ public final class CameraModel {
     /// its release takes no photo.
     @ObservationIgnored var hardwarePressClosedViewer = false
 
+    /// The app's factory camera, waiting for the camera to be ready, with the settings whose
+    /// stored Timer and Burst choices go on top of it (``restoreCamera(from:)``); `nil` once
+    /// applied, or when the factory camera is ``CameraSetup/factory``, where the camera already
+    /// starts.
+    @ObservationIgnored var pendingFactoryCamera: (setup: CameraSetup, settings: NopeSettings)?
+
     /// The clock the model and everything it owns read: dates from its wall clock, and every
     /// deadline, wait and duration from its monotonic clock (``NopeClock``, issue #107). An
     /// interface reads it to count down to a moment the model publishes, such as
@@ -753,6 +759,7 @@ public final class CameraModel {
             selectedLensID = lens.id
             deviceStatus.refresh()
             await startSession()
+            await applyPendingFactoryCamera()
         }
     }
 
