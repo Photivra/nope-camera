@@ -35050,7 +35050,7 @@ enum NopeThemeState
 ```
 
 The theme the interface draws with now (``NopeTheme/resolved(chosen:isNightMode:)``), read by
-the design tokens (`NopeColor` in Sources/NopeUI/DesignTokens.swift).
+the design tokens (`NopeColor` in App/NopeUI/DesignTokens.swift).
 
 The drawn theme is observable (`Observation`): a SwiftUI view whose body reads a color token
 reads ``drawn`` through it, so it is drawn again when the theme changes, with no change of the
