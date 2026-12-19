@@ -1387,7 +1387,14 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
         {
             zeroShutterLagMayHaveApplied = true
         }
-        let customizer = MetadataCustomizer(properties: metadata.properties(for: format, from: photo.metadata))
+        #if DEBUG
+            // Spike S6 probe, Debug builds only (DNGProfileProbe, below).
+            let customizer = MetadataCustomizer(
+                properties: DNGProfileProbe.properties(
+                    metadata.properties(for: format, from: photo.metadata), isRAW: photo.isRawPhoto))
+        #else
+            let customizer = MetadataCustomizer(properties: metadata.properties(for: format, from: photo.metadata))
+        #endif
         let fileState = signposter.beginInterval("File with metadata")
         let file = photo.fileDataRepresentation(with: customizer)
         signposter.endInterval("File with metadata", fileState)
@@ -1395,6 +1402,9 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
             failed = true
             return
         }
+        #if DEBUG
+            DNGProfileProbe.keepCopy(of: data, isRAW: photo.isRawPhoto)
+        #endif
         let referenceState = signposter.beginInterval("Reference RAW data")
         let systemDNG = photo.isRawPhoto ? photo.fileDataRepresentation().map { MetadataFileReader.read($0, format: .raw) } : nil
         signposter.endInterval("Reference RAW data", referenceState)
@@ -1662,3 +1672,111 @@ extension SystemCaptureHardware: PreviewRateHardware {
         }
     }
 }
+
+#if DEBUG
+    // MARK: - Spike S6 probe (Debug builds only; never ships)
+
+    /// Spike S6's device probe: does AVFoundation write DNG camera-profile tags that are passed
+    /// through `replacementMetadata(for:)`?
+    ///
+    /// Compiled only in Debug builds, and off unless the app is launched with the argument
+    /// `-NopeS6Probe YES` (read through `UserDefaults`' argument domain). A Release build has
+    /// none of this code. When on, a RAW photo's replacement metadata gains the test profile
+    /// below in its `{DNG}` dictionary, and a copy of the file exactly as AVFoundation wrote it
+    /// goes to the app's Documents folder, named `S6-probe-<time>.dng`. The rest of the capture
+    /// runs as usual; the read-back may refuse the photo because of the extra tags, and that
+    /// refusal is expected while the probe is on.
+    ///
+    /// Keys, all from ImageIO's `CGImageProperties.h` in the iOS 27.3 SDK ("Possible keys for
+    /// kCGImagePropertyDNGDictionary"), available from iOS 12. The string values were read from
+    /// the constants on macOS 27.3:
+    /// - `kCGImagePropertyDNGProfileName` = `DNGProfileName` (DNG tag 50936)
+    /// - `kCGImagePropertyDNGProfileToneCurve` = `ProfileToneCurve` (50940)
+    /// - `kCGImagePropertyDNGProfileLookTableDims` = `ProfileLookTableDims` (50981)
+    /// - `kCGImagePropertyDNGProfileLookTableData` = `ProfileLookTableData` (50982)
+    /// - `kCGImagePropertyDNGProfileLookTableEncoding` = `ProfileLookTableEncoding` (51108)
+    /// - `kCGImagePropertyDNGProfileHueSatMapDims` = `ProfileHueSatMapDims` (50937)
+    /// - `kCGImagePropertyDNGProfileHueSatMapData1` = `ProfileHueSatMapData1` (50938)
+    /// - `kCGImagePropertyDNGProfileHueSatMapData2` = `ProfileHueSatMapData2` (50939)
+    /// - `kCGImagePropertyDNGProfileHueSatMapEncoding` = `ProfileHueSatMapEncoding` (51107)
+    ///
+    /// The values must match `docs/plans/notes-1.2/LT-S6-readback.swift`, which checks them.
+    enum DNGProfileProbe {
+        /// Whether the probe is on for this launch.
+        static var isOn: Bool { UserDefaults.standard.bool(forKey: "NopeS6Probe") }
+
+        /// The profile name.
+        static let profileName = "S6 probe"
+
+        /// A 5-point tone curve, as (input, output) pairs in linear gamma, from (0, 0) to (1, 1).
+        static let toneCurve: [Double] = [0, 0, 0.25, 0.1875, 0.5, 0.5, 0.75, 0.8125, 1, 1]
+
+        /// The tables' divisions: hue 6, saturation 2, value 2 (DNG 1.6 minimums: hue 1,
+        /// saturation 2, value 1).
+        static let dims = [6, 2, 2]
+
+        /// A small look table: per entry, a hue shift in degrees, a saturation scale and a
+        /// value scale.
+        static let lookTable: [Double] = table(hueShift: 4, saturationStep: 0.0625, valueStep: -0.03125)
+
+        /// A hue and saturation map with other values, so the two tables can be told apart.
+        static let hueSatMap: [Double] = table(hueShift: -2, saturationStep: 0.125, valueStep: 0)
+
+        /// Builds a table of `6 × 2 × 2` entries, three numbers each, in the DNG's loop order:
+        /// value outer, hue middle, saturation inner (DNG 1.6, `ProfileHueSatMapData1`). Entries
+        /// at zero saturation keep a value scale of 1, as the DNG requires. Every number is
+        /// exact in 32-bit floating point.
+        static func table(hueShift: Double, saturationStep: Double, valueStep: Double) -> [Double] {
+            var values: [Double] = []
+            for value in 0..<dims[2] {
+                for hue in 0..<dims[0] {
+                    for saturation in 0..<dims[1] {
+                        values += [
+                            hueShift * Double(hue), 1 + saturationStep * Double(saturation),
+                            1 + valueStep * Double(value * saturation),
+                        ]
+                    }
+                }
+            }
+            return values
+        }
+
+        /// The replacement metadata, with the test profile added to a RAW photo's `{DNG}`
+        /// dictionary when the probe is on; unchanged otherwise.
+        ///
+        /// - Parameters:
+        ///   - properties: The metadata built from the allowlist.
+        ///   - isRAW: Whether the photo is RAW.
+        /// - Returns: The metadata to write.
+        static func properties(_ properties: [String: Any], isRAW: Bool) -> [String: Any] {
+            guard isOn, isRAW else { return properties }
+            var result = properties
+            var dng = properties["{DNG}"] as? [String: Any] ?? [:]
+            dng["DNGProfileName"] = profileName
+            dng["ProfileToneCurve"] = toneCurve
+            dng["ProfileLookTableDims"] = dims
+            dng["ProfileLookTableData"] = lookTable
+            dng["ProfileLookTableEncoding"] = 0
+            dng["ProfileHueSatMapDims"] = dims
+            dng["ProfileHueSatMapData1"] = hueSatMap
+            dng["ProfileHueSatMapData2"] = hueSatMap
+            dng["ProfileHueSatMapEncoding"] = 0
+            result["{DNG}"] = dng
+            return result
+        }
+
+        /// Writes a copy of a RAW file, exactly as AVFoundation wrote it, to the app's Documents
+        /// folder when the probe is on. A failure is ignored: the probe then has no file.
+        ///
+        /// - Parameters:
+        ///   - data: The file's bytes.
+        ///   - isRAW: Whether the photo is RAW.
+        static func keepCopy(of data: Data, isRAW: Bool) {
+            guard isOn, isRAW,
+                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            else { return }
+            let name = "S6-probe-\(Int(Date().timeIntervalSince1970)).dng"
+            try? data.write(to: folder.appendingPathComponent(name), options: .atomic)
+        }
+    }
+#endif
