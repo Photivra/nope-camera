@@ -8,9 +8,10 @@ another app on the package, change these files. The rest of the app's wiring onl
 | --- | --- |
 | `BrandConfig.swift` | The `NopeBrand`: the names written into files and signatures, and the log subsystem |
 | `Brand.xcconfig` | What Xcode needs before any Swift runs: the bundle identifier, the App Group, the Home Screen name (`NOPE_DISPLAY_NAME`) and the controls' kind prefix. `Config/Base.xcconfig` includes it |
-| `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents) and the details that come on when Remove All Optional Details is turned off |
+| `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents), the details that come on when Remove All Optional Details is turned off, and the DNG's camera model when the person hides it ("Generic camera") |
 | `FactorySettingsConfig.swift` | Every setting's first value, written out (`FactorySettings`), and the camera the app opens on and Factory Defaults returns to |
 | `DevelopmentConfig.swift` | How the package's developer processes the HEIF and JPEG copies: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping, all off |
+| `FilesConfig.swift` | The DNG's preview for file browsers (a JPEG of at most 1024 pixels and 300,000 bytes) and the Last Photo viewer's limits: 100 records, 20 previews of at most 3072 pixels at quality 0.9, a 156-pixel thumbnail, and at most 128 MiB of files held for sharing |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above |
 
 Each value is 1.1.0's, so the app writes the same files byte for byte. The app's unit tests

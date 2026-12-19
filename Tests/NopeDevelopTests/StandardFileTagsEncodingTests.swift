@@ -14,7 +14,7 @@ extension ImageIOTests {
             var metadata = MetadataSettings()
             metadata.set(.location, isOn: true)
             metadata.writesStandardFileTags = standardTags
-            var plan = MetadataPlan(settings: metadata, policy: .documented)
+            var plan = MetadataPlan(settings: metadata, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             plan.location = PhotoLocation(latitude: -33.5, longitude: -70.25, altitude: nil)
             var options = DevelopedFileOptions()
             options.colorSpace = space

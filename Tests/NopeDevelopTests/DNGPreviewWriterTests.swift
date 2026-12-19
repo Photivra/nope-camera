@@ -90,7 +90,7 @@ enum PreviewTestDNG {
                 short(0x0115, [1], bigEndian), long(0x0116, [side], bigEndian), long(0x0117, [strip.count], bigEndian),
                 short(0x828D, [2, 2], bigEndian), Field(tag: 0x828E, type: 1, count: 4, bytes: [0, 1, 1, 2]),
                 long(0x8769, [exifOffset], bigEndian), Field(tag: 0xC612, type: 1, count: 4, bytes: [1, 4, 0, 0]),
-                ascii(0xC614, MetadataPlan.genericUniqueCameraModel),
+                ascii(0xC614, "Generic camera"),
                 signedRationals(0xC621, [10_000, 0, 0, 0, 10_000, 0, 0, 0, 10_000], bigEndian),
             ] + extra
         }
@@ -110,7 +110,7 @@ enum PreviewTestDNG {
     /// A plain red JPEG made by the system encoder, as the writer makes one.
     static func jpeg(width: Int = 64, height: Int = 48) throws -> (Data, CGImage) {
         let image = try redImage(width: width, height: height)
-        return (try #require(DNGPreviewWriter.encoded(image)), image)
+        return (try #require(DNGPreviewWriter.encoded(image, maximumByteCount: 300_000)), image)
     }
 
     /// An opaque red 8-bit sRGB image.
@@ -177,14 +177,14 @@ struct DNGPreviewLayoutTests {
         #expect(before.inventory.tags.allSatisfy(after.inventory.tags.contains))
         let preview = try #require(after.inventory.previews.first)
         #expect(after.inventory.previews.count == 1)
-        #expect(DNGPreviewRules.problems(in: preview).isEmpty, "\(DNGPreviewRules.problems(in: preview))")
+        #expect(DNGPreviewRules.problems(in: preview, jpeg: TestConfiguration.previewJPEG).isEmpty, "\(DNGPreviewRules.problems(in: preview, jpeg: TestConfiguration.previewJPEG))")
         #expect(preview.width == 1024 && preview.height == 768 && preview.byteCount == jpeg.count)
         // The JPEG is the file's last bytes, and the preview's directory is on a word boundary.
         #expect(Array(result.suffix(jpeg.count)) == jpeg)
         #expect((result.count - jpeg.count - 2 - 11 * 12 - 4 - 8) % 2 == 0)
         // The file passes the read-back: its tags are exactly the allowlist's.
         let violations = MetadataVerifier.violations(
-            in: MetadataReadBack(file: after, imageIOKeys: []), allowlist: MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false),
+            in: MetadataReadBack(file: after, imageIOKeys: []), allowlist: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false),
             expectedRawImageData: Data(PreviewTestDNG.pixels()))
         #expect(violations.isEmpty, "\(violations)")
         // A file that already has a preview can't take a second.
@@ -477,19 +477,24 @@ extension ImageIOTests {
             DNGPreviewWriter(picture: { _, _ in picture })
         }
 
+        /// 1.1.0's longest side, 1024 pixels, with another byte budget.
+        static func jpeg(_ budget: Int) -> DNGPreviewOptions.JPEG {
+            DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: budget).jpeg!
+        }
+
         @Test func aDNGGetsAPreviewThatDecodesAndThatImageIOUsesAsItsThumbnail() throws {
             let image = try PreviewTestDNG.redImage(width: 1024, height: 768)
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
-            let file = try #require(Self.writer(image).addingPreview(to: dng))
+            let file = try #require(Self.writer(image).addingPreview(to: dng, jpeg: TestConfiguration.previewJPEG))
             #expect(file.format == .raw)
             let readBack = try ImageIOReadBack().readBack(file)
             let preview = try #require(readBack.file.inventory.previews.first)
-            #expect(DNGPreviewRules.problems(in: preview).isEmpty, "\(DNGPreviewRules.problems(in: preview))")
-            #expect(preview.longestSide == DNGPreviewRules.longestSide)
-            #expect(preview.byteCount <= DNGPreviewRules.maximumByteCount)
+            #expect(DNGPreviewRules.problems(in: preview, jpeg: TestConfiguration.previewJPEG).isEmpty, "\(DNGPreviewRules.problems(in: preview, jpeg: TestConfiguration.previewJPEG))")
+            #expect(preview.longestSide == 1024)
+            #expect(preview.byteCount <= 300_000)
             #expect(readBack.file.rawImageData == Data(PreviewTestDNG.pixels()))
             let violations = MetadataVerifier.violations(
-                in: readBack, allowlist: MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false),
+                in: readBack, allowlist: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false),
                 expectedRawImageData: Data(PreviewTestDNG.pixels()))
             #expect(violations.isEmpty, "\(violations)")
             // The preview's JPEG decodes as the picture: red, at its size.
@@ -549,7 +554,7 @@ extension ImageIOTests {
             let image = try Self.markedImage(width: 256, height: 192)
             #expect(try Self.redCorner(of: image) == "top-left")
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make(orientation: orientation))
-            let file = try #require(Self.writer(image).addingPreview(to: dng))
+            let file = try #require(Self.writer(image).addingPreview(to: dng, jpeg: TestConfiguration.previewJPEG))
             let source = try #require(CGImageSourceCreateWithData(file.data as CFData, nil))
             let options: [CFString: Any] = [kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 256]
             let thumbnail = try #require(CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary))
@@ -560,22 +565,22 @@ extension ImageIOTests {
 
         @Test func noPreviewWhenItCantBeMadeOrPlaced() throws {
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
-            #expect(Self.writer(nil).addingPreview(to: dng) == nil)
+            #expect(Self.writer(nil).addingPreview(to: dng, jpeg: TestConfiguration.previewJPEG) == nil)
             let image = try PreviewTestDNG.redImage(width: 64, height: 48)
-            #expect(Self.writer(image).addingPreview(to: PhotoFile(format: .heif, data: dng.data)) == nil)
-            #expect(Self.writer(image).addingPreview(to: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
-            let large = try PreviewTestDNG.redImage(width: DNGPreviewRules.longestSide + 1, height: 10)
-            #expect(Self.writer(large).addingPreview(to: dng) == nil)
-            let noisy = try PreviewTestDNG.noise(side: DNGPreviewRules.longestSide, seed: 7)
-            #expect(Self.writer(noisy).addingPreview(to: dng) == nil)
+            #expect(Self.writer(image).addingPreview(to: PhotoFile(format: .heif, data: dng.data), jpeg: TestConfiguration.previewJPEG) == nil)
+            #expect(Self.writer(image).addingPreview(to: PhotoFile(format: .raw, data: Data([1, 2, 3])), jpeg: TestConfiguration.previewJPEG) == nil)
+            let large = try PreviewTestDNG.redImage(width: 1024 + 1, height: 10)
+            #expect(Self.writer(large).addingPreview(to: dng, jpeg: TestConfiguration.previewJPEG) == nil)
+            let noisy = try PreviewTestDNG.noise(side: 1024, seed: 7)
+            #expect(Self.writer(noisy).addingPreview(to: dng, jpeg: TestConfiguration.previewJPEG) == nil)
             // The app's developer: a DNG ImageIO can't decode gets no preview.
-            #expect(RAWDeveloper(options: .neutral).addingPreview(to: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
+            #expect(RAWDeveloper(options: .neutral).addingPreview(to: PhotoFile(format: .raw, data: Data([1, 2, 3])), jpeg: TestConfiguration.previewJPEG) == nil)
         }
 
         /// The first quality that fits the budget is used.
         /// Smaller steps before giving up: each quality at 1024 px, then each at 768 px.
         @Test func aSmallerPreviewIsTriedBeforeNone() throws {
-            #expect(DNGPreviewWriter.longestSides == [1024, 768])
+            #expect(DNGPreviewWriter.longestSides(for: TestConfiguration.previewJPEG) == [1024, 768])
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
             let noisy: @Sendable (Data, Int) -> CGImage? = { _, side in try? PreviewTestDNG.noise(side: side, seed: 11) }
             let small = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 768, seed: 11), maximumByteCount: .max))
@@ -590,13 +595,34 @@ extension ImageIOTests {
             }
             let budget = try lowest(768)
             #expect(try lowest(1024) > budget)
-            let file = try #require(DNGPreviewWriter(picture: noisy, maximumByteCount: budget).addingPreview(to: dng))
+            let file = try #require(DNGPreviewWriter(picture: noisy).addingPreview(to: dng, jpeg: Self.jpeg(budget)))
             let preview = try #require(MetadataFileReader.read(file.data, format: .raw).inventory.previews.first)
             #expect(preview.longestSide == 768)
-            #expect(DNGPreviewWriter(picture: noisy, maximumByteCount: budget - 1).addingPreview(to: dng) == nil)
+            #expect(DNGPreviewWriter(picture: noisy).addingPreview(to: dng, jpeg: Self.jpeg(budget - 1)) == nil)
             // A picture larger than the size asked for is refused at the second size too.
             let always1024: @Sendable (Data, Int) -> CGImage? = { _, _ in try? PreviewTestDNG.noise(side: 1024, seed: 11) }
-            #expect(DNGPreviewWriter(picture: always1024, maximumByteCount: budget).addingPreview(to: dng) == nil)
+            #expect(DNGPreviewWriter(picture: always1024).addingPreview(to: dng, jpeg: Self.jpeg(budget)) == nil)
+        }
+
+        /// Another app's size (decision 211, item A15): the writer makes the preview at that
+        /// longest side, then three quarters of it, and the read-back checks it against the same
+        /// size, so 1.1.0's 1024-pixel preview is too large for it.
+        @Test func thePreviewFollowsTheAppsSize() throws {
+            let second = try #require(DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000).jpeg)
+            #expect(DNGPreviewWriter.longestSides(for: second) == [512, 384])
+            let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
+            let sized = DNGPreviewWriter(picture: { _, side in try? PreviewTestDNG.redImage(width: side, height: side * 3 / 4) })
+            let file = try #require(sized.addingPreview(to: dng, jpeg: second))
+            let preview = try #require(MetadataFileReader.read(file.data, format: .raw).inventory.previews.first)
+            #expect(preview.longestSide == 512)
+            #expect(DNGPreviewRules.problems(in: preview, jpeg: second).isEmpty)
+            let at110 = try #require(sized.addingPreview(to: dng, jpeg: TestConfiguration.previewJPEG))
+            let larger = try #require(MetadataFileReader.read(at110.data, format: .raw).inventory.previews.first)
+            #expect(larger.longestSide == 1024)
+            #expect(DNGPreviewRules.problems(in: larger, jpeg: TestConfiguration.previewJPEG).isEmpty)
+            #expect(DNGPreviewRules.problems(in: larger, jpeg: second) == ["its size is missing or too large"])
+            // A picture larger than the side asked for is refused.
+            #expect(Self.writer(try PreviewTestDNG.redImage(width: 513, height: 10)).addingPreview(to: dng, jpeg: second) == nil)
         }
 
         @Test func theFirstQualityThatFitsIsUsed() throws {
@@ -613,7 +639,7 @@ extension ImageIOTests {
             let settings = try #require(EncodingSettings(format: .jpeg))
             let data = try PhotoEncoder.encode(
                 try testImage(width: 320, height: 240), settings: settings,
-                properties: MetadataPlan(policy: .documented).properties(for: .jpeg, from: [:], orientation: 6))
+                properties: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .jpeg, from: [:], orientation: 6))
             let picture = try #require(DNGPreviewWriter.decodedPicture(of: data, maximumPixelSize: 160))
             #expect(picture.width == 160 && picture.height == 120)
             #expect(picture.bitsPerComponent == 8)

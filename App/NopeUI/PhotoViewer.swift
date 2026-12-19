@@ -269,9 +269,9 @@ enum PhotoViewerFacts {
 
     /// The photo shown: the one chosen while the session still holds it, otherwise the newest.
     ///
-    /// A long series can push the chosen photo past the session's limit of
-    /// `SessionPhotos.maximumCount` records (issue #102). The viewer then shows the newest
-    /// photo, and the chosen identifier must follow, or that page gets no zoom.
+    /// A long series can push the chosen photo past the session's limit of records (the app's
+    /// `ViewerLimits.maximumRecords`, in `FilesConfig`; issue #102). The viewer then shows the
+    /// newest photo, and the chosen identifier must follow, or that page gets no zoom.
     ///
     /// - Parameters:
     ///   - shownID: The photo chosen, or `nil`.

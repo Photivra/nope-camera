@@ -128,4 +128,51 @@ struct AppConfigurationTests {
         #expect(options.detail == 0 && options.moireReduction == 0)
         #expect(options.localContrast == 0 && options.localToneMapping == 0)
     }
+
+    // MARK: - Generic camera model (A14)
+
+    /// "Generic camera", 1.1.0's text, is the DNG's camera model when the person hides it, and the
+    /// app's save pipeline writes it and asks the read-back for exactly it (decision 211, item
+    /// A14; docs/PRIVACY.md).
+    @Test func theGenericCameraModelIs110s() {
+        #expect(NopeConfiguration.app.metadataText == MetadataConfig.text)
+        #expect(NopeConfiguration.app.metadataText.genericCameraModel == "Generic camera")
+        let plan = MetadataPlan(
+            policy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview)
+        let properties = plan.properties(for: .raw, from: [:])
+        #expect((properties["{DNG}"] as? [String: Any])?["UniqueCameraModel"] as? String == "Generic camera")
+        let model = MetadataAllowlist.TagID(.primary, 0xC614)
+        #expect(plan.allowlist(for: .raw, signed: false).textRules[model] == .exactly("Generic camera"))
+    }
+
+    // MARK: - DNG preview (A15)
+
+    /// One JPEG preview per DNG, at most 1024 pixels and 300,000 bytes, as in 1.1.0 (decision 211,
+    /// item A15).
+    @Test func theDNGPreviewIs110s() {
+        #expect(NopeConfiguration.app.dngPreview == FilesConfig.dngPreview)
+        let jpeg = NopeConfiguration.app.dngPreview.jpeg
+        #expect(jpeg?.longestSide == 1024)
+        #expect(jpeg?.maximumByteCount == 300_000)
+        #expect(NopeConfiguration.app.dngPreview != .none)
+    }
+
+    // MARK: - Viewer limits (A16)
+
+    /// 100 records, 20 previews of at most 3072 pixels at quality 0.9, a 156-pixel thumbnail and
+    /// 128 MiB of files held for sharing, as in 1.1.0 (decision 211, item A16).
+    @Test func theViewerLimitsAre110s() {
+        let viewer = NopeConfiguration.app.viewer
+        #expect(viewer == FilesConfig.viewer)
+        #expect(viewer.maximumRecords == 100)
+        #expect(viewer.maximumPreviews == 20)
+        #expect(viewer.previewMaximumPixelSize == 3072)
+        #expect(viewer.maximumHeldFileBytes == 134_217_728)
+        #expect(viewer.maximumHeldFileBytes == 128 * 1024 * 1024)
+        #expect(viewer.thumbnailPixelSize == 156)
+        #expect(viewer.previewQuality == 0.9)
+        let photos = SessionPhotos(decoder: nil, limits: viewer)
+        #expect(!photos.makesPreviews)
+    }
 }

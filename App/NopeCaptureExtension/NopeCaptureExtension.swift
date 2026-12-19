@@ -168,7 +168,9 @@ struct LockedCameraView: View {
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
                 certificateName: NopeBrand.app.certificateName),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
-            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
-            metadataPolicy: NopeConfiguration.app.metadataPolicy)
+            appVersion: version, softwareName: NopeBrand.app.softwareName,
+            thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
     }
 }

@@ -7,9 +7,16 @@ import Foundation
 public struct CaptureRequest: Equatable, Sendable {
     /// The plan of a request whose file is not kept: starting or reconfiguring the camera, which
     /// takes no photo, and a test. Every optional detail removed, under the documented allowlist
-    /// (``MetadataPolicy/documented``). ``CameraModel`` gives every photo it saves the app's own
-    /// plan (``PhotoSaver/plan(for:)``), so this is never an app's policy for a saved photo.
-    public static let unkeptPlan = MetadataPlan(policy: .documented)
+    /// (``MetadataPolicy/documented``), with no DNG preview. ``CameraModel`` gives every photo it
+    /// saves the app's own plan (``PhotoSaver/plan(for:)``), so this is never an app's policy for
+    /// a saved photo.
+    ///
+    /// Its generic camera model is "Generic camera", the text the package wrote before it became
+    /// the app's (decision 211, item A14). A plan must carry one, and a request whose file is not
+    /// kept has no app's configuration to take it from; no file made with this plan is saved, so
+    /// the text never reaches a person's file.
+    public static let unkeptPlan = MetadataPlan(
+        policy: .documented, metadataText: MetadataTextOptions(unkeptText: "Generic camera"), dngPreview: .none)
 
     /// The lens to use.
     public let lens: Lens

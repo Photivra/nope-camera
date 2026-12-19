@@ -141,8 +141,8 @@ struct ManualFactsTests {
                 + FactWords.count(AstroModel().startDelay.seconds, "second")
         },
         "liveActivity.default": .compare { FactWords.onOff(FactWords.newSettings().showsLiveActivity) },
-        "lastPhoto.sessionLimit": .compare { FactWords.count(SessionPhotos.maximumCount, "photo") },
-        "lastPhoto.previews": .compare { String(SessionPhotos.maximumPreviews) },
+        "lastPhoto.sessionLimit": .compare { FactWords.count(NopeConfiguration.app.viewer.maximumRecords, "photo") },
+        "lastPhoto.previews": .compare { String(NopeConfiguration.app.viewer.maximumPreviews) },
         "details.onWhenCustomizing": .compare {
             let titles = MetadataItem.offeredInSettings.filter(NopeConfiguration.app.itemsOnWhenCustomizing.contains)
                 .map { String(localized: PrivacySettingsView.title(of: $0)) }

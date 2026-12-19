@@ -96,7 +96,7 @@ enum ExpectedTags {
 
 struct MetadataPlanTests {
     @Test func firstLaunchFilesCarryOnlyLockedTags() {
-        let plan = MetadataPlan(policy: .documented)
+        let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         for format in PhotoFormat.allCases {
             let allowlist = plan.allowlist(for: format, signed: false)
             #expect(allowlist.tags == ExpectedTags.locked(format), "\(format)")
@@ -105,7 +105,7 @@ struct MetadataPlanTests {
         }
         #expect(
             plan.allowlist(for: .raw, signed: false).textRules[MetadataAllowlist.TagID(.primary, 0xC614)]
-                == .exactly(MetadataPlan.genericUniqueCameraModel))
+                == .exactly("Generic camera"))
         // The four TIFF fields every DNG carries must be empty when their switches are off; the
         // date takes the standard's unknown form while the standard file tags are on (the default).
         for tag in ExpectedTags.alwaysInRAW {
@@ -125,17 +125,17 @@ struct MetadataPlanTests {
             var settings = MetadataSettings()
             settings.set(item, isOn: true)
             let id = MetadataAllowlist.TagID(.primary, tag)
-            let raw = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .raw, signed: false)
+            let raw = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
             #expect(raw.tags.contains(id))
             #expect(raw.textRules[id] == nil || raw.textRules[id] == .any, "\(id)")
             #expect(raw.allows(ImageIOKey("{TIFF}", MetadataField.catalog.first { $0.tag == tag }!.name)))
-            #expect(!MetadataPlan(policy: .documented).allowlist(for: .heif, signed: false).tags.contains(id))
-            #expect(!MetadataPlan(policy: .documented).allowlist(for: .jpeg, signed: false).tags.contains(id))
+            #expect(!MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false).tags.contains(id))
+            #expect(!MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false).tags.contains(id))
         }
         var app = MetadataSettings()
         app.set(.appNameAndVersion, isOn: true)
         #expect(
-            MetadataPlan(settings: app, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented).allowlist(for: .raw, signed: false)
+            MetadataPlan(settings: app, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
                 .textRules[MetadataAllowlist.TagID(.primary, 0x0131)] == .exactly("Photivra Nope Camera 0.2.0"))
     }
 
@@ -144,7 +144,7 @@ struct MetadataPlanTests {
     @Test func everySwitchCombinationAllowsExactlyItsTags() {
         for mask in 0..<(1 << MetadataItem.allCases.count) {
             let settings = ExpectedTags.settings(mask: mask)
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented)
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             for format in PhotoFormat.allCases {
                 for signed in [false, true] {
                     let allowlist = plan.allowlist(for: format, signed: signed)
@@ -163,11 +163,11 @@ struct MetadataPlanTests {
     @Test func nameAndCopyrightAreWrittenOnlyWhenEntered() {
         var settings = MetadataSettings()
         settings.set(.nameAndCopyright, isOn: true)
-        let empty = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .jpeg, signed: false)
+        let empty = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
         #expect(!empty.tags.contains(MetadataAllowlist.TagID(.primary, 0x013B)))
         #expect(!empty.tags.contains(MetadataAllowlist.TagID(.primary, 0x8298)))
         settings.ownerName = "A. Person"
-        let named = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .jpeg, signed: false)
+        let named = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
         #expect(named.tags.contains(MetadataAllowlist.TagID(.primary, 0x013B)))
         #expect(named.textRules[MetadataAllowlist.TagID(.primary, 0x013B)] == .exactly("A. Person"))
     }
@@ -182,13 +182,13 @@ struct MetadataPlanTests {
         var settings = MetadataSettings()
         settings.set(.appNameAndVersion, isOn: app)
         settings.set(.systemVersion, isOn: system)
-        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented).allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         #expect(allowlist.textRules[MetadataAllowlist.TagID(.primary, 0x0131)] == rule)
         #expect(allowlist.xmpTextRules[MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, "CreatorTool")] == rule)
     }
 
     @Test func blocksPerFormat() {
-        let plan = MetadataPlan(policy: .documented)
+        let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(plan.allowlist(for: .raw, signed: true).blocks.isEmpty)
         let jpeg = plan.allowlist(for: .jpeg, signed: false)
         #expect(jpeg.blocks.contains("jpeg:APP1:Exif") && !jpeg.blocks.contains("jpeg:APP1:XMP"))
@@ -206,7 +206,7 @@ struct MetadataPlanTests {
     /// The iOS 26.5 reader reports a top-level `Headroom` key on every HEIF; it is allowed in a
     /// HEIF only, on every OS version.
     @Test func headroomIsAllowedOnlyInHEIF() {
-        let plan = MetadataPlan(policy: .documented)
+        let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         let headroom = ImageIOKey(nil, "Headroom")
         for signed in [false, true] {
             #expect(plan.allowlist(for: .heif, signed: signed).allows(headroom))
@@ -219,7 +219,7 @@ struct MetadataPlanTests {
     @Test func heifXMPIsAllowedOnlyForDatesAndSoftware() {
         var settings = MetadataSettings()
         settings.set(.dateAndTime, isOn: true)
-        var heif = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .heif, signed: false)
+        var heif = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         #expect(heif.blocks.contains("heif:item:mime:application/rdf+xml"))
         #expect(
             heif.xmpProperties == [
@@ -229,9 +229,9 @@ struct MetadataPlanTests {
             ])
         settings = MetadataSettings()
         settings.set(.systemVersion, isOn: true)
-        heif = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .heif, signed: false)
+        heif = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         #expect(heif.xmpProperties == [MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, "CreatorTool")])
-        #expect(MetadataPlan(settings: settings, policy: .documented).allowlist(for: .jpeg, signed: false).xmpProperties.isEmpty)
+        #expect(MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false).xmpProperties.isEmpty)
     }
 
     /// Maker notes are a whole ImageIO dictionary; the GPS directory is not (issue #43): only
@@ -240,7 +240,7 @@ struct MetadataPlanTests {
         var settings = MetadataSettings()
         settings.set(.location, isOn: true)
         settings.set(.makerNotes, isOn: true)
-        let allowlist = MetadataPlan(settings: settings, policy: .documented).allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         #expect(allowlist.wildcardImageIODictionaries == ["{MakerApple}"])
         for key in ["Latitude", "LatitudeRef", "Longitude", "LongitudeRef", "Altitude", "AltitudeRef", "GPSVersion"] {
             #expect(allowlist.allows(ImageIOKey("{GPS}", key)), "\(key)")
@@ -251,9 +251,9 @@ struct MetadataPlanTests {
         #expect(allowlist.allows(MetadataAllowlist.TagID(.gps, 0x0002)))
         #expect(!allowlist.allows(MetadataAllowlist.TagID(.gps, 0x0007)))
         #expect(!allowlist.allows(MetadataAllowlist.TagID(.gps, 0x0011)))
-        #expect(!MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false).allows(ImageIOKey("{GPS}", "Latitude")))
-        #expect(!MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false).allows(ImageIOKey(nil, "Unknown")))
-        #expect(MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false).allows(ImageIOKey(nil, "PixelWidth")))
+        #expect(!MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false).allows(ImageIOKey("{GPS}", "Latitude")))
+        #expect(!MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false).allows(ImageIOKey(nil, "Unknown")))
+        #expect(MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false).allows(ImageIOKey(nil, "PixelWidth")))
     }
 
     @Test func catalogKeysAreUniqueAndDescribed() {
@@ -304,7 +304,7 @@ struct MetadataPropertiesTests {
     }
 
     @Test func firstLaunchCopiesOnlyLockedValuesAndTheGenericModel() {
-        let properties = MetadataPlan(policy: .documented).properties(for: .raw, from: Self.systemMetadata)
+        let properties = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .raw, from: Self.systemMetadata)
         #expect(
             Self.keys(properties) == [
                 "Orientation", "{TIFF}.Orientation", "{Exif}.ExifVersion", "{DNG}.DNGVersion", "{DNG}.BlackLevel",
@@ -324,7 +324,7 @@ struct MetadataPropertiesTests {
         let system = Self.systemMetadata["{TIFF}"] as! [String: Any]
         for mask in 0..<(1 << MetadataItem.allCases.count) {
             let settings = ExpectedTags.settings(mask: mask)
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented)
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let tiff = plan.properties(for: .raw, from: Self.systemMetadata)["{TIFF}"] as? [String: Any] ?? [:]
             let expected: [String: String] = [
                 "DateTime": settings.isOn(.dateAndTime)
@@ -347,7 +347,7 @@ struct MetadataPropertiesTests {
         for item in MetadataItem.allCases { settings.set(item, isOn: true) }
         settings.ownerName = "A. Person"
         settings.copyrightNotice = "© A. Person"
-        let properties = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented).properties(
+        let properties = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(
             for: .raw, from: Self.systemMetadata)
         let keys = Self.keys(properties)
         #expect(!keys.contains("{Exif}.FutureTag"))
@@ -361,7 +361,7 @@ struct MetadataPropertiesTests {
     }
 
     @Test func developedFilesTakeAnUprightOrientationAndNoDNGTags() {
-        let properties = MetadataPlan(policy: .documented).properties(for: .heif, from: Self.systemMetadata, orientation: 1)
+        let properties = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .heif, from: Self.systemMetadata, orientation: 1)
         #expect(properties["Orientation"] as? Int == 1)
         #expect((properties["{TIFF}"] as? [String: Any])?["Orientation"] as? Int == 1)
         #expect(properties["{DNG}"] == nil)
@@ -372,7 +372,7 @@ struct MetadataPropertiesTests {
         settings.set(.exactCameraModel, isOn: true)
         settings.set(.cameraMakeAndModel, isOn: true)
         settings.set(.dateAndTime, isOn: true)
-        let properties = MetadataPlan(settings: settings, policy: .documented).properties(for: .raw, from: [:])
+        let properties = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .raw, from: [:])
         // Only the four TIFF fields AVFoundation needs, empty because the system gave no value.
         #expect(Self.keys(properties) == ["{TIFF}.DateTime", "{TIFF}.Make", "{TIFF}.Model", "{TIFF}.Software"])
         // The date, with no value from the system, takes the standard's unknown form.
@@ -393,7 +393,7 @@ struct MetadataPropertiesTests {
         var settings = MetadataSettings()
         settings.set(.appNameAndVersion, isOn: app)
         settings.set(.systemVersion, isOn: system)
-        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented)
+        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         func software(_ properties: [String: Any]) -> String? {
             (properties["{TIFF}"] as? [String: Any])?["Software"] as? String
         }
@@ -434,7 +434,7 @@ struct MetadataPropertiesTests {
         settings.set(.systemVersion, isOn: system)
         var metadata: [String: Any] = [:]
         if let source { metadata["{TIFF}"] = ["Software": source] }
-        let properties = MetadataPlan(settings: settings, softwareName: TestBrand.softwareName, policy: .documented)
+        let properties = MetadataPlan(settings: settings, softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             .properties(for: .jpeg, from: metadata)
         #expect((properties["{TIFF}"] as? [String: Any])?["Software"] as? String == expected)
     }
@@ -447,7 +447,7 @@ extension MetadataPropertiesTests {
     @Test func lensValuesUnderExifAuxAreNotCopiedIntoHEIFOrJPEG() {
         var settings = MetadataSettings()
         settings.set(.lensMakeAndModel, isOn: true)
-        let plan = MetadataPlan(settings: settings, policy: .documented)
+        let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         let source: [String: Any] = [
             "{Exif}": ["LensModel": "back camera", "LensSpecification": [6.8, 6.8, 1.78, 1.78]] as [String: Any],
             "{ExifAux}": ["LensModel": "back camera", "LensInfo": [6.8, 6.8, 1.78, 1.78]] as [String: Any],

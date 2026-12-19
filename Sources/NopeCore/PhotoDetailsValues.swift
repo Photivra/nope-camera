@@ -421,19 +421,20 @@ extension PhotoDetails {
 }
 
 extension PhotoDetails {
-    /// Every entry of a read-back, from ``MetadataComparison/items(in:appName:)``.
+    /// Every entry of a read-back, from ``MetadataComparison/items(in:appName:genericCameraModel:)``.
     ///
     /// - Parameters:
     ///   - inventory: The read-back.
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a mirrored
     ///     `CreatorTool` belongs to.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The entries, in file order.
-    static func entries(of inventory: MetadataInventory, appName: String) -> [TagEntry] {
-        MetadataComparison.items(in: inventory, appName: appName).map { item in
+    static func entries(of inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [TagEntry] {
+        MetadataComparison.items(in: inventory, appName: appName, genericCameraModel: genericCameraModel).map { item in
             let control: TagEntry.Control =
                 if item.isSignature {
                     .signature
-                } else if let switchItem = item.item ?? mirroredItem(item, appName: appName) {
+                } else if let switchItem = item.item ?? mirroredItem(item, appName: appName, genericCameraModel: genericCameraModel) {
                     .setting(switchItem)
                 } else {
                     .alwaysSaved
@@ -450,13 +451,14 @@ extension PhotoDetails {
     /// - Parameters:
     ///   - item: An item.
     ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The switch, or `nil` for anything else.
-    static func mirroredItem(_ item: MetadataComparison.Item, appName: String) -> MetadataItem? {
+    static func mirroredItem(_ item: MetadataComparison.Item, appName: String, genericCameraModel: String) -> MetadataItem? {
         guard case .xmp(let namespace) = item.kind, case .text(let text) = item.value,
             let field = MetadataPlan.xmpMirrors.first(where: { $0.name == .init(namespace, item.name) })?.field
         else { return nil }
         let tag = MetadataInventory.Tag(directory: field.directory, tag: field.tag, text: text)
-        return MetadataItem.allCases.first { holds($0, tag, appName: appName) }
+        return MetadataItem.allCases.first { holds($0, tag, appName: appName, genericCameraModel: genericCameraModel) }
     }
 
     /// An item's place in the file.

@@ -91,7 +91,7 @@ struct TIFFReaderTests {
 
 struct JPEGReaderTests {
     @Test func listsEverySegmentAndTheEXIFTags() {
-        let allowlist = MetadataPlan(policy: .documented).allowlist(for: .jpeg, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
         let inventory = JPEGReader.read([UInt8](CleanFiles.jpeg(for: allowlist)))
         #expect(inventory.problems.isEmpty)
         #expect(
@@ -278,11 +278,11 @@ struct XMPReaderTests {
 
 struct MetadataFileReaderTests {
     @Test func dispatchesOnFormat() {
-        let allowlist = MetadataPlan(policy: .documented).allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         let dng = MetadataFileReader.read(CleanFiles.dng(for: allowlist), format: .raw)
         #expect(dng.rawImageData == Data(CleanFiles.rawImageData))
         #expect(MetadataFileReader.rawImageData(ofDNG: CleanFiles.dng(for: allowlist)) == Data(CleanFiles.rawImageData))
-        let jpeg = MetadataFileReader.read(CleanFiles.jpeg(for: MetadataPlan(policy: .documented).allowlist(for: .jpeg, signed: false)), format: .jpeg)
+        let jpeg = MetadataFileReader.read(CleanFiles.jpeg(for: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)), format: .jpeg)
         #expect(jpeg.rawImageData == nil && jpeg.inventory.blocks.contains("jpeg:EOI"))
         let heif = MetadataFileReader.read(HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")]), format: .heif)
         #expect(heif.rawImageData == nil && heif.inventory.blocks.contains("heif:item:hvc1"))

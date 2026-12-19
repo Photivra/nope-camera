@@ -510,9 +510,10 @@ extension CameraModel {
         // A burst's frames get screen-size previews and its last frame a full-size one
         // (BurstPreviewSize); an astro series keeps the full size for every frame.
         let isBurst = tracker is DriveModel
+        let fullSize = saver.viewer.previewMaximumPixelSize
         var run = FrameRun(
             saver: saver, settings: settings, lens: lens,
-            previewPixelSize: isBurst ? BurstPreviewSize.frame(screenLongSide: screenPixelSize) : BurstPreviewSize.lastFrame)
+            previewPixelSize: isBurst ? BurstPreviewSize.frame(screenLongSide: screenPixelSize, fullSize: fullSize) : fullSize)
         var queue = CaptureQueue(limit: limit, minimumInterval: minimumInterval, pausesWithCamera: pausesWithCamera)
         var end = endAtLimit
         var next: CaptureAttempt?
@@ -648,7 +649,7 @@ extension CameraModel {
     }
 
     /// Replaces the screen-size preview of a burst's last saved frame with a full-size one
-    /// (``BurstPreviewSize/lastFrame``), made off the main actor from the frame's saved files,
+    /// (the saver's ``ViewerLimits/previewMaximumPixelSize``), made off the main actor from the frame's saved files,
     /// which the run kept for this; then lets the files go. Nothing happens when the frame has
     /// no preview (made in the background, or released) or already has the full size.
     ///
@@ -659,7 +660,7 @@ extension CameraModel {
         else { return }
         let saver = run.saver
         let preview = await Task.detached {
-            saver.preview(of: newest, maximumPixelSize: BurstPreviewSize.lastFrame)
+            saver.preview(of: newest, maximumPixelSize: saver.viewer.previewMaximumPixelSize)
         }.value
         guard let preview, isInForeground else { return }
         sessionPhotos.replacePreview(of: id, with: preview)
@@ -783,8 +784,7 @@ extension CameraModel {
     /// - Returns: The saved photo, its preview and its saved files, or the error.
     nonisolated static func saveResult(
         _ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration,
-        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true,
-        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
+        distortionCorrection: DistortionCorrection?, makesPreview: Bool = true, previewPixelSize: Int
     ) async -> FrameSaveResult {
         do {
             let result = try await saver.saveReturningFiles(
@@ -839,10 +839,7 @@ struct FrameRun {
     ///   - settings: The settings the run is taken with.
     ///   - lens: The lens the run is taken with.
     ///   - previewPixelSize: The longest side of each frame's preview, in pixels.
-    init(
-        saver: PhotoSaver, settings: SaveSettings, lens: Lens,
-        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
-    ) {
+    init(saver: PhotoSaver, settings: SaveSettings, lens: Lens, previewPixelSize: Int) {
         self.saver = saver
         self.settings = settings
         self.lens = lens
@@ -851,7 +848,7 @@ struct FrameRun {
 
     /// Whether the run keeps its newest saved frame's files: while its previews are smaller
     /// than the full size, so the last frame can get a full-size one.
-    var keepsNewestFiles: Bool { previewPixelSize < BurstPreviewSize.lastFrame }
+    var keepsNewestFiles: Bool { previewPixelSize < saver.viewer.previewMaximumPixelSize }
 
     /// Starts a frame's save after the save before it, and adds the frame to ``waiting``.
     ///

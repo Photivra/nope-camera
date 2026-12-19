@@ -68,6 +68,22 @@ public struct PhotoSaver: Sendable {
     /// carries it, so files are built from it and read back against it.
     public let metadataPolicy: MetadataPolicy
 
+    /// The texts the files are written with in the app's words (decision 211, item A14): the
+    /// app's ``NopeConfiguration/metadataText``. Every plan this pipeline makes carries it.
+    public let metadataText: MetadataTextOptions
+
+    /// Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
+    /// A15): the app's ``NopeConfiguration/dngPreview``. Every plan this pipeline makes carries
+    /// it, so the developer's writer makes the preview at this size and the read-back checks it
+    /// against the same value.
+    public let dngPreview: DNGPreviewOptions
+
+    /// What the Last Photo viewer keeps, and at what size (decision 211, item A16): the app's
+    /// ``NopeConfiguration/viewer``. A save makes its preview at
+    /// ``ViewerLimits/previewMaximumPixelSize`` unless a burst asks for less, and
+    /// ``CameraModel`` gives its ``SessionPhotos`` these limits.
+    public let viewer: ViewerLimits
+
     /// Creates a pipeline.
     ///
     /// - Parameters:
@@ -91,6 +107,11 @@ public struct PhotoSaver: Sendable {
     ///     another.
     ///   - metadataPolicy: The app's metadata policy (``NopeConfiguration/metadataPolicy``), such
     ///     as ``MetadataPolicy/documented``. Required: the package has no default policy.
+    ///   - metadataText: The app's ``NopeConfiguration/metadataText``. Required: the package has
+    ///     no default.
+    ///   - dngPreview: The app's ``NopeConfiguration/dngPreview``, such as
+    ///     ``DNGPreviewOptions/none``. Required: the package has no default.
+    ///   - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
         library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil,
@@ -99,9 +120,13 @@ public struct PhotoSaver: Sendable {
         shareStaging: (any SharedFileStaging)? = nil,
         copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
             ShareWithoutDetails.imageDataMatches,
-        metadataPolicy: MetadataPolicy
+        metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions,
+        viewer: ViewerLimits
     ) {
         self.metadataPolicy = metadataPolicy
+        self.metadataText = metadataText
+        self.dngPreview = dngPreview
+        self.viewer = viewer
         self.shareStaging = shareStaging
         self.copyImageDataCheck = copyImageDataCheck
         self.makesPreviews = makesPreviews
@@ -116,13 +141,15 @@ public struct PhotoSaver: Sendable {
         self.now = now
     }
 
-    /// The metadata plan for a set of choices, with the app's name and version and its metadata
-    /// policy.
+    /// The metadata plan for a set of choices, with the app's name and version, its metadata
+    /// policy, its texts and its DNG preview.
     ///
     /// - Parameter settings: The person's metadata choices.
     /// - Returns: The plan.
     public func plan(for settings: MetadataSettings) -> MetadataPlan {
-        MetadataPlan(settings: settings, appVersion: appVersion, softwareName: softwareName, policy: metadataPolicy)
+        MetadataPlan(
+            settings: settings, appVersion: appVersion, softwareName: softwareName, policy: metadataPolicy,
+            metadataText: metadataText, dngPreview: dngPreview)
     }
 
     /// Saves one photo.
@@ -192,8 +219,8 @@ public struct PhotoSaver: Sendable {
     ///     `nil`.
     ///   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     ///     keeps none.
-    ///   - previewPixelSize: The preview's longest side, in pixels: the full size unless a
-    ///     burst asks for less (``BurstPreviewSize``).
+    ///   - previewPixelSize: The preview's longest side, in pixels, or `nil` for the full size,
+    ///     ``ViewerLimits/previewMaximumPixelSize``; a burst asks for less (``BurstPreviewSize``).
     /// - Returns: What was saved, the saved files in the order they were built, and the
     ///   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
     ///   previewer, or when the file can't be decoded).
@@ -201,7 +228,7 @@ public struct PhotoSaver: Sendable {
     func saveReturningFiles(
         _ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?,
         distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true,
-        previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize
+        previewPixelSize: Int? = nil
     ) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?) {
         let plan = plan(for: settings.metadata)
         var timings = SaveTimings(capture: captureDuration)
@@ -236,7 +263,8 @@ public struct PhotoSaver: Sendable {
                 // details for the session only (docs/PRIVACY.md, "Last photo and its details").
                 capture: PhotoDetails.CaptureReport(photo)))
         let savedFiles = finished.map(\.file)
-        let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: previewPixelSize) : nil
+        let side = previewPixelSize ?? viewer.previewMaximumPixelSize
+        let preview = makesPreview ? self.preview(of: savedFiles, maximumPixelSize: side) : nil
         return (saved, savedFiles, preview)
     }
 
@@ -286,13 +314,15 @@ public struct PhotoSaver: Sendable {
                     in: readBack, allowlist: plan.allowlist(for: copy.format, signed: false),
                     expectedRawImageData: saved.file.rawImageData
                 ).isEmpty,
-                !ShareWithoutDetails.holdsAnOptionalDetail(readBack.file.inventory, appName: softwareName),
+                !ShareWithoutDetails.holdsAnOptionalDetail(
+                    readBack.file.inventory, appName: softwareName,
+                    genericCameraModel: plan.metadataText.genericCameraModel),
                 copyImageDataCheck(file, copy)
             else { return .failed(.readBackFailed) }
             copies.append(
                 ShareWithoutDetails.Copy(
                     saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory,
-                    appName: softwareName))
+                    appName: softwareName, genericCameraModel: plan.metadataText.genericCameraModel))
         }
         return .copies(copies)
     }
@@ -338,12 +368,13 @@ public struct PhotoSaver: Sendable {
     }
 
     /// A DNG with its preview for file browsers, read back and passed, or `nil`: for a HEIF or
-    /// JPEG, with a developer that makes no previews, when the preview can't be made, and when
-    /// the file with it fails the read-back (fail closed: the DNG is then saved without one).
+    /// JPEG, when the plan's ``MetadataPlan/dngPreview`` is ``DNGPreviewOptions/none``, with a
+    /// developer that makes no previews, when the preview can't be made, and when the file with it
+    /// fails the read-back (fail closed: the DNG is then saved without one).
     ///
     /// - Parameters:
     ///   - file: A built file.
-    ///   - plan: The metadata plan.
+    ///   - plan: The metadata plan, whose ``MetadataPlan/dngPreview`` gives the preview's size.
     ///   - rawImageData: The RAW image data the camera returned, which the file with the preview
     ///     must still hold byte for byte.
     ///   - timings: The timings, which get the preview's time (made or not) and the read-back's.
@@ -351,9 +382,10 @@ public struct PhotoSaver: Sendable {
     private func previewed(
         _ file: PhotoFile, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
     ) -> PhotoDetails.CheckedFile? {
-        guard file.format == .raw, let writer = developer as? any DNGPreviewing else { return nil }
+        guard file.format == .raw, let jpeg = plan.dngPreview.jpeg, let writer = developer as? any DNGPreviewing
+        else { return nil }
         let start = now()
-        let made = writer.addingPreview(to: file)
+        let made = writer.addingPreview(to: file, jpeg: jpeg)
         timings.add(now() - start, to: \.preview)
         guard let withPreview = made,
             let readBack = try? check(withPreview, signed: false, plan: plan, rawImageData: rawImageData, timings: &timings)
@@ -502,13 +534,17 @@ public struct PhotoSaver: Sendable {
 /// file's own RAW data, placed in a directory of its own; the RAW image data and every other
 /// byte's meaning stay as they were. ``PhotoSaver`` asks its developer for one when the developer
 /// conforms, before the file is read back and signed, so the signature covers the preview. The
-/// file with the preview is read back like any file (``DNGPreviewRules``); one that fails is
-/// dropped and the DNG saved without a preview.
+/// file with the preview is read back like any file (``DNGPreviewRules``, within the app's
+/// ``DNGPreviewOptions``); one that fails is dropped and the DNG saved without a preview. With
+/// ``DNGPreviewOptions/none`` the saver asks for none.
 public protocol DNGPreviewing: Sendable {
     /// The DNG with its preview.
     ///
-    /// - Parameter dng: The DNG as the camera wrote it.
+    /// - Parameters:
+    ///   - dng: The DNG as the camera wrote it.
+    ///   - jpeg: The preview's size: the app's ``DNGPreviewOptions``, which the read-back checks
+    ///     the preview against.
     /// - Returns: The same file with a preview added, or `nil` when none can be made or placed
     ///   safely. Never throws: a missing preview never fails a save.
-    func addingPreview(to dng: PhotoFile) -> PhotoFile?
+    func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 }

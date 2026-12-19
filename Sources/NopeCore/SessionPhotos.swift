@@ -88,76 +88,46 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
 /// The model adds every photo it saves: a single photo, each frame of a bracket or burst, each
 /// astro or interval frame, and the app's photo of a comparison shot.
 ///
-/// The rules (AGENTS.md, "Photos never linger" and "Battery"; docs/PRIVACY.md):
+/// The limits are the app's (``ViewerLimits``, decision 211, item A16), from the ``PhotoSaver``
+/// the model is given. The rules, which no limit changes (AGENTS.md, "Photos never linger" and
+/// "Battery"; docs/PRIVACY.md):
 /// - A preview is made in memory from the saved file before its bytes are released, never read
 ///   back from Photos, and never written to disk, logged or copied. It is pixels only, at most
-///   ``previewMaximumPixelSize`` on its longest side, JPEG-compressed.
-/// - Only the newest ``maximumPreviews`` photos keep a preview (decision V6); adding a photo
-///   releases the preview of the one that falls out. Older photos keep their record, which shows
-///   the fallback.
-/// - At most ``maximumCount`` records are kept; adding one drops the oldest.
+///   ``ViewerLimits/previewMaximumPixelSize`` on its longest side, JPEG-compressed.
+/// - Only the newest ``ViewerLimits/maximumPreviews`` photos keep a preview (decision V6); adding
+///   a photo releases the preview of the one that falls out. Older photos keep their record,
+///   which shows the fallback.
+/// - At most ``ViewerLimits/maximumRecords`` records are kept; adding one drops the oldest.
 /// - Every preview is released when the app leaves the foreground (decision V7) and when the
 ///   system reports low memory (``CameraIntent/releasePhotoPreviews``).
 /// - Decoded pixels are not kept here: ``picture(of:maximumPixelSize:)`` decodes on request, and
 ///   a viewer keeps decoded pictures only for the page shown and its two neighbors.
-/// - The records (``SessionPhoto/photo`` with the 156-pixel thumbnail and the details, the lens
-///   and the time) stay in memory until the app quits, as the thumbnail and Photo Details always
-///   have.
+/// - The records (``SessionPhoto/photo`` with the thumbnail and the details, the lens and the
+///   time) stay in memory until the app quits, as the thumbnail and Photo Details always have.
 /// - The saved files of the newest photos are held so they can be shared (issue #132; decision
 ///   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
-///   ``maximumHeldFileBytes`` in all; holding a newer photo's files releases the oldest held
-///   files beyond the limit. They are released with the previews when the app leaves the
-///   foreground and on a memory warning (``releasePreviews()``).
+///   ``ViewerLimits/maximumHeldFileBytes`` in all; holding a newer photo's files releases the
+///   oldest held files beyond the limit. They are released with the previews when the app leaves
+///   the foreground and on a memory warning (``releasePreviews()``).
 @MainActor
 @Observable
 public final class SessionPhotos {
-    /// The longest side of a preview, in pixels: 3072.
-    ///
-    /// The viewer zooms from fit to the preview's own pixels, and at least 2 × fit (decision V5).
-    /// A 4:3 photo fitted on an iPhone is about 1600 to 1760 pixels on its long side (iPhone 18
-    /// Pro: 1206 × 2622 pixels; Pro Max: 1320 × 2868), so 3072 reaches 1.75 to 1.9 × fit in the
-    /// preview's own pixels. On a 13-inch iPad (2752 × 2064 pixels) it is a little more than fit.
-    /// The photos the app takes are 4032 pixels wide; the full size would cost about 49 MB per
-    /// decoded page, against 28 MB here. Screen sizes: Apple, "Human Interface Guidelines,
-    /// Layout, Specifications".
-    nonisolated public static let previewMaximumPixelSize = 3072
-
-    /// How many of the newest photos keep a preview: 20 (decision V6).
-    nonisolated public static let maximumPreviews = 20
-
-    /// The most bytes of saved files held for sharing at once: 128 MiB.
-    ///
-    /// Decision 36 (a) sets the limit by memory, expecting the newest photo always for HEIF and
-    /// JPEG and a RAW where there is room. A 12 MP photo, the size the app takes by default, is
-    /// about 25 MB as a DNG and a few MB as a HEIF or JPEG, so the newest few photos fit, a RAW
-    /// pair included; a 48 MP DNG (about 100 MB) fits alone. A photo whose files are larger than
-    /// the limit isn't held, and Share… says so. The value is provisional, an assumption until
-    /// device check 15 measures memory with the files held (plan, 4.5, row R9); the app's memory
-    /// warning releases them whatever the limit.
-    nonisolated public static let maximumHeldFileBytes = 128 * 1024 * 1024
-
-    /// How many records are kept: 100. A long interval or astro series can save hundreds of
-    /// photos; each record holds a 156-pixel thumbnail (about 73 KB) and the photo's details, so
-    /// they are bounded too. The oldest go first.
-    nonisolated public static let maximumCount = 100
-
     /// The photos, oldest first. The last one is the newest.
     public private(set) var photos: [SessionPhoto] = []
 
     /// The ``SessionPhoto/id`` of the next photo added.
     private var nextID = 1
 
-    /// The most records kept; ``maximumCount`` unless a test sets another.
+    /// The most records kept: the app's ``ViewerLimits/maximumRecords``.
     @ObservationIgnored let countLimit: Int
 
-    /// How many of the newest photos keep a preview; ``maximumPreviews`` unless a test sets
-    /// another.
+    /// How many of the newest photos keep a preview: the app's ``ViewerLimits/maximumPreviews``.
     @ObservationIgnored let previewLimit: Int
 
     /// Decodes previews, or `nil` when this model makes none.
     @ObservationIgnored let decoder: (any PhotoPreviewing)?
 
-    /// The most bytes of files held; ``maximumHeldFileBytes`` unless a test sets another.
+    /// The most bytes of files held: the app's ``ViewerLimits/maximumHeldFileBytes``.
     @ObservationIgnored let heldFileLimit: Int
 
     /// Creates an empty list.
@@ -167,22 +137,36 @@ public final class SessionPhotos {
     ///   - countLimit: The most records kept; at least 1.
     ///   - previewLimit: How many of the newest photos keep a preview.
     ///   - heldFileLimit: The most bytes of saved files held for sharing.
-    init(
-        decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int,
-        heldFileLimit: Int = SessionPhotos.maximumHeldFileBytes
-    ) {
+    init(decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int, heldFileLimit: Int) {
         self.decoder = decoder
         self.countLimit = max(1, countLimit)
         self.previewLimit = previewLimit
         self.heldFileLimit = heldFileLimit
     }
 
-    /// Creates an empty list with the standard limits, ``maximumCount`` and
-    /// ``maximumPreviews``.
+    /// Creates an empty list with an app's limits.
     ///
-    /// - Parameter decoder: Decodes previews, or `nil` when this model makes none.
-    public convenience init(decoder: (any PhotoPreviewing)?) {
-        self.init(decoder: decoder, countLimit: Self.maximumCount, previewLimit: Self.maximumPreviews)
+    /// - Parameters:
+    ///   - decoder: Decodes previews, or `nil` when this model makes none.
+    ///   - limits: The app's limits (``NopeConfiguration/viewer``). Required: the package has no
+    ///     default.
+    public convenience init(decoder: (any PhotoPreviewing)?, limits: ViewerLimits) {
+        self.init(
+            decoder: decoder, countLimit: limits.maximumRecords, previewLimit: limits.maximumPreviews,
+            heldFileLimit: limits.maximumHeldFileBytes)
+    }
+
+    /// Creates the list of a model's save pipeline: its previewer and its limits
+    /// (``PhotoSaver/viewer``). A model without a pipeline saves no photo, so its list never
+    /// gets one; it holds one record, no preview and no file.
+    ///
+    /// - Parameter saver: The model's save pipeline, or `nil`.
+    convenience init(saver: PhotoSaver?) {
+        guard let saver else {
+            self.init(decoder: nil, countLimit: 1, previewLimit: 0, heldFileLimit: 0)
+            return
+        }
+        self.init(decoder: saver.previewer, limits: saver.viewer)
     }
 
     /// Whether this model makes previews: `false` without a decoder, as in the Lock Screen

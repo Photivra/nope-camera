@@ -786,7 +786,7 @@ struct BurstTests {
 
     @Test func burstIsSavingAfterItsLastPhotoUntilAllAreSaved() async {
         let library = GatedLibrary(gatedAdd: 3)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let hooked = HookedBackend(backend)
         let model = await makeModel(backend: hooked, saver: saver)
@@ -817,7 +817,7 @@ struct BurstTests {
         // Single photos may be taken while earlier ones save (issue #129, step 3), but a burst
         // starts only once they are all saved, so Photos keeps the order taken.
         let library = GatedLibrary(gatedAdd: 1)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend: backend, saver: saver)
         await model.send(.drive(.setMode(.single)))
@@ -842,7 +842,7 @@ struct BurstTests {
 
     @Test func aFailedLastSaveKeepsTheEarlierPhotos() async {
         let library = FailingLibrary(failingAdd: 3)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "1.0.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
         let model = await makeModel(backend: hooked, saver: saver)
         await hooked.setOnCapture { [model] count in

@@ -66,7 +66,7 @@ struct PhotoDetailsTextTests {
     static func details(
         _ files: [PhotoDetails.File], signature: SignatureStatus = .unsigned(.turnedOff), items: [PhotoDetails.ItemReceipt] = []
     ) -> PhotoDetails {
-        PhotoDetails(files: files, exposure: nil, items: items, lockedItems: [], signature: signature, timings: SaveTimings())
+        PhotoDetails(files: files, exposure: nil, items: items, lockedItems: [], signature: signature, timings: SaveTimings(), genericCameraModel: NopeConfiguration.app.metadataText.genericCameraModel)
     }
 
     /// "iPhone" reads "iPad" on an iPad (the catalog's device variations).

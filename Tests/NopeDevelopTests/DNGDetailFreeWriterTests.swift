@@ -159,10 +159,14 @@ enum DetailedTestDNG {
     }
 
     /// The plan of a copy without optional details.
-    static func copyPlan(standardFileTags: Bool = true) -> MetadataPlan {
+    static func copyPlan(
+        standardFileTags: Bool = true, metadataText: MetadataTextOptions = TestConfiguration.metadataText
+    ) -> MetadataPlan {
         var settings = MetadataSettings()
         settings.writesStandardFileTags = standardFileTags
-        return MetadataPlan(settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented)
+        return MetadataPlan(
+            settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented,
+            metadataText: metadataText, dngPreview: TestConfiguration.dngPreview)
     }
 
     /// The preview's directory as `DNGPreviewWriter` writes it.
@@ -194,7 +198,7 @@ enum DetailedTestDNG {
 
     /// A saved DNG with every detail.
     static func saved(bigEndian: Bool = false, preview: Bool = true, signed: Bool = true) throws -> Data {
-        let allowlist = MetadataPlan(settings: detailsSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented).allowlist(for: .raw, signed: signed)
+        let allowlist = MetadataPlan(settings: detailsSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: signed)
         let jpeg = preview ? [UInt8](try PreviewTestDNG.jpeg().0) : nil
         return CopyTestTIFF.build(tree(for: allowlist, preview: jpeg, signed: signed), bigEndian: bigEndian)
     }
@@ -214,7 +218,8 @@ enum DetailedTestDNG {
         MetadataAllowlist(
             format: .raw, tags: Set(tags.map { MetadataAllowlist.TagID($0.0, $0.1) }), wildcardDirectories: [], blocks: [],
             xmpProperties: [], imageIOKeys: [], wildcardImageIODictionaries: [], requiredTags: [], textRules: textRules,
-            xmpTextRules: [:], allowsSubSecondDates: false, allowsTimeZoneDates: false)
+            dngPreview: TestConfiguration.dngPreview, xmpTextRules: [:], allowsSubSecondDates: false,
+            allowsTimeZoneDates: false)
     }
 
     /// The strip tags, which every test allowlist keeps.
@@ -233,6 +238,21 @@ struct DNGDetailFreeWriterTests {
     typealias Value = CopyTestTIFF.Value
     typealias Directory = CopyTestTIFF.Directory
 
+    /// The share copy follows the plan's generic camera model (decision 211, item A14): with
+    /// another app's text the copy's `UniqueCameraModel` is that text, and the copy passes its
+    /// plan's read-back; with 1.1.0's it is "Generic camera".
+    @Test func theCopysCameraModelIsThePlansText() throws {
+        let saved = try DetailedTestDNG.saved()
+        let second = try #require(MetadataTextOptions(genericCameraModel: "Example camera 2"))
+        for (text, expected) in [(second, "Example camera 2"), (TestConfiguration.metadataText, "Generic camera")] {
+            let plan = DetailedTestDNG.copyPlan(metadataText: text)
+            let copy = try #require(DNGDetailFreeWriter.copy(of: saved, plan: plan))
+            #expect(DetailedTestDNG.violations(of: copy, saved: saved, plan: plan) == [])
+            let inventory = MetadataFileReader.read(copy, format: .raw).inventory
+            #expect(inventory.tags.first { $0.directory == .primary && $0.tag == 0xC614 }?.text == expected)
+        }
+    }
+
     @Test(arguments: [false, true], [false, true])
     func theCopyHoldsOnlyTheCopyPlansDetails(bigEndian: Bool, preview: Bool) throws {
         for standardFileTags in [true, false] {
@@ -247,7 +267,7 @@ struct DNGDetailFreeWriterTests {
             func text(_ tag: UInt16) -> String? { inventory.tags.first { $0.directory == .primary && $0.tag == tag }?.text }
             #expect(text(0x0131) == "")
             #expect(text(0x010F) == "")
-            #expect(text(0xC614) == MetadataPlan.genericUniqueCameraModel)
+            #expect(text(0xC614) == "Generic camera")
             #expect(text(0x0132) == (standardFileTags ? MetadataPlan.unknownDateTime : ""))
             // Every byte of the copy is accounted for, and its image data is the saved file's.
             let account = try #require(CopyImageData.account(copy, format: .raw))

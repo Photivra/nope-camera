@@ -23,7 +23,7 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     case lensMakeAndModel
     /// The exact camera model for RAW editors (DNG `UniqueCameraModel`). The DNG standard
     /// requires the tag, so when this item is off the app writes
-    /// ``MetadataPlan/genericUniqueCameraModel`` instead of removing it.
+    /// the app's ``MetadataTextOptions/genericCameraModel`` instead of removing it.
     case exactCameraModel
     /// The lens correction instructions in a DNG (opcode lists). The pixels are never corrected
     /// either way.

@@ -16,6 +16,32 @@ enum TestConfiguration {
         .exposureSettings, .appNameAndVersion,
     ]
 
+    /// The generic camera model's text in 1.1.0, "Generic camera" (decision 211, item A14).
+    static let metadataText = MetadataTextOptions(genericCameraModel: "Generic camera")!
+
+    /// A second text, which the tests run through the written properties, the allowlist's text
+    /// rule, the read-back and the share copy.
+    static let secondMetadataText = MetadataTextOptions(genericCameraModel: "Example camera 2")!
+
+    /// The DNG preview in 1.1.0: a JPEG of at most 1024 pixels and 300,000 bytes (decision 211,
+    /// item A15).
+    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000)
+
+    /// 1.1.0's preview size, as the writer and the verifier take it.
+    static var previewJPEG: DNGPreviewOptions.JPEG { dngPreview.jpeg! }
+
+    /// The viewer's limits in 1.1.0 (decision 211, item A16): 100 records, 20 previews of at most
+    /// 3072 pixels, 128 MiB of held files, a 156-pixel thumbnail and a preview quality of 0.9.
+    static let viewer = ViewerLimits(
+        maximumRecords: 100, maximumPreviews: 20, previewMaximumPixelSize: 3072, maximumHeldFileBytes: 134_217_728,
+        thumbnailPixelSize: 156, previewQuality: 0.9)
+
+    /// A second set of limits, inside the bounds, for the tests that show the limits are the
+    /// app's.
+    static let secondViewer = ViewerLimits(
+        maximumRecords: 3, maximumPreviews: 2, previewMaximumPixelSize: 1024, maximumHeldFileBytes: 1000,
+        thumbnailPixelSize: 64, previewQuality: 0.5)
+
     /// Every setting's first value in 1.1.0, written out (decision 211, question 7 (a)): the
     /// package's built-in values, which a fresh install of 1.1.0 read from an empty store.
     static var values110: FactorySettings {
@@ -45,11 +71,13 @@ enum TestConfiguration {
 
 extension NopeConfiguration {
     /// The tests' configuration: the documented policy, no factory values (every setting has the
-    /// package's built-in value), full auto on the default lens, and 1.1.0's details on when
-    /// customizing.
+    /// package's built-in value), full auto on the default lens, 1.1.0's details on when
+    /// customizing, and 1.1.0's generic camera model, DNG preview and viewer limits.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral)
+        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
+        metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
+        viewer: TestConfiguration.viewer)
 }
 
 extension NopeSettings {

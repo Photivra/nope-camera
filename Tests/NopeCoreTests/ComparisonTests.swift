@@ -179,7 +179,7 @@ struct ComparisonTests {
         #expect(renderer.rendered.map(\.format).sorted { $0.rawValue < $1.rawValue } == [.heif, .heif])
         #expect(comparison.phoneFormat == .heif)
         #expect(comparison.phoneDimensions == PhotoDimensions(width: 4, height: 3))
-        #expect(comparison.metadata == MetadataComparison(phone: Self.phoneMetadata, nope: saved.metadata[.heif] ?? MetadataInventory(), appName: TestBrand.softwareName))
+        #expect(comparison.metadata == MetadataComparison(phone: Self.phoneMetadata, nope: saved.metadata[.heif] ?? MetadataInventory(), appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         #expect(comparison.metadata.entries(.onlyInPhoneVersion).contains { $0.name == "ImageUniqueID" })
         // The clock is read for nope.'s start, its capture time, then the second photo's start.
         #expect(comparison.secondPhotoDelay == .seconds(2))

@@ -15,16 +15,15 @@ import NopeCore
 /// Privacy: nothing is cached or written to disk (`kCGImageSourceShouldCache` is off); the
 /// pixels stay in memory (AGENTS.md, "Photos never linger").
 public struct ImageIOThumbnailer: PhotoThumbnailing {
-    /// The longest side of the thumbnail, in pixels: the 52-point slot at 3× scale.
-    public static let defaultMaximumPixelSize = 156
-
-    /// The longest side of the thumbnail, in pixels.
+    /// The longest side of the thumbnail, in pixels: the app's
+    /// `ViewerLimits.thumbnailPixelSize`.
     public let maximumPixelSize: Int
 
     /// Creates a thumbnailer.
     ///
-    /// - Parameter maximumPixelSize: The longest side of the thumbnail, in pixels.
-    public init(maximumPixelSize: Int = Self.defaultMaximumPixelSize) {
+    /// - Parameter maximumPixelSize: The longest side of the thumbnail, in pixels. Required: the
+    ///   package has no default.
+    public init(maximumPixelSize: Int) {
         self.maximumPixelSize = maximumPixelSize
     }
 

@@ -1,9 +1,9 @@
 import NopeCore
 
-// What a saved photo may carry, and which details come on when the person turns off Remove All
-// Optional Details (decisions 201, 209 and 212). Privacy rule (AGENTS.md, "Metadata is
-// allowlisted and verified"): the package builds each file's metadata from this policy and reads
-// the file back against it. docs/PRIVACY.md documents MetadataPolicy.documented; an app that
+// What a saved photo may carry, which details come on when the person turns off Remove All
+// Optional Details, and the text written in place of a hidden camera model (decisions 201, 209,
+// 211 and 212). Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): the package
+// builds each file's metadata from this policy and reads the file back against it. docs/PRIVACY.md documents MetadataPolicy.documented; an app that
 // passes another policy documents its own.
 
 /// Photivra Nope Camera's metadata choices.
@@ -21,4 +21,10 @@ enum MetadataConfig {
         .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
         .exposureSettings, .appNameAndVersion,
     ]
+
+    /// The texts written in the app's words (decision 211, item A14): "Generic camera", the
+    /// DNG's `UniqueCameraModel` when the person hides the exact camera model, as in 1.1.0
+    /// (docs/PRIVACY.md). For another app: any non-empty printable ASCII text that names no
+    /// device; the package refuses any other, and this app's unit tests would stop at it.
+    static let text = MetadataTextOptions(genericCameraModel: "Generic camera")!
 }

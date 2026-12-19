@@ -332,7 +332,9 @@ enum SimulatedCameraLaunch {
             // shares nothing (issue #132).
             previewer: isLockScreenCamera ? nil : SimulatedPreviewer(),
             shareStaging: isLockScreenCamera ? nil : ShareStaging(),
-            copyImageDataCheck: SimulatedDeveloper.copyImageDataMatches, metadataPolicy: NopeConfiguration.app.metadataPolicy)
+            copyImageDataCheck: SimulatedDeveloper.copyImageDataMatches, metadataPolicy: NopeConfiguration.app.metadataPolicy,
+            metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview,
+            viewer: NopeConfiguration.app.viewer)
     }
 
     /// Whether this launch simulates the Lock Screen camera: `-NopeSimulatedLockScreenCamera`.

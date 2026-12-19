@@ -245,6 +245,7 @@
 				Configs/BrandConfig.swift,
 				Configs/DevelopmentConfig.swift,
 				Configs/FactorySettingsConfig.swift,
+				Configs/FilesConfig.swift,
 				Configs/MetadataConfig.swift,
 				"Configs/NopeConfiguration+App.swift",
 				Configs/README.md,

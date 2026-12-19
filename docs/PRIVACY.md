@@ -94,7 +94,9 @@ for any user-facing claim comes from
   date, device or Content Credentials); the encoder writes only the picture's size, the sRGB
   profile and EXIF `ColorSpace` and pixel dimensions. `CameraModel.sessionPhotos`
   (`SessionPhotos`) keeps it with the photo's saved record, the lens and the time the shutter
-  took it, under these rules:
+  took it, under these rules (the sizes and counts below are Photivra Nope Camera's
+  configuration, `FilesConfig.viewer` in `App/NopeUI/Configs`; the package takes them from the
+  app, decision 211):
   - never written to disk, logged or copied, and never read from Photos (add-only access);
   - only the newest 20 photos keep a preview; when a 21st is saved, the oldest of them loses its
     preview, and only its thumbnail remains;
@@ -770,7 +772,7 @@ for all 8,192 switch combinations in every format.
 | Locked: DNG version | `DNGVersion`, `DNGBackwardVersion` | — |
 | Locked: orientation | `Orientation` | `Orientation` |
 | Locked: color profile | — | EXIF `ColorSpace`; the ICC profile (JPEG `APP2`, HEIF `colr`) |
-| Exact camera model for RAW editors | `UniqueCameraModel`, always present; "Generic camera" when off | — |
+| Exact camera model for RAW editors | `UniqueCameraModel`, always present; "Generic camera" when off (Photivra Nope Camera's configuration, `MetadataConfig.text`) | — |
 | Location | the GPS directory pointer and, in it, only `GPSVersionID`, `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`, `GPSLongitude`, `GPSAltitudeRef`, `GPSAltitude` (see "Location") | same |
 | Date and time taken | `DateTime`, `DateTimeOriginal`, `DateTimeDigitized` | same, plus HEIF XMP `photoshop:DateCreated`, `xmp:CreateDate`, `xmp:ModifyDate` (no fraction or zone unless those switches are on) |
 | Sub-second time | `SubSecTime`, `SubSecTimeOriginal`, `SubSecTimeDigitized` | same |
@@ -802,7 +804,9 @@ out; and for `DateTime` with Standard File Tags on, any blank date: at most 19 c
 blank or a colon, with or without NUL padding): which encoding AVFoundation writes is a device
 check below; a digit or any other text fails. HEIF
 and JPEG don't need them, so they leave them out when the switch is off. `UniqueCameraModel`
-keeps its "Generic camera" value.
+keeps its "Generic camera" value. That text is Photivra Nope Camera's configuration
+(`MetadataConfig.text`): the package writes, and the read-back asks for exactly, the printable
+ASCII text the app gives it.
 
 **Containers.** A JPEG may hold only `APP0` (JFIF), `APP1` (EXIF), `APP2` (ICC profile), the
 empty IPTC record ImageIO always writes in `APP13` (no fields; checked byte for byte), and the
@@ -820,7 +824,10 @@ details of its own. Its directory holds only the tags above, with those values
 (`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
 pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
 profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
-exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes. A HEIF
+exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes.
+These sizes are Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
+the read-back both take them from the app, and an app that turns the preview off saves every DNG
+as the camera wrote it, where a preview then fails the read-back. A HEIF
 or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
 rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a

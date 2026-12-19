@@ -37,7 +37,7 @@ struct ShareCopyHonestyTests {
             developer: PreviewingFixtureDeveloper(),
             signer: ContentCredentialsSigner(
                 keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: CompatibilityRun.appVersion), certificateName: TestBrand.certificateName),
-            reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion, softwareName: TestBrand.softwareName, metadataPolicy: .documented)
+            reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion, softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         var settings = SaveSettings()
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: compatibilityCase.formats.contains(format)) }
         settings.metadata = compatibilityCase.metadata
@@ -58,7 +58,7 @@ struct ShareCopyHonestyTests {
             let label = "\(compatibilityCase.name) \(copy.copy.format)"
             #expect(copy.copy.format == copy.saved.format, "\(label)")
             #expect(copy.copy.contentCredentials == nil, "\(label)")
-            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(copy.copyInventory, appName: TestBrand.softwareName), "\(label)")
+            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(copy.copyInventory, appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel), "\(label)")
             #expect(
                 !copy.copyInventory.blocks.contains { $0.localizedCaseInsensitiveContains("c2pa") || $0.contains("APP11") },
                 "\(label): \(copy.copyInventory.blocks)")
@@ -67,7 +67,7 @@ struct ShareCopyHonestyTests {
             #expect(CGImageSourceGetCount(source) == 1, "\(label)")
             #expect(CGImageSourceGetType(source) as String? == Self.typeIdentifier(copy.copy.format), "\(label)")
             if compatibilityCase.location != nil || compatibilityCase.metadata.isOn(.location) {
-                #expect(!ShareWithoutDetails.held(.location, in: [copy.copyInventory], appName: TestBrand.softwareName), "\(label)")
+                #expect(!ShareWithoutDetails.held(.location, in: [copy.copyInventory], appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel), "\(label)")
             }
         }
 

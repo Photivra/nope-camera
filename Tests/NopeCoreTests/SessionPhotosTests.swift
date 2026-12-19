@@ -57,34 +57,66 @@ struct SessionPhotosTests {
 
     /// A list with small limits for the tests.
     static func list(count: Int = 10, previews: Int = 10, decoder: (any PhotoPreviewing)? = nil) -> SessionPhotos {
-        SessionPhotos(decoder: decoder, countLimit: count, previewLimit: previews)
+        SessionPhotos(decoder: decoder, countLimit: count, previewLimit: previews, heldFileLimit: 134_217_728)
     }
 
     /// A save pipeline with fakes and a previewer.
     static func saver(previewer: RecordingPreviewer? = RecordingPreviewer()) -> PhotoSaver {
         PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            previewer: previewer, metadataPolicy: .documented)
+            previewer: previewer, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     // MARK: - Values
 
-    @Test func theStandardLimits() {
-        let list = SessionPhotos(decoder: nil)
+    /// The fixture's limits are 1.1.0's, and a list made with them keeps exactly those (decision
+    /// 211, item A16).
+    @Test func the110LimitsGiveTodaysList() {
+        let list = SessionPhotos(decoder: nil, limits: TestConfiguration.viewer)
         #expect(list.photos.isEmpty)
         #expect(list.newest == nil)
         #expect(list.previewBytes == 0)
         #expect(list.countLimit == 100)
         #expect(list.previewLimit == 20)
-        #expect(SessionPhotos.previewMaximumPixelSize == 3072)
-        #expect(SessionPhotos.maximumPreviews == 20)
-        #expect(SessionPhotos.maximumCount == 100)
+        #expect(list.heldFileLimit == 134_217_728)
+        #expect(!list.makesPreviews)
+        let viewer = TestConfiguration.viewer
+        #expect(viewer.maximumRecords == 100 && viewer.maximumPreviews == 20)
+        #expect(viewer.previewMaximumPixelSize == 3072 && viewer.maximumHeldFileBytes == 134_217_728)
+        #expect(viewer.thumbnailPixelSize == 156 && viewer.previewQuality == 0.9)
+    }
+
+    /// Another app's limits: the list keeps its records and previews, and the model takes the
+    /// limits and the previewer from its saver.
+    @Test func anotherAppsLimitsAreTheLists() {
+        let second = TestConfiguration.secondViewer
+        let list = SessionPhotos(decoder: RecordingPreviewer(), limits: second)
+        #expect(list.countLimit == 3 && list.previewLimit == 2 && list.heldFileLimit == 1000)
+        for index in 1...5 {
+            list.add(Self.saved(), lens: nil, takenAt: Self.noon, preview: Self.preview(bytes: index))
+        }
+        #expect(list.photos.map(\.id) == [3, 4, 5])
+        #expect(list.photos.map { $0.preview != nil } == [false, true, true])
+        let saver = PhotoSaver(
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            softwareName: TestBrand.softwareName, previewer: RecordingPreviewer(), metadataPolicy: .documented,
+            metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: second)
+        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
+        #expect(model.sessionPhotos.countLimit == 3 && model.sessionPhotos.previewLimit == 2)
+        #expect(model.sessionPhotos.heldFileLimit == 1000 && model.sessionPhotos.makesPreviews)
+    }
+
+    /// A model without a save pipeline saves no photo, so its list keeps none.
+    @Test func aModelWithoutASaverKeepsNothing() {
+        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        #expect(model.sessionPhotos.countLimit == 1 && model.sessionPhotos.previewLimit == 0)
+        #expect(model.sessionPhotos.heldFileLimit == 0 && !model.sessionPhotos.makesPreviews)
     }
 
     /// A burst's last frame gets a larger preview in place of its first; a photo dropped, or
     /// whose preview was released, gets none back.
     @Test func aPreviewIsReplacedOnlyWhileItIsKept() {
-        let list = SessionPhotos(decoder: RecordingPreviewer(), countLimit: 5, previewLimit: 1)
+        let list = SessionPhotos(decoder: RecordingPreviewer(), countLimit: 5, previewLimit: 1, heldFileLimit: 0)
         let small = PhotoPreview(width: 4, height: 3, data: Data([1]))
         let large = PhotoPreview(width: 8, height: 6, data: Data([2]))!
         list.add(Self.saved(), lens: nil, takenAt: Date(), preview: small)
@@ -114,7 +146,7 @@ struct SessionPhotosTests {
             contents: [])
         let details = PhotoDetails(
             files: [unsized, file], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings(),
-            rawClipping: nil, distortionCorrection: nil)
+            rawClipping: nil, distortionCorrection: nil, genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         let photo = SavedPhoto(formats: [.raw, .heif], isProcessedFallback: false, signature: .signed, metadata: [:], details: details)
         let small = SessionPhoto(id: 1, photo: photo, lens: Self.wide, takenAt: Self.noon, preview: Self.preview(bytes: 1))
         #expect(small.photoLongestSide == 4032)
@@ -189,8 +221,8 @@ struct SessionPhotosTests {
 
     @Test func aListWithoutADecoderMakesNoPreviews() {
         // The Lock Screen camera's pipeline has no previewer (`NopeCaptureExtension`).
-        #expect(!SessionPhotos(decoder: nil).makesPreviews)
-        #expect(SessionPhotos(decoder: RecordingPreviewer()).makesPreviews)
+        #expect(!SessionPhotos(decoder: nil, limits: TestConfiguration.viewer).makesPreviews)
+        #expect(SessionPhotos(decoder: RecordingPreviewer(), limits: TestConfiguration.viewer).makesPreviews)
         #expect(!CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver(previewer: nil)).sessionPhotos.makesPreviews)
         #expect(CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver()).sessionPhotos.makesPreviews)
     }
@@ -236,7 +268,7 @@ struct SessionPhotosTests {
         #expect(Self.saver(previewer: previewer).makesPreviews)
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
-            previewer: previewer, makesPreviews: false, metadataPolicy: .documented)
+            previewer: previewer, makesPreviews: false, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         #expect(!saver.makesPreviews)
         let result = try await saver.saveWithPreview(PhotoSaverTests.rawPhoto(), settings: SaveSettings.rawPlusHEIFSigned)
         #expect(result.preview == nil)

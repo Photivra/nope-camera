@@ -6,8 +6,8 @@ import Foundation
 ///
 /// There is no default configuration and no default value (decision 209): an app passes every
 /// value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
-/// configuration to ``NopeSettings/init(store:configuration:)`` and its ``metadataPolicy`` to
-/// ``PhotoSaver``.
+/// configuration to ``NopeSettings/init(store:configuration:)``, and its ``metadataPolicy``,
+/// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``.
 ///
 /// What stays fixed whatever an app sets: metadata is built from the policy and every file is read
 /// back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
@@ -18,7 +18,11 @@ import Foundation
 /// // A factory snapshot, made with the public API only.
 /// let blank = NopeConfiguration(
 ///     metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral)
+///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral,
+///     metadataText: MetadataTextOptions(genericCameraModel: "Example camera")!, dngPreview: .none,
+///     viewer: ViewerLimits(
+///         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
+///         maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8))
 /// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 /// draft.setFormat(.heif, isSelected: true)
 /// var configuration = blank
@@ -53,6 +57,18 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// the same value to the package's developer (`RAWDeveloper(options:)`).
     public var development: DevelopmentOptions
 
+    /// The texts the package writes in the app's words: the DNG's camera model when the person
+    /// hides it (decision 211, item A14). The app passes the same value to ``PhotoSaver``.
+    public var metadataText: MetadataTextOptions
+
+    /// Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
+    /// A15). The app passes the same value to ``PhotoSaver``.
+    public var dngPreview: DNGPreviewOptions
+
+    /// What the Last Photo viewer keeps, and at what size (decision 211, item A16). The app
+    /// passes the same value to ``PhotoSaver`` and makes its thumbnailer and previewer with it.
+    public var viewer: ViewerLimits
+
     /// Creates a configuration. Every argument is required.
     ///
     /// - Parameters:
@@ -65,17 +81,26 @@ public struct NopeConfiguration: Equatable, Sendable {
     ///   - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
     ///     turned off.
     ///   - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
+    ///   - metadataText: The generic camera model's text.
+    ///   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
+    ///   - viewer: The Last Photo viewer's limits.
     public init(
         metadataPolicy: MetadataPolicy,
         factorySettings: NopeSettingsSnapshot,
         factoryCamera: CameraSetup,
         itemsOnWhenCustomizing: Set<MetadataItem>,
-        development: DevelopmentOptions
+        development: DevelopmentOptions,
+        metadataText: MetadataTextOptions,
+        dngPreview: DNGPreviewOptions,
+        viewer: ViewerLimits
     ) {
         self.metadataPolicy = metadataPolicy
         self.factorySettings = factorySettings
         self.factoryCamera = factoryCamera
         self.itemsOnWhenCustomizing = itemsOnWhenCustomizing
         self.development = development
+        self.metadataText = metadataText
+        self.dngPreview = dngPreview
+        self.viewer = viewer
     }
 }

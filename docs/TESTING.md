@@ -5588,7 +5588,7 @@ nothing else running:
 3. Launch again with `-- -NopeNoSavePreviews` and repeat step 1 on the same lenses.
 4. Compare the median rates. If previews cost less than about 10% of the rate, the plan changes
    only two cheap things (no preview while the app is not active; none for a frame beyond the
-   newest 20 of a counted burst, which `SessionPhotos.maximumPreviews` would drop at once). If
+   newest 20 of a counted burst, which the app's `ViewerLimits.maximumPreviews` would drop at once). If
    they cost more, the options are, in order: smaller previews for burst frames, previews made
    after the burst from data still in memory, or no preview for burst frames but the last; the
    last changes what the viewer shows and is the owner's call (decision 12).

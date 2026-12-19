@@ -161,7 +161,7 @@ struct PhotoViewerTests {
             blackLevels: [], whiteLevels: [], storesLensCorrections: false, processing: .none, contentCredentials: nil,
             contents: [])
         let details = PhotoDetails(
-            files: [file], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings())
+            files: [file], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings(), genericCameraModel: NopeConfiguration.app.metadataText.genericCameraModel)
         let saved = SavedPhoto(
             formats: [.heif], isProcessedFallback: false, signature: .signed, metadata: [:], details: details)
         let photo = Self.photo(1, saved: saved)
@@ -194,19 +194,19 @@ struct PhotoViewerTests {
 
     @Test func theShownPageFollowsTheFallbackWhenItsPhotoIsDropped() {
         // A series past the session's limit of 100 drops the oldest records (issue #102).
-        let all = (1...(SessionPhotos.maximumCount + 1)).map { Self.photo($0) }
-        let kept = Array(all.suffix(SessionPhotos.maximumCount))
+        let all = (1...(NopeConfiguration.app.viewer.maximumRecords + 1)).map { Self.photo($0) }
+        let kept = Array(all.suffix(NopeConfiguration.app.viewer.maximumRecords))
         #expect(kept.first?.id == 2)
         // The page shown was the first photo, which is gone: the shown page becomes the newest,
         // the one the viewer draws, so it gets the zoom binding (`isZoomable`).
         let shown = PhotoViewerFacts.shownID(1, in: kept)
-        #expect(shown == SessionPhotos.maximumCount + 1)
+        #expect(shown == NopeConfiguration.app.viewer.maximumRecords + 1)
         #expect(PhotoViewerFacts.isZoomable(page: kept.last!.id, shownID: shown))
         #expect(!PhotoViewerFacts.isZoomable(page: kept.last!.id, shownID: 1))
         #expect(!PhotoViewerFacts.isZoomable(page: kept[0].id, shownID: shown))
         // A photo still kept stays shown; nothing to show, nothing chosen.
         #expect(PhotoViewerFacts.shownID(50, in: kept) == 50)
-        #expect(PhotoViewerFacts.shownID(nil, in: kept) == SessionPhotos.maximumCount + 1)
+        #expect(PhotoViewerFacts.shownID(nil, in: kept) == NopeConfiguration.app.viewer.maximumRecords + 1)
         #expect(PhotoViewerFacts.shownID(1, in: []) == nil)
     }
 
@@ -446,14 +446,14 @@ struct PhotoViewerTests {
 
     @Test(arguments: noteWindows)
     func aPhotoWhoseFilesWentButWhosePreviewIsKeptShowsTheNoteOnThePhoto(window size: CGSize) async throws {
-        // Design 6.3: the session holds files up to `SessionPhotos.maximumHeldFileBytes` while it
+        // Design 6.3: the session holds files up to the app's `maximumHeldFileBytes` while it
         // keeps 20 previews, so a RAW photo's files go while its preview stays. String 106 is then
         // a note on the photo's lower edge, at most 480 points wide, and not the fallback's line.
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
-            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy)
+            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
-        let large = SessionPhotos.maximumHeldFileBytes / 2 + 1
+        let large = NopeConfiguration.app.viewer.maximumHeldFileBytes / 2 + 1
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
         let older = try #require(model.sessionPhotos.photos.last?.id)
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 1))
@@ -482,7 +482,7 @@ struct PhotoViewerTests {
         // or under the fallback.
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
-            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy)
+            shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
         let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
         model.holdSavedFiles([PhotoFile(format: .raw, data: Data([1]))])

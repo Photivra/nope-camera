@@ -432,7 +432,7 @@ public final class CameraModel {
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
         light = LightModel(backend: backend as? any LightCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
-        sessionPhotos = SessionPhotos(decoder: saver?.previewer)
+        sessionPhotos = SessionPhotos(saver: saver)
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.
@@ -868,7 +868,9 @@ public final class CameraModel {
         // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
         // carries the mirroring and location fields below.
         var plan = saver?.plan(for: settings.metadata)
-            ?? MetadataPlan(settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy)
+            ?? MetadataPlan(
+                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
+                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
