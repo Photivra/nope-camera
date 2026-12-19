@@ -62,7 +62,7 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
         return copied.map {
             PhotoFile(
                 format: file.format, data: $0, isProcessedByDevice: file.isProcessedByDevice,
-                isProcessedByChoice: file.isProcessedByChoice)
+                isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames)
         }
     }
 

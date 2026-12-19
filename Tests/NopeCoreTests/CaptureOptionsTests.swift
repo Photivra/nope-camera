@@ -119,11 +119,30 @@ struct CaptureOptionsTests {
         func photo(_ format: CaptureFormat, byChoice: Bool) -> CapturedPhoto {
             CapturedPhoto(
                 data: Data([1]), format: format, lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3),
-                exposureDuration: nil, iso: nil, isProcessedByChoice: byChoice)
+                exposureDuration: nil, iso: nil, isProcessedByChoice: byChoice, mayMergeFrames: false)
         }
         #expect(photo(.processedFallback(.heif), byChoice: true).isProcessedByChoice)
         #expect(!photo(.processedFallback(.heif), byChoice: false).isProcessedByChoice)
         #expect(!photo(.bayerRAW(pixelFormat: "bgg4"), byChoice: true).isProcessedByChoice)
+    }
+
+    /// A captured photo may merge frames only when it isn't Bayer RAW (decision 211, question 9).
+    @Test func aCapturedPhotoMayMergeFramesOnlyWhenProcessed() {
+        func photo(_ format: CaptureFormat, mayMergeFrames: Bool) -> CapturedPhoto {
+            CapturedPhoto(
+                data: Data([1]), format: format, lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3),
+                exposureDuration: nil, iso: nil, isProcessedByChoice: false, mayMergeFrames: mayMergeFrames)
+        }
+        #expect(photo(.processedFallback(.heif), mayMergeFrames: true).mayMergeFrames)
+        #expect(!photo(.processedFallback(.heif), mayMergeFrames: false).mayMergeFrames)
+        #expect(!photo(.bayerRAW(pixelFormat: "bgg4"), mayMergeFrames: true).mayMergeFrames)
+    }
+
+    /// A file may merge frames only when the camera processed it.
+    @Test func aFileMayMergeFramesOnlyWhenTheCameraProcessedIt() {
+        #expect(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true, mayMergeFrames: true).mayMergeFrames)
+        #expect(!PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true).mayMergeFrames)
+        #expect(!PhotoFile(format: .raw, data: Data(), mayMergeFrames: true).mayMergeFrames)
     }
 
     /// A file is processed by choice only when the camera processed it.

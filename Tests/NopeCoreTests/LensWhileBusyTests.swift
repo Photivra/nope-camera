@@ -34,6 +34,11 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     private(set) var startSizes: [PhotoDimensions?] = []
     /// The size the session runs with.
     private var activeSize: PhotoDimensions?
+    /// The geometric distortion correction each start configured, as
+    /// `CapturePolicy.correctsDistortion(for:)` resolves it (decision 211, item A7).
+    private(set) var startCorrections: [Bool] = []
+    /// The correction the session runs with.
+    private var activeCorrection = false
     /// The size of each photo or bracket taken.
     private(set) var shotSizes: [PhotoDimensions?] = []
     private(set) var shots: [Shot] = []
@@ -69,6 +74,14 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         startSizes.append(SessionCheckingBackend.configuredSize(request))
         activeLensID = request.lens.id
         activeSize = SessionCheckingBackend.configuredSize(request)
+        startCorrections.append(Self.configuredCorrection(request))
+        activeCorrection = Self.configuredCorrection(request)
+    }
+
+    /// The correction a request configures, as `CapturePolicy.correctsDistortion(for:)` in
+    /// NopeCapture resolves it: only for a processed photo on a lens with the switch.
+    static func configuredCorrection(_ request: CaptureRequest) -> Bool {
+        !request.format.isBayerRAW && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
     }
 
     func stopSession() async { activeLensID = nil }
@@ -79,7 +92,9 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         captureCount += 1
         await onCapture?(captureCount)
-        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request) else {
+        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request),
+            activeCorrection == Self.configuredCorrection(request)
+        else {
             throw .notRunning
         }
         if let captureError { throw captureError }
@@ -93,7 +108,9 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)
         -> [CapturedPhoto]
     {
-        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request) else {
+        guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request),
+            activeCorrection == Self.configuredCorrection(request)
+        else {
             throw .notRunning
         }
         brackets += 1

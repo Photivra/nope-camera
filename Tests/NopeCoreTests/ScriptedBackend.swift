@@ -76,6 +76,6 @@ actor ScriptedBackend: CaptureBackend {
             data: isRAW ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 64,
             rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil,
-            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens))
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens), mayMergeFrames: false)
     }
 }

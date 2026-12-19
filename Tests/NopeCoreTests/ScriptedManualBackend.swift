@@ -70,7 +70,7 @@ actor ScriptedManualBackend: ManualCaptureBackend {
         return CapturedPhoto(
             data: isRAW ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: exposureDuration, iso: iso, rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false)
+            exposureDuration: exposureDuration, iso: iso, rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {

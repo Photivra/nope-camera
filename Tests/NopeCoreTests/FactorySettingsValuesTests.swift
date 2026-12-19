@@ -79,6 +79,7 @@ struct FactorySettingsValuesTests {
         values.photoSizes = ["wide": PhotoDimensions(width: 8064, height: 6048)]
         values.assistantAccess = true
         values.assistantAsk = .never
+        values.correctsDistortion = true
         return values
     }
 

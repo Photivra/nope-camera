@@ -62,7 +62,7 @@ actor PacedBackend: CaptureBackend {
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: request.format, lensID: request.lens.id,
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 64,
-            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
     }
 }
 
@@ -185,7 +185,7 @@ struct CaptureQueueTests {
         func photo(raw: Data?) -> CapturedPhoto {
             CapturedPhoto(
                 data: Data(count: 100), format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide",
-                dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, rawImageData: raw, isProcessedByChoice: false)
+                dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, rawImageData: raw, isProcessedByChoice: false, mayMergeFrames: false)
         }
         #expect(CameraModel.bufferBytes(of: photo(raw: Data(count: 40)), previewLongestSide: nil) == 140)
         #expect(CameraModel.bufferBytes(of: photo(raw: nil), previewLongestSide: nil) == 100)

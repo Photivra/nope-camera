@@ -133,7 +133,7 @@ struct PhotoSaverTests {
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide",
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil,
-            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     static func saver(
@@ -148,7 +148,7 @@ struct PhotoSaverTests {
         let measured = CapturedPhoto(
             data: photo.data, format: photo.format, lensID: photo.lensID, dimensions: photo.dimensions,
             exposureDuration: nil, iso: nil, rawImageData: photo.rawImageData,
-            rawClipping: SimulatedCaptureBackend.placeholderClipping, isProcessedByChoice: false)
+            rawClipping: SimulatedCaptureBackend.placeholderClipping, isProcessedByChoice: false, mayMergeFrames: false)
         let saved = try await Self.saver(library: FakeLibrary()).save(measured, settings: SaveSettings.rawPlusHEIFSigned)
         #expect(saved.details?.rawClipping == SimulatedCaptureBackend.placeholderClipping)
         let unmeasured = try await Self.saver(library: FakeLibrary()).save(photo, settings: SaveSettings.rawPlusHEIFSigned)
@@ -264,7 +264,7 @@ struct PhotoSaverTests {
         let photo = CapturedPhoto(
             data: CleanFiles.dng(for: allowlist, extra: [(.primary, 0xC7FF)]), format: .bayerRAW(pixelFormat: "bgg4"),
             lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil,
-            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
         await #expect(throws: CaptureError.metadataNotAllowed) {
             try await Self.saver(library: library).save(photo, settings: SaveSettings.rawPlusHEIFSigned)
         }
@@ -309,14 +309,23 @@ struct PhotoSaverTests {
     /// can save RAW, so the signer chooses the claim's sentence from it (decision 211, question 9).
     @Test(arguments: [ProcessedFallback.heif, .jpeg], [false, true])
     func processedFallbackSavesItsOwnFile(fallback: ProcessedFallback, byChoice: Bool) async throws {
+        try await processedFallbackSavesItsOwnFile(fallback: fallback, byChoice: byChoice, mayMergeFrames: false)
+        try await processedFallbackSavesItsOwnFile(fallback: fallback, byChoice: byChoice, mayMergeFrames: true)
+    }
+
+    /// One case of ``processedFallbackSavesItsOwnFile(fallback:byChoice:)``: the saved file also
+    /// carries whether its capture let the camera merge frames, for the signed source type
+    /// (decision 211, question 9).
+    func processedFallbackSavesItsOwnFile(fallback: ProcessedFallback, byChoice: Bool, mayMergeFrames: Bool) async throws {
         let format: PhotoFormat = fallback == .heif ? .heif : .jpeg
         let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: format, signed: false)
         let data = format == .heif ? FakeFiles.heif(for: allowlist) : CleanFiles.jpeg(for: allowlist)
         let photo = CapturedPhoto(
             data: data, format: .processedFallback(fallback), lensID: "tele", dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: nil, iso: nil, isProcessedByChoice: byChoice)
+            exposureDuration: nil, iso: nil, isProcessedByChoice: byChoice, mayMergeFrames: mayMergeFrames)
         let library = FakeLibrary()
         let saved = try await Self.saver(library: library).save(photo, settings: SaveSettings.rawPlusHEIFSigned)
+        #expect(await library.added.first?.first?.primary.mayMergeFrames == mayMergeFrames)
         #expect(saved.formats == [format])
         #expect(saved.isProcessedFallback)
         // The signer is told the phone processed this file, so its manifest says so.
@@ -331,7 +340,7 @@ struct PhotoSaverTests {
         let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         let fallback = CapturedPhoto(
             data: FakeFiles.heif(for: allowlist), format: .processedFallback(.heif), lensID: "tele",
-            dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, isProcessedByChoice: false)
+            dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, isProcessedByChoice: false, mayMergeFrames: false)
         let saver = Self.saver(library: FakeLibrary())
         let saved = try await saver.save(fallback, settings: SaveSettings(), distortionCorrection: correction)
         #expect(saved.details?.distortionCorrection == correction)

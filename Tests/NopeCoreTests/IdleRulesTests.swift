@@ -70,7 +70,7 @@ actor IdleBackend: PreviewRateBackend, LiveViewBackend {
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: request.format, lensID: request.lens.id,
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 64,
-            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false, mayMergeFrames: false)
     }
 }
 

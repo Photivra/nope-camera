@@ -487,7 +487,7 @@ public struct PhotoSaver: Sendable {
             return [
                 PhotoFile(
                     format: fallback == .heif ? .heif : .jpeg, data: photo.data, isProcessedByDevice: true,
-                    isProcessedByChoice: photo.isProcessedByChoice)
+                    isProcessedByChoice: photo.isProcessedByChoice, mayMergeFrames: photo.mayMergeFrames)
             ]
         case .bayerRAW:
             let raw = PhotoFile(format: .raw, data: photo.data)

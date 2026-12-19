@@ -33,6 +33,17 @@ public struct CapturedPhoto: Equatable, Sendable {
     /// RAW" of a lens that can (decision 211, question 9).
     public let isProcessedByChoice: Bool
 
+    /// Whether the device's camera may have merged several frames into this processed photo:
+    /// the capture asked for a quality prioritization of balanced or quality, at which the photo
+    /// output "is capable of applying a variety of multi-image fusion techniques"
+    /// (`AVCapturePhotoOutput.h`, `maxPhotoQualityPrioritization`). Always `false` for Bayer RAW,
+    /// which is one checked frame, and for a processed photo asked for at speed. No public API
+    /// reports whether frames were in fact merged, so this is what the capture asked for.
+    /// ``PhotoSaver`` carries it to the saved file (``PhotoFile/mayMergeFrames``), and the signed
+    /// claim's IPTC digital source type follows it (decision 211, question 9, decided by the
+    /// maintainer on 2026-12-19).
+    public let mayMergeFrames: Bool
+
     /// The photo's size, in pixels, as the system resolved it.
     public let dimensions: PhotoDimensions
 
@@ -68,10 +79,13 @@ public struct CapturedPhoto: Equatable, Sendable {
     ///   - isProcessedByChoice: Whether the camera processed the photo although its lens can save
     ///     Bayer RAW, as ``CaptureFormat/isProcessedByChoice(on:)`` gives it for the request.
     ///     Required, so a backend states it; `false` for Bayer RAW.
+    ///   - mayMergeFrames: Whether the capture asked for a quality prioritization at which the
+    ///     camera may merge several frames (balanced or quality). Required, so a backend states
+    ///     it; ignored for Bayer RAW.
     public init(
         data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions,
         exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil,
-        preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool
+        preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool
     ) {
         self.data = data
         self.rawImageData = rawImageData
@@ -83,5 +97,6 @@ public struct CapturedPhoto: Equatable, Sendable {
         self.iso = iso
         self.preview = preview
         self.isProcessedByChoice = isProcessedByChoice && !format.isBayerRAW
+        self.mayMergeFrames = mayMergeFrames && !format.isBayerRAW
     }
 }

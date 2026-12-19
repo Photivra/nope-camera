@@ -289,7 +289,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
             rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
             preview: deliversPreview ? Self.placeholderPreview : nil,
-            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens)
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+            // The simulator makes one frame per photo and has no quality prioritization.
+            mayMergeFrames: false
         )
     }
 
@@ -351,7 +353,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
                 rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
                 rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
                 preview: deliversPreview ? Self.placeholderPreview : nil,
-                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens)
+                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+            // The simulator makes one frame per photo and has no quality prioritization.
+            mayMergeFrames: false
             )
         }
     }

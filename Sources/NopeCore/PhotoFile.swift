@@ -19,6 +19,13 @@ public struct PhotoFile: Equatable, Sendable {
     /// signer uses it to choose the claim's sentence, so a file from a lens that can save RAW is
     /// never described as from one that can't (decision 211, question 9).
     public let isProcessedByChoice: Bool
+    /// Whether the phone's camera may have merged several frames into the file, because its
+    /// capture asked for a quality prioritization of balanced or quality
+    /// (``CapturedPhoto/mayMergeFrames``). Never `true` unless ``isProcessedByDevice`` is: a DNG
+    /// is one checked frame, and a copy the app developed comes from that frame. The signer
+    /// writes the IPTC digital source type `computationalCapture` for such a file, and
+    /// `digitalCapture` for every other (decision 211, question 9).
+    public let mayMergeFrames: Bool
     /// What the file's Content Credentials manifest says, set by the signer on the file it
     /// returns; `nil` for an unsigned file. The "What's in this photo" details show it.
     public let contentCredentials: ContentCredentialsSummary?
@@ -33,16 +40,19 @@ public struct PhotoFile: Equatable, Sendable {
     ///   - isProcessedByChoice: Whether the camera processed it although the lens can save Bayer
     ///     RAW. Read only with `isProcessedByDevice`. Defaults to `false`, the processed photo of a
     ///     lens without Bayer RAW.
+    ///   - mayMergeFrames: Whether the camera may have merged several frames into it. Read only
+    ///     with `isProcessedByDevice`. Defaults to `false`, a single-frame capture.
     ///   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     ///     `nil`.
     public init(
         format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false,
-        contentCredentials: ContentCredentialsSummary? = nil
+        mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil
     ) {
         self.format = format
         self.data = data
         self.isProcessedByDevice = isProcessedByDevice
         self.isProcessedByChoice = isProcessedByDevice && isProcessedByChoice
+        self.mayMergeFrames = isProcessedByDevice && mayMergeFrames
         self.contentCredentials = contentCredentials
     }
 }

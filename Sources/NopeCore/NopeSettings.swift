@@ -250,6 +250,19 @@ public final class NopeSettings {
     /// only as ``assistantAccess`` is.
     public private(set) var assistantAsk: AssistantAskLevel
 
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (Distortion Correction; decision 211, item A7). Its first value
+    /// is the app's (``FactorySettings/correctsDistortion``); a value neither the store nor the
+    /// factory settings hold is off, the least processing, as the package did before the
+    /// setting existed. The app passes it to the camera with
+    /// ``CameraIntent/setDistortionCorrection(_:)``.
+    ///
+    /// It never changes a DNG: Apple's documentation says "RAW photo captures never have GDC
+    /// applied" (`AVCaptureDevice.h`), and the DNG's lens correction instructions follow only
+    /// ``MetadataItem/lensCorrections``. Presets store it, as a choice about how a photo is
+    /// taken.
+    public private(set) var correctsDistortion: Bool
+
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
     let store: any SettingsStoring
@@ -347,6 +360,8 @@ public final class NopeSettings {
         // A missing value is the default, off; an unknown choice falls back to Every Action.
         assistantAccess = reader.bool(forKey: Key.assistantAccess)
         assistantAsk = reader.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
+        // A missing value (a store and factory settings from before the setting) is off.
+        correctsDistortion = reader.bool(forKey: Key.correctsDistortion)
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
@@ -721,6 +736,7 @@ public final class NopeSettings {
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
             update(\.assistantAsk, from: stored),
+            update(\.correctsDistortion, from: stored),
         ]
         return changes.contains(true)
     }
@@ -934,6 +950,16 @@ public final class NopeSettings {
     public func setShowsProcessedMarker(_ isOn: Bool) {
         showsProcessedMarker = isOn
         store.set(isOn, forKey: Key.showsProcessedMarker)
+    }
+
+    /// Turns Distortion Correction on or off, and saves the change. The camera applies it from
+    /// its next start (``CameraIntent/setDistortionCorrection(_:)``).
+    ///
+    /// - Parameter isOn: Whether a processed photo keeps the camera's geometric distortion
+    ///   correction on, on a lens that lets apps turn it off.
+    public func setCorrectsDistortion(_ isOn: Bool) {
+        correctsDistortion = isOn
+        store.set(isOn, forKey: Key.correctsDistortion)
     }
 
     /// The photo size chosen for a lens, as the camera will use it: the choice when the lens
@@ -1152,6 +1178,9 @@ public final class NopeSettings {
         static let assistantAccess = "NopeSettings.assistantAccess"
         /// When to ask first, an ``AssistantAskLevel`` raw value.
         static let assistantAsk = "NopeSettings.assistantAsk"
+        /// Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
+        /// snapshot and in presets.
+        static let correctsDistortion = "NopeSettings.correctsDistortion"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because

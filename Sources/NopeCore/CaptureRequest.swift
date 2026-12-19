@@ -47,6 +47,16 @@ public struct CaptureRequest: Equatable, Sendable {
     /// never configured by it, so a change applies from the next photo.
     public let silent: Bool
 
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (``DistortionCorrection``; decision 211, item A7): the person's
+    /// ``NopeSettings/correctsDistortion``, which ``CameraModel`` passes from
+    /// ``CameraIntent/setDistortionCorrection(_:)``. It configures the camera
+    /// (`AVCaptureDevice.isGeometricDistortionCorrectionEnabled`), so a change applies from the
+    /// camera's next start. A Bayer RAW request ignores it: Apple's documentation says "RAW photo
+    /// captures never have GDC applied" (`AVCaptureDevice.h`), and the package keeps the
+    /// correction off while a Bayer RAW session runs.
+    public let correctsDistortion: Bool
+
     /// Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
     ///
     /// - Parameters:
@@ -58,12 +68,15 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - silent: Whether the photo asks for silence. Defaults to `true`, which is not the
     ///     first-launch setting (Shutter Sound is on by default, issue #233): ``CameraModel``
     ///     always passes the setting (``CameraModel/shutterSoundIsOn``).
+    ///   - correctsDistortion: Whether a processed photo keeps the camera's geometric distortion
+    ///     correction on. Defaults to `false`, the correction off; ``CameraModel`` always passes
+    ///     the app's value (``CameraModel/correctsDistortion``).
     ///   - preference: The app's capture preference (``CaptureOptions/preference``), as the
     ///     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
     ///     no default (decision 209).
     public init(
         lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
-        silent: Bool = true, preference: CapturePreference
+        silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference
     ) {
         self.lens = lens
         self.format = CaptureFormat(for: lens, preference: preference)
@@ -71,6 +84,7 @@ public struct CaptureRequest: Equatable, Sendable {
         self.flashMode = flashMode
         self.photoSize = photoSize
         self.silent = silent
+        self.correctsDistortion = correctsDistortion
     }
 
     /// Creates a request for a lens with an explicit format.
@@ -85,7 +99,8 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - metadata: The metadata plan. Defaults to ``unkeptPlan``.
     ///
     /// The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
-    /// capture makes no sound where the system allows that.
+    /// capture makes no sound where the system allows that, and for no distortion correction
+    /// (``correctsDistortion``).
     public init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan) {
         self.lens = lens
         self.format = format
@@ -93,5 +108,6 @@ public struct CaptureRequest: Equatable, Sendable {
         self.flashMode = .off
         self.photoSize = nil
         self.silent = true
+        self.correctsDistortion = false
     }
 }

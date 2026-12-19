@@ -84,6 +84,11 @@ public struct FactorySettings: Equatable, Sendable {
     public var assistantAccess: Bool
     /// How often Siri and Shortcuts ask first (``NopeSettings/assistantAsk``).
     public var assistantAsk: AssistantAskLevel
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (``NopeSettings/correctsDistortion``; decision 211, item A7).
+    /// It never changes a DNG: RAW captures never have the correction applied
+    /// (``DistortionCorrection``).
+    public var correctsDistortion: Bool
 
     /// Creates the values. Every argument is required: the package chooses none.
     ///
@@ -118,6 +123,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - photoSizes: See ``photoSizes``.
     ///   - assistantAccess: See ``assistantAccess``.
     ///   - assistantAsk: See ``assistantAsk``.
+    ///   - correctsDistortion: See ``correctsDistortion``.
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
         overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
@@ -126,7 +132,7 @@ public struct FactorySettings: Equatable, Sendable {
         timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool,
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
         neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool,
-        assistantAsk: AssistantAskLevel
+        assistantAsk: AssistantAskLevel, correctsDistortion: Bool
     ) {
         self.save = save
         self.showsManualControls = showsManualControls
@@ -158,6 +164,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.photoSizes = photoSizes
         self.assistantAccess = assistantAccess
         self.assistantAsk = assistantAsk
+        self.correctsDistortion = correctsDistortion
     }
 }
 
@@ -183,7 +190,8 @@ extension FactorySettings {
             customColors: settings.customColors, shutterSound: settings.shutterSound,
             whenSharing: settings.whenSharing, neutralFileNames: settings.neutralFileNames,
             showsProcessedMarker: settings.showsProcessedMarker, photoSizes: settings.photoSizes,
-            assistantAccess: settings.assistantAccess, assistantAsk: settings.assistantAsk)
+            assistantAccess: settings.assistantAccess, assistantAsk: settings.assistantAsk,
+            correctsDistortion: settings.correctsDistortion)
     }
 }
 
@@ -239,6 +247,7 @@ extension NopeSettingsSnapshot {
         store.set(try? JSONEncoder().encode(factory.photoSizes), forKey: Key.photoSizes)
         store.set(factory.assistantAccess, forKey: Key.assistantAccess)
         store.set(factory.assistantAsk.rawValue, forKey: Key.assistantAsk)
+        store.set(factory.correctsDistortion, forKey: Key.correctsDistortion)
         // Every value above is a property-list value (a Boolean, number, string, array of strings
         // or data), so a binary property list of them can always be written.
         self.init(values: try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0))

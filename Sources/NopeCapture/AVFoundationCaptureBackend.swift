@@ -147,7 +147,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
             iso: photo.iso,
             rawImageData: photo.rawImageData,
             rawClipping: photo.rawClipping,
-            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens)
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+            mayMergeFrames: CapturePolicy.mayMergeFrames(plan)
         )
     }
 
@@ -212,7 +213,8 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
                 iso: photo.iso,
                 rawImageData: photo.rawImageData,
                 rawClipping: photo.rawClipping,
-                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens)
+                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
+                mayMergeFrames: CapturePolicy.mayMergeFrames(configuration.photoSettings)
             )
         }
     }

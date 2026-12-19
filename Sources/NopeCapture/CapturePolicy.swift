@@ -49,7 +49,14 @@ struct ProcessingSwitches: Equatable, Sendable {
     /// the single-frame check refuses with it; the app's
     /// `ProcessedCaptureOptions/contentAwareDistortionCorrection` on the processed path.
     let contentAwareDistortionCorrection: Bool
-    /// The device's geometric distortion correction. Off where it can be turned off.
+    /// The device's geometric distortion correction (`AVCaptureDevice.h`,
+    /// `geometricDistortionCorrectionEnabled`), set only where the camera reports it supported.
+    /// Off for Bayer RAW and for the processed path, unless the request asks for it on a
+    /// processed photo of a lens with the switch (``CaptureRequest/correctsDistortion``,
+    /// ``CapturePolicy/correctsDistortion(for:)``; decision 211, item A7). Apple's header says
+    /// "RAW photo captures never have GDC applied, regardless of the value of
+    /// AVCaptureDevice.geometricDistortionCorrectionEnabled"; the package keeps it off on a Bayer
+    /// RAW session all the same, so the viewfinder shows the picture the DNG holds.
     let geometricDistortionCorrection: Bool
     /// Whether a manual exposure bracket asks for lens stabilization, where the photo output
     /// supports it (`CaptureOptions/stabilizesBrackets`; ``PhotoSettingsFactory``).
@@ -110,6 +117,20 @@ struct ProcessingSwitches: Equatable, Sendable {
             contentAwareDistortionCorrection: contentAwareDistortionCorrection,
             geometricDistortionCorrection: geometricDistortionCorrection, stabilizesBrackets: stabilizesBrackets,
             videoZoomFactor: videoZoomFactor, flashMode: mode)
+    }
+
+    /// The same switches with the geometric distortion correction as given.
+    ///
+    /// - Parameter isOn: Whether the device's geometric distortion correction is on.
+    /// - Returns: A copy with ``geometricDistortionCorrection`` replaced.
+    func correctingDistortion(_ isOn: Bool) -> ProcessingSwitches {
+        ProcessingSwitches(
+            qualityPrioritization: qualityPrioritization, appleProRAW: appleProRAW, zeroShutterLag: zeroShutterLag,
+            responsiveCapture: responsiveCapture, fastCapturePrioritization: fastCapturePrioritization,
+            deferredDelivery: deferredDelivery, constantColor: constantColor,
+            contentAwareDistortionCorrection: contentAwareDistortionCorrection,
+            geometricDistortionCorrection: isOn, stabilizesBrackets: stabilizesBrackets,
+            videoZoomFactor: videoZoomFactor, flashMode: flashMode)
     }
 
     /// The switches of the processed path, for its session and every photo: the app's
@@ -292,7 +313,9 @@ enum CapturePolicy {
     /// (`AVCapturePhotoOutput.h`).
     ///
     /// The switches come from the app's capture options: ``ProcessingSwitches/processed(_:)`` for
-    /// the processed path and ``ProcessingSwitches/bayerRAWSession(_:)`` for Bayer RAW.
+    /// the processed path and ``ProcessingSwitches/bayerRAWSession(_:)`` for Bayer RAW, with the
+    /// geometric distortion correction of ``correctsDistortion(for:)`` in both the session's and
+    /// the photo plan's switches.
     ///
     /// - Parameters:
     ///   - request: The lens and format.
@@ -300,13 +323,34 @@ enum CapturePolicy {
     /// - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
     static func sessionConfiguration(for request: CaptureRequest, options: CaptureOptions) -> SessionConfiguration? {
         guard let plan = photoSettings(for: request.format, options: options) else { return nil }
+        let correctsDistortion = correctsDistortion(for: request)
+        let session: ProcessingSwitches = plan.rawPixelFormat == nil ? .processed(options) : .bayerRAWSession(options)
         return SessionConfiguration(
             deviceID: request.lens.id,
             maxPhotoDimensions: request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil }
                 ?? request.lens.defaultPhotoSize,
-            photoSettings: plan.forCamera(request.lens.id),
-            switches: plan.rawPixelFormat == nil ? .processed(options) : .bayerRAWSession(options)
+            photoSettings: PhotoSettingsPlan(
+                rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
+                switches: plan.switches.correctingDistortion(correctsDistortion), deviceID: request.lens.id,
+                silent: plan.silent),
+            switches: session.correctingDistortion(correctsDistortion)
         )
+    }
+
+    /// Whether the camera's geometric distortion correction is on for a request (decision 211,
+    /// item A7): only for a processed photo, on a lens whose camera lets apps turn it off
+    /// (`Lens.distortionCorrection`), when the request asks for it
+    /// (`CaptureRequest.correctsDistortion`). Never for Bayer RAW: Apple's header says "RAW photo
+    /// captures never have GDC applied" (`AVCaptureDevice.h`), and keeping it off on a Bayer RAW
+    /// session leaves the DNG and the viewfinder as they were. On a lens without the switch the
+    /// value would not be applied (``SystemCaptureHardware`` sets it only where
+    /// `isGeometricDistortionCorrectionSupported`), so it stays off and a change of the setting
+    /// doesn't reconfigure that camera.
+    ///
+    /// - Parameter request: The request.
+    /// - Returns: The value of ``ProcessingSwitches/geometricDistortionCorrection``.
+    static func correctsDistortion(for request: CaptureRequest) -> Bool {
+        !request.format.isBayerRAW && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
     }
 
     /// Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
@@ -481,6 +525,26 @@ enum CapturePolicy {
     ) -> Camera? {
         guard isRunning, let attached, camera(id(attached), matches: plan) else { return nil }
         return attached
+    }
+
+    /// Whether a photo taken with a plan may be several frames merged into one (decision 211,
+    /// question 9): a processed photo asked for at a quality prioritization of balanced or
+    /// quality. `AVCapturePhotoOutput.h` says the output "is capable of applying a variety of
+    /// multi-image fusion techniques to improve photo quality", and that the prioritization
+    /// trades that quality against speed (`maxPhotoQualityPrioritization`,
+    /// `photoQualityPrioritization`). No public API reports per photo whether frames were merged
+    /// (`AVCaptureResolvedPhotoSettings` reports virtual-device fusion only, and the package
+    /// attaches physical cameras only), so the request decides. A Bayer RAW plan is one checked
+    /// frame at `.speed` (``isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``), and is never
+    /// counted.
+    ///
+    /// Whether a processed photo at `.speed` can itself be merged from several frames is not
+    /// stated in the header; the package counts it as one frame, as the maintainer decided.
+    ///
+    /// - Parameter plan: The photo's plan.
+    /// - Returns: `true` for a processed plan at `.balanced` or `.quality`.
+    static func mayMergeFrames(_ plan: PhotoSettingsPlan) -> Bool {
+        plan.rawPixelFormat == nil && plan.switches.qualityPrioritization != .speed
     }
 
     /// The format of the file a plan produces: DNG for RAW, otherwise the processed format.

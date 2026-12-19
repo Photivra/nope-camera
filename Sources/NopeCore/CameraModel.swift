@@ -262,6 +262,25 @@ public final class CameraModel {
     /// The wait that applies ``pendingPhotoSizes`` once ``canChangePhotoSize`` is true, or `nil`.
     @ObservationIgnored var pendingPhotoSizeWait: Task<Void, Never>?
 
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (``CameraIntent/setDistortionCorrection(_:)``; decision 211,
+    /// item A7). Off until the app sends its value, as the package did before the setting existed.
+    ///
+    /// It is always the value the camera was last started with: a change that would restart the
+    /// camera while it is busy waits in ``pendingDistortionCorrection`` instead, as a photo size
+    /// does (``photoSizeChangeBlocker``). So a saved photo's details report what its capture
+    /// asked for (``distortionCorrection(of:)``).
+    public internal(set) var correctsDistortion = false
+
+    /// A Distortion Correction value that arrived while the camera was busy and would have
+    /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
+    /// waits. The newest wins.
+    var pendingDistortionCorrection: Bool?
+
+    /// The wait that applies ``pendingDistortionCorrection`` once ``canChangePhotoSize`` is true,
+    /// or `nil`.
+    @ObservationIgnored var pendingDistortionCorrectionWait: Task<Void, Never>?
+
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
     public private(set) var heatLevel: HeatLevel = .nominal
@@ -449,10 +468,21 @@ public final class CameraModel {
     /// The distortion correction of the lens a photo was taken with, for its details (issue #80),
     /// or `nil` when the lens isn't known.
     ///
+    /// The camera's correction is a setting of the running camera, which a change of
+    /// ``correctsDistortion`` restarts only once no photo is being taken or saved, so the value
+    /// now is the one the photo was taken with.
+    ///
     /// - Parameter photo: A captured photo.
-    /// - Returns: The lens's ``Lens/distortionCorrection``.
+    /// - Returns: The lens's ``Lens/distortionCorrection`` with ``correctsDistortion`` applied
+    ///   (``DistortionCorrection/applying(correctsDistortion:)``).
     func distortionCorrection(of photo: CapturedPhoto) -> DistortionCorrection? {
-        capabilities?.lens(withID: photo.lensID)?.distortionCorrection
+        capabilities?.lens(withID: photo.lensID)?.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+    }
+
+    /// The selected lens's distortion correction for its next processed photo, for the processing
+    /// note (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    public var selectedLensDistortionCorrection: DistortionCorrection? {
+        selectedLens?.distortionCorrection.applying(correctsDistortion: correctsDistortion)
     }
 
     /// The lens in use, or `nil` before the camera is ready.
@@ -551,6 +581,8 @@ public final class CameraModel {
             comparison.handle(intent)
         case .setPhotoSizes(let sizes):
             await setPhotoSizes(sizes)
+        case .setDistortionCorrection(let isOn):
+            await setDistortionCorrection(isOn)
         case .setInForeground(let isInForeground):
             setInForeground(isInForeground)
             // Privacy: the previews don't outlast the visit, and the viewer closes
@@ -798,7 +830,7 @@ public final class CameraModel {
     {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn, preference: backend.capturePreference)
+            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference)
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.

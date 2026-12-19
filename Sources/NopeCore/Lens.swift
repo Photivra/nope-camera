@@ -96,8 +96,12 @@ public struct Lens: Identifiable, Equatable, Sendable {
     public let hasTorch: Bool
 
     /// Whether the app can turn off the camera's geometric distortion correction on this lens,
-    /// as the camera reports it (issue #80). It affects only the processed fallback: RAW never
-    /// has the correction applied (``DistortionCorrection``).
+    /// as the camera reports it (issue #80): ``DistortionCorrection/turnedOff`` where it can,
+    /// ``DistortionCorrection/notSwitchable`` where it can't. What a processed photo actually
+    /// gets also depends on the app's choice
+    /// (``DistortionCorrection/applying(correctsDistortion:)``,
+    /// ``CameraModel/selectedLensDistortionCorrection``). It affects only the processed photo: RAW
+    /// never has the correction applied (``DistortionCorrection``).
     public let distortionCorrection: DistortionCorrection
 
     /// The closest distance the lens can focus at, in millimeters, as the camera reports it

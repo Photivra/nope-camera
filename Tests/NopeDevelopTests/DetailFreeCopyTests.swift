@@ -255,6 +255,10 @@ extension ImageIOTests {
             let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let copy = DetailFreeCopyWriter().detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved, isProcessedByDevice: true), plan: plan)
             #expect(copy?.isProcessedByDevice == true)
+            #expect(copy?.mayMergeFrames == false)
+            let merged = DetailFreeCopyWriter().detailFreeCopy(
+                of: PhotoFile(format: .jpeg, data: saved, isProcessedByDevice: true, mayMergeFrames: true), plan: plan)
+            #expect(merged?.mayMergeFrames == true)
             #expect(RAWDeveloper(options: .neutral).detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved), plan: plan)?.isProcessedByDevice == false)
         }
 

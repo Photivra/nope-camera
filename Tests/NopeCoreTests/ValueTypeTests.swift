@@ -117,7 +117,7 @@ struct CaptureFormatTests {
     @Test func capturedPhotoKeepsItsValues() {
         let photo = CapturedPhoto(
             data: Data([1, 2]), format: .processedFallback(.heif), lensID: "t",
-            dimensions: PhotoDimensions(width: 2, height: 1), exposureDuration: 0.01, iso: 200, isProcessedByChoice: false)
+            dimensions: PhotoDimensions(width: 2, height: 1), exposureDuration: 0.01, iso: 200, isProcessedByChoice: false, mayMergeFrames: false)
         #expect(photo.data == Data([1, 2]))
         #expect(photo.format == .processedFallback(.heif))
         #expect(photo.lensID == "t")

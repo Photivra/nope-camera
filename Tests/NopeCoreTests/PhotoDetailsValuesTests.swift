@@ -247,7 +247,7 @@ struct PhotoDetailsValuesTests {
     @Test func theCaptureReportComesFromTheCapturedPhoto() {
         let photo = CapturedPhoto(
             data: Data(), format: .bayerRAW(pixelFormat: "rggb"), lensID: "tele", dimensions: PhotoDimensions(width: 1, height: 1),
-            exposureDuration: 0.5, iso: 64, isProcessedByChoice: false)
+            exposureDuration: 0.5, iso: 64, isProcessedByChoice: false, mayMergeFrames: false)
         #expect(PhotoDetails.CaptureReport(photo) == PhotoDetails.CaptureReport(exposureDuration: 0.5, iso: 64, lensID: "tele"))
     }
 

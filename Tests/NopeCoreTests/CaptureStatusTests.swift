@@ -90,7 +90,7 @@ actor StatusBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         return CapturedPhoto(
             data: clean.data, format: clean.format, lensID: clean.lensID, dimensions: clean.dimensions,
             exposureDuration: clean.exposureDuration, iso: clean.iso, rawImageData: clean.rawImageData,
-            preview: deliversPreview ? Self.preview(captures) : nil, isProcessedByChoice: false)
+            preview: deliversPreview ? Self.preview(captures) : nil, isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
