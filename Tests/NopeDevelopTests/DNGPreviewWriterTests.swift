@@ -569,7 +569,7 @@ extension ImageIOTests {
             let noisy = try PreviewTestDNG.noise(side: DNGPreviewRules.longestSide, seed: 7)
             #expect(Self.writer(noisy).addingPreview(to: dng) == nil)
             // The app's developer: a DNG ImageIO can't decode gets no preview.
-            #expect(RAWDeveloper().addingPreview(to: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
+            #expect(RAWDeveloper(options: .neutral).addingPreview(to: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
         }
 
         /// The first quality that fits the budget is used.

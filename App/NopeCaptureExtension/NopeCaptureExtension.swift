@@ -163,7 +163,7 @@ struct LockedCameraView: View {
     private static func makeSaver() -> PhotoSaver {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         return PhotoSaver(
-            developer: RAWDeveloper(),
+            developer: RAWDeveloper(options: NopeConfiguration.app.development),
             signer: ContentCredentialsSigner(
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
                 certificateName: NopeBrand.app.certificateName),

@@ -49,7 +49,7 @@ extension NopeConfiguration {
     /// customizing.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing)
+        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral)
 }
 
 extension NopeSettings {

@@ -34,7 +34,10 @@ struct FactorySettingsTests {
         camera.drive = CameraSetup.driveName(.burst)
         return NopeConfiguration(
             metadataPolicy: MetadataPolicy(fields: MetadataPolicy.documented.fields.filter { $0 != .software }),
-            factorySettings: try secondFactorySettings(), factoryCamera: camera, itemsOnWhenCustomizing: [.dateAndTime])
+            factorySettings: try secondFactorySettings(), factoryCamera: camera, itemsOnWhenCustomizing: [.dateAndTime],
+            development: DevelopmentOptions(
+                luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
+                moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5))
     }
 
     // MARK: - The empty snapshot and the built-in values
@@ -42,11 +45,13 @@ struct FactorySettingsTests {
     /// The configuration keeps the four values it is given; the package adds none.
     @Test func theConfigurationKeepsTheValuesItIsGiven() {
         let configuration = NopeConfiguration(
-            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location])
+            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location],
+            development: .neutral)
         #expect(configuration.metadataPolicy == .documented)
         #expect(configuration.factorySettings == .empty)
         #expect(configuration.factoryCamera == .factory)
         #expect(configuration.itemsOnWhenCustomizing == [.location])
+        #expect(configuration.development == .neutral)
         #expect(configuration != .test)
     }
 

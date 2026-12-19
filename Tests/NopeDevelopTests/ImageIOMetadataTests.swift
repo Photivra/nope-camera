@@ -215,7 +215,7 @@ extension ImageIOTests {
             #expect(throws: CaptureError.developmentFailed) {
                 try PhotoEncoder.encode(try testImage(), typeIdentifier: "org.example.none", options: [:])
             }
-            _ = RAWDeveloper()
+            _ = RAWDeveloper(options: .neutral)
         }
     }
 }
@@ -236,7 +236,7 @@ extension ImageIOTests {
             let context = CIContext(options: [.workingColorSpace: linear])
             func render(exposure: Float) throws -> [Float] {
                 let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-                CoreImageRAWRenderer.configure(filter, look: look)
+                CoreImageRAWRenderer.configure(filter, look: look, options: .neutral)
                 filter.exposure = exposure
                 filter.scaleFactor = 0.125
                 let image = try #require(filter.outputImage)
@@ -268,7 +268,7 @@ extension ImageIOTests {
         func theDecoderKeepsTheNeutralSettings(look: DevelopedLook) throws {
             let dng = try Data(contentsOf: URL(fileURLWithPath: try #require(Self.dngPath)))
             let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-            CoreImageRAWRenderer.configure(filter, look: look)
+            CoreImageRAWRenderer.configure(filter, look: look, options: .neutral)
             if filter.isLuminanceNoiseReductionSupported { #expect(filter.luminanceNoiseReductionAmount == 0) }
             if filter.isColorNoiseReductionSupported { #expect(filter.colorNoiseReductionAmount == 0) }
             if filter.isSharpnessSupported { #expect(filter.sharpnessAmount == 0) }

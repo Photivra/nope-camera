@@ -10,6 +10,7 @@ another app on the package, change these files. The rest of the app's wiring onl
 | `Brand.xcconfig` | What Xcode needs before any Swift runs: the bundle identifier, the App Group, the Home Screen name (`NOPE_DISPLAY_NAME`) and the controls' kind prefix. `Config/Base.xcconfig` includes it |
 | `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents) and the details that come on when Remove All Optional Details is turned off |
 | `FactorySettingsConfig.swift` | Every setting's first value, written out (`FactorySettings`), and the camera the app opens on and Factory Defaults returns to |
+| `DevelopmentConfig.swift` | How the package's developer processes the HEIF and JPEG copies: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping, all off |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above |
 
 Each value is 1.1.0's, so the app writes the same files byte for byte. The app's unit tests

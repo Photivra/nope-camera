@@ -255,7 +255,7 @@ extension ImageIOTests {
             let plan = MetadataPlan(settings: settings, policy: .documented)
             let copy = DetailFreeCopyWriter().detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved, isProcessedByDevice: true), plan: plan)
             #expect(copy?.isProcessedByDevice == true)
-            #expect(RAWDeveloper().detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved), plan: plan)?.isProcessedByDevice == false)
+            #expect(RAWDeveloper(options: .neutral).detailFreeCopy(of: PhotoFile(format: .jpeg, data: saved), plan: plan)?.isProcessedByDevice == false)
         }
 
         @Test func aFileThatCantBeCopiedGivesNoCopy() throws {

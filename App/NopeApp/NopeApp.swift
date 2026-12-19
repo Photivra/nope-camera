@@ -566,7 +566,7 @@ struct NopeApp: App {
         let makesPreviews = true
         #endif
         return PhotoSaver(
-            developer: RAWDeveloper(),
+            developer: RAWDeveloper(options: NopeConfiguration.app.development),
             signer: ContentCredentialsSigner(
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
                 certificateName: NopeBrand.app.certificateName),

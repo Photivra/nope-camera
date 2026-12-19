@@ -243,6 +243,7 @@
 			membershipExceptions = (
 				Configs/Brand.xcconfig,
 				Configs/BrandConfig.swift,
+				Configs/DevelopmentConfig.swift,
 				Configs/FactorySettingsConfig.swift,
 				Configs/MetadataConfig.swift,
 				"Configs/NopeConfiguration+App.swift",

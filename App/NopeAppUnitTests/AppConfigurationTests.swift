@@ -114,4 +114,18 @@ struct AppConfigurationTests {
         #expect(camera.bracket == nil && camera.focusBracket == nil)
         #expect(!camera.astroIsOn)
     }
+
+    // MARK: - Development
+
+    /// Every step of the copies' development off (decision 210), as 1.1.0's: the statement that
+    /// the copies turn off noise reduction, sharpening and local tone mapping rests on it.
+    @Test func theCopiesDevelopmentIsNeutral() {
+        let options = NopeConfiguration.app.development
+        #expect(options == DevelopmentConfig.options)
+        #expect(options.isNeutral)
+        #expect(options.luminanceNoiseReduction == 0 && options.colorNoiseReduction == 0)
+        #expect(options.sharpness == 0 && !options.lensCorrection)
+        #expect(options.detail == 0 && options.moireReduction == 0)
+        #expect(options.localContrast == 0 && options.localToneMapping == 0)
+    }
 }

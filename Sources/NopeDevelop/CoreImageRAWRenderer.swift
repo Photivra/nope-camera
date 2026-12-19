@@ -13,9 +13,10 @@ import NopeCore
 /// each property:
 ///
 /// - Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-///   (`contrastAmount`, "local contrast to apply to the edges") and local tone mapping are set
-///   to 0 where the filter supports them (issue #1, "Formats").
-/// - Lens correction is off: the pixels are never corrected (`docs/PRIVACY.md`).
+///   (`contrastAmount`, "local contrast to apply to the edges"), local tone mapping and lens
+///   correction take the app's ``DevelopmentOptions`` where the filter supports them (decision
+///   210); with ``DevelopmentOptions/neutral`` they are 0 and off (issue #1, "Formats"), and the
+///   pixels are never corrected (`docs/PRIVACY.md`).
 /// - The tone follows the `DevelopedLook`: `boostAmount` is 1 ("full global tone curve", the
 ///   filter's default) for `DevelopedLook.standard`, and 0 ("no global tone curve, i.e. linear
 ///   response") for `DevelopedLook.flat`. `boostShadowAmount` "has no effect if the
@@ -26,16 +27,24 @@ import NopeCore
 ///   16 bits per channel in Display P3, the color space the camera reports; encoding applies
 ///   Display P3's standard transfer function.
 struct CoreImageRAWRenderer: RAWRendering {
-    /// Creates the renderer. It holds no state.
-    init() {}
+    /// The app's development options.
+    let options: DevelopmentOptions
 
-    /// Sets the filter's neutral options and the look's tone (``NeutralDevelopment``).
+    /// Creates the renderer.
+    ///
+    /// - Parameter options: The app's development options.
+    init(options: DevelopmentOptions) {
+        self.options = options
+    }
+
+    /// Sets the filter's options and the look's tone (``NeutralDevelopment``).
     ///
     /// - Parameters:
     ///   - filter: The RAW filter for the DNG.
     ///   - look: The tone: one global tone curve, or none.
-    static func configure(_ filter: CIRAWFilter, look: DevelopedLook) {
-        NeutralDevelopment.apply(to: filter, look: look)
+    ///   - options: The app's development options.
+    static func configure(_ filter: CIRAWFilter, look: DevelopedLook, options: DevelopmentOptions) {
+        NeutralDevelopment.apply(to: filter, look: look, options: options)
     }
 
     /// Renders a DNG.
@@ -51,7 +60,7 @@ struct CoreImageRAWRenderer: RAWRendering {
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
             let colorSpace = CGColorSpace(name: CGColorSpace.displayP3)
         else { throw .developmentFailed }
-        Self.configure(filter, look: look)
+        Self.configure(filter, look: look, options: options)
         guard let image = filter.outputImage,
             let cgImage = CIContext().createCGImage(image, from: image.extent, format: .RGBA16, colorSpace: colorSpace)
         else { throw .developmentFailed }

@@ -18,7 +18,7 @@ import Foundation
 /// // A factory snapshot, made with the public API only.
 /// let blank = NopeConfiguration(
 ///     metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel])
+///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral)
 /// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 /// draft.setFormat(.heif, isSelected: true)
 /// var configuration = blank
@@ -49,6 +49,10 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// none of its own.
     public var itemsOnWhenCustomizing: Set<MetadataItem>
 
+    /// The RAW decoder's processing for the HEIF and JPEG copies (decision 210): the app passes
+    /// the same value to the package's developer (`RAWDeveloper(options:)`).
+    public var development: DevelopmentOptions
+
     /// Creates a configuration. Every argument is required.
     ///
     /// - Parameters:
@@ -60,15 +64,18 @@ public struct NopeConfiguration: Equatable, Sendable {
     ///     as ``CameraSetup/factory``.
     ///   - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
     ///     turned off.
+    ///   - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
     public init(
         metadataPolicy: MetadataPolicy,
         factorySettings: NopeSettingsSnapshot,
         factoryCamera: CameraSetup,
-        itemsOnWhenCustomizing: Set<MetadataItem>
+        itemsOnWhenCustomizing: Set<MetadataItem>,
+        development: DevelopmentOptions
     ) {
         self.metadataPolicy = metadataPolicy
         self.factorySettings = factorySettings
         self.factoryCamera = factoryCamera
         self.itemsOnWhenCustomizing = itemsOnWhenCustomizing
+        self.development = development
     }
 }
