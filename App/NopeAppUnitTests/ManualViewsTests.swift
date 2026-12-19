@@ -19,7 +19,7 @@ struct ManualViewsTests {
         let committed = try Manual.decode(
             from: Data(
                 contentsOf: ManualCoverageTests.repositoryRoot.appending(
-                    path: "Sources/NopeUI/Resources/Manual/en.lproj/manual.json")))
+                    path: "App/NopeUIResources/Manual/en.lproj/manual.json")))
         #expect(try Self.manual() == committed)
         #expect(ManualLibrary.decode(Data("not a manual".utf8)) == nil)
         #expect(ManualLibrary.bundledData() != nil)

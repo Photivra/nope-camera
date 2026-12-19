@@ -44,12 +44,12 @@ struct ManualCoverageTests {
     /// The committed manual.
     static func manual() throws -> Manual {
         try Manual.decode(
-            from: Data(contentsOf: repositoryRoot.appending(path: "Sources/NopeUI/Resources/Manual/en.lproj/manual.json")))
+            from: Data(contentsOf: repositoryRoot.appending(path: "App/NopeUIResources/Manual/en.lproj/manual.json")))
     }
 
     /// The text of every Swift file in a folder of the repository.
     ///
-    /// - Parameter folder: The folder, such as `Sources/NopeUI`.
+    /// - Parameter folder: The folder, such as `App/NopeUI`.
     /// - Returns: The files' text.
     static func swiftSources(in folder: String) throws -> [String] {
         let url = repositoryRoot.appending(path: folder)
@@ -80,11 +80,11 @@ struct ManualCoverageTests {
 
     /// Every identifier a topic must name, by namespace, read from the code.
     static func expectedIdentifiers() throws -> [String: Set<String>] {
-        let nopeUI = try swiftSources(in: "Sources/NopeUI")
+        let nopeUI = try swiftSources(in: "App/NopeUI")
         let app = try swiftSources(in: "App")
         let watch = try swiftSources(in: "App/NopeWatch")
         let warnings = try String(
-            contentsOf: repositoryRoot.appending(path: "Sources/NopeUI/CameraWarnings.swift"), encoding: .utf8)
+            contentsOf: repositoryRoot.appending(path: "App/NopeUI/CameraWarnings.swift"), encoding: .utf8)
         let builders = try #require(try matches(#"static let builders\b[^=]*= \[([^\]]*)\]"#, in: [warnings]).first)
         return [
             "settings": Set(SettingsSearch.searchable.map(\.rawValue)),
@@ -97,7 +97,7 @@ struct ManualCoverageTests {
             // (docs/design/release-1.1-final.md, section 16).
             "manualTools": Set(
                 try matches(#"accessibilityIdentifier\("(manualTools\.[A-Za-z0-9]+)"\)"#, in: [
-                    String(contentsOf: repositoryRoot.appending(path: "Sources/NopeUI/ManualToolsSheet.swift"), encoding: .utf8)
+                    String(contentsOf: repositoryRoot.appending(path: "App/NopeUI/ManualToolsSheet.swift"), encoding: .utf8)
                 ])),
             "watch": Set(
                 try matches(#"(?:accessibilityIdentifier\(|identifier: )"Watch([A-Z][A-Za-z0-9]*)""#, in: watch).map {
@@ -158,7 +158,7 @@ struct ManualCoverageTests {
 
     @Test func everyPageSheetAndScreenHasATopic() throws {
         let manual = try Self.manual()
-        let sources = try Self.swiftSources(in: "Sources/NopeUI")
+        let sources = try Self.swiftSources(in: "App/NopeUI")
         let sheets = try Self.matches(#"\bstruct ([A-Z][A-Za-z0-9]*)Sheet\b"#, in: sources)
         // A sheet that shows another feature's "?", such as the Interval sheet in Astro mode.
         let helpCalls = try Self.matches(#"\.sheetHelpButton\(([^\n]*)\)"#, in: sources)
@@ -192,7 +192,7 @@ struct ManualCoverageTests {
             "offersRateOrReview", "offersHelp", "offersShutterSoundRow", "offersLastPhotoOpens",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.
-        let source = try String(contentsOf: Self.repositoryRoot.appending(path: "Sources/NopeUI/SettingsSearch.swift"), encoding: .utf8)
+        let source = try String(contentsOf: Self.repositoryRoot.appending(path: "App/NopeUI/SettingsSearch.swift"), encoding: .utf8)
         let availability = try #require(source.range(of: #"struct Availability\b[\s\S]*?\n    \}"#, options: .regularExpression))
         let properties = try Self.matches(#"^\s*var (\w+)\s*="#, in: [String(source[availability])])
         #expect(properties == known)

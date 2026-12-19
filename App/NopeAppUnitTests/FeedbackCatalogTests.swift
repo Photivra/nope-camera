@@ -7,7 +7,7 @@ import Testing
 /// checked only by the iPad UI test of string 136.
 struct FeedbackCatalogTests {
     static let resources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().appending(path: "Sources/NopeUI/Resources")
+        .deletingLastPathComponent().appending(path: "App/NopeUIResources")
 
     /// The English device variants of a key in a catalog.
     static func deviceVariants(_ key: String, in table: String) throws -> [String: String] {

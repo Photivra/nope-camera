@@ -180,7 +180,7 @@ struct QuickPanelTests {
             ".draggable", ".dropDestination", ".onDrop", "EditButton", ".editMode", "DragGesture(",
         ]
         for file in ["QuickPanel.swift", "QuickControls.swift", "ThemeTile.swift", "LightMeterTile.swift"] {
-            let source = try String(contentsOf: root.appending(path: "Sources/NopeUI/\(file)"), encoding: .utf8)
+            let source = try String(contentsOf: root.appending(path: "App/NopeUI/\(file)"), encoding: .utf8)
             for call in forbidden {
                 #expect(!source.contains(call), "\(file) uses \(call)")
             }

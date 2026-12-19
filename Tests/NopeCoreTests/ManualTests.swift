@@ -3,29 +3,11 @@ import Testing
 
 @testable import NopeCore
 
-/// The manual's model (`docs/design/manual-1.1.md`, 8.4 and 20.7): the committed file decodes;
-/// every block type decodes; a topic's search text follows the rule of `manual/FORMAT.md`; the
-/// lookups and the identifiers.
+/// The manual's model (`docs/design/manual-1.1.md`, 8.4 and 20.7): every block type decodes; a
+/// topic's search text follows the rule of `manual/FORMAT.md`; the lookups and the identifiers.
+/// That the app's committed file decodes is checked by the app's unit tests
+/// (`App/NopeAppUnitTests/CommittedManualTests.swift`).
 struct ManualTests {
-    @Test func theCommittedFileDecodes() throws {
-        let manual = try Manual.decode(from: Data(contentsOf: ManualFixture.committedFile))
-        #expect(manual.language == "en")
-        #expect(!manual.topics.isEmpty)
-        // Every group's topics are in the file, in the file's order of topics.
-        #expect(manual.groups.flatMap(\.topics) == manual.topics.map(\.id))
-        for topic in manual.topics {
-            #expect(manual.group(topic.group)?.topics.contains(topic.id) == true, "\(topic.id) is in its group")
-            #expect(topic.related.allSatisfy { manual.topic($0) != nil }, "\(topic.id)'s related topics are in the file")
-        }
-        for entry in manual.index {
-            let topic = try #require(manual.topic(entry.topic), "the A to Z entry \(entry.entry) opens a topic")
-            if let anchor = entry.anchor { #expect(topic.headings.contains { $0.anchor == anchor }) }
-        }
-        for (screen, id) in manual.helpMap {
-            #expect(manual.topic(forScreen: screen)?.id == id)
-        }
-    }
-
     @Test func everyBlockTypeDecodes() throws {
         let manual = try ManualFixture.everyBlockManual
         let alpha = try #require(manual.topic("alpha"))
