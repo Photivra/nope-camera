@@ -173,7 +173,7 @@ struct ContentCredentialsSignerTests {
         let signer = try Signer(
             algorithm: .es256, certificateChainPEM: try SelfIssuedCertificate.pem(for: key, commonName: TestBrand.certificateName), tsa: nil
         ) { claim in try key.signatureDER(for: claim) }
-        let manifest = ContentCredentialsManifest(file: .singleFrameRAW, generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), instanceID: UUID())
+        let manifest = ContentCredentialsManifest(file: .singleFrameRAW, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), instanceID: UUID())
         let builder = try Builder(context: OfflineC2PAContext.make(), manifestJSON: manifest.json())
         let destination = InMemoryFile()
         try builder.sign(
@@ -181,6 +181,26 @@ struct ContentCredentialsSignerTests {
             destination: InMemoryStream.make(destination), signer: signer)
         #expect(ImageIOType.read(destination.data).type == "public.tiff")
         #expect(ImageIOType.read(destination.data).type != ImageIOType.of(.raw))
+    }
+
+    /// Decision 211, question 9 (2026-12-19): a processed file whose capture let the camera merge
+    /// frames is signed as `computationalCapture`, and the fact survives signing.
+    @Test(arguments: [SignableFile.deviceProcessedHEIF, .deviceProcessedJPEG, .chosenProcessedHEIF, .chosenProcessedJPEG])
+    func aProcessedFileThatMayMergeFramesIsSignedAsComputationalCapture(file: SignableFile) async throws {
+        let signed = try await signer.sign(
+            PhotoFile(
+                format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: true,
+                isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: true))
+        #expect(signed.mayMergeFrames)
+        let manifest = Report(try validate(signed.data, as: file)).manifest
+        let assertions = try #require(manifest["assertions"] as? [[String: Any]])
+        let actionsAssertion = assertions.first { $0["label"] as? String == "c2pa.actions.v2" }
+        let data = try #require(actionsAssertion?["data"] as? [String: Any])
+        let action = try #require((data["actions"] as? [[String: Any]])?.first)
+        #expect(
+            action["digitalSourceType"] as? String
+                == "http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture")
+        #expect(action["description"] as? String == ContentCredentialsManifest.description(of: file, by: TestBrand.signerName))
     }
 
     @Test(arguments: SignableFile.allCases)

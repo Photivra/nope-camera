@@ -504,13 +504,13 @@ enum CompatibilityRun {
                 properties: plan.properties(for: format, from: compatibilityCase.systemMetadata))
             return CapturedPhoto(
                 data: data, format: .processedFallback(fallback), lensID: compatibilityCase.lens.id, dimensions: dimensions,
-                exposureDuration: compatibilityCase.exposure.time, iso: Double(compatibilityCase.exposure.iso), isProcessedByChoice: false)
+                exposureDuration: compatibilityCase.exposure.time, iso: Double(compatibilityCase.exposure.iso), isProcessedByChoice: false, mayMergeFrames: false)
         }
         let dng = try FixtureDNG.make(properties: plan.properties(for: .raw, from: compatibilityCase.systemMetadata))
         return CapturedPhoto(
             data: dng, format: .bayerRAW(pixelFormat: "bgg4"), lensID: compatibilityCase.lens.id, dimensions: dimensions,
             exposureDuration: compatibilityCase.exposure.time, iso: Double(compatibilityCase.exposure.iso),
-            rawImageData: MetadataFileReader.rawImageData(ofDNG: dng), isProcessedByChoice: false)
+            rawImageData: MetadataFileReader.rawImageData(ofDNG: dng), isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     /// Saves the case with the real pipeline and checks every saved file.

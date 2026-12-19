@@ -4,8 +4,9 @@ import NopeCore
 /// The manifest the app writes for one file, as the JSON manifest definition the C2PA library takes.
 ///
 /// It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Signing"):
-/// - one `c2pa.created` action, with the IPTC digital source type `digitalCapture` (the image
-///   was captured from real life by a digital camera) and a plain description of what happened
+/// - one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
+///   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
+///   whose capture let the camera merge several frames; and a plain description of what happened
 ///   to the file;
 /// - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 ///
@@ -13,11 +14,9 @@ import NopeCore
 /// written, and the instance ID is a random UUID made for this file alone
 /// (docs/PRIVACY.md, "Content Credentials").
 struct ContentCredentialsManifest: Encodable, Equatable {
-    /// The IPTC digital source type for a photo captured from real life by a digital camera.
-    ///
-    /// From the IPTC Digital Source Type vocabulary:
-    /// <https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>.
-    static let digitalCapture = "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+    /// The IPTC digital source type for a photo captured from real life by a digital camera
+    /// (``DigitalSourceType/digitalCapture``).
+    static let digitalCapture = DigitalSourceType.digitalCapture.uri
 
     /// The `c2pa.actions.v2` assertion label (C2PA 2.2, §18.15).
     static let actionsLabel = "c2pa.actions.v2"
@@ -129,9 +128,11 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///
     /// - Parameters:
     ///   - file: What the file is.
+    ///   - sourceType: The IPTC digital source type, from what the capture did
+    ///     (``DigitalSourceType/init(_:)``).
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
-    init(file: SignableFile, generator: ClaimGenerator, instanceID: UUID) {
+    init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID) {
         self.format = file.mediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
         self.claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
@@ -140,7 +141,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 label: Self.actionsLabel,
                 data: Actions(actions: [
                     Action(
-                        action: Self.createdAction, digitalSourceType: Self.digitalCapture,
+                        action: Self.createdAction, digitalSourceType: sourceType.uri,
                         description: Self.description(of: file, by: generator.name))
                 ]))
         ]
