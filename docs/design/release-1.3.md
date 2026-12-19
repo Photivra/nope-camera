@@ -76,7 +76,11 @@ One line in place of the shooting modes row, tappable to open Video settings' Fo
 | --- | --- |
 | ProRes RAW, open gate | "ProRes RAW · Open Gate · 30 fps · 12 min left" |
 | ProRes RAW, 4K | "ProRes RAW · 4K · 30 fps · 18 min left" |
-| Apple Log 2 or Apple Log | "Apple Log 2 · ProRes · 4K · 30 fps · 40 min left" |
+
+With ProRes RAW, the line adds "· Lens data kept" (VT10a) and the viewfinder shows the distortion-corrected picture (V14); the file's pixels are not corrected. The Honesty row for ProRes RAW adds: "The file keeps the lens's correction data for your editor. The picture is not corrected." (VT11a, H)
+| Apple Log 2 or Apple Log, ProRes (V13) | "Apple Log 2 · ProRes · 4K · 30 fps · 40 min left" |
+| Apple Log 2 or Apple Log, HEVC (V13) | "Apple Log 2 · HEVC · 4K · 30 fps · 9 h left" |
+| Apple Log on a Log 2 device (V13) | "Apple Log · ProRes · 4K · 30 fps · 40 min left" (each curve is its own choice in Format) |
 | Standard | "HEVC · Processed · 4K · 30 fps · 3 h 10 min left" |
 
 - The time left is worked out from the free space (or the drive's, or Pro Video Storage's) and the
@@ -109,7 +113,7 @@ A new page, Settings › Video, after Shooting Modes:
 
 | Row | Values | Default | Decision |
 | --- | --- | --- | --- |
-| Format | The formats this device offers, least processed first, each with its one-line label | The least processed one the storage in use can record | V1, V5 |
+| Format | Every format the lens in use offers, least processed first, each with its one-line label; on a lens with Log or RAW, one non-log profile, the most unprocessed the device has, is offered beside them (V12), labelled "Standard · least processed" | Apple Log where the lens has it (ProRes if the storage can take it, else HEVC); else the non-log profile | V1, V5, V12, V13 |
 | Resolution | The device's sizes for that format (Open Gate, 4K, 1080p) | Largest | V5 |
 | Frame Rate | The format's rates (24, 25, 30, 60, ...) | 30 | V5 |
 | Sound | On / Off; when on, Stereo / Mono where both exist | On, stereo where offered | V3 |
@@ -117,7 +121,8 @@ A new page, Settings › Video, after Shooting Modes:
 | Record To | This iPhone / the drive's name | This iPhone | V7 |
 | Also Save Unmodified | On / Off, HEVC only | Off | V11 |
 
-Each row explains itself in one line underneath, as Settings does today. Rows hide what the
+The format is chosen per lens, as photos choose RAW or processed per lens: a lens without the chosen
+format uses its least processed one, and the format line says which. Each row explains itself in one line underneath, as Settings does today. Rows hide what the
 device does not offer (progressive enhancement). Full auto needs none of them.
 
 ## 6. The viewfinder for Log and RAW (V6, decided 2026-12-19)
