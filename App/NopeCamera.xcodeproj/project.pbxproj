@@ -129,7 +129,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Camera/CameraPreviewView.swift,
-				Camera/MotionGravitySource.swift,
 				Camera/SystemAppearance.swift,
 				InfoPlist.xcstrings,
 			);
