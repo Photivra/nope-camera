@@ -9,7 +9,7 @@ settings: settings.copies.look
 screens: settings.copies.look
 since: 1.0.0
 claims: C3
-related: unprocessed, save-copies
+related: viewfinder-preview, unprocessed, save-copies
 tests: NeutralDevelopmentTests, CaptureSettingsTests, SettingsUITests
 ---
 
@@ -34,5 +34,7 @@ The default is {fact:look.default}.
 - The app develops each copy from the same single frame, with no frames merged, and with
   noise reduction, sharpening and local tone mapping turned off. Neither look adds them.
 - {ui:This changes only the HEIF and JPEG copies. The RAW is never changed.}
+- The viewfinder doesn't show the look: it is a preview that iOS processes. See
+  [The viewfinder is a preview](topic:viewfinder-preview).
 - The size, compression and color space of the copies are set apart from the look. See
   [File options for HEIF and JPEG copies](topic:copy-file-options).
