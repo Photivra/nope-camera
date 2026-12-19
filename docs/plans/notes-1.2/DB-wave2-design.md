@@ -893,6 +893,8 @@ Each stands alone. The first option is the recommendation; the design above assu
 - (a) move it to `NopeBrand.appStoreID` in wave 2, with the check script and the site build reading `App/Brand/Brand.swift`. *Reason: it is a brand value the brand check does not catch.*
 - (b) leave it and hide Rate or Review for other brands in a later release.
 
+**Answered by the maintainer on 2026-12-19: (a).** The App Store ID moves to `NopeBrand.appStoreID` in wave 2; the ID check script and the site build read it from `App/Brand/Brand.swift`. This app's About screen doesn't change. Group BS builds it.
+
 **4. About's paragraph on how feedback mail is handled.** It describes this project's mail handling and would be false under another app's address (1.5):
 - (a) make it an optional brand notice, shown only when the brand gives one; this app's text is unchanged and stays under the Honesty review. *Reason: a derivative with its own address must not show this project's statement.*
 - (b) keep it in NopeUI and show it only when the feedback address is this project's.
