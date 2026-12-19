@@ -132,6 +132,9 @@ struct LockedCameraView: View {
         .task(id: settings.photoSizes) {
             await model.send(.setPhotoSizes(settings.photoSizes))
         }
+        .task(id: settings.correctsDistortion) {
+            await model.send(.setDistortionCorrection(settings.correctsDistortion))
+        }
         .task(id: settings.startsInCleanView) {
             await model.send(.setCleanView(settings.startsInCleanView))
         }

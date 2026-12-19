@@ -348,7 +348,7 @@ struct FormatDetailsSheet: View {
     ///   - format: The format of the next photo.
     ///   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
     ///   - distortionCorrection: The selected lens's distortion correction
-    ///     (`Lens/distortionCorrection`). Defaults to the value that claims least.
+    ///     with the app's setting applied (`CameraModel/selectedLensDistortionCorrection`). Defaults to the value that claims least.
     init(
         settings: NopeSettings, format: CaptureFormat, deviceSupportsBayerRAW: Bool,
         distortionCorrection: DistortionCorrection = .notSwitchable

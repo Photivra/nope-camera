@@ -75,6 +75,7 @@ struct HelpLinkTests {
         // The rows with Learn More, when their topics are in the file.
         let rows: [SettingsID: ManualTopicID] = [
             .pairedWithRAW: "paired-with-raw", .copiesLook: "look", .mirrorFrontCamera: "mirror-front-camera",
+            .distortionCorrection: "processed-marker",
             .detailsLocation: "location", .detailsStandardFileTags: "standard-file-tags", .signEachPhoto: "sign-each-photo",
             .focusOnFaces: "focus-on-faces", .shutterSound: "shutter-sound", .dimAfter: "keep-screen-on",
         ]

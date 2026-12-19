@@ -190,6 +190,7 @@ public struct SettingsScreen: View {
             hasFrontCamera: deviceHasFrontCamera,
             offersLocation: location != nil,
             offersProcessedMarker: !deviceSupportsBayerRAW || lenses.contains { !$0.supportsBayerRAW },
+            offersDistortionCorrection: SettingsSearch.Availability.offersDistortionCorrection(on: lenses),
             offersLiveActivity: offersLiveActivity,
             offersAstro: camera?.deviceOffersAstro ?? false,
             offersKeepScreenOn: offersKeepScreenOn,
@@ -361,8 +362,18 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Formats, HEIF and JPEG Copies, Photo Size and Mirror Front Camera: what each photo is
-    /// saved as.
+    /// The explanation under the Distortion Correction switch (decision 211, item A7): what it
+    /// changes, and that RAW keeps the lens correction instructions instead. Only processed
+    /// photos get the camera's correction (AVCaptureDevice.h, `geometricDistortionCorrectionEnabled`:
+    /// RAW captures never have it), and a DNG's instructions follow only the Lens Correction
+    /// Instructions detail.
+    static let distortionCorrectionExplanation = Text(
+        "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected: they keep the lens correction instructions, so editors can correct them.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English.")
+
+    /// Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera and Distortion Correction:
+    /// what each photo is saved as.
     private var photosSection: some View {
         Section {
             pageRow(
@@ -380,6 +391,13 @@ public struct SettingsScreen: View {
                         "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
                         comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English."))
                 .settingsRow(.mirrorFrontCamera, learnMore: nil)
+            }
+            if availability.offersDistortionCorrection {
+                ExplainedToggle(
+                    isOn: Binding(get: { settings.correctsDistortion }, set: { settings.setCorrectsDistortion($0) }),
+                    title: Text(SettingsText.distortionCorrection),
+                    explanation: Self.distortionCorrectionExplanation)
+                .settingsRow(.distortionCorrection)
             }
         } header: {
             Text(SettingsText.photos)

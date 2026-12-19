@@ -188,7 +188,7 @@ struct ManualCoverageTests {
         let manual = try Self.manual()
         let known: Set<String> = [
             "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker",
-            "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage",
+            "offersDistortionCorrection", "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage",
             "offersRateOrReview", "offersHelp", "offersShutterSoundRow", "offersLastPhotoOpens",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.

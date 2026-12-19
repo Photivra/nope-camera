@@ -192,16 +192,16 @@ struct ManualViewsTests {
 
     @Test func theDeviceCapabilitiesAreReadByName() throws {
         let names = [
-            "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker", "offersLiveActivity",
-            "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage", "offersRateOrReview",
+            "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker", "offersDistortionCorrection",
+            "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage", "offersRateOrReview",
         ]
         let none = SettingsSearch.Availability(
             hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,
-            offersProcessedMarker: false, offersLiveActivity: false, offersAstro: false, offersKeepScreenOn: false,
-            offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false)
+            offersProcessedMarker: false, offersDistortionCorrection: false, offersLiveActivity: false, offersAstro: false,
+            offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false)
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true, offersProcessedMarker: true,
-            offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true, offersPinch: true,
+            offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true, offersPinch: true,
             offersAssistantAccessPage: true, offersRateOrReview: true)
         for name in names {
             #expect(!none.has(name), "\(name)")

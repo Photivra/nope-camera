@@ -344,7 +344,7 @@ struct SimulatedSigner: PhotoSigning {
         guard breaksFiles else { return file }
         return PhotoFile(
             format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice)
+            isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames)
     }
 }
 

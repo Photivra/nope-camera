@@ -79,6 +79,7 @@ struct ManualFactsTests {
         "fastShutter.default": .compare { try FactWords.english(FastShutterText.name(FactWords.newSettings().fastShutter)) },
         "mirrorFrontCamera.default": .compare { FactWords.onOff(FactWords.newSettings().mirrorsFrontCamera) },
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
+        "distortionCorrection.default": .compare { FactWords.onOff(FactWords.newSettings().correctsDistortion) },
         "look.default": .compare { try FactWords.english(CopiesSettingsView.title(of: FactWords.newSettings().developedLook)) },
         "copies.heifCompressionDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifQuality)) },
         "copies.jpegCompressionDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().jpegQuality)) },

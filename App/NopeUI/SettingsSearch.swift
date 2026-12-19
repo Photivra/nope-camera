@@ -61,6 +61,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case photoSize = "settings.photoSize"
     /// The Mirror Front Camera switch.
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
+    /// The Distortion Correction switch.
+    case distortionCorrection = "settings.distortionCorrection"
 
     // Privacy.
 
@@ -233,7 +235,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
+            .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
@@ -265,7 +267,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .copies, .copiesLook, .heifCompression, .heifBitDepth,
-            .jpegCompression, .colorSpace, .copySize, .copiesRestoreDefaults, .photoSize, .mirrorFrontCamera:
+            .jpegCompression, .colorSpace, .copySize, .copiesRestoreDefaults, .photoSize, .mirrorFrontCamera,
+            .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
@@ -628,6 +631,8 @@ enum SettingsText {
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".
     static let mirrorFrontCamera = LocalizedStringResource("Mirror Front Camera", bundle: bundle, comment: "Switch: front camera photos are saved mirrored, as the viewfinder shows them.")
+    /// "Distortion Correction".
+    static let distortionCorrection = LocalizedStringResource("Distortion Correction", bundle: bundle, comment: "Switch: lets the camera correct lens distortion (the bending of straight lines near the edges) in processed photos, on lenses that allow it. RAW files are never corrected.")
     /// "Details in Each Photo".
     static let details = LocalizedStringResource("Details in Each Photo", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo. Replaces Choose Details.")
     /// "Remove All Optional Details".
@@ -743,6 +748,7 @@ enum SettingsText {
         case .copiesRestoreDefaults: restoreDefaults
         case .photoSize: photoSize
         case .mirrorFrontCamera: mirrorFrontCamera
+        case .distortionCorrection: distortionCorrection
         case .details: details
         case .detailsRemoveAll: removeAll
         case .detailsLocation: PrivacySettingsView.title(of: .location)
@@ -828,6 +834,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Photo Size", defaultValue: "resolution, megapixels, MP", bundle: bundle, comment: "Settings search keywords for Photo Size, separated by commas. Not shown on screen.")
         case .mirrorFrontCamera:
             LocalizedStringResource("Search keywords: Mirror Front Camera", defaultValue: "selfie, flip", bundle: bundle, comment: "Settings search keywords for Mirror Front Camera, separated by commas. Not shown on screen.")
+        case .distortionCorrection:
+            LocalizedStringResource("Search keywords: Distortion Correction", defaultValue: "lens correction, geometric, barrel, straight lines, wide angle", bundle: bundle, comment: "Settings search keywords for Distortion Correction, separated by commas. Not shown on screen: list the words people in your language would type to find the lens distortion setting.")
         case .details:
             LocalizedStringResource("Search keywords: Details in Each Photo", defaultValue: "metadata, EXIF, GPS, privacy", bundle: bundle, comment: "Settings search keywords for Details in Each Photo, separated by commas. Not shown on screen. EXIF and GPS are standard names.")
         case .detailsLocation:
@@ -1090,6 +1098,9 @@ enum SettingsSearch {
         var offersLocation = true
         /// Whether a lens has no Bayer RAW, so the Processed marker applies.
         var offersProcessedMarker = false
+        /// Whether a lens without Bayer RAW lets apps turn its distortion correction off, so the
+        /// Distortion Correction switch changes something (``offersDistortionCorrection(on:)``).
+        var offersDistortionCorrection = false
         /// Whether the Live Activity switch is offered.
         var offersLiveActivity = false
         /// Whether the device offers Astro (`CameraModel/deviceOffersAstro`), so the Keep Night
@@ -1129,6 +1140,8 @@ enum SettingsSearch {
         ///   - hasFrontCamera: Whether the device has a front camera.
         ///   - offersLocation: Whether the app can tag a location.
         ///   - offersProcessedMarker: Whether a lens has no Bayer RAW.
+        ///   - offersDistortionCorrection: Whether a lens without Bayer RAW lets apps turn its
+        ///     distortion correction off.
         ///   - offersLiveActivity: Whether the Live Activity switch is offered.
         ///   - offersAstro: Whether the device offers Astro, so Keep Night Mode After Astro applies.
         ///   - offersKeepScreenOn: Whether Keep Screen On is offered.
@@ -1141,7 +1154,8 @@ enum SettingsSearch {
         ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
-            offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersLiveActivity: Bool = false,
+            offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
+            offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true
@@ -1151,6 +1165,7 @@ enum SettingsSearch {
             self.hasFrontCamera = hasFrontCamera
             self.offersLocation = offersLocation
             self.offersProcessedMarker = offersProcessedMarker
+            self.offersDistortionCorrection = offersDistortionCorrection
             self.offersLiveActivity = offersLiveActivity
             self.offersAstro = offersAstro
             self.offersKeepScreenOn = offersKeepScreenOn
@@ -1160,6 +1175,18 @@ enum SettingsSearch {
             self.offersHelp = offersHelp
             self.offersShutterSoundRow = offersShutterSoundRow
             self.offersLastPhotoOpens = offersLastPhotoOpens
+        }
+
+        /// Whether the Distortion Correction switch changes anything on these lenses: only on a
+        /// lens that gives a processed photo (Photivra Nope Camera captures Bayer RAW on every
+        /// lens that has it, `CaptureConfig`) and whose camera lets apps turn the correction off
+        /// (`DistortionCorrection.isSwitchable`). RAW never has the camera's correction
+        /// (AVCaptureDevice.h, `geometricDistortionCorrectionEnabled`).
+        ///
+        /// - Parameter lenses: The device's lenses.
+        /// - Returns: `true` when at least one lens qualifies.
+        static func offersDistortionCorrection(on lenses: [Lens]) -> Bool {
+            lenses.contains { !$0.supportsBayerRAW && $0.distortionCorrection.isSwitchable }
         }
 
         /// Whether the item exists here.
@@ -1173,6 +1200,7 @@ enum SettingsSearch {
             case .mirrorFrontCamera: hasFrontCamera
             case .detailsLocation: offersLocation
             case .showProcessedMarker: offersProcessedMarker
+            case .distortionCorrection: offersDistortionCorrection
             case .liveActivity: offersLiveActivity
             case .keepNightModeAfterAstro: offersAstro
             case .keepScreenOn, .dimAfter: offersKeepScreenOn

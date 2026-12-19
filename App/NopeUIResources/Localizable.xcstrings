@@ -412,6 +412,10 @@
         }
       }
     },
+    "Distortion Correction" : {
+      "comment" : "Switch: lets the camera correct lens distortion (the bending of straight lines near the edges) in processed photos, on lenses that allow it. RAW files are never corrected.",
+      "extractionState" : "manual"
+    },
     "Double tap for one photo. Double tap and hold for a burst." : {
       "comment" : "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.",
       "extractionState" : "manual"
@@ -712,6 +716,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "version, build, commit, source code, open source, copyright, credits"
+          }
+        }
+      }
+    },
+    "Search keywords: Distortion Correction" : {
+      "comment" : "Settings search keywords for the Distortion Correction setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lens correction, geometric, barrel, straight lines, wide angle"
           }
         }
       }

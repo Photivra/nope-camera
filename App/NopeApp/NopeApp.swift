@@ -417,6 +417,11 @@ struct NopeApp: App {
         .task(id: settings.photoSizes) {
             await model.send(.setPhotoSizes(settings.photoSizes))
         }
+        // Distortion Correction (decision 211, item A7): applied when the camera opens and
+        // whenever it changes; the camera restarts only where it changes the next photo.
+        .task(id: settings.correctsDistortion) {
+            await model.send(.setDistortionCorrection(settings.correctsDistortion))
+        }
         // "Start in clean view": applied when the camera opens and whenever the option changes;
         // the camera's own button still toggles clean view at any time.
         .task(id: settings.startsInCleanView) {

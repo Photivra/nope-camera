@@ -329,8 +329,8 @@ struct SettingsSearchTests {
     @Test func everyRowIsFoundByItsOwnTitle() {
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
-            offersProcessedMarker: true, offersLiveActivity: true, offersAstro: true, offersPinch: true,
-            offersRateOrReview: true, offersHelp: true)
+            offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
+            offersPinch: true, offersRateOrReview: true, offersHelp: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")
@@ -371,12 +371,40 @@ struct SettingsSearchTests {
             offersProcessedMarker: false, offersLiveActivity: false, offersAstro: false, offersKeepScreenOn: false)
         for (query, id) in [
             ("Presets", SettingsID.presets), ("Photo Size", .photoSize), ("Mirror", .mirrorFrontCamera),
-            ("gps", .detailsLocation), ("Processed", .showProcessedMarker), ("Live Activity", .liveActivity),
+            ("gps", .detailsLocation), ("Processed", .showProcessedMarker), ("Distortion", .distortionCorrection),
+            ("barrel", .distortionCorrection), ("Live Activity", .liveActivity),
             ("Keep Night Mode", .keepNightModeAfterAstro), ("Keep Screen On", .keepScreenOn), ("auto-lock", .keepScreenOn),
             ("Rate or Review", .rateOrReview), ("review", .rateOrReview), ("manual", .help),
         ] {
             #expect(!SettingsSearch.settings(matching: query, availability: none).contains(id), "\(id)")
         }
+    }
+
+    /// Distortion Correction is offered only where a lens without Bayer RAW lets apps turn the
+    /// camera's correction off (decision 211, item A7), is found by its name and keywords, and
+    /// sits in Photos with its own Learn More.
+    @Test func distortionCorrectionIsOfferedWhereALensWithoutRAWHasTheSwitch() {
+        func lens(_ id: String, raw: Bool, _ correction: DistortionCorrection) -> Lens {
+            Lens(
+                id: id, kind: .wide, bayerRAWFormat: raw ? "bgg4" : nil, processedFallback: .heif,
+                distortionCorrection: correction)
+        }
+        let offered: (Lens...) -> Bool = { SettingsSearch.Availability.offersDistortionCorrection(on: $0) }
+        #expect(offered(lens("front", raw: false, .turnedOff)))
+        #expect(offered(lens("wide", raw: true, .turnedOff), lens("front", raw: false, .turnedOff)))
+        #expect(!offered(lens("front", raw: false, .notSwitchable)))
+        #expect(!offered(lens("wide", raw: true, .turnedOff)))
+        #expect(!offered())
+        let shown = SettingsSearch.Availability(offersDistortionCorrection: true)
+        #expect(shown.offers(.distortionCorrection))
+        #expect(!SettingsSearch.Availability().offers(.distortionCorrection))
+        for word in ["Distortion Correction", "lens correction", "barrel", "wide angle"] {
+            #expect(SettingsSearch.settings(matching: word, availability: shown).contains(.distortionCorrection), "\(word)")
+        }
+        #expect(SettingsSearch.place(of: .distortionCorrection) == "Photos")
+        #expect(SettingsID.distortionCorrection.page == nil)
+        #expect(SettingsID.distortionCorrection.group == .photos)
+        #expect(String(localized: SettingsText.title(of: .distortionCorrection)) == "Distortion Correction")
     }
 
     @Test func placesNameTheGroupAndThePage() {

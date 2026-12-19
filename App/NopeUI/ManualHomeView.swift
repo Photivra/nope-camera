@@ -57,6 +57,7 @@ extension SettingsSearch.Availability {
             hasFrontCamera: camera?.capabilities?.hasFrontCamera ?? true,
             offersLocation: camera?.location != nil,
             offersProcessedMarker: !supportsBayerRAW || lenses.contains { !$0.supportsBayerRAW },
+            offersDistortionCorrection: Self.offersDistortionCorrection(on: lenses),
             offersLiveActivity: offersLiveActivity,
             offersAstro: camera?.deviceOffersAstro ?? false,
             offersKeepScreenOn: offersKeepScreenOn,
@@ -156,6 +157,7 @@ extension SettingsSearch.Availability {
         case "hasFrontCamera": hasFrontCamera
         case "offersLocation": offersLocation
         case "offersProcessedMarker": offersProcessedMarker
+        case "offersDistortionCorrection": offersDistortionCorrection
         case "offersLiveActivity": offersLiveActivity
         case "offersAstro": offersAstro
         case "offersKeepScreenOn": offersKeepScreenOn

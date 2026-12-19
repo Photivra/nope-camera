@@ -43,7 +43,11 @@ enum FactorySettingsConfig {
             showsProcessedMarker: true,
             photoSizes: [:],
             assistantAccess: false,
-            assistantAsk: .everyAction)
+            assistantAsk: .everyAction,
+            // Distortion Correction (decision 211, item A7, as changed by the maintainer on
+            // 2026-12-19): off, so the camera's geometric correction stays off on every lens that
+            // lets apps turn it off, as in 1.1.0. It never changes a DNG.
+            correctsDistortion: false)
     }
 
     /// Every viewfinder overlay off, with the thirds grid and the clipping zebras as the styles
