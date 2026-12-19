@@ -131,8 +131,12 @@ device does not offer (progressive enhancement). Full auto needs none of them.
   swipe and the chosen style do not apply; the preview LUT is the only conversion. ProRes RAW is
   treated the same way (it is also footage to grade in an editor); its preview conversion depends
   on what VS2 finds the preview holds. A chosen style stays chosen for Photo and HEVC.
-- For HEVC (already normal contrast) there is nothing to convert: the switch is hidden, and the
-  chosen picture style shows in the viewfinder as in Photo, never written into the file (PS21).
+- **HEVC takes picture styles** (V10, decided 2026-12-19): the swipe chooses a style as in Photo;
+  the viewfinder shows it, and it is written into the recording itself. The format line adds the
+  style's name ("HEVC · Processed · Style: Warm · 4K · 30 fps"), and the Honesty row for HEVC adds
+  "A picture style you choose is applied to the recording." (VT14a, H). The Viewfinder LUT switch
+  is hidden for HEVC: there is nothing to convert. If VS8 shows a format cannot keep up with a
+  style, that format's row in Settings says "No picture styles at this frame rate." (VT14b)
 - Night Mode's red table wins over both, as in Photo (PS18).
 - **Assumption:** ProRes RAW's preview frames arrive already developed by the device, so a
   Log conversion does not apply to them; VS2 checks what the preview of a ProRes RAW format holds.
@@ -178,6 +182,8 @@ timing").
 | VT12 H | Honesty, Apple Log 2 | Apple Log 2 keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
 | VT13 H | Honesty, Apple Log | Apple Log keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
 | VT14 H | Honesty, HEVC | Standard video is processed by the camera: noise reduction, sharpening and tone. Photivra Nope Camera turns off HDR, and stabilization unless you turn it on. |
+| VT14a H | Honesty, HEVC with a style | A picture style you choose is applied to the recording. |
+| VT14b | Video settings | No picture styles at this frame rate. |
 | VT15 H | Honesty | Stabilization is off unless you turn it on. When it is on, the camera crops and warps each frame to steady it. |
 | VT15a | Format line, stabilization on | Adds "· Stabilized" to the line |
 | VT16 H | Honesty | Sound is recorded as the microphones give it, with no noise or wind removal. |
