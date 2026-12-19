@@ -6,8 +6,9 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 gate="$here/scripts/coverage_gate.py"
 failures=0
 
-expect() { # expect pass|fail "name" file lines-covered lines-total regions-covered regions-total
-  local want=$1 name=$2 file=$3 d got
+expect() { # expect pass|fail "name" file lines-covered lines-total regions-covered regions-total [roots...]
+  local want=$1 name=$2 file=$3 d got roots=(NopeCore NopeCapture NopeSigning)
+  [[ $# -gt 7 ]] && roots=("${@:8}")
   d=$(mktemp -d); mkdir -p "$d/scripts" "$d/Sources/NopeCore"
   cp "$here/scripts/coverage-exclusions.txt" "$d/scripts/"
   mkdir -p "$d/Sources/NopeCapture" "$d/Sources/NopeSigning"
@@ -16,7 +17,7 @@ expect() { # expect pass|fail "name" file lines-covered lines-total regions-cove
   mkdir -p "$d/$(dirname "$file")"; touch "$d/$file"
   json=$(printf '{"data":[{"files":[{"filename":"%s","summary":{"lines":{"covered":%s,"count":%s},"regions":{"covered":%s,"count":%s},"branches":{"covered":0,"count":0}}}]}]}' \
     "$d/$file" "$4" "$5" "$6" "$7")
-  if python3 -I "$gate" "$d" NopeCore NopeCapture NopeSigning <<<"$json" >/dev/null 2>&1; then got=pass; else got=fail; fi
+  if python3 -I "$gate" "$d" "${roots[@]}" <<<"$json" >/dev/null 2>&1; then got=pass; else got=fail; fi
   if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
   rm -rf "$d"
 }
@@ -25,7 +26,32 @@ expect pass "fully covered file" Sources/NopeCore/A.swift 10 10 4 4
 expect fail "uncovered line" Sources/NopeCore/A.swift 9 10 4 4
 expect fail "uncovered branch arm" Sources/NopeCore/A.swift 10 10 3 4
 expect pass "excluded hardware adapter" Sources/NopeCapture/SystemCameraAuthorization.swift 0 8 0 3
-expect pass "UI module is not gated" Sources/NopeUI/V.swift 0 10 0 4
+expect pass "the app's interface is not gated" App/NopeUI/V.swift 0 10 0 4 NopeCore App/NopeUI/Logic
+expect pass "the app's logic fully covered" App/NopeUI/Logic/L.swift 10 10 4 4 App/NopeUI/Logic
+expect fail "the app's logic below 100%" App/NopeUI/Logic/L.swift 9 10 4 4 App/NopeUI/Logic
+expect pass "a view beside the logic does not count" App/NopeUI/V.swift 0 10 0 4 App/NopeUI/Logic
+
+# A gated root that holds a Swift file the report doesn't name fails: a wrong path reads nothing.
+d=$(mktemp -d); mkdir -p "$d/scripts" "$d/App/NopeUI/Logic"; : >"$d/scripts/coverage-exclusions.txt"; touch "$d/App/NopeUI/Logic/L.swift"
+if python3 -I "$gate" "$d" App/NopeUI/Logic <<<'{"data":[{"files":[]}]}' >/dev/null 2>&1; then
+  echo "FAIL a gated root with no reported file (expected fail, got pass)"; failures=$((failures + 1))
+else echo "ok   a gated root with no reported file"; fi
+rm -rf "$d"
+
+# check-coverage.sh needs --app while App/NopeUI/Logic holds a Swift file, and not otherwise.
+app_case() { # app_case pass|fail "name" has-logic
+  local want=$1 name=$2 d got
+  d=$(mktemp -d); mkdir -p "$d/scripts" "$d/derived/Build/ProfileData"
+  cp "$here/scripts/check-coverage.sh" "$d/scripts/"
+  if [[ $3 == yes ]]; then mkdir -p "$d/App/NopeUI/Logic"; touch "$d/App/NopeUI/Logic/L.swift"; fi
+  # Without a profile the package part stops with "no Coverage.profdata": the --app rule comes first.
+  out=$(bash "$d/scripts/check-coverage.sh" "$d/derived" 2>&1 || true)
+  if [[ $out == *"pass the app's unit-test derived data with --app"* ]]; then got=fail; else got=pass; fi
+  if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
+  rm -rf "$d"
+}
+app_case fail "no --app while the app has gated logic" yes
+app_case pass "no --app while the app has no gated logic" no
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all coverage gate tests passed"
