@@ -461,6 +461,9 @@ struct CubeReader {
     /// The number of entries the size declares.
     private var expectedCount = 0
 
+    /// Creates a reader that has read nothing.
+    init() {}
+
     /// The keyword of a title.
     static let titleKeyword = "TITLE"
     /// The keyword of the domain's lower bounds.

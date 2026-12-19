@@ -168,7 +168,7 @@ enum TableCubeData {
     /// followed by G, then B"). That is the `.cube` order, so the entries are copied in order.
     ///
     /// Core Image's cube reads inputs from 0 to 1. A table with another input domain is sampled
-    /// at the same size over 0 to 1 instead (``ColorLookupTable/color(for:)``, which clamps an
+    /// at the same size over 0 to 1 instead (`ColorLookupTable.color(for:)`, which clamps an
     /// input outside the domain to it).
     ///
     /// - Parameter table: The table.

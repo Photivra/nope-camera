@@ -59,9 +59,10 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     /// The source without a capture session (the simulated backend's) has no frames; only this
     /// handle has the method.
     ///
+    /// It returns after the session has followed: the output is added or removed.
+    ///
     /// - Parameter handler: Called on the video queue for each frame, or `nil` to stop. A new
     ///   handler replaces the earlier one.
-    /// - Returns: After the session has followed: the output is added or removed.
     public func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
         await frameFeed.setHandler(handler)
     }
