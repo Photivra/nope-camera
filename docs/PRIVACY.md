@@ -392,7 +392,7 @@ random and made for that file alone.
 | Item | Value | Same for everyone, or per file |
 |---|---|---|
 | Claim generator | "Photivra Nope Camera" and the app version (for example `0.1.0`); the C2PA library adds its own name and version (`org.contentauth.c2pa_rs`) | Same for everyone on that version |
-| Action | One `c2pa.created` action, digital source type `digitalCapture` (IPTC), and a fixed description (below) | Same for every file of that kind |
+| Action | One `c2pa.created` action, an IPTC digital source type (below), and a fixed description (below) | Same for every file of that kind |
 | Instance ID | `xmp:iid:` and a random UUID | Random, per file |
 | Hash binding | A SHA-256 hash of the file's bytes, excluding the manifest itself (`c2pa.hash.data` for DNG and JPEG, `c2pa.hash.bmff.v3` for HEIF) | Depends only on the file |
 | Signature | ES256 by the file's own key | Per file |
@@ -412,6 +412,24 @@ Descriptions (written into the file in English; owner-approved wording pending):
   RAW sensor data."
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
   camera, because this lens can't save RAW."
+
+The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes
+from what the capture asked for, carried with the file as `PhotoFile.mayMergeFrames`, and is one of
+two values of the IPTC Digital Source Type vocabulary:
+
+- `http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture` for every single-frame capture:
+  every DNG, the HEIF and JPEG copies developed from it, and a processed photo taken at `.speed`
+  quality prioritization. Photivra Nope Camera takes every photo at `.speed`
+  (`CaptureConfig`), so all its files carry this value.
+- `http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture` ("Multi-frame
+  computational capture sampled from real life", IPTC) for a processed photo an app built on the
+  package asks for at `.balanced` or `.quality`, where the photo output may apply "a variety of
+  multi-image fusion techniques" (`AVCapturePhotoOutput.h`). No public API reports whether a
+  given photo was merged, so this follows the request. Whether a `.speed` processed photo can
+  itself be merged from several frames isn't stated in the header, and isn't checked on a device.
+
+The value only replaces the value of the existing field: no other part of the manifest changes,
+and nothing about the Distortion Correction setting is written into the manifest.
 
 They say "device", not "phone", because an iPad writes the same text, and a description written
 into a signed file can't be corrected later. The signature names the app and its version as the
@@ -445,7 +463,8 @@ The app asks the camera for as little processing as the device allows
 with the app's `CaptureOptions`): `.speed` quality prioritization; Apple
 ProRAW, fast capture prioritization, deferred delivery, constant color and content-aware
 distortion correction off where the photo output offers them; the camera's geometric distortion
-correction off where the camera allows it; and zoom 1.0.
+correction off where the camera allows it, unless the person turns Distortion Correction on (below);
+and zoom 1.0.
 
 - **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
   turns these two on where the photo output reports them supported
@@ -485,10 +504,24 @@ correction off where the camera allows it; and zoom 1.0.
   camera", and a signed file's manifest says the phone processed it.
 - **Distortion correction per lens (issue #80):** `Lens.distortionCorrection` is what the camera
   reports, not a measurement. `turnedOff`: the camera offers the switch
-  (`isGeometricDistortionCorrectionSupported`) and the app turns it off. `notSwitchable`: the
-  camera offers no switch and doesn't report whether the processed photo is corrected, so the
-  note says its photos may be corrected. The processing note and "What's in This Photo" (for a
-  processed fallback) show it. Which lenses correct their processed photos anyway is a device
+  (`isGeometricDistortionCorrectionSupported`) and the app turns it off. `leftOn`: the camera
+  offers the switch and the app leaves it on, because Distortion Correction is on (below).
+  `notSwitchable`: the camera offers no switch and doesn't report whether the processed photo is
+  corrected, so the note says its photos may be corrected. The processing note and "What's in
+  This Photo" (for a processed fallback) show it, with the setting applied
+  (`CameraModel.selectedLensDistortionCorrection`).
+- **Distortion Correction (decision 211, item A7):** Settings › Photos › Distortion Correction,
+  off by default (`FactorySettingsConfig`, `NopeSettings.correctsDistortion`); offered only on a
+  device with a lens without Bayer RAW that has the switch. On, the app leaves the camera's
+  geometric distortion correction on for a processed photo on such a lens
+  (`CapturePolicy.correctsDistortion(for:)`). It changes nothing else: a Bayer RAW session and
+  request are the same with it on or off, as RAW captures never have the correction
+  (`AVCaptureDevice.h`); a DNG keeps its lens correction instructions (`OpcodeList1` to `3`)
+  only by the Lens Correction Instructions switch; and no file records the setting: a processed
+  HEIF or JPEG is written with the same metadata plan and the same tags with it on or off
+  (`DistortionCorrectionSettingTests`). Presets store it, and Factory Defaults turns it off.
+  The setting is per device, not per photo type (`geometricDistortionCorrectionEnabled` is an
+  `AVCaptureDevice` property), and today describes processed photos only. Which lenses correct their processed photos anyway is a device
   check (`TESTING.md`, "Processing disclosure on a device").
 - **Focus on Faces (issue #80; Face Detection before 1.0.0):** Settings › Camera › Focus on
   Faces, off by default. Off sets

@@ -111,6 +111,18 @@ It was built on branch `db-UD`, from the tip of group UM. Its rule is that Photi
   - The source type stays `digitalCapture`.
 - Photivra Nope Camera's values are in `CaptureConfig.swift`. They equal `.leastProcessing`, with `.bayerRAWWhereAvailable`.
 
+### Distortion Correction and the signed source type (item A7 and question 9, maintainer's decisions of 2026-12-19; branch db-UD-A7)
+
+- **A7: Distortion Correction, off by default.** The maintainer first chose on, then off ("keep distortion correction off by default"), and asked that RAW files keep their lens correction instructions. No commit was ever on by default.
+  - `NopeSettings.correctsDistortion`, written from the required `FactorySettings.correctsDistortion`, with no package default; a value neither the store nor the factory values hold reads as off. Presets store it.
+  - It reaches the camera as `CameraIntent.setDistortionCorrection`, then `CameraModel.correctsDistortion`, then `CaptureRequest.correctsDistortion`, then `CapturePolicy.correctsDistortion(for:)`, then `ProcessingSwitches.geometricDistortionCorrection`, which `SystemCaptureHardware` already applied where supported. It isn't a `CaptureOptions` field: it is the person's setting, not a fixed capture value.
+  - It applies only to a processed photo on a lens whose camera reports `isGeometricDistortionCorrectionSupported`. A Bayer RAW session and request are the same with it on or off ("RAW photo captures never have GDC applied", `AVCaptureDevice.h`). The camera restarts only where the change alters the next photo, and waits while a photo or series is taken, as Photo Size does.
+  - `DistortionCorrection.leftOn` is the new case; the processing note and the photo's details show its sentence only while the setting is on. With it off, every request, file and sentence is as before.
+  - One setting for photos and the video of 1.3 (`geometricDistortionCorrectionEnabled` is per device); its name and key are not photo-only, and its text describes processed photos only. No video behavior is built.
+  - Privacy (the maintainer's rule of 2026-12-19): no file records the setting. A processed HEIF or JPEG has the same metadata plan and tags with it on or off; the DNG's `OpcodeList1` to `3` follow only Lens Correction Instructions; the manifest gets nothing new.
+  - App: a native switch in Settings › Photos, offered only where a lens without RAW has the switch (`SettingsSearch.Availability.offersDistortionCorrection`), with search keywords, a Learn More to the processed-marker topic and a new section there; `FactorySettingsConfig` sets it off, pinned in `AppConfigurationTests`.
+- **Question 9: the signed source type.** `DigitalSourceType` (NopeSigning) writes `computationalCapture` for a processed photo asked for at `.balanced` or `.quality` (`CapturePolicy.mayMergeFrames`, carried as `CapturedPhoto.mayMergeFrames` and `PhotoFile.mayMergeFrames`), and `digitalCapture` for every other file. Photivra Nope Camera takes every photo at `.speed`, so its files keep `digitalCapture`. Whether a `.speed` processed photo can be merged isn't stated by `AVCapturePhotoOutput.h`, and no public API reports it per photo; that stays a device question.
+
 ### Documentation
 
 - `docs/PRIVACY.md`: the allowlist is `MetadataPolicy.documented`, and there is no package default. The text, preview and viewer values are described as this app's configuration.
@@ -126,7 +138,7 @@ It was built on branch `db-UD`, from the tip of group UM. Its rule is that Photi
   - On this branch it has not. `DevelopedLook` still has `standard` (`boostAmount` 1, the default) and `flat` (0), and `NeutralDevelopment.apply` sets the amount from the look.
   - An app value of 0 would change every copy the Standard look makes today.
   - The look still sets the amount. A13 needs #353 first, or a decision on how an app value and the look combine.
-- **A7, the camera's geometric distortion correction, is not built.** Reporting it as on needs a new `DistortionCorrection` case, which brings a new Honesty string (`ProcessingNote.swift`, `Honesty.xcstrings`). Honesty wording is a stop item. Geometric correction stays off everywhere.
+- **A7 is built on db-UD-A7** (above), off by default. Its new strings are drafts for the maintainer's review: the `leftOn` sentence, the switch's name, explanation and search keywords, and the manual section. Its unit tests and the coverage gate still need a Simulator run.
 - **Two estimates don't follow A11.** With `.processedAlways`, `DeviceStatus.bytes(for:settings:)`, `AstroHelper.startingExposure` and the interface still read `lens.supportsBayerRAW`. The files are right; the storage estimate and Astro's availability would not be. Photivra Nope Camera passes `.bayerRAWWhereAvailable`, so nothing changes for it.
 - **The About screen's licence sentence waits for the licence wording** (decision 186 (c), drafted in group PK and reviewed by a lawyer). No licence text was changed: `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `GPL-3.0.txt`, `NOTICE.txt` and the About sentence are as they were.
 - **Left for integration:**
@@ -188,8 +200,8 @@ Each check was run on the final commit of `db-UD`.
 ## What needs the maintainer
 
 1. **A13** (above): decide whether it waits for #353, or how an app's tone curve amount and the person's Look combine.
-2. **A7** (above): reporting geometric correction as on needs Honesty wording first.
-3. **IPTC source type** (decision 211, question 9). The IPTC Digital Source Type vocabulary has `computationalCapture`, defined as capturing several frames and merging them into one, including the HDR processing of phone camera apps (<https://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture>). That fits a processed photo at `.balanced` or `.quality`. The package can't tell whether the camera merged frames, so it stays `digitalCapture` as the plan says.
+2. **A7** (above): built, off by default; approve the draft wording.
+3. **IPTC source type** (decision 211, question 9): built as decided on 2026-12-19 (above). `computationalCapture` follows the request's quality prioritization, as no API reports a merge per photo.
 4. **`SaveSettings()` in the factory values** is kept as one value. Writing out the RAW pairing, mirroring and file options separately would store optionals that are nil today, which changes the stored JSON.
 5. **`NopeBrand` names no longer derived:** an app passes all five.
 6. **The capture fields that run only on a device** (fast capture prioritization, lens stabilization in a bracket) are in `SystemCaptureHardware`, outside the coverage gate. They need the device check before the release.
