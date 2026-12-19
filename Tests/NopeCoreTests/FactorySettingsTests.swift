@@ -57,7 +57,7 @@ struct FactorySettingsTests {
             PropertyListSerialization.propertyList(from: NopeSettingsSnapshot.empty.values, format: nil) as? [String: Any])
         #expect(values.isEmpty)
         #expect(SettingsPreset.factorySettings == .empty)
-        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: .test).makeSnapshot() == .empty)
+        #expect(try NopeSettings(store: InMemorySettingsStore(), configuration: .test).makeSnapshot() == .empty)
     }
 
     /// Remove All Optional Details turns on exactly the items it is given, and none when on.

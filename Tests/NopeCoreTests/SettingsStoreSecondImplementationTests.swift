@@ -13,7 +13,7 @@ struct SettingsStoreSecondImplementationTests {
         let store = InMemorySettingsStore()
         let settings = NopeSettings(store: store, configuration: .test)
         #expect(settings.store === store)
-        #expect(settings.configuration == .standard)
+        #expect(settings.configuration == .test)
         settings.setNightMode(true)
         settings.setFormat(.jpeg, isSelected: true)
         settings.setTorchLevel(0.5)
