@@ -11,6 +11,10 @@
     "text": "off",
     "compare": "A new NopeSettings()'s mirrorsFrontCamera (SaveSettings.mirrorsFrontCamera, false when never set)"
   },
+  "distortionCorrection.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s correctsDistortion (FactorySettingsConfig.values.correctsDistortion, false when never set)"
+  },
   "processedMarker.default": {
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"

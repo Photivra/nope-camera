@@ -11,6 +11,10 @@
     "title": "Mirror Front Camera",
     "place": "Photos"
   },
+  "settings.distortionCorrection": {
+    "title": "Distortion Correction",
+    "place": "Photos"
+  },
   "settings.showProcessedMarker": {
     "title": "Show Processed Marker",
     "place": "Screen"
