@@ -185,7 +185,7 @@ struct MetadataVerifierTests {
         var settings = MetadataSettings()
         settings.set(.dateAndTime, isOn: true)
         settings.set(.appNameAndVersion, isOn: true)
-        let allowlist = MetadataPlan(settings: settings, appVersion: "1.0.0").allowlist(for: .heif, signed: false)
+        let allowlist = MetadataPlan(settings: settings, appVersion: "1.0.0", softwareName: TestBrand.softwareName).allowlist(for: .heif, signed: false)
         let photoshop = MetadataPlan.photoshopNamespace, xmp = MetadataPlan.xmpNamespace
         let packet = HEIFBuilder.xmp([
             ("photoshop", photoshop, "DateCreated", "2026-11-12T00:11:51"),
@@ -245,7 +245,7 @@ struct MetadataFailClosedFuzzTests {
         var generator = SeededGenerator(seed: 25)
         for _ in 0..<64 {
             let mask = Int.random(in: 0..<(1 << MetadataItem.allCases.count), using: &generator)
-            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0")
+            let plan = MetadataPlan(settings: ExpectedTags.settings(mask: mask), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
             for directory in [TIFFDirectory.primary, .exif] {
                 let raw = plan.allowlist(for: .raw, signed: false)
                 let dng = CleanFiles.dng(for: raw, extra: [(directory, Self.futureSystemTag)])
@@ -302,7 +302,7 @@ struct MetadataFailClosedFuzzTests {
     /// only ever accepted if everything the reader found is allowed.
     @Test func mutatedFilesNeverCrashTheReaders() {
         var generator = SeededGenerator(seed: 2026)
-        let plan = MetadataPlan(settings: ExpectedTags.settings(mask: 0b1_1111_1111_1111), appVersion: "0.2.0")
+        let plan = MetadataPlan(settings: ExpectedTags.settings(mask: 0b1_1111_1111_1111), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         let raw = plan.allowlist(for: .raw, signed: true), jpeg = plan.allowlist(for: .jpeg, signed: true)
         let heif = plan.allowlist(for: .heif, signed: true)
         let tiff = TIFFBuilder.build(CleanFiles.tiff(for: heif))

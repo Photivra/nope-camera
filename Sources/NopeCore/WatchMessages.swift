@@ -314,11 +314,25 @@ public enum WatchMessageCoding {
     }
 }
 
-/// Why a watch message couldn't be decoded.
+/// Why a watch message couldn't be decoded, or why an app's own message (``WatchAppMessages``)
+/// got no answer.
 public enum WatchMessageError: Error, Equatable, Sendable {
-    /// The bytes aren't a message this version knows.
+    /// The bytes aren't a message this version knows, or the body of an app's message isn't the
+    /// type its channel registered.
     case unreadable
 
     /// The message is of another protocol version, given.
     case otherVersion(Int)
+
+    /// The receiving end has no handler for the app channel with this identifier. The message is
+    /// never guessed at or passed to the package's own handler.
+    case unknownChannel(String)
+
+    /// The other end is not reachable, or the system reported that the message or its reply was
+    /// not delivered.
+    case notDelivered
+
+    /// The request or the reply can't be encoded, for example because it holds a number that
+    /// isn't finite.
+    case unencodable
 }

@@ -73,7 +73,7 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case setFocusOnFaces
     /// Apply Preset.
     case applyPreset
-    /// Open the Camera, also the "Open nope." control.
+    /// Open the Camera, also the Open Camera control.
     case openCamera
     /// Open Assistant Access: opens Settings at the page.
     case openAssistantAccess
@@ -301,22 +301,29 @@ public final class AssistantSession {
     private var nextID = 0
 
     /// Where the tip's counter is stored.
-    private let defaults: UserDefaults
+    private let store: any SettingsStoring
 
     /// Creates an empty session.
     ///
-    /// - Parameter defaults: The store for the tip's counter, normally the settings' store.
-    public init(defaults: UserDefaults) {
-        self.defaults = defaults
+    /// - Parameter store: The store for the tip's counter, normally the settings' store.
+    public init(store: any SettingsStoring) {
+        self.store = store
         tipCounter = 0
         reloadTipCounter()
+    }
+
+    /// Creates an empty session that stores the tip's counter in a `UserDefaults`.
+    ///
+    /// - Parameter defaults: The store for the tip's counter.
+    public convenience init(defaults: UserDefaults) {
+        self.init(store: UserDefaultsSettingsStore(defaults))
     }
 
     /// Creates an empty session that stores the tip's counter with the settings.
     ///
     /// - Parameter settings: The person's settings, whose store keeps the counter.
     public convenience init(settings: NopeSettings) {
-        self.init(defaults: settings.defaults)
+        self.init(store: settings.store)
     }
 
     /// Whether the refusal card shows: a request was refused since the card was last closed.
@@ -344,7 +351,7 @@ public final class AssistantSession {
     /// (``SettingsPresets/apply(_:camera:location:keepsPrivacySettings:)``): 0 when it is gone,
     /// so the tip can show again after five more confirmed requests.
     public func reloadTipCounter() {
-        tipCounter = min(max(defaults.integer(forKey: Self.tipCounterKey), 0), Self.tipThreshold + 1)
+        tipCounter = min(max(store.integer(forKey: Self.tipCounterKey), 0), Self.tipThreshold + 1)
     }
 
     /// Asks the camera screen to open Settings at the Assistant Access page.
@@ -444,7 +451,7 @@ public final class AssistantSession {
     /// - Parameter value: The new value.
     private func storeTipCounter(_ value: Int) {
         tipCounter = value
-        defaults.set(value, forKey: Self.tipCounterKey)
+        store.set(value, forKey: Self.tipCounterKey)
     }
 
     /// The next unique number.

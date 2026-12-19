@@ -43,14 +43,15 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
 }
 
 extension NopeSettings {
-    /// Copies every stored setting, including values given as launch arguments. A removed
-    /// setting (``Key/retiredKeys``) is never copied.
+    /// Copies every stored setting, including values given as launch arguments to a
+    /// ``UserDefaultsSettingsStore``. A removed setting (``Key/retiredKeys``) is never copied, and
+    /// neither is a factory value the store doesn't hold (``NopeConfiguration/factorySettings``).
     ///
     /// - Returns: The snapshot.
     /// - Throws: An error from `PropertyListSerialization` if a stored value isn't a property
     ///   list value, which ``NopeSettings`` never stores.
     public func makeSnapshot() throws -> NopeSettingsSnapshot {
-        let values = defaults.dictionaryRepresentation().filter { Self.isCopied($0.key) }
+        let values = storedSettings().filter { Self.isCopied($0.key) }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
@@ -63,7 +64,7 @@ extension NopeSettings {
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     func makePresetSnapshot() throws -> NopeSettingsSnapshot {
-        let values = defaults.dictionaryRepresentation().filter {
+        let values = storedSettings().filter {
             Self.isCopied($0.key) && !Key.presetExcludedKeys.contains($0.key)
         }
         return NopeSettingsSnapshot(
@@ -96,24 +97,46 @@ extension NopeSettings {
             let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil)
                 as? [String: Any]
         else { return false }
-        for key in defaults.dictionaryRepresentation().keys
-        where SharedSettingsStore.isSettingsKey(key) && values[key] == nil {
-            defaults.removeObject(forKey: key)
+        for key in storedSettingsKeys() where values[key] == nil {
+            store.removeValue(forKey: key)
         }
         for (key, value) in values where Self.isCopied(key) {
-            defaults.set(value, forKey: key)
+            store.set(value, forKey: key)
         }
         setNightModeFromAstro(false)
         reload()
         return true
     }
 
+    /// Every settings key the store holds (``SharedSettingsStore/isSettingsKey(_:)``): the keys
+    /// under ``SharedSettingsStore/keyPrefix``, and the "Manual controls" key used before
+    /// `NopeSettings` existed when the store holds it. Only the store's values: the factory
+    /// settings are never part of a snapshot.
+    ///
+    /// - Returns: The keys.
+    func storedSettingsKeys() -> [String] {
+        let legacy = store.object(forKey: Key.legacyManualControls) != nil ? [Key.legacyManualControls] : []
+        return store.keys(withPrefix: SharedSettingsStore.keyPrefix) + legacy
+    }
+
+    /// The store's settings values, by key (``storedSettingsKeys()``).
+    ///
+    /// - Returns: The values.
+    private func storedSettings() -> [String: Any] {
+        var values: [String: Any] = [:]
+        for key in storedSettingsKeys() {
+            values[key] = store.object(forKey: key)
+        }
+        return values
+    }
+
     /// Whether a snapshot carries a key: a settings key (``SharedSettingsStore/isSettingsKey(_:)``)
-    /// of a setting this version has, not a removed one (``Key/retiredKeys``).
+    /// of a setting this version has, not a removed one (``Key/retiredKeys``). Also what the
+    /// factory settings may hold (``NopeConfiguration/factorySettings``).
     ///
     /// - Parameter key: A store key.
     /// - Returns: `true` when snapshots copy and apply it.
-    static func isCopied(_ key: String) -> Bool {
+    nonisolated static func isCopied(_ key: String) -> Bool {
         SharedSettingsStore.isSettingsKey(key) && !Key.retiredKeys.contains(key)
     }
 }

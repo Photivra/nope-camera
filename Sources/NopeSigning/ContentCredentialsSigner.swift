@@ -23,17 +23,24 @@ public struct ContentCredentialsSigner: PhotoSigning {
     /// Creates each file's key.
     private let keyProvider: any SigningKeyProvider
 
-    /// Photivra Nope Camera and its version, written into every manifest.
+    /// The app's name and version, written into every manifest.
     private let generator: ClaimGenerator
+
+    /// The common name of every file's certificate, the app's ``NopeBrand/certificateName``.
+    private let certificateName: String
 
     /// Creates a signer.
     ///
     /// - Parameters:
     ///   - keyProvider: Creates one key per file. Pass ``platformKeyProvider()`` in the app.
-    ///   - generator: Photivra Nope Camera and its version, written into every manifest.
-    public init(keyProvider: any SigningKeyProvider, generator: ClaimGenerator) {
+    ///   - generator: The app's name (``NopeBrand/signerName``) and version, written into every
+    ///     manifest.
+    ///   - certificateName: The common name of every file's anonymous certificate, the app's
+    ///     ``NopeBrand/certificateName``. It is the same for every file, so it links no two.
+    public init(keyProvider: any SigningKeyProvider, generator: ClaimGenerator, certificateName: String) {
         self.keyProvider = keyProvider
         self.generator = generator
+        self.certificateName = certificateName
     }
 
     /// Signs one file.
@@ -55,7 +62,8 @@ public struct ContentCredentialsSigner: PhotoSigning {
         }
         do {
             let manifest = ContentCredentialsManifest(file: kind, generator: generator, instanceID: UUID())
-            let signed = try Self.embed(file.data, as: kind, manifest: manifest, key: key)
+            let signed = try Self.embed(
+                file.data, as: kind, manifest: manifest, key: key, certificateName: certificateName)
             return PhotoFile(
                 format: file.format, data: signed.file, isProcessedByDevice: file.isProcessedByDevice,
                 contentCredentials: summary(of: kind, manifestStore: signed.manifestStore))
@@ -75,7 +83,8 @@ public struct ContentCredentialsSigner: PhotoSigning {
         let hash = SHA256.hash(data: manifestStore).map { String(format: "%02x", $0) }.joined()
         return ContentCredentialsSummary(
             generatorName: generator.name, generatorVersion: generator.version,
-            actionDescription: ContentCredentialsManifest.description(of: file), manifestSHA256: hash)
+            actionDescription: ContentCredentialsManifest.description(of: file, by: generator.name),
+            manifestSHA256: hash)
     }
 
     /// A signed file and the manifest store embedded in it.
@@ -107,12 +116,14 @@ public struct ContentCredentialsSigner: PhotoSigning {
     ///   - file: What the file is.
     ///   - manifest: The manifest to embed.
     ///   - key: The file's one-use key.
+    ///   - certificateName: The certificate's common name.
     /// - Returns: The signed file and its manifest store.
     /// - Throws: Any error from the certificate, the key or the C2PA library.
     static func embed(
-        _ data: Data, as file: SignableFile, manifest: ContentCredentialsManifest, key: any PerPhotoSigningKey
+        _ data: Data, as file: SignableFile, manifest: ContentCredentialsManifest, key: any PerPhotoSigningKey,
+        certificateName: String
     ) throws -> SignedData {
-        let certificatePEM = try SelfIssuedCertificate.pem(for: key)
+        let certificatePEM = try SelfIssuedCertificate.pem(for: key, commonName: certificateName)
         let signer = try Signer(algorithm: .es256, certificateChainPEM: certificatePEM, tsa: nil) { claim in
             try key.signatureDER(for: claim)
         }

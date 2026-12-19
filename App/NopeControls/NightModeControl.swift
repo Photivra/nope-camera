@@ -48,7 +48,9 @@ struct NightModeValueProvider: ControlValueProvider {
     @MainActor
     func currentValue() async throws -> Bool {
         guard let store = SharedSettings.store() else { return false }
-        return NopeSettings(defaults: store).isNightModeOn
+        // The package's configuration: this target doesn't compile App/Brand, and the app's
+        // configuration (`NopeConfiguration.app`) is the package's default.
+        return NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .standard).isNightModeOn
     }
 }
 
@@ -76,7 +78,8 @@ struct SetNightModeControlIntent: SetValueIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         guard let store = SharedSettings.store() else { return .result() }
-        let settings = NopeSettings(defaults: store)
+        // As in `NightModeValueProvider.currentValue()`.
+        let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .standard)
         settings.setNightMode(value)
         SharedSettings.changeSignal?.post()
         await SharedSettings.publishToLockScreenCamera(settings)

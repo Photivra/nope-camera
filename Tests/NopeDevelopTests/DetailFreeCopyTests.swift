@@ -172,7 +172,7 @@ extension ImageIOTests {
 
         /// A file encoded as the app saves one, which passes its own plan's read-back.
         static func saved(_ format: PhotoFormat, settings: MetadataSettings, image: CGImage? = nil) throws -> Data {
-            var plan = MetadataPlan(settings: settings, appVersion: "1.1.0")
+            var plan = MetadataPlan(settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName)
             plan.location = PhotoLocation(latitude: -33.5, longitude: -70.25, altitude: 512)
             let encoding = try #require(EncodingSettings(format: format))
             let data = try PhotoEncoder.encode(
@@ -188,7 +188,7 @@ extension ImageIOTests {
         /// image data and the account.
         @discardableResult
         static func checkedCopy(of saved: Data, format: PhotoFormat, settings: MetadataSettings) throws -> Data {
-            let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0")
+            let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0", softwareName: TestBrand.softwareName)
             let copy = try #require(DetailFreeCopyWriter().detailFreeCopy(of: PhotoFile(format: format, data: saved), plan: plan))
             #expect(copy.format == format)
             #expect(copy.contentCredentials == nil)
@@ -198,7 +198,7 @@ extension ImageIOTests {
             #expect(violations.isEmpty, "\(format): \(violations)")
             let held = readBack.file.inventory.tags.filter { $0.text?.isEmpty != true }
             for item in MetadataItem.allCases {
-                #expect(!held.contains { PhotoDetails.holds(item, $0) }, "\(format) still holds \(item)")
+                #expect(!held.contains { PhotoDetails.holds(item, $0, appName: "Photivra Nope Camera") }, "\(format) still holds \(item)")
             }
             #expect(readBack.file.inventory.xmpProperties.isEmpty)
             let copyAccount = try #require(CopyImageData.account(copy.data, format: format))
@@ -217,12 +217,12 @@ extension ImageIOTests {
             let settings = Self.everyDetail(standardTags: standardTags)
             let saved = try Self.saved(format, settings: settings)
             let savedTags = try ImageIOReadBack().readBack(PhotoFile(format: format, data: saved)).file.inventory.tags
-            #expect(savedTags.contains { PhotoDetails.holds(.dateAndTime, $0) })
-            #expect(savedTags.contains { PhotoDetails.holds(.location, $0) })
+            #expect(savedTags.contains { PhotoDetails.holds(.dateAndTime, $0, appName: "Photivra Nope Camera") })
+            #expect(savedTags.contains { PhotoDetails.holds(.location, $0, appName: "Photivra Nope Camera") })
             try Self.checkedCopy(of: saved, format: format, settings: settings)
             if format == .heif {
                 // The system copy alone keeps the XMP item, which HEIFXMPRemoval then removes.
-                let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0")
+                let plan = MetadataPlan(settings: ShareWithoutDetails.settings(from: settings), appVersion: "1.1.0", softwareName: TestBrand.softwareName)
                 let system = try #require(DetailFreeCopyWriter.systemCopy(of: saved, format: .heif, plan: plan))
                 #expect(try #require(HEIFLayout([UInt8](system))).itemTypes.values.contains("mime"))
             }

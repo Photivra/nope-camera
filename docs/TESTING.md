@@ -5481,6 +5481,10 @@ UI-tested on the Simulator; on a device, confirm the parts the simulated camera 
 
 ### Apple Watch on a device (issue #63)
 
+Both ends of the link are in `Sources/NopeWatchLink/` and are unit-tested over a fake session
+pair (`WatchLinkTests`); the WatchConnectivity calls, in `SystemWatchSession.swift`, are what these
+checks cover.
+
 Needs an iPhone with the app installed from Xcode (the watch app is embedded and installs on the
 paired Apple Watch through the Watch app, or automatically if that setting is on). Unverified
 assumptions to confirm: a watch command reaches the iPhone app while it is open and unlocked,
@@ -5960,7 +5964,9 @@ Screen with Keep Screen On on:
 ### File options, pairing, mirroring and location
 
 The rules are unit-tested; every file option combination is encoded and read back on the
-Simulator (`FileOptionsEncodingTests`). On a device:
+Simulator (`FileOptionsEncodingTests`). The location adapter's decisions are unit-tested with a
+fake (`CoreLocationProviderTests`); its Core Location calls, in
+`Sources/NopeCapture/SystemLocation.swift`, are checked here. On a device:
 
 - **File options** (issue #57): with each compression, HEIF bit depth and color space, a RAW plus
   HEIF plus JPEG photo is saved, opens in Photos and a RAW editor, and the HEIF's depth and both
@@ -6072,7 +6078,8 @@ can only be checked on hardware. On each device available (record the model and 
 ### Viewfinder overlays on a device
 
 The geometry, level, analysis and rate rules are unit-tested; these checks cover the hardware
-(`SystemLiveView`, `PreviewRotation.previewAngle`, `MotionGravitySource`):
+(`SystemLiveView`, `PreviewRotation.previewAngle`, and Core Motion in
+`Sources/NopeCapture/SystemDeviceMotion.swift`, which `MotionGravitySource` reads):
 
 - grid: each style in portrait and both landscape orientations; the spiral keeps its place
   relative to the horizon when the phone turns; lines stay visible over white, yellow and dark

@@ -6,6 +6,7 @@ import NopeCore
 import NopeDevelop
 import NopeSigning
 import NopeUI
+import NopeViewfinder
 import SwiftUI
 
 /// The Lock Screen camera (LockedCameraCapture, iOS 18; issue #42): the app's camera, opened
@@ -48,7 +49,7 @@ struct LockedCameraView: View {
 
     /// The extension's own settings, in its own container, which the system erases when the
     /// extension closes: the copy from the app once ``hasSettings`` is `true`.
-    @State private var settings = NopeSettings(defaults: .standard)
+    @State private var settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .app)
 
     /// Whether the settings from the app are applied, so the camera never shows in the wrong mode
     /// (a white screen in night mode) before they arrive.
@@ -151,7 +152,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(backend: AVFoundationCaptureBackend(), saver: makeSaver())
+        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }
@@ -164,8 +165,10 @@ struct LockedCameraView: View {
         return PhotoSaver(
             developer: RAWDeveloper(),
             signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(),
-            appVersion: version, thumbnailer: ImageIOThumbnailer())
+                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+                certificateName: NopeBrand.app.certificateName),
+            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy)
     }
 }

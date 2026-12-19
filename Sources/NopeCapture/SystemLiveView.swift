@@ -75,7 +75,7 @@ final class SystemLiveView: @unchecked Sendable {
 
     /// The queue video frames arrive on, apart from the session queue so a slow analysis never
     /// delays a capture.
-    private let videoQueue = DispatchQueue(label: "com.photivra.nope.live-analysis")
+    private let videoQueue: DispatchQueue
 
     /// What the analysis is asked for. Queue-confined.
     private var needs: LiveAnalysisNeeds = []
@@ -94,7 +94,13 @@ final class SystemLiveView: @unchecked Sendable {
     ///   - photoOutput: The photo output.
     ///   - queue: The session queue.
     ///   - rotation: The viewfinder's rotation, which the analysis follows.
-    init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation) {
+    ///   - analysisQueueLabel: The label of the queue video frames arrive on, under the app's
+    ///     subsystem.
+    init(
+        session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation,
+        analysisQueueLabel: String
+    ) {
+        videoQueue = DispatchQueue(label: analysisQueueLabel)
         self.session = session
         self.photoOutput = photoOutput
         self.queue = queue

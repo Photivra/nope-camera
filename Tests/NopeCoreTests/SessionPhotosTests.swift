@@ -63,7 +63,7 @@ struct SessionPhotosTests {
     /// A save pipeline with fakes and a previewer.
     static func saver(previewer: RecordingPreviewer? = RecordingPreviewer()) -> PhotoSaver {
         PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer)
     }
 
@@ -235,7 +235,7 @@ struct SessionPhotosTests {
         let previewer = RecordingPreviewer()
         #expect(Self.saver(previewer: previewer).makesPreviews)
         let saver = PhotoSaver(
-            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
+            developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer, makesPreviews: false)
         #expect(!saver.makesPreviews)
         let result = try await saver.saveWithPreview(PhotoSaverTests.rawPhoto(), settings: SaveSettings.rawPlusHEIFSigned)

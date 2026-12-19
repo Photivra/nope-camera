@@ -25,3 +25,13 @@ Sources/NopeCapture/PhotoKitLibrary.swift
 # and Core Image don't decode a hand-built DNG). RAWDeveloper and PhotoEncoder are fully tested
 # with a fake renderer.
 Sources/NopeDevelop/CoreImageRAWRenderer.swift
+# Core Location's authorization prompt needs a person to answer it, and its location updates need
+# a device's location services. The decisions are in CoreLocationProvider, which is fully tested
+# with a fake authorization and fake fixes.
+Sources/NopeCapture/SystemLocation.swift
+# Core Motion's device motion needs motion sensors; the Simulator has none. The decisions are in
+# MotionGravitySource, which is fully tested with a fake device motion.
+Sources/NopeCapture/SystemDeviceMotion.swift
+# WatchConnectivity needs a paired iPhone and Apple Watch. The decisions are in PhoneWatchSession
+# and WatchSessionLink, which are fully tested with a fake session pair.
+Sources/NopeWatchLink/SystemWatchSession.swift

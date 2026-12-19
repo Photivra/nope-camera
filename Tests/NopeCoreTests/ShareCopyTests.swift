@@ -28,7 +28,7 @@ struct ShareCopyTests {
     static func copy(of file: PhotoFile, savedTags: [MetadataInventory.Tag] = []) -> ShareWithoutDetails.Copy {
         ShareWithoutDetails.Copy(
             saved: file, savedInventory: inventory(savedTags), copy: PhotoFile(format: file.format, data: file.data + [0xC0]),
-            copyInventory: inventory())
+            copyInventory: inventory(), appName: TestBrand.softwareName)
     }
 
     static func start(
@@ -387,7 +387,8 @@ struct ShareWithoutDetailsSummaryTests {
         let saved = MetadataInventory(tags: [
             ShareCopyTests.location, ShareCopyTests.date, .init(directory: .primary, tag: 0x010F, text: ""),
         ])
-        let copy = ShareWithoutDetails.Copy(saved: file, savedInventory: saved, copy: file, copyInventory: MetadataInventory())
+        let copy = ShareWithoutDetails.Copy(
+            saved: file, savedInventory: saved, copy: file, copyInventory: MetadataInventory(), appName: TestBrand.softwareName)
         let summary = ShareWithoutDetails.summary(
             of: [copy], savedSignature: .unsigned(.turnedOff), name: ExportFileName(base: "A", isDated: false))
         let removed = summary.rows.filter(\.wasInSavedFile).map(\.item)
@@ -411,13 +412,13 @@ struct ShareWithoutDetailsSummaryTests {
     }
 
     @Test func aReadBackWithADetailIsCaught() {
-        #expect(ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [ShareCopyTests.location])))
-        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: "")])))
+        #expect(ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [ShareCopyTests.location]), appName: TestBrand.softwareName))
+        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: "")]), appName: TestBrand.softwareName))
         // A blank date holds no date, however it is padded or trimmed; a date does.
         for blank in [MetadataPlan.unknownDateTime, "    :  :     :  :", ":", " "] {
-            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: blank)])), "\(blank)")
+            #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: blank)]), appName: TestBrand.softwareName), "\(blank)")
         }
-        #expect(ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: "2026:11:22 14:03:07")])))
-        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory()))
+        #expect(ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(tags: [.init(directory: .primary, tag: 0x0132, text: "2026:11:22 14:03:07")]), appName: TestBrand.softwareName))
+        #expect(!ShareWithoutDetails.holdsAnOptionalDetail(MetadataInventory(), appName: TestBrand.softwareName))
     }
 }

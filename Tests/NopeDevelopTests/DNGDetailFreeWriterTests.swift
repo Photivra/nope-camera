@@ -162,7 +162,7 @@ enum DetailedTestDNG {
     static func copyPlan(standardFileTags: Bool = true) -> MetadataPlan {
         var settings = MetadataSettings()
         settings.writesStandardFileTags = standardFileTags
-        return MetadataPlan(settings: settings, appVersion: "1.1.0")
+        return MetadataPlan(settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName)
     }
 
     /// The preview's directory as `DNGPreviewWriter` writes it.
@@ -194,7 +194,7 @@ enum DetailedTestDNG {
 
     /// A saved DNG with every detail.
     static func saved(bigEndian: Bool = false, preview: Bool = true, signed: Bool = true) throws -> Data {
-        let allowlist = MetadataPlan(settings: detailsSettings, appVersion: "1.1.0").allowlist(for: .raw, signed: signed)
+        let allowlist = MetadataPlan(settings: detailsSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName).allowlist(for: .raw, signed: signed)
         let jpeg = preview ? [UInt8](try PreviewTestDNG.jpeg().0) : nil
         return CopyTestTIFF.build(tree(for: allowlist, preview: jpeg, signed: signed), bigEndian: bigEndian)
     }

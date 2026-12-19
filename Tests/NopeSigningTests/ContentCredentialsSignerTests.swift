@@ -136,7 +136,8 @@ extension ContentCredentialsSigner {
 
 struct ContentCredentialsSignerTests {
     let signer = ContentCredentialsSigner(
-        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(version: "0.1.0"))
+        keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"),
+        certificateName: TestBrand.certificateName)
 
     @Test(arguments: SignableFile.allCases)
     func signedFileIsValidAndUntrusted(file: SignableFile) async throws {
@@ -168,9 +169,9 @@ struct ContentCredentialsSignerTests {
     @Test func theLibrarysOwnDNGWriterMakesAFileImageIOCantOpenAsDNG() throws {
         let key = SimulatorSoftwareSigningKey()
         let signer = try Signer(
-            algorithm: .es256, certificateChainPEM: try SelfIssuedCertificate.pem(for: key), tsa: nil
+            algorithm: .es256, certificateChainPEM: try SelfIssuedCertificate.pem(for: key, commonName: TestBrand.certificateName), tsa: nil
         ) { claim in try key.signatureDER(for: claim) }
-        let manifest = ContentCredentialsManifest(file: .singleFrameRAW, generator: ClaimGenerator(version: "0.1.0"), instanceID: UUID())
+        let manifest = ContentCredentialsManifest(file: .singleFrameRAW, generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), instanceID: UUID())
         let builder = try Builder(context: OfflineC2PAContext.make(), manifestJSON: manifest.json())
         let destination = InMemoryFile()
         try builder.sign(
@@ -200,14 +201,38 @@ struct ContentCredentialsSignerTests {
         #expect(Set(action.keys) == ["action", "digitalSourceType", "description"])
         #expect(action["action"] as? String == "c2pa.created")
         #expect(action["digitalSourceType"] as? String == ContentCredentialsManifest.digitalCapture)
-        #expect(action["description"] as? String == ContentCredentialsManifest.description(of: file))
+        #expect(action["description"] as? String == ContentCredentialsManifest.description(of: file, by: TestBrand.signerName))
         let signature = try #require(manifest["signature_info"] as? [String: Any])
-        #expect(signature["common_name"] as? String == SelfIssuedCertificate.commonName)
+        // The 1.1.0 value, written out: the brand changes no byte of Photivra Nope Camera's signature.
+        #expect(signature["common_name"] as? String == "Photivra Nope Camera anonymous signer")
         // No title, thumbnail, ingredient or time: nothing that could identify the person.
         for key in ["title", "thumbnail", "ingredients", "credentials"] {
             #expect((manifest[key] as? [Any])?.isEmpty ?? (manifest[key] == nil), "unexpected \(key)")
         }
         #expect(signature["time"] == nil)
+    }
+
+    /// Issue #206, part 2: another app's brand signs under its own names, and no Photivra text
+    /// reaches the signed file.
+    @Test(arguments: SignableFile.allCases)
+    func anotherBrandSignsUnderItsOwnNames(file: SignableFile) async throws {
+        let example = ContentCredentialsSigner(
+            keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: "Example Camera", version: "2.0.0"),
+            certificateName: "Example Camera anonymous signer")
+        let signed = try await example.sign(
+            PhotoFile(format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: file.isProcessedByDevice))
+        let manifest = Report(try validate(signed.data, as: file)).manifest
+        let generator = try #require((manifest["claim_generator_info"] as? [[String: Any]])?.first)
+        #expect(generator["name"] as? String == "Example Camera")
+        let signature = try #require(manifest["signature_info"] as? [String: Any])
+        #expect(signature["common_name"] as? String == "Example Camera anonymous signer")
+        let description = ContentCredentialsManifest.description(of: file, by: "Example Camera")
+        #expect(description.contains("Example Camera"))
+        #expect(signed.contentCredentials?.generatorName == "Example Camera")
+        #expect(signed.contentCredentials?.actionDescription == description)
+        for text in ["Photivra", "photivra", "Nope Camera"] {
+            #expect(signed.data.range(of: Data(text.utf8)) == nil, "\(file) holds \(text)")
+        }
     }
 
     @Test(arguments: SignableFile.allCases)
@@ -241,7 +266,7 @@ struct ContentCredentialsSignerTests {
 
     @Test func everyFileGetsANewKeyCertificateAndInstanceID() async throws {
         let keys = CountingKeyProvider()
-        let signer = ContentCredentialsSigner(keyProvider: keys, generator: ClaimGenerator(version: "0.1.0"))
+        let signer = ContentCredentialsSigner(keyProvider: keys, generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), certificateName: TestBrand.certificateName)
         let photo = SyntheticPhotos.data(for: .developedJPEG)
         let first = Report(try validate(try await signer.signData(photo, as: .developedJPEG), as: .developedJPEG))
         let second = Report(try validate(try await signer.signData(photo, as: .developedJPEG), as: .developedJPEG))
@@ -254,7 +279,7 @@ struct ContentCredentialsSignerTests {
     }
 
     @Test func missingKeyIsReported() async {
-        let signer = ContentCredentialsSigner(keyProvider: FailingKeyProvider(), generator: ClaimGenerator(version: "0.1.0"))
+        let signer = ContentCredentialsSigner(keyProvider: FailingKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), certificateName: TestBrand.certificateName)
         await #expect(throws: PhotoSigningError.keyCreationFailed) {
             try await signer.signData(SyntheticPhotos.data(for: .singleFrameRAW), as: .singleFrameRAW)
         }
@@ -262,7 +287,7 @@ struct ContentCredentialsSignerTests {
 
     @Test func failedClaimSignatureIsReported() async {
         let signer = ContentCredentialsSigner(
-            keyProvider: FailingClaimKeyProvider(), generator: ClaimGenerator(version: "0.1.0"))
+            keyProvider: FailingClaimKeyProvider(), generator: ClaimGenerator(name: TestBrand.signerName, version: "0.1.0"), certificateName: TestBrand.certificateName)
         await #expect(throws: PhotoSigningError.signingFailed) {
             try await signer.signData(SyntheticPhotos.data(for: .developedJPEG), as: .developedJPEG)
         }

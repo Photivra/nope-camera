@@ -4,6 +4,8 @@
 <dict>
 	<key>NopeAppGroupIdentifier</key>
 	<string>$(NOPE_APP_GROUP_IDENTIFIER)</string>
+	<key>NopeControlKindPrefix</key>
+	<string>$(NOPE_CONTROL_KIND_PREFIX)</string>
 	<key>NopeSourceCommit</key>
 	<string>$(NOPE_SOURCE_COMMIT)</string>
 	<key>NopeSourceModified</key>

@@ -112,9 +112,11 @@ public struct MetadataComparison: Equatable, Sendable {
     /// - Parameters:
     ///   - phone: What the tag reader found in the phone's version.
     ///   - nope: What the read-back found in the app's saved file.
-    public init(phone: MetadataInventory, nope: MetadataInventory) {
-        let phoneItems = Self.items(in: phone)
-        let nopeItems = Self.items(in: nope)
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a `Software`
+    ///     value belongs to (``PhotoDetails/appName``).
+    public init(phone: MetadataInventory, nope: MetadataInventory, appName: String) {
+        let phoneItems = Self.items(in: phone, appName: appName)
+        let nopeItems = Self.items(in: nope, appName: appName)
         var nopeByID: [String: Item] = [:]
         for item in nopeItems { nopeByID[item.id] = item }
         let phoneIDs = Set(phoneItems.map(\.id))
@@ -195,13 +197,15 @@ public struct MetadataComparison: Equatable, Sendable {
     /// Every item of a file, once each: its tags (the first of a repeated tag), its container
     /// blocks with how often each appears, and its XMP properties.
     ///
-    /// - Parameter inventory: The file's metadata.
+    /// - Parameters:
+    ///   - inventory: The file's metadata.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
     /// - Returns: The items, in file order.
-    static func items(in inventory: MetadataInventory) -> [Item] {
+    static func items(in inventory: MetadataInventory, appName: String) -> [Item] {
         var seen: Set<String> = []
         var items: [Item] = []
         for tag in inventory.tags {
-            let item = tagItem(tag)
+            let item = tagItem(tag, appName: appName)
             if seen.insert(item.id).inserted { items.append(item) }
         }
         for block in inventory.blocks where seen.insert("block:\(block)").inserted {
@@ -224,11 +228,13 @@ public struct MetadataComparison: Equatable, Sendable {
 
     /// One tag as an item.
     ///
-    /// - Parameter tag: The tag.
+    /// - Parameters:
+    ///   - tag: The tag.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
     /// - Returns: The item.
-    static func tagItem(_ tag: MetadataInventory.Tag) -> Item {
+    static func tagItem(_ tag: MetadataInventory.Tag, appName: String) -> Item {
         let value: Value = tag.text.map(Value.text) ?? (tag.values.isEmpty ? .present : .numbers(tag.values))
-        let item = MetadataItem.allCases.first { PhotoDetails.holds($0, tag) }
+        let item = MetadataItem.allCases.first { PhotoDetails.holds($0, tag, appName: appName) }
         let key = TagID(tag.directory, tag.tag)
         return Item(
             id: "tag:\(tag.directory.rawValue):\(tag.tag)", name: name(of: tag), kind: .tag(tag.directory), value: value,

@@ -39,7 +39,7 @@ struct MetadataComparisonTests {
         ],
         blocks: ["heif:item:hvc1", "heif:item:Exif", "heif:box:uuid"])
 
-    static let comparison = MetadataComparison(phone: phone, nope: nope)
+    static let comparison = MetadataComparison(phone: phone, nope: nope, appName: TestBrand.softwareName)
 
     static func entry(_ name: String) -> MetadataComparison.Entry? {
         comparison.entries.first { $0.name == name }
@@ -97,7 +97,7 @@ struct MetadataComparisonTests {
     @Test func marksNopesSignature() {
         #expect(Self.comparison.entries.filter(\.isSignature).map(\.name) == ["heif:box:uuid"])
         let signedDNG = MetadataComparison(
-            phone: MetadataInventory(), nope: MetadataInventory(tags: [Tag(directory: .primary, tag: 0xCD41)], blocks: ["jpeg:APP11"]))
+            phone: MetadataInventory(), nope: MetadataInventory(tags: [Tag(directory: .primary, tag: 0xCD41)], blocks: ["jpeg:APP11"]), appName: TestBrand.softwareName)
         #expect(signedDNG.entries.map(\.isSignature) == [true, true])
         #expect(signedDNG.entries.map(\.difference) == [.onlyInNopeFile, .onlyInNopeFile])
         #expect(signedDNG.entries.first?.name == "C2PA manifest")
@@ -109,24 +109,24 @@ struct MetadataComparisonTests {
             (.exif, 0xA430, "CameraOwnerName"), (.gps, 0x0011, "GPSImgDirection"), (.exif, 0x9010, "OffsetTime"),
             (.primary, 0xC7FF, "primary 0xC7FF"),
         ] {
-            let entry = MetadataComparison(phone: MetadataInventory(tags: [Tag(directory: directory, tag: tag, text: "x")]), nope: MetadataInventory())
+            let entry = MetadataComparison(phone: MetadataInventory(tags: [Tag(directory: directory, tag: tag, text: "x")]), nope: MetadataInventory(), appName: TestBrand.softwareName)
                 .entries.first
             #expect(entry?.name == name)
         }
         let serial = MetadataComparison(
-            phone: MetadataInventory(tags: [Tag(directory: .exif, tag: 0xA431, text: "SN")]), nope: MetadataInventory())
+            phone: MetadataInventory(tags: [Tag(directory: .exif, tag: 0xA431, text: "SN")]), nope: MetadataInventory(), appName: TestBrand.softwareName)
         #expect(serial.entries.first?.isIdentifying == true)
     }
 
     @Test func anIdentifyingValueOnlyNopesFileHoldsIsMaskedToo() {
         let comparison = MetadataComparison(
-            phone: MetadataInventory(), nope: MetadataInventory(tags: [Tag(directory: .gps, tag: 0x0002, values: [1])]))
+            phone: MetadataInventory(), nope: MetadataInventory(tags: [Tag(directory: .gps, tag: 0x0002, values: [1])]), appName: TestBrand.softwareName)
         #expect(comparison.entries.first?.isIdentifying == true)
         #expect(comparison.entries.first?.item == .location)
     }
 
     @Test func comparesEmptyFiles() {
-        #expect(MetadataComparison(phone: MetadataInventory(), nope: MetadataInventory()).entries.isEmpty)
+        #expect(MetadataComparison(phone: MetadataInventory(), nope: MetadataInventory(), appName: TestBrand.softwareName).entries.isEmpty)
     }
 
     @Test func entriesCanBeMadeDirectly() {

@@ -6,7 +6,9 @@ import Foundation
 import NopeCore
 import NopeSigning
 
-let signer = ContentCredentialsSigner(keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: "0"))
+let signer = ContentCredentialsSigner(
+    keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: "Link check", version: "0"),
+    certificateName: "Link check")
 let input = FileHandle.standardInput.readDataToEndOfFile()
 let semaphore = DispatchSemaphore(value: 0)
 Task {

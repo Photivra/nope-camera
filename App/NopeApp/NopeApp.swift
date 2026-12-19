@@ -6,6 +6,8 @@ import NopeCore
 import NopeDevelop
 import NopeSigning
 import NopeUI
+import NopeViewfinder
+import NopeWatchLink
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -32,7 +34,7 @@ struct NopeApp: App {
 
     /// The settings object, created once so the App Intents change the same one the camera
     /// screen shows (``SetNightModeIntent``).
-    private static let sharedSettings = NopeSettings(defaults: makeSettingsStore())
+    private static let sharedSettings = NopeSettings(store: UserDefaultsSettingsStore(makeSettingsStore()), configuration: .app)
 
     /// Keeps the settings in step with the Control Center controls (issue #42); `nil` without the
     /// App Group and in UI tests, whose settings are their own.
@@ -198,7 +200,12 @@ struct NopeApp: App {
     /// isn't running, the interaction is off, so the buttons keep their system behavior.
     private var cameraScreen: some View {
         CameraScreen(model: model, settings: settings, presets: presets) { source in
+            #if DEBUG
+            // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
+            Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
+            #else
             Viewfinder(source: source)
+            #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
         // On a foldable iPhone, the front camera beside the display the camera is shown on.
@@ -561,10 +568,12 @@ struct NopeApp: App {
         return PhotoSaver(
             developer: RAWDeveloper(),
             signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(version: version)),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(),
-            appVersion: version, thumbnailer: ImageIOThumbnailer(),
-            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging())
+                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+                certificateName: NopeBrand.app.certificateName),
+            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
+            previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy)
     }
 
     /// Decodes both photos of the comparison shot for the compare view (issue #55): ImageIO, in
@@ -584,7 +593,7 @@ struct NopeApp: App {
         #if DEBUG
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
-        return AVFoundationCaptureBackend()
+        return AVFoundationCaptureBackend(brand: .app)
     }
 }
 

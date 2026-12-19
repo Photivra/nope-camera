@@ -4,6 +4,15 @@ import Testing
 @testable import NopeCore
 
 struct OverlayOptionsTests {
+    /// A reader over a `UserDefaults`, with no factory settings, as `NopeSettings` makes one
+    /// with the standard configuration.
+    ///
+    /// - Parameter defaults: The store.
+    /// - Returns: The reader.
+    static func reader(_ defaults: UserDefaults) -> SettingsReader {
+        SettingsReader(store: UserDefaultsSettingsStore(defaults), factorySettings: NopeConfiguration.standard.factorySettings)
+    }
+
     @Test @MainActor func everyOverlayIsOffByDefaultAndChangesAreSaved() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
@@ -57,7 +66,7 @@ struct OverlayOptionsTests {
     @Test func unreadableValuesFallBackToTheDefaults() {
         let scratch = ScratchDefaults()
         scratch.defaults.set("hexagons", forKey: OverlayOptions.Key.gridStyle)
-        let options = OverlayOptions(defaults: scratch.defaults)
+        let options = OverlayOptions(reader: Self.reader(scratch.defaults))
         #expect(options.gridStyle == .thirds)
     }
 

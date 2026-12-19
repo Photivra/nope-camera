@@ -24,11 +24,16 @@ import os
 public struct PhotoKitLibrary: PhotoLibrary {
     /// Writes and deletes the alternate files.
     private let staging = ResourceStaging()
-    /// Logs why a save failed.
-    private let logger = Logger(subsystem: "com.photivra.nope", category: "Photos")
+    /// Logs why a save failed, under the app's subsystem.
+    private let logger: Logger
 
     /// Creates the library adapter.
-    public init() {}
+    ///
+    /// - Parameter brand: The app's brand; its ``NopeBrand/logSubsystem`` is the subsystem of the
+    ///   failure log.
+    public init(brand: NopeBrand) {
+        logger = Logger(subsystem: brand.logSubsystem, category: "Photos")
+    }
 
     /// Asks for add-only access if it hasn't been asked yet, then adds every asset in one change.
     ///

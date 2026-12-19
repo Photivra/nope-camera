@@ -55,7 +55,8 @@ public struct ImageIOKey: Hashable, Sendable, CustomStringConvertible {
 /// One tag on the allowlist: where it lives in the file, its ImageIO names, which switch (or
 /// lock) controls it, and which formats may carry it.
 ///
-/// ``MetadataField/catalog`` lists every one; nothing outside it is ever written or accepted.
+/// ``MetadataField/catalog`` lists every one of the standard policy (``MetadataPolicy/standard``);
+/// nothing outside an app's policy is ever written or accepted.
 public struct MetadataField: Hashable, Sendable {
     /// What controls a field.
     public enum Group: Hashable, Sendable {
@@ -79,16 +80,25 @@ public struct MetadataField: Hashable, Sendable {
     /// The formats that may carry the field.
     public let formats: Set<PhotoFormat>
 
-    /// Creates a field.
+    /// Creates a field, for an app's own ``MetadataPolicy``.
+    ///
+    /// ```swift
+    /// // The EXIF `Contrast` tag (Exif 3.0, 0xA408), written with the exposure settings.
+    /// let contrast = MetadataField(
+    ///     "Contrast", .exif, 0xA408, [ImageIOKey("{Exif}", "Contrast")], .optional([.exposureSettings]),
+    ///     [.raw, .heif, .jpeg])
+    /// let policy = MetadataPolicy(fields: MetadataPolicy.standard.fields + [contrast])
+    /// ```
     ///
     /// - Parameters:
-    ///   - name: The tag's name.
-    ///   - directory: The TIFF directory.
+    ///   - name: The tag's name in its specification, shown in the photo's details.
+    ///   - directory: The TIFF directory the tag is in.
     ///   - tag: The tag number.
-    ///   - imageIOKeys: The ImageIO keys.
-    ///   - group: The switch or lock.
+    ///   - imageIOKeys: The ImageIO keys whose values are copied from the system's metadata and
+    ///     accepted on read-back (`ImageIO/CGImageProperties.h`).
+    ///   - group: The switch that allows it, or the lock that always writes it.
     ///   - formats: The formats that may carry it.
-    init(
+    public init(
         _ name: String, _ directory: TIFFDirectory, _ tag: UInt16, _ imageIOKeys: [ImageIOKey], _ group: Group,
         _ formats: Set<PhotoFormat>
     ) {

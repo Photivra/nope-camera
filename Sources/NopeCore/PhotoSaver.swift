@@ -59,6 +59,15 @@ public struct PhotoSaver: Sendable {
     /// The app's version, written with its name when ``MetadataItem/appNameAndVersion`` is on.
     public let appVersion: String
 
+    /// The app's name written into `Software` when ``MetadataItem/appNameAndVersion`` is on, the
+    /// app's ``NopeBrand/softwareName``.
+    public let softwareName: String
+
+    /// The fields a saved file may carry and the switch of each (decision 201): the app's
+    /// ``NopeConfiguration/metadataPolicy``. Every plan this pipeline makes (``plan(for:)``)
+    /// carries it, so files are built from it and read back against it.
+    public let metadataPolicy: MetadataPolicy
+
     /// Creates a pipeline.
     ///
     /// - Parameters:
@@ -67,6 +76,8 @@ public struct PhotoSaver: Sendable {
     ///   - reader: Reads finished files back.
     ///   - library: Adds files to Photos.
     ///   - appVersion: The app's version, such as `0.2.0`.
+    ///   - softwareName: The app's ``NopeBrand/softwareName``, written into `Software` with the
+    ///     version.
     ///   - thumbnailer: Makes the last-photo thumbnail, or `nil` for none.
     ///   - previewer: Makes the compressed screen-size preview the Last Photo viewer shows
     ///     (``SessionPhotos``), or `nil` for none.
@@ -78,15 +89,18 @@ public struct PhotoSaver: Sendable {
     ///   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
     ///     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
     ///     another.
+    ///   - metadataPolicy: The app's metadata policy. ``MetadataPolicy/standard`` by default.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
-        library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil,
+        library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil,
         previewer: (any PhotoPreviewing)? = nil,
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true,
         shareStaging: (any SharedFileStaging)? = nil,
         copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
-            ShareWithoutDetails.imageDataMatches
+            ShareWithoutDetails.imageDataMatches,
+        metadataPolicy: MetadataPolicy = .standard
     ) {
+        self.metadataPolicy = metadataPolicy
         self.shareStaging = shareStaging
         self.copyImageDataCheck = copyImageDataCheck
         self.makesPreviews = makesPreviews
@@ -95,17 +109,19 @@ public struct PhotoSaver: Sendable {
         self.reader = reader
         self.library = library
         self.appVersion = appVersion
+        self.softwareName = softwareName
         self.thumbnailer = thumbnailer
         self.previewer = previewer
         self.now = now
     }
 
-    /// The metadata plan for a set of choices, with this app's version.
+    /// The metadata plan for a set of choices, with the app's name and version and its metadata
+    /// policy.
     ///
     /// - Parameter settings: The person's metadata choices.
     /// - Returns: The plan.
     public func plan(for settings: MetadataSettings) -> MetadataPlan {
-        MetadataPlan(settings: settings, appVersion: appVersion)
+        MetadataPlan(settings: settings, appVersion: appVersion, softwareName: softwareName, policy: metadataPolicy)
     }
 
     /// Saves one photo.
@@ -269,12 +285,13 @@ public struct PhotoSaver: Sendable {
                     in: readBack, allowlist: plan.allowlist(for: copy.format, signed: false),
                     expectedRawImageData: saved.file.rawImageData
                 ).isEmpty,
-                !ShareWithoutDetails.holdsAnOptionalDetail(readBack.file.inventory),
+                !ShareWithoutDetails.holdsAnOptionalDetail(readBack.file.inventory, appName: softwareName),
                 copyImageDataCheck(file, copy)
             else { return .failed(.readBackFailed) }
             copies.append(
                 ShareWithoutDetails.Copy(
-                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory))
+                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory,
+                    appName: softwareName))
         }
         return .copies(copies)
     }

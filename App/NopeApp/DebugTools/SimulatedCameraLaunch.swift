@@ -256,13 +256,15 @@ enum SimulatedCameraLaunch {
             // ignore the other arguments of the launch, such as the text size.
             store.set(Data(base64Encoded: arguments[index + 1]), forKey: SimulatedFileTags.saveSettingsKey)
         }
-        if arguments.contains(signingArgument) { NopeSettings(defaults: store).setSignsPhotos(true) }
-        if !arguments.contains(guideCardArgument) { GuideInvitation(defaults: store).dismiss() }
+        if arguments.contains(signingArgument) {
+            NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app).setSignsPhotos(true)
+        }
+        if !arguments.contains(guideCardArgument) { GuideInvitation(store: UserDefaultsSettingsStore(store)).dismiss() }
         if let index = arguments.firstIndex(of: lastPhotoInstallArgument), index + 1 < arguments.count {
             if arguments[index + 1] == "update" { store.set(true, forKey: SharedSettingsStore.migrationKey) }
             SharedSettingsStore.decideLastPhotoOpens(in: store)
         } else {
-            NopeSettings(defaults: store).setLastPhotoOpens(.viewer)
+            NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app).setLastPhotoOpens(.viewer)
         }
         return store
     }
@@ -325,7 +327,7 @@ enum SimulatedCameraLaunch {
             library: SimulatedPhotoLibrary(
                 allowsAdding: scenario != .photosDenied, addSeconds: [.slowSaving, .astro, .focusShort, .burst, .burstFailsLater].contains(scenario) ? 0.5 : 0,
                 successfulAdds: [.firstSaveOnly, .manualFirstSaveOnly].contains(scenario) ? 1 : nil),
-            appVersion: appVersion, thumbnailer: SimulatedThumbnailer(),
+            appVersion: appVersion, softwareName: NopeBrand.app.softwareName, thumbnailer: SimulatedThumbnailer(),
             // The Lock Screen camera's pipeline makes no previews (`NopeCaptureExtension`), and
             // shares nothing (issue #132).
             previewer: isLockScreenCamera ? nil : SimulatedPreviewer(),

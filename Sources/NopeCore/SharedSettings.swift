@@ -5,7 +5,9 @@ import Foundation
 ///
 /// The app, the Control Center controls and any later extension of the app (a Live Activity, a
 /// Watch app's own extensions on the watch) open the same store with ``defaults(groupIdentifier:)``
-/// and wrap it in ``NopeSettings``. Each target reads the group's identifier from its own
+/// and wrap it in ``UserDefaultsSettingsStore`` and ``NopeSettings``. These helpers take
+/// `UserDefaults` itself: they read a persistent domain, which only `UserDefaults` has, before
+/// ``NopeSettings`` exists. Each target reads the group's identifier from its own
 /// Info.plist (``groupIdentifierInfoKey``), which the build fills in from the bundle identifier,
 /// so no identifier or team is written in code.
 ///
@@ -20,13 +22,20 @@ import Foundation
 /// let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 /// if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
 ///     SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
-///     let settings = NopeSettings(defaults: store)
+///     let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .standard)
 /// }
 /// ```
 public enum SharedSettingsStore {
     /// The Info.plist key that holds the App Group's identifier, such as
-    /// `group.com.photivra.nope.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
+    /// `group.com.example.camera.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
     public static let groupIdentifierInfoKey = "NopeAppGroupIdentifier"
+
+    /// The Info.plist key that holds the prefix of the kinds of the app's Control Center and Lock
+    /// Screen controls, such as `com.example.camera.controls`. The build sets it from
+    /// `NOPE_CONTROL_KIND_PREFIX`. A control's kind must not change between releases, or a placed
+    /// control stops working, so the prefix is a fixed value, not derived from the bundle
+    /// identifier.
+    public static let controlKindPrefixInfoKey = "NopeControlKindPrefix"
 
     /// The prefix of every key ``NopeSettings`` stores.
     public static let keyPrefix = "NopeSettings."
@@ -48,6 +57,17 @@ public enum SharedSettingsStore {
             identifier.hasPrefix("group."), !identifier.contains("$(")
         else { return nil }
         return identifier
+    }
+
+    /// The prefix of the app's control kinds from a target's Info.plist.
+    ///
+    /// - Parameter infoDictionary: The target's Info.plist, normally `Bundle.main.infoDictionary`.
+    /// - Returns: The prefix, or `nil` when the target has none, it is empty, or the build didn't
+    ///   fill it in.
+    public static func controlKindPrefix(infoDictionary: [String: Any]?) -> String? {
+        guard let prefix = infoDictionary?[controlKindPrefixInfoKey] as? String, !prefix.isEmpty, !prefix.contains("$(")
+        else { return nil }
+        return prefix
     }
 
     /// Opens the App Group's settings store.
@@ -287,11 +307,10 @@ public final class SharedSettingsSync {
         settings: NopeSettings, signal: any SettingsChangeSignaling, onChange: @escaping @MainActor () -> Void = {}
     ) {
         self.onChange = onChange
-        // `UserDefaults.didChangeNotification` is posted only for changes made in this process,
-        // on the thread that made them, so the signal is posted before the setter returns.
-        let changes = NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: settings.defaults, queue: nil
-        ) { [weak self] _ in
+        // A store calls its observers for changes made in this process, on the thread that made
+        // them (``SettingsStoring/observeChanges(_:)``), so the signal is posted before the
+        // setter returns.
+        let changes = settings.store.observeChanges { [weak self] in
             signal.post()
             Task { @MainActor in self?.scheduleChange() }
         }
@@ -315,10 +334,10 @@ public final class SharedSettingsSync {
         }
     }
 
-    /// The notification observer and the reload task, ended together.
-    private final class Observers: @unchecked Sendable {
-        /// The `UserDefaults.didChangeNotification` observer.
-        let changes: any NSObjectProtocol
+    /// The store's observation and the reload task, ended together.
+    private final class Observers: Sendable {
+        /// The observation of the settings' store; releasing it ends it.
+        let changes: SettingsStoreObservation
 
         /// The task that reloads the settings on each signal.
         let reloads: Task<Void, Never>
@@ -326,16 +345,15 @@ public final class SharedSettingsSync {
         /// Holds both.
         ///
         /// - Parameters:
-        ///   - changes: The notification observer.
+        ///   - changes: The store's observation.
         ///   - reloads: The reload task.
-        init(changes: any NSObjectProtocol, reloads: Task<Void, Never>) {
+        init(changes: SettingsStoreObservation, reloads: Task<Void, Never>) {
             self.changes = changes
             self.reloads = reloads
         }
 
-        /// Removes the observer and cancels the task.
+        /// Cancels the task; the observation ends as it is released with this object.
         deinit {
-            NotificationCenter.default.removeObserver(changes)
             reloads.cancel()
         }
     }

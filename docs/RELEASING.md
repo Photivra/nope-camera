@@ -131,8 +131,9 @@ workflow sets the build number by itself, so with it step 3 is only a check that
 `MARKETING_VERSION` is right.
 
 1. **Bundle identifier.** The App Store app is `com.photivra.nope`. It can't be changed after the
-   first upload. `Config/Base.xcconfig` keeps `com.photivra.nope.dev` for development builds, so a
-   development build and the App Store app are separate apps with separate settings on a device.
+   first upload. `App/Brand/Brand.xcconfig` (included by `Config/Base.xcconfig`) keeps
+   `com.photivra.nope.dev` for development builds, so a development build and the App Store app
+   are separate apps with separate settings on a device.
    For the release build, add this line to your untracked `Config/Local.xcconfig`, beside
    `DEVELOPMENT_TEAM`:
 

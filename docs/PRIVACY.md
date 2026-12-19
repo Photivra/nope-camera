@@ -557,6 +557,12 @@ explains each one in plain words.
 The settings model is `MetadataSettings` in `NopeCore`; `MetadataPlan` turns it into each file's
 allowlist and metadata.
 
+The allowlist on this page is `MetadataPolicy.standard` (`MetadataField.catalog`), the policy
+Photivra Nope Camera uses. Another app built on these packages may pass its own
+`MetadataPolicy` (issue #206); that policy is then that app's allowlist, and that app's statement
+to document. The method stays the same: metadata is built from the policy, and every file is read
+back against it before it is saved.
+
 **Master switch: "Remove all optional details", on by default.**
 - **When on,** every switch below is off, so files carry only the locked items, plus the
   Content Credentials signature, which has its own switch outside the master.

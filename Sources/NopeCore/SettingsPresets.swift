@@ -86,7 +86,10 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
         case camera
     }
 
-    /// The settings of a fresh install: no stored setting, so every one is its default.
+    /// The settings of a fresh install, which Factory Defaults applies: no stored setting, so
+    /// every one is the app's factory value (``NopeConfiguration/factorySettings``), or the
+    /// package's default where the app gives none. Also the default of
+    /// ``NopeConfiguration/factorySettings``: no factory values of the app's own.
     public static var factorySettings: NopeSettingsSnapshot {
         // A binary property list of an empty dictionary can always be written, so this can't
         // throw.
@@ -248,7 +251,7 @@ public final class SettingsPresets {
     /// - Parameter settings: The person's settings. Presets are stored in the same store.
     public init(settings: NopeSettings) {
         self.settings = settings
-        saved = Self.load(from: settings.defaults)
+        saved = Self.load(from: settings.store)
     }
 
     /// Whether ``undo(camera:location:)`` would restore anything.
@@ -379,7 +382,10 @@ public final class SettingsPresets {
         let preset: SettingsPreset? =
             switch choice {
             case .factoryDefaults:
-                SettingsPreset(name: "", settings: SettingsPreset.factorySettings, camera: .factory)
+                // No stored setting, so every one reads as the app's factory value; the camera
+                // returns to the app's factory camera (decision 202).
+                SettingsPreset(
+                    name: "", settings: SettingsPreset.factorySettings, camera: settings.configuration.factoryCamera)
             case .saved(let id):
                 self.preset(withID: id)
             }
@@ -506,7 +512,7 @@ public final class SettingsPresets {
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).
-        if !keepsAssistantAccess { settings.defaults.removeObject(forKey: AssistantSession.tipCounterKey) }
+        if !keepsAssistantAccess { settings.store.removeValue(forKey: AssistantSession.tipCounterKey) }
         // Set before the first wait, so an interface that follows the option sees it at once.
         if camera != nil { manualControlsSetUp = settings.showsManualControls }
         var notices: [PresetNotice] = []
@@ -538,7 +544,7 @@ public final class SettingsPresets {
     private func store() {
         saved.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         // Encoding presets of strings, numbers and data can't fail.
-        settings.defaults.set(try? JSONEncoder().encode(Library(presets: saved)), forKey: Self.storageKey)
+        settings.store.set(try? JSONEncoder().encode(Library(presets: saved)), forKey: Self.storageKey)
     }
 
     /// The saved presets in a store.
@@ -546,10 +552,10 @@ public final class SettingsPresets {
     /// Each preset is read on its own, so one that can't be read (damaged data) is skipped
     /// instead of hiding the others.
     ///
-    /// - Parameter defaults: The store.
+    /// - Parameter store: The store.
     /// - Returns: The presets that could be read, sorted by name.
-    static func load(from defaults: UserDefaults) -> [SettingsPreset] {
-        guard let data = defaults.data(forKey: storageKey),
+    static func load(from store: any SettingsStoring) -> [SettingsPreset] {
+        guard let data = store.data(forKey: storageKey),
             let library = try? JSONDecoder().decode(StoredLibrary.self, from: data)
         else { return [] }
         return library.presets.compactMap(\.preset)

@@ -9,14 +9,18 @@ import Observation
 /// master switch). Each change is saved at once. The app passes ``save`` to
 /// ``CameraModel/saveSettings`` whenever it changes, so the next photo uses it.
 ///
-/// Privacy rule (AGENTS.md, "No network, no analytics"): settings are stored in `UserDefaults` on
-/// the device only: the app's App Group store, shared with its extensions (``SharedSettingsStore``).
-/// They are never synced through iCloud or sent anywhere.
+/// Privacy rule (AGENTS.md, "No network, no analytics"): settings are stored on the device only,
+/// in a ``SettingsStoring`` store: for the app, ``UserDefaultsSettingsStore`` over its App Group's
+/// suite, shared with its extensions (``SharedSettingsStore``). They are never synced through
+/// iCloud or sent anywhere.
+///
+/// A setting the store doesn't hold reads as the app's factory value
+/// (``NopeConfiguration/factorySettings``), and then as the package's default.
 ///
 /// The model is isolated to the main actor, so an interface can read its properties directly.
 ///
 /// ```swift
-/// let settings = NopeSettings(defaults: .standard)
+/// let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .standard)
 /// settings.setFormat(.jpeg, isSelected: true)
 /// settings.setSignsPhotos(false)
 /// model.saveSettings = settings.save
@@ -247,86 +251,101 @@ public final class NopeSettings {
 
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
-    let defaults: UserDefaults
+    let store: any SettingsStoring
 
-    /// Loads the settings, using the default for any value not stored yet or not readable.
+    /// The app's configuration: its factory settings, factory camera and the items that come on
+    /// when customizing (``NopeConfiguration``).
+    let configuration: NopeConfiguration
+
+    /// Loads the settings. Each value is read from the store; a value the store doesn't hold is
+    /// read from the configuration's factory settings (``NopeConfiguration/factorySettings``);
+    /// a value neither holds, or one that can't be read, is the package's default.
     ///
-    /// Unreadable save settings fall back to ``SaveSettings/init()``, which removes every
-    /// optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed").
+    /// Unreadable stored save settings fall back to ``SaveSettings/init()``, which removes every
+    /// optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed"),
+    /// whatever the factory settings hold.
     ///
-    /// - Parameter defaults: The store to read and write, normally `UserDefaults.standard`.
-    ///   Tests pass a store of their own.
-    public init(defaults: UserDefaults) {
-        self.defaults = defaults
-        save = defaults.data(forKey: Key.save).flatMap { try? JSONDecoder().decode(SaveSettings.self, from: $0) }
+    /// Side effects: moves the "Manual controls" option stored before this type existed, and
+    /// removes the values of removed settings (``Key/retiredKeys``), in the store.
+    ///
+    /// - Parameters:
+    ///   - store: The store to read and write, such as ``UserDefaultsSettingsStore`` over the
+    ///     App Group's suite. Tests pass ``InMemorySettingsStore``.
+    ///   - configuration: The app's configuration. ``NopeConfiguration/standard`` keeps the
+    ///     package's defaults.
+    public init(store: any SettingsStoring, configuration: NopeConfiguration) {
+        self.store = store
+        self.configuration = configuration
+        let reader = SettingsReader(store: store, factorySettings: configuration.factorySettings)
+        save = reader.data(forKey: Key.save).flatMap { try? JSONDecoder().decode(SaveSettings.self, from: $0) }
             ?? SaveSettings()
         // A value from a launch argument (`-NopeSettings.showsManualControls YES`) arrives as a
         // string, which `bool(forKey:)` reads; a missing value is the default, off.
-        showsManualControls = defaults.bool(forKey: Key.showsManualControls)
-        startsInCleanView = defaults.bool(forKey: Key.startsInCleanView)
+        showsManualControls = reader.bool(forKey: Key.showsManualControls)
+        startsInCleanView = reader.bool(forKey: Key.startsInCleanView)
         // A missing value (a fresh install before the app's first launch decided it, a control's
         // store, a preset) or an unknown one is the default, Photos.
-        lastPhotoOpens = defaults.string(forKey: Key.lastPhotoOpens).flatMap(LastPhotoOpens.init(rawValue:)) ?? .photos
-        overlays = OverlayOptions(defaults: defaults)
+        lastPhotoOpens = reader.string(forKey: Key.lastPhotoOpens).flatMap(LastPhotoOpens.init(rawValue:)) ?? .photos
+        overlays = OverlayOptions(reader: reader)
         // An unknown stored value, for example from a later version, falls back to the default.
-        fastShutter = defaults.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
-        flashMode = defaults.string(forKey: Key.flashMode).flatMap(FlashMode.init(rawValue:)) ?? .off
-        torchLevel = defaults.object(forKey: Key.torchLevel) == nil
-            ? LightModel.defaultTorchLevel : LightModel.clampedTorchLevel(defaults.double(forKey: Key.torchLevel))
-        isNightModeOn = defaults.bool(forKey: Key.isNightModeOn)
-        tintsViewfinderInNightMode = defaults.bool(forKey: Key.tintsViewfinderInNightMode)
+        fastShutter = reader.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
+        flashMode = reader.string(forKey: Key.flashMode).flatMap(FlashMode.init(rawValue:)) ?? .off
+        torchLevel = reader.object(forKey: Key.torchLevel) == nil
+            ? LightModel.defaultTorchLevel : LightModel.clampedTorchLevel(reader.double(forKey: Key.torchLevel))
+        isNightModeOn = reader.bool(forKey: Key.isNightModeOn)
+        tintsViewfinderInNightMode = reader.bool(forKey: Key.tintsViewfinderInNightMode)
         // A missing value is the default, off; so is a preset saved before the setting existed.
-        keepsScreenOn = defaults.bool(forKey: Key.keepsScreenOn)
+        keepsScreenOn = reader.bool(forKey: Key.keepsScreenOn)
         // A missing value (settings or a preset from before the choice) or an unknown one is
         // the default, 2 Minutes.
-        dimAfter = defaults.string(forKey: Key.dimAfter).flatMap(DimAfter.init(rawValue:)) ?? .standard
+        dimAfter = reader.string(forKey: Key.dimAfter).flatMap(DimAfter.init(rawValue:)) ?? .standard
         // A missing value is the default, off: leaving Astro restores night mode.
-        keepsNightModeAfterAstro = defaults.bool(forKey: Key.keepsNightModeAfterAstro)
-        isNightModeFromAstro = defaults.bool(forKey: Key.isNightModeFromAstro)
-        showsLiveActivity = defaults.bool(forKey: Key.showsLiveActivity)
+        keepsNightModeAfterAstro = reader.bool(forKey: Key.keepsNightModeAfterAstro)
+        isNightModeFromAstro = reader.bool(forKey: Key.isNightModeFromAstro)
+        showsLiveActivity = reader.bool(forKey: Key.showsLiveActivity)
         // A missing value is the default, off.
-        followsFaces = defaults.bool(forKey: Key.followsFaces)
+        followsFaces = reader.bool(forKey: Key.followsFaces)
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
-        pinch = defaults.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
+        pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
         // A missing value is the default, every mode shown. A name this version doesn't know (a
         // later version's mode) is dropped, and Single is never hidden.
         hiddenDriveModes = DriveModeVisibility.storable(
-            Set((defaults.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
+            Set((reader.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
         // A missing value (a fresh install, the settings of 1.0.0, a preset from before 1.1.0) or an
         // unknown one is the default: 3 seconds, Fast, and not on Timer (issue #265).
-        timerDelay = SelfTimerDelay(rawValue: defaults.integer(forKey: Key.timerDelay)) ?? .threeSeconds
-        burstSpeed = defaults.string(forKey: Key.burstSpeed).flatMap(BurstSpeed.init(rawValue:)) ?? .fast
-        startsOnTimer = defaults.bool(forKey: Key.startsOnTimer)
+        timerDelay = SelfTimerDelay(rawValue: reader.integer(forKey: Key.timerDelay)) ?? .threeSeconds
+        burstSpeed = reader.string(forKey: Key.burstSpeed).flatMap(BurstSpeed.init(rawValue:)) ?? .fast
+        startsOnTimer = reader.bool(forKey: Key.startsOnTimer)
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
-        showsSteadyHint = defaults.object(forKey: Key.showsSteadyHint) == nil || defaults.bool(forKey: Key.showsSteadyHint)
+        showsSteadyHint = reader.object(forKey: Key.showsSteadyHint) == nil || reader.bool(forKey: Key.showsSteadyHint)
         // A missing value (a fresh install, the settings of 1.0.0, a Lock Screen camera with no
         // snapshot) or an unknown one (a later version's theme) is the default, Standard.
-        appearance = defaults.string(forKey: Key.appearance).flatMap(NopeTheme.Identifier.init(rawValue:)) ?? .standard
+        appearance = reader.string(forKey: Key.appearance).flatMap(NopeTheme.Identifier.init(rawValue:)) ?? .standard
         // A missing or unreadable color is Standard's.
         customColors = ThemeCustomColors(
-            background: defaults.string(forKey: Key.customBackground).flatMap(ThemeCustomColors.color(from:))
+            background: reader.string(forKey: Key.customBackground).flatMap(ThemeCustomColors.color(from:))
                 ?? ThemeCustomColors.standard.background,
-            foreground: defaults.string(forKey: Key.customForeground).flatMap(ThemeCustomColors.color(from:))
+            foreground: reader.string(forKey: Key.customForeground).flatMap(ThemeCustomColors.color(from:))
                 ?? ThemeCustomColors.standard.foreground)
         // A missing value (a fresh install, the settings of 1.0.0, or a Lock Screen camera with
         // no snapshot) is the default, on (issue #233, decision 143). Reading writes nothing.
-        shutterSound = defaults.object(forKey: Key.shutterSound) == nil || defaults.bool(forKey: Key.shutterSound)
+        shutterSound = reader.object(forKey: Key.shutterSound) == nil || reader.bool(forKey: Key.shutterSound)
         // A missing value (a fresh install or the settings of 1.0.0) or an unknown one is the
         // default, As Saved.
-        whenSharing = defaults.string(forKey: Key.whenSharing).flatMap(WhenSharing.init(rawValue:)) ?? .asSaved
+        whenSharing = reader.string(forKey: Key.whenSharing).flatMap(WhenSharing.init(rawValue:)) ?? .asSaved
         // A missing value is the default, off.
-        neutralFileNames = defaults.bool(forKey: Key.neutralFileNames)
+        neutralFileNames = reader.bool(forKey: Key.neutralFileNames)
         showsProcessedMarker =
-            defaults.object(forKey: Key.showsProcessedMarker) == nil || defaults.bool(forKey: Key.showsProcessedMarker)
+            reader.object(forKey: Key.showsProcessedMarker) == nil || reader.bool(forKey: Key.showsProcessedMarker)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
-        photoSizes = defaults.data(forKey: Key.photoSizes).flatMap {
+        photoSizes = reader.data(forKey: Key.photoSizes).flatMap {
             try? JSONDecoder().decode([Lens.ID: PhotoDimensions].self, from: $0)
         } ?? [:]
         // A missing value is the default, off; an unknown choice falls back to Every Action.
-        assistantAccess = defaults.bool(forKey: Key.assistantAccess)
-        assistantAsk = defaults.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
+        assistantAccess = reader.bool(forKey: Key.assistantAccess)
+        assistantAsk = reader.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
@@ -334,6 +353,15 @@ public final class NopeSettings {
         save.showsSteadyHint = showsSteadyHint
         migrateManualControlsOption()
         removeRetiredSettings()
+    }
+
+    /// Loads the settings from a `UserDefaults` with this package's default configuration
+    /// (``NopeConfiguration/standard``), as every version before configurations did.
+    ///
+    /// - Parameter defaults: The store to read and write, normally the App Group's suite or
+    ///   `UserDefaults.standard`. Tests pass a store of their own.
+    public convenience init(defaults: UserDefaults) {
+        self.init(store: UserDefaultsSettingsStore(defaults), configuration: .standard)
     }
 
     /// The formats each photo is saved in. Never empty; RAW only by default.
@@ -416,16 +444,18 @@ public final class NopeSettings {
     @discardableResult
     public func setFormat(_ format: PhotoFormat, isSelected: Bool) -> Bool {
         let changed = save.setFormat(format, isSelected: isSelected)
-        store()
+        storeSave()
         return changed
     }
 
     /// Turns the metadata master switch on or off, and saves the change.
     ///
-    /// - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:)``.
+    /// Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
+    ///
+    /// - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
     public func setRemovesAllOptionalDetails(_ isOn: Bool) {
-        save.metadata.setRemovesAllOptionalDetails(isOn)
-        store()
+        save.metadata.setRemovesAllOptionalDetails(isOn, customizing: configuration.itemsOnWhenCustomizing)
+        storeSave()
     }
 
     /// Turns one metadata item on or off, and saves the change.
@@ -435,7 +465,7 @@ public final class NopeSettings {
     ///   - isIncluded: Whether files should carry the item.
     public func setMetadataItem(_ item: MetadataItem, isIncluded: Bool) {
         save.metadata.set(item, isOn: isIncluded)
-        store()
+        storeSave()
     }
 
     /// Turns signing on or off, and saves the change.
@@ -443,7 +473,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether each photo is signed.
     public func setSignsPhotos(_ isOn: Bool) {
         save.metadata.signsPhotos = isOn
-        store()
+        storeSave()
     }
 
     /// Turns the standard file tags on or off, and saves the change.
@@ -451,7 +481,7 @@ public final class NopeSettings {
     /// - Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
     public func setWritesStandardFileTags(_ isOn: Bool) {
         save.metadata.writesStandardFileTags = isOn
-        store()
+        storeSave()
     }
 
     /// Sets how the HEIF and JPEG copies are developed, and saves the change.
@@ -459,7 +489,7 @@ public final class NopeSettings {
     /// - Parameter look: The look.
     public func setDevelopedLook(_ look: DevelopedLook) {
         save.developedLook = look
-        store()
+        storeSave()
     }
 
     /// Which processed copy is paired with the RAW in Photos when RAW, HEIF and JPEG are all
@@ -482,7 +512,7 @@ public final class NopeSettings {
     /// - Parameter pairing: The copy to pair.
     public func setRAWPairing(_ pairing: RAWPairing) {
         save.rawPairing = pairing
-        store()
+        storeSave()
     }
 
     /// Whether front camera photos are saved mirrored, as the viewfinder shows them. Off by
@@ -496,7 +526,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether they are mirrored.
     public func setMirrorsFrontCamera(_ isOn: Bool) {
         save.mirrorsFrontCamera = isOn
-        store()
+        storeSave()
     }
 
     /// How the HEIF and JPEG copies are encoded. ``DevelopedFileOptions/init()`` by default.
@@ -509,7 +539,7 @@ public final class NopeSettings {
     /// - Parameter options: The options.
     public func setFileOptions(_ options: DevelopedFileOptions) {
         save.fileOptions = options
-        store()
+        storeSave()
     }
 
     /// Shows or hides the manual controls on the camera screen, and saves the change.
@@ -517,7 +547,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether the manual controls are shown.
     public func setShowsManualControls(_ isOn: Bool) {
         showsManualControls = isOn
-        defaults.set(isOn, forKey: Key.showsManualControls)
+        store.set(isOn, forKey: Key.showsManualControls)
     }
 
     /// Sets whether the camera screen starts in clean view, and saves the change.
@@ -525,7 +555,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether the camera starts in clean view.
     public func setStartsInCleanView(_ isOn: Bool) {
         startsInCleanView = isOn
-        defaults.set(isOn, forKey: Key.startsInCleanView)
+        store.set(isOn, forKey: Key.startsInCleanView)
     }
 
     /// Sets what a tap on Last Photo opens, and saves the change. Only the Settings row, Factory
@@ -534,7 +564,7 @@ public final class NopeSettings {
     /// - Parameter choice: The Photos app or the app's own viewer.
     public func setLastPhotoOpens(_ choice: LastPhotoOpens) {
         lastPhotoOpens = choice
-        defaults.set(choice.rawValue, forKey: Key.lastPhotoOpens)
+        store.set(choice.rawValue, forKey: Key.lastPhotoOpens)
     }
 
     /// Replaces the viewfinder overlay options, and saves the change.
@@ -542,7 +572,7 @@ public final class NopeSettings {
     /// - Parameter options: The new options.
     public func setOverlays(_ options: OverlayOptions) {
         overlays = options
-        options.store(in: defaults)
+        options.store(in: store)
     }
 
     /// Sets how fast a shutter full auto prefers, and saves the change.
@@ -550,7 +580,7 @@ public final class NopeSettings {
     /// - Parameter choice: The choice.
     public func setFastShutter(_ choice: FastShutter) {
         fastShutter = choice
-        defaults.set(choice.rawValue, forKey: Key.fastShutter)
+        store.set(choice.rawValue, forKey: Key.fastShutter)
     }
 
     /// Sets when the flash fires, and saves the change.
@@ -558,7 +588,7 @@ public final class NopeSettings {
     /// - Parameter mode: The flash mode.
     public func setFlashMode(_ mode: FlashMode) {
         flashMode = mode
-        defaults.set(mode.rawValue, forKey: Key.flashMode)
+        store.set(mode.rawValue, forKey: Key.flashMode)
     }
 
     /// Sets the torch's brightness, and saves the change.
@@ -566,7 +596,7 @@ public final class NopeSettings {
     /// - Parameter level: The brightness, moved inside ``LightModel/torchLevelRange``.
     public func setTorchLevel(_ level: Double) {
         torchLevel = LightModel.clampedTorchLevel(level)
-        defaults.set(torchLevel, forKey: Key.torchLevel)
+        store.set(torchLevel, forKey: Key.torchLevel)
     }
 
     /// Turns night mode on or off as the person's choice, and saves the change. Use it for every
@@ -587,7 +617,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether night mode stays on when the helper that turned it on ends.
     public func setKeepsNightModeAfterAstro(_ isOn: Bool) {
         keepsNightModeAfterAstro = isOn
-        defaults.set(isOn, forKey: Key.keepsNightModeAfterAstro)
+        store.set(isOn, forKey: Key.keepsNightModeAfterAstro)
     }
 
     /// Turns night mode on for the astro helper, if it is off, and records that the helper did,
@@ -614,7 +644,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether night mode is on.
     private func storeNightMode(_ isOn: Bool) {
         isNightModeOn = isOn
-        defaults.set(isOn, forKey: Key.isNightModeOn)
+        store.set(isOn, forKey: Key.isNightModeOn)
     }
 
     /// Records whether the astro helper turned night mode on, and saves it.
@@ -622,7 +652,7 @@ public final class NopeSettings {
     /// - Parameter isOn: The new ``isNightModeFromAstro``.
     func setNightModeFromAstro(_ isOn: Bool) {
         isNightModeFromAstro = isOn
-        defaults.set(isOn, forKey: Key.isNightModeFromAstro)
+        store.set(isOn, forKey: Key.isNightModeFromAstro)
     }
 
     /// Sets whether night mode tints the live viewfinder red, and saves the change.
@@ -630,7 +660,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether the viewfinder is tinted in night mode.
     public func setTintsViewfinderInNightMode(_ isOn: Bool) {
         tintsViewfinderInNightMode = isOn
-        defaults.set(isOn, forKey: Key.tintsViewfinderInNightMode)
+        store.set(isOn, forKey: Key.tintsViewfinderInNightMode)
     }
 
     /// Turns Keep Screen On on or off, and saves the change.
@@ -638,7 +668,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether the screen stays on while the camera is showing.
     public func setKeepsScreenOn(_ isOn: Bool) {
         keepsScreenOn = isOn
-        defaults.set(isOn, forKey: Key.keepsScreenOn)
+        store.set(isOn, forKey: Key.keepsScreenOn)
     }
 
     /// Sets how long Keep Screen On waits before it dims the screen, and saves the change.
@@ -646,7 +676,7 @@ public final class NopeSettings {
     /// - Parameter choice: The Dim After choice.
     public func setDimAfter(_ choice: DimAfter) {
         dimAfter = choice
-        defaults.set(choice.rawValue, forKey: Key.dimAfter)
+        store.set(choice.rawValue, forKey: Key.dimAfter)
     }
 
     /// Turns the Live Activity on or off, and saves the change.
@@ -654,7 +684,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether a Live Activity shows a series and its saving.
     public func setShowsLiveActivity(_ isOn: Bool) {
         showsLiveActivity = isOn
-        defaults.set(isOn, forKey: Key.showsLiveActivity)
+        store.set(isOn, forKey: Key.showsLiveActivity)
     }
 
     /// Reads every setting from the store again, for a change made by another process (a
@@ -666,7 +696,7 @@ public final class NopeSettings {
     /// - Returns: `true` when any setting changed.
     @discardableResult
     public func reload() -> Bool {
-        let stored = NopeSettings(defaults: defaults)
+        let stored = NopeSettings(store: store, configuration: configuration)
         let changes = [
             update(\.save, from: stored),
             update(\.showsManualControls, from: stored),
@@ -722,7 +752,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether detected faces steer autofocus and auto exposure.
     public func setFollowsFaces(_ isOn: Bool) {
         followsFaces = isOn
-        defaults.set(isOn, forKey: Key.followsFaces)
+        store.set(isOn, forKey: Key.followsFaces)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -730,7 +760,7 @@ public final class NopeSettings {
     /// - Parameter action: Switch Lenses or Off.
     public func setPinch(_ action: PinchAction) {
         pinch = action
-        defaults.set(action.rawValue, forKey: Key.pinch)
+        store.set(action.rawValue, forKey: Key.pinch)
     }
 
     /// Shows or hides one mode in the camera's row of shooting modes, and saves the change.
@@ -754,7 +784,7 @@ public final class NopeSettings {
     func setHiddenDriveModes(_ hidden: Set<ShootingMode>) {
         hiddenDriveModes = DriveModeVisibility.storable(hidden)
         // Sorted, so the same choice is always stored the same way.
-        defaults.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+        store.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
     }
 
     /// The Timer and Burst choices as stored (issue #265).
@@ -773,15 +803,15 @@ public final class NopeSettings {
     public func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil) {
         if choices.timerDelay != timerDelay, old?.timerDelay != choices.timerDelay {
             timerDelay = choices.timerDelay
-            defaults.set(timerDelay.rawValue, forKey: Key.timerDelay)
+            store.set(timerDelay.rawValue, forKey: Key.timerDelay)
         }
         if choices.burstSpeed != burstSpeed, old?.burstSpeed != choices.burstSpeed {
             burstSpeed = choices.burstSpeed
-            defaults.set(burstSpeed.rawValue, forKey: Key.burstSpeed)
+            store.set(burstSpeed.rawValue, forKey: Key.burstSpeed)
         }
         if choices.startsOnTimer != startsOnTimer, old?.startsOnTimer != choices.startsOnTimer {
             startsOnTimer = choices.startsOnTimer
-            defaults.set(startsOnTimer, forKey: Key.startsOnTimer)
+            store.set(startsOnTimer, forKey: Key.startsOnTimer)
         }
     }
 
@@ -791,7 +821,7 @@ public final class NopeSettings {
     /// Lock Screen camera stores nothing.
     public func forgetTimerStartIfHidden() {
         guard startsOnTimer, hiddenDriveModes.contains(.timer) else { return }
-        defaults.removeObject(forKey: Key.startsOnTimer)
+        store.removeValue(forKey: Key.startsOnTimer)
         startsOnTimer = false
     }
 
@@ -799,7 +829,7 @@ public final class NopeSettings {
     /// it and isn't taken for a preset from before 1.1.0 (``holdsTimerDelay(_:)``, issue #265), as
     /// ``storeLook()`` does for the look.
     func storeTimerDelay() {
-        defaults.set(timerDelay.rawValue, forKey: Key.timerDelay)
+        store.set(timerDelay.rawValue, forKey: Key.timerDelay)
     }
 
     /// Whether a preset's settings hold a self-timer delay: every preset saved by 1.1.0 or later
@@ -820,7 +850,7 @@ public final class NopeSettings {
     public func setShowsSteadyHint(_ isOn: Bool) {
         showsSteadyHint = isOn
         save.showsSteadyHint = isOn
-        defaults.set(isOn, forKey: Key.showsSteadyHint)
+        store.set(isOn, forKey: Key.showsSteadyHint)
     }
 
     /// The theme the person chose, with its colors: a provided theme, or Custom with
@@ -837,7 +867,7 @@ public final class NopeSettings {
     /// - Parameter identifier: A provided theme, or Custom.
     public func setAppearance(_ identifier: NopeTheme.Identifier) {
         appearance = identifier
-        defaults.set(identifier.rawValue, forKey: Key.appearance)
+        store.set(identifier.rawValue, forKey: Key.appearance)
     }
 
     /// Stores one of the two custom colors, selects Custom, and saves the change. The other
@@ -862,8 +892,8 @@ public final class NopeSettings {
     /// - Parameter colors: The two colors.
     private func storeCustomColors(_ colors: ThemeCustomColors) {
         customColors = colors
-        defaults.set(colors.background.description, forKey: Key.customBackground)
-        defaults.set(colors.foreground.description, forKey: Key.customForeground)
+        store.set(colors.background.description, forKey: Key.customBackground)
+        store.set(colors.foreground.description, forKey: Key.customForeground)
     }
 
     /// Writes the look (``appearance`` and ``customColors``) to the store even where it is still
@@ -889,7 +919,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether the system plays its shutter sound for each photo.
     public func setShutterSound(_ isOn: Bool) {
         shutterSound = isOn
-        defaults.set(isOn, forKey: Key.shutterSound)
+        store.set(isOn, forKey: Key.shutterSound)
     }
 
     /// Sets what Share… in the app shares, and saves the change. Only the When Sharing page and
@@ -899,7 +929,7 @@ public final class NopeSettings {
     public func setWhenSharing(_ choice: WhenSharing) {
         whenSharing = choice
         save.whenSharing = choice
-        defaults.set(choice.rawValue, forKey: Key.whenSharing)
+        store.set(choice.rawValue, forKey: Key.whenSharing)
     }
 
     /// Turns Neutral File Names on or off, and saves the change.
@@ -908,7 +938,7 @@ public final class NopeSettings {
     public func setNeutralFileNames(_ isOn: Bool) {
         neutralFileNames = isOn
         save.neutralFileNames = isOn
-        defaults.set(isOn, forKey: Key.neutralFileNames)
+        store.set(isOn, forKey: Key.neutralFileNames)
     }
 
     /// Shows or hides the "Processed" marker, and saves the change.
@@ -917,7 +947,7 @@ public final class NopeSettings {
     ///   without Bayer RAW.
     public func setShowsProcessedMarker(_ isOn: Bool) {
         showsProcessedMarker = isOn
-        defaults.set(isOn, forKey: Key.showsProcessedMarker)
+        store.set(isOn, forKey: Key.showsProcessedMarker)
     }
 
     /// The photo size chosen for a lens, as the camera will use it: the choice when the lens
@@ -939,7 +969,7 @@ public final class NopeSettings {
         guard lens.photoSizeChoices.contains(size) else { return }
         photoSizes[lens.id] = size == lens.defaultPhotoSize ? nil : size
         // Encoding a dictionary of strings to pairs of integers can't fail.
-        defaults.set(try? JSONEncoder().encode(photoSizes), forKey: Key.photoSizes)
+        store.set(try? JSONEncoder().encode(photoSizes), forKey: Key.photoSizes)
     }
 
     /// Turns Assistant Access on or off, and saves the change. Only the Assistant Access page
@@ -948,7 +978,7 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether assistants may use the app's actions.
     public func setAssistantAccess(_ isOn: Bool) {
         assistantAccess = isOn
-        defaults.set(isOn, forKey: Key.assistantAccess)
+        store.set(isOn, forKey: Key.assistantAccess)
     }
 
     /// Sets when the app asks before an assistant action runs, and saves the change. Only the
@@ -957,7 +987,7 @@ public final class NopeSettings {
     /// - Parameter level: The choice.
     public func setAssistantAsk(_ level: AssistantAskLevel) {
         assistantAsk = level
-        defaults.set(level.rawValue, forKey: Key.assistantAsk)
+        store.set(level.rawValue, forKey: Key.assistantAsk)
     }
 
     /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
@@ -990,7 +1020,7 @@ public final class NopeSettings {
     ) {
         if let metadata {
             save.metadata = metadata
-            store()
+            storeSave()
         }
         if let assistant {
             setAssistantAccess(assistant.isOn)
@@ -1027,29 +1057,29 @@ public final class NopeSettings {
     /// once: a stored value is kept unless this model already has one, and the old key is
     /// removed.
     private func migrateManualControlsOption() {
-        guard defaults.object(forKey: Key.legacyManualControls) != nil else { return }
-        if defaults.object(forKey: Key.showsManualControls) == nil {
-            setShowsManualControls(defaults.bool(forKey: Key.legacyManualControls))
+        guard store.object(forKey: Key.legacyManualControls) != nil else { return }
+        if store.object(forKey: Key.showsManualControls) == nil {
+            setShowsManualControls(store.bool(forKey: Key.legacyManualControls))
         }
-        defaults.removeObject(forKey: Key.legacyManualControls)
+        store.removeValue(forKey: Key.legacyManualControls)
     }
 
     /// Deletes the stored values of settings that were removed (``Key/retiredKeys``), once at
     /// the first launch of the version that removed them and whenever an older snapshot brings
     /// one back. A removed setting has no effect, so nothing tells the person.
     private func removeRetiredSettings() {
-        for key in Key.retiredKeys where defaults.object(forKey: key) != nil {
-            defaults.removeObject(forKey: key)
+        for key in Key.retiredKeys where store.object(forKey: key) != nil {
+            store.removeValue(forKey: key)
         }
     }
 
     /// Writes the save settings to the store.
-    private func store() {
+    private func storeSave() {
         // Encoding a struct of Booleans, strings and sets of string-backed cases can't fail.
-        defaults.set(try? JSONEncoder().encode(save), forKey: Key.save)
+        store.set(try? JSONEncoder().encode(save), forKey: Key.save)
     }
 
-    /// The `UserDefaults` keys.
+    /// The store keys.
     enum Key {
         /// The save settings, as JSON-encoded ``SaveSettings``.
         static let save = "NopeSettings.save"
@@ -1145,6 +1175,105 @@ public final class NopeSettings {
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens,
         ])
+    }
+}
+
+/// Reads a setting from the store, then from the app's factory settings
+/// (``NopeConfiguration/factorySettings``, decision 202).
+///
+/// Every read of ``NopeSettings/init(store:configuration:)`` and of ``OverlayOptions`` goes
+/// through it. Writes, snapshots, the migration and the removal of retired settings use the
+/// store alone, so the factory settings are never written and a snapshot holds stored values
+/// only. A key the store holds is read from the store, whatever its value, so an unreadable
+/// stored value falls back to the package's default and never to a factory value (AGENTS.md,
+/// "Fail closed").
+struct SettingsReader {
+    /// The settings' store.
+    let store: any SettingsStoring
+
+    /// The factory settings' values, or `nil` when the factory snapshot holds no settings key or
+    /// can't be read.
+    let factory: InMemorySettingsStore?
+
+    /// Creates a reader.
+    ///
+    /// - Parameters:
+    ///   - store: The settings' store.
+    ///   - factorySettings: The app's factory settings. Only settings keys are taken from it
+    ///     (``NopeSettings/isCopied(_:)``); any other key is ignored.
+    init(store: any SettingsStoring, factorySettings: NopeSettingsSnapshot) {
+        self.store = store
+        let values =
+            (try? PropertyListSerialization.propertyList(from: factorySettings.values, format: nil) as? [String: Any])
+            ?? [:]
+        let settings = values.filter { NopeSettings.isCopied($0.key) }
+        factory = settings.isEmpty ? nil : InMemorySettingsStore(values: settings)
+    }
+
+    /// The store that answers for a key: the settings' store when it holds the key or there are
+    /// no factory settings, the factory settings otherwise.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The store to read.
+    private func source(for key: String) -> any SettingsStoring {
+        guard store.object(forKey: key) == nil, let factory else { return store }
+        return factory
+    }
+
+    /// The value.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The stored value, else the factory value, else `nil`.
+    func object(forKey key: String) -> Any? {
+        source(for: key).object(forKey: key)
+    }
+
+    /// The value as a Boolean, as ``SettingsStoring/bool(forKey:)`` reads it.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The Boolean.
+    func bool(forKey key: String) -> Bool {
+        source(for: key).bool(forKey: key)
+    }
+
+    /// The value as an integer, as ``SettingsStoring/integer(forKey:)`` reads it.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The integer.
+    func integer(forKey key: String) -> Int {
+        source(for: key).integer(forKey: key)
+    }
+
+    /// The value as a number, as ``SettingsStoring/double(forKey:)`` reads it.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The number.
+    func double(forKey key: String) -> Double {
+        source(for: key).double(forKey: key)
+    }
+
+    /// The value as a string, as ``SettingsStoring/string(forKey:)`` reads it.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The string, or `nil`.
+    func string(forKey key: String) -> String? {
+        source(for: key).string(forKey: key)
+    }
+
+    /// The value as an array of strings, as ``SettingsStoring/stringArray(forKey:)`` reads it.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The array, or `nil`.
+    func stringArray(forKey key: String) -> [String]? {
+        source(for: key).stringArray(forKey: key)
+    }
+
+    /// The value as data, as ``SettingsStoring/data(forKey:)`` reads it.
+    ///
+    /// - Parameter key: The key.
+    /// - Returns: The data, or `nil`.
+    func data(forKey key: String) -> Data? {
+        source(for: key).data(forKey: key)
     }
 }
 

@@ -119,7 +119,7 @@ struct CaptureStatusTests {
     func makeModel(
         _ backend: StatusBackend = StatusBackend(), library: any PhotoLibrary = FakeLibrary(), clock: FakeClock = FakeClock()
     ) async -> Camera {
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0")
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         let model = CameraModel(backend: backend, saver: saver, clock: clock.clock)
         await model.send(.start)
         let events = Task { await model.observeEvents() }
@@ -333,7 +333,7 @@ struct CaptureStatusTests {
         let backend = StatusBackend()
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(error: .metadataNotAllowed), library: FakeLibrary(),
-            appVersion: "0.2.0")
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName)
         let model = CameraModel(backend: backend, saver: saver)
         await model.send(.start)
         await model.send(.capture)

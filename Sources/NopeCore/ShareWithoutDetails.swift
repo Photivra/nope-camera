@@ -51,6 +51,9 @@ extension ShareWithoutDetails {
         public let copy: PhotoFile
         /// The copy's read-back, which passed the plan's allowlist.
         public let copyInventory: MetadataInventory
+        /// The app's ``NopeBrand/softwareName``, which tells the app's part of the saved file's
+        /// `Software` from the system's in the summary.
+        public let appName: String
 
         /// Creates a record.
         ///
@@ -59,11 +62,16 @@ extension ShareWithoutDetails {
         ///   - savedInventory: The saved file's read-back.
         ///   - copy: The copy.
         ///   - copyInventory: The copy's read-back.
-        public init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory) {
+        ///   - appName: The app's ``NopeBrand/softwareName``.
+        public init(
+            saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory,
+            appName: String
+        ) {
             self.saved = saved
             self.savedInventory = savedInventory
             self.copy = copy
             self.copyInventory = copyInventory
+            self.appName = appName
         }
     }
 
@@ -105,10 +113,12 @@ extension ShareWithoutDetails {
     /// carries it (``held(_:in:)``). A copy that holds one is never shared, whatever the
     /// allowlist says.
     ///
-    /// - Parameter inventory: A read-back.
+    /// - Parameters:
+    ///   - inventory: A read-back.
+    ///   - appName: The app's ``NopeBrand/softwareName``.
     /// - Returns: `true` when any optional detail is in it.
-    public static func holdsAnOptionalDetail(_ inventory: MetadataInventory) -> Bool {
-        MetadataItem.allCases.contains { held($0, in: [inventory]) }
+    public static func holdsAnOptionalDetail(_ inventory: MetadataInventory, appName: String) -> Bool {
+        MetadataItem.allCases.contains { held($0, in: [inventory], appName: appName) }
     }
 
     /// Whether any of some read-backs holds an optional detail.
@@ -121,10 +131,14 @@ extension ShareWithoutDetails {
     /// - Parameters:
     ///   - item: The detail.
     ///   - inventories: The read-backs.
+    ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
+    ///     `Software` from the system's. Whatever it is, a `Software` value is held by one of the
+    ///     two items, so whether a read-back holds any detail doesn't depend on it.
     /// - Returns: `true` when a tag with a value carries it.
-    static func held(_ item: MetadataItem, in inventories: [MetadataInventory]) -> Bool {
+    static func held(_ item: MetadataItem, in inventories: [MetadataInventory], appName: String) -> Bool {
         inventories.flatMap(\.tags).contains { tag in
-            tag.text.map { !$0.allSatisfy { $0 == " " || $0 == ":" } } != false && PhotoDetails.holds(item, tag)
+            tag.text.map { !$0.allSatisfy { $0 == " " || $0 == ":" } } != false
+                && PhotoDetails.holds(item, tag, appName: appName)
         }
     }
 
@@ -186,8 +200,11 @@ extension ShareWithoutDetails {
         of copies: [Copy], savedSignature: SignatureStatus, name: ExportFileName
     ) -> Summary {
         let saved = copies.map(\.savedInventory)
+        let appName = copies.first?.appName ?? ""
         return Summary(
-            rows: MetadataItem.allCases.map { Summary.Row(item: $0, wasInSavedFile: held($0, in: saved)) },
+            rows: MetadataItem.allCases.map {
+                Summary.Row(item: $0, wasInSavedFile: held($0, in: saved, appName: appName))
+            },
             savedWasSigned: savedSignature == .signed, name: name, formats: copies.map(\.copy.format))
     }
 }

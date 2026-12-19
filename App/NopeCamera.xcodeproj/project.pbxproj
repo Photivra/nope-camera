@@ -22,6 +22,10 @@
 		A10000000000000000000109 /* NopeCaptureExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000505 /* NopeCaptureExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B70000000000000000000101 /* NopeWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B70000000000000000000501 /* NopeWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B70000000000000000000102 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = B70000000000000000000201 /* NopeCore */; };
+		D10000000000000000000101 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000201 /* NopeViewfinder */; };
+		D10000000000000000000102 /* NopeWatchLink in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000202 /* NopeWatchLink */; };
+		D10000000000000000000103 /* NopeViewfinder in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000203 /* NopeViewfinder */; };
+		D10000000000000000000104 /* NopeWatchLink in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000204 /* NopeWatchLink */; };
 		C80000000000000000000101 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000102 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000103 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
@@ -130,8 +134,6 @@
 		A10000000000000000000E01 /* Exceptions for "NopeApp" folder in "NopeCaptureExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Camera/CameraPreviewView.swift,
-				Camera/MotionGravitySource.swift,
 				Camera/SystemAppearance.swift,
 				InfoPlist.xcstrings,
 			);
@@ -151,6 +153,22 @@
 			);
 			target = A10000000000000000000404 /* NopeControls */;
 		};
+		A10000000000000000000E04 /* Exceptions for "Brand" folder in "NopeApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Brand.xcconfig,
+				README.md,
+			);
+			target = A10000000000000000000401 /* NopeApp */;
+		};
+		A10000000000000000000E05 /* Exceptions for "Brand" folder in "NopeCaptureExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Brand.xcconfig,
+				README.md,
+			);
+			target = A10000000000000000000403 /* NopeCaptureExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -159,6 +177,7 @@
 		C10000000000000000000602 /* NopeAppIntentsUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeAppIntentsUITests; sourceTree = "<group>"; };
 		A10000000000000000000603 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		A10000000000000000000604 /* NopeCaptureExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E02 /* Exceptions for "NopeCaptureExtension" folder in "NopeCaptureExtension" target */, ); path = NopeCaptureExtension; sourceTree = "<group>"; };
+		A10000000000000000000606 /* Brand */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E04 /* Exceptions for "Brand" folder in "NopeApp" target */, A10000000000000000000E05 /* Exceptions for "Brand" folder in "NopeCaptureExtension" target */, ); path = Brand; sourceTree = "<group>"; };
 		A10000000000000000000605 /* NopeControls */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E03 /* Exceptions for "NopeControls" folder in "NopeControls" target */, ); path = NopeControls; sourceTree = "<group>"; };
 		B70000000000000000000601 /* NopeWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeWatch; sourceTree = "<group>"; };
 		B70000000000000000000602 /* NopeWatchUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeWatchUITests; sourceTree = "<group>"; };
@@ -174,6 +193,8 @@
 				A10000000000000000000103 /* NopeCapture in Frameworks */,
 				A10000000000000000000106 /* NopeDevelop in Frameworks */,
 				A10000000000000000000107 /* NopeSigning in Frameworks */,
+				D10000000000000000000101 /* NopeViewfinder in Frameworks */,
+				D10000000000000000000102 /* NopeWatchLink in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -200,6 +221,7 @@
 				A1000000000000000000010C /* NopeCapture in Frameworks */,
 				A1000000000000000000010D /* NopeDevelop in Frameworks */,
 				A1000000000000000000010E /* NopeSigning in Frameworks */,
+				D10000000000000000000103 /* NopeViewfinder in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -216,6 +238,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B70000000000000000000102 /* NopeCore in Frameworks */,
+				D10000000000000000000104 /* NopeWatchLink in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +266,7 @@
 				A10000000000000000000602 /* NopeAppUITests */,
 				C10000000000000000000602 /* NopeAppIntentsUITests */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Brand */,
 				A10000000000000000000604 /* NopeCaptureExtension */,
 				A10000000000000000000605 /* NopeControls */,
 				B70000000000000000000601 /* NopeWatch */,
@@ -289,6 +313,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000601 /* NopeApp */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Brand */,
 			);
 			name = NopeApp;
 			packageProductDependencies = (
@@ -297,6 +322,8 @@
 				A10000000000000000000203 /* NopeCapture */,
 				A10000000000000000000206 /* NopeDevelop */,
 				A10000000000000000000207 /* NopeSigning */,
+				D10000000000000000000201 /* NopeViewfinder */,
+				D10000000000000000000202 /* NopeWatchLink */,
 			);
 			productName = NopeApp;
 			productReference = A10000000000000000000501 /* nope.app */;
@@ -363,6 +390,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000604 /* NopeCaptureExtension */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Brand */,
 			);
 			name = NopeCaptureExtension;
 			packageProductDependencies = (
@@ -371,6 +399,7 @@
 				A1000000000000000000020A /* NopeCapture */,
 				A1000000000000000000020B /* NopeDevelop */,
 				A1000000000000000000020C /* NopeSigning */,
+				D10000000000000000000203 /* NopeViewfinder */,
 			);
 			productName = NopeCaptureExtension;
 			productReference = A10000000000000000000505 /* NopeCaptureExtension.appex */;
@@ -418,6 +447,7 @@
 			name = NopeWatch;
 			packageProductDependencies = (
 				B70000000000000000000201 /* NopeCore */,
+				D10000000000000000000204 /* NopeWatchLink */,
 			);
 			productName = NopeWatch;
 			productReference = B70000000000000000000501 /* NopeWatch.app */;
@@ -681,7 +711,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NopeApp.entitlements;
 				INFOPLIST_FILE = "NopeApp-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
@@ -705,7 +735,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NopeApp.entitlements;
 				INFOPLIST_FILE = "NopeApp-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
@@ -768,7 +798,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = NopeCaptureExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -788,7 +818,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = NopeCaptureExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -809,7 +839,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NopeControls.entitlements;
 				INFOPLIST_FILE = NopeControls/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -827,7 +857,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NopeControls.entitlements;
 				INFOPLIST_FILE = NopeControls/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -844,7 +874,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_FILE = "NopeWatch-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(NOPE_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
@@ -867,7 +897,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_FILE = "NopeWatch-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = nope.;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(NOPE_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
@@ -1045,6 +1075,22 @@
 		B70000000000000000000201 /* NopeCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeCore;
+		};
+		D10000000000000000000201 /* NopeViewfinder */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeViewfinder;
+		};
+		D10000000000000000000202 /* NopeWatchLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeWatchLink;
+		};
+		D10000000000000000000203 /* NopeViewfinder */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeViewfinder;
+		};
+		D10000000000000000000204 /* NopeWatchLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeWatchLink;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

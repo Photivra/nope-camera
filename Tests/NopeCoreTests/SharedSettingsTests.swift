@@ -110,6 +110,20 @@ struct SharedSettingsStoreTests {
         #expect(SharedSettingsStore.groupIdentifier(infoDictionary: [key: "group.$(NOPE_BUNDLE_IDENTIFIER)"]) == nil)
     }
 
+    /// The controls' kind prefix (issue #206, part 4) comes from the Info.plist, as the App
+    /// Group's identifier does.
+    @Test func controlKindPrefixComesFromTheInfoPlist() {
+        let key = SharedSettingsStore.controlKindPrefixInfoKey
+        #expect(key == "NopeControlKindPrefix")
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: "com.example.camera.controls"]) == "com.example.camera.controls")
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: nil) == nil)
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [:]) == nil)
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: 42]) == nil)
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: ""]) == nil)
+        // A build setting the build didn't fill in.
+        #expect(SharedSettingsStore.controlKindPrefix(infoDictionary: [key: "$(NOPE_CONTROL_KIND_PREFIX)"]) == nil)
+    }
+
     @Test func storeAndSignalName() {
         let name = "group.NopeSharedSettingsTests.\(UUID().uuidString)"
         let store = SharedSettingsStore.defaults(groupIdentifier: name)
@@ -407,7 +421,7 @@ struct NopeSettingsSnapshotTests {
         }
         // Every setting, by enumeration: one without a key in the copy is counted at the
         // placeholder's length.
-        let notSettings: Set<String> = ["defaults", "$observationRegistrar", "isNightModeFromAstro"]
+        let notSettings: Set<String> = ["store", "configuration", "$observationRegistrar", "isNightModeFromAstro"]
         let properties = SettingsPresetsTests.storedProperties(of: settings).filter { !notSettings.contains($0) }
         #expect(properties.count >= 20, "the enumeration found the settings")
         for property in properties {
