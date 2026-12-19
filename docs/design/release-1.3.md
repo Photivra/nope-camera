@@ -45,6 +45,9 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 - The choice is remembered across launches and saved in Presets. A Siri action and a Shortcuts
   action set it.
 - Not a swipe: left and right swipes on the picture choose picture styles (#362, PS6).
+- **Lock Screen camera** (V8, decided 2026-12-19): the same switch, where VD4 shows iOS lets the
+  capture extension record video. Recordings made while locked follow the extension's rules for
+  captured content; Record To a drive is not offered there.
 - **Accessibility:** VoiceOver reads "Camera mode, Photo, 1 of 2"; a haptic marks the change
   (AGENTS.md: haptics "signal a lens or mode change"); Voice Control names "Photo" and "Video".
 
