@@ -16,11 +16,6 @@ public struct MotionGravitySource: GravitySource {
     /// Makes the device motion of one stream.
     private let makeMotion: @Sendable () -> any DeviceMotionProviding
 
-    /// Creates the source over Core Motion.
-    public init() {
-        self.init(makeMotion: SystemDeviceMotion.init)
-    }
-
     /// Creates the source over a device motion; tests pass a fake.
     ///
     /// - Parameter makeMotion: Makes the device motion of one stream.

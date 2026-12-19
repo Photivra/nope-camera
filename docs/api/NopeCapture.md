@@ -1674,7 +1674,7 @@ The current access, without asking.
 
 ## `CoreLocationProvider/init()`
 
-public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+public, declared in `Sources/NopeCapture/SystemLocation.swift`
 
 ```swift
 @MainActor convenience init()
@@ -1682,6 +1682,10 @@ public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
 
 Creates the provider over Core Location. Create it on the main thread, so Core Location
 calls its delegate there.
+
+Here, with the Core Location calls it wires in, rather than in `CoreLocationProvider.swift`:
+it needs a device's location services, so it is verified on a device and is outside the
+coverage gate with this file (scripts/coverage-exclusions.txt).
 
 ## `CoreLocationProvider/init(authorization:updates:)`
 
@@ -3087,13 +3091,17 @@ Starts device motion updates and returns their gravity vectors.
 
 ## `MotionGravitySource/init()`
 
-public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+public, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
 
 ```swift
 init()
 ```
 
 Creates the source over Core Motion.
+
+Here, with the Core Motion calls it wires in, rather than in `MotionGravitySource.swift`: it
+needs motion sensors, so it is verified on a device and is outside the coverage gate with
+this file (scripts/coverage-exclusions.txt).
 
 ## `MotionGravitySource/init(makeMotion:)`
 
