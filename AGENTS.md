@@ -184,7 +184,8 @@ test, and the Honesty wording is then reviewed. Another app built on the package
 
 - **The capture and the files.** Photivra Nope Camera captures single-frame Bayer RAW on every
   lens that has it, with the least processing the camera allows on the others, and develops its
-  copies with noise reduction, sharpening, lens correction and the tone curve all off. Each value
+  copies with noise reduction, sharpening and lens correction all off; the tone curve follows the
+  person's Look (one global curve for Standard, none for Flat). Each value
   is in `App/NopeUI/Configs/`, and each Honesty statement rests on the value it describes.
 - **Metadata.** The app passes `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md`
   documents, from its configuration folder.

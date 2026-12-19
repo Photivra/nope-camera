@@ -71,7 +71,7 @@ public struct DNGPreviewWriter: DNGPreviewing {
     ///
     /// - Parameters:
     ///   - dng: The DNG as the camera wrote it.
-    ///   - jpeg: The app's preview size (`DNGPreviewOptions`), which the read-back checks the
+    ///   - options: The app's preview size (`DNGPreviewOptions`), which the read-back checks the
     ///     preview against.
     /// - Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
     ///   can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file

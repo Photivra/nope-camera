@@ -26,6 +26,18 @@ public struct DNGPreviewOptions: Equatable, Sendable {
         /// The most the preview's JPEG may take, in bytes, within
         /// ``DNGPreviewOptions/maximumByteCountRange``.
         public let maximumByteCount: Int
+
+        /// Creates the size. Internal: an app makes one through
+        /// ``DNGPreviewOptions/jpeg(longestSide:maximumByteCount:)``, which keeps both values in
+        /// their ranges.
+        ///
+        /// - Parameters:
+        ///   - longestSide: The longest side, in pixels, already in its range.
+        ///   - maximumByteCount: The byte budget, already in its range.
+        init(longestSide: Int, maximumByteCount: Int) {
+            self.longestSide = longestSide
+            self.maximumByteCount = maximumByteCount
+        }
     }
 
     /// The longest sides a preview may have, in pixels: 64 to 4096. 64 is about the smallest

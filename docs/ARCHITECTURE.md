@@ -43,6 +43,31 @@ signed with Content Credentials when signing is on.
 
 `scripts/check-architecture.sh` enforces the import column on every pull request.
 
+## The app's configuration (decisions 209, 211 and 212)
+
+The package has no defaults of its own. An app passes every choice through one value,
+`NopeConfiguration`:
+
+- the metadata policy and the details that come on when Remove All Optional Details is turned
+  off;
+- the factory settings (a `NopeSettingsSnapshot`, which `FactorySettings` writes out) and the
+  factory camera, applied at first launch by `CameraModel.restoreCamera(from:)`;
+- the copies' development (`DevelopmentOptions`);
+- the generic camera model's text (`MetadataTextOptions`);
+- the DNG preview (`DNGPreviewOptions`);
+- the viewer's limits (`ViewerLimits`);
+- the capture options (`CaptureOptions`).
+
+The same values go to the adapters that need them: `RAWDeveloper(options:)`, `PhotoSaver`,
+`AVFoundationCaptureBackend` and `SystemCaptureHardware(brand:capture:)`. What stays the same for
+every app (the read-back, one checked Bayer frame per RAW, the signed claim's sentences) is in
+AGENTS.md, "The package's guarantees".
+
+Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
+configuration, and `AppConfigurationTests` pins each one. A developer building another app on the
+package can use that folder and its `README.md` as a guide: copy the files, change the values,
+and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
+
 ## Data flow
 
 ```

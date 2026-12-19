@@ -6,7 +6,7 @@ import NopeCore
 /// `CIRAWFilter` has them all. The protocol exists so a unit test can check, without a camera
 /// DNG, every value ``NeutralDevelopment`` sets: an app's statement that its copies turn off noise
 /// reduction, sharpening and local tone mapping (issue #1, "Formats") rests on these values with
-/// ``DevelopmentOptions/neutral``. Each name and
+/// `DevelopmentOptions/neutral`. Each name and
 /// its meaning are from `CIRAWFilter.h`.
 protocol RAWDecoderOptions: AnyObject {
     /// Whether the decoder can change luminance noise reduction for this file.
@@ -48,14 +48,14 @@ protocol RAWDecoderOptions: AnyObject {
 /// Core Image's RAW filter has every setting the development depends on, with the same names.
 extension CIRAWFilter: RAWDecoderOptions {}
 
-/// The development settings for the HEIF and JPEG copies: the app's ``DevelopmentOptions`` and
+/// The development settings for the HEIF and JPEG copies: the app's `DevelopmentOptions` and
 /// the look's tone.
 enum NeutralDevelopment {
     /// Sets the decoder's options from the app's and the look's tone.
     ///
     /// Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
     /// and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
-    /// the decoder supports changing them. With ``DevelopmentOptions/neutral`` every one is 0 or
+    /// the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
     /// off, so the pixels are never corrected (`docs/PRIVACY.md`). The tone follows the look:
     /// `boostAmount` is 1 for `DevelopedLook.standard` and 0 for `DevelopedLook.flat`. A setting
     /// the decoder doesn't offer for a file can't be changed, so it is left as the decoder has it;

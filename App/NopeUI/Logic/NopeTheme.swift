@@ -121,7 +121,7 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     }
 
     /// A theme of the person's own two colors. They are kept as given, already 8-bit sRGB
-    /// (``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked color), and not checked.
+    /// (`NopeRGB.init(clampingRed:green:blue:)` clamps a picked color), and not checked.
     ///
     /// - Parameters:
     ///   - background: The background.
@@ -589,7 +589,7 @@ extension NopeSettings {
     }
 
     /// The theme the person chose, with its colors: a provided theme, or Custom with
-    /// ``NopeSettings/customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)``
+    /// `NopeSettings.customColors`. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)``
     /// of it (``NopeThemeState/draw(_:isNightMode:)``).
     public var theme: NopeTheme {
         NopeTheme.provided(themeIdentifier)
@@ -597,7 +597,7 @@ extension NopeSettings {
     }
 
     /// Chooses one of this app's themes, and saves the change: stores its identifier
-    /// (``NopeSettings/setAppearance(_:)``).
+    /// (`NopeSettings.setAppearance(_:)`).
     ///
     /// - Parameter identifier: A provided theme, or Custom.
     public func setTheme(_ identifier: NopeTheme.Identifier) {

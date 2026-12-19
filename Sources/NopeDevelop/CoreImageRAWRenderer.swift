@@ -14,8 +14,8 @@ import NopeCore
 ///
 /// - Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
 ///   (`contrastAmount`, "local contrast to apply to the edges"), local tone mapping and lens
-///   correction take the app's ``DevelopmentOptions`` where the filter supports them (decision
-///   210); with ``DevelopmentOptions/neutral`` they are 0 and off (issue #1, "Formats"), and the
+///   correction take the app's `DevelopmentOptions` where the filter supports them (decision
+///   210); with `DevelopmentOptions/neutral` they are 0 and off (issue #1, "Formats"), and the
 ///   pixels are never corrected (`docs/PRIVACY.md`).
 /// - The tone follows the `DevelopedLook`: `boostAmount` is 1 ("full global tone curve", the
 ///   filter's default) for `DevelopedLook.standard`, and 0 ("no global tone curve, i.e. linear

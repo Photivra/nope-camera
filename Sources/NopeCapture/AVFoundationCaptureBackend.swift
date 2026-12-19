@@ -45,7 +45,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// (``CapturePolicy``) and each lens's RAW and processed formats (``LensCatalog``).
     nonisolated let capture: CaptureOptions
 
-    /// The app's ``CaptureOptions/preference``, which `CameraModel` chooses each request's format
+    /// The app's `CaptureOptions/preference`, which `CameraModel` chooses each request's format
     /// by.
     public nonisolated var capturePreference: CapturePreference {
         capture.preference

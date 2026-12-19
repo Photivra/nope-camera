@@ -124,7 +124,7 @@ enum LensCatalog {
     ///
     /// - Parameters:
     ///   - device: A physical camera.
-    ///   - preferred: The app's ``CaptureOptions/preferredBayerFormats``, in order of preference.
+    ///   - preferred: The app's `CaptureOptions/preferredBayerFormats`, in order of preference.
     /// - Returns: The four-character code, or `nil` when the camera lists no Bayer format.
     static func bayerFormat(of device: CameraDeviceDescription, preferred: [String]) -> String? {
         let bayer = device.rawPixelFormats.filter(\.isBayer).map { FourCharacterCode.string($0.code) }
@@ -136,7 +136,7 @@ enum LensCatalog {
     ///
     /// - Parameters:
     ///   - device: A physical camera.
-    ///   - container: The app's ``CaptureOptions/processedContainer``.
+    ///   - container: The app's `CaptureOptions/processedContainer`.
     /// - Returns: The processed format.
     static func processedFallback(of device: CameraDeviceDescription, container: ProcessedContainerPreference)
         -> ProcessedFallback

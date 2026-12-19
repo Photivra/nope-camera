@@ -3,7 +3,7 @@ import NopeCore
 
 /// The processing switches the backend applies to every session and photo, as plain values.
 ///
-/// They are made from the app's ``CaptureOptions`` (decision 211) by ``processed(_:)``,
+/// They are made from the app's `CaptureOptions` (decision 211) by ``processed(_:)``,
 /// ``bayerRAWPhoto(_:)`` and ``bayerRAWSession(_:)``. What the options can't change follows
 /// Apple's Bayer RAW rules in `AVCapturePhotoOutput.h` (`capturePhoto(with:delegate:)`): Bayer RAW
 /// requires `.speed` prioritization and a zoom factor of 1.0; Apple ProRAW and deferred delivery
@@ -11,15 +11,15 @@ import NopeCore
 /// one value means a test asserts every switch, and the hardware adapter only applies them.
 struct ProcessingSwitches: Equatable, Sendable {
     /// The output's maximum and every photo's prioritization: `.speed` for Bayer RAW, which
-    /// requires it, and the app's ``ProcessedCaptureOptions/qualityPrioritization`` for the
+    /// requires it, and the app's `ProcessedCaptureOptions/qualityPrioritization` for the
     /// processed path.
     let qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization
     /// Apple ProRAW: demosaiced and possibly multi-frame, so always off.
     let appleProRAW: Bool
     /// Zero shutter lag: the photo output keeps its most recent frames, so the photo can be the
     /// frame from the moment of the press. Still one exposure: the frames not used are never
-    /// delivered. The app's choice for each path (``RAWSessionOptions/zeroShutterLag``,
-    /// ``ProcessedCaptureOptions/zeroShutterLag``); ``CaptureOptions/leastProcessing`` asks for it
+    /// delivered. The app's choice for each path (`RAWSessionOptions/zeroShutterLag`,
+    /// `ProcessedCaptureOptions/zeroShutterLag`); `CaptureOptions/leastProcessing` asks for it
     /// on a Bayer RAW session only (decision 58, docs/design/release-1.1.md, 37.4). It is applied
     /// only where the output reports it supported
     /// (``CapturePolicy/zeroShutterLag(requested:supported:refused:)``).
@@ -37,22 +37,22 @@ struct ProcessingSwitches: Equatable, Sendable {
     /// from the selected AVCapturePhotoQualityPrioritization" during rapid captures
     /// (`AVCapturePhotoOutput.h`, `fastCapturePrioritizationEnabled`). Always off on a Bayer RAW
     /// session, whose photos the single-frame check refuses with it; the app's
-    /// ``ProcessedCaptureOptions/fastCapturePrioritization`` on the processed path
-    /// (``CaptureOptions/leastProcessing``: off, plan 3.56; design 37.4, rule 4).
+    /// `ProcessedCaptureOptions/fastCapturePrioritization` on the processed path
+    /// (`CaptureOptions/leastProcessing`: off, plan 3.56; design 37.4, rule 4).
     let fastCapturePrioritization: Bool
     /// Deferred photo delivery (processing later). Off.
     let deferredDelivery: Bool
     /// Constant color (flash-based color correction). Off for Bayer RAW, which requires it off;
-    /// the app's ``ProcessedCaptureOptions/constantColor`` on the processed path.
+    /// the app's `ProcessedCaptureOptions/constantColor` on the processed path.
     let constantColor: Bool
     /// Content-aware distortion correction, a processing step. Off for Bayer RAW, whose photos
     /// the single-frame check refuses with it; the app's
-    /// ``ProcessedCaptureOptions/contentAwareDistortionCorrection`` on the processed path.
+    /// `ProcessedCaptureOptions/contentAwareDistortionCorrection` on the processed path.
     let contentAwareDistortionCorrection: Bool
     /// The device's geometric distortion correction. Off where it can be turned off.
     let geometricDistortionCorrection: Bool
     /// Whether a manual exposure bracket asks for lens stabilization, where the photo output
-    /// supports it (``CaptureOptions/stabilizesBrackets``; ``PhotoSettingsFactory``).
+    /// supports it (`CaptureOptions/stabilizesBrackets`; ``PhotoSettingsFactory``).
     let stabilizesBrackets: Bool
     /// The device zoom factor. 1.0: Bayer RAW requires it, and the app never zooms digitally.
     let videoZoomFactor: Double
@@ -113,10 +113,10 @@ struct ProcessingSwitches: Equatable, Sendable {
     }
 
     /// The switches of the processed path, for its session and every photo: the app's
-    /// ``CaptureOptions/processed`` (decision 211, items A1 to A6), with Apple ProRAW and deferred
+    /// `CaptureOptions/processed` (decision 211, items A1 to A6), with Apple ProRAW and deferred
     /// delivery off and zoom 1.0, which the options can't change.
     ///
-    /// With ``CaptureOptions/leastProcessing`` nothing that processes, merges or buffers frames is
+    /// With `CaptureOptions/leastProcessing` nothing that processes, merges or buffers frames is
     /// asked for: `.speed`, and every other switch off.
     ///
     /// - Parameter options: The app's capture options.
@@ -141,7 +141,7 @@ struct ProcessingSwitches: Equatable, Sendable {
     /// The switches of every Bayer RAW photo: `.speed` and zoom 1.0, as Apple's Bayer RAW rules
     /// require, and nothing that processes, merges or buffers frames, whatever the app's
     /// processed path asks for (decision 211, section 2.2, B1). Only bracket stabilization is the
-    /// app's (``CaptureOptions/stabilizesBrackets``).
+    /// app's (`CaptureOptions/stabilizesBrackets`).
     ///
     /// - Parameter options: The app's capture options.
     /// - Returns: The switches.
@@ -150,8 +150,8 @@ struct ProcessingSwitches: Equatable, Sendable {
     }
 
     /// The session switches for a lens with Bayer RAW: ``bayerRAWPhoto(_:)`` with the app's zero
-    /// shutter lag and responsive capture (``CaptureOptions/raw``; decision 211, items A2 and A3).
-    /// ``CaptureOptions/leastProcessing`` asks for both (decision 58, decided by the owner on
+    /// shutter lag and responsive capture (`CaptureOptions/raw`; decision 211, items A2 and A3).
+    /// `CaptureOptions/leastProcessing` asks for both (decision 58, decided by the owner on
     /// 2026-11-29; plan 3.56, part 1). They change when the next photo can start, never what a
     /// photo is: every photo still asks for one Bayer RAW frame at `.speed`, fast capture
     /// prioritization stays off, and each delivered photo is checked to be one unmerged,
@@ -409,7 +409,7 @@ enum CapturePolicy {
     ///
     /// A plan for the processed path isn't checked here: its file is the phone's own by design
     /// (docs/PRIVACY.md, "Processing"), and its switches are the app's
-    /// (``ProcessingSwitches/processed(_:)``; ``CaptureOptions/leastProcessing`` asks for no zero
+    /// (``ProcessingSwitches/processed(_:)``; `CaptureOptions/leastProcessing` asks for no zero
     /// shutter lag on it).
     ///
     /// - Parameters:

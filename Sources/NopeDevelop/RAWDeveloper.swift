@@ -3,8 +3,8 @@ import NopeCore
 
 /// Develops HEIF and JPEG files from a RAW photo, with metadata built from the allowlist.
 ///
-/// The RAW is rendered with the app's ``DevelopmentOptions`` (``CoreImageRAWRenderer``; with
-/// ``DevelopmentOptions/neutral``, noise reduction, sharpening and local tone mapping turned off;
+/// The RAW is rendered with the app's `DevelopmentOptions` (``CoreImageRAWRenderer``; with
+/// `DevelopmentOptions/neutral`, noise reduction, sharpening and local tone mapping turned off;
 /// issue #1, "Formats") and encoded with the system encoders
 /// (``PhotoEncoder``, ``EncodingSettings``). The new file's metadata is built by
 /// `MetadataPlan` from the DNG's own properties, which already passed through the allowlist
@@ -15,7 +15,7 @@ public struct RAWDeveloper: PhotoDeveloping {
 
     /// Creates the app's developer, with Core Image.
     ///
-    /// - Parameter options: The app's development options (``NopeConfiguration/development``).
+    /// - Parameter options: The app's development options (`NopeConfiguration/development`).
     ///   Required: the package has no default.
     public init(options: DevelopmentOptions) {
         self.init(renderer: CoreImageRAWRenderer(options: options))
