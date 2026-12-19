@@ -2514,6 +2514,25 @@ let horizontalAccuracy: Double
 
 The horizontal accuracy in meters; negative when the position is invalid.
 
+## `LocationFix/init(latitude:longitude:altitude:horizontalAccuracy:verticalAccuracy:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+init(latitude: Double, longitude: Double, altitude: Double, horizontalAccuracy: Double, verticalAccuracy: Double)
+```
+
+Creates a fix from one Core Location reading.
+
+- Parameters:
+  - latitude: The latitude in degrees.
+  - longitude: The longitude in degrees.
+  - altitude: The altitude in meters above sea level.
+  - horizontalAccuracy: The horizontal accuracy in meters; negative when the position is
+    invalid.
+  - verticalAccuracy: The vertical accuracy in meters; negative when the altitude is
+    invalid.
+
 ## `LocationFix/latitude`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
@@ -5683,6 +5702,16 @@ sensors. Verified on a device.
 
 `@unchecked Sendable`: the manager is started once when the stream is made and stopped once,
 on its own serial update queue, when the stream ends.
+
+## `SystemDeviceMotion/init()`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+init()
+```
+
+Creates the provider. Motion updates start only when a stream asks for them.
 
 ## `SystemDeviceMotion/isAvailable`
 

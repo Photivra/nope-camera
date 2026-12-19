@@ -20,6 +20,9 @@ final class SystemDeviceMotion: DeviceMotionProviding, @unchecked Sendable {
         return queue
     }()
 
+    /// Creates the provider. Motion updates start only when a stream asks for them.
+    init() {}
+
     /// Whether the device has device motion.
     var isAvailable: Bool {
         manager.isDeviceMotionAvailable

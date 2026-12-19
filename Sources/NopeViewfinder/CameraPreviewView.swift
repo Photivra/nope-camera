@@ -38,6 +38,13 @@ struct PreviewHost: UIViewRepresentable {
     /// The preview handle whose session to show.
     let source: CaptureSessionPreviewSource
 
+    /// Creates a host for a preview handle.
+    ///
+    /// - Parameter source: The preview handle whose session to show.
+    init(source: CaptureSessionPreviewSource) {
+        self.source = source
+    }
+
     /// Creates a host for the session's shared preview layer.
     ///
     /// - Parameter context: The representable context.

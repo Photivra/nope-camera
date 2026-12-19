@@ -141,4 +141,28 @@ struct LocationFix: Equatable, Sendable {
     let horizontalAccuracy: Double
     /// The vertical accuracy in meters; negative when the altitude is invalid.
     let verticalAccuracy: Double
+
+    /// Creates a fix from one Core Location reading.
+    ///
+    /// - Parameters:
+    ///   - latitude: The latitude in degrees.
+    ///   - longitude: The longitude in degrees.
+    ///   - altitude: The altitude in meters above sea level.
+    ///   - horizontalAccuracy: The horizontal accuracy in meters; negative when the position is
+    ///     invalid.
+    ///   - verticalAccuracy: The vertical accuracy in meters; negative when the altitude is
+    ///     invalid.
+    init(
+        latitude: Double,
+        longitude: Double,
+        altitude: Double,
+        horizontalAccuracy: Double,
+        verticalAccuracy: Double
+    ) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.altitude = altitude
+        self.horizontalAccuracy = horizontalAccuracy
+        self.verticalAccuracy = verticalAccuracy
+    }
 }

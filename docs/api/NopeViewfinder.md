@@ -66,6 +66,18 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 The UIKit host of ``CameraPreviewView``.
 
+## `PreviewHost/init(source:)`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor init(source: CaptureSessionPreviewSource)
+```
+
+Creates a host for a preview handle.
+
+- Parameter source: The preview handle whose session to show.
+
 ## `PreviewHost/makeUIView(context:)`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
