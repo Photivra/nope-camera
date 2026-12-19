@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import os
 
 /// `WCSession.default` and its delegate, for ``PhoneWatchSession`` and ``WatchSessionLink``.
 ///
@@ -14,6 +15,11 @@ import WatchConnectivity
 public final class SystemWatchSession: NSObject, WatchConnectivitySession {
     /// The receiver of the session's callbacks; the link that owns this session.
     private weak var events: (any WatchSessionEvents)?
+
+    /// Whether the link confirms the package's messages at once
+    /// (``WatchSessionEvents/confirmsPackageMessagesAtOnce``), read on the session's queue. Set
+    /// once, before the session is activated.
+    private let confirmsAtOnce = OSAllocatedUnfairLock(initialState: false)
 
     /// Creates the system session. It is activated by ``activate(events:)``.
     public override init() {
@@ -41,6 +47,8 @@ public final class SystemWatchSession: NSObject, WatchConnectivitySession {
     public func activate(events: any WatchSessionEvents) {
         guard isSupported else { return }
         self.events = events
+        let confirms = events.confirmsPackageMessagesAtOnce
+        confirmsAtOnce.withLock { $0 = confirms }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -50,14 +58,25 @@ public final class SystemWatchSession: NSObject, WatchConnectivitySession {
     /// - Parameters:
     ///   - message: The bytes.
     ///   - reply: Gets the reply.
-    ///   - failure: Called when the message or its reply was not delivered.
-    public func send(_ message: Data, reply: @escaping @Sendable (Data) -> Void, failure: @escaping @Sendable () -> Void) {
-        guard isSupported else { return failure() }
+    ///   - failure: Gets WatchConnectivity's error when the message or its reply was not delivered;
+    ///     `WCError.sessionNotSupported` where WatchConnectivity isn't supported.
+    public func send(
+        _ message: Data, reply: @escaping @Sendable (Data) -> Void, failure: @escaping @Sendable (any Error) -> Void
+    ) {
+        guard isSupported else { return failure(WCError(.sessionNotSupported)) }
         // WatchConnectivity calls these handlers on its own background queue. They are
         // `@Sendable` so they don't inherit this class's main-actor isolation: an isolated
         // closure run off the main thread fails Swift's executor check and the app traps.
         WCSession.default.sendMessageData(
-            message, replyHandler: { @Sendable data in reply(data) }, errorHandler: { @Sendable _ in failure() })
+            message, replyHandler: { @Sendable data in reply(data) }, errorHandler: { @Sendable error in failure(error) })
+    }
+
+    /// Passes a message to the link.
+    ///
+    /// - Parameter message: The bytes received.
+    /// - Returns: The link's reply; an empty reply if the link is gone.
+    private func received(_ message: Data) async -> Data {
+        await events?.received(message) ?? Data()
     }
 }
 
@@ -95,11 +114,15 @@ extension SystemWatchSession: WCSessionDelegate {
     }
     #endif
 
-    /// Passes a message to the link and sends back its reply; an empty reply if the link is gone.
+    /// Replies to a message and passes it to the link, in 1.1.0's order (`IncomingMessage`): on
+    /// the watch, a package message is confirmed here, on WatchConnectivity's queue, before it
+    /// reaches the main actor.
     nonisolated public func session(
         _ session: WCSession, didReceiveMessageData messageData: Data, replyHandler: @escaping (Data) -> Void
     ) {
         let handler = ReplyHandler(reply: replyHandler)
-        Task { @MainActor in handler.reply(await events?.received(messageData) ?? Data()) }
+        IncomingMessage.deliver(
+            messageData, confirmsAtOnce: confirmsAtOnce.withLock { $0 }, reply: { handler.reply($0) },
+            receive: { [weak self] message in await self?.received(message) ?? Data() })
     }
 }

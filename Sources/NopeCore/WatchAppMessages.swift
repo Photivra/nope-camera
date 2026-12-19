@@ -101,7 +101,7 @@ public final class WatchAppMessages {
     ) async throws(WatchMessageError) -> Response {
         guard let message = Self.encode(request, channel: channel.identifier) else { throw .unencodable }
         guard let reply = await transport(message) else { throw .notDelivered }
-        guard let header = try? JSONDecoder().decode(AppHeader.self, from: reply) else { throw .unreadable }
+        guard let header = Self.appHeader(of: reply) else { throw .unreadable }
         // A reply without a channel is the package's own reply: the other end has no channels.
         guard header.version == WatchMessageCoding.version, let replyChannel = header.channel else {
             throw .otherVersion(header.version)
@@ -127,11 +127,28 @@ public final class WatchAppMessages {
     /// - Returns: The encoded reply to an app's message, or `nil` for any other message, which
     ///   the package's handler answers as before.
     public func reply(to message: Data) async -> Data? {
-        guard let header = try? JSONDecoder().decode(AppHeader.self, from: message), let identifier = header.channel
-        else { return nil }
+        guard let header = Self.appHeader(of: message), let identifier = header.channel else { return nil }
         guard header.version == WatchMessageCoding.version else { return Self.errorReply(.otherVersion, channel: identifier) }
         guard let handler = handlers[identifier] else { return Self.errorReply(.unknownChannel, channel: identifier) }
         return await handler(message)
+    }
+
+    /// Whether a message is an app's message, with a `channel` key, which ``reply(to:)`` answers.
+    /// Every other message is the package's. Reads only the message, so a link can decide on any
+    /// thread, before the main actor, how to confirm it.
+    ///
+    /// - Parameter message: The bytes received.
+    /// - Returns: `true` for a JSON object with a `version` and a `channel`.
+    public nonisolated static func isAppMessage(_ message: Data) -> Bool {
+        appHeader(of: message)?.channel != nil
+    }
+
+    /// The routing keys of a message.
+    ///
+    /// - Parameter message: The bytes.
+    /// - Returns: The keys, or `nil` when the bytes aren't a JSON object with a `version`.
+    private nonisolated static func appHeader(of message: Data) -> AppHeader? {
+        try? JSONDecoder().decode(AppHeader.self, from: message)
     }
 
     /// Encodes an app's message: a request or a reply.

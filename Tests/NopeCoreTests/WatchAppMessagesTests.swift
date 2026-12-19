@@ -74,6 +74,14 @@ struct WatchAppMessagesTests {
         #expect(await receiver.reply(to: Data()) == nil)
     }
 
+    @Test func onlyAMessageWithAChannelIsAnAppMessage() {
+        #expect(WatchAppMessages.isAppMessage(Data(#"{"version":2,"channel":"x","body":{}}"#.utf8)))
+        #expect(WatchAppMessages.isAppMessage(Data(#"{"version":3,"channel":"x"}"#.utf8)))
+        #expect(!WatchAppMessages.isAppMessage(WatchMessageCoding.encode(PhoneUpdate(status: .ready))))
+        #expect(!WatchAppMessages.isAppMessage(Data("photo".utf8)))
+        #expect(!WatchAppMessages.isAppMessage(Data()))
+    }
+
     @Test func aChannelMessageOfAnotherVersionIsRefused() async {
         let receiver = WatchAppMessages { _ in nil }
         receiver.register(ping) { _ in Pong(count: 0) }

@@ -1,18 +1,36 @@
 import Foundation
 import NopeCore
 import Testing
+import WatchConnectivity
 
 @testable import NopeWatchLink
 
+/// A list that any thread may add to, for what happens on WatchConnectivity's queues.
+final class SharedLog<Entry: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [Entry] = []
+
+    var entries: [Entry] {
+        lock.withLock { stored }
+    }
+
+    func add(_ entry: Entry) {
+        lock.withLock { stored.append(entry) }
+    }
+}
+
 /// A fake WatchConnectivity session: two of them joined as a pair carry each message to the other
-/// end's link and its reply back, as the system's session does between a paired iPhone and watch.
+/// end's link and its reply back, as the system's session does between a paired iPhone and watch,
+/// in the same order (`IncomingMessage`).
 @MainActor
 final class FakeWatchSession: WatchConnectivitySession {
     var isSupported = true
     var isActivated = false
     var isReachable = true
-    /// Whether messages are delivered; `false` makes every message fail.
+    /// Whether messages are delivered; `false` makes every message fail with ``failure``.
     var delivers = true
+    /// The error a failed message reports, as WatchConnectivity's error handler gets it.
+    var failure: any Error = WCError(.messageReplyTimedOut)
     /// The other end.
     weak var peer: FakeWatchSession?
     /// The link that activated this session.
@@ -20,21 +38,38 @@ final class FakeWatchSession: WatchConnectivitySession {
     /// Every message sent from this end, as the link gave it.
     private(set) var sent: [Data] = []
     /// Every reply this end got back, in order.
-    private(set) var replies: [Data] = []
+    let replyLog = SharedLog<Data>()
+    /// What happened at the receiving end, in order: "reply" when the reply was sent, "received"
+    /// when the message reached the receiving link.
+    let order = SharedLog<String>()
+
+    var replies: [Data] {
+        replyLog.entries
+    }
 
     func activate(events: any WatchSessionEvents) {
         self.events = events
         isActivated = true
     }
 
-    func send(_ message: Data, reply: @escaping @Sendable (Data) -> Void, failure: @escaping @Sendable () -> Void) {
+    func send(
+        _ message: Data, reply: @escaping @Sendable (Data) -> Void, failure: @escaping @Sendable (any Error) -> Void
+    ) {
         sent.append(message)
-        guard delivers, let receiver = peer?.events else { return failure() }
-        Task {
-            let answer = await receiver.received(message)
-            replies.append(answer)
-            reply(answer)
-        }
+        guard delivers, let receiver = peer?.events else { return failure(self.failure) }
+        let replyLog = replyLog
+        let order = order
+        IncomingMessage.deliver(
+            message, confirmsAtOnce: receiver.confirmsPackageMessagesAtOnce,
+            reply: { answer in
+                order.add("reply")
+                replyLog.add(answer)
+                reply(answer)
+            },
+            receive: { message in
+                await MainActor.run { order.add("received") }
+                return await receiver.received(message)
+            })
     }
 
     /// A phone's session and a watch's, joined.
@@ -137,7 +172,8 @@ struct WatchLinkTests {
         #expect(await ends.phone.send(update))
         #expect(ends.phoneSession.sent == [update])
         #expect(ends.phoneSession.replies == [Data()])
-        #expect(ends.remote.display == .ready)
+        // The model gets the update after the confirmation (1.1.0's order).
+        while ends.remote.display != .ready { await Task.yield() }
     }
 
     @Test func anUnreadableUpdateGoesToTheModelAsBefore() async {
@@ -159,10 +195,61 @@ struct WatchLinkTests {
         let ends = Ends()
         ends.watchSession.delivers = false
         ends.phoneSession.delivers = false
-        await #expect(throws: WatchMessageError.notDelivered) {
-            try await ends.watch.send(WatchMessageCoding.encode(WatchCommand.requestStatus))
-        }
         #expect(await ends.phone.send(WatchMessageCoding.encode(PhoneUpdate(status: .ready))) == false)
+        // The watch throws WatchConnectivity's own error, as 1.1.0 did: not a package error.
+        do {
+            _ = try await ends.watch.send(WatchMessageCoding.encode(WatchCommand.requestStatus))
+            Issue.record("the send succeeded")
+        } catch let error as WCError {
+            #expect(error.code == .messageReplyTimedOut)
+        } catch {
+            Issue.record("another error: \(error)")
+        }
+    }
+
+    // MARK: - 1.1.0's order of reply and delivery
+
+    @Test func theWatchConfirmsAnUpdateBeforeTheModelGetsIt() async {
+        let ends = Ends()
+        #expect(ends.watch.confirmsPackageMessagesAtOnce)
+        let update = WatchMessageCoding.encode(PhoneUpdate(status: .ready))
+        let replies = SharedLog<Data>()
+        let watch = ends.watch
+        IncomingMessage.deliver(
+            update, confirmsAtOnce: watch.confirmsPackageMessagesAtOnce, reply: { replies.add($0) },
+            receive: { await watch.received($0) })
+        // Confirmed on the calling queue, before the update reached the model.
+        #expect(replies.entries == [Data()])
+        #expect(ends.remote.display == .connecting)
+        while ends.remote.display != .ready { await Task.yield() }
+        #expect(replies.entries == [Data()])
+    }
+
+    @Test func theConfirmationGoesBeforeTheUpdateOverTheLink() async {
+        let ends = Ends()
+        #expect(await ends.phone.send(WatchMessageCoding.encode(PhoneUpdate(status: .ready))))
+        while ends.phoneSession.order.entries.count < 2 { await Task.yield() }
+        #expect(ends.phoneSession.order.entries == ["reply", "received"])
+        // An unreadable message is confirmed at once too, as in 1.1.0.
+        let log = ends.phoneSession.replyLog
+        IncomingMessage.deliver(
+            Data("photo".utf8), confirmsAtOnce: true, reply: { log.add($0) },
+            receive: { _ in Data("never sent".utf8) })
+        #expect(ends.phoneSession.replies.last == Data())
+    }
+
+    @Test func thePhoneRepliesAfterItAnswers() async throws {
+        let ends = Ends()
+        #expect(!ends.phone.confirmsPackageMessagesAtOnce)
+        _ = try await ends.watch.send(WatchMessageCoding.encode(WatchCommand.requestStatus))
+        #expect(ends.watchSession.order.entries == ["received", "reply"])
+    }
+
+    @Test func anAppMessageToTheWatchWaitsForItsHandler() async throws {
+        let ends = Ends()
+        ends.watch.appMessages.register(battery) { "\($0.percent)" }
+        #expect(try await ends.phone.appMessages.send(Battery(percent: 3), on: battery) == "3")
+        #expect(ends.phoneSession.order.entries == ["received", "reply"])
     }
 
     @Test func aSecondServerReplacesTheFirstUntilItEnds() async {
@@ -285,6 +372,7 @@ struct WatchLinkTests {
             try await ends.watch.appMessages.send(Zoom(factor: 2), on: zoom)
         }
         ends.watchSession.isActivated = true
+        // A failure the system reports is notDelivered for an app's message.
         ends.watchSession.delivers = false
         await #expect(throws: WatchMessageError.notDelivered) {
             try await ends.watch.appMessages.send(Zoom(factor: 2), on: zoom)

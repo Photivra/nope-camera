@@ -46,11 +46,15 @@ public final class WatchSessionLink: PhoneLink, WatchSessionEvents {
     ///
     /// - Parameter message: The encoded command.
     /// - Returns: The phone's encoded reply.
-    /// - Throws: `WatchMessageError.notDelivered` when the message or its reply wasn't delivered.
+    /// - Throws: The system's error (a `WCError`) when the message or its reply wasn't delivered,
+    ///   as WatchConnectivity reported it.
     public func send(_ message: Data) async throws -> Data {
-        guard let reply = await session.deliver(message) else { throw WatchMessageError.notDelivered }
-        return reply
+        try await session.deliver(message).get()
     }
+
+    /// The watch confirms each of the phone's updates with an empty reply as soon as it arrives,
+    /// before the update reaches the model, as in 1.1.0.
+    public let confirmsPackageMessagesAtOnce = true
 
     /// Tells the model whether the phone is reachable now; it asks for the phone's status when it
     /// is.
@@ -59,8 +63,9 @@ public final class WatchSessionLink: PhoneLink, WatchSessionEvents {
     }
 
     /// Answers a message from the phone: an app's own message with ``appMessages``' reply; an
-    /// update of the package's is handed to the model and confirmed with an empty reply, so the
-    /// phone knows it was delivered.
+    /// update of the package's is handed to the model. The session has already confirmed the
+    /// update with an empty reply (``confirmsPackageMessagesAtOnce``), so the phone knows it was
+    /// delivered; the empty reply returned here is not sent again.
     ///
     /// - Parameter message: The bytes received.
     /// - Returns: The reply.

@@ -74,8 +74,12 @@ public final class PhoneWatchSession: WatchLink, WatchSessionEvents {
     /// - Returns: Whether the watch confirmed it.
     public func send(_ message: Data) async -> Bool {
         guard session.isSupported else { return false }
-        return await session.deliver(message) != nil
+        if case .success = await session.deliver(message) { return true }
+        return false
     }
+
+    /// The phone's end replies to each message with the answer, as in 1.1.0.
+    public let confirmsPackageMessagesAtOnce = false
 
     /// Tells the camera screen's server, if one serves the watch, that the watch's reachability
     /// changed or the session finished activating: it sends the current status at once while the
