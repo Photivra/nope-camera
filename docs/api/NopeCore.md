@@ -84,6 +84,56 @@ let recommendedStops: [Double]
 
 The f-numbers the system recommends offering, widest first.
 
+## `AppError`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+enum AppError
+```
+
+Why an app's message got no answer, as the reply names it.
+
+## `AppError/otherVersion`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case otherVersion
+```
+
+The receiving end uses another protocol version.
+
+## `AppError/unencodable`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case unencodable
+```
+
+The reply can't be encoded.
+
+## `AppError/unknownChannel`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case unknownChannel
+```
+
+The receiving end has no handler for the channel.
+
+## `AppError/unreadable`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case unreadable
+```
+
+The body isn't the channel's request type.
+
 ## `AssistSettings`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -382,7 +432,7 @@ public, declared in `Sources/NopeCore/AssistantAccess.swift`
 case openCamera
 ```
 
-Open the Camera, also the "Open nope." control.
+Open the Camera, also the Open Camera control.
 
 ## `AssistantAction/setFastShutter`
 
@@ -927,12 +977,12 @@ Closes the tip for good.
 public, declared in `Sources/NopeCore/AssistantAccess.swift`
 
 ```swift
-@MainActor init(defaults: UserDefaults)
+@MainActor convenience init(defaults: UserDefaults)
 ```
 
-Creates an empty session.
+Creates an empty session that stores the tip's counter in a `UserDefaults`.
 
-- Parameter defaults: The store for the tip's counter, normally the settings' store.
+- Parameter defaults: The store for the tip's counter.
 
 ## `AssistantSession/init(settings:)`
 
@@ -945,6 +995,18 @@ public, declared in `Sources/NopeCore/AssistantAccess.swift`
 Creates an empty session that stores the tip's counter with the settings.
 
 - Parameter settings: The person's settings, whose store keeps the counter.
+
+## `AssistantSession/init(store:)`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+@MainActor init(store: any SettingsStoring)
+```
+
+Creates an empty session.
+
+- Parameter store: The store for the tip's counter, normally the settings' store.
 
 ## `AssistantSession/maximumRecords`
 
@@ -10147,6 +10209,20 @@ case ready(PhotoComparison)
 
 Both photos are ready to compare.
 
+## `ComparisonModel/appName(of:)`
+
+internal, declared in `Sources/NopeCore/Comparison.swift`
+
+```swift
+nonisolated static func appName(of saved: SavedPhoto) -> String
+```
+
+The app's name the saved photo's files were written with, which tells the app's part of
+`Software` from the system's in the comparison.
+
+- Parameter saved: The app's saved photo.
+- Returns: Its details' ``PhotoDetails/appName``, or empty for a photo without details.
+
 ## `ComparisonModel/backend`
 
 internal, declared in `Sources/NopeCore/Comparison.swift`
@@ -16284,12 +16360,12 @@ card is answered and doesn't show again. Side effect: stores one Boolean on the 
 public, declared in `Sources/NopeCore/GuideInvitation.swift`
 
 ```swift
-@MainActor init(defaults: UserDefaults)
+@MainActor convenience init(defaults: UserDefaults)
 ```
 
-Loads the invitation's answer.
+Loads the invitation's answer from a `UserDefaults`.
 
-- Parameter defaults: The store, normally the settings' store. Tests pass one of their own.
+- Parameter defaults: The store.
 
 ## `GuideInvitation/init(settings:)`
 
@@ -16302,6 +16378,18 @@ public, declared in `Sources/NopeCore/GuideInvitation.swift`
 Loads the invitation's answer from the settings' store.
 
 - Parameter settings: The person's settings, whose store keeps the answer.
+
+## `GuideInvitation/init(store:)`
+
+public, declared in `Sources/NopeCore/GuideInvitation.swift`
+
+```swift
+@MainActor init(store: any SettingsStoring)
+```
+
+Loads the invitation's answer.
+
+- Parameter store: The store, normally the settings' store. Tests pass one of their own.
 
 ## `GuideInvitation/isAnswered`
 
@@ -18152,6 +18240,182 @@ let pixelWidth: Int?
 ```
 
 The width, in pixels, or `nil` if ImageIO didn't report one.
+
+## `InMemorySettingsStore`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+final class InMemorySettingsStore
+```
+
+A settings store in this process's memory: nothing is written to disk. For tests, and for
+building a factory snapshot (``NopeConfiguration/factorySettings``):
+
+```swift
+let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+settings.setFormat(.heif, isSelected: true)
+let factory = try settings.makeSnapshot()
+```
+
+The typed reads are the protocol's defaults, which convert as `UserDefaults` does.
+
+## `InMemorySettingsStore/bool(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+Reads ``object(forKey:)`` as a Boolean, with the conversions `UserDefaults` documents for
+`bool(forKey:)`. A launch argument such as `-NopeSettings.showsManualControls YES` arrives
+as a string, so strings are read too.
+
+- Parameter key: The key.
+- Returns: The Boolean, `false` when the value is missing or of another type.
+
+## `InMemorySettingsStore/data(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+Reads ``object(forKey:)`` as data.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `InMemorySettingsStore/double(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+Reads ``object(forKey:)`` as a number, as `UserDefaults` does for `double(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The number, 0 when the value is missing or of another type.
+
+## `InMemorySettingsStore/init(values:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+init(values: [String : Any] = [:])
+```
+
+Creates a store.
+
+- Parameter values: The values it starts with; none by default.
+
+## `InMemorySettingsStore/integer(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+Reads ``object(forKey:)`` as an integer, as `UserDefaults` does for `integer(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The integer, 0 when the value is missing or of another type.
+
+## `InMemorySettingsStore/keys(withPrefix:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func keys(withPrefix prefix: String) -> [String]
+```
+
+The stored keys that start with a prefix.
+
+- Parameter prefix: The prefix.
+- Returns: The keys.
+
+## `InMemorySettingsStore/object(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The stored value.
+
+- Parameter key: The key.
+- Returns: The value, or `nil`.
+
+## `InMemorySettingsStore/observeChanges(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation
+```
+
+Calls a handler after each ``set(_:forKey:)`` and ``removeValue(forKey:)``.
+
+- Parameter handler: The handler.
+- Returns: The observation; releasing it removes the handler.
+
+## `InMemorySettingsStore/removeValue(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func removeValue(forKey key: String)
+```
+
+Removes a value, then calls every observer on this thread.
+
+- Parameter key: The key.
+
+## `InMemorySettingsStore/set(_:forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func set(_ value: Any?, forKey key: String)
+```
+
+Stores a value, then calls every observer on this thread.
+
+- Parameters:
+  - value: The value, or `nil` to remove it.
+  - key: The key.
+
+## `InMemorySettingsStore/string(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+Reads ``object(forKey:)`` as a string, as `UserDefaults` does for `string(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The string, a number's `stringValue`, or `nil`.
+
+## `InMemorySettingsStore/stringArray(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+Reads ``object(forKey:)`` as an array of strings.
+
+- Parameter key: The key.
+- Returns: The array, or `nil` when the value isn't an array of strings only.
 
 ## `InterruptionReason`
 
@@ -28997,12 +29261,12 @@ Tags whose values identify the device or one photo: `ImageUniqueID`, `CameraOwne
 `BodySerialNumber` and `LensSerialNumber` (EXIF 3.0, 4.6.5, tags `0xA420`, `0xA430`,
 `0xA431` and `0xA435`).
 
-## `MetadataComparison/init(phone:nope:)`
+## `MetadataComparison/init(phone:nope:appName:)`
 
 public, declared in `Sources/NopeCore/MetadataComparison.swift`
 
 ```swift
-init(phone: MetadataInventory, nope: MetadataInventory)
+init(phone: MetadataInventory, nope: MetadataInventory, appName: String)
 ```
 
 Compares two files' metadata.
@@ -29010,19 +29274,23 @@ Compares two files' metadata.
 - Parameters:
   - phone: What the tag reader found in the phone's version.
   - nope: What the read-back found in the app's saved file.
+  - appName: The app's ``NopeBrand/softwareName``, which tells which switch a `Software`
+    value belongs to (``PhotoDetails/appName``).
 
-## `MetadataComparison/items(in:)`
+## `MetadataComparison/items(in:appName:)`
 
 internal, declared in `Sources/NopeCore/MetadataComparison.swift`
 
 ```swift
-static func items(in inventory: MetadataInventory) -> [Item]
+static func items(in inventory: MetadataInventory, appName: String) -> [Item]
 ```
 
 Every item of a file, once each: its tags (the first of a repeated tag), its container
 blocks with how often each appears, and its XMP properties.
 
-- Parameter inventory: The file's metadata.
+- Parameters:
+  - inventory: The file's metadata.
+  - appName: The app's ``NopeBrand/softwareName``.
 - Returns: The items, in file order.
 
 ## `MetadataComparison/name(of:)`
@@ -29034,7 +29302,7 @@ static func name(of tag: MetadataInventory.Tag) -> String
 ```
 
 A tag's name: from the allowlist's catalog, from ``otherTagNames``, or its directory and
-number (``PhotoDetails/name(of:)``).
+number (``PhotoDetails/name(of:fields:)``).
 
 - Parameter tag: The tag.
 - Returns: The name.
@@ -29060,17 +29328,19 @@ static let signatureBlocks: Set<String>
 
 The container blocks that hold the app's Content Credentials manifest.
 
-## `MetadataComparison/tagItem(_:)`
+## `MetadataComparison/tagItem(_:appName:)`
 
 internal, declared in `Sources/NopeCore/MetadataComparison.swift`
 
 ```swift
-static func tagItem(_ tag: MetadataInventory.Tag) -> Item
+static func tagItem(_ tag: MetadataInventory.Tag, appName: String) -> Item
 ```
 
 One tag as an item.
 
-- Parameter tag: The tag.
+- Parameters:
+  - tag: The tag.
+  - appName: The app's ``NopeBrand/softwareName``.
 - Returns: The item.
 
 ## `MetadataField`
@@ -29084,7 +29354,8 @@ struct MetadataField
 One tag on the allowlist: where it lives in the file, its ImageIO names, which switch (or
 lock) controls it, and which formats may carry it.
 
-``MetadataField/catalog`` lists every one; nothing outside it is ever written or accepted.
+``MetadataField/catalog`` lists every one of the standard policy (``MetadataPolicy/standard``);
+nothing outside an app's policy is ever written or accepted.
 
 ## `MetadataField/Group`
 
@@ -29275,20 +29546,29 @@ is present; the read-back accepts each one.
 
 ## `MetadataField/init(_:_:_:_:_:_:)`
 
-internal, declared in `Sources/NopeCore/MetadataField.swift`
+public, declared in `Sources/NopeCore/MetadataField.swift`
 
 ```swift
 init(_ name: String, _ directory: TIFFDirectory, _ tag: UInt16, _ imageIOKeys: [ImageIOKey], _ group: Group, _ formats: Set<PhotoFormat>)
 ```
 
-Creates a field.
+Creates a field, for an app's own ``MetadataPolicy``.
+
+```swift
+// The EXIF `Contrast` tag (Exif 3.0, 0xA408), written with the exposure settings.
+let contrast = MetadataField(
+    "Contrast", .exif, 0xA408, [ImageIOKey("{Exif}", "Contrast")], .optional([.exposureSettings]),
+    [.raw, .heif, .jpeg])
+let policy = MetadataPolicy(fields: MetadataPolicy.standard.fields + [contrast])
+```
 
 - Parameters:
-  - name: The tag's name.
-  - directory: The TIFF directory.
+  - name: The tag's name in its specification, shown in the photo's details.
+  - directory: The TIFF directory the tag is in.
   - tag: The tag number.
-  - imageIOKeys: The ImageIO keys.
-  - group: The switch or lock.
+  - imageIOKeys: The ImageIO keys whose values are copied from the system's metadata and
+    accepted on read-back (`ImageIO/CGImageProperties.h`).
+  - group: The switch that allows it, or the lock that always writes it.
   - formats: The formats that may carry it.
 
 ## `MetadataField/iptc`
@@ -29913,7 +30193,7 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 case appNameAndVersion
 ```
 
-The app's name and version ("Photivra Nope Camera" and its version number).
+The app's name and version: the app's ``NopeBrand/softwareName`` and its version number.
 
 ## `MetadataItem/cameraMakeAndModel`
 
@@ -29981,7 +30261,8 @@ var isOnWhenCustomizing: Bool { get }
 ```
 
 The item's setting when the person turns "Remove all optional details" off: the
-"Default" column of `docs/PRIVACY.md`.
+"Default" column of `docs/PRIVACY.md`. ``standardItemsOnWhenCustomizing`` collects them; an
+app may choose others (``NopeConfiguration/itemsOnWhenCustomizing``).
 
 ## `MetadataItem/lensCorrections`
 
@@ -30048,6 +30329,17 @@ static var offeredInSettings: [MetadataItem] { get }
 
 The items whose switches settings show, in display order.
 
+## `MetadataItem/standardItemsOnWhenCustomizing`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+static let standardItemsOnWhenCustomizing: Set<MetadataItem>
+```
+
+The items that come on when the person turns "Remove all optional details" off, in this
+package's default configuration: every item whose ``isOnWhenCustomizing`` is `true`.
+
 ## `MetadataItem/subSecondTime`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -30091,8 +30383,10 @@ checked against, and the ImageIO property dictionary a file is written with.
 
 Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
-starts from an empty dictionary and copies in only the values of fields in
-``MetadataField/catalog`` that the switches allow, so a tag a future iOS adds is never copied.
+starts from an empty dictionary and copies in only the values of fields in the app's
+``MetadataPolicy`` (``MetadataField/catalog`` by default) that the switches allow, so a tag a
+future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+built from the same policy.
 
 ## `MetadataPlan/addStandardFileTags(for:to:)`
 
@@ -30134,27 +30428,16 @@ The allowlist for one file.
     manifest's tag or block.
 - Returns: Everything the file may carry.
 
-## `MetadataPlan/appName`
-
-public, declared in `Sources/NopeCore/MetadataPlan.swift`
-
-```swift
-static let appName: String
-```
-
-The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on:
-the full product name, as the owner decided (2026-11-12), so files say "Photivra Nope
-Camera 0.2.0", or "Photivra Nope Camera 0.2.0 (27.2.1)" with the system version.
-
 ## `MetadataPlan/appSoftwareName`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-var appSoftwareName: String { get }
+var appSoftwareName: String? { get }
 ```
 
-The `Software` value that names the app, such as `Photivra Nope Camera 0.2.0`.
+The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
+switch is off or the plan names no app.
 
 ## `MetadataPlan/appVersion`
 
@@ -30300,12 +30583,12 @@ static let heifXMPBlock: String
 
 The HEIF block for the XMP item, allowed only when an XMP property is.
 
-## `MetadataPlan/init(settings:appVersion:)`
+## `MetadataPlan/init(settings:appVersion:softwareName:policy:)`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "")
+init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "", policy: MetadataPolicy = .standard)
 ```
 
 Creates a plan.
@@ -30314,6 +30597,9 @@ Creates a plan.
   - settings: The person's choices. Defaults to the first-launch settings: every optional
     detail removed.
   - appVersion: The app's version, from its bundle.
+  - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
+    saves nothing.
+  - policy: The fields a file may carry. ``MetadataPolicy/standard`` by default.
 
 ## `MetadataPlan/isWritten(_:in:)`
 
@@ -30406,6 +30692,18 @@ static let photoshopNamespace: String
 
 The Photoshop namespace, used by ImageIO for `DateCreated` (XMP part 2, 3.2).
 
+## `MetadataPlan/policy`
+
+public, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+let policy: MetadataPolicy
+```
+
+The fields a file may carry and the switch of each (decision 201): the app's policy,
+``MetadataPolicy/standard`` by default. The allowlist and the written metadata both come
+from it.
+
 ## `MetadataPlan/properties(for:from:orientation:)`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -30486,6 +30784,19 @@ let settings: MetadataSettings
 
 The person's choices.
 
+## `MetadataPlan/softwareName`
+
+public, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+let softwareName: String
+```
+
+The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on,
+the app's ``NopeBrand/softwareName``: files say "<name> 0.2.0", or "<name> 0.2.0 (27.2.1)"
+with the system version. Empty for a plan that names no app: then the switch writes
+nothing, because the library has no name of its own to write.
+
 ## `MetadataPlan/softwareRule`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -30510,22 +30821,25 @@ The `Software` value: the app's name, the system's version, both, or nothing.
 - Parameter systemSoftware: The system's `Software` value, if it wrote one.
 - Returns: The value to write, or `nil` to write none.
 
-## `MetadataPlan/systemVersion(fromSoftware:)`
+## `MetadataPlan/systemVersion(fromSoftware:appName:)`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-static func systemVersion(fromSoftware software: String?) -> String?
+static func systemVersion(fromSoftware software: String?, appName: String) -> String?
 ```
 
 The system's version in a `Software` value: the value itself when the system wrote it, the
-part in parentheses when the app wrote both ("Photivra Nope Camera 0.2.0 (27.2.1)"), or none.
+part in parentheses when the app wrote both ("Example Camera 0.2.0 (27.2.1)"), or none.
 
 A HEIF or JPEG is developed from the DNG's metadata, whose `Software` the app already
 wrote, so reading it as the system's own value would nest the app's name:
-"Photivra Nope Camera 0.2.0 (Photivra Nope Camera 0.2.0 (27.2.1))".
+"Example Camera 0.2.0 (Example Camera 0.2.0 (27.2.1))".
 
-- Parameter software: The source's `Software` value, if any.
+- Parameters:
+  - software: The source's `Software` value, if any.
+  - appName: The app's ``NopeBrand/softwareName``; empty when the app named none, so the
+    whole value is the system's.
 - Returns: The system's version, or `nil` if there is none (also for an empty value).
 
 ## `MetadataPlan/uncalibratedColorSpace`
@@ -30583,7 +30897,7 @@ Whether a field is written to a file of a format.
   - field: The field.
   - format: The file's format.
 - Returns: `true` if the field's switch is on (or it is locked), and, for the name and
-  copyright, the person entered the text.
+  copyright, the policy holds the field and the person entered the text.
 
 ## `MetadataPlan/xmpMirrors`
 
@@ -30615,6 +30929,68 @@ static let ycbcrComponentsConfiguration: [Int]
 
 `ComponentsConfiguration` for a YCbCr image: Y, Cb, Cr and an unused fourth component
 (Exif 2.32, `ComponentsConfiguration`, "4 5 6 0" is RGB, "1 2 3 0" the default for YCbCr).
+
+## `MetadataPolicy`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+struct MetadataPolicy
+```
+
+The metadata a saved file may carry: the fields, and for each one whether it is always written
+(locked) or which of the person's switches allow it (issue #206, part 4; decision 201).
+
+Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): the policy is the allowlist.
+``MetadataPlan`` builds a file's metadata from it and reads the file back against it; a tag
+outside it is removed, or the photo is not saved. That method is fixed whatever the policy
+holds.
+
+What a policy changes: which fields a file may carry, and the switch each one belongs to. A
+policy can add a field (``MetadataField/init(_:_:_:_:_:_:)``), leave one out, or move one to
+another switch. What stays fixed in ``MetadataPlan``: the container blocks of JPEG and HEIF, the
+keys ImageIO derives from the image, the tags the DNG standard requires and the four TIFF
+fields a DNG always has (``MetadataPlan/requiredRAWTIFFFields``), the preview rules, the XMP
+mirrors, the text rules for `Software`, the generic camera model, the name and the copyright,
+and the Content Credentials tag and blocks. A policy that leaves out a field the DNG standard
+requires (`UniqueCameraModel`, the color filter pattern, the DNG version, the color matrix)
+makes every DNG fail the read-back, so no DNG is saved.
+
+``standard`` is ``MetadataField/catalog``, the allowlist documented in `docs/PRIVACY.md`. An
+app that passes another policy states its own allowlist.
+
+## `MetadataPolicy/fields`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+var fields: [MetadataField]
+```
+
+The fields, in the order they are written. A lookup by tag number finds the first field
+with that number.
+
+## `MetadataPolicy/init(fields:)`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+init(fields: [MetadataField])
+```
+
+Creates a policy.
+
+- Parameter fields: The fields a file may carry, in the order they are written.
+
+## `MetadataPolicy/standard`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+static let standard: MetadataPolicy
+```
+
+This package's allowlist: ``MetadataField/catalog``, documented in `docs/PRIVACY.md`.
 
 ## `MetadataReadBack`
 
@@ -30720,7 +31096,8 @@ metadata allowlist takes (``MetadataPlan``). It holds the rules of `docs/PRIVACY
 - Turning any item on turns the master off; the interface then shows "Custom" (``isCustom``).
 - Turning the master back on turns every item off again.
 - Turning the master off sets every item to its documented default
-  (``MetadataItem/isOnWhenCustomizing``).
+  (``MetadataItem/isOnWhenCustomizing``), or to the app's own choice of items
+  (``NopeConfiguration/itemsOnWhenCustomizing``).
 - Signing (``signsPhotos``) is outside the master switch and off by default (issue #80).
 
 ```swift
@@ -30821,18 +31198,21 @@ Turns one optional item on or off. Turning an item on turns the master switch of
   - item: The item.
   - isOn: Whether it is written.
 
-## `MetadataSettings/setRemovesAllOptionalDetails(_:)`
+## `MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
 
 ```swift
-mutating func setRemovesAllOptionalDetails(_ isOn: Bool)
+mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem> = MetadataItem.standardItemsOnWhenCustomizing)
 ```
 
 Turns "Remove all optional details" on or off.
 
-- Parameter isOn: `true` turns every item off; `false` sets every item to its default
-  (``MetadataItem/isOnWhenCustomizing``).
+- Parameters:
+  - isOn: `true` turns every item off; `false` turns on exactly `items`.
+  - items: The items that come on when the master is turned off. By default the items
+    whose ``MetadataItem/isOnWhenCustomizing`` is `true`; ``NopeSettings`` passes its
+    configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
 
 ## `MetadataSettings/signsPhotos`
 
@@ -31804,6 +32184,288 @@ let time: String
 
 The time, formatted for the locale and time zone.
 
+## `NopeBrand`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+struct NopeBrand
+```
+
+The names and addresses of the app built on this package: the one place they come from
+(issue #206, part 2; `docs/plans/1.2.0-developer-base.md`, section 5.2).
+
+The libraries name no app. Every name a file, a signature, a log or the interface carries is
+read from the brand the app makes at launch and passes in. There is deliberately no default
+value: a library can't fall back to a name, so an app that forgets its brand fails to compile
+instead of shipping another app's name.
+
+Privacy rule: every value is the same for everyone who runs the app. Nothing here may hold a
+device, person or install detail, because the signer, certificate and software names are
+written into each photo (docs/PRIVACY.md, "Content Credentials").
+
+```swift
+let brand = NopeBrand(
+    fullName: "Example Camera",
+    shortName: "Example",
+    logSubsystem: "org.example.camera")
+```
+
+## `NopeBrand/Addresses`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+struct Addresses
+```
+
+The app's web addresses. A `nil` address hides the row or link that would show it.
+
+## `NopeBrand/Addresses/helpSite`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var helpSite: URL?
+```
+
+The app's help pages on the web.
+
+## `NopeBrand/Addresses/init(source:issues:privacyPolicy:helpSite:)`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+init(source: URL? = nil, issues: URL? = nil, privacyPolicy: URL? = nil, helpSite: URL? = nil)
+```
+
+Creates the addresses.
+
+- Parameters:
+  - source: Where the source code is published, or `nil`.
+  - issues: Where problems are reported, or `nil`.
+  - privacyPolicy: The privacy policy, or `nil`.
+  - helpSite: The help pages, or `nil`.
+
+## `NopeBrand/Addresses/issues`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var issues: URL?
+```
+
+Where people report problems.
+
+## `NopeBrand/Addresses/privacyPolicy`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var privacyPolicy: URL?
+```
+
+The app's privacy policy.
+
+## `NopeBrand/Addresses/source`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var source: URL?
+```
+
+Where the app's source code is published. With a build's commit, About links to that
+commit under this address (`<source>/commit/<hash>`).
+
+## `NopeBrand/Notices`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+struct Notices
+```
+
+Optional sentences About shows under the app's name. A `nil` sentence is not shown.
+
+## `NopeBrand/Notices/init(licenceSummary:trademark:pronunciation:)`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+init(licenceSummary: String? = nil, trademark: String? = nil, pronunciation: String? = nil)
+```
+
+Creates the notices.
+
+- Parameters:
+  - licenceSummary: The licence summary, or `nil`.
+  - trademark: The trademark sentence, or `nil`.
+  - pronunciation: How to say the short name, or `nil`.
+
+## `NopeBrand/Notices/licenceSummary`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var licenceSummary: String?
+```
+
+A short summary of the app's licence.
+
+## `NopeBrand/Notices/pronunciation`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var pronunciation: String?
+```
+
+How to say the app's short name, for a name that isn't read as written.
+
+## `NopeBrand/Notices/trademark`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var trademark: String?
+```
+
+The sentence that names the app's trademarks.
+
+## `NopeBrand/addresses`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var addresses: Addresses
+```
+
+The app's web addresses.
+
+## `NopeBrand/certificateName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var certificateName: String
+```
+
+The common name of the anonymous certificate made for each signed photo: its subject and
+issuer. The same for every photo, so it links no two files.
+
+## `NopeBrand/feedbackAddress`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var feedbackAddress: String?
+```
+
+The address About's Send Feedback writes to, or `nil` to not offer Send Feedback.
+
+## `NopeBrand/fullName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var fullName: String
+```
+
+The app's full name, as documentation, About and Settings show it.
+
+## `NopeBrand/init(fullName:shortName:signerName:certificateName:softwareName:addresses:feedbackAddress:logSubsystem:notices:)`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+init(fullName: String, shortName: String, signerName: String? = nil, certificateName: String? = nil, softwareName: String? = nil, addresses: Addresses = Addresses(), feedbackAddress: String? = nil, logSubsystem: String, notices: Notices = Notices())
+```
+
+Creates a brand.
+
+The signer, certificate and software names default to forms of the full name, so a brand
+can be made from three values; pass them to write something else into files.
+
+- Parameters:
+  - fullName: The full name.
+  - shortName: The name used alone.
+  - signerName: The claim generator's name. Defaults to `fullName`.
+  - certificateName: The certificate's common name. Defaults to `fullName` followed by
+    " anonymous signer".
+  - softwareName: The `Software` tag's name. Defaults to `fullName`.
+  - addresses: The web addresses. Defaults to none.
+  - feedbackAddress: The feedback address. Defaults to none.
+  - logSubsystem: The subsystem of logs and signposts, such as `org.example.camera`.
+  - notices: About's optional sentences. Defaults to none.
+
+## `NopeBrand/label(_:)`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+func label(_ suffix: String) -> String
+```
+
+A label under the brand's subsystem, for a log category, signposter or dispatch queue.
+
+- Parameter suffix: The part after the subsystem, such as `capture`. Empty returns the
+  subsystem itself.
+- Returns: `<logSubsystem>.<suffix>`, or the subsystem when the suffix is empty.
+
+## `NopeBrand/logSubsystem`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var logSubsystem: String
+```
+
+The subsystem of the libraries' logs and signposts, in reverse-DNS form. The libraries'
+own categories and queue labels are formed under it (``label(_:)``).
+
+## `NopeBrand/notices`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var notices: Notices
+```
+
+The optional sentences of About.
+
+## `NopeBrand/shortName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var shortName: String
+```
+
+The name used alone, as the camera screen and the wordmark show it.
+
+## `NopeBrand/signerName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var signerName: String
+```
+
+The name each Content Credentials manifest gives as its claim generator, and the name in
+the manifest's recorded sentences (C2PA 2.2, §10.2, `claim_generator_info.name`).
+
+## `NopeBrand/softwareName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var softwareName: String
+```
+
+The name written into each photo's `Software` tag (EXIF 3.0, tag 0x0131) when the person's
+App Name and Version switch is on, followed by the version.
+
 ## `NopeClock`
 
 public, declared in `Sources/NopeCore/NopeClock.swift`
@@ -31949,6 +32611,118 @@ static let system: NopeClock
 ```
 
 The system's clocks: `Date()`, `ContinuousClock` and `Task.sleep(until:clock:)`.
+
+## `NopeConfiguration`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+struct NopeConfiguration
+```
+
+The product choices an app makes beside its brand (``NopeBrand``): which metadata a photo may
+carry, and what every setting is before the person changes it (issue #206, part 4; decisions
+201 and 202).
+
+``standard`` is this package's defaults, written out here: the rules the package has always
+had. An app passes its configuration to ``NopeSettings/init(store:configuration:)`` and its
+``metadataPolicy`` to ``PhotoSaver``; nothing else takes it.
+
+What stays fixed whatever an app sets: metadata is built from the policy and every file is read
+back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
+``SaveSettings/init()``, the most private choice; and the rules of Factory Defaults (which
+settings it keeps, such as Assistant Access) stay in ``SettingsPresets``.
+
+```swift
+// A factory snapshot, made with the public API only.
+let draft = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+draft.setFormat(.heif, isSelected: true)
+let configuration = NopeConfiguration(factorySettings: try draft.makeSnapshot())
+let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: configuration)
+```
+
+## `NopeConfiguration/factoryCamera`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var factoryCamera: CameraSetup
+```
+
+The camera's lens, exposure, drive and astro values that Factory Defaults returns to.
+A fresh install still opens in full auto on the default lens: these values apply on
+Factory Defaults only.
+
+## `NopeConfiguration/factorySettings`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var factorySettings: NopeSettingsSnapshot
+```
+
+The value of every setting before the person changes it, and what Factory Defaults
+returns to (decision 202). ``NopeSettings`` reads a setting from its store, then from this
+snapshot, then uses the package's default, so a setting this snapshot doesn't hold has the
+package's default. Only settings keys are read from it
+(``SharedSettingsStore/isSettingsKey(_:)``); any other key is ignored.
+
+The privacy switches' starting values are part of it, under the save settings' key: an app
+that wants other starting values for Details in Each Photo, Location or Sign Each Photo
+puts them here.
+
+## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:)`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+init(metadataPolicy: MetadataPolicy = .standard, factorySettings: NopeSettingsSnapshot = SettingsPreset.factorySettings, factoryCamera: CameraSetup = .factory, itemsOnWhenCustomizing: Set<MetadataItem> = MetadataItem.standardItemsOnWhenCustomizing)
+```
+
+Creates a configuration. Each argument left out is the package's default.
+
+- Parameters:
+  - metadataPolicy: What a saved file may carry. ``MetadataPolicy/standard`` by default.
+  - factorySettings: The settings before the person changes them, as a snapshot made with
+    ``NopeSettings/makeSnapshot()``. The empty ``SettingsPreset/factorySettings`` by
+    default: every setting has the package's default.
+  - factoryCamera: The camera's values after Factory Defaults. ``CameraSetup/factory`` by
+    default.
+  - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
+    turned off. ``MetadataItem/standardItemsOnWhenCustomizing`` by default.
+
+## `NopeConfiguration/itemsOnWhenCustomizing`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var itemsOnWhenCustomizing: Set<MetadataItem>
+```
+
+The optional details that come on when the person turns off Remove All Optional Details
+(``NopeSettings/setRemovesAllOptionalDetails(_:)``).
+
+## `NopeConfiguration/metadataPolicy`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var metadataPolicy: MetadataPolicy
+```
+
+What a saved file may carry, and which switch allows each item (decision 201).
+
+## `NopeConfiguration/standard`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+static let standard: NopeConfiguration
+```
+
+This package's defaults: the standard metadata policy, no factory values of its own, the
+factory camera and the standard customizing items. The settings behave exactly as they
+did before configurations existed.
 
 ## `NopeMarkColors`
 
@@ -32186,14 +32960,18 @@ the rules of ``SaveSettings`` and ``MetadataSettings`` (at least one format, the
 master switch). Each change is saved at once. The app passes ``save`` to
 ``CameraModel/saveSettings`` whenever it changes, so the next photo uses it.
 
-Privacy rule (AGENTS.md, "No network, no analytics"): settings are stored in `UserDefaults` on
-the device only: the app's App Group store, shared with its extensions (``SharedSettingsStore``).
-They are never synced through iCloud or sent anywhere.
+Privacy rule (AGENTS.md, "No network, no analytics"): settings are stored on the device only,
+in a ``SettingsStoring`` store: for the app, ``UserDefaultsSettingsStore`` over its App Group's
+suite, shared with its extensions (``SharedSettingsStore``). They are never synced through
+iCloud or sent anywhere.
+
+A setting the store doesn't hold reads as the app's factory value
+(``NopeConfiguration/factorySettings``), and then as the package's default.
 
 The model is isolated to the main actor, so an interface can read its properties directly.
 
 ```swift
-let settings = NopeSettings(defaults: .standard)
+let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .standard)
 settings.setFormat(.jpeg, isSelected: true)
 settings.setSignsPhotos(false)
 model.saveSettings = settings.save
@@ -32207,7 +32985,7 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 enum Key
 ```
 
-The `UserDefaults` keys.
+The store keys.
 
 ## `NopeSettings/Key/appearance`
 
@@ -32730,6 +33508,17 @@ turned off.
   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
 - Returns: `false` when the format is the only one left that the device can save.
 
+## `NopeSettings/configuration`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor let configuration: NopeConfiguration
+```
+
+The app's configuration: its factory settings, factory camera and the items that come on
+when customizing (``NopeConfiguration``).
+
 ## `NopeSettings/customColors`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32742,17 +33531,6 @@ The person's two custom colors, used while ``appearance`` is Custom and kept whi
 another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
 default; Factory Defaults returns to them. They are not checked for contrast (decided:
 docs/design/release-1.1.md, 13.1).
-
-## `NopeSettings/defaults`
-
-internal, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor let defaults: UserDefaults
-```
-
-Where the settings are stored. ``SharedSettingsSync`` watches it and
-``makeSnapshot()`` copies it.
 
 ## `NopeSettings/developedLook`
 
@@ -32898,16 +33676,39 @@ issue #265).
 public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor init(defaults: UserDefaults)
+@MainActor convenience init(defaults: UserDefaults)
 ```
 
-Loads the settings, using the default for any value not stored yet or not readable.
+Loads the settings from a `UserDefaults` with this package's default configuration
+(``NopeConfiguration/standard``), as every version before configurations did.
 
-Unreadable save settings fall back to ``SaveSettings/init()``, which removes every
-optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed").
+- Parameter defaults: The store to read and write, normally the App Group's suite or
+  `UserDefaults.standard`. Tests pass a store of their own.
 
-- Parameter defaults: The store to read and write, normally `UserDefaults.standard`.
-  Tests pass a store of their own.
+## `NopeSettings/init(store:configuration:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor init(store: any SettingsStoring, configuration: NopeConfiguration)
+```
+
+Loads the settings. Each value is read from the store; a value the store doesn't hold is
+read from the configuration's factory settings (``NopeConfiguration/factorySettings``);
+a value neither holds, or one that can't be read, is the package's default.
+
+Unreadable stored save settings fall back to ``SaveSettings/init()``, which removes every
+optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed"),
+whatever the factory settings hold.
+
+Side effects: moves the "Manual controls" option stored before this type existed, and
+removes the values of removed settings (``Key/retiredKeys``), in the store.
+
+- Parameters:
+  - store: The store to read and write, such as ``UserDefaultsSettingsStore`` over the
+    App Group's suite. Tests pass ``InMemorySettingsStore``.
+  - configuration: The app's configuration. ``NopeConfiguration/standard`` keeps the
+    package's defaults.
 
 ## `NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)`
 
@@ -32930,11 +33731,12 @@ Whether a format can be chosen on a device.
 internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 
 ```swift
-@MainActor static func isCopied(_ key: String) -> Bool
+nonisolated static func isCopied(_ key: String) -> Bool
 ```
 
 Whether a snapshot carries a key: a settings key (``SharedSettingsStore/isSettingsKey(_:)``)
-of a setting this version has, not a removed one (``Key/retiredKeys``).
+of a setting this version has, not a removed one (``Key/retiredKeys``). Also what the
+factory settings may hold (``NopeConfiguration/factorySettings``).
 
 - Parameter key: A store key.
 - Returns: `true` when snapshots copy and apply it.
@@ -33043,8 +33845,9 @@ public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 @MainActor func makeSnapshot() throws -> NopeSettingsSnapshot
 ```
 
-Copies every stored setting, including values given as launch arguments. A removed
-setting (``Key/retiredKeys``) is never copied.
+Copies every stored setting, including values given as launch arguments to a
+``UserDefaultsSettingsStore``. A removed setting (``Key/retiredKeys``) is never copied, and
+neither is a factory value the store doesn't hold (``NopeConfiguration/factorySettings``).
 
 - Returns: The snapshot.
 - Throws: An error from `PropertyListSerialization` if a stored value isn't a property
@@ -33626,7 +34429,9 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Turns the metadata master switch on or off, and saves the change.
 
-- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:)``.
+Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
+
+- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
 
 ## `NopeSettings/setShootingMode(_:isShown:)`
 
@@ -33984,6 +34789,17 @@ after Burst, Bracket, Interval or Single it opens on Single, as before. Stored a
 ``timerDelay`` is, and in presets, though a preset's own drive mode
 (``CameraSetup/drive``) decides the mode it applies; Factory Defaults turns it off.
 
+## `NopeSettings/store`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor let store: any SettingsStoring
+```
+
+Where the settings are stored. ``SharedSettingsSync`` watches it and
+``makeSnapshot()`` copies it.
+
 ## `NopeSettings/storeLook()`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -34024,6 +34840,21 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 Writes the self-timer's delay even while it is the default, so a snapshot made now holds
 it and isn't taken for a preset from before 1.1.0 (``holdsTimerDelay(_:)``, issue #265), as
 ``storeLook()`` does for the look.
+
+## `NopeSettings/storedSettingsKeys()`
+
+internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
+
+```swift
+@MainActor func storedSettingsKeys() -> [String]
+```
+
+Every settings key the store holds (``SharedSettingsStore/isSettingsKey(_:)``): the keys
+under ``SharedSettingsStore/keyPrefix``, and the "Manual controls" key used before
+`NopeSettings` existed when the store holds it. Only the store's values: the factory
+settings are never part of a snapshot.
+
+- Returns: The keys.
 
 ## `NopeSettings/theme`
 
@@ -35448,21 +36279,21 @@ init()
 
 Creates the defaults: every overlay off and the rule-of-thirds grid style.
 
-## `OverlayOptions/init(defaults:)`
+## `OverlayOptions/init(reader:)`
 
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 ```swift
-init(defaults: UserDefaults)
+init(reader: SettingsReader)
 ```
 
-Loads the options from a store, using the default for any value not stored yet or not
-readable.
+Loads the options from a store, then from the app's factory settings, using the default
+for any value neither holds or that can't be read.
 
 Each value has its own key, so a UI test can set one with a launch argument, such as
 `-NopeSettings.overlays.showsGrid YES`.
 
-- Parameter defaults: The store to read.
+- Parameter reader: The settings' store, with the app's factory settings under it.
 
 ## `OverlayOptions/isAnyOn`
 
@@ -35577,12 +36408,12 @@ Whether zebra stripes are drawn over the parts of the preview at or above
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 ```swift
-func store(in defaults: UserDefaults)
+func store(in store: any SettingsStoring)
 ```
 
 Writes the options to a store.
 
-- Parameter defaults: The store to write.
+- Parameter store: The store to write.
 
 ## `OverlayOptions/zebraLevel`
 
@@ -38485,6 +39316,17 @@ case manual
 
 1: manual white balance.
 
+## `PhotoDetails/appName`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let appName: String
+```
+
+The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
+part of `Software` from the system's; empty when the plan named no app.
+
 ## `PhotoDetails/build(files:plan:look:signature:timings:rawClipping:distortionCorrection:options:pairing:capture:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
@@ -38545,18 +39387,20 @@ pattern is missing, doesn't match its dimensions, or uses an unknown color code.
 - Parameter inventory: The DNG's read-back.
 - Returns: The pattern.
 
-## `PhotoDetails/contents(of:)`
+## `PhotoDetails/contents(of:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func contents(of inventory: MetadataInventory) -> [String]
+static func contents(of inventory: MetadataInventory, fields: [MetadataField]) -> [String]
 ```
 
-The names of everything a read-back found: each tag by its catalog name, then each
+The names of everything a read-back found: each tag by its policy name, then each
 container block and XMP property.
 
-- Parameter inventory: The read-back.
+- Parameters:
+  - inventory: The read-back.
+  - fields: The metadata policy's fields, which name the tags.
 - Returns: The names, in file order.
 
 ## `PhotoDetails/date(in:)`
@@ -38586,17 +39430,20 @@ For a lens's processed fallback, whether the app could turn off the camera's geo
 distortion correction on that lens, as the camera reported it (issue #80); `nil` for a
 photo with RAW, whose files never have the correction (``DistortionCorrection``).
 
-## `PhotoDetails/entries(of:)`
+## `PhotoDetails/entries(of:appName:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func entries(of inventory: MetadataInventory) -> [TagEntry]
+static func entries(of inventory: MetadataInventory, appName: String) -> [TagEntry]
 ```
 
-Every entry of a read-back, from ``MetadataComparison/items(in:)``.
+Every entry of a read-back, from ``MetadataComparison/items(in:appName:)``.
 
-- Parameter inventory: The read-back.
+- Parameters:
+  - inventory: The read-back.
+  - appName: The app's ``NopeBrand/softwareName``, which tells which switch a mirrored
+    `CreatorTool` belongs to.
 - Returns: The entries, in file order.
 
 ## `PhotoDetails/exposure`
@@ -38635,12 +39482,12 @@ The shutter and ISO the camera reported, shown marked "Not in the files" when th
 hold no exposure (Exposure Settings off); `nil` when the files hold the exposure or the
 camera reported neither (`docs/design/BUILD-SPEC.md`, 3.15, P2).
 
-## `PhotoDetails/fileDetails(_:look:options:)`
+## `PhotoDetails/fileDetails(_:look:options:appName:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func fileDetails(_ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions()) -> File
+static func fileDetails(_ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, fields: [MetadataField]) -> File
 ```
 
 One file's details.
@@ -38649,6 +39496,8 @@ One file's details.
   - checked: The file and its read-back.
   - look: The developed look.
   - options: The options developed copies were made with.
+  - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
 - Returns: The details.
 
 ## `PhotoDetails/files`
@@ -38661,12 +39510,12 @@ let files: [File]
 
 Each saved file, in the order it was built (RAW first).
 
-## `PhotoDetails/holds(_:_:)`
+## `PhotoDetails/holds(_:_:appName:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag) -> Bool
+static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String, fields: [MetadataField] = MetadataField.catalog) -> Bool
 ```
 
 Whether a tag carries an item.
@@ -38674,6 +39523,10 @@ Whether a tag carries an item.
 - Parameters:
   - item: The item.
   - tag: A tag with a value.
+  - appName: The app's ``NopeBrand/softwareName``: a `Software` value that starts with it
+    carries the app's name. Empty when the app named none.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item a
+    tag belongs to. ``MetadataField/catalog`` by default.
 - Returns: `true` if the tag is one of the item's.
 
 ## `PhotoDetails/holdsLocation`
@@ -38696,12 +39549,12 @@ let inPhotos: PhotosPairing?
 
 How a RAW and a copy were added to Photos as one asset, or `nil` when there was no pair.
 
-## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:)`
+## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:)`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true)
+init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true, appName: String = "")
 ```
 
 Creates details.
@@ -38720,6 +39573,7 @@ Creates details.
   - capture: What the camera reported, or `nil`.
   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+  - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
 
 ## `PhotoDetails/integer(_:in:directory:)`
 
@@ -38839,32 +39693,37 @@ The locked items the saved formats keep.
 - Parameter formats: The saved formats.
 - Returns: The items, in `LockedMetadataItem.allCases` order.
 
-## `PhotoDetails/mirroredItem(_:)`
+## `PhotoDetails/mirroredItem(_:appName:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func mirroredItem(_ item: MetadataComparison.Item) -> MetadataItem?
+static func mirroredItem(_ item: MetadataComparison.Item, appName: String) -> MetadataItem?
 ```
 
 The switch of an XMP property that mirrors a TIFF tag (`CreatorTool`, `creator`,
 `rights`), judged by its value as the tag would be.
 
-- Parameter item: An item.
+- Parameters:
+  - item: An item.
+  - appName: The app's ``NopeBrand/softwareName``.
 - Returns: The switch, or `nil` for anything else.
 
-## `PhotoDetails/name(of:)`
+## `PhotoDetails/name(of:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func name(of tag: MetadataInventory.Tag) -> String
+static func name(of tag: MetadataInventory.Tag, fields: [MetadataField] = MetadataField.catalog) -> String
 ```
 
-A tag's specification name from ``MetadataField/catalog``, `C2PA manifest` for the Content
-Credentials tag, or its directory and hexadecimal number.
+A tag's specification name from the metadata policy's fields, `C2PA manifest` for the
+Content Credentials tag, or its directory and hexadecimal number.
 
-- Parameter tag: The tag.
+- Parameters:
+  - tag: The tag.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``).
+    ``MetadataField/catalog`` by default.
 - Returns: The name.
 
 ## `PhotoDetails/optionalDetailCount`
@@ -38935,12 +39794,12 @@ let signature: SignatureStatus
 
 Whether the photo is signed, or why not.
 
-## `PhotoDetails/state(of:settings:inventories:)`
+## `PhotoDetails/state(of:settings:inventories:appName:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func state(of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory]) -> ItemReceipt.State
+static func state(of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String, fields: [MetadataField] = MetadataField.catalog) -> ItemReceipt.State
 ```
 
 What happened to an optional item: written, removed by its switch, or nothing to write.
@@ -38952,6 +39811,9 @@ An ASCII tag with empty text doesn't count as written: a DNG always carries `Dat
   - item: The item.
   - settings: The metadata choices the files were written with.
   - inventories: Each file's read-back.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item
+    each tag belongs to. ``MetadataField/catalog`` by default.
 - Returns: The state.
 
 ## `PhotoDetails/text(_:_:in:)`
@@ -39009,12 +39871,12 @@ The first value of a tag, or `nil`.
   - directory: The directory. Defaults to IFD0.
 - Returns: The value.
 
-## `PhotoDetails/value(of:in:)`
+## `PhotoDetails/value(of:in:appName:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func value(of item: MetadataItem, in inventories: [MetadataInventory]) -> ItemValue?
+static func value(of item: MetadataItem, in inventories: [MetadataInventory], appName: String) -> ItemValue?
 ```
 
 A written item's value, or `nil` when it has none to show.
@@ -39022,6 +39884,8 @@ A written item's value, or `nil` when it has none to show.
 - Parameters:
   - item: The item.
   - inventories: The read-backs.
+  - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
+    `Software` from the system's.
 - Returns: The value.
 
 ## `PhotoDetails/values(_:in:directory:)`
@@ -39787,12 +40651,12 @@ actor.
   - metadata: The person's metadata choices now; only Standard File Tags is taken.
 - Returns: The copies, or why there are none.
 
-## `PhotoSaver/init(developer:signer:reader:library:appVersion:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:)`
+## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches)
+init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy = .standard)
 ```
 
 Creates a pipeline.
@@ -39803,6 +40667,8 @@ Creates a pipeline.
   - reader: Reads finished files back.
   - library: Adds files to Photos.
   - appVersion: The app's version, such as `0.2.0`.
+  - softwareName: The app's ``NopeBrand/softwareName``, written into `Software` with the
+    version.
   - thumbnailer: Makes the last-photo thumbnail, or `nil` for none.
   - previewer: Makes the compressed screen-size preview the Last Photo viewer shows
     (``SessionPhotos``), or `nil` for none.
@@ -39814,6 +40680,7 @@ Creates a pipeline.
   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
     another.
+  - metadataPolicy: The app's metadata policy. ``MetadataPolicy/standard`` by default.
 
 ## `PhotoSaver/makesPreviews`
 
@@ -39827,6 +40694,18 @@ Whether a save makes the preview for ``SessionPhotos`` at all: `true`, except in
 Debug build launched to measure what previews cost a burst (issue #104; docs/TESTING.md,
 "Burst rate"). With `false` the viewer shows each photo's thumbnail fallback.
 
+## `PhotoSaver/metadataPolicy`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let metadataPolicy: MetadataPolicy
+```
+
+The fields a saved file may carry and the switch of each (decision 201): the app's
+``NopeConfiguration/metadataPolicy``. Every plan this pipeline makes (``plan(for:)``)
+carries it, so files are built from it and read back against it.
+
 ## `PhotoSaver/plan(for:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -39835,7 +40714,8 @@ public, declared in `Sources/NopeCore/PhotoSaver.swift`
 func plan(for settings: MetadataSettings) -> MetadataPlan
 ```
 
-The metadata plan for a set of choices, with this app's version.
+The metadata plan for a set of choices, with the app's name and version and its metadata
+policy.
 
 - Parameter settings: The person's metadata choices.
 - Returns: The plan.
@@ -39960,6 +40840,17 @@ let shareStaging: (any SharedFileStaging)?
 
 Writes the files a share hands to the share sheet, and removes them (issue #132), or
 `nil` when this pipeline can't share: then Share… is not offered.
+
+## `PhotoSaver/softwareName`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let softwareName: String
+```
+
+The app's name written into `Software` when ``MetadataItem/appNameAndVersion`` is on, the
+app's ``NopeBrand/softwareName``.
 
 ## `PhotoShortcut`
 
@@ -41978,6 +42869,66 @@ The share of the device's memory that frames waiting to be saved may hold: one s
 A provisional tool setting, chosen low because zero shutter lag and responsive capture also
 use "additional memory" (Apple, `AVCapturePhotoOutput.h`); device check 28 records a
 burst's memory peak with it, and may change it.
+
+## `SaveDestinationName`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+struct SaveDestinationName
+```
+
+The name of the place photos are saved to, for the sentences that say where a photo went
+(decision 182).
+
+``photos`` is the system's Photos app, whose name the interface takes from its own catalog. An
+app that saves elsewhere (its own ``PhotoLibrary``) gives the two forms itself, already in the
+person's language. Whether the interface offers to open the destination is not part of this
+value: that follows whether the app gives the interface an action that opens it.
+
+## `SaveDestinationName/init(name:place:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+init(name: String, place: String)
+```
+
+A destination of the app's own.
+
+- Parameters:
+  - name: The name alone, already in the person's language, as in "Example Folder".
+  - place: The name as a place, as in "your Example Folder".
+
+## `SaveDestinationName/name`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let name: String?
+```
+
+The name alone, as in "Saved to Photos." `nil` for the Photos app.
+
+## `SaveDestinationName/photos`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+static let photos: SaveDestinationName
+```
+
+The system's Photos app. The interface shows its own catalog's names for it.
+
+## `SaveDestinationName/place`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let place: String?
+```
+
+The name as a place, as in "open the Photos app". `nil` for the Photos app.
 
 ## `SaveEnded`
 
@@ -44023,7 +44974,10 @@ public, declared in `Sources/NopeCore/SettingsPresets.swift`
 static var factorySettings: NopeSettingsSnapshot { get }
 ```
 
-The settings of a fresh install: no stored setting, so every one is its default.
+The settings of a fresh install, which Factory Defaults applies: no stored setting, so
+every one is the app's factory value (``NopeConfiguration/factorySettings``), or the
+package's default where the app gives none. Also the default of
+``NopeConfiguration/factorySettings``: no factory values of the app's own.
 
 ## `SettingsPreset/id`
 
@@ -44415,7 +45369,7 @@ undo).
 internal, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-@MainActor static func load(from defaults: UserDefaults) -> [SettingsPreset]
+@MainActor static func load(from store: any SettingsStoring) -> [SettingsPreset]
 ```
 
 The saved presets in a store.
@@ -44423,7 +45377,7 @@ The saved presets in a store.
 Each preset is read on its own, so one that can't be read (damaged data) is skipped
 instead of hiding the others.
 
-- Parameter defaults: The store.
+- Parameter store: The store.
 - Returns: The presets that could be read, sorted by name.
 
 ## `SettingsPresets/maximumNameLength`
@@ -44552,6 +45506,347 @@ Side effects: as ``apply(_:camera:location:keepsPrivacySettings:)``.
 - Returns: `true` when the settings were restored; `false`, with nothing changed, when
   there was no apply to undo, the camera was busy, or the earlier settings couldn't be
   read (they can't be restored, so Undo is no longer offered). An interface says so.
+
+## `SettingsReader`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+struct SettingsReader
+```
+
+Reads a setting from the store, then from the app's factory settings
+(``NopeConfiguration/factorySettings``, decision 202).
+
+Every read of ``NopeSettings/init(store:configuration:)`` and of ``OverlayOptions`` goes
+through it. Writes, snapshots, the migration and the removal of retired settings use the
+store alone, so the factory settings are never written and a snapshot holds stored values
+only. A key the store holds is read from the store, whatever its value, so an unreadable
+stored value falls back to the package's default and never to a factory value (AGENTS.md,
+"Fail closed").
+
+## `SettingsReader/bool(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+The value as a Boolean, as ``SettingsStoring/bool(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The Boolean.
+
+## `SettingsReader/data(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+The value as data, as ``SettingsStoring/data(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `SettingsReader/double(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+The value as a number, as ``SettingsStoring/double(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The number.
+
+## `SettingsReader/factory`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+let factory: InMemorySettingsStore?
+```
+
+The factory settings' values, or `nil` when the factory snapshot holds no settings key or
+can't be read.
+
+## `SettingsReader/init(store:factorySettings:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+init(store: any SettingsStoring, factorySettings: NopeSettingsSnapshot)
+```
+
+Creates a reader.
+
+- Parameters:
+  - store: The settings' store.
+  - factorySettings: The app's factory settings. Only settings keys are taken from it
+    (``NopeSettings/isCopied(_:)``); any other key is ignored.
+
+## `SettingsReader/integer(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+The value as an integer, as ``SettingsStoring/integer(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The integer.
+
+## `SettingsReader/object(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The value.
+
+- Parameter key: The key.
+- Returns: The stored value, else the factory value, else `nil`.
+
+## `SettingsReader/store`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+let store: any SettingsStoring
+```
+
+The settings' store.
+
+## `SettingsReader/string(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+The value as a string, as ``SettingsStoring/string(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The string, or `nil`.
+
+## `SettingsReader/stringArray(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+The value as an array of strings, as ``SettingsStoring/stringArray(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The array, or `nil`.
+
+## `SettingsStoreObservation`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+final class SettingsStoreObservation
+```
+
+Keeps a store's observation (``SettingsStoring/observeChanges(_:)``) alive: releasing it ends
+the observation.
+
+## `SettingsStoreObservation/init(cancel:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+init(cancel: @escaping @Sendable () -> Void)
+```
+
+Creates an observation.
+
+- Parameter cancel: Ends the observation. Called when this object is released.
+
+## `SettingsStoring`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+protocol SettingsStoring : AnyObject, Sendable
+```
+
+Where the person's settings are kept: property-list values by key, on this device (issue #206,
+part 4).
+
+``NopeSettings`` reads and writes every setting through a store. ``UserDefaultsSettingsStore``
+keeps them in a `UserDefaults`, the store every app built on the package used before; tests and
+a factory snapshot (``NopeConfiguration/factorySettings``) use ``InMemorySettingsStore``.
+
+Privacy rule (AGENTS.md, "No network, no analytics"): a store keeps its values on the device.
+A store that syncs or sends them breaks the promise that settings stay on the device.
+
+Isolation: a store is a reference that any isolation may call; its methods are synchronous and
+thread-safe. ``NopeSettings`` calls it from the main actor.
+
+```swift
+let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+settings.setNightMode(true)
+```
+
+## `SettingsStoring/bool(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+Reads ``object(forKey:)`` as a Boolean, with the conversions `UserDefaults` documents for
+`bool(forKey:)`. A launch argument such as `-NopeSettings.showsManualControls YES` arrives
+as a string, so strings are read too.
+
+- Parameter key: The key.
+- Returns: The Boolean, `false` when the value is missing or of another type.
+
+## `SettingsStoring/data(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+Reads ``object(forKey:)`` as data.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `SettingsStoring/double(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+Reads ``object(forKey:)`` as a number, as `UserDefaults` does for `double(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The number, 0 when the value is missing or of another type.
+
+## `SettingsStoring/integer(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+Reads ``object(forKey:)`` as an integer, as `UserDefaults` does for `integer(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The integer, 0 when the value is missing or of another type.
+
+## `SettingsStoring/keys(withPrefix:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func keys(withPrefix prefix: String) -> [String]
+```
+
+Every key that holds a value and starts with a prefix.
+
+- Parameter prefix: The prefix, such as ``SharedSettingsStore/keyPrefix``.
+- Returns: The keys, in no particular order.
+
+## `SettingsStoring/object(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The stored value.
+
+- Parameter key: The key.
+- Returns: The value, or `nil` when the key holds none.
+
+## `SettingsStoring/observeChanges(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation
+```
+
+Calls a handler after each change made through this store in this process, on the thread
+that made the change and before the changing call returns.
+
+- Parameter handler: The handler.
+- Returns: The observation; the handler is called until it is released.
+
+## `SettingsStoring/removeValue(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func removeValue(forKey key: String)
+```
+
+Removes a key's value, and tells every observer.
+
+- Parameter key: The key.
+
+## `SettingsStoring/set(_:forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func set(_ value: Any?, forKey key: String)
+```
+
+Stores a property-list value (a Boolean, number, string, date, data, or an array or
+dictionary of them), and tells every observer (``observeChanges(_:)``) once it is stored.
+
+- Parameters:
+  - value: The value, or `nil` to remove the key's value.
+  - key: The key.
+
+## `SettingsStoring/string(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+Reads ``object(forKey:)`` as a string, as `UserDefaults` does for `string(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The string, a number's `stringValue`, or `nil`.
+
+## `SettingsStoring/stringArray(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+Reads ``object(forKey:)`` as an array of strings.
+
+- Parameter key: The key.
+- Returns: The array, or `nil` when the value isn't an array of strings only.
 
 ## `ShareCopy`
 
@@ -45062,6 +46357,17 @@ struct Copy
 One copy without optional details that passed every check, with the saved file it was
 made from.
 
+## `ShareWithoutDetails/Copy/appName`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let appName: String
+```
+
+The app's ``NopeBrand/softwareName``, which tells the app's part of the saved file's
+`Software` from the system's in the summary.
+
 ## `ShareWithoutDetails/Copy/copy`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
@@ -45082,12 +46388,12 @@ let copyInventory: MetadataInventory
 
 The copy's read-back, which passed the plan's allowlist.
 
-## `ShareWithoutDetails/Copy/init(saved:savedInventory:copy:copyInventory:)`
+## `ShareWithoutDetails/Copy/init(saved:savedInventory:copy:copyInventory:appName:)`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
 
 ```swift
-init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory)
+init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory, appName: String)
 ```
 
 Creates a record.
@@ -45097,6 +46403,7 @@ Creates a record.
   - savedInventory: The saved file's read-back.
   - copy: The copy.
   - copyInventory: The copy's read-back.
+  - appName: The app's ``NopeBrand/softwareName``.
 
 ## `ShareWithoutDetails/Copy/saved`
 
@@ -45293,12 +46600,12 @@ let savedWasSigned: Bool
 
 Whether the saved file was signed, so the summary says the copy is not (string 32).
 
-## `ShareWithoutDetails/held(_:in:)`
+## `ShareWithoutDetails/held(_:in:appName:)`
 
 internal, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
 
 ```swift
-static func held(_ item: MetadataItem, in inventories: [MetadataInventory]) -> Bool
+static func held(_ item: MetadataItem, in inventories: [MetadataInventory], appName: String) -> Bool
 ```
 
 Whether any of some read-backs holds an optional detail.
@@ -45311,21 +46618,26 @@ It is the same test the allowlist's blank date rule makes, without its length li
 - Parameters:
   - item: The detail.
   - inventories: The read-backs.
+  - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
+    `Software` from the system's. Whatever it is, a `Software` value is held by one of the
+    two items, so whether a read-back holds any detail doesn't depend on it.
 - Returns: `true` when a tag with a value carries it.
 
-## `ShareWithoutDetails/holdsAnOptionalDetail(_:)`
+## `ShareWithoutDetails/holdsAnOptionalDetail(_:appName:)`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
 
 ```swift
-static func holdsAnOptionalDetail(_ inventory: MetadataInventory) -> Bool
+static func holdsAnOptionalDetail(_ inventory: MetadataInventory, appName: String) -> Bool
 ```
 
 Whether a read-back holds an optional detail (a ``MetadataItem``): a tag with a value that
-carries it (``held(_:in:)``). A copy that holds one is never shared, whatever the
+carries it (``held(_:in:appName:)``). A copy that holds one is never shared, whatever the
 allowlist says.
 
-- Parameter inventory: A read-back.
+- Parameters:
+  - inventory: A read-back.
+  - appName: The app's ``NopeBrand/softwareName``.
 - Returns: `true` when any optional detail is in it.
 
 ## `ShareWithoutDetails/imageDataMatches(saved:copy:)`
@@ -45432,7 +46744,9 @@ the `UserDefaults` of the app's App Group (issue #42).
 
 The app, the Control Center controls and any later extension of the app (a Live Activity, a
 Watch app's own extensions on the watch) open the same store with ``defaults(groupIdentifier:)``
-and wrap it in ``NopeSettings``. Each target reads the group's identifier from its own
+and wrap it in ``UserDefaultsSettingsStore`` and ``NopeSettings``. These helpers take
+`UserDefaults` itself: they read a persistent domain, which only `UserDefaults` has, before
+``NopeSettings`` exists. Each target reads the group's identifier from its own
 Info.plist (``groupIdentifierInfoKey``), which the build fills in from the bundle identifier,
 so no identifier or team is written in code.
 
@@ -45447,7 +46761,7 @@ only. It is never synced through iCloud or sent anywhere.
 let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
     SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
-    let settings = NopeSettings(defaults: store)
+    let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .standard)
 }
 ```
 
@@ -45465,6 +46779,34 @@ settings changed.
 - Parameter groupIdentifier: The App Group's identifier, so that two installed builds
   (development and release) don't signal each other.
 - Returns: The notification name.
+
+## `SharedSettingsStore/controlKindPrefix(infoDictionary:)`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static func controlKindPrefix(infoDictionary: [String : Any]?) -> String?
+```
+
+The prefix of the app's control kinds from a target's Info.plist.
+
+- Parameter infoDictionary: The target's Info.plist, normally `Bundle.main.infoDictionary`.
+- Returns: The prefix, or `nil` when the target has none, it is empty, or the build didn't
+  fill it in.
+
+## `SharedSettingsStore/controlKindPrefixInfoKey`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static let controlKindPrefixInfoKey: String
+```
+
+The Info.plist key that holds the prefix of the kinds of the app's Control Center and Lock
+Screen controls, such as `com.example.camera.controls`. The build sets it from
+`NOPE_CONTROL_KIND_PREFIX`. A control's kind must not change between releases, or a placed
+control stops working, so the prefix is a fixed value, not derived from the bundle
+identifier.
 
 ## `SharedSettingsStore/decideLastPhotoOpens(in:)`
 
@@ -45526,7 +46868,7 @@ static let groupIdentifierInfoKey: String
 ```
 
 The Info.plist key that holds the App Group's identifier, such as
-`group.com.photivra.nope.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
+`group.com.example.camera.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
 
 ## `SharedSettingsStore/isSettingsKey(_:)`
 
@@ -48945,6 +50287,380 @@ The person asked for the light, but the system didn't allow it or turned it off,
 example because the device is too hot. The light is off. An interface says so until the
 person turns the light off or tries again.
 
+## `UserDefaultsSettingsStore`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+final class UserDefaultsSettingsStore
+```
+
+The settings store in a `UserDefaults`: `UserDefaults.standard`, an App Group's suite, or a
+test's own.
+
+Every method calls the `UserDefaults` method the settings used before this type existed, so
+every key, stored type and conversion is unchanged, and an update keeps every setting.
+
+`@unchecked Sendable`: the SDK doesn't mark `UserDefaults` `Sendable`, and Apple documents it as
+thread-safe ("The UserDefaults class is thread-safe", UserDefaults documentation). This class
+adds no state of its own.
+
+## `UserDefaultsSettingsStore/bool(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+`bool(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The Boolean.
+
+## `UserDefaultsSettingsStore/data(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+`data(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `UserDefaultsSettingsStore/defaults`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+let defaults: UserDefaults
+```
+
+The `UserDefaults` that holds the values.
+
+## `UserDefaultsSettingsStore/double(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+`double(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The number.
+
+## `UserDefaultsSettingsStore/init(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+init(_ defaults: UserDefaults)
+```
+
+Creates the store.
+
+- Parameter defaults: The `UserDefaults` to read and write.
+
+## `UserDefaultsSettingsStore/integer(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+`integer(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The integer.
+
+## `UserDefaultsSettingsStore/keys(withPrefix:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func keys(withPrefix prefix: String) -> [String]
+```
+
+The keys of `dictionaryRepresentation()` that start with a prefix, so values given as
+launch arguments are included.
+
+- Parameter prefix: The prefix.
+- Returns: The keys.
+
+## `UserDefaultsSettingsStore/object(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The value, from every domain `UserDefaults` searches (launch arguments included).
+
+- Parameter key: The key.
+- Returns: The value, or `nil`.
+
+## `UserDefaultsSettingsStore/observeChanges(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation
+```
+
+Observes `UserDefaults.didChangeNotification` for this store's `UserDefaults`, which is
+posted only for changes made in this process, on the thread that made them.
+
+- Parameter handler: The handler.
+- Returns: The observation; releasing it removes the notification observer.
+
+## `UserDefaultsSettingsStore/removeValue(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func removeValue(forKey key: String)
+```
+
+Removes a value with `removeObject(forKey:)`.
+
+- Parameter key: The key.
+
+## `UserDefaultsSettingsStore/set(_:forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func set(_ value: Any?, forKey key: String)
+```
+
+Stores a value with `set(_:forKey:)`.
+
+- Parameters:
+  - value: The property-list value, or `nil` to remove it.
+  - key: The key.
+
+## `UserDefaultsSettingsStore/string(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+`string(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The string, or `nil`.
+
+## `UserDefaultsSettingsStore/stringArray(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+`stringArray(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The array, or `nil`.
+
+## `WatchAppChannel`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+struct WatchAppChannel<Request, Response> where Request : Decodable, Request : Encodable, Request : Sendable, Response : Decodable, Response : Encodable, Response : Sendable
+```
+
+One family of an app's own messages on the Watch session (decision 200): a request type, the
+reply type, and the identifier that routes them. Both ends declare the same channel.
+
+Use an identifier the app owns, such as a reverse-DNS name (`com.example.camera.zoom`), so it
+can't meet another app's channel.
+
+## `WatchAppChannel/identifier`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+let identifier: String
+```
+
+The identifier that routes the channel's messages to its handler at the other end.
+
+## `WatchAppChannel/init(_:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+init(_ identifier: String)
+```
+
+Creates a channel.
+
+- Parameter identifier: The identifier that routes the channel's messages.
+
+## `WatchAppMessages`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor final class WatchAppMessages
+```
+
+An app's own typed messages, beside the package's commands, on one Watch session (decision
+200).
+
+The package's messages (``WatchCommand``, ``PhoneUpdate``) keep their bytes:
+`{"version":2,"body":…}`. An app's message adds one key: `{"version":2,"channel":"<identifier>",
+"body":…}`. Each end passes every message that arrives to ``reply(to:)`` first, which answers
+the app's messages and leaves every other message to the package's handler:
+
+1. Not a JSON object with a `version`, or no `channel` key: the package's message
+   (``reply(to:)`` returns `nil`).
+2. A `channel` key and another `version`: the reply is the error `otherVersion`, and the
+   sender throws ``WatchMessageError/otherVersion(_:)`` with the replying end's version.
+3. A `channel` key with no registered handler: the error `unknownChannel`; the sender throws
+   ``WatchMessageError/unknownChannel(_:)``. Nothing is guessed.
+4. A registered channel whose body isn't its request type: the error `unreadable`.
+5. Otherwise the handler runs on the main actor and its reply goes back as
+   `{"version":2,"channel":…,"body":…}`.
+
+Both ends work the same way: each registers handlers for the other's requests and sends its
+own. Both ends of an app are built from the same package version: an end without channels
+reads an app's message as the package's, and the sender reports another version.
+
+Privacy rule (issue #63): the session carries only what each message holds. An app decides
+what its own messages carry; the package's messages never carry image data or metadata.
+
+## `WatchAppMessages/Transport`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+typealias Transport = @MainActor (Data) async -> Data?
+```
+
+Sends a message to the other end and returns its reply, or `nil` when the other end is not
+reachable or the message or its reply was not delivered.
+
+## `WatchAppMessages/errorReply(_:channel:)`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor static func errorReply(_ error: AppError, channel: String) -> Data
+```
+
+The reply that says why an app's message got no answer:
+`{"version":2,"channel":"<identifier>","error":"<error>"}`.
+
+Written out rather than encoded, so making it can't fail.
+
+- Parameters:
+  - error: Why.
+  - channel: The channel's identifier, as received.
+- Returns: The bytes.
+
+## `WatchAppMessages/init(transport:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor init(transport: @escaping Transport)
+```
+
+Creates the app's messages over a link's transport. The Watch link of each end makes one
+(`PhoneWatchSession.appMessages`, `WatchSessionLink.appMessages` in `NopeWatchLink`).
+
+- Parameter transport: How a message reaches the other end.
+
+## `WatchAppMessages/isAppMessage(_:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+nonisolated static func isAppMessage(_ message: Data) -> Bool
+```
+
+Whether a message is an app's message, with a `channel` key, which ``reply(to:)`` answers.
+Every other message is the package's. Reads only the message, so a link can decide on any
+thread, before the main actor, how to confirm it.
+
+- Parameter message: The bytes received.
+- Returns: `true` for a JSON object with a `version` and a `channel`.
+
+## `WatchAppMessages/jsonString(_:)`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor static func jsonString(_ text: String) -> String
+```
+
+A string as a JSON string literal, with quotes, backslashes and control characters escaped
+(RFC 8259, section 7).
+
+- Parameter text: The string.
+- Returns: The literal, in quotes.
+
+## `WatchAppMessages/register(_:handler:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor func register<Request, Response>(_ channel: WatchAppChannel<Request, Response>, handler: @escaping @MainActor (Request) async -> Response) where Request : Decodable, Request : Encodable, Request : Sendable, Response : Decodable, Response : Encodable, Response : Sendable
+```
+
+Answers the requests of a channel that arrive at this end. Registering a channel's
+identifier again replaces its handler.
+
+- Parameters:
+  - channel: The channel.
+  - handler: Makes the reply to a request, on the main actor.
+
+## `WatchAppMessages/reply(to:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor func reply(to message: Data) async -> Data?
+```
+
+The reply to a message that arrived at this end, when it is an app's message.
+
+- Parameter message: The bytes received.
+- Returns: The encoded reply to an app's message, or `nil` for any other message, which
+  the package's handler answers as before.
+
+## `WatchAppMessages/send(_:on:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor func send<Request, Response>(_ request: Request, on channel: WatchAppChannel<Request, Response>) async throws(WatchMessageError) -> Response where Request : Decodable, Request : Encodable, Request : Sendable, Response : Decodable, Response : Encodable, Response : Sendable
+```
+
+Sends a request to the other end and returns its reply.
+
+- Parameters:
+  - request: The request.
+  - channel: The channel it belongs to.
+- Returns: The other end's reply.
+- Throws: ``WatchMessageError``: `unencodable` when the request or the reply can't be
+  encoded, `notDelivered` when the other end is not reachable or the system reported a
+  failure, `otherVersion` when the other end uses another protocol version or has no
+  channels, `unknownChannel` when the other end has no handler for the channel, and
+  `unreadable` when the request or the reply isn't the channel's type.
+
 ## `WatchBurstGuard`
 
 public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
@@ -49728,7 +51444,19 @@ public, declared in `Sources/NopeCore/WatchMessages.swift`
 enum WatchMessageError
 ```
 
-Why a watch message couldn't be decoded.
+Why a watch message couldn't be decoded, or why an app's own message (``WatchAppMessages``)
+got no answer.
+
+## `WatchMessageError/notDelivered`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case notDelivered
+```
+
+The other end is not reachable, or the system reported that the message or its reply was
+not delivered.
 
 ## `WatchMessageError/otherVersion(_:)`
 
@@ -49740,6 +51468,28 @@ case otherVersion(Int)
 
 The message is of another protocol version, given.
 
+## `WatchMessageError/unencodable`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case unencodable
+```
+
+The request or the reply can't be encoded, for example because it holds a number that
+isn't finite.
+
+## `WatchMessageError/unknownChannel(_:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case unknownChannel(String)
+```
+
+The receiving end has no handler for the app channel with this identifier. The message is
+never guessed at or passed to the package's own handler.
+
 ## `WatchMessageError/unreadable`
 
 public, declared in `Sources/NopeCore/WatchMessages.swift`
@@ -49748,7 +51498,8 @@ public, declared in `Sources/NopeCore/WatchMessages.swift`
 case unreadable
 ```
 
-The bytes aren't a message this version knows.
+The bytes aren't a message this version knows, or the body of an app's message isn't the
+type its channel registered.
 
 ## `WatchRemote`
 

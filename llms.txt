@@ -132,6 +132,8 @@ The package's modules. The app's interface, `NopeUI`, is not part of the package
 - [docs/api/NopeCapture.md](docs/api/NopeCapture.md): AVFoundation and PhotoKit adapters
 - [docs/api/NopeDevelop.md](docs/api/NopeDevelop.md): RAW development, encoding settings and the ImageIO read-back
 - [docs/api/NopeSigning.md](docs/api/NopeSigning.md): C2PA Content Credentials with a new key for every file, offline
+- [docs/api/NopeViewfinder.md](docs/api/NopeViewfinder.md): the live viewfinder view, the capture session's preview layer or a placeholder
+- [docs/api/NopeWatchLink.md](docs/api/NopeWatchLink.md): both ends of the Apple Watch link over WatchConnectivity
 
 ## Research
 

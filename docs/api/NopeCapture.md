@@ -21,7 +21,7 @@ The decisions live here and in ``LensCatalog`` and ``CapturePolicy``, all tested
 The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 coverage gate and verified on a device (docs/TESTING.md).
 
-Create it with ``init()`` in the app target.
+Create it with ``init(brand:)`` in the app target.
 
 ## `AVFoundationCaptureBackend/activeConfiguration`
 
@@ -173,15 +173,18 @@ nonisolated var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 The live frame analyses from the hardware; a stream that ends at once if the hardware has
 no live view.
 
-## `AVFoundationCaptureBackend/init()`
+## `AVFoundationCaptureBackend/init(brand:)`
 
 public, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-convenience init()
+convenience init(brand: NopeBrand)
 ```
 
 Creates the backend for the device's cameras, with the system permission prompt.
+
+- Parameter brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's
+  logs, signposts and queues.
 
 ## `AVFoundationCaptureBackend/init(hardware:authorization:)`
 
@@ -191,7 +194,7 @@ internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 init(hardware: any CaptureHardware, authorization: any CameraAuthorizing)
 ```
 
-Creates a backend from its parts. The app uses ``init()``; tests pass fakes.
+Creates a backend from its parts. The app uses ``init(brand:)``; tests pass fakes.
 
 - Parameters:
   - hardware: The camera calls.
@@ -1624,6 +1627,119 @@ switches, and the app's photo just taken, are unchanged.
   isn't the plan's (`CapturePolicy.camera(_:matches:)`), or
   `CaptureError.captureFailed` if the system reports an error or no file.
 
+## `CoreLocationProvider`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor final class CoreLocationProvider
+```
+
+The device's location for photo tagging (issue #43), from Core Location.
+
+It implements `LocationProviding`; the rules (ask only when the person turns Location on,
+follow the location only while the camera runs) are in `LocationTagging`. The decisions made
+here are tested with fakes: how a Core Location status maps to `LocationAccess`,
+answering the callers that wait for the prompt, skipping a fix without a valid position, and
+leaving out an altitude without a valid vertical accuracy. The Core Location calls themselves
+are in `SystemLocation.swift`, verified on a device (docs/TESTING.md, "File options, pairing, mirroring and location").
+
+Privacy rule (AGENTS.md, "No network"; docs/PRIVACY.md, "Location"): only "while using the
+app" access is asked for; there is no background location mode. The location stays on the
+device and is written only into the person's own photos, and only when their Location switch
+allows it (`LocationTagging`).
+
+## `CoreLocationProvider/access(_:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor static func access(_ status: CLAuthorizationStatus) -> LocationAccess
+```
+
+The access for a Core Location authorization status.
+
+- Parameter status: The status.
+- Returns: The matching access; "always" counts as allowed, though the app never asks for it.
+
+## `CoreLocationProvider/currentAccess()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor func currentAccess() async -> LocationAccess
+```
+
+The current access, without asking.
+
+## `CoreLocationProvider/init()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor convenience init()
+```
+
+Creates the provider over Core Location. Create it on the main thread, so Core Location
+calls its delegate there.
+
+## `CoreLocationProvider/init(authorization:updates:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor init(authorization: any LocationAuthorizing, updates: @escaping @Sendable () -> AsyncStream<LocationFix>)
+```
+
+Creates the provider over an authorization and a source of fixes; tests pass fakes.
+
+- Parameters:
+  - authorization: The authorization status and its prompt.
+  - updates: Makes the stream of the device's fixes.
+
+## `CoreLocationProvider/locations()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated func locations() -> AsyncStream<PhotoLocation>
+```
+
+The device's locations while the stream is iterated. The fixes start only when the stream
+is first read and stop when the iterating task is cancelled (AGENTS.md, "Battery").
+
+- Returns: The locations; a fix without a valid position is skipped.
+
+## `CoreLocationProvider/photoLocation(_:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated static func photoLocation(_ fix: LocationFix) -> PhotoLocation?
+```
+
+The photo's location for a fix (`CLLocation` documentation: a negative accuracy means the
+value is invalid).
+
+- Parameter fix: The fix.
+- Returns: The location, without an altitude when the vertical accuracy is invalid, or
+  `nil` when the position itself is invalid.
+
+## `CoreLocationProvider/requestAccess()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor func requestAccess() async -> LocationAccess
+```
+
+Asks for "while using the app" access if the person hasn't been asked yet.
+
+Side effects: may show the system location prompt.
+
+- Returns: The access once the person has answered, or the current access when they were
+  asked before.
+
 ## `DeliveredPhotoReport`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1736,6 +1852,51 @@ var virtualDeviceFusion: Bool
 ```
 
 `resolvedSettings.isVirtualDeviceFusionEnabled`.
+
+## `DeviceMotionProviding`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+protocol DeviceMotionProviding : Sendable
+```
+
+Device motion's gravity readings for one stream, behind which Core Motion sits
+(`SystemDeviceMotion`); tests pass a fake.
+
+## `DeviceMotionProviding/isAvailable`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+var isAvailable: Bool { get }
+```
+
+Whether the device has device motion.
+
+## `DeviceMotionProviding/start(interval:handler:)`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+func start(interval: Double, handler: @escaping @Sendable (GravityVector) -> Void)
+```
+
+Starts updates.
+
+- Parameters:
+  - interval: The time between two readings, in seconds.
+  - handler: Gets each gravity reading, on any thread.
+
+## `DeviceMotionProviding/stop()`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+func stop()
+```
+
+Stops the updates.
 
 ## `FlashMode/captureFlashMode`
 
@@ -2282,6 +2443,107 @@ var statsReadings: AsyncStream<CameraStatsReading> { get }
 
 The live readout's values, while they are on.
 
+## `LocationAuthorizing`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor protocol LocationAuthorizing : AnyObject
+```
+
+The location authorization status and its prompt, behind which Core Location's manager sits
+(`SystemLocationAuthorization`); tests pass a fake.
+
+## `LocationAuthorizing/onChange`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor var onChange: (@MainActor (CLAuthorizationStatus) -> Void)? { get set }
+```
+
+Called on the main actor each time the status is reported, also when it hasn't changed.
+
+## `LocationAuthorizing/requestWhenInUse()`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor func requestWhenInUse()
+```
+
+Asks for "while using the app" access. Side effects: may show the system prompt.
+
+## `LocationAuthorizing/status`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor var status: CLAuthorizationStatus { get }
+```
+
+The current status.
+
+## `LocationFix`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+struct LocationFix
+```
+
+One location reading, as Core Location reports it.
+
+## `LocationFix/altitude`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let altitude: Double
+```
+
+The altitude in meters above sea level.
+
+## `LocationFix/horizontalAccuracy`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let horizontalAccuracy: Double
+```
+
+The horizontal accuracy in meters; negative when the position is invalid.
+
+## `LocationFix/latitude`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let latitude: Double
+```
+
+The latitude in degrees.
+
+## `LocationFix/longitude`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let longitude: Double
+```
+
+The longitude in degrees.
+
+## `LocationFix/verticalAccuracy`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let verticalAccuracy: Double
+```
+
+The vertical accuracy in meters; negative when the altitude is invalid.
+
 ## `LumaPlane`
 
 internal, declared in `Sources/NopeCapture/LumaSampler.swift`
@@ -2775,6 +3037,68 @@ let y: Double
 
 The top edge.
 
+## `MotionGravitySource`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+struct MotionGravitySource
+```
+
+The level's gravity readings from Core Motion's device motion, for the level (issue #40).
+
+Device motion needs no permission prompt. Updates run only while a stream from
+``gravityUpdates()`` is read, that is while the level is shown, at ``updateInterval``, and stop
+when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in
+`SystemDeviceMotion.swift`, verified on a device.
+
+Privacy rule: the readings are used on screen only; never written to a photo, stored or logged.
+
+## `MotionGravitySource/gravityUpdates()`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+func gravityUpdates() -> AsyncStream<GravityVector>
+```
+
+Starts device motion updates and returns their gravity vectors.
+
+- Returns: The readings; the stream ends at once on a device without device motion.
+
+## `MotionGravitySource/init()`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+init()
+```
+
+Creates the source over Core Motion.
+
+## `MotionGravitySource/init(makeMotion:)`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+init(makeMotion: @escaping @Sendable () -> any DeviceMotionProviding)
+```
+
+Creates the source over a device motion; tests pass a fake.
+
+- Parameter makeMotion: Makes the device motion of one stream.
+
+## `MotionGravitySource/updateInterval`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+static let updateInterval: Double
+```
+
+The time between two readings, in seconds: 20 a second, smooth enough for a level that
+follows the hand without drawing more often than the screen needs.
+
 ## `OlderSystemFallbacks`
 
 internal, declared in `Sources/NopeCapture/OlderSystemFallbacks.swift`
@@ -2855,12 +3179,12 @@ Receives one capture's callbacks (one photo, or every frame of a bracket) and re
 `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
 capture, and `result` is only touched in them.
 
-## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:plan:bracketFrameCount:zeroShutterLagOn:exposureIsCustom:signpost:onExposureStarted:onRefused:completion:)`
+## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:plan:bracketFrameCount:zeroShutterLagOn:exposureIsCustom:signpost:signposter:onExposureStarted:onRefused:completion:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?, zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
+init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?, zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, signposter: OSSignposter, onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
 ```
 
 Creates a delegate for one capture.
@@ -2874,6 +3198,7 @@ Creates a delegate for one capture.
   - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
   - exposureIsCustom: Whether the exposure mode was custom at the request.
   - signpost: The capture's signpost interval, ended when the capture finishes.
+  - signposter: The signposter the interval belongs to, which marks each stage.
   - onExposureStarted: Called for each photo when its exposure starts.
   - onRefused: Called once if any photo was refused.
   - completion: Called once with the result.
@@ -2965,15 +3290,18 @@ Asks for add-only access if it hasn't been asked yet, then adds every asset in o
 - Throws: `CaptureError.photosAccessDenied` without access, or `CaptureError.saveFailed`
   if PhotoKit reports an error.
 
-## `PhotoKitLibrary/init()`
+## `PhotoKitLibrary/init(brand:)`
 
 public, declared in `Sources/NopeCapture/PhotoKitLibrary.swift`
 
 ```swift
-init()
+init(brand: NopeBrand)
 ```
 
 Creates the library adapter.
+
+- Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the
+  failure log.
 
 ## `PhotoKitMapping`
 
@@ -5189,16 +5517,19 @@ var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 
 The analyses of live frames, while analysis is on.
 
-## `SystemCaptureHardware/init()`
+## `SystemCaptureHardware/init(brand:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init()
+init(brand: NopeBrand)
 ```
 
 Creates the hardware adapter and starts observing interruptions, runtime errors and the
 thermal state.
+
+- Parameter brand: The app's brand: the subsystem of the logs and signposts, and the
+  prefix of the queues' labels.
 
 ## `SystemCaptureHardware/live`
 
@@ -5307,20 +5638,6 @@ after ``discoverCameras()``, which attaches the output. `NopeCore` publishes it 
 
 - Returns: The output's answer.
 
-## `SystemCaptureHardware/signposter`
-
-internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
-
-```swift
-static let signposter: OSSignposter
-```
-
-Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
-"Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
-a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
-the device; no photo data, metadata or setting value. Nothing leaves the device unless the
-person records it with Instruments.
-
 ## `SystemCaptureHardware/statsReadings`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
@@ -5349,6 +5666,57 @@ The method returns only after both steps, because the caller awaits `perform`. T
 ``configure(_:)`` re-adds the input and output with the full setup order. This is the
 only way a session is taken down: the app never creates a second session, and never
 starts one while another is still stopping (docs/TESTING.md, "Black frames").
+
+## `SystemDeviceMotion`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+final class SystemDeviceMotion
+```
+
+One stream's Core Motion manager (`CMMotionManager` device motion) and the queue its updates
+arrive on, for ``MotionGravitySource``.
+
+Excluded from the coverage gate (scripts/coverage-exclusions.txt): the Simulator has no motion
+sensors. Verified on a device.
+
+`@unchecked Sendable`: the manager is started once when the stream is made and stopped once,
+on its own serial update queue, when the stream ends.
+
+## `SystemDeviceMotion/isAvailable`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+var isAvailable: Bool { get }
+```
+
+Whether the device has device motion.
+
+## `SystemDeviceMotion/start(interval:handler:)`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+func start(interval: Double, handler: @escaping @Sendable (GravityVector) -> Void)
+```
+
+Starts device motion updates; an update without a reading is skipped.
+
+- Parameters:
+  - interval: The time between two readings, in seconds.
+  - handler: Gets each gravity reading, on the update queue.
+
+## `SystemDeviceMotion/stop()`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+func stop()
+```
+
+Stops the updates, on the update queue.
 
 ## `SystemLiveView`
 
@@ -5400,12 +5768,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The analyses of live frames.
 
-## `SystemLiveView/init(session:photoOutput:queue:rotation:)`
+## `SystemLiveView/init(session:photoOutput:queue:rotation:analysisQueueLabel:)`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 
 ```swift
-init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation)
+init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation, analysisQueueLabel: String)
 ```
 
 Creates the live view for a session.
@@ -5415,6 +5783,8 @@ Creates the live view for a session.
   - photoOutput: The photo output.
   - queue: The session queue.
   - rotation: The viewfinder's rotation, which the analysis follows.
+  - analysisQueueLabel: The label of the queue video frames arrive on, under the app's
+    subsystem.
 
 ## `SystemLiveView/readingDidArrive(from:)`
 
@@ -5473,6 +5843,102 @@ func updateVideoOutput()
 
 Adds the video output while analysis is on and a camera is attached, and removes it
 otherwise. Call only on `queue`, inside a configuration transaction.
+
+## `SystemLocation`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+enum SystemLocation
+```
+
+The device's location fixes from Core Location.
+
+Excluded from the coverage gate with ``SystemLocationAuthorization``: it needs a device's
+location services.
+
+## `SystemLocation/liveFixes()`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+static func liveFixes() -> AsyncStream<LocationFix>
+```
+
+The fixes from `CLLocationUpdate.liveUpdates()`, which delivers updates only while its loop
+runs and stops when the iterating task is cancelled (`CLLocationUpdate` documentation).
+An update without a location is skipped.
+
+- Returns: The fixes; the stream ends when the updates end.
+
+## `SystemLocationAuthorization`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor final class SystemLocationAuthorization
+```
+
+Core Location's authorization for ``CoreLocationProvider``: the manager and its delegate.
+
+Excluded from the coverage gate (scripts/coverage-exclusions.txt): the manager's prompt needs a
+person to answer it. Verified on a device (docs/TESTING.md, "File options, pairing, mirroring and location").
+
+Privacy rule: only "while using the app" access is asked for
+(`requestWhenInUseAuthorization()`).
+
+## `SystemLocationAuthorization/init()`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor override init()
+```
+
+Creates the authorization and becomes the manager's delegate.
+
+## `SystemLocationAuthorization/locationManagerDidChangeAuthorization(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
+```
+
+Passes each status to ``onChange``. The manager was created on the main thread, so this is
+called there.
+
+- Parameter manager: The manager.
+
+## `SystemLocationAuthorization/onChange`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor var onChange: (@MainActor (CLAuthorizationStatus) -> Void)?
+```
+
+Called with each status the manager reports.
+
+## `SystemLocationAuthorization/requestWhenInUse()`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor func requestWhenInUse()
+```
+
+Asks for "while using the app" access.
+
+## `SystemLocationAuthorization/status`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor var status: CLAuthorizationStatus { get }
+```
+
+The manager's current status.
 
 ## `TemporaryFiles`
 
