@@ -60,6 +60,14 @@ struct ManualTests {
         #expect(manual.index.map(\.anchor) == [nil, "how"])
     }
 
+    /// A topic that leaves out its settings has none (format 2 leaves out an empty list).
+    @Test func aTopicWithoutSettingsHasNone() throws {
+        let json = #"{"id":"plain","title":"Plain","summary":"A summary.","group":"g","needs":null,"blocks":[]}"#
+        let topic = try JSONDecoder().decode(Manual.Topic.self, from: Data(json.utf8))
+        #expect(topic.settings.isEmpty)
+        #expect(topic.id == "plain")
+    }
+
     /// The text of the fixture's topic by the rule of `manual/FORMAT.md` ("Search text"), the
     /// same as `block_text` in `scripts/manual_tool.py` gives for these blocks: a heading's text,
     /// a figure's caption (not its alternative text), spans joined with nothing added, the items
