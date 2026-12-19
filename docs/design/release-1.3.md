@@ -1,0 +1,197 @@
+# Designs for 1.3.0: video
+
+Status: proposed 2026-12-19 for release 1.3.0, with [docs/plans/1.3.0.md](../plans/1.3.0.md). Not
+built, and not in the screen counts of [README.md](README.md). Sections follow the maintainer's
+answers to decisions V1 to V8 (plan, section 4) as they come; a section that rests on a decision
+not yet answered is written to the recommended option and says so. All wording is a draft until
+the Honesty review.
+
+How this was made, and its limits:
+
+- Issues #22 and #251 were read with their comments on 2026-12-19.
+- **Nothing was built, run or measured.** Statements about what iOS does cite Apple's
+  documentation (plan, section 5) or are marked as assumptions with the spike that settles them.
+
+Rules every section follows (as in 1.2.0): shared parts and a form chosen by need; Quick Controls
+(Q) gains only the Sound switch; no setting copies an iOS setting; Night Mode stays red on black
+for everything the app draws; accessibility is part of each design (contrast, Dynamic Type with no
+clipping, 44-point targets, VoiceOver labels and order, Reduce Motion, Differentiate Without
+Color, right-to-left); U.S. English, "Photivra Nope Camera" in full where the app is named in
+documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a string for
+`Honesty.xcstrings`.
+
+| Section | Issues | What |
+| --- | --- | --- |
+| 1 | 22 | Switching between Photo and Video (V2, decided) |
+| 2 | 22 | The record button and recording state |
+| 3 | 22 | The format line and its labels (V1) |
+| 4 | 22 | Tools in Video: what carries over, the audio level meter |
+| 5 | 22, 251 | Video settings (V3, V4, V5, V7) |
+| 6 | 22 | The viewfinder for Log and RAW (V6, decided) |
+| 7 | 22 | The Honesty screen's Video section |
+| 8 | 22, 251 | Warnings and results |
+| 9 | | Draft strings |
+
+## 1. Switching between Photo and Video (V2, decided 2026-12-19)
+
+- A two-item switch, **Photo** and **Video**, sits above the shooting modes row, centered, as a
+  standard segmented `Picker`. It shows only on devices that can record video (every supported
+  device) and can be hidden in Settings › Shooting Modes for people who never record.
+- **In Video,** the shooting modes row (Single, Timer, Burst, Interval) is replaced by the format
+  line (section 3); the shutter becomes the record button (section 2). The self-timer stays
+  available in Video (it delays the start of a recording), from the Q menu.
+- **The switch is locked while recording** and while a photo series or countdown runs; tapping it
+  then says why (VT3).
+- The choice is remembered across launches and saved in Presets. A Siri action and a Shortcuts
+  action set it.
+- Not a swipe: left and right swipes on the picture choose picture styles (#362, PS6).
+- **Lock Screen camera** (V8, decided 2026-12-19): the same switch, where VD4 shows iOS lets the
+  capture extension record video. Recordings made while locked follow the extension's rules for
+  captured content; Record To a drive is not offered there.
+- **Accessibility:** VoiceOver reads "Camera mode, Photo, 1 of 2"; a haptic marks the change
+  (AGENTS.md: haptics "signal a lens or mode change"); Voice Control names "Photo" and "Video".
+
+## 2. The record button and recording state
+
+- The shutter's ring, with a red disc inside (the system's convention for record). While
+  recording, the disc becomes a rounded square; with Reduce Motion it changes without animating.
+  Differentiate Without Color: the shape changes, not only the colour. Night Mode draws it red on
+  black like the rest (the disc becomes a filled red ring with a "REC" glyph, so it is not colour
+  alone).
+- **Starting and stopping:** a tap, the volume buttons, Camera Control, the Watch, Siri and
+  Shortcuts. Each start and stop gives a haptic and a VoiceOver announcement (VT5, VT6). Holding
+  the button does nothing different in Video.
+- **Elapsed time** shows above the picture on its solid backing, in hours, minutes and seconds
+  (`Duration.formatted(.time(pattern: .hourMinuteSecond))`), with a red dot and "REC" text beside
+  it. VoiceOver reads it on request, not every second.
+- **Lenses** can be switched before recording; while recording, the lens buttons are dimmed and
+  say why (VT4). **Assumption:** switching lenses mid-recording on a single-lens device input is
+  not seamless; the plan does not offer it.
+
+## 3. The format line and its labels (V1, decided)
+
+One line in place of the shooting modes row, tappable to open Video settings' Format page:
+
+| Device and choice | Line (VT7 to VT10) |
+| --- | --- |
+| ProRes RAW, open gate | "ProRes RAW · Open Gate · 30 fps · 12 min left" |
+| ProRes RAW, 4K | "ProRes RAW · 4K · 30 fps · 18 min left" |
+| Apple Log 2 or Apple Log | "Apple Log 2 · ProRes · 4K · 30 fps · 40 min left" |
+| Standard | "HEVC · Processed · 4K · 30 fps · 3 h 10 min left" |
+
+- The time left is worked out from the free space (or the drive's, or Pro Video Storage's) and the
+  format's data rate, and leaves room for the signed copy when signing is on (plan, 3.4).
+- The format name links to the Honesty screen's row for that format (section 7).
+- At accessibility text sizes the line wraps onto two lines; the time left stays whole.
+
+## 4. Tools in Video
+
+Carry over unchanged: lens buttons, manual exposure (with the shutter shown also as a shutter
+angle at the current frame rate), focus and white balance (white balance is locked for ProRes RAW,
+as Apple requires: plan, 5.1), histogram, zebras, focus peaking, grid, level, Light Meter,
+overlays and their positions (#259), clean view, Night Mode, privacy cover.
+
+Not in Video: Burst, Bracket, Interval, Astro, Photo Size, copies settings (they are photo only).
+Their controls are hidden in Video, not dimmed.
+
+New:
+
+- **Audio level meter:** two thin bars (one when mono) beside the elapsed time, drawn by the app
+  (custom drawing is allowed for viewfinder overlays). Peak marks at -12 and 0 dBFS; clipping turns
+  the bar's end into a filled block with a "!" mark (not colour alone). VoiceOver value: "Sound
+  level, normal / loud / clipping". With Sound off, the meter is replaced by "No sound" with a
+  struck-through microphone symbol.
+- **Storage:** the time left (section 3); a drive symbol when recording to a drive.
+
+## 5. Video settings
+
+A new page, Settings › Video, after Shooting Modes:
+
+| Row | Values | Default | Decision |
+| --- | --- | --- | --- |
+| Format | The formats this device offers, least processed first, each with its one-line label | The least processed one the storage in use can record | V1, V5 |
+| Resolution | The device's sizes for that format (Open Gate, 4K, 1080p) | Largest | V5 |
+| Frame Rate | The format's rates (24, 25, 30, 60, ...) | 30 | V5 |
+| Sound | On / Off; when on, Stereo / Mono where both exist | On, stereo where offered | V3 |
+| Stabilization | Off / On (the device's standard mode); the row shows only where the format supports it; its line says "Crops and steadies each frame. This is processing." | Off | V4, decided |
+| Record To | This iPhone / the drive's name | This iPhone | V7 |
+| Also Save Unmodified | On / Off, HEVC only | Off | V11 |
+
+Each row explains itself in one line underneath, as Settings does today. Rows hide what the
+device does not offer (progressive enhancement). Full auto needs none of them.
+
+## 6. The viewfinder for Log and RAW (V6, decided 2026-12-19)
+
+- **By default the viewfinder shows the unmodified video:** Log and RAW look flat and grey, as
+  recorded. Nothing is converted unless the person turns it on.
+- **Viewfinder LUT** (Settings › Video, a switch, off by default; V5 keeps video settings out
+  of the Q menu): when on, Log video is converted in real time to normal contrast (Apple Log or
+  Log 2 to Rec. 709) through the viewfinder lookup table of #350. A "LUT: Log to Rec. 709" label
+  on the picture's backing says so. The recording is never changed.
+- **No picture styles with Log** (V9, the maintainer, 2026-12-19): in a Log format the style
+  swipe and the chosen style do not apply; the preview LUT is the only conversion. ProRes RAW is
+  treated the same way (it is also footage to grade in an editor); its preview conversion depends
+  on what VS2 finds the preview holds. A chosen style stays chosen for Photo and HEVC.
+- **HEVC takes picture styles** (V10, decided 2026-12-19): the swipe chooses a style as in Photo;
+  the viewfinder shows it. **One file is saved** (V11): unmodified when no style is chosen (the
+  default), the styled recording when one is. **Also Save Unmodified** (Settings › Video, a
+  switch, off by default, shown only for HEVC; VT14c: "Also save the recording without the style,
+  as a second file.") saves the unmodified recording at the same time, so there is an unmodified
+  start to edit from; the time left then counts both files. The format line adds the
+  style's name ("HEVC · Processed · Style: Warm · 4K · 30 fps"), and the Honesty row for HEVC adds
+  "A picture style you choose is applied to the recording. Turn on Also Save Unmodified to keep a version without it." (VT14a, H). The Viewfinder LUT switch
+  is hidden for HEVC: there is nothing to convert. If VS8 shows a format cannot keep up with a
+  style, that format's row in Settings says "No picture styles at this frame rate." (VT14b)
+- Night Mode's red table wins over both, as in Photo (PS18).
+- **Assumption:** ProRes RAW's preview frames arrive already developed by the device, so a
+  Log conversion does not apply to them; VS2 checks what the preview of a ProRes RAW format holds.
+
+## 7. The Honesty screen's Video section
+
+A new section after Photos, one row per format the device offers, each saying what it still
+processes (H strings VT11 to VT14), then:
+
+- "Stabilization is off unless you turn it on. When it is on, the camera crops and warps each frame to steady it." (VT15, V4)
+- "Sound is recorded as the microphones give it, with no noise or wind removal." (VT16, V3)
+- "Video HDR and frame merging are off." (VT17)
+
+## 8. Warnings and results
+
+| Case | What the person sees (strings) | Recording |
+| --- | --- | --- |
+| Storage low (under 2 minutes left) | Banner "Space for about 1 minute" (VT18) | Continues |
+| Storage full | "Recording stopped: storage is full. What was recorded is saved." (VT19) | Stopped, saved |
+| Too hot (thermal serious) | "Phone is getting hot. Recording may stop." (VT20) | Continues |
+| Too hot (critical) | "Recording stopped because the phone is too hot. What was recorded is saved." (VT21) | Stopped, saved |
+| Interrupted (call, app left) | On return: "Recording stopped when you left the camera. What was recorded is saved." (VT22) | Stopped, saved |
+| Drive removed | "Recording stopped: the drive was removed. What was recorded is on the drive." (VT23) | Stopped, kept on the drive (VS4) |
+| Saved | "Video saved" / "Video saved, signed" (VT24, VT25) | |
+| Not signed | "Video saved, not signed" with the reason (VT26), as for photos | |
+| Metadata could not be removed | "Video not saved: it held details Photivra Nope Camera could not remove." (VT27) | Deleted |
+
+None disappears on a timer; each stays until announced and dismissed (AGENTS.md, "Motion and
+timing").
+
+## 9. Draft strings
+
+| # | Where | Text |
+| --- | --- | --- |
+| VT1 | Switch | Photo |
+| VT2 | Switch | Video |
+| VT3 | Switch locked | Stop recording to switch to Photo. |
+| VT4 | Lenses while recording | Stop recording to change lenses. |
+| VT5 | Announcement | Recording started. |
+| VT6 | Announcement | Recording stopped. |
+| VT7 to VT10 | Format line | As section 3 |
+| VT11 H | Honesty, ProRes RAW | ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. |
+| VT12 H | Honesty, Apple Log 2 | Apple Log 2 keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
+| VT13 H | Honesty, Apple Log | Apple Log keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
+| VT14 H | Honesty, HEVC | Standard video is processed by the camera: noise reduction, sharpening and tone. Photivra Nope Camera turns off HDR, and stabilization unless you turn it on. |
+| VT14a H | Honesty, HEVC with a style | A picture style you choose is applied to the recording. Turn on Also Save Unmodified to keep a version without it. |
+| VT14c | Video settings, Also Save Unmodified | Also save the recording without the style, as a second file. |
+| VT14b | Video settings | No picture styles at this frame rate. |
+| VT15 H | Honesty | Stabilization is off unless you turn it on. When it is on, the camera crops and warps each frame to steady it. |
+| VT15a | Format line, stabilization on | Adds "· Stabilized" to the line |
+| VT16 H | Honesty | Sound is recorded as the microphones give it, with no noise or wind removal. |
+| VT17 H | Honesty | Video HDR and frame merging are off. |
+| VT18 to VT27 | Warnings and results | As section 8 |
