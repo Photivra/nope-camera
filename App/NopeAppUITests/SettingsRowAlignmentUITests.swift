@@ -520,10 +520,10 @@ extension NopeAppUITests {
 
     // Issue #220, section 5: the HEIF and JPEG Copies, Formats and Photo Size pages.
 
-    /// The five Files rows of HEIF and JPEG Copies, each a menu.
+    /// The three Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
+    /// removed on 2026-12-19).
     static let copiesFilesRows = [
-        "settings.copies.heifCompression", "settings.copies.heifBitDepth", "settings.copies.jpegCompression",
-        "settings.copies.colorSpace", "settings.copies.copySize",
+        "settings.copies.heifBitDepth", "settings.copies.colorSpace", "settings.copies.copySize",
     ]
 
     /// The leading edge of each line of ink in a row's leading part, in pixels: where each line of
@@ -624,15 +624,15 @@ extension NopeAppUITests {
     @MainActor
     func testCopiesRowsAlignTheirMarks() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies")
-        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.heifCompression")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.heifBitDepth")
         app.terminate()
         let largest = launchOnSettingsPage(
             "denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.largestTextSize)
-        // At the largest size on an iPhone "Compression" doesn't fit beside the mark, so the
-        // title takes the row's width and the mark moves to the value's line (design section 4):
-        // every mark still ends at one trailing edge.
+        // At the largest size on an iPhone a long title may not fit beside the mark, so the title
+        // takes the row's width and the mark moves to the value's line (design section 4): every
+        // mark still ends at one trailing edge.
         assertSettingsRowsAligned(
-            largest, rows: Self.copiesFilesRows, reference: "settings.copies.heifCompression", marksOnFirstLine: false)
+            largest, rows: Self.copiesFilesRows, reference: "settings.copies.heifBitDepth", marksOnFirstLine: false)
         for identifier in Self.copiesFilesRows {
             assertNoLineIndented(largest, identifier)
         }
@@ -642,7 +642,7 @@ extension NopeAppUITests {
     @MainActor
     func testCopiesRowsAlignRightToLeft() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.rightToLeft)
-        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.heifCompression")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.heifBitDepth")
     }
 
     /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first

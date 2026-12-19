@@ -5,18 +5,10 @@ import Testing
 @testable import NopeUI
 
 /// The order of the quality and size menus (issue #241; docs/design/release-1.1-final.md, section
-/// 18): the highest quality first, System Default last and set apart, every case once, and the
-/// defaults unchanged.
+/// 18): the highest quality first, every case once, and the defaults unchanged. The compression
+/// menus were removed on 2026-12-19 (`CopyQualityTests`).
 @MainActor
 struct QualityMenuOrderTests {
-    @Test func compressionListsTheLevelsHighestFirstThenSystemDefaultApart() {
-        #expect(CopiesSettingsView.compressionChoices == [[.maximum, .high, .medium], [.systemDefault]])
-        #expect(CopiesSettingsView.compressionChoices.last == [.systemDefault])
-        let shown = CopiesSettingsView.compressionChoices.flatMap { $0 }
-        #expect(shown.count == CompressionQuality.allCases.count)
-        #expect(Set(shown) == Set(CompressionQuality.allCases))
-    }
-
     @Test func bitDepthListsTenBitFirst() {
         #expect(CopiesSettingsView.bitDepthChoices == [[.ten, .eight]])
         let shown = CopiesSettingsView.bitDepthChoices.flatMap { $0 }
@@ -34,14 +26,11 @@ struct QualityMenuOrderTests {
         #expect(scales == scales.sorted(by: >))
     }
 
-    /// Only the order shown changed: the defaults are what they were, and HEIF's default, System
-    /// Default, is now the menu's last item.
+    /// Only the order shown changed: the defaults are what they were.
     @Test func theDefaultsAreUnchanged() {
         let options = DevelopedFileOptions()
-        #expect(options.heifQuality == .systemDefault)
-        #expect(options.jpegQuality == .maximum)
         #expect(options.heifBitDepth == .ten)
-        #expect(CopiesSettingsView.compressionChoices.flatMap { $0 }.last == options.heifQuality)
+        #expect(CopiesSettingsView.bitDepthChoices.flatMap { $0 }.first == options.heifBitDepth)
     }
 
     static let small = PhotoDimensions(width: 4032, height: 3024)

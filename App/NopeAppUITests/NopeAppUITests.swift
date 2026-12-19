@@ -2218,8 +2218,9 @@ final class NopeAppUITests: XCTestCase {
         goBack(app)
         open(app, row: "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "HEIF Compression").exists)
-        XCTAssertTrue(element(app, containing: "JPEG Compression").exists)
+        // No compression rows: the copies are always at maximum quality (2026-12-19).
+        XCTAssertFalse(element(app, containing: "HEIF Compression").exists)
+        XCTAssertFalse(element(app, containing: "JPEG Compression").exists)
         XCTAssertTrue(element(app, containing: "HEIF Bit Depth").exists)
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
         chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")

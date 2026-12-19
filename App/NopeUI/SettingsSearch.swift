@@ -45,12 +45,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case copies = "settings.copies"
     /// The Look section of HEIF and JPEG Copies.
     case copiesLook = "settings.copies.look"
-    /// HEIF Compression, on HEIF and JPEG Copies.
-    case heifCompression = "settings.copies.heifCompression"
     /// HEIF Bit Depth, on HEIF and JPEG Copies.
     case heifBitDepth = "settings.copies.heifBitDepth"
-    /// JPEG Compression, on HEIF and JPEG Copies.
-    case jpegCompression = "settings.copies.jpegCompression"
     /// Color Space, on HEIF and JPEG Copies.
     case colorSpace = "settings.copies.colorSpace"
     /// Copy Size, on HEIF and JPEG Copies.
@@ -244,7 +240,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesLook, .heifCompression, .heifBitDepth, .jpegCompression, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesLook, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
@@ -266,9 +262,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesLook, .heifCompression, .heifBitDepth,
-            .jpegCompression, .colorSpace, .copySize, .copiesRestoreDefaults, .photoSize, .mirrorFrontCamera,
-            .distortionCorrection:
+        case .photos, .formats, .pairedWithRAW, .copies, .copiesLook, .heifBitDepth, .colorSpace, .copySize,
+            .copiesRestoreDefaults, .photoSize, .mirrorFrontCamera, .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
@@ -615,12 +610,8 @@ enum SettingsText {
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: the look and the file options of the HEIF and JPEG copies developed from the RAW. HEIF and JPEG are file format names.")
     /// "Look".
     static let look = LocalizedStringResource("Look", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW (Standard or Flat).")
-    /// "HEIF Compression".
-    static let heifCompression = LocalizedStringResource("HEIF Compression", bundle: bundle, comment: "Picker: how much the HEIF copy is compressed. HEIF is a file format name.")
     /// "HEIF Bit Depth".
     static let heifBitDepth = LocalizedStringResource("HEIF Bit Depth", bundle: bundle, comment: "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.")
-    /// "JPEG Compression".
-    static let jpegCompression = LocalizedStringResource("JPEG Compression", bundle: bundle, comment: "Picker: how much the JPEG copy is compressed. JPEG is a file format name.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
     /// "Copy Size".
@@ -740,9 +731,7 @@ enum SettingsText {
         case .pairedWithRAW: pairedWithRAW
         case .copies: copies
         case .copiesLook: look
-        case .heifCompression: heifCompression
         case .heifBitDepth: heifBitDepth
-        case .jpegCompression: jpegCompression
         case .colorSpace: colorSpace
         case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
@@ -825,11 +814,9 @@ enum SettingsText {
         case .formats:
             LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats, separated by commas. Not shown on screen. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .copies:
-            LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "quality, compression, resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies, separated by commas. Not shown on screen.")
         case .copySize:
             LocalizedStringResource("Search keywords: Copy Size", defaultValue: "resize, resolution, smaller", bundle: bundle, comment: "Settings search keywords for Copy Size, separated by commas. Not shown on screen.")
-        case .heifCompression, .jpegCompression:
-            LocalizedStringResource("Search keywords: Compression", defaultValue: "quality, file size", bundle: bundle, comment: "Settings search keywords for HEIF Compression and JPEG Compression, separated by commas. Not shown on screen.")
         case .photoSize:
             LocalizedStringResource("Search keywords: Photo Size", defaultValue: "resolution, megapixels, MP", bundle: bundle, comment: "Settings search keywords for Photo Size, separated by commas. Not shown on screen.")
         case .mirrorFrontCamera:

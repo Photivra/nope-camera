@@ -1435,7 +1435,7 @@
       "extractionState" : "manual"
     },
     "%@ · %lld-bit · %@ · %@" : {
-      "comment" : "In the photo details, under a HEIF or JPEG copy: its pixels, bit depth, color space and compression quality, such as 4032 × 3024 pixels · 10-bit · Display P3 · High Quality. The last placeholder is the name of the compression choice in Settings.",
+      "comment" : "In the photo details, under a HEIF or JPEG copy: its pixels, bit depth, color space and compression quality, such as 4032 × 3024 pixels · 10-bit · Display P3 · Maximum Quality. The last placeholder is the name of the copy's compression quality.",
       "extractionState" : "manual"
     },
     "%@ · %lld-bit · lossless" : {
@@ -2766,10 +2766,6 @@
       "comment" : "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.",
       "extractionState" : "manual"
     },
-    "HEIF Compression" : {
-      "comment" : "Picker: how much the HEIF copy is compressed. HEIF is a file format name.",
-      "extractionState" : "manual"
-    },
     "Hidden" : {
       "comment" : "Compare view: an identifying value, such as a unique photo ID, hidden until the person taps Show Value.",
       "extractionState" : "manual"
@@ -2779,7 +2775,7 @@
       "extractionState" : "manual"
     },
     "High Quality" : {
-      "comment" : "Compression choice: high quality, smaller files than maximum.",
+      "comment" : "In the photo details: a copy's compression quality was high, a smaller file than maximum.",
       "extractionState" : "manual"
     },
     "Highlights %@, shadows %@" : {
@@ -2848,10 +2844,6 @@
     },
     "ISO Priority" : {
       "comment" : "Exposure mode I: the person sets ISO, the camera sets the shutter speed.",
-      "extractionState" : "manual"
-    },
-    "JPEG Compression" : {
-      "comment" : "Picker: how much the JPEG copy is compressed. JPEG is a file format name.",
       "extractionState" : "manual"
     },
     "Keep Night Mode After Astro" : {
@@ -2930,10 +2922,6 @@
       "comment" : "Live readout line: the device's Low Power Mode, shown only while it is on. Use the system's name for Low Power Mode.",
       "extractionState" : "manual"
     },
-    "Lower quality makes smaller files, with visible compression in fine detail." : {
-      "comment" : "Explains the compression pickers.",
-      "extractionState" : "manual"
-    },
     "Magnify" : {
       "comment" : "Quick control and pill on the camera: shows the viewfinder enlarged around the focus point, to check focus. The photo is not zoomed.",
       "extractionState" : "manual"
@@ -2971,11 +2959,11 @@
       }
     },
     "Maximum Quality" : {
-      "comment" : "Compression choice: the highest quality and largest files.",
+      "comment" : "In the photo details: a copy's compression quality was the highest, with the largest file.",
       "extractionState" : "manual"
     },
     "Medium Quality" : {
-      "comment" : "Compression choice: medium quality, smaller files.",
+      "comment" : "In the photo details: a copy's compression quality was medium, a smaller file.",
       "extractionState" : "manual"
     },
     "Meter" : {
@@ -3487,17 +3475,6 @@
         }
       }
     },
-    "Search keywords: Compression" : {
-      "comment" : "Settings search keywords for HEIF Compression and JPEG Compression, separated by commas. Not shown on screen.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quality, file size"
-          }
-        }
-      }
-    },
     "Search keywords: Copy Size" : {
       "comment" : "Settings search keywords for Copy Size, separated by commas. Not shown on screen.",
       "localizations" : {
@@ -3586,7 +3563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "quality, compression, resize, look, JPG"
+            "value" : "resize, look, JPG"
           }
         }
       }
@@ -4043,7 +4020,7 @@
       "extractionState" : "manual"
     },
     "System Default" : {
-      "comment" : "Compression choice: the system encoder's own quality.",
+      "comment" : "In the photo details: a copy's compression quality was the system encoder's own.",
       "extractionState" : "manual"
     },
     "Take Photo" : {

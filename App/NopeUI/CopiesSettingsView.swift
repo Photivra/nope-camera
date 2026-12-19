@@ -5,10 +5,12 @@ import SwiftUI
 /// one page (`docs/design/BUILD-SPEC.md`, 3.10; it replaces the Look and File Options pages).
 ///
 /// Sections, in order: a line saying no copy is saved, while none is; Look (Standard, Flat, each
-/// with its sentence, a ``SettingsChoiceGroup``); Files (HEIF Compression, HEIF Bit Depth, JPEG
-/// Compression, Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation,
-/// its choices highest quality first: ``compressionChoices``, ``bitDepthChoices``; issue #241); Restore Defaults, while a file
-/// option is changed, with the footer that the RAW is never changed. Every control stays
+/// with its sentence, a ``SettingsChoiceGroup``); Files (HEIF Bit Depth, Color Space and Copy Size,
+/// each a ``SettingsChoiceRow`` menu with its explanation, its choices highest quality first:
+/// ``bitDepthChoices``; issue #241); Restore Defaults, while a file option shown here is changed
+/// (``CopiesRestore``), with the footer that the RAW is never changed. There is no compression
+/// choice: the copies are always saved at maximum quality (the maintainer's decision of
+/// 2026-12-19; the app's `FilesConfig.copyQuality`). Every control stays
 /// enabled with RAW only, so the copies can be set up before one is turned on in Formats. The
 /// Settings row is always shown. The rules and values are in `NopeSettings` and
 /// `DevelopedFileOptions`; this view only shows them.
@@ -69,11 +71,9 @@ struct CopiesSettingsView: View {
         .id(SettingsID.copiesLook)
     }
 
-    /// The five file options.
+    /// The three file options.
     private var filesSection: some View {
         Section {
-            qualityRow(for: .heif)
-                .settingsContainerRow(.heifCompression)
             SettingsChoiceRow(
                 title: SettingsText.heifBitDepth,
                 selection: Binding(
@@ -88,8 +88,6 @@ struct CopiesSettingsView: View {
                 menuName: Self.string(of:)
             )
             .settingsContainerRow(.heifBitDepth)
-            qualityRow(for: .jpeg)
-                .settingsContainerRow(.jpegCompression)
             SettingsChoiceRow(
                 title: SettingsText.colorSpace,
                 selection: Binding(
@@ -119,14 +117,14 @@ struct CopiesSettingsView: View {
             )
             .settingsContainerRow(.copySize)
         } header: {
-            Text("Files", bundle: .module, comment: "Section header on the HEIF and JPEG Copies page, above the compression, bit depth, color space and size of the copies.")
+            Text("Files", bundle: .module, comment: "Section header on the HEIF and JPEG Copies page, above the bit depth, color space and size of the copies.")
         }
     }
 
     /// Restore Defaults, while a file option is changed, and the footer.
     private var restoreSection: some View {
         Section {
-            if !settings.fileOptions.isDefault {
+            if CopiesRestore.isOffered(for: settings.fileOptions) {
                 Button {
                     settings.setFileOptions(DevelopedFileOptions())
                 } label: {
@@ -155,36 +153,6 @@ struct CopiesSettingsView: View {
         change(&options)
         settings.setFileOptions(options)
     }
-
-    /// The compression menu for HEIF or JPEG.
-    ///
-    /// - Parameter format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-    private func qualityRow(for format: PhotoFormat) -> some View {
-        SettingsChoiceRow(
-            title: format == .heif ? SettingsText.heifCompression : SettingsText.jpegCompression,
-            selection: Binding(
-                get: { settings.fileOptions.quality(for: format) },
-                set: { quality in
-                    update { options in
-                        if format == .heif { options.heifQuality = quality } else { options.jpegQuality = quality }
-                    }
-                }),
-            choices: Self.compressionChoices,
-            details: [
-                LocalizedStringResource(
-                    "Lower quality makes smaller files, with visible compression in fine detail.", bundle: SettingsText.bundle,
-                    comment: "Explains the compression pickers.")
-            ],
-            menuName: Self.string(of:))
-    }
-
-    /// The compression choices in the order the menus show them (issue #241; decision 127):
-    /// Maximum, High and Medium Quality, highest first; then System Default, set apart by a
-    /// divider. The app passes no quality for System Default and Apple does not publish the level
-    /// the encoder then chooses, so it is not placed on the scale. Only the order shown changes:
-    /// the cases of `CompressionQuality`, the stored values and the defaults (HEIF: System
-    /// Default; JPEG: Maximum Quality) are as before.
-    static let compressionChoices: [[CompressionQuality]] = [[.maximum, .high, .medium], [.systemDefault]]
 
     /// The HEIF bit depths in the order the menu shows them, highest first (issue #241): 10-bit,
     /// then 8-bit. The default stays 10-bit.
@@ -255,27 +223,6 @@ struct CopiesSettingsView: View {
         case .full: String(localized: "Full Size", bundle: .module, comment: "Copy size choice: the same width and height as the RAW.")
         case .half: String(localized: "Half Size", bundle: .module, comment: "Copy size choice: half the width and height of the RAW (a quarter of the pixels).")
         case .quarter: String(localized: "Quarter Size", bundle: .module, comment: "Copy size choice: a quarter of the width and height of the RAW.")
-        }
-    }
-
-    /// A compression's name.
-    ///
-    /// - Parameter quality: The compression.
-    /// - Returns: Its localized name.
-    static func title(of quality: CompressionQuality) -> Text {
-        Text(verbatim: string(of: quality))
-    }
-
-    /// A compression's name as plain text, as the system menu takes it.
-    ///
-    /// - Parameter quality: The compression.
-    /// - Returns: Its localized name.
-    static func string(of quality: CompressionQuality) -> String {
-        switch quality {
-        case .systemDefault: String(localized: "System Default", bundle: .module, comment: "Compression choice: the system encoder's own quality.")
-        case .maximum: String(localized: "Maximum Quality", bundle: .module, comment: "Compression choice: the highest quality and largest files.")
-        case .high: String(localized: "High Quality", bundle: .module, comment: "Compression choice: high quality, smaller files than maximum.")
-        case .medium: String(localized: "Medium Quality", bundle: .module, comment: "Compression choice: medium quality, smaller files.")
         }
     }
 

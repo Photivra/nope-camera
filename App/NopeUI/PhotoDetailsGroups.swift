@@ -497,9 +497,34 @@ struct FilesSection: View {
             return Text("\(pixels) · \(bitDepth)-bit · lossless", bundle: .module, comment: "In the photo details, under a RAW file: its pixels, bit depth and that its compression is lossless, such as 4032 × 3024 pixels · 12-bit · lossless.")
         }
         if let space = file.colorSpace, let quality = file.quality {
-            return Text("\(pixels) · \(bitDepth)-bit · \(CopiesSettingsView.name(of: space)) · \(CopiesSettingsView.title(of: quality))", bundle: .module, comment: "In the photo details, under a HEIF or JPEG copy: its pixels, bit depth, color space and compression quality, such as 4032 × 3024 pixels · 10-bit · Display P3 · High Quality. The last placeholder is the name of the compression choice in Settings.")
+            return Text("\(pixels) · \(bitDepth)-bit · \(CopiesSettingsView.name(of: space)) · \(Self.title(of: quality))", bundle: .module, comment: "In the photo details, under a HEIF or JPEG copy: its pixels, bit depth, color space and compression quality, such as 4032 × 3024 pixels · 10-bit · Display P3 · Maximum Quality. The last placeholder is the name of the copy's compression quality.")
         }
         return Text("\(pixels) · \(bitDepth)-bit", bundle: .module, comment: "In the photo details, under a file: its pixels and bit depth, such as 4032 × 3024 pixels · 10-bit.")
+    }
+
+    /// A copy's compression quality, as its details name it.
+    ///
+    /// Photivra Nope Camera saves every copy at maximum quality (`FilesConfig.copyQuality`), so its
+    /// details say "Maximum Quality"; the other names cover every `CompressionQuality` the package
+    /// can report.
+    ///
+    /// - Parameter quality: The compression.
+    /// - Returns: Its localized name.
+    static func title(of quality: CompressionQuality) -> Text {
+        Text(verbatim: string(of: quality))
+    }
+
+    /// A copy's compression quality as plain text.
+    ///
+    /// - Parameter quality: The compression.
+    /// - Returns: Its localized name.
+    static func string(of quality: CompressionQuality) -> String {
+        switch quality {
+        case .systemDefault: String(localized: "System Default", bundle: .module, comment: "In the photo details: a copy's compression quality was the system encoder's own.")
+        case .maximum: String(localized: "Maximum Quality", bundle: .module, comment: "In the photo details: a copy's compression quality was the highest, with the largest file.")
+        case .high: String(localized: "High Quality", bundle: .module, comment: "In the photo details: a copy's compression quality was high, a smaller file than maximum.")
+        case .medium: String(localized: "Medium Quality", bundle: .module, comment: "In the photo details: a copy's compression quality was medium, a smaller file.")
+        }
     }
 
     /// How a RAW and a copy were added to Photos.
