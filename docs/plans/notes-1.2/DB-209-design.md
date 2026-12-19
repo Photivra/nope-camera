@@ -403,6 +403,8 @@ Each stands alone. The first option is the recommendation, and the design above 
 - (a) The package keeps it as `MetadataPolicy.documented`, with no default; Photivra Nope Camera's configuration names it, and an app test pins the list. *Reason: it is the allowlist the package's read-back, tag check and privacy document are built on, and a second written copy in every app is a place for a privacy mistake.*
 - (b) The list is written out in `App/Brand/`, and the package ships no policy; the package's own metadata tests then keep a copy as a test fixture.
 
+**Answered by the maintainer on 2026-12-19: (a).** The package keeps the list as the named policy `MetadataPolicy.documented`, with no default; Photivra Nope Camera's configuration names it, and an app test pins it.
+
 **2. Whether the package still carries a list of promises for apps to declare (`AppPromise`, plan 5.4).** Its purpose was to let NopeUI show a Honesty statement only when the app declared the promise behind it. The Honesty screen is now this app's code.
 - (a) No: the package has no promise list. Each app's statements are its own; this app's tests pin its configuration, and the guide explains the repository's checks as the way to prove a statement. *Reason: nothing in the package would read the list, so it would be a promise mechanism with no effect.*
 - (b) Yes: keep `AppPromise` as data in NopeCore with checks that fail when a declared promise contradicts the configuration (another metadata policy, a save-time look), for apps that want the package to check them.
