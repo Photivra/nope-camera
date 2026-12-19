@@ -3899,7 +3899,11 @@ previous run of the app has exited (`launchAfterThePreviousRunExits()`; a launch
 waits until the camera runs, and a value is awaited with a predicate instead of read once. When
 an accessibility audit can't finish within XCTest's fixed time ("Audit failed to complete in
 time", error -56; XCTest has no setting for it), `performCompleteAccessibilityAudit` runs the same
-checks again as one smaller audit per type, so every check still runs. In the second sharded run
+checks again as one smaller audit per type, so every check still runs. The types are the ones
+XCTest defines for iOS (`singleAuditTypes`), not the bits of `.all`, which is every bit set: until
+issue #337 the audits per type ran for undefined bits too, and in build run 49976211729 the audit of
+bit 4, which names no type, ran past the time limit after the four defined types before it had
+passed. In the second sharded run
 the app showed no crash report, and the spindump XCTest took at a failed launch shows the app's
 main thread idle in its run loop with 0.014 s of CPU in 75 s while its threads waited to run: the
 runner, not the app, was stalled.
@@ -4415,6 +4419,19 @@ is the audit's, not the layout's. The audit no longer fails on a Dynamic Type fi
 two texts (by label, `measuredDynamicTypeLabels`), and `testChooseDetailsTextGrowsAtEveryTextSize`
 checks what the audit was asked instead, on iPhone and iPad: both texts and the master switch's
 title are larger at every text size than at the size before.
+
+Issue #340 (maintainer's decision of 2026-12-18) added two more texts of the same page. In build run
+49976211729, in `testSettingsAtTheLargestTextSizeInTheLightSetting` on GitHub's iPad runner (Xcode
+27.2), all three audits of Details in Each Photo reported the master switch's title ("Remove All
+Optional Details") and the Location switch's explanation ("Latitude, longitude and altitude, while
+the camera is open. Off: nothing is lost.") as "Dynamic Type font sizes are partially
+unsupported", while the run's recording shows both at the largest size; the test passed on its
+second try, and the audit on a Mac (Xcode 27.3) reported nothing in two runs. The audit no longer
+fails on a Dynamic Type finding on these two texts (`measuredLightDetailsLabels`), and
+`testDetailsSwitchTextsGrowAtEveryTextSize` measures them instead, in the light setting where the
+audit reported them (in night mode the master switch's title has no element of its own): each is
+larger at every one of the nine text sizes than at the size before. `TextSizeGrowthTests` checks
+that rule fails a text that keeps its size, shrinks or doesn't scale.
 
 #### Help pages in the iPad sheet
 

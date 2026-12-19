@@ -929,12 +929,44 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// The Details in Each Photo texts (Choose Details before 1.0.0) the audit reports as
-    /// "Dynamic Type font sizes are partially unsupported" on the iPad runner: the master switch's
-    /// footer and the header after it, "Location" since 1.0.0 ("In Each Photo" before).
-    /// `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text sizes instead.
-    static let measuredDynamicTypeLabels = [
+    /// "Dynamic Type font sizes are partially unsupported" on the iPad runner, measured in night
+    /// mode: the master switch's footer and the header after it, "Location" since 1.0.0 ("In Each
+    /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
+    /// sizes instead.
+    static let measuredNightDetailsLabels = [
         "On: each photo keeps only what it needs to open. Off: choose each item below.", "Location",
     ]
+
+    /// The Details in Each Photo texts measured in the light setting instead of audited for
+    /// Dynamic Type (issue #340; the owner's decision of 2026-12-18): the master switch's title and
+    /// the Location switch's explanation. In build run 49976211729 GitHub's iPad runner (Xcode
+    /// 27.2) reported both as "Dynamic Type font sizes are partially unsupported" in each of three
+    /// audits, while its recording shows both at the largest size, and the audit on a Mac (Xcode
+    /// 27.3) reported nothing. In night mode the master switch's title has no element of its own
+    /// (`testChooseDetailsTextGrowsAtEveryTextSize`), so these are measured in the light setting,
+    /// by `testDetailsSwitchTextsGrowAtEveryTextSize`.
+    static let measuredLightDetailsLabels = [
+        "Remove All Optional Details", "Latitude, longitude and altitude, while the camera is open. Off: nothing is lost.",
+    ]
+
+    /// Every text whose Dynamic Type finding is set aside because a test measures it instead.
+    static let measuredDynamicTypeLabels = measuredNightDetailsLabels + measuredLightDetailsLabels
+
+    /// The nine text sizes, from the default (L) to the largest, as the content size category
+    /// names that `-UIPreferredContentSizeCategoryName` takes after `UICTContentSizeCategory`.
+    static let textSizeCategories = [
+        "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
+        "AccessibilityXXXL",
+    ]
+
+    /// The first text size at which a text wasn't larger than at the size before, or `nil` when it
+    /// grew at every step. The size is the text's area: a line that wraps gets narrower and taller.
+    ///
+    /// - Parameter areas: The text's area at each size, in the order of ``textSizeCategories``.
+    /// - Returns: The index of the first size where the area didn't grow, or `nil`.
+    static func firstSizeNotLarger(_ areas: [CGFloat]) -> Int? {
+        areas.indices.dropFirst().first { areas[$0] <= areas[$0 - 1] }
+    }
 
     /// The texts of Bracket Settings' Type row at the largest text size: its title and its value.
     /// The audit reports them as "Dynamic Type font sizes are partially unsupported" or "Text
@@ -2000,6 +2032,11 @@ final class NopeAppUITests: XCTestCase {
         openSettings(app)
         let window = app.windows.firstMatch
         XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Settings didn't rotate")
+        // The window reports its landscape frame as the turn starts. In CI (run 49976211729,
+        // iPhone) the audit began then, and its recording shows the sheet still turning; the
+        // audit reported "Potentially inaccessible text" with no element. The audit waits until
+        // the screen is still.
+        settle()
         // Settings is audited in full in portrait (testSettingsScreensPassAccessibilityAudits);
         // in landscape the Dynamic Type and clipped-text checks ran past the audit's time limit,
         // so this audit runs the others.

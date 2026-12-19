@@ -14,6 +14,12 @@
 8 6 HelpSheetAuditRuleTests/testNothingIsSetAsideOnIPhone 1e 1e
 8 6 HelpSheetAuditRuleTests/testATextSizeFindingOnAnElementStillFails 1e 1e
 9 7 HelpSheetAuditRuleTests/testATextSizeFindingWithNoElementOnIPadIsSetAside 1e 1e
+7 3 TextSizeGrowthTests/testATextThatDoesntScaleFails 1e 1e
+1 4 TextSizeGrowthTests/testATextThatShrinksFails 1e 1e
+6 5 TextSizeGrowthTests/testATextThatStopsGrowingFails 1e 1e
+9 7 TextSizeGrowthTests/testATextThatGrowsAtEverySizePasses 1e 1e
+8 6 NopeAppUITests/testDetailsSwitchTextsGrowAtEveryTextSize 107e 107e
+9 7 AuditTypesTests/testTheSingleAuditsAreTheDefinedTypes 1e 1e
 8 3 NopeAppUITests/testABurstShowsTheNeutralTile 36 18
 7 - NopeAppUITests/testACancelledQuestionChangesNothing 49 -
 6 - NopeAppUITests/testACloseUpSweepBringsTheHint 14 -

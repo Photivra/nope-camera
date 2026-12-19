@@ -157,14 +157,17 @@ extension XCUIApplication {
     private static let auditErrorDomain = "com.apple.xcode.xctest.accessibilityAudit"
     private static let auditTimedOutCode = -56
 
-    /// Every single audit type in `XCUIAccessibilityAuditType.all`, one bit each.
-    private static var singleAuditTypes: [XCUIAccessibilityAuditType] {
-        let all = XCUIAccessibilityAuditType.all.rawValue
-        return (0..<64).compactMap { bit in
-            let value = UInt64(1) << UInt64(bit)
-            return all & value != 0 ? XCUIAccessibilityAuditType(rawValue: value) : nil
-        }
-    }
+    /// Every audit type XCTest defines, one each, for the audits run one type at a time.
+    ///
+    /// `XCUIAccessibilityAuditType.all` is every bit set (`~0` in XCUIAccessibilityAuditTypes.h),
+    /// not the defined types. When these were taken from its bits, the audits ran for undefined
+    /// types too: in CI (run 49976211729, an iPad shard) the audit of bit 4, which names no type,
+    /// ran past XCTest's time limit after the four defined types before it had passed, and the
+    /// test failed with "Audit failed to complete in time". The list is the header's for iOS
+    /// (the action and parent-child types are macOS only).
+    static let singleAuditTypes: [XCUIAccessibilityAuditType] = [
+        .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped, .trait,
+    ]
 
     /// Runs the accessibility audit of the given types and judges each issue it reports: an
     /// issue the handler doesn't ignore fails the test, as with `performAccessibilityAudit(for:_:)`.
