@@ -415,6 +415,8 @@ Each stands alone. The first option is the recommendation, and the design above 
 - (a) No: the package's command runs the six package test targets; this app's unit tests run from the app's project and are described in `docs/TESTING.md` only. *Reason: it follows the maintainer's addition that NopeUI's tests are not part of the package, and keeps the guide about the package.*
 - (b) The guide also documents the app scheme's command, for a developer who copies this app's interface.
 
+**Answered by the maintainer on 2026-12-19: (b).** The guide documents both the package's test command and this app's unit-test command, for a developer who copies this app's interface (group DG).
+
 ## 8. Calls in this note that could go the other way
 
 Made here so the build can start; each can be overruled without changing the rest.
