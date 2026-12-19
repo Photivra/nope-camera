@@ -4,9 +4,9 @@ import NopeCore
 /// The RAW decoder settings that the development of HEIF and JPEG copies depends on.
 ///
 /// `CIRAWFilter` has them all. The protocol exists so a unit test can check, without a camera
-/// DNG, every value ``NeutralDevelopment`` sets: Photivra Nope Camera's Honesty wording that it
-/// "turns off noise reduction, sharpening and local tone mapping" (issue #1, "Formats") rests on
-/// these values with its ``DevelopmentOptions/neutral`` options. Each name and
+/// DNG, every value ``NeutralDevelopment`` sets: an app's statement that its copies turn off noise
+/// reduction, sharpening and local tone mapping (issue #1, "Formats") rests on these values with
+/// ``DevelopmentOptions/neutral``. Each name and
 /// its meaning are from `CIRAWFilter.h`.
 protocol RAWDecoderOptions: AnyObject {
     /// Whether the decoder can change luminance noise reduction for this file.
