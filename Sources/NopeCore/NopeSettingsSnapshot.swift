@@ -30,10 +30,7 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
     /// ``NopeConfiguration/factorySettings`` when it has no factory values of its own; it is also
     /// what a fresh install stores, so Factory Defaults applies it (``SettingsPreset/factorySettings``).
     public static var empty: NopeSettingsSnapshot {
-        // A binary property list of an empty dictionary can always be written, so this can't
-        // throw.
-        NopeSettingsSnapshot(
-            values: try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0))
+        SettingsPreset.factorySettings
     }
 
     /// Creates a snapshot from its encoded values.

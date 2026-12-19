@@ -91,7 +91,10 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     /// (``NopeConfiguration/factorySettings``), or the package's built-in value where the app's
     /// snapshot holds none.
     public static var factorySettings: NopeSettingsSnapshot {
-        .empty
+        // A binary property list of an empty dictionary can always be written, so this can't
+        // throw.
+        NopeSettingsSnapshot(
+            values: try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0))
     }
 }
 
