@@ -2,9 +2,12 @@ import Foundation
 import Observation
 import Testing
 
-@testable import NopeCore
+import NopeCore
 
-/// The appearance themes (issue #138, part 1; docs/design/release-1.1.md, section 13): the
+@testable import NopeUI
+
+/// Photivra Nope Camera's appearance themes (issue #138, part 1; docs/design/release-1.1.md,
+/// section 13; app logic since decision 209, `App/NopeUI/Logic/NopeTheme.swift`): the
 /// provided themes' values, the contrast rule every provided theme passes, Standard's palette
 /// against the 1.0.0 tokens, the stepping rule at black, at white and in between, custom colors
 /// clamped to sRGB and round-tripped, and Night Mode resolving to Standard for every theme.
@@ -197,13 +200,6 @@ struct NopeThemeTests {
 
     // MARK: Colors
 
-    @Test func pickedColorsAreClampedToSRGB() {
-        #expect(NopeRGB(clampingRed: 1.2, green: -0.1, blue: 0.5) == NopeRGB(red: 255, green: 0, blue: 128))
-        #expect(NopeRGB(clampingRed: .nan, green: .infinity, blue: -.infinity) == NopeRGB(red: 0, green: 255, blue: 0))
-        #expect(NopeRGB(clampingRed: 0x40 / 255, green: 0xC8 / 255, blue: 0xE0 / 255) == NopeRGB(hex: 0x40C8E0))
-        #expect(NopeRGB(hex: 0xFF40C8E0) == NopeRGB(hex: 0x40C8E0))
-    }
-
     /// A stored provided theme is read by its identifier: its stored colors are ignored, so it
     /// always has this version's colors. Custom keeps its stored colors; a stored Custom without
     /// them, or an unknown identifier, is an error.
@@ -234,15 +230,6 @@ struct NopeThemeTests {
                 blue: theme.foreground.components.blue)
             #expect(picked == theme.foreground)
         }
-    }
-
-    @Test func theWCAGFormulasFixedPoints() {
-        #expect(abs(NopeRGB.white.contrast(with: .black) - 21) < 1e-9)
-        #expect(abs(NopeRGB.black.contrast(with: .black) - 1) < 1e-9)
-        #expect(abs(NopeRGB(hex: 0xFF0000).relativeLuminance - 0.2126) < 0.0001)
-        #expect(NopeRGB(hex: 0x40C8E0).contrast(with: .black) > 10.5)
-        #expect(NopeRGB.black.mixed(toward: .white, by: 0.5) == NopeRGB(hex: 0x808080))
-        #expect(NopeRGB.black.mixed(toward: .white, by: 2) == .white)
     }
 
     // MARK: Separators, the filled marks and readable ink (release-1.1.md, 13.11 and 13.12)

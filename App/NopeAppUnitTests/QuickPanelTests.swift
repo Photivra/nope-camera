@@ -193,7 +193,7 @@ struct QuickPanelTests {
         var isShown = false
         context.presets = SettingsPresets(settings: context.settings)
         context.showsAppearance = Binding(get: { isShown }, set: { isShown = $0 })
-        context.settings.setAppearance(.hotPink)
+        context.settings.setTheme(.hotPink)
         let item = try #require(QuickControls.appearance(context))
         #expect(item.id == "appearance")
         #expect(item.closesPanel)

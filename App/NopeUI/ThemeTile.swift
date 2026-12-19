@@ -16,7 +16,7 @@ extension QuickControls {
         var item = QuickControlItem(
             id: "appearance", title: AppearanceText.title, systemImage: "paintpalette",
             kind: .button { isShown.wrappedValue = true },
-            value: Text(AppearanceText.name(of: context.settings.appearance)))
+            value: Text(AppearanceText.name(of: context.settings.themeIdentifier)))
         item.showsValueInTile = false
         item.hint = AppearanceText.hint
         return item
@@ -84,11 +84,11 @@ struct ThemeTileGrid: View {
                 GridRow {
                     ForEach(row, id: \.self) { identifier in
                         ThemeTile(
-                            identifier: identifier, theme: theme(identifier), isSelected: settings.appearance == identifier
+                            identifier: identifier, theme: theme(identifier), isSelected: settings.themeIdentifier == identifier
                         ) {
                             // A tap on the current theme does nothing.
-                            guard settings.appearance != identifier else { return }
-                            settings.setAppearance(identifier)
+                            guard settings.themeIdentifier != identifier else { return }
+                            settings.setTheme(identifier)
                         }
                     }
                 }

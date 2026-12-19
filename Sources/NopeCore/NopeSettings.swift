@@ -174,22 +174,23 @@ public final class NopeSettings {
     /// as Show Processed Marker is; Factory Defaults turns it on.
     public private(set) var showsSteadyHint: Bool
 
-    /// The chosen appearance theme (Appearance, issue #138; docs/design/release-1.1.md, section
-    /// 13): one of the provided themes, or ``NopeTheme/Identifier/custom`` for the person's own
-    /// colors (``customColors``). ``NopeTheme/Identifier/standard`` by default, for new installs
-    /// and for people who update from 1.0.0, which stored no value.
+    /// The chosen appearance (Appearance, issue #138; docs/design/release-1.1.md, section 13), as
+    /// an open identifier: the package stores it and gives it back, and what it means is the
+    /// app's own (decision 209). ``AppearanceIdentifier/custom`` is the person's own colors
+    /// (``customColors``). `nil` when the store holds none and the app's factory settings give
+    /// none; an identifier the app doesn't know is kept as stored, and the app decides how to
+    /// draw it.
     ///
-    /// It changes the interface's colors only, never a photo. Night Mode draws with Standard
-    /// whatever is chosen (``NopeTheme/resolved(chosen:isNightMode:)``). It is in the Lock Screen
-    /// camera's snapshot, so that camera has the same look, and in presets: a preset saved in
-    /// 1.1.0 holds it and the custom colors, and one saved before holds neither and leaves the
-    /// look as it is (``SettingsPresets``). Factory Defaults returns to Standard. No Siri or
-    /// Shortcuts action changes it by itself. Use ``theme`` for the theme to draw.
-    public private(set) var appearance: NopeTheme.Identifier
+    /// It changes the interface's colors only, never a photo. It is in the Lock Screen camera's
+    /// snapshot, so that camera has the same look, and in presets: a preset saved in 1.1.0 holds
+    /// it and the custom colors, and one saved before holds neither and leaves the look as it is
+    /// (``SettingsPresets``). Factory Defaults returns to the factory value. No Siri or Shortcuts
+    /// action changes it by itself.
+    public private(set) var appearance: AppearanceIdentifier?
 
     /// The person's two custom colors, used while ``appearance`` is Custom and kept while
-    /// another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
-    /// default; Factory Defaults returns to them. They are not checked for contrast (decided:
+    /// another appearance is chosen, so Custom can be returned to. Black and white
+    /// (``ThemeCustomColors/standard``) by default; Factory Defaults returns to them. They are not checked for contrast (decided:
     /// docs/design/release-1.1.md, 13.1).
     public private(set) var customColors: ThemeCustomColors
 
@@ -320,10 +321,10 @@ public final class NopeSettings {
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = reader.object(forKey: Key.showsSteadyHint) == nil || reader.bool(forKey: Key.showsSteadyHint)
-        // A missing value (a fresh install, the settings of 1.0.0, a Lock Screen camera with no
-        // snapshot) or an unknown one (a later version's theme) is the default, Standard.
-        appearance = reader.string(forKey: Key.appearance).flatMap(NopeTheme.Identifier.init(rawValue:)) ?? .standard
-        // A missing or unreadable color is Standard's.
+        // Any stored identifier is kept, a later version's included; the app says what it means.
+        // A missing value (the factory settings give none) is nil.
+        appearance = reader.string(forKey: Key.appearance).map(AppearanceIdentifier.init(rawValue:))
+        // A missing or unreadable color is black and white (ThemeCustomColors.standard).
         customColors = ThemeCustomColors(
             background: reader.string(forKey: Key.customBackground).flatMap(ThemeCustomColors.color(from:))
                 ?? ThemeCustomColors.standard.background,
@@ -853,19 +854,11 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.showsSteadyHint)
     }
 
-    /// The theme the person chose, with its colors: a provided theme, or Custom with
-    /// ``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
-    /// (``NopeThemeState/draw(_:isNightMode:)``).
-    public var theme: NopeTheme {
-        NopeTheme.provided(appearance)
-            ?? .custom(background: customColors.background, foreground: customColors.foreground)
-    }
-
-    /// Chooses a theme, and saves the change. The custom colors are kept, so Custom can be
-    /// returned to; choosing Custom applies them.
+    /// Chooses an appearance, and saves the change. The custom colors are kept, so Custom can be
+    /// returned to; choosing ``AppearanceIdentifier/custom`` applies them.
     ///
-    /// - Parameter identifier: A provided theme, or Custom.
-    public func setAppearance(_ identifier: NopeTheme.Identifier) {
+    /// - Parameter identifier: One of the app's appearances, or Custom.
+    public func setAppearance(_ identifier: AppearanceIdentifier) {
         appearance = identifier
         store.set(identifier.rawValue, forKey: Key.appearance)
     }
@@ -900,7 +893,9 @@ public final class NopeSettings {
     /// the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
     /// which leaves the look as it is (``SettingsPresets``).
     func storeLook() {
-        setAppearance(appearance)
+        if let appearance {
+            setAppearance(appearance)
+        }
         storeCustomColors(customColors)
     }
 
@@ -1016,7 +1011,7 @@ public final class NopeSettings {
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
-        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil
+        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1041,7 +1036,9 @@ public final class NopeSettings {
         setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
         if let look {
             storeCustomColors(look.colors)
-            setAppearance(look.appearance)
+            if let appearance = look.appearance {
+                setAppearance(appearance)
+            }
         }
     }
 
@@ -1130,7 +1127,8 @@ public final class NopeSettings {
         static let startsOnTimer = "NopeSettings.startsOnTimer"
         /// Whether the steady hint is shown, a Boolean.
         static let showsSteadyHint = "NopeSettings.showsSteadyHint"
-        /// The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.
+        /// The chosen appearance, an ``AppearanceIdentifier`` raw value. In the snapshot and in
+        /// presets.
         static let appearance = "NopeSettings.appearance"
         /// The custom background color, as `#RRGGBB`.
         static let customBackground = "NopeSettings.customColors.background"
@@ -1333,8 +1331,7 @@ public struct ThemeCustomColors: Hashable, Sendable {
 
     /// Standard's two colors, black and white: the default, before any color is chosen and after
     /// Factory Defaults (docs/design/release-1.1.md, 13.5).
-    public static let standard = ThemeCustomColors(
-        background: NopeTheme.standard.background, foreground: NopeTheme.standard.foreground)
+    public static let standard = ThemeCustomColors(background: .black, foreground: .white)
 
     /// One of the two colors.
     ///
@@ -1357,4 +1354,38 @@ public struct ThemeCustomColors: Hashable, Sendable {
         else { return nil }
         return NopeRGB(hex: value)
     }
+}
+
+/// The identifier of the appearance the person chose (Appearance, issue #138; decision 209).
+///
+/// The package stores it and gives it back (``NopeSettings/appearance``); what it means is the
+/// app's own. Photivra Nope Camera's identifiers are its themes' names (`standard`, `hotPink`, …),
+/// the same strings under the same key as 1.1.0, so an update keeps the chosen theme. The one
+/// identifier the package knows is ``custom``, the person's own two colors
+/// (``NopeSettings/customColors``), which ``NopeSettings/setCustomColor(_:for:)`` selects.
+///
+/// ```swift
+/// settings.setAppearance("midnight")
+/// let isMidnight = settings.appearance == "midnight"
+/// ```
+public struct AppearanceIdentifier: RawRepresentable, Hashable, Codable, Sendable, ExpressibleByStringLiteral {
+    /// The stored string.
+    public let rawValue: String
+
+    /// Creates an identifier from its stored string.
+    ///
+    /// - Parameter rawValue: The string, such as `standard`.
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    /// Creates an identifier from a string literal.
+    ///
+    /// - Parameter value: The string.
+    public init(stringLiteral value: String) {
+        self.init(rawValue: value)
+    }
+
+    /// The person's own two colors (``NopeSettings/customColors``), stored as `custom`.
+    public static let custom: AppearanceIdentifier = "custom"
 }

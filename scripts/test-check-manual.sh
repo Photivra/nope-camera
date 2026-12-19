@@ -67,7 +67,7 @@ write("App/NopeUI/ManualToolsSheet.swift", '.accessibilityIdentifier("manualTool
 write("App/NopeAppUnitTests/ManualCoverageTests.swift", 'static let awaitingTopics: Set<String> = [\n    // None.\n]\nstatic let awaitingScreens: Set<String> = []\n')
 write("App/NopeUI/DriveStrip.swift", "enum DriveWord: CaseIterable {\n    case single\n    case burst\n}\n")
 write("App/NopeUI/CameraWarnings.swift", "static let builders: [Builder] = [\n    signing,\n    storage,\n]\n")
-write("Sources/NopeCore/ManualTopicID.swift", 'public enum HelpScreen: String {\n    case comparison = "screen.comparison"\n}\n')
+write("App/NopeUI/Logic/HelpScreen.swift", 'enum HelpScreen: String {\n    case comparison = "screen.comparison"\n}\n')
 write("App/NopeApp/Intents/TakePhotoIntent.swift", "struct TakePhotoIntent: AppIntent {}\n")
 write("App/Shared/SeriesActivity.swift", "struct StopSeriesIntent: LiveActivityIntent {}\n")
 write("App/NopeWatch/RemoteShutterView.swift", 'Button {}.accessibilityIdentifier("WatchShutter")\n')

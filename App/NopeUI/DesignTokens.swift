@@ -7,10 +7,11 @@ import SwiftUI
 // tokens.md and fail when a name or value differs. Views use these constants instead of literals
 // (docs/design/BUILD-SPEC.md, section 1, "Tokens only").
 //
-// This file imports SwiftUI and NopeCore (for the theme, `NopeTheme`) and uses nothing else from
-// NopeUI, so a target that doesn't link NopeUI (the widget extension, the Apple Watch app) can
-// compile it too; each of them links NopeCore. Color values are written only here and in
-// Sources/NopeCore/NopeTheme.swift (scripts/check-architecture.sh, "Color literals").
+// This file imports SwiftUI and NopeCore and uses nothing else from NopeUI but the themes
+// (`NopeTheme`, Logic/NopeTheme.swift), so a target that doesn't link NopeUI (the widget
+// extension, the Apple Watch app) can compile it too, with Logic/NopeTheme.swift beside it; each
+// of them links NopeCore. Color values are written only here and in Logic/NopeTheme.swift
+// (scripts/check-architecture.sh, "Color literals").
 
 /// The spacing scale, in points: one scale on a 4-point grid (docs/design/tokens.md, "Spacing").
 ///
@@ -364,7 +365,7 @@ extension View {
 /// alone (AGENTS.md, "Vision settings"). Brand color reaches system controls only through `tint`.
 ///
 /// **Themes (issue #138).** The tokens marked "themed" read the theme drawn now
-/// (`NopeThemeState`, in NopeCore). With Standard, the default and 1.0.0's look, each returns
+/// (`NopeThemeState`, in Logic/NopeTheme.swift). With Standard, the default and 1.0.0's look, each returns
 /// exactly its 1.0.0 value, the system colors included; with another theme, its color from the
 /// theme's palette (`NopeThemePalette`). The fixed tokens are the same in every theme: warnings
 /// and Stop, Night Mode's colors, focus peaking, the guides drawn on the picture, the privacy

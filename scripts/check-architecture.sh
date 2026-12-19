@@ -47,8 +47,8 @@ done < <(find Sources/NopeCore -name '*.swift' -type f ! -name NopeClock.swift -
   xargs -0 grep -HnE '(^|[^A-Za-z0-9_.])Date(\(\)|\.now\b|\.init\b)' 2>/dev/null | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
 
 # Color literals (issue #138): every color of the interface is a design token, so every screen
-# follows the theme without being edited again. In App/NopeUI, only DesignTokens.swift writes a
-# color; the theme's colors are in Sources/NopeCore/NopeTheme.swift. Flagged: a Color, UIColor,
+# follows the theme without being edited again. In App/NopeUI, only DesignTokens.swift and the
+# themes, Logic/NopeTheme.swift (moved from NopeCore by decision 209), write a color. Flagged: a Color, UIColor,
 # CGColor or NSColor initializer, also qualified (SwiftUI.Color(...)); `.init(white:)` and the other
 # color initializers written as `.init`; a named system color (Color.white, UIColor.label;
 # Color.clear, which draws nothing, is allowed); a named color written as `.white`, `.black`,
@@ -69,7 +69,7 @@ color_pattern+="|[.]init[[:space:]]*\\([[:space:]]*(white|red|hue|uiColor|cgColo
 color_pattern+="|(^|[[(,?:={]|return)[[:space:]]*\\.($named)([^A-Za-z0-9_]|$)|#colorLiteral|NopeRGB[[:space:]]*\\((hex|red):"
 theme_only='standard|hotPink|purpleAndYellow|custom'
 while IFS= read -r f; do
-  [[ "$f" == App/NopeUI/DesignTokens.swift ]] && continue
+  [[ "$f" == App/NopeUI/DesignTokens.swift || "$f" == App/NopeUI/Logic/NopeTheme.swift ]] && continue
   while IFS= read -r hit; do
     echo "architecture: $f:${hit%%:*} writes a color; use a token of NopeColor (DesignTokens.swift). A theme's identifier passes when qualified (NopeTheme.white, NopeTheme.Identifier.red); a line that is not a color can be marked // not-a-color"
     fail=1

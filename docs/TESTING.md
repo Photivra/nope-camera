@@ -230,7 +230,7 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 | `drive` | `drive.` and a mode of the drive strip, such as `drive.burst` | the cases of `DriveWord` in `App/NopeUI/DriveStrip.swift` |
 | `intent` | `intent.` and a Siri and Shortcuts action, a struct `<Name>Intent` that is an `AppIntent`, such as `intent.takePhoto` | `App/**/*.swift` (not the controls' or the Live Activity's intents) |
 | `warning` | `warning.` and the builder of a warning chip, such as `warning.storage` | `CameraWarnings.builders` in `App/NopeUI/CameraWarnings.swift` |
-| `screen` | A screen that is neither a Settings page nor a sheet, such as `screen.comparison` | the cases of `HelpScreen` in `Sources/NopeCore/ManualTopicID.swift` |
+| `screen` | A screen that is neither a Settings page nor a sheet, such as `screen.comparison` | the cases of `HelpScreen` in `App/NopeUI/Logic/HelpScreen.swift` |
 
 | `manualTools` | `manualTools.` and a Manual Tools row's accessibility identifier `"manualTools.<row>"`, such as `manualTools.setAllAuto` (Pro Tools before 1.1.0) | `App/NopeUI/ManualToolsSheet.swift` |
 

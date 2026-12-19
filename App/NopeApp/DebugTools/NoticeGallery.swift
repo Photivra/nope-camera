@@ -33,10 +33,12 @@ struct NoticeGallery: View {
     /// Whether the gallery is in night mode.
     private let isNightMode = UserDefaults.standard.bool(forKey: "NopeNoticeGallery.night")
 
-    /// The theme asked for, Standard by default.
+    /// The theme asked for, Standard by default. Named through the `NopeUI` module: the app
+    /// compiles its own copy of the themes for its tokens (`App/NopeUI/Logic/NopeTheme.swift`),
+    /// and the gallery's forms are NopeUI's views, which draw with NopeUI's theme state.
     private let theme = UserDefaults.standard.string(forKey: "NopeNoticeGallery.theme")
-        .flatMap(NopeTheme.Identifier.init(rawValue:))
-        .flatMap(NopeTheme.provided) ?? .standard
+        .flatMap(NopeUI.NopeTheme.Identifier.init(rawValue:))
+        .flatMap(NopeUI.NopeTheme.provided) ?? NopeUI.NopeTheme.standard
 
     /// The appearance asked for, or `nil` for the system's.
     private let scheme: ColorScheme? = switch UserDefaults.standard.string(forKey: "NopeNoticeGallery.scheme") {
@@ -49,7 +51,7 @@ struct NoticeGallery: View {
     var body: some View {
         NopeNoticeGallery(page: page, isNightMode: isNightMode)
             .preferredColorScheme(scheme)
-            .onAppear { NopeThemeState.draw(theme, isNightMode: isNightMode) }
+            .onAppear { NopeUI.NopeThemeState.draw(theme, isNightMode: isNightMode) }
     }
 }
 #endif
