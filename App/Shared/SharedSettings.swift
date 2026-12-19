@@ -109,7 +109,7 @@ struct SystemLockScreenCopyHandOff: LockScreenCopyHandOff {
 ///
 /// Each is `<prefix>.<control>`, with the prefix from this target's Info.plist
 /// (`NopeControlKindPrefix`, filled in from `NOPE_CONTROL_KIND_PREFIX` in
-/// `App/Brand/Brand.xcconfig`): `com.photivra.nope.controls.open-camera` and
+/// `App/NopeUI/Configs/Brand.xcconfig`): `com.photivra.nope.controls.open-camera` and
 /// `com.photivra.nope.controls.night-mode` for this app, the kinds of every earlier version. The
 /// app and the controls have the key; the Lock Screen camera compiles this file but never reads
 /// the kinds.

@@ -337,6 +337,11 @@ public final class InMemorySettingsStore: SettingsStoring, @unchecked Sendable {
         lock.withLock { values[key] }
     }
 
+    /// Every stored value, for a snapshot of the whole store (``NopeSettingsSnapshot/init(factory:)``).
+    var allValues: [String: Any] {
+        lock.withLock { values }
+    }
+
     /// Stores a value, then calls every observer on this thread.
     ///
     /// - Parameters:

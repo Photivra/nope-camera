@@ -1350,8 +1350,8 @@ public struct ThemeCustomColors: Hashable, Sendable {
 /// The identifier of the appearance the person chose (Appearance, issue #138; decision 209).
 ///
 /// The package stores it and gives it back (``NopeSettings/appearance``); what it means is the
-/// app's own. Photivra Nope Camera's identifiers are its themes' names (`standard`, `hotPink`, …),
-/// the same strings under the same key as 1.1.0, so an update keeps the chosen theme. The one
+/// app's own. An app can use its themes' names (such as `standard` or `hotPink`); the key is the
+/// one 1.1.0 stored its theme under, so an update keeps the chosen theme. The one
 /// identifier the package knows is ``custom``, the person's own two colors
 /// (``NopeSettings/customColors``), which ``NopeSettings/setCustomColor(_:for:)`` selects.
 ///

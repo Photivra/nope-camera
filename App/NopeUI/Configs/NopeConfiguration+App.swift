@@ -1,0 +1,16 @@
+import NopeCore
+
+// Photivra Nope Camera's configuration, put together from the files of this folder (decisions
+// 209 and 212). The package has no default: every value is the app's. The app's wiring (the app,
+// the Lock Screen camera, the controls) reads it from here and declares none of its own.
+
+extension NopeConfiguration {
+    /// Photivra Nope Camera's configuration: the metadata choices of `MetadataConfig` and the
+    /// factory settings and camera of `FactorySettingsConfig`. With these values the app behaves,
+    /// and writes its files, exactly as 1.1.0 did; AppConfigurationTests pins each against 1.1.0's.
+    static let app = NopeConfiguration(
+        metadataPolicy: MetadataConfig.policy,
+        factorySettings: NopeSettingsSnapshot(factory: FactorySettingsConfig.values),
+        factoryCamera: FactorySettingsConfig.camera,
+        itemsOnWhenCustomizing: MetadataConfig.itemsOnWhenCustomizing)
+}

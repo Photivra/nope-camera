@@ -442,6 +442,7 @@ done < <(calls "$crash_call" "$app_swift" | awk -F '\t' '
   }')
 # Each `try!` allowed, as "<file>|<the code after try!>": encoding values that can't fail.
 allowed_try='Sources/NopeCore/SettingsPresets.swift|try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
+Sources/NopeCore/FactorySettings.swift|try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0)
 Sources/NopeCore/WatchMessages.swift|try! JSONEncoder().encode(envelope)
 Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)'
 while IFS= read -r h; do

@@ -1,0 +1,30 @@
+# Photivra Nope Camera's configuration
+
+Every value Photivra Nope Camera passes to the package is in this folder (decision 212). The
+package has no default (decision 209), so a value missing here is a compile error. To build
+another app on the package, change these files. The rest of the app's wiring only reads them.
+
+| File | What it controls |
+| --- | --- |
+| `BrandConfig.swift` | The `NopeBrand`: the names written into files and signatures, and the log subsystem |
+| `Brand.xcconfig` | What Xcode needs before any Swift runs: the bundle identifier, the App Group, the Home Screen name (`NOPE_DISPLAY_NAME`) and the controls' kind prefix. `Config/Base.xcconfig` includes it |
+| `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents) and the details that come on when Remove All Optional Details is turned off |
+| `FactorySettingsConfig.swift` | Every setting's first value, written out (`FactorySettings`), and the camera the app opens on and Factory Defaults returns to |
+| `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above |
+
+Each value is 1.1.0's, so the app writes the same files byte for byte. The app's unit tests
+(`App/NopeAppUnitTests/AppConfigurationTests.swift`) pin every value, and `scripts/check-coverage.sh`
+holds this folder to 100% line and branch coverage. The app's statements about privacy and
+processing rest on these values: a change here needs the Honesty wording reviewed.
+
+How the targets read it: the folder is a synchronized group of its own in
+`App/NopeCamera.xcodeproj`, compiled by the app, the Lock Screen camera, the controls and the
+app's unit tests, and left out of the `NopeUI` framework, which takes no configuration. The
+declarations are internal to each target. A new Swift file here is picked up by all four; add
+it to the `NopeUI` target's membership exceptions too (Xcode: the file's Target Membership,
+`NopeUI` unchecked), or the framework compiles a second copy.
+
+Kept where `TRADEMARKS.md` lists them, not here: the app icon and the wordmark.
+
+`scripts/check-brand.sh` checks that the libraries in `Sources/` name no app, and, with
+`--products`, that a built app holds no Photivra value.

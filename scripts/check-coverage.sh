@@ -6,11 +6,13 @@
 # NopeDevelop, NopeSigning and NopeWatchLink is covered, except the files in
 # scripts/coverage-exclusions.txt. NopeViewfinder is an interface module, outside it.
 #
-# The app's interface (App/NopeUI, decision 209) is outside it too, except its logic: every Swift
-# file under App/NopeUI/Logic is held to the same 100%. Its coverage comes from the app's unit
-# tests (`xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI -enableCodeCoverage
+# The app's interface (App/NopeUI, decision 209) is outside it too, except its non-UI code: every
+# Swift file under App/NopeUI/Logic (the app's logic) and App/NopeUI/Configs (the configuration it
+# passes to the package, decision 212) is held to the same 100%. Its coverage comes from the app's
+# unit tests (`xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI -enableCodeCoverage
 # YES`), whose derived data is passed with --app. NopeUI is a static framework, so its code is
-# measured in the test bundle's binary. --app is required while App/NopeUI/Logic holds a Swift file.
+# measured in the test bundle's binary; the unit tests compile Configs/ themselves. --app is
+# required while either folder holds a Swift file.
 # Swift's coverage mapping records each branch arm as a region and emits no separate branch
 # records, so the region check is the branch check; branch records are also checked if present.
 set -euo pipefail
@@ -27,12 +29,19 @@ while [[ $# -gt 0 ]]; do
 done
 here="$(cd "$(dirname "$0")/.." && pwd)"
 modules=(NopeCore NopeCapture NopeDevelop NopeSigning NopeWatchLink)
-app_logic="App/NopeUI/Logic"
+app_roots=(App/NopeUI/Logic App/NopeUI/Configs)
 
+# The app's roots that hold a Swift file; only those are gated.
+gated_app_roots=()
+for app_root in "${app_roots[@]}"; do
+  if [[ -n $(find "$here/$app_root" -name '*.swift' -type f 2>/dev/null | head -n 1) ]]; then
+    gated_app_roots+=("$app_root")
+  fi
+done
 app_gated=no
-if [[ -n $(find "$here/$app_logic" -name '*.swift' -type f 2>/dev/null | head -n 1) ]]; then
+if [[ ${#gated_app_roots[@]} -gt 0 ]]; then
   app_gated=yes
-  [[ -n "$app" ]] || { echo "coverage: $app_logic holds Swift files; pass the app's unit-test derived data with --app"; exit 1; }
+  [[ -n "$app" ]] || { echo "coverage: ${gated_app_roots[*]} hold Swift files; pass the app's unit-test derived data with --app"; exit 1; }
 fi
 
 profile=$(find "$derived/Build/ProfileData" -name Coverage.profdata | head -n 1)
@@ -52,7 +61,7 @@ xcrun llvm-cov export -summary-only -instr-profile "$profile" "${args[@]}" |
   python3 -I "$here/scripts/coverage_gate.py" "$here" "${modules[@]}"
 
 if [[ $app_gated == no ]]; then
-  echo "app: $app_logic holds no Swift file; nothing of the app is gated"
+  echo "app: ${app_roots[*]} hold no Swift file; nothing of the app is gated"
   exit 0
 fi
 app_profile=$(find "$app/Build/ProfileData" -name Coverage.profdata | head -n 1)
@@ -60,4 +69,4 @@ app_profile=$(find "$app/Build/ProfileData" -name Coverage.profdata | head -n 1)
 binary=$(find "$app/Build/Products" -path '*/NopeAppUnitTests.xctest/NopeAppUnitTests' -type f | head -n 1)
 [[ -n "$binary" ]] || { echo "coverage: no NopeAppUnitTests binary under $app"; exit 1; }
 xcrun llvm-cov export -summary-only -instr-profile "$app_profile" "$binary" |
-  python3 -I "$here/scripts/coverage_gate.py" "$here" "$app_logic"
+  python3 -I "$here/scripts/coverage_gate.py" "$here" "${gated_app_roots[@]}"

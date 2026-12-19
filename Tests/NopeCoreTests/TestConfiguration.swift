@@ -15,6 +15,32 @@ enum TestConfiguration {
         .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
         .exposureSettings, .appNameAndVersion,
     ]
+
+    /// Every setting's first value in 1.1.0, written out (decision 211, question 7 (a)): the
+    /// package's built-in values, which a fresh install of 1.1.0 read from an empty store.
+    static var values110: FactorySettings {
+        var overlays = OverlayOptions()
+        overlays.showsGrid = false
+        overlays.gridStyle = .thirds
+        overlays.showsLevel = false
+        overlays.showsFocusPeaking = false
+        overlays.showsHistogram = false
+        overlays.showsLiveReadout = false
+        overlays.pinsLiveReadout = false
+        overlays.showsZebras = false
+        overlays.zebraLevel = .clipping
+        overlays.showsFalseColor = false
+        return FactorySettings(
+            save: SaveSettings(), showsManualControls: false, startsInCleanView: false, lastPhotoOpens: .photos,
+            overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
+            tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
+            showsLiveActivity: false, followsFaces: false, pinch: .switchLenses, hiddenDriveModes: [],
+            timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, showsSteadyHint: true,
+            appearance: "standard",
+            customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
+            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, photoSizes: [:],
+            assistantAccess: false, assistantAsk: .everyAction)
+    }
 }
 
 extension NopeConfiguration {

@@ -29,7 +29,7 @@ expect pass "the tagline's capital Nope." "$(tree Sources/NopeCore/A.swift 'let 
 expect pass "a notice file keeps the copyright holder" "$(tree Sources/NopeCore/Resources/NOTICE.txt 'Photivra Nope Camera\n')"
 expect pass "a licence file keeps the copyright holder" "$(tree Sources/NopeCore/Resources/LICENSE-x.txt 'Photivra\n')"
 expect pass "a DocC article is documentation" "$(tree Sources/NopeCore/NopeCore.docc/NopeCore.md 'Photivra Nope Camera\n')"
-d=$(tree App/Brand/Brand.swift 'let name = "Photivra Nope Camera"\n'); mkdir -p "$d/Sources/NopeCore"
+d=$(tree App/NopeUI/Configs/BrandConfig.swift 'let name = "Photivra Nope Camera"\n'); mkdir -p "$d/Sources/NopeCore"
 expect pass "a name outside Sources" "$d"
 expect fail "the company name" "$(tree Sources/NopeSigning/A.swift 'static let name = "Photivra Nope Camera"\n')"
 expect fail "the product name alone" "$(tree Sources/NopeCore/A.swift 'let n = "nope camera"\n')"

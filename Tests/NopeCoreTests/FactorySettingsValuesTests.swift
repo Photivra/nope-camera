@@ -1,0 +1,138 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// Every setting written out (decision 211, question 7 (a)): ``FactorySettings`` has a field for
+/// every setting ``NopeSettings`` reads, its snapshot reads back as exactly its values, and
+/// 1.1.0's values written out are the package's built-in values.
+@MainActor
+struct FactorySettingsValuesTests {
+    /// A store that records every key read from it.
+    final class RecordingStore: SettingsStoring, @unchecked Sendable {
+        /// The store read through.
+        let base = InMemorySettingsStore()
+        /// The keys read, in any order.
+        private(set) var readKeys: Set<String> = []
+
+        func object(forKey key: String) -> Any? {
+            readKeys.insert(key)
+            return base.object(forKey: key)
+        }
+        func set(_ value: Any?, forKey key: String) { base.set(value, forKey: key) }
+        func removeValue(forKey key: String) { base.removeValue(forKey: key) }
+        func keys(withPrefix prefix: String) -> [String] { base.keys(withPrefix: prefix) }
+        func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation {
+            base.observeChanges(handler)
+        }
+    }
+
+    /// The keys a snapshot holds.
+    static func keys(of snapshot: NopeSettingsSnapshot) throws -> Set<String> {
+        let values = try #require(
+            PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any])
+        return Set(values.keys)
+    }
+
+    /// A configuration with these factory values.
+    static func configuration(_ values: FactorySettings) -> NopeConfiguration {
+        var configuration = NopeConfiguration.test
+        configuration.factorySettings = NopeSettingsSnapshot(factory: values)
+        return configuration
+    }
+
+    /// Every value changed from 1.1.0's, an appearance included.
+    nonisolated static var changed: FactorySettings {
+        var values = TestConfiguration.values110
+        var save = SaveSettings()
+        save.setFormat(.jpeg, isSelected: true)
+        save.metadata.setRemovesAllOptionalDetails(false)
+        save.developedLook = .flat
+        values.save = save
+        values.showsManualControls = true
+        values.startsInCleanView = true
+        values.lastPhotoOpens = .viewer
+        values.overlays.showsGrid = true
+        values.overlays.zebraLevel = ZebraLevel.allCases.first { $0 != .clipping } ?? .clipping
+        values.fastShutter = .freezeMotion
+        values.flashMode = .auto
+        values.torchLevel = 0.75
+        values.isNightModeOn = true
+        values.tintsViewfinderInNightMode = true
+        values.keepsScreenOn = true
+        values.dimAfter = .never
+        values.keepsNightModeAfterAstro = true
+        values.showsLiveActivity = true
+        values.followsFaces = true
+        values.pinch = .off
+        values.hiddenDriveModes = [.burst]
+        values.timerDelay = .tenSeconds
+        values.burstSpeed = .slow
+        values.startsOnTimer = true
+        values.showsSteadyHint = false
+        values.appearance = "hotPink"
+        values.customColors = ThemeCustomColors(background: NopeRGB(hex: 0x123456), foreground: NopeRGB(hex: 0xABCDEF))
+        values.shutterSound = false
+        values.whenSharing = .askEachTime
+        values.neutralFileNames = true
+        values.showsProcessedMarker = false
+        values.photoSizes = ["wide": PhotoDimensions(width: 8064, height: 6048)]
+        values.assistantAccess = true
+        values.assistantAsk = .never
+        return values
+    }
+
+    /// The test that fails when a setting is added to ``NopeSettings`` without a field here: every
+    /// settings key the settings read is in the snapshot of the values.
+    @Test func everySettingTheSettingsReadIsAField() throws {
+        let recorder = RecordingStore()
+        _ = NopeSettings(store: recorder, configuration: .test)
+        let read = recorder.readKeys.filter(NopeSettings.isCopied)
+        #expect(!read.isEmpty)
+        let written = try Self.keys(of: NopeSettingsSnapshot(factory: TestConfiguration.values110))
+        #expect(read.subtracting(written).isEmpty, "settings with no field: \(read.subtracting(written).sorted())")
+        #expect(written.allSatisfy(NopeSettings.isCopied), "only settings keys are written")
+    }
+
+    /// A fresh store reads exactly the values written, whatever they are.
+    @Test(arguments: [TestConfiguration.values110, changed])
+    func theSnapshotReadsBackAsTheValues(_ values: FactorySettings) {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: Self.configuration(values))
+        #expect(FactorySettings(settings) == values)
+    }
+
+    /// 1.1.0's values written out are what the package's built-in values give a fresh store, so
+    /// an app that writes them out behaves as one that passes the empty snapshot.
+    @Test func the110ValuesAreTheBuiltInValues() {
+        let builtIn = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        var expected = TestConfiguration.values110
+        expected.appearance = nil  // the empty snapshot holds no appearance
+        #expect(FactorySettings(builtIn) == expected)
+        let written = NopeSettings(store: InMemorySettingsStore(), configuration: Self.configuration(TestConfiguration.values110))
+        #expect(written.save == builtIn.save)
+        #expect(written.appearance == "standard")
+    }
+
+    /// A nil appearance is not stored; a torch level is clamped; Single can't be hidden.
+    @Test func theValuesAreStoredAsTheSettingsStoreThem() throws {
+        var values = TestConfiguration.values110
+        values.appearance = nil
+        values.torchLevel = 2
+        values.hiddenDriveModes = [.single, .timer]
+        let snapshot = NopeSettingsSnapshot(factory: values)
+        #expect(try !Self.keys(of: snapshot).contains(NopeSettings.Key.appearance))
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: Self.configuration(values))
+        #expect(settings.appearance == nil)
+        #expect(settings.torchLevel == LightModel.clampedTorchLevel(2))
+        #expect(settings.hiddenDriveModes == [.timer])
+    }
+
+    /// The factory values are read, never written: a fresh store stays empty, so a snapshot of
+    /// the person's settings holds only their changes.
+    @Test func theFactoryValuesAreNotWritten() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: Self.configuration(Self.changed))
+        #expect(store.keys(withPrefix: "").isEmpty)
+        #expect(try Self.keys(of: settings.makeSnapshot()).isEmpty)
+    }
+}

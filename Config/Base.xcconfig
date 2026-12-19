@@ -16,8 +16,8 @@ NOPE_SOURCE_COMMIT =
 NOPE_SOURCE_MODIFIED = NO
 
 // The app's bundle identifier and App Group are the brand's (NOPE_BUNDLE_IDENTIFIER,
-// NOPE_APP_GROUP_IDENTIFIER), set in App/Brand/Brand.xcconfig (issue #206, part 2).
-#include "../App/Brand/Brand.xcconfig"
+// NOPE_APP_GROUP_IDENTIFIER), set in App/NopeUI/Configs/Brand.xcconfig (issue #206, part 2; decision 212).
+#include "../App/NopeUI/Configs/Brand.xcconfig"
 PRODUCT_BUNDLE_IDENTIFIER = $(NOPE_BUNDLE_IDENTIFIER)
 
 CODE_SIGN_STYLE = Automatic

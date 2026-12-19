@@ -2,8 +2,7 @@ import Foundation
 
 // An 8-bit sRGB color (issue #138; docs/design/release-1.1.md, section 13). The package stores the
 // person's two custom colors as this value (``ThemeCustomColors``); what a theme is, and which
-// themes an app offers, is the app's own (decision 209). Photivra Nope Camera's themes are in
-// App/NopeUI/Logic/NopeTheme.swift.
+// themes an app offers, is the app's own (decision 209), in the app's own code.
 
 /// An 8-bit sRGB color with no transparency: the person's custom colors, and an app's theme colors
 /// and the colors worked out from them.
