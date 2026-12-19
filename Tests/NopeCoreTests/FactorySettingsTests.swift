@@ -28,13 +28,17 @@ struct FactorySettingsTests {
 
     /// A second configuration: the factory settings above, a factory camera on the telephoto in
     /// burst, and only Date and Time on when customizing.
-    static func secondConfiguration() throws -> NopeConfiguration {
+    ///
+    /// - Parameter factorySettings: The snapshot to use; a new ``secondFactorySettings()`` when
+    ///   `nil`. Two encodings of the same values may order the property list's keys differently,
+    ///   so a test that compares snapshots passes the one it compares against.
+    static func secondConfiguration(factorySettings: NopeSettingsSnapshot? = nil) throws -> NopeConfiguration {
         var camera = CameraSetup.factory
         camera.lens = CameraSetup.LensChoice(CameraSetupTests.telephoto)
         camera.drive = CameraSetup.driveName(.burst)
         return NopeConfiguration(
             metadataPolicy: MetadataPolicy(fields: MetadataPolicy.standard.fields.filter { $0 != .software }),
-            factorySettings: try secondFactorySettings(), factoryCamera: camera, itemsOnWhenCustomizing: [.dateAndTime])
+            factorySettings: try factorySettings ?? secondFactorySettings(), factoryCamera: camera, itemsOnWhenCustomizing: [.dateAndTime])
     }
 
     // MARK: - The standard configuration, as 1.1.0
@@ -64,9 +68,10 @@ struct FactorySettingsTests {
     }
 
     @Test func aConfigurationKeepsEveryValueItIsGiven() throws {
-        let configuration = try Self.secondConfiguration()
+        let factorySettings = try Self.secondFactorySettings()
+        let configuration = try Self.secondConfiguration(factorySettings: factorySettings)
         #expect(configuration != .standard)
-        #expect(configuration.factorySettings == (try Self.secondFactorySettings()))
+        #expect(configuration.factorySettings == factorySettings)
         #expect(configuration.factoryCamera.drive == CameraSetup.driveName(.burst))
         #expect(configuration.itemsOnWhenCustomizing == [.dateAndTime])
         #expect(!configuration.metadataPolicy.fields.contains(.software))
