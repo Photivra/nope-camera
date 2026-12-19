@@ -273,7 +273,7 @@ struct ExposureBandsTests {
     @Test func anUnknownZebraLevelReadsAsClipping() {
         let scratch = ScratchDefaults()
         scratch.defaults.set("percent60", forKey: OverlayOptions.Key.zebraLevel)
-        #expect(OverlayOptions(defaults: scratch.defaults).zebraLevel == .clipping)
+        #expect(OverlayOptions(reader: OverlayOptionsTests.reader(scratch.defaults)).zebraLevel == .clipping)
         // Stored values are the raw values, which presets carry: never renamed.
         #expect(ZebraLevel.allCases.map(\.rawValue) == ["clipping", "percent95", "percent90", "percent80", "percent70"])
     }

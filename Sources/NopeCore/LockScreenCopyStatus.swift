@@ -352,8 +352,8 @@ extension NopeSettings {
     @discardableResult
     public func applyLockScreenCopy(_ snapshot: NopeSettingsSnapshot?) -> Bool {
         if let snapshot, apply(snapshot) { return true }
-        for key in defaults.dictionaryRepresentation().keys where SharedSettingsStore.isSettingsKey(key) {
-            defaults.removeObject(forKey: key)
+        for key in storedSettingsKeys() {
+            store.removeValue(forKey: key)
         }
         reload()
         return false
