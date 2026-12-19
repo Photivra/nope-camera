@@ -6,6 +6,9 @@ import Testing
 /// A light backend whose request to turn the torch off waits until the test lets it finish, so a
 /// test can change the scene phase again while the light is still turning off.
 actor GatedLightBackend: LightCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation

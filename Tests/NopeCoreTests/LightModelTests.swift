@@ -5,6 +5,9 @@ import Testing
 
 /// A light backend that records every torch request and answers from a script.
 actor ScriptedLightBackend: LightCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
@@ -96,7 +99,7 @@ struct LightModelTests {
     }
 
     @Test func withoutALightBackendThereIsNoTorch() async {
-        let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: Self.lenses)
+        let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: Self.lenses, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: ScriptedBackend(capabilities: Self.lenses))
         await model.send(.start)
         #expect(!model.light.supportsTorch)
@@ -359,17 +362,17 @@ struct LightModelTests {
     }
 
     @Test func simulatedBackendTorch() async {
-        let on = SimulatedCaptureBackend(permission: .authorized)
+        let on = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         #expect(await on.setTorch(level: 0.5) == .on(level: 0.5))
         #expect(await on.setTorch(level: nil) == .off)
-        let hot = SimulatedCaptureBackend(permission: .authorized, torchAvailable: false)
+        let hot = SimulatedCaptureBackend(permission: .authorized, torchAvailable: false, capturePreference: .bayerRAWWhereAvailable)
         #expect(!hot.torchAvailable)
         #expect(await hot.setTorch(level: 0.5) == .unavailable)
     }
 
     @Test func requestsCarryTheFlashMode() {
-        #expect(CaptureRequest(lens: Self.wide).flashMode == .off)
-        #expect(CaptureRequest(lens: Self.wide, flashMode: .on).flashMode == .on)
+        #expect(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable).flashMode == .off)
+        #expect(CaptureRequest(lens: Self.wide, flashMode: .on, preference: .bayerRAWWhereAvailable).flashMode == .on)
         #expect(CaptureRequest(lens: Self.wide, format: .processedFallback(.heif)).flashMode == .off)
         #expect(Self.wide.hasTorch && !Self.ultraWide.hasTorch)
         #expect(Self.ultraWide.flashModes.isEmpty)

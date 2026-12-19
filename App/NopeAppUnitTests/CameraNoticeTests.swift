@@ -90,7 +90,7 @@ struct CameraNoticeTests {
     @Test func everyWarningChipIsAWarning() {
         let store = MemoryDefaults(name: "CameraNoticeTests.chips")
         store.removePersistentDomain(forName: "CameraNoticeTests.chips")
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         let settings = NopeSettings(defaults: store)
         settings.setSignsPhotos(true)
         let context = CameraControlContext(model: model, settings: settings)

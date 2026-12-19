@@ -464,7 +464,7 @@ public final class CameraModel {
     /// The format the next photo will have: Bayer RAW, or the labeled processed fallback.
     /// `nil` before the camera is ready.
     public var captureFormat: CaptureFormat? {
-        selectedLens.map(CaptureFormat.init(for:))
+        selectedLens.map { CaptureFormat(for: $0, preference: backend.capturePreference) }
     }
 
     /// Whether any capture can start now: the camera is running, no photo is being taken or
@@ -798,7 +798,7 @@ public final class CameraModel {
     {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn)
+            silent: !shutterSoundIsOn, preference: backend.capturePreference)
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.

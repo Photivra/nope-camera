@@ -26,6 +26,9 @@ struct RecordingDeveloper: PhotoDeveloping {
 
 /// A manual backend that records each photo it returns.
 actor RecordingManualBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }

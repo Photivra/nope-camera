@@ -441,14 +441,15 @@ re-encoding by a sharing app) breaks the signature or removes it.
 ## Processing
 
 The app asks the camera for as little processing as the device allows
-(`ProcessingSwitches.leastProcessing` in `NopeCapture`): `.speed` quality prioritization; Apple
+(`ProcessingSwitches.processed(_:)` and `ProcessingSwitches.bayerRAWPhoto(_:)` in `NopeCapture`,
+with the app's `CaptureOptions`): `.speed` quality prioritization; Apple
 ProRAW, fast capture prioritization, deferred delivery, constant color and content-aware
 distortion correction off where the photo output offers them; the camera's geometric distortion
 correction off where the camera allows it; and zoom 1.0.
 
 - **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
   turns these two on where the photo output reports them supported
-  (`ProcessingSwitches.bayerRAWSession`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
+  (`ProcessingSwitches.bayerRAWSession(_:)`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
   the photo output keeps its most recent frames in memory, and a photo can be a frame exposed
   just before the press was registered; Apple's header says "The timestamp of the AVCapturePhoto
   may be slightly earlier than when -capturePhotoWithSettings:delegate: was called". Responsive

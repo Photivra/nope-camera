@@ -11,7 +11,7 @@ struct LiveReadoutTextTests {
 
     @Test func readoutListsTheHardwaresValues() {
         let rows = LiveReadoutText.rows(
-            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens),
+            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens, preference: .bayerRAWWhereAvailable),
             savedFormats: [.raw])
         let values = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.value) })
         #expect(rows.map(\.id) == ["exposure", "bias", "focus", "whiteBalance", "gains", "lens", "processingOff", "status"])
@@ -24,7 +24,7 @@ struct LiveReadoutTextTests {
         #expect(values["processingOff"] == "All")
         #expect(values["status"] == "Ready · Nominal")
         let heifOnly = LiveReadoutText.rows(
-            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens),
+            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens, preference: .bayerRAWWhereAvailable),
             savedFormats: [.heif])
         #expect(heifOnly.first { $0.id == "lens" }?.value == "Wide · 1.0× · HEIF from one RAW frame")
     }

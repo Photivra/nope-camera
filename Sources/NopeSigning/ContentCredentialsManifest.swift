@@ -154,12 +154,16 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// signed file can't be corrected later.
     ///
     /// The sentences are facts about what the library did, so their wording stays here; only the
-    /// app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2).
+    /// app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2). The package
+    /// chooses among the four from the file, and no app supplies its own (decision 211, question
+    /// 9). The fourth is for a processed photo an app chose on a lens that can save RAW
+    /// (`CapturePreference.processedAlways`): the third's "because this lens can't save RAW"
+    /// would then be false. Its wording was approved by the maintainer on 2026-12-19.
     ///
     /// - Parameters:
     ///   - file: What the file is.
     ///   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
-    /// - Returns: One or two plain sentences.
+    /// - Returns: One plain sentence.
     static func description(of file: SignableFile, by app: String) -> String {
         switch file {
         case .singleFrameRAW:
@@ -169,6 +173,8 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             "Developed by \(app) on the device from a single frame of RAW sensor data."
         case .deviceProcessedHEIF, .deviceProcessedJPEG:
             "Captured by \(app) and processed by the device's camera, because this lens can't save RAW."
+        case .chosenProcessedHEIF, .chosenProcessedJPEG:
+            "Captured by \(app) and processed by the device's camera."
         }
     }
 

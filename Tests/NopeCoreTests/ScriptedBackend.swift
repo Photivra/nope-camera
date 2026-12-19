@@ -3,6 +3,10 @@ import NopeCore
 
 /// A test backend that records every call and lets a test script results and events.
 actor ScriptedBackend: CaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures, unless the
+    /// test passes another.
+    nonisolated let capturePreference: CapturePreference
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
@@ -20,8 +24,10 @@ actor ScriptedBackend: CaptureBackend {
 
     init(
         permission: CameraPermission = .authorized, capabilities: DeviceCapabilities,
-        startErrors: [CaptureError?] = [], captureError: CaptureError? = nil, captureErrors: [CaptureError?] = []
+        startErrors: [CaptureError?] = [], captureError: CaptureError? = nil, captureErrors: [CaptureError?] = [],
+        capturePreference: CapturePreference = .bayerRAWWhereAvailable
     ) {
+        self.capturePreference = capturePreference
         self.permission = permission
         self.capabilities = capabilities
         self.startErrors = startErrors
@@ -69,6 +75,7 @@ actor ScriptedBackend: CaptureBackend {
         return CapturedPhoto(
             data: isRAW ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 64,
-            rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil)
+            rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil,
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens))
     }
 }

@@ -175,4 +175,41 @@ struct AppConfigurationTests {
         let photos = SessionPhotos(decoder: nil, limits: viewer)
         #expect(!photos.makesPreviews)
     }
+
+    // MARK: - Capture
+
+    /// As little processing as the camera allows, as in 1.1.0 (decision 211, items A1 to A6 and
+    /// A8 to A11): the statement "single frame … as little processing as the camera allows" rests
+    /// on these values. Every field is written out against 1.1.0's literal.
+    @Test func theCaptureOptionsAre110s() {
+        let capture = NopeConfiguration.app.capture
+        #expect(capture == CaptureConfig.options)
+        #expect(capture == .leastProcessing)
+        #expect(capture.raw.zeroShutterLag == true)
+        #expect(capture.raw.responsiveCapture == true)
+        #expect(capture.processed.qualityPrioritization == .speed)
+        #expect(capture.processed.zeroShutterLag == false)
+        #expect(capture.processed.responsiveCapture == false)
+        #expect(capture.processed.fastCapturePrioritization == false)
+        #expect(capture.processed.constantColor == false)
+        #expect(capture.processed.contentAwareDistortionCorrection == false)
+        #expect(capture.stabilizesBrackets == false)
+        #expect(capture.preferredBayerFormats == [])
+        #expect(capture.processedContainer == .heifWhereAvailable)
+        #expect(capture.preference == .bayerRAWWhereAvailable)
+    }
+
+    /// With the app's preference a lens with Bayer RAW always captures it, so no photo is ever
+    /// processed by choice and the signed claim's fourth sentence, "Captured by … and processed by
+    /// the device's camera.", never appears in a file this app saves (decision 211, question 9).
+    @Test func noLensIsProcessedByChoice() {
+        let preference = NopeConfiguration.app.capture.preference
+        let withRAW = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
+        let withoutRAW = Lens(id: "front", kind: .front, bayerRAWFormat: nil, processedFallback: .jpeg)
+        #expect(CaptureFormat(for: withRAW, preference: preference) == .bayerRAW(pixelFormat: "bgg4"))
+        #expect(CaptureFormat(for: withoutRAW, preference: preference) == .processedFallback(.jpeg))
+        for lens in [withRAW, withoutRAW] {
+            #expect(!CaptureFormat(for: lens, preference: preference).isProcessedByChoice(on: lens))
+        }
+    }
 }

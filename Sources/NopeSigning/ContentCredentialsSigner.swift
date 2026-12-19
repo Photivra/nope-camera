@@ -66,6 +66,7 @@ public struct ContentCredentialsSigner: PhotoSigning {
                 file.data, as: kind, manifest: manifest, key: key, certificateName: certificateName)
             return PhotoFile(
                 format: file.format, data: signed.file, isProcessedByDevice: file.isProcessedByDevice,
+                isProcessedByChoice: file.isProcessedByChoice,
                 contentCredentials: summary(of: kind, manifestStore: signed.manifestStore))
         } catch {
             throw .signingFailed

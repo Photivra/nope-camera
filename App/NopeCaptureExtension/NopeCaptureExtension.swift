@@ -152,7 +152,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app), saver: makeSaver())
+        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }

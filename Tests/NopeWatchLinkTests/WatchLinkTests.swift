@@ -128,7 +128,7 @@ struct WatchLinkTests {
     }
 
     func camera() -> CameraModel {
-        CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
     }
 
     /// Starts serving the watch and waits until the camera screen's server is in place.

@@ -6,8 +6,9 @@ import Foundation
 ///
 /// There is no default configuration and no default value (decision 209): an app passes every
 /// value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
-/// configuration to ``NopeSettings/init(store:configuration:)``, and its ``metadataPolicy``,
-/// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``.
+/// configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,
+/// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, and its ``capture`` to the
+/// capture backend.
 ///
 /// What stays fixed whatever an app sets: metadata is built from the policy and every file is read
 /// back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
@@ -22,7 +23,8 @@ import Foundation
 ///     metadataText: MetadataTextOptions(genericCameraModel: "Example camera")!, dngPreview: .none,
 ///     viewer: ViewerLimits(
 ///         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
-///         maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8))
+///         maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8),
+///     capture: .leastProcessing)
 /// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 /// draft.setFormat(.heif, isSelected: true)
 /// var configuration = blank
@@ -69,6 +71,12 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// passes the same value to ``PhotoSaver`` and makes its thumbnailer and previewer with it.
     public var viewer: ViewerLimits
 
+    /// How photos are captured: the session's and the processed path's switches, the RAW and
+    /// processed formats, and whether a lens with Bayer RAW uses it (decision 211, items A1 to A6
+    /// and A8 to A11). The app passes the same value to the capture backend
+    /// (`AVFoundationCaptureBackend(brand:capture:)`).
+    public var capture: CaptureOptions
+
     /// Creates a configuration. Every argument is required.
     ///
     /// - Parameters:
@@ -84,6 +92,7 @@ public struct NopeConfiguration: Equatable, Sendable {
     ///   - metadataText: The generic camera model's text.
     ///   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
     ///   - viewer: The Last Photo viewer's limits.
+    ///   - capture: How photos are captured, such as ``CaptureOptions/leastProcessing``.
     public init(
         metadataPolicy: MetadataPolicy,
         factorySettings: NopeSettingsSnapshot,
@@ -92,7 +101,8 @@ public struct NopeConfiguration: Equatable, Sendable {
         development: DevelopmentOptions,
         metadataText: MetadataTextOptions,
         dngPreview: DNGPreviewOptions,
-        viewer: ViewerLimits
+        viewer: ViewerLimits,
+        capture: CaptureOptions
     ) {
         self.metadataPolicy = metadataPolicy
         self.factorySettings = factorySettings
@@ -102,5 +112,6 @@ public struct NopeConfiguration: Equatable, Sendable {
         self.metadataText = metadataText
         self.dngPreview = dngPreview
         self.viewer = viewer
+        self.capture = capture
     }
 }

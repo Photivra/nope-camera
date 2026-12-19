@@ -18,7 +18,7 @@ struct FocusBracketControlsTests {
             id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...3200, exposureDurationRange: 0.0001...1,
             aperture: .fixed(1.8), maxBracketedPhotoCount: 3, manualControls: controls)
         let model = CameraModel(
-            backend: SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens])))
+            backend: SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]), capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         await model.send(.bracket(.setType(.focus)))
         await model.send(.bracket(.setFocus(FocusBracketSettings(nearest: 0.12, farthest: 0.8, frameCount: 12))))

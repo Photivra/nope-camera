@@ -127,9 +127,11 @@ enum C2PAStore {
 extension ContentCredentialsSigner {
     /// Signs bytes as one kind of file, through the `PhotoSigning` entry point.
     func signData(_ data: Data, as file: SignableFile) async throws(PhotoSigningError) -> Data {
-        let signed = try await sign(PhotoFile(format: file.format, data: data, isProcessedByDevice: file.isProcessedByDevice))
+        let signed = try await sign(PhotoFile(format: file.format, data: data, isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice))
         #expect(signed.format == file.format)
         #expect(signed.isProcessedByDevice == file.isProcessedByDevice)
+        #expect(signed.isProcessedByChoice == file.isProcessedByChoice)
         return signed.data
     }
 }
@@ -220,7 +222,8 @@ struct ContentCredentialsSignerTests {
             keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: "Example Camera", version: "2.0.0"),
             certificateName: "Example Camera anonymous signer")
         let signed = try await example.sign(
-            PhotoFile(format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: file.isProcessedByDevice))
+            PhotoFile(format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice))
         let manifest = Report(try validate(signed.data, as: file)).manifest
         let generator = try #require((manifest["claim_generator_info"] as? [[String: Any]])?.first)
         #expect(generator["name"] as? String == "Example Camera")

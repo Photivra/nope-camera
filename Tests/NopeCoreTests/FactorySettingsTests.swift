@@ -38,7 +38,8 @@ struct FactorySettingsTests {
             development: DevelopmentOptions(
                 luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
                 moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5),
-            metadataText: TestConfiguration.secondMetadataText, dngPreview: .none, viewer: TestConfiguration.secondViewer)
+            metadataText: TestConfiguration.secondMetadataText, dngPreview: .none, viewer: TestConfiguration.secondViewer,
+            capture: TestConfiguration.secondCapture)
     }
 
     // MARK: - The empty snapshot and the built-in values
@@ -48,7 +49,7 @@ struct FactorySettingsTests {
         let configuration = NopeConfiguration(
             metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location],
             development: .neutral, metadataText: TestConfiguration.secondMetadataText, dngPreview: .none,
-            viewer: TestConfiguration.secondViewer)
+            viewer: TestConfiguration.secondViewer, capture: TestConfiguration.secondCapture)
         #expect(configuration.metadataPolicy == .documented)
         #expect(configuration.factorySettings == .empty)
         #expect(configuration.factoryCamera == .factory)
@@ -57,14 +58,17 @@ struct FactorySettingsTests {
         #expect(configuration.metadataText == TestConfiguration.secondMetadataText)
         #expect(configuration.dngPreview == .none)
         #expect(configuration.viewer == TestConfiguration.secondViewer)
+        #expect(configuration.capture == TestConfiguration.secondCapture)
         #expect(configuration != .test)
         var changed = configuration
         changed.metadataText = TestConfiguration.metadataText
         changed.dngPreview = TestConfiguration.dngPreview
         changed.viewer = TestConfiguration.viewer
+        changed.capture = TestConfiguration.capture
         #expect(changed.metadataText.genericCameraModel == "Generic camera")
         #expect(changed.dngPreview == NopeConfiguration.test.dngPreview)
         #expect(changed.viewer == NopeConfiguration.test.viewer)
+        #expect(changed.capture == .leastProcessing)
     }
 
     /// The empty snapshot holds no value, and it is what a fresh install has and Factory

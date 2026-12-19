@@ -6,7 +6,7 @@ struct SimulatedCaptureBackendTests {
     static let wide = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
 
     @Test func requestDefaultsToCurrentPermission() async {
-        let backend = SimulatedCaptureBackend(permission: .denied)
+        let backend = SimulatedCaptureBackend(permission: .denied, capturePreference: .bayerRAWWhereAvailable)
         #expect(backend.permissionAfterRequest == .denied)
         #expect(await backend.requestPermission() == .denied)
         #expect(await backend.currentPermission() == .denied)
@@ -18,8 +18,8 @@ struct SimulatedCaptureBackendTests {
     }
 
     @Test func startEmitsScriptedEvents() async throws {
-        let backend = SimulatedCaptureBackend(permission: .authorized, eventsAfterStart: [.heat(.fair)])
-        try await backend.startSession(CaptureRequest(lens: Self.wide))
+        let backend = SimulatedCaptureBackend(permission: .authorized, eventsAfterStart: [.heat(.fair)], capturePreference: .bayerRAWWhereAvailable)
+        try await backend.startSession(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         backend.emit(.interruptionEnded)
         await backend.stopSession()
         backend.finishEvents()
@@ -30,15 +30,15 @@ struct SimulatedCaptureBackendTests {
     }
 
     @Test func startCanFail() async {
-        let backend = SimulatedCaptureBackend(permission: .authorized, startError: .configurationFailed)
+        let backend = SimulatedCaptureBackend(permission: .authorized, startError: .configurationFailed, capturePreference: .bayerRAWWhereAvailable)
         await #expect(throws: CaptureError.configurationFailed) {
-            try await backend.startSession(CaptureRequest(lens: Self.wide))
+            try await backend.startSession(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         }
     }
 
     @Test func captureReturnsAPlaceholder() async throws {
-        let backend = SimulatedCaptureBackend(permission: .authorized)
-        let photo = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        let backend = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
+        let photo = try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         #expect(photo.data == SimulatedCaptureBackend.placeholderPhotoData)
         #expect(photo.format == .bayerRAW(pixelFormat: "bgg4"))
         #expect(photo.lensID == "wide")
@@ -49,14 +49,14 @@ struct SimulatedCaptureBackendTests {
         let small = PhotoDimensions(width: 4, height: 3)
         let big = PhotoDimensions(width: 8, height: 6)
         let lens = Lens(id: "t", kind: .telephoto, bayerRAWFormat: nil, photoDimensions: [small, big])
-        #expect(try await backend.capturePhoto(CaptureRequest(lens: lens)).dimensions == big)
-        #expect(try await backend.capturePhoto(CaptureRequest(lens: lens)).rawImageData == nil)
+        #expect(try await backend.capturePhoto(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable)).dimensions == big)
+        #expect(try await backend.capturePhoto(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable)).rawImageData == nil)
     }
 
     @Test func captureCanFail() async {
-        let backend = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed)
+        let backend = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed, capturePreference: .bayerRAWWhereAvailable)
         await #expect(throws: CaptureError.captureFailed) {
-            try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+            try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         }
     }
 
@@ -64,21 +64,21 @@ struct SimulatedCaptureBackendTests {
     /// in the middle of a burst (issue 29b of the 1.1 device findings); those before and after it
     /// succeed.
     @Test func oneCaptureCanFailPartWay() async throws {
-        let backend = SimulatedCaptureBackend(permission: .authorized, failingCapture: 3)
+        let backend = SimulatedCaptureBackend(permission: .authorized, failingCapture: 3, capturePreference: .bayerRAWWhereAvailable)
         #expect(backend.failingCapture == 3)
-        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
-        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         await #expect(throws: CaptureError.captureFailed) {
-            try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+            try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         }
-        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         #expect(backend.requestLog.silentRequests.count == 4)
     }
 
     @MainActor
     @Test func aScriptedReadingIsSentAsOftenAsAskedAndThePreviewKeepsPoints() async {
         let dim = ExposureReading(iso: 3200, exposureDuration: 0.05, exposureOffset: -1, lensPosition: 0, aperture: 1.8, whiteBalance: nil)
-        let backend = SimulatedCaptureBackend(permission: .authorized, reading: dim, readingCount: 3)
+        let backend = SimulatedCaptureBackend(permission: .authorized, reading: dim, readingCount: 3, capturePreference: .bayerRAWWhereAvailable)
         await backend.setExposureReadingsEnabled(true)
         backend.finishEvents()
         var readings: [ExposureReading] = []
@@ -94,7 +94,7 @@ struct SimulatedCaptureBackendTests {
                 iso: 100, exposureDuration: 0.01, exposureOffset: 0, lensPosition: $0, aperture: 1.8, whiteBalance: nil,
                 isAdjustingFocus: $0 > 0)
         }
-        let backend = SimulatedCaptureBackend(permission: .authorized, readingSequence: readings, readingInterval: 0.01)
+        let backend = SimulatedCaptureBackend(permission: .authorized, readingSequence: readings, readingInterval: 0.01, capturePreference: .bayerRAWWhereAvailable)
         let start = ContinuousClock.now
         await backend.setExposureReadingsEnabled(true)
         var received: [ExposureReading] = []
@@ -106,7 +106,7 @@ struct SimulatedCaptureBackendTests {
         // Spaced out, not sent at once.
         #expect(ContinuousClock.now - start >= .milliseconds(30))
         // Turning readings off sends nothing.
-        await SimulatedCaptureBackend(permission: .authorized, readingSequence: readings).setExposureReadingsEnabled(false)
+        await SimulatedCaptureBackend(permission: .authorized, readingSequence: readings, capturePreference: .bayerRAWWhereAvailable).setExposureReadingsEnabled(false)
     }
 
     /// The readings to send, worked out without sending them: the sequence when there is one,
@@ -116,15 +116,15 @@ struct SimulatedCaptureBackendTests {
         let reading = ExposureReading(
             iso: 100, exposureDuration: 0.01, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8, whiteBalance: nil,
             isAdjustingFocus: false)
-        let sequence = SimulatedCaptureBackend(permission: .authorized, readingSequence: [reading, reading])
+        let sequence = SimulatedCaptureBackend(permission: .authorized, readingSequence: [reading, reading], capturePreference: .bayerRAWWhereAvailable)
         #expect(sequence.readingsToSend == [reading, reading])
-        let repeated = SimulatedCaptureBackend(permission: .authorized, reading: reading, readingCount: 3)
+        let repeated = SimulatedCaptureBackend(permission: .authorized, reading: reading, readingCount: 3, capturePreference: .bayerRAWWhereAvailable)
         #expect(repeated.readingsToSend == [reading, reading, reading])
     }
 
     /// Spaced readings without a sequence: the reading, once, after the interval.
     @Test func aSpacedReadingWithoutASequenceArrives() async {
-        let backend = SimulatedCaptureBackend(permission: .authorized, readingInterval: 0.01)
+        let backend = SimulatedCaptureBackend(permission: .authorized, readingInterval: 0.01, capturePreference: .bayerRAWWhereAvailable)
         await backend.setExposureReadingsEnabled(true)
         var received = 0
         for await _ in backend.exposureReadings {
@@ -136,7 +136,7 @@ struct SimulatedCaptureBackendTests {
 
     @Test func manualControlsAreAcceptedAndBracketsReturnOnePhotoPerFrame() async throws {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4", photoDimensions: [PhotoDimensions(width: 8, height: 6)])
-        let backend = SimulatedCaptureBackend(permission: .authorized)
+        let backend = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         try await backend.applyControls(.automatic)
         await backend.setExposureReadingsEnabled(false)
         await backend.setExposureReadingsEnabled(true)
@@ -146,19 +146,19 @@ struct SimulatedCaptureBackendTests {
         #expect(readings == [SimulatedCaptureBackend.placeholderReading])
 
         let frames = [BracketFrame(iso: 100, exposureDuration: 0.01), BracketFrame(iso: 100, exposureDuration: 0.02)]
-        let photos = try await backend.captureBracket(CaptureRequest(lens: lens), frames: frames)
+        let photos = try await backend.captureBracket(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable), frames: frames)
         #expect(photos.map(\.exposureDuration) == [0.01, 0.02])
         #expect(photos.allSatisfy { $0.dimensions == PhotoDimensions(width: 8, height: 6) })
         #expect(photos.allSatisfy { $0.rawImageData == SimulatedCaptureBackend.placeholderPhotoData })
         let heif = Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil)
-        let processed = try await backend.captureBracket(CaptureRequest(lens: heif), frames: frames)
+        let processed = try await backend.captureBracket(CaptureRequest(lens: heif, preference: .bayerRAWWhereAvailable), frames: frames)
         #expect(processed.allSatisfy { $0.rawImageData == nil })
-        let placeholder = try await backend.captureBracket(CaptureRequest(lens: Self.wide), frames: frames)
+        let placeholder = try await backend.captureBracket(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable), frames: frames)
         #expect(placeholder.allSatisfy { $0.dimensions == SimulatedCaptureBackend.placeholderDimensions })
 
-        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed)
+        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed, capturePreference: .bayerRAWWhereAvailable)
         await #expect(throws: CaptureError.captureFailed) {
-            try await failing.captureBracket(CaptureRequest(lens: Self.wide), frames: frames)
+            try await failing.captureBracket(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable), frames: frames)
         }
     }
 }

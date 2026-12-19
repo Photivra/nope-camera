@@ -7,6 +7,9 @@ import Testing
 /// unless the session runs with the request's lens and photo size, and a photo or bracket can be
 /// held in flight, so a test can act while it is taken.
 actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     /// One photo: the lens asked for, and the lens the session ran with when the photo began and
     /// ended.
     struct Shot: Equatable, Sendable {
@@ -27,7 +30,7 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     /// `activeConfiguration`.
     private(set) var activeLensID: Lens.ID?
     private(set) var startRequests: [Lens.ID] = []
-    /// The size each start configured, as `CapturePolicy.sessionConfiguration(for:)` resolves it.
+    /// The size each start configured, as `CapturePolicy.sessionConfiguration(for:options:)` resolves it.
     private(set) var startSizes: [PhotoDimensions?] = []
     /// The size the session runs with.
     private var activeSize: PhotoDimensions?

@@ -39,9 +39,12 @@ struct NightModeViewfinderTests {
 
     /// A simulated camera that counts how often the session starts and stops.
     final class CountingBackend: CaptureBackend, @unchecked Sendable {
+        /// The simulated backend's capture preference.
+        var capturePreference: CapturePreference { simulated.capturePreference }
+
         let simulated = SimulatedCaptureBackend(
             permission: .authorized,
-            capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]))
+            capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]), capturePreference: .bayerRAWWhereAvailable)
         private let lock = NSLock()
         private var starts = 0
         private var stops = 0

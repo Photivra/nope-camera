@@ -111,7 +111,7 @@ struct GuideInvitationTests {
     }
 
     @Test func aCameraThatIsntAllowedIsntLive() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .denied, capabilities: FirstStartTests.oneLens))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .denied, capabilities: FirstStartTests.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(!model.isFirstStart)
         #expect(!GuideCardContext(camera: model, showsOtherCard: false).isCameraLive)

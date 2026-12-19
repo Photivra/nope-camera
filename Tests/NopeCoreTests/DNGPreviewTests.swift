@@ -372,7 +372,7 @@ struct Save {
         CapturedPhoto(
             data: Data(TIFFBuilder.build(CleanFiles.tiff(for: allowlist, includePreview: false))),
             format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide", dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: nil, iso: nil, rawImageData: Data(CleanFiles.rawImageData))
+            exposureDuration: nil, iso: nil, rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
     }
 
     static func saver(
@@ -560,7 +560,7 @@ struct Save {
         let fallback = CapturedPhoto(
             data: CleanFiles.jpeg(for: MetadataPlan(appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)),
             format: .processedFallback(.jpeg), lensID: "front", dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: nil, iso: nil)
+            exposureDuration: nil, iso: nil, isProcessedByChoice: false)
         _ = try await Self.saver(developer: developer, library: FakeLibrary()).save(fallback, settings: Self.rawPlusHEIF)
         #expect(developer.log.recorded.isEmpty)
     }

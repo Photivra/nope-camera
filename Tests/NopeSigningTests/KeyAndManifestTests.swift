@@ -66,9 +66,30 @@ struct ManifestTests {
                 ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
                     == "Captured by Photivra Nope Camera and processed by the device's camera, because this lens can't save RAW.")
         }
+        for file in [SignableFile.chosenProcessedHEIF, .chosenProcessedJPEG] {
+            #expect(
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+                    == "Captured by Photivra Nope Camera and processed by the device's camera.")
+        }
         for file in SignableFile.allCases {
             #expect(!ContentCredentialsManifest.description(of: file, by: TestBrand.signerName).localizedCaseInsensitiveContains("zero processing"))
         }
+    }
+
+    /// Decision 211, question 9: the four cases each give their own sentence, and only a file
+    /// processed by the app's choice on a lens that can save RAW gives the fourth.
+    @Test func eachOfTheFourCasesHasItsOwnSentence() {
+        let raw = ContentCredentialsManifest.description(of: .singleFrameRAW, by: TestBrand.signerName)
+        let developed = ContentCredentialsManifest.description(of: .developedHEIF, by: TestBrand.signerName)
+        let noRAW = ContentCredentialsManifest.description(of: .deviceProcessedHEIF, by: TestBrand.signerName)
+        let chosen = ContentCredentialsManifest.description(of: .chosenProcessedHEIF, by: TestBrand.signerName)
+        #expect(Set([raw, developed, noRAW, chosen]).count == 4)
+        #expect(!chosen.contains("can't save RAW"))
+        for file in SignableFile.allCases {
+            let sentence = ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+            #expect((sentence == chosen) == file.isProcessedByChoice)
+        }
+        #expect(ContentCredentialsManifest.description(of: .chosenProcessedJPEG, by: TestBrand.signerName) == chosen)
     }
 
     @Test func claimGeneratorIsTheBrandsSigner() {
@@ -140,12 +161,32 @@ struct OfflineContextTests {
 struct SignableFileTests {
     @Test(arguments: SignableFile.allCases)
     func roundTripsThroughPhotoFile(file: SignableFile) {
-        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice)
+        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice)
         #expect(SignableFile(photoFile) == file)
     }
 
     @Test func aDNGIsAlwaysSingleFrameRAW() {
         #expect(SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true)) == .singleFrameRAW)
+        #expect(
+            SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true))
+                == .singleFrameRAW)
+    }
+
+    /// The fourth sentence's kinds come only from a file the camera processed by the app's choice
+    /// (decision 211, question 9); a developed copy never carries the choice.
+    @Test func onlyAFileProcessedByChoiceIsChosenProcessed() {
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true)) == .chosenProcessedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true)) == .chosenProcessedJPEG)
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true)) == .deviceProcessedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByDevice: true)) == .deviceProcessedJPEG)
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByChoice: true)) == .developedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByChoice: true)) == .developedJPEG)
+        for file in SignableFile.allCases {
+            #expect(!file.isProcessedByChoice || file.isProcessedByDevice)
+        }
+        #expect(SignableFile.chosenProcessedHEIF.mediaType == "image/heic")
+        #expect(SignableFile.chosenProcessedJPEG.mediaType == "image/jpeg")
     }
 
     @Test func mediaTypes() {

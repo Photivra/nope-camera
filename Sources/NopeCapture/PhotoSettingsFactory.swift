@@ -12,9 +12,10 @@ enum PhotoSettingsFactory {
     ///   processed image and no embedded thumbnail.
     /// - A fallback plan gives one HEVC (HEIF) or JPEG image in its file container.
     ///
-    /// Every photo uses the plan's prioritization (`.speed`), the plan's flash mode (off unless
-    /// the person chose the flash, issue #38), and content-aware distortion correction and
-    /// constant color off. No location is supplied, so no GPS
+    /// Every photo uses the plan's prioritization (`.speed` for Bayer RAW; the app's for the
+    /// processed path, decision 211), the plan's flash mode (off unless the person chose the
+    /// flash, issue #38), and the plan's content-aware distortion correction and constant color
+    /// (always off for Bayer RAW). No location is supplied, so no GPS
     /// metadata is written by the app. The shutter sound is suppressed as
     /// ``suppressesShutterSound(_:supported:)`` decides.
     ///
@@ -73,8 +74,9 @@ enum PhotoSettingsFactory {
     /// Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
     /// with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
     /// delivered as its own photo; nothing is merged. Lens stabilization during the bracket
-    /// stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
-    /// The shutter sound is suppressed for every frame as for a single photo
+    /// (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the plan asks
+    /// for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
+    /// off, its default. The shutter sound is suppressed for every frame as for a single photo
     /// (``suppressesShutterSound(_:supported:)``).
     ///
     /// - Parameters:
@@ -83,10 +85,12 @@ enum PhotoSettingsFactory {
     ///   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil`.
     ///   - shutterSoundSuppressionSupported: The photo output's
     ///     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
+    ///   - lensStabilizationSupported: The photo output's
+    ///     `isLensStabilizationDuringBracketedCaptureSupported`.
     /// - Returns: New bracket settings.
     static func makeBracketSettings(
         for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?,
-        shutterSoundSuppressionSupported: Bool = false
+        shutterSoundSuppressionSupported: Bool = false, lensStabilizationSupported: Bool
     ) -> AVCapturePhotoBracketSettings {
         let bracketed = frames.map { frame in
             AVCaptureManualExposureBracketedStillImageSettings.manualExposureSettings(
@@ -109,11 +113,27 @@ enum PhotoSettingsFactory {
         settings.isConstantColorEnabled = plan.switches.constantColor
         settings.isShutterSoundSuppressionEnabled = suppressesShutterSound(
             plan, supported: shutterSoundSuppressionSupported)
+        settings.isLensStabilizationEnabled = stabilizesBracket(plan, supported: lensStabilizationSupported)
         if let maxPhotoDimensions {
             settings.maxPhotoDimensions = CMVideoDimensions(
                 width: Int32(maxPhotoDimensions.width), height: Int32(maxPhotoDimensions.height))
         }
         return settings
+    }
+
+    /// Whether a bracket asks for lens stabilization (decision 211, item A8): only when the plan
+    /// asks for it (``ProcessingSwitches/stabilizesBrackets``) and the photo output supports it.
+    /// `AVCapturePhotoOutput.h` (`AVCapturePhotoBracketSettings.lensStabilizationEnabled`):
+    /// "Default value is NO. This property may only be set to YES if AVCapturePhotoOutput's
+    /// isLensStabilizationDuringBracketedCaptureSupported is YES." A plan that doesn't ask sets
+    /// the default, so the bracket is as it always was.
+    ///
+    /// - Parameters:
+    ///   - plan: The bracket's plan.
+    ///   - supported: The photo output's `isLensStabilizationDuringBracketedCaptureSupported`.
+    /// - Returns: The value for `isLensStabilizationEnabled`.
+    static func stabilizesBracket(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool {
+        plan.switches.stabilizesBrackets && supported
     }
 
     /// The timescale for exposure durations: nanoseconds, finer than any shutter speed.

@@ -1,8 +1,11 @@
+import AVFoundation
 import NopeCore
 
+@testable import NopeCapture
+
 /// Photivra Nope Camera's 1.1.0 file values, written out here so the tests prove that passing
-/// them through the package's configuration changes no byte (decision 211, items A14 to A16). The
-/// app's own values are pinned against the same literals in
+/// them through the package's configuration changes no byte (decision 211, items A1 to A6, A8 to
+/// A11 and A14 to A16). The app's own values are pinned against the same literals in
 /// App/NopeAppUnitTests/AppConfigurationTests.swift.
 enum TestConfiguration {
     /// The generic camera model's text in 1.1.0, "Generic camera".
@@ -19,4 +22,55 @@ enum TestConfiguration {
     static let viewer = ViewerLimits(
         maximumRecords: 100, maximumPreviews: 20, previewMaximumPixelSize: 3072, maximumHeldFileBytes: 134_217_728,
         thumbnailPixelSize: 156, previewQuality: 0.9)
+
+    /// The capture options of 1.1.0, written out: a Bayer RAW session asks for zero shutter lag
+    /// and responsive capture; the processed path is at `.speed` with every other switch off;
+    /// brackets are not stabilized; each lens uses its first Bayer format and HEIF where it
+    /// offers HEVC; and a lens with Bayer RAW captures it.
+    static let capture = CaptureOptions(
+        raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
+        processed: ProcessedCaptureOptions(
+            qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)!,
+        stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
+        preference: .bayerRAWWhereAvailable)
+}
+
+extension ProcessingSwitches {
+    /// 1.1.0's switches of every photo and of a session for the processed fallback, written out
+    /// as the package held them before decision 211: `.speed`, and everything that processes,
+    /// merges or buffers frames off. ``processed(_:)`` and ``bayerRAWPhoto(_:)`` must give exactly
+    /// these with ``TestConfiguration/capture`` (`CapturePolicyTests`).
+    static let leastProcessing = ProcessingSwitches(
+        qualityPrioritization: .speed,
+        appleProRAW: false,
+        zeroShutterLag: false,
+        responsiveCapture: false,
+        fastCapturePrioritization: false,
+        deferredDelivery: false,
+        constantColor: false,
+        contentAwareDistortionCorrection: false,
+        geometricDistortionCorrection: false,
+        stabilizesBrackets: false,
+        videoZoomFactor: 1.0,
+        flashMode: .off
+    )
+
+    /// 1.1.0's session switches for a lens with Bayer RAW, written out: ``leastProcessing`` with
+    /// zero shutter lag and responsive capture asked for (decision 58). ``bayerRAWSession(_:)``
+    /// must give exactly these with ``TestConfiguration/capture``.
+    static let bayerRAWSession = ProcessingSwitches(
+        qualityPrioritization: .speed,
+        appleProRAW: false,
+        zeroShutterLag: true,
+        responsiveCapture: true,
+        fastCapturePrioritization: false,
+        deferredDelivery: false,
+        constantColor: false,
+        contentAwareDistortionCorrection: false,
+        geometricDistortionCorrection: false,
+        stabilizesBrackets: false,
+        videoZoomFactor: 1.0,
+        flashMode: .off
+    )
 }

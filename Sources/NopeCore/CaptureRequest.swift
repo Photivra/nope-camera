@@ -2,8 +2,8 @@ import Foundation
 
 /// What ``CameraModel`` asks a ``CaptureBackend`` to set up or capture: one lens and one format.
 ///
-/// The model builds it from the selected lens with ``CaptureFormat/init(for:)``, so the format
-/// decision stays in `NopeCore`.
+/// The model builds it from the selected lens and the app's capture preference with
+/// ``CaptureFormat/init(for:preference:)``, so the format decision stays in `NopeCore`.
 public struct CaptureRequest: Equatable, Sendable {
     /// The plan of a request whose file is not kept: starting or reconfiguring the camera, which
     /// takes no photo, and a test. Every optional detail removed, under the documented allowlist
@@ -47,7 +47,7 @@ public struct CaptureRequest: Equatable, Sendable {
     /// never configured by it, so a change applies from the next photo.
     public let silent: Bool
 
-    /// Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:)``.
+    /// Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
     ///
     /// - Parameters:
     ///   - lens: The lens to use.
@@ -58,12 +58,15 @@ public struct CaptureRequest: Equatable, Sendable {
     ///   - silent: Whether the photo asks for silence. Defaults to `true`, which is not the
     ///     first-launch setting (Shutter Sound is on by default, issue #233): ``CameraModel``
     ///     always passes the setting (``CameraModel/shutterSoundIsOn``).
+    ///   - preference: The app's capture preference (``CaptureOptions/preference``), as the
+    ///     backend reports it (``CaptureBackend/capturePreference``). Required: the package has
+    ///     no default (decision 209).
     public init(
         lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil,
-        silent: Bool = true
+        silent: Bool = true, preference: CapturePreference
     ) {
         self.lens = lens
-        self.format = CaptureFormat(for: lens)
+        self.format = CaptureFormat(for: lens, preference: preference)
         self.metadata = metadata
         self.flashMode = flashMode
         self.photoSize = photoSize
@@ -72,7 +75,7 @@ public struct CaptureRequest: Equatable, Sendable {
 
     /// Creates a request for a lens with an explicit format.
     ///
-    /// ``CameraModel`` never uses it: it always lets ``CaptureFormat/init(for:)`` decide. It
+    /// ``CameraModel`` never uses it: it always lets ``CaptureFormat/init(for:preference:)`` decide. It
     /// exists for diagnostics that must capture a lens's processed fallback even though the lens
     /// has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
     ///

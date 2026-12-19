@@ -13,6 +13,12 @@ public struct PhotoFile: Equatable, Sendable {
     /// RAW. `false` for a DNG and for a HEIF or JPEG the app developed from the RAW. The signer
     /// uses it to describe the file truthfully in its Content Credentials.
     public let isProcessedByDevice: Bool
+    /// Whether the phone's camera processed the file although the lens can save Bayer RAW: the
+    /// processed photo an app chose (``CapturePreference/processedAlways``,
+    /// ``CapturedPhoto/isProcessedByChoice``). Never `true` unless ``isProcessedByDevice`` is. The
+    /// signer uses it to choose the claim's sentence, so a file from a lens that can save RAW is
+    /// never described as from one that can't (decision 211, question 9).
+    public let isProcessedByChoice: Bool
     /// What the file's Content Credentials manifest says, set by the signer on the file it
     /// returns; `nil` for an unsigned file. The "What's in this photo" details show it.
     public let contentCredentials: ContentCredentialsSummary?
@@ -24,15 +30,19 @@ public struct PhotoFile: Equatable, Sendable {
     ///   - data: The file's bytes.
     ///   - isProcessedByDevice: Whether the phone's camera processed it (the fallback of a lens
     ///     without Bayer RAW). Defaults to `false`.
+    ///   - isProcessedByChoice: Whether the camera processed it although the lens can save Bayer
+    ///     RAW. Read only with `isProcessedByDevice`. Defaults to `false`, the processed photo of a
+    ///     lens without Bayer RAW.
     ///   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     ///     `nil`.
     public init(
-        format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false,
+        format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false,
         contentCredentials: ContentCredentialsSummary? = nil
     ) {
         self.format = format
         self.data = data
         self.isProcessedByDevice = isProcessedByDevice
+        self.isProcessedByChoice = isProcessedByDevice && isProcessedByChoice
         self.contentCredentials = contentCredentials
     }
 }

@@ -284,21 +284,21 @@ struct ShutterSoundTests {
 
     @Test func aRequestAsksForSilenceUnlessToldOtherwise() {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
-        #expect(CaptureRequest(lens: lens).silent)
+        #expect(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable).silent)
         #expect(CaptureRequest(lens: lens, format: .processedFallback(.heif)).silent)
-        #expect(!CaptureRequest(lens: lens, silent: false).silent)
-        #expect(CaptureRequest(lens: lens, silent: false) != CaptureRequest(lens: lens))
+        #expect(!CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable).silent)
+        #expect(CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable) != CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
     }
 
     @Test func theRequestFollowsTheState() {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         // The first-launch setting, on, asks for no silence.
-        #expect(!CaptureRequest(lens: lens, silent: DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound).asksForSilence).silent)
+        #expect(!CaptureRequest(lens: lens, silent: DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound).asksForSilence, preference: .bayerRAWWhereAvailable).silent)
         for isOn in [false, true] {
             settings.setShutterSound(isOn)
             let state = DeviceCapabilities(lenses: [lens]).shutterSound(isOn: settings.shutterSound)
-            #expect(CaptureRequest(lens: lens, silent: state.asksForSilence).silent == !isOn)
+            #expect(CaptureRequest(lens: lens, silent: state.asksForSilence, preference: .bayerRAWWhereAvailable).silent == !isOn)
         }
     }
 }

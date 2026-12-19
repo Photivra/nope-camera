@@ -23,7 +23,7 @@ struct CameraModelTests {
     }
 
     @Test func startsInStartingState() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(model.state == .starting)
         #expect(model.sessionStatus == .stopped)
         #expect(model.captureStatus == .idle)
@@ -40,7 +40,7 @@ struct CameraModelTests {
         (.restricted, .permissionDenied),
     ])
     func startMapsPermissionToState(permission: CameraPermission, expected: CameraState) async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == expected)
         #expect(model.sessionStatus == .stopped)
@@ -57,11 +57,11 @@ struct CameraModelTests {
         #expect(model.sessionStatus == .running)
         #expect(model.canCapture)
         #expect(model.previewSource == nil)
-        #expect(await backend.startRequests == [CaptureRequest(lens: Self.wideRAW)])
+        #expect(await backend.startRequests == [CaptureRequest(lens: Self.wideRAW, preference: .bayerRAWWhereAvailable)])
     }
 
     @Test func authorizedWithoutCameraIsUnavailable() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == .unavailable)
         #expect(model.sessionStatus == .stopped)
@@ -69,7 +69,7 @@ struct CameraModelTests {
 
     @Test func requestingPermissionUsesTheAnswer() async {
         let backend = SimulatedCaptureBackend(
-            permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens)
+            permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: backend)
         await model.send(.start)
         #expect(model.state == .needsPermission)
@@ -79,7 +79,7 @@ struct CameraModelTests {
     }
 
     @Test func declinedRequestIsDenied() async {
-        let backend = SimulatedCaptureBackend(permission: .notDetermined, permissionAfterRequest: .denied)
+        let backend = SimulatedCaptureBackend(permission: .notDetermined, permissionAfterRequest: .denied, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: backend)
         await model.send(.requestPermission)
         #expect(model.state == .permissionDenied)
@@ -102,7 +102,7 @@ struct CameraModelTests {
         #expect(model.selectedLens == Self.teleHEIF)
         #expect(model.captureFormat == .processedFallback(.heif))
         #expect(model.sessionStatus == .running)
-        #expect(await backend.startRequests.last == CaptureRequest(lens: Self.teleHEIF))
+        #expect(await backend.startRequests.last == CaptureRequest(lens: Self.teleHEIF, preference: .bayerRAWWhereAvailable))
     }
 
     @Test func aFallbackPhotosDetailsSayWhetherItsLensCorrectsDistortion() async throws {

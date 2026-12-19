@@ -16,7 +16,8 @@ import os
 /// let backend = SimulatedCaptureBackend(
 ///     permission: .notDetermined,
 ///     permissionAfterRequest: .authorized,
-///     capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")])
+///     capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+///     capturePreference: .bayerRAWWhereAvailable
 /// )
 /// let model = CameraModel(backend: backend)
 /// ```
@@ -47,6 +48,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// The capabilities reported by ``deviceCapabilities()``.
     public let capabilities: DeviceCapabilities
+
+    /// The app's capture preference, as the real backend reports it from the app's
+    /// ``CaptureOptions`` (decision 211, item A11).
+    public let capturePreference: CapturePreference
 
     /// The error ``startSession(_:)`` throws, or `nil` to succeed.
     public let startError: CaptureError?
@@ -157,6 +162,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///     0 by default.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
     ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
+    ///   - capturePreference: The app's capture preference (``CaptureOptions/preference``).
+    ///     Required: the package has no default (decision 209).
     public init(
         permission: CameraPermission,
         permissionAfterRequest: CameraPermission? = nil,
@@ -174,8 +181,10 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         failingCapture: Int? = nil,
         focusShortfall: Double = 0,
         deliversPreview: Bool = true,
-        requestLog: SimulatedRequestLog = SimulatedRequestLog()
+        requestLog: SimulatedRequestLog = SimulatedRequestLog(),
+        capturePreference: CapturePreference
     ) {
+        self.capturePreference = capturePreference
         self.requestLog = requestLog
         self.deliversPreview = deliversPreview
         self.focusShortfall = focusShortfall
@@ -279,7 +288,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
             iso: 100,
             rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
             rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
-            preview: deliversPreview ? Self.placeholderPreview : nil
+            preview: deliversPreview ? Self.placeholderPreview : nil,
+            isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens)
         )
     }
 
@@ -340,7 +350,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
                 iso: frame.iso,
                 rawImageData: request.format.isBayerRAW ? Self.placeholderPhotoData : nil,
                 rawClipping: request.format.isBayerRAW ? Self.placeholderClipping : nil,
-                preview: deliversPreview ? Self.placeholderPreview : nil
+                preview: deliversPreview ? Self.placeholderPreview : nil,
+                isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens)
             )
         }
     }

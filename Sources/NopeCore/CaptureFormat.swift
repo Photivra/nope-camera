@@ -2,7 +2,7 @@ import Foundation
 
 /// What one capture produces: single-frame Bayer RAW, or the labeled processed fallback.
 ///
-/// ``CameraModel`` chooses it with ``init(for:)``; interfaces only display it (AGENTS.md, "One
+/// ``CameraModel`` chooses it with ``init(for:preference:)``; interfaces only display it (AGENTS.md, "One
 /// direction of flow"). Apple ProRAW is never used: it is demosaiced and may combine frames
 /// (AGENTS.md, "Honesty").
 public enum CaptureFormat: Equatable, Sendable {
@@ -18,16 +18,32 @@ public enum CaptureFormat: Equatable, Sendable {
     /// has some device processing."
     case processedFallback(ProcessedFallback)
 
-    /// Chooses the format for a lens: Bayer RAW when the lens has it, otherwise its processed
-    /// fallback.
+    /// Chooses the format for a lens: Bayer RAW when the lens has it and the app's preference
+    /// uses it, otherwise the lens's processed photo.
     ///
-    /// - Parameter lens: The lens that will take the photo.
-    public init(for lens: Lens) {
-        if let pixelFormat = lens.bayerRAWFormat {
+    /// With ``CapturePreference/processedAlways`` every lens gives its processed photo, as a lens
+    /// without Bayer RAW does (decision 211, item A11).
+    ///
+    /// - Parameters:
+    ///   - lens: The lens that will take the photo.
+    ///   - preference: The app's capture preference (``CaptureOptions/preference``).
+    public init(for lens: Lens, preference: CapturePreference) {
+        if preference == .bayerRAWWhereAvailable, let pixelFormat = lens.bayerRAWFormat {
             self = .bayerRAW(pixelFormat: pixelFormat)
         } else {
             self = .processedFallback(lens.processedFallback)
         }
+    }
+
+    /// Whether a photo in this format, taken with a lens, is processed by the device's camera
+    /// although the lens can save Bayer RAW: the processed photo an app chose with
+    /// ``CapturePreference/processedAlways``. The signed claim then says the camera processed it,
+    /// without saying the lens can't save RAW (decision 211, question 9).
+    ///
+    /// - Parameter lens: The lens that took the photo.
+    /// - Returns: `true` for a processed photo from a lens with Bayer RAW.
+    public func isProcessedByChoice(on lens: Lens) -> Bool {
+        !isBayerRAW && lens.supportsBayerRAW
     }
 
     /// Whether the photo is single-frame Bayer RAW.

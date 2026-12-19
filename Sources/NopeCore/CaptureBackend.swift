@@ -20,6 +20,12 @@ public protocol CaptureBackend: Sendable {
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.
     var previewSource: (any CameraPreviewSource)? { get }
 
+    /// Whether a lens that has Bayer RAW captures it: the ``CaptureOptions/preference`` of the
+    /// options the backend was made with (decision 211, item A11). ``CameraModel`` chooses each
+    /// request's format by it (``CaptureFormat/init(for:preference:)``), so the format a photo is
+    /// taken in and the session the backend configures follow the same app value.
+    var capturePreference: CapturePreference { get }
+
     /// Returns the current camera permission without asking the person.
     ///
     /// - Returns: The permission the system reports right now.

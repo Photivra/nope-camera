@@ -52,7 +52,7 @@ struct HeldCapturesTests {
     }
 
     static func raw() throws -> PhotoSettingsPlan {
-        try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
     }
 
     @Test func aHeldRequestStartsWhenTheOneInFlightEnds() throws {
@@ -99,7 +99,7 @@ struct HeldCapturesTests {
         #expect(responsive.held.count == 0)
 
         let processed = FakeSession()
-        let plan = try #require(CapturePolicy.photoSettings(for: .processedFallback(.jpeg)))
+        let plan = try #require(CapturePolicy.photoSettings(for: .processedFallback(.jpeg), options: TestConfiguration.capture))
         processed.startCapture("first", plan: plan)
         processed.startCapture("second", plan: plan)
         #expect(processed.started == ["first", "second"])

@@ -6915,7 +6915,7 @@ The read-back fails closed for a tag a new iOS version adds, but nothing fails c
 processing switch. On each iOS and iPadOS beta and major release, as well as the tag check below,
 read the new SDK's `AVCapturePhotoSettings.h`, `AVCapturePhotoOutput.h`, `AVCaptureDevice.h` and
 `CIRAWFilter.h` for any new processing, fusion, distortion correction or RAW decoder setting, and
-check that `ProcessingSwitches.leastProcessing` and `NeutralDevelopment` set each one to its
+check that `ProcessingSwitches.bayerRAWPhoto(_:)` and `NeutralDevelopment` set each one to its
 least-processing value.
 
 ### What the capture mode does

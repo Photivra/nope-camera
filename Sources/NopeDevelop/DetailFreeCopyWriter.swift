@@ -59,7 +59,11 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
         case .jpeg:
             copied = Self.systemCopy(of: file.data, format: .jpeg, plan: plan)
         }
-        return copied.map { PhotoFile(format: file.format, data: $0, isProcessedByDevice: file.isProcessedByDevice) }
+        return copied.map {
+            PhotoFile(
+                format: file.format, data: $0, isProcessedByDevice: file.isProcessedByDevice,
+                isProcessedByChoice: file.isProcessedByChoice)
+        }
     }
 
     /// Copies a HEIF or JPEG with ImageIO's lossless metadata copy and the plan's metadata in

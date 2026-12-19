@@ -58,15 +58,15 @@ struct ComparisonCaptureTests {
 
     static func makeBackend(_ hardware: any CaptureHardware) -> AVFoundationCaptureBackend {
         AVFoundationCaptureBackend(
-            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
     }
 
     @Test func theSecondPhotoUsesTheQualitySettingAndRestoresTheSessionsPlan() async throws {
         let hardware = FakeComparisonHardware(cameras: Self.cameras)
         let backend = Self.makeBackend(hardware)
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        let request = CaptureRequest(lens: wide, flashMode: .on)
-        try await backend.startSession(CaptureRequest(lens: wide))
+        let request = CaptureRequest(lens: wide, flashMode: .on, preference: .bayerRAWWhereAvailable)
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         let photo = try await backend.captureComparison(request)
         #expect(photo.data == FakeComparisonHardware.heif)
         #expect(photo.format == .heif)
@@ -76,7 +76,7 @@ struct ComparisonCaptureTests {
         #expect(comparison.plan == CapturePolicy.comparisonPlan(for: request))
         #expect(comparison.plan.switches.qualityPrioritization == .quality)
         #expect(comparison.plan.switches.flashMode == .on)
-        #expect(comparison.restoring == CapturePolicy.sessionConfiguration(for: request)?.photoSettings)
+        #expect(comparison.restoring == CapturePolicy.sessionConfiguration(for: request, options: TestConfiguration.capture)?.photoSettings)
     }
 
     @Test func theSecondPhotoNeedsAMatchingRunningSession() async throws {
@@ -84,9 +84,9 @@ struct ComparisonCaptureTests {
         let backend = Self.makeBackend(hardware)
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
         let tele = try await AVFoundationCaptureBackendTests.lens(backend, "tele")
-        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: wide)) }
-        try await backend.startSession(CaptureRequest(lens: wide))
-        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele)) }
+        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable)) }
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable)) }
         #expect(await hardware.comparisons.isEmpty)
     }
 
@@ -97,26 +97,26 @@ struct ComparisonCaptureTests {
         let tele = try await AVFoundationCaptureBackendTests.lens(backend, "tele")
         let large = try #require(tele.photoSizeChoices.last)
         #expect(large != tele.defaultPhotoSize)
-        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large))
-        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele)) }
+        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large, preference: .bayerRAWWhereAvailable))
+        await #expect(throws: CaptureError.notRunning) { try await backend.captureComparison(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable)) }
         #expect(await hardware.comparisons.isEmpty)
-        _ = try await backend.captureComparison(CaptureRequest(lens: tele, photoSize: large))
+        _ = try await backend.captureComparison(CaptureRequest(lens: tele, photoSize: large, preference: .bayerRAWWhereAvailable))
         #expect(await hardware.comparisons.count == 1)
     }
 
     @Test func hardwareWithoutTheSecondPhotoFails() async throws {
         let backend = Self.makeBackend(FakeHardware(cameras: Self.cameras))
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
-        await #expect(throws: CaptureError.captureFailed) { try await backend.captureComparison(CaptureRequest(lens: wide)) }
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        await #expect(throws: CaptureError.captureFailed) { try await backend.captureComparison(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable)) }
     }
 
     @Test func reportsTheHardwaresError() async throws {
         let hardware = FakeComparisonHardware(cameras: Self.cameras, comparisonError: .captureFailed)
         let backend = Self.makeBackend(hardware)
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
-        await #expect(throws: CaptureError.captureFailed) { try await backend.captureComparison(CaptureRequest(lens: wide)) }
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        await #expect(throws: CaptureError.captureFailed) { try await backend.captureComparison(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable)) }
     }
 
     @Test(arguments: [
@@ -124,7 +124,7 @@ struct ComparisonCaptureTests {
     ])
     func theSecondPhotoMatchesAFallbackLensesFormat(fallback: ProcessedFallback, expected: ProcessedFallback) {
         let lens = Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, processedFallback: fallback)
-        let plan = CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens))
+        let plan = CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
         #expect(plan.processedFormat == expected)
         #expect(plan.rawPixelFormat == nil)
         #expect(plan.switches.flashMode == .off)
@@ -132,7 +132,7 @@ struct ComparisonCaptureTests {
 
     @Test func aRAWLensesSecondPhotoIsAHEIF() {
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
-        #expect(CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens)).processedFormat == .heif)
+        #expect(CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable)).processedFormat == .heif)
     }
 
     @Test func phoneProcessingChangesOnlyThePrioritization() {
@@ -149,7 +149,7 @@ extension ProcessingSwitches {
             qualityPrioritization: value, appleProRAW: appleProRAW, zeroShutterLag: zeroShutterLag,
             responsiveCapture: responsiveCapture, deferredDelivery: deferredDelivery, constantColor: constantColor,
             contentAwareDistortionCorrection: contentAwareDistortionCorrection,
-            geometricDistortionCorrection: geometricDistortionCorrection, videoZoomFactor: videoZoomFactor,
-            flashMode: flashMode)
+            geometricDistortionCorrection: geometricDistortionCorrection, stabilizesBrackets: stabilizesBrackets,
+            videoZoomFactor: videoZoomFactor, flashMode: flashMode)
     }
 }

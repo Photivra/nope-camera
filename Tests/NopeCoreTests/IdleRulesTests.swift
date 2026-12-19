@@ -5,6 +5,9 @@ import Testing
 
 /// A camera with a viewfinder rate and live aids, that records what it is asked.
 actor IdleBackend: PreviewRateBackend, LiveViewBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     nonisolated let frameAnalyses: AsyncStream<FrameAnalysis>
@@ -67,7 +70,7 @@ actor IdleBackend: PreviewRateBackend, LiveViewBackend {
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: request.format, lensID: request.lens.id,
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 64,
-            rawImageData: Data(CleanFiles.rawImageData))
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
     }
 }
 

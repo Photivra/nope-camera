@@ -342,7 +342,9 @@ struct SimulatedSigner: PhotoSigning {
     func sign(_ file: PhotoFile) async throws -> PhotoFile {
         if fails { throw Failure() }
         guard breaksFiles else { return file }
-        return PhotoFile(format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice)
+        return PhotoFile(
+            format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice)
     }
 }
 

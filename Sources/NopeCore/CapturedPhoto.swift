@@ -25,6 +25,14 @@ public struct CapturedPhoto: Equatable, Sendable {
     /// The lens that took the photo.
     public let lensID: Lens.ID
 
+    /// Whether the device's camera processed the photo although its lens can save Bayer RAW: the
+    /// processed photo an app chose with ``CapturePreference/processedAlways``
+    /// (``CaptureFormat/isProcessedByChoice(on:)``). Always `false` for Bayer RAW and for the
+    /// processed photo of a lens without Bayer RAW. ``PhotoSaver`` carries it to the saved file
+    /// (``PhotoFile/isProcessedByChoice``), so the signed claim never says "this lens can't save
+    /// RAW" of a lens that can (decision 211, question 9).
+    public let isProcessedByChoice: Bool
+
     /// The photo's size, in pixels, as the system resolved it.
     public let dimensions: PhotoDimensions
 
@@ -57,10 +65,13 @@ public struct CapturedPhoto: Equatable, Sendable {
     ///   - rawImageData: The reference RAW image data, or `nil`.
     ///   - rawClipping: The RAW clipping, or `nil`.
     ///   - preview: The camera's own preview of the photo, or `nil`.
+    ///   - isProcessedByChoice: Whether the camera processed the photo although its lens can save
+    ///     Bayer RAW, as ``CaptureFormat/isProcessedByChoice(on:)`` gives it for the request.
+    ///     Required, so a backend states it; `false` for Bayer RAW.
     public init(
         data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions,
         exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil,
-        preview: PhotoThumbnail? = nil
+        preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool
     ) {
         self.data = data
         self.rawImageData = rawImageData
@@ -71,5 +82,6 @@ public struct CapturedPhoto: Equatable, Sendable {
         self.exposureDuration = exposureDuration
         self.iso = iso
         self.preview = preview
+        self.isProcessedByChoice = isProcessedByChoice && !format.isBayerRAW
     }
 }

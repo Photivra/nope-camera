@@ -36,6 +36,28 @@ enum TestConfiguration {
         maximumRecords: 100, maximumPreviews: 20, previewMaximumPixelSize: 3072, maximumHeldFileBytes: 134_217_728,
         thumbnailPixelSize: 156, previewQuality: 0.9)
 
+    /// The capture options of 1.1.0, written out (decision 211, items A1 to A6 and A8 to A11): a
+    /// Bayer RAW session asks for zero shutter lag and responsive capture; the processed path is at
+    /// `.speed` with every other switch off; brackets are not stabilized; each lens uses its first
+    /// Bayer format and HEIF where it offers HEVC; and a lens with Bayer RAW captures it.
+    static let capture = CaptureOptions(
+        raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
+        processed: ProcessedCaptureOptions(
+            qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)!,
+        stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
+        preference: .bayerRAWWhereAvailable)
+
+    /// A second set of capture options, every field other than 1.1.0's, for the tests that show the
+    /// options are the app's.
+    static let secondCapture = CaptureOptions(
+        raw: RAWSessionOptions(zeroShutterLag: false, responsiveCapture: false)!,
+        processed: ProcessedCaptureOptions(
+            qualityPrioritization: .quality, zeroShutterLag: true, responsiveCapture: true,
+            fastCapturePrioritization: true, constantColor: true, contentAwareDistortionCorrection: true)!,
+        stabilizesBrackets: true, preferredBayerFormats: ["bgg4"], processedContainer: .jpeg,
+        preference: .processedAlways)
+
     /// A second set of limits, inside the bounds, for the tests that show the limits are the
     /// app's.
     static let secondViewer = ViewerLimits(
@@ -72,12 +94,13 @@ enum TestConfiguration {
 extension NopeConfiguration {
     /// The tests' configuration: the documented policy, no factory values (every setting has the
     /// package's built-in value), full auto on the default lens, 1.1.0's details on when
-    /// customizing, and 1.1.0's generic camera model, DNG preview and viewer limits.
+    /// customizing, and 1.1.0's generic camera model, DNG preview, viewer limits and capture
+    /// options.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
         itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
         metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
-        viewer: TestConfiguration.viewer)
+        viewer: TestConfiguration.viewer, capture: TestConfiguration.capture)
 }
 
 extension NopeSettings {

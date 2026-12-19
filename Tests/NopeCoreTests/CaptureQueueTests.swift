@@ -6,6 +6,9 @@ import Testing
 /// A camera whose photos return only when the test lets them, and which says when each
 /// exposure starts, as the real camera's "will capture" moment does.
 actor PacedBackend: CaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
@@ -59,7 +62,7 @@ actor PacedBackend: CaptureBackend {
         return CapturedPhoto(
             data: CleanFiles.dng(for: allowlist), format: request.format, lensID: request.lens.id,
             dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: 0.01, iso: 64,
-            rawImageData: Data(CleanFiles.rawImageData))
+            rawImageData: Data(CleanFiles.rawImageData), isProcessedByChoice: false)
     }
 }
 
@@ -182,7 +185,7 @@ struct CaptureQueueTests {
         func photo(raw: Data?) -> CapturedPhoto {
             CapturedPhoto(
                 data: Data(count: 100), format: .bayerRAW(pixelFormat: "bgg4"), lensID: "wide",
-                dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, rawImageData: raw)
+                dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, rawImageData: raw, isProcessedByChoice: false)
         }
         #expect(CameraModel.bufferBytes(of: photo(raw: Data(count: 40)), previewLongestSide: nil) == 140)
         #expect(CameraModel.bufferBytes(of: photo(raw: nil), previewLongestSide: nil) == 100)

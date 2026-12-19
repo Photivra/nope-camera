@@ -497,63 +497,63 @@ enum SimulatedCameraLaunch {
         case .allow:
             return SimulatedCaptureBackend(
                 permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: capabilities,
-                requestLog: SimulatedShutterSound.requestLog)
+                requestLog: SimulatedShutterSound.requestLog, capturePreference: NopeConfiguration.app.capture.preference)
         case .interrupted:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.inUseElsewhere)])
+                permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.inUseElsewhere)], capturePreference: NopeConfiguration.app.capture.preference)
         case .hot:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: capabilities, eventsAfterStart: [.heat(.critical)])
+                permission: .authorized, capabilities: capabilities, eventsAfterStart: [.heat(.critical)], capturePreference: NopeConfiguration.app.capture.preference)
         case .captureFails:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureError: .captureFailed)
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureError: .captureFailed, capturePreference: NopeConfiguration.app.capture.preference)
         case .blankPicture:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureError: .blankPicture)
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureError: .blankPicture, capturePreference: NopeConfiguration.app.capture.preference)
         case .multitasking:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.multitasking)])
+                permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.multitasking)], capturePreference: NopeConfiguration.app.capture.preference)
         case .noRAW:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: lensesWithoutRAW))
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: lensesWithoutRAW), capturePreference: NopeConfiguration.app.capture.preference)
         case .twoFront:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: twoFrontLenses))
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: twoFrontLenses), capturePreference: NopeConfiguration.app.capture.preference)
         case .duo:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: duoLenses))
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: duoLenses), capturePreference: NopeConfiguration.app.capture.preference)
         case .lightUnavailable:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, torchAvailable: false)
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, torchAvailable: false, capturePreference: NopeConfiguration.app.capture.preference)
         case .comparisonFails:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, comparisonError: .captureFailed)
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, comparisonError: .captureFailed, capturePreference: NopeConfiguration.app.capture.preference)
         case .metadataRejected, .photosDenied, .firstSaveOnly, .signingFails, .signedFileRejected, .slowSaving:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: capabilities, deliversPreview: SimulatedCameraPreview.isDelivered)
+                permission: .authorized, capabilities: capabilities, deliversPreview: SimulatedCameraPreview.isDelivered, capturePreference: NopeConfiguration.app.capture.preference)
         case .burst:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4)
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 0.4, capturePreference: NopeConfiguration.app.capture.preference)
         case .burstFailsLater:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: capabilities, captureSeconds: 0.4,
-                failingCapture: burstFramesBeforeFailure + 1)
+                failingCapture: burstFramesBeforeFailure + 1, capturePreference: NopeConfiguration.app.capture.preference)
         case .slowCapture:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 25)
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, captureSeconds: 25, capturePreference: NopeConfiguration.app.capture.preference)
         case .manual, .astro, .manualFirstSaveOnly:
             guard stepsLight else {
                 return SimulatedCaptureBackend(
-                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses))
+                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), capturePreference: NopeConfiguration.app.capture.preference)
             }
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
-                readingSequence: lightStepReadings, readingInterval: lightStepInterval)
+                readingSequence: lightStepReadings, readingInterval: lightStepInterval, capturePreference: NopeConfiguration.app.capture.preference)
         case .focusShort:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), focusShortfall: 0.05)
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), focusShortfall: 0.05, capturePreference: NopeConfiguration.app.capture.preference)
         case .dimManual:
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), reading: dimManualReading)
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), reading: dimManualReading, capturePreference: NopeConfiguration.app.capture.preference)
         case .aids:
-            return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses))
+            return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses), capturePreference: NopeConfiguration.app.capture.preference)
         case .dimLight:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
-                readingSequence: [dimReading, dimSlowReading])
+                readingSequence: [dimReading, dimSlowReading], capturePreference: NopeConfiguration.app.capture.preference)
         case .tooClose:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses), reading: tooCloseReading,
@@ -563,19 +563,19 @@ enum SimulatedCameraLaunch {
                 // applies, so on a slow start the earlier 12 readings left less than two seconds
                 // counted and the hint never came (CI on pull request #89). Once shown, the hint
                 // stays while these readings go on; Dismiss keeps it hidden until the lens changes.
-                readingCount: 120, readingInterval: readingInterval)
+                readingCount: 120, readingInterval: readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
         case .closeUpSweep:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
-                readingSequence: closeUpSweepReadings, readingInterval: readingInterval)
+                readingSequence: closeUpSweepReadings, readingInterval: readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
         case .lightMeter, .lightMeterDark, .lightMeterInterrupted:
             return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
-            return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities))
+            return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference))
         case .denied:
-            return SimulatedCaptureBackend(permission: .denied)
+            return SimulatedCaptureBackend(permission: .denied, capturePreference: NopeConfiguration.app.capture.preference)
         case .noCamera:
-            return SimulatedCaptureBackend(permission: .authorized)
+            return SimulatedCaptureBackend(permission: .authorized, capturePreference: NopeConfiguration.app.capture.preference)
         }
     }
 }
@@ -585,6 +585,9 @@ enum SimulatedCameraLaunch {
 /// It has no preview, so the picture stays black, as a camera's preview is before its first
 /// frame, and no manual controls, light or live aids.
 actor HeldStartBackend: CaptureBackend {
+    /// The simulated backend's capture preference.
+    nonisolated var capturePreference: CapturePreference { simulated.capturePreference }
+
     /// The simulated backend that answers everything else.
     nonisolated let simulated: SimulatedCaptureBackend
 

@@ -99,7 +99,7 @@ struct StatusLineTests {
     @Test func noPillRepeatsTheManualControlsButtonOrTheDriveStrip() async {
         let store = MemoryDefaults(name: "StatusLineTests.pills")
         store.removePersistentDomain(forName: "StatusLineTests.pills")
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         let context = CameraControlContext(model: model, settings: NopeSettings(defaults: store))
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))

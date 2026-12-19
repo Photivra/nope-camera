@@ -178,6 +178,16 @@ is the default front lens and `.frontUltraWide` the wider one. Pinch stays rear-
            whether the photo output can take a photo silently (shutterSoundSuppressionSupported)
 ```
 
+The app's capture options (`CaptureOptions`, set in `App/NopeUI/Configs/CaptureConfig.swift` and
+passed as `NopeConfiguration.capture`) reach the backend through
+`AVFoundationCaptureBackend(hardware:authorization:capture:)`: `LensCatalog` takes the preferred
+Bayer format and the processed container from them, `CapturePolicy` turns them into the processed
+path's and the RAW session's `ProcessingSwitches` (a Bayer RAW photo stays at `.speed` with every
+switch off whatever they say), and `PhotoSettingsFactory` applies those switches. The capture
+preference reaches `CameraModel` as the backend's `capturePreference`, which chooses each lens's
+`CaptureFormat`; a processed photo from a lens with Bayer RAW is marked `isProcessedByChoice`, and
+its Content Credentials claim says so in its own sentence.
+
 ### Manual controls
 
 Manual controls are off by default. The "Manual controls" option is
@@ -1122,7 +1132,7 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 
 - **Only single and self-timer photos** are comparison shots (`CameraModel.comparisonAppliesToNextPhoto`):
   never a burst, a bracket or an interval series.
-- **The app's photo is unchanged.** The session keeps `ProcessingSwitches.leastProcessing`; for the
+- **The app's photo is unchanged.** The session keeps its switches (`ProcessingSwitches.bayerRAWSession(_:)` or `.processed(_:)`); for the
   second photo only, `SystemCaptureHardware` raises the photo output's
   `maxPhotoQualityPrioritization` to `.quality` (a `.quality` photo needs it), then sets it back
   to `.speed` and prepares the session's RAW settings again before returning

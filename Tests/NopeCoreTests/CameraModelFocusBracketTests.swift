@@ -6,6 +6,9 @@ import Testing
 /// A manual backend that records the order of focus moves, control changes and photos, reports
 /// each position a set amount short, and can fail a move or a photo.
 actor FocusBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -75,6 +78,9 @@ actor FocusBackend: ManualCaptureBackend {
 
 /// A manual backend without its own `setFocus`: it uses the protocol's default.
 actor NoFocusBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events = AsyncStream<CaptureEvent> { _ in }
     nonisolated let exposureReadings = AsyncStream<ExposureReading> { _ in }
     nonisolated var previewSource: (any CameraPreviewSource)? { nil }
@@ -749,11 +755,11 @@ struct CameraModelFocusBracketTests {
     }
 
     @Test func theSimulatedLensStopsShortAsScripted() async throws {
-        let exact = SimulatedCaptureBackend(permission: .authorized)
+        let exact = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         #expect(try await exact.setFocus(lensPosition: 0.4) == 0.4)
-        let short = SimulatedCaptureBackend(permission: .authorized, focusShortfall: 0.5)
+        let short = SimulatedCaptureBackend(permission: .authorized, focusShortfall: 0.5, capturePreference: .bayerRAWWhereAvailable)
         #expect(try await short.setFocus(lensPosition: 0.4) == 0)
-        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed)
+        let failing = SimulatedCaptureBackend(permission: .authorized, captureError: .captureFailed, capturePreference: .bayerRAWWhereAvailable)
         await #expect(throws: CaptureError.captureFailed) { _ = try await failing.setFocus(lensPosition: 0.4) }
     }
 

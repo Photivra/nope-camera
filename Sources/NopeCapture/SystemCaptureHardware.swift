@@ -12,10 +12,14 @@ import os
 extension AVFoundationCaptureBackend {
     /// Creates the backend for the device's cameras, with the system permission prompt.
     ///
-    /// - Parameter brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's
-    ///   logs, signposts and queues.
-    public init(brand: NopeBrand) {
-        self.init(hardware: SystemCaptureHardware(brand: brand), authorization: SystemCameraAuthorization())
+    /// - Parameters:
+    ///   - brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's logs,
+    ///     signposts and queues.
+    ///   - capture: The app's capture options, the same value as its
+    ///     `NopeConfiguration.capture` (decision 211). Required: the package has no default.
+    public init(brand: NopeBrand, capture: CaptureOptions) {
+        self.init(
+            hardware: SystemCaptureHardware(brand: brand), authorization: SystemCameraAuthorization(), capture: capture)
     }
 }
 
@@ -320,7 +324,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 }
                 let settings = PhotoSettingsFactory.makeBracketSettings(
                     for: plan, frames: frames, maxPhotoDimensions: self.appliedMaxDimensions,
-                    shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported)
+                    shutterSoundSuppressionSupported: self.photoOutput.isShutterSoundSuppressionSupported,
+                    lensStabilizationSupported: self.photoOutput.isLensStabilizationDuringBracketedCaptureSupported)
                 self.startCapture(
                     settings, device: device, plan: plan, bracketFrameCount: frames.count, metadata: metadata
                 ) {
@@ -1017,9 +1022,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///   - switches: The session's switches.
     ///   - cameraID: The attached camera's `uniqueID`.
     private func applyZeroShutterLag(_ switches: ProcessingSwitches, cameraID: String) {
-        // Fast capture prioritization can lower a photo's quality; it is never on.
+        // Fast capture prioritization can lower a photo's quality. It goes off first; it comes
+        // back on last, only where the app's processed path asks for it (decision 211, item A4)
+        // and the output supports it once responsive capture is set.
         if photoOutput.isFastCapturePrioritizationSupported {
-            photoOutput.isFastCapturePrioritizationEnabled = switches.fastCapturePrioritization
+            photoOutput.isFastCapturePrioritizationEnabled = false
         }
         photoOutput.isResponsiveCaptureEnabled = false
         let zeroShutterLag = CapturePolicy.zeroShutterLag(
@@ -1029,6 +1036,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         photoOutput.isResponsiveCaptureEnabled = CapturePolicy.responsiveCapture(
             requested: switches.responsiveCapture, zeroShutterLagOn: zeroShutterLag,
             supported: photoOutput.isResponsiveCaptureSupported)
+        if switches.fastCapturePrioritization && photoOutput.isFastCapturePrioritizationSupported {
+            photoOutput.isFastCapturePrioritizationEnabled = true
+        }
     }
 
     /// Turns zero shutter lag off for a camera whose photo was not one unprocessed Bayer frame,

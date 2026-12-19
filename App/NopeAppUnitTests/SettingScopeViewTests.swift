@@ -35,7 +35,7 @@ struct SettingScopeViewTests {
         store.removePersistentDomain(forName: suite)
         // A status reader, which the astro helper needs before it turns on.
         let model = CameraModel(
-            backend: SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: [wide])),
+            backend: SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: [wide]), capturePreference: .bayerRAWWhereAvailable),
             deviceStatusReader: NoStatusReader())
         await model.send(.start)
         return CameraControlContext(model: model, settings: NopeSettings(defaults: store))

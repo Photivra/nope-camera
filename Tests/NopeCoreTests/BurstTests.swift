@@ -857,12 +857,12 @@ struct BurstTests {
     // MARK: - The simulated camera
 
     @Test func theSimulatedCameraCanTakeItsTime() async throws {
-        let backend = SimulatedCaptureBackend(permission: .authorized, captureSeconds: 0.01)
+        let backend = SimulatedCaptureBackend(permission: .authorized, captureSeconds: 0.01, capturePreference: .bayerRAWWhereAvailable)
         #expect(backend.captureSeconds == 0.01)
         let start = ContinuousClock.now
-        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         #expect(ContinuousClock.now - start >= .milliseconds(10))
-        #expect(SimulatedCaptureBackend(permission: .authorized).captureSeconds == 0)
+        #expect(SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable).captureSeconds == 0)
     }
 }
 

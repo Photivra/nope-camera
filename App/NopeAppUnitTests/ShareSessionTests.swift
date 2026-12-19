@@ -68,7 +68,7 @@ struct ShareSessionTests {
         let saver = PhotoSaver(
             developer: copier, signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized), saver: saver)
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
         var save = model.saveSettings
         save.whenSharing = .withoutOptionalDetails
         model.saveSettings = save

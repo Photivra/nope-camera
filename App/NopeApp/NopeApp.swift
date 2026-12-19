@@ -603,7 +603,7 @@ struct NopeApp: App {
         #if DEBUG
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
-        return AVFoundationCaptureBackend(brand: .app)
+        return AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture)
     }
 }
 
