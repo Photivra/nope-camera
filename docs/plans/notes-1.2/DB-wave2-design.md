@@ -885,6 +885,8 @@ Each stands alone. The first option is the recommendation; the design above assu
 - (a) on Factory Defaults only; a fresh install opens in full auto on the default lens, as today. *Reason: full auto as the default is a stated rule of the package (AGENTS.md, "Every setting the device allows"), and the first launch is in `CameraModel`, outside wave 2.*
 - (b) at first launch too, in a later group.
 
+**Answered by the maintainer on 2026-12-19: (b).** An app's own factory camera values apply at first launch too, as decision 202 said. XS builds the Factory Defaults part as above; the first launch is built by the later group that owns `CameraModel` (hand-over in [DB-wave2-XS.md](DB-wave2-XS.md)).
+
 **2. How far an app's metadata policy reaches in 1.2.0.** Decision 201 makes the fields and their switches the app's choice. The fixed text rules stay in the package in section 3.2 (the generic camera model, what `Software` holds, the limits on the name and the copyright):
 - (a) keep them fixed in 1.2.0; a policy changes fields and switches only. *Reason: they are privacy rules of the method, and each one opened is a further promise to check.*
 - (b) make them part of the policy too.

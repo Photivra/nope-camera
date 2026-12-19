@@ -133,6 +133,13 @@ The task brief names SG as this file's owner; the design (6.4) lists it under XS
   - the assignment `self.metadataPolicy = metadataPolicy`.
 - `plan(for:)` becomes `MetadataPlan(settings: settings, appVersion: appVersion, softwareName: softwareName, policy: metadataPolicy)`. Its DocC summary now mentions the policy.
 
+### Hand-over to the group that owns `CameraModel`: factory camera values at first launch
+
+The maintainer answered the design's question 1 on 2026-12-19 with (b): an app's own factory camera values (`NopeConfiguration.factoryCamera`) apply at first launch too, not only on Factory Defaults. XS built the Factory Defaults part. The first launch is in `CameraModel`, outside wave 2, so a later group builds it:
+
+- On a fresh install (no stored camera state), `CameraModel` starts from `configuration.factoryCamera`, the same values Factory Defaults applies.
+- Tests: a second factory camera setup is what a fresh install opens with; with `NopeConfiguration.standard` (Photivra Nope Camera's `.app`), a fresh install still opens in full auto on the default lens, as in 1.1.0; an update from 1.1.0 with stored camera state keeps that state.
+
 ### Left for group PR (the promise check)
 
 The privacy promises (docs/PRIVACY.md, the Honesty screen, the store text) describe `MetadataPolicy.standard` and the 1.1.0 defaults. They hold for Photivra Nope Camera only while `NopeConfiguration.app` keeps all of these:
