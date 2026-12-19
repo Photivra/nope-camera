@@ -16,7 +16,7 @@ allowed_for() {
     NopeDevelop) echo "NopeCore Foundation CoreImage ImageIO CoreGraphics UniformTypeIdentifiers" ;;
     NopeSigning) echo "NopeCore Foundation CryptoKit Security C2PA X509 SwiftASN1" ;;
     NopeUI)      echo "NopeCore Foundation SwiftUI" ;;
-    NopeViewfinder) echo "NopeCore NopeCapture Foundation SwiftUI UIKit AVFoundation" ;;
+    NopeViewfinder) echo "NopeCore NopeCapture Foundation SwiftUI UIKit AVFoundation CoreImage Metal" ;;
     NopeWatchLink)  echo "NopeCore Foundation WatchConnectivity" ;;
     *)           echo "*" ;;
   esac

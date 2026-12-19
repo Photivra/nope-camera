@@ -28,6 +28,12 @@ import NopeCapture
 import NopeCore"
 case_tree fail "the viewfinder imports the UI module" Sources/NopeViewfinder/V.swift "import NopeUI"
 case_tree fail "the viewfinder imports Photos" Sources/NopeViewfinder/V.swift "import Photos"
+case_tree pass "the viewfinder imports Core Image and Metal for its table mode" Sources/NopeViewfinder/V.swift "import CoreImage
+import CoreImage.CIFilterBuiltins
+import Metal"
+case_tree fail "the viewfinder imports MetalKit" Sources/NopeViewfinder/V.swift "import MetalKit"
+case_tree fail "the viewfinder imports ImageIO" Sources/NopeViewfinder/V.swift "import ImageIO"
+case_tree fail "core imports Core Image for a color table" Sources/NopeCore/A.swift "import CoreImage"
 case_tree pass "the watch link imports WatchConnectivity and NopeCore" Sources/NopeWatchLink/L.swift "import WatchConnectivity
 import NopeCore"
 case_tree fail "the watch link imports capture" Sources/NopeWatchLink/L.swift "import NopeCapture"

@@ -168,7 +168,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         previewSource = preview
         live = SystemLiveView(
             session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation,
-            analysisQueueLabel: brand.label("live-analysis"))
+            analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }

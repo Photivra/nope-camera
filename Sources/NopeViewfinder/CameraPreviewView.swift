@@ -1,5 +1,6 @@
 import AVFoundation
 import NopeCapture
+import NopeCore
 import SwiftUI
 import UIKit
 
@@ -16,9 +17,15 @@ import UIKit
 /// the same layer, moved to whichever of them came on screen last. A second layer would add a
 /// connection to the running session, and attaching one on the main thread froze the camera
 /// (see `CameraScreen`).
+///
+/// With a color table set (``SwiftUICore/View/viewfinderColorTable(_:)``), the view draws the
+/// live frames through the table instead, over the hidden layer (issue #350).
 public struct CameraPreviewView: View {
     /// The preview handle whose session to show.
     let source: CaptureSessionPreviewSource
+
+    /// The color table to draw the live picture through, or `nil` for the layer as it is.
+    @Environment(\.viewfinderColorTable) private var colorTable
 
     /// Creates the preview view.
     ///
@@ -29,7 +36,7 @@ public struct CameraPreviewView: View {
 
     /// The host of the session's shared preview layer.
     public var body: some View {
-        PreviewHost(source: source)
+        PreviewHost(source: source, colorTable: colorTable)
     }
 }
 
@@ -38,12 +45,17 @@ struct PreviewHost: UIViewRepresentable {
     /// The preview handle whose session to show.
     let source: CaptureSessionPreviewSource
 
+    /// The color table to draw the live picture through, or `nil`.
+    let colorTable: ColorLookupTable?
+
     /// Creates a host for the session's shared preview layer.
     ///
     /// - Parameter context: The representable context.
     /// - Returns: The host.
     func makeUIView(context: Context) -> PreviewHostView {
-        PreviewHostView(source: source)
+        let view = PreviewHostView(source: source)
+        view.colorTable = colorTable
+        return view
     }
 
     /// Follows a new preview handle, and reconnects the layer if the session changed.
@@ -53,6 +65,7 @@ struct PreviewHost: UIViewRepresentable {
     ///   - context: The representable context.
     func updateUIView(_ view: PreviewHostView, context: Context) {
         view.source = source
+        view.colorTable = colorTable
     }
 }
 
@@ -62,7 +75,64 @@ class PreviewHostView: UIView {
     /// The preview handle whose layer to show.
     var source: CaptureSessionPreviewSource {
         // Every SwiftUI update sets it; only a new handle changes who shows the layer.
-        didSet { if oldValue !== source { SharedPreviewLayer.hostsChanged(for: source) } }
+        didSet {
+            guard oldValue !== source else { return }
+            // The table mode belongs to the earlier handle's frames.
+            tableMode?.update(table: nil, isOnScreen: false)
+            tableMode = nil
+            tableView?.removeFromSuperview()
+            tableView = nil
+            SharedPreviewLayer.hostsChanged(for: source)
+            updateTableMode()
+        }
+    }
+
+    /// The color table to draw the live picture through, or `nil` for the preview layer.
+    var colorTable: ColorLookupTable? {
+        didSet { if oldValue != colorTable { updateTableMode() } }
+    }
+
+    /// The table mode, made the first time a table is set; `nil` before, and on a device
+    /// without Metal.
+    private(set) var tableMode: TableMode?
+
+    /// The view the table mode draws into, while it exists.
+    private(set) var tableView: TableFrameView?
+
+    /// Whether the table mode is on: the frames are drawn and the preview layer is hidden.
+    var isTableModeActive: Bool {
+        tableMode?.isActive ?? false
+    }
+
+    /// Makes the table mode the first time a table is set, switches it on or off, and shows the
+    /// preview layer or the drawn frames to match.
+    func updateTableMode() {
+        if tableMode == nil, colorTable != nil, let parts = Self.makeTableParts(source) {
+            tableView = parts.view
+            tableMode = parts.mode
+        }
+        let active = tableMode?.update(table: colorTable, isOnScreen: isOnScreen) ?? false
+        if let tableView {
+            tableView.isHidden = !active
+            if tableView.superview !== self {
+                tableView.frame = bounds
+                tableView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                addSubview(tableView)
+            }
+            bringSubviewToFront(tableView)
+        }
+        for case let layerView as PreviewLayerView in subviews { layerView.isHidden = active }
+    }
+
+    /// Makes the table mode's view and switch for a preview handle.
+    ///
+    /// - Parameter source: The preview handle.
+    /// - Returns: The view and the mode, or `nil` on a device without Metal.
+    static func makeTableParts(_ source: CaptureSessionPreviewSource) -> (view: TableFrameView, mode: TableMode)? {
+        let view = TableFrameView()
+        guard let renderer = TableFrameRenderer(layer: view.metalLayer) else { return nil }
+        view.onResize = { [weak renderer] size in renderer?.setDrawableSize(size) }
+        return (view, TableMode(source: source, receiver: renderer))
     }
 
     /// Creates a host.
@@ -91,6 +161,7 @@ class PreviewHostView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         SharedPreviewLayer.hostMoved(self)
+        updateTableMode()
     }
 
     /// Shows the layer's view, filling the host.
@@ -99,9 +170,10 @@ class PreviewHostView: UIView {
     func adopt(_ view: PreviewLayerView) {
         // A layer of an earlier handle this host showed is no longer wanted here.
         for case let other as PreviewLayerView in subviews where other !== view { other.removeFromSuperview() }
+        view.isHidden = isTableModeActive
         guard view.superview !== self else { return }
         view.frame = bounds
-        addSubview(view)
+        insertSubview(view, at: 0)
     }
 }
 
