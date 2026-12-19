@@ -161,7 +161,7 @@ struct ShutterSoundTests {
     ///   - settings: The settings whose store holds them.
     /// - Returns: The presets object, with them saved.
     static func storing(_ presets: [SettingsPreset], for settings: NopeSettings) throws -> SettingsPresets {
-        settings.defaults.set(
+        settings.store.set(
             try JSONEncoder().encode(SettingsPresets.Library(presets: presets)), forKey: SettingsPresets.storageKey)
         return SettingsPresets(settings: settings)
     }
@@ -223,7 +223,7 @@ struct ShutterSoundTests {
             await presets.apply(.factoryDefaults, camera: nil, location: nil, keepsPrivacySettings: keepsPrivacySettings)
                 .isApplied)
         #expect(settings.shutterSound)
-        #expect(NopeSettings(defaults: settings.defaults).shutterSound, "and it loads as on")
+        #expect(NopeSettings(store: settings.store, configuration: .standard).shutterSound, "and it loads as on")
     }
 
     @Test func undoingFactoryDefaultsBringsItBack() async {

@@ -13,3 +13,14 @@ NOPE_BUNDLE_IDENTIFIER = com.photivra.nope.dev
 // (issue #42), named after the bundle identifier so each build has its own. The entitlements and
 // the Info.plists read it; automatic signing registers it. No team ID is involved.
 NOPE_APP_GROUP_IDENTIFIER = group.$(NOPE_BUNDLE_IDENTIFIER)
+
+// The name under the app's icon on the Home Screen and in Settings (CFBundleDisplayName), for the
+// app and each of its extensions. It must equal the short name in Brand.swift, because the app's
+// sentences that send the person to the Settings app name the app as iOS lists it.
+NOPE_DISPLAY_NAME = nope.
+
+// The prefix of the kinds of the app's Control Center and Lock Screen controls, read from the
+// Info.plists of the app and the controls (NopeControlKindPrefix). A literal, not derived from
+// the bundle identifier: a control's kind must stay the same between releases and builds, or a
+// control the person placed stops working.
+NOPE_CONTROL_KIND_PREFIX = com.photivra.nope.controls

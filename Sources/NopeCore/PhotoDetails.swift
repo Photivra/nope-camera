@@ -535,11 +535,14 @@ extension PhotoDetails {
         let inventories = files.map(\.readBack.file.inventory)
         let formats = Set(files.map(\.file.format))
         return PhotoDetails(
-            files: files.map { fileDetails($0, look: look, options: options, appName: plan.softwareName) },
+            files: files.map {
+                fileDetails($0, look: look, options: options, appName: plan.softwareName, fields: plan.policy.fields)
+            },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
             items: MetadataItem.allCases.map { item in
                 let state = state(
-                    of: item, settings: plan.settings, inventories: inventories, appName: plan.softwareName)
+                    of: item, settings: plan.settings, inventories: inventories, appName: plan.softwareName,
+                    fields: plan.policy.fields)
                 return ItemReceipt(
                     item: item, state: state,
                     value: state == .written ? value(of: item, in: inventories, appName: plan.softwareName) : nil)
@@ -557,10 +560,11 @@ extension PhotoDetails {
     ///   - look: The developed look.
     ///   - options: The options developed copies were made with.
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
     /// - Returns: The details.
     static func fileDetails(
         _ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(),
-        appName: String
+        appName: String, fields: [MetadataField]
     ) -> File {
         let file = checked.file
         let inventory = checked.readBack.file.inventory
@@ -577,7 +581,7 @@ extension PhotoDetails {
             blackLevels: isRAW ? values(Tag.blackLevel, in: inventory) : [],
             whiteLevels: isRAW ? values(Tag.whiteLevel, in: inventory) : [],
             storesLensCorrections: isRAW && inventory.tags.contains { $0.directory == .primary && Tag.opcodeLists.contains($0.tag) },
-            processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory),
+            processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory, fields: fields),
             entries: entries(of: inventory, appName: appName), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
@@ -662,22 +666,27 @@ extension PhotoDetails {
         return isEmpty ? nil : exposure
     }
 
-    /// The names of everything a read-back found: each tag by its catalog name, then each
+    /// The names of everything a read-back found: each tag by its policy name, then each
     /// container block and XMP property.
     ///
-    /// - Parameter inventory: The read-back.
+    /// - Parameters:
+    ///   - inventory: The read-back.
+    ///   - fields: The metadata policy's fields, which name the tags.
     /// - Returns: The names, in file order.
-    static func contents(of inventory: MetadataInventory) -> [String] {
-        inventory.tags.map(name(of:)) + inventory.blocks + inventory.xmpProperties.map(\.name)
+    static func contents(of inventory: MetadataInventory, fields: [MetadataField]) -> [String] {
+        inventory.tags.map { name(of: $0, fields: fields) } + inventory.blocks + inventory.xmpProperties.map(\.name)
     }
 
-    /// A tag's specification name from ``MetadataField/catalog``, `C2PA manifest` for the Content
-    /// Credentials tag, or its directory and hexadecimal number.
+    /// A tag's specification name from the metadata policy's fields, `C2PA manifest` for the
+    /// Content Credentials tag, or its directory and hexadecimal number.
     ///
-    /// - Parameter tag: The tag.
+    /// - Parameters:
+    ///   - tag: The tag.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``).
+    ///     ``MetadataField/catalog`` by default.
     /// - Returns: The name.
-    static func name(of tag: MetadataInventory.Tag) -> String {
-        if let field = MetadataField.catalog.first(where: { $0.directory == tag.directory && $0.tag == tag.tag }) {
+    static func name(of tag: MetadataInventory.Tag, fields: [MetadataField] = MetadataField.catalog) -> String {
+        if let field = fields.first(where: { $0.directory == tag.directory && $0.tag == tag.tag }) {
             return field.name
         }
         if tag.directory == .primary && tag.tag == Tag.contentCredentials { return "C2PA manifest" }
@@ -695,13 +704,16 @@ extension PhotoDetails {
     ///   - settings: The metadata choices the files were written with.
     ///   - inventories: Each file's read-back.
     ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item
+    ///     each tag belongs to. ``MetadataField/catalog`` by default.
     /// - Returns: The state.
     static func state(
-        of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String
+        of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String,
+        fields: [MetadataField] = MetadataField.catalog
     ) -> ItemReceipt.State {
         guard settings.isOn(item) else { return .removed }
         let tags = inventories.flatMap(\.tags).filter { $0.text?.isEmpty != true }
-        return tags.contains { holds(item, $0, appName: appName) } ? .written : .nothingToWrite
+        return tags.contains { holds(item, $0, appName: appName, fields: fields) } ? .written : .nothingToWrite
     }
 
     /// Whether a tag carries an item.
@@ -711,8 +723,13 @@ extension PhotoDetails {
     ///   - tag: A tag with a value.
     ///   - appName: The app's ``NopeBrand/softwareName``: a `Software` value that starts with it
     ///     carries the app's name. Empty when the app named none.
+    ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item a
+    ///     tag belongs to. ``MetadataField/catalog`` by default.
     /// - Returns: `true` if the tag is one of the item's.
-    static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String) -> Bool {
+    static func holds(
+        _ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String,
+        fields: [MetadataField] = MetadataField.catalog
+    ) -> Bool {
         switch item {
         case .location:
             return tag.directory == .gps
@@ -726,7 +743,7 @@ extension PhotoDetails {
             return item == .appNameAndVersion
                 ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text, appName: appName) != nil
         default:
-            return MetadataField.catalog.contains { field in
+            return fields.contains { field in
                 field.directory == tag.directory && field.tag == tag.tag && field.group == .optional([item])
             }
         }
