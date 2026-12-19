@@ -33,6 +33,8 @@ let package = Package(
         .library(name: "NopeDevelop", targets: ["NopeDevelop"]),
         .library(name: "NopeSigning", targets: ["NopeSigning"]),
         .library(name: "NopeUI", targets: ["NopeUI"]),
+        .library(name: "NopeViewfinder", targets: ["NopeViewfinder"]),
+        .library(name: "NopeWatchLink", targets: ["NopeWatchLink"]),
     ],
     dependencies: [
         // The C2PA library's Swift wrapper is vendored in Vendor/c2pa-swift (without its
@@ -75,6 +77,12 @@ let package = Package(
         .target(
             name: "NopeUI", dependencies: ["NopeCore"], resources: [.process("Resources")],
             swiftSettings: strictSettings),
+        // The live viewfinder (decision 183): the one module that imports SwiftUI, UIKit and
+        // AVFoundation together.
+        .target(name: "NopeViewfinder", dependencies: ["NopeCore", "NopeCapture"], swiftSettings: strictSettings),
+        // Both ends of the Apple Watch link (decision 199). Its own module, because the watch app
+        // can't link NopeCapture: watchOS has no PhotoKit.
+        .target(name: "NopeWatchLink", dependencies: ["NopeCore"], swiftSettings: strictSettings),
         .testTarget(name: "NopeCoreTests", dependencies: ["NopeCore"], swiftSettings: strictSettings),
         .testTarget(
             name: "NopeCaptureTests", dependencies: ["NopeCapture", "NopeCore"], swiftSettings: strictSettings),
@@ -89,6 +97,11 @@ let package = Package(
             ],
             swiftSettings: strictSettings),
         .testTarget(name: "NopeUITests", dependencies: ["NopeUI", "NopeCore"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "NopeViewfinderTests", dependencies: ["NopeViewfinder", "NopeCapture", "NopeCore"],
+            swiftSettings: strictSettings),
+        .testTarget(
+            name: "NopeWatchLinkTests", dependencies: ["NopeWatchLink", "NopeCore"], swiftSettings: strictSettings),
     ],
     swiftLanguageModes: [.v6]
 )

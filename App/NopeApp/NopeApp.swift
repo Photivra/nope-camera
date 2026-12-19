@@ -6,6 +6,8 @@ import NopeCore
 import NopeDevelop
 import NopeSigning
 import NopeUI
+import NopeViewfinder
+import NopeWatchLink
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -198,7 +200,12 @@ struct NopeApp: App {
     /// isn't running, the interaction is off, so the buttons keep their system behavior.
     private var cameraScreen: some View {
         CameraScreen(model: model, settings: settings, presets: presets) { source in
+            #if DEBUG
+            // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
+            Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
+            #else
             Viewfinder(source: source)
+            #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
         // On a foldable iPhone, the front camera beside the display the camera is shown on.

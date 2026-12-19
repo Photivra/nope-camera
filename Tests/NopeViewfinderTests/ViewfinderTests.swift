@@ -1,0 +1,101 @@
+import AVFoundation
+import NopeCapture
+import NopeCore
+import Testing
+import UIKit
+
+@testable import NopeViewfinder
+
+/// A preview source without video, as the simulated backend's.
+final class StillSource: CameraPreviewSource {
+    @MainActor func devicePoint(forViewfinderPoint point: FramePoint) -> FramePoint? {
+        point
+    }
+}
+
+/// A host whose place on screen the test sets, as a window would.
+final class ScreenHost: PreviewHostView {
+    private var shown = false
+
+    override var isOnScreen: Bool {
+        shown
+    }
+
+    /// Comes on screen or leaves it, and reports the move as `didMoveToWindow()` does.
+    func show(_ isShown: Bool) {
+        shown = isShown
+        SharedPreviewLayer.hostMoved(self)
+    }
+}
+
+/// The viewfinder (decision 183): which view a source gets, and the one shared preview layer of
+/// each session.
+@MainActor
+struct ViewfinderTests {
+    @Test func aCaptureSessionGetsItsPreviewLayer() {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        #expect(Viewfinder<ViewfinderPlaceholder>.captureSource(source) === source)
+    }
+
+    @Test func anyOtherSourceGetsThePlaceholder() {
+        #expect(Viewfinder<ViewfinderPlaceholder>.captureSource(StillSource()) == nil)
+        #expect(ViewfinderPlaceholder.gray == 0.12)
+    }
+
+    /// A host that comes on screen, as `didMoveToWindow()` reports it.
+    func hostOnScreen(_ source: CaptureSessionPreviewSource) -> ScreenHost {
+        let host = ScreenHost(source: source)
+        host.show(true)
+        return host
+    }
+
+    func layers(in host: PreviewHostView) -> [PreviewLayerView] {
+        host.subviews.compactMap { $0 as? PreviewLayerView }
+    }
+
+    @Test func theLayerMovesToTheHostOnScreenLastAndBack() {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let camera = hostOnScreen(source)
+        #expect(layers(in: camera).count == 1)
+        let shared = layers(in: camera)[0]
+        #expect(shared.previewLayer.session === source.session)
+        #expect(shared.previewLayer.videoGravity == .resizeAspect)
+
+        let meter = hostOnScreen(source)
+        #expect(layers(in: meter) == [shared])
+        #expect(layers(in: camera).isEmpty)
+
+        meter.show(false)
+        #expect(layers(in: camera) == [shared])
+    }
+
+    @Test func aHostDropsTheLayerOfAnEarlierSource() {
+        let first = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let second = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let host = hostOnScreen(first)
+        let firstLayer = layers(in: host)[0]
+        host.source = second
+        #expect(layers(in: host).count == 1)
+        #expect(layers(in: host)[0] !== firstLayer)
+        #expect(layers(in: host)[0].previewLayer.session === second.session)
+        // Setting the same handle again changes nothing.
+        let secondLayer = layers(in: host)[0]
+        host.source = second
+        #expect(layers(in: host) == [secondLayer])
+    }
+
+    @Test func aLayerWhoseSessionChangedIsConnectedAgain() {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let view = SharedPreviewLayer.view(for: source)
+        view.previewLayer.session = nil
+        #expect(SharedPreviewLayer.view(for: source) === view)
+        #expect(view.previewLayer.session === source.session)
+    }
+
+    @Test func aHostMadeFromACoderIsRefused() throws {
+        let archiver = NSKeyedArchiver(requiringSecureCoding: false)
+        archiver.finishEncoding()
+        let unarchiver = try NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+        #expect(PreviewHostView(coder: unarchiver) == nil)
+    }
+}

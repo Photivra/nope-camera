@@ -18,6 +18,7 @@
 @preconcurrency import AVFoundation
 import CoreImage
 import NopeCapture
+import NopeViewfinder
 import SwiftUI
 import UIKit
 import os
