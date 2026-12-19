@@ -8,8 +8,9 @@ enum TestConfiguration {
     /// The generic camera model's text in 1.1.0, "Generic camera".
     static let metadataText = MetadataTextOptions(genericCameraModel: "Generic camera")!
 
-    /// The DNG preview in 1.1.0: a JPEG of at most 1024 pixels and 300,000 bytes.
-    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000)
+    /// The DNG preview in 1.1.0: a JPEG of at most 1024 pixels and 300,000 bytes, at the first of
+    /// qualities 0.8, 0.6 and 0.4 that fits.
+    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
 
     /// 1.1.0's preview size, as the writer and the verifier take it.
     static var previewJPEG: DNGPreviewOptions.JPEG { dngPreview.jpeg! }

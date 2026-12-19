@@ -36,7 +36,8 @@ extension ProcessingSwitches {
     /// capture, which a Bayer RAW session may have on (``bayerRAWSession(_:)``), are turned off for
     /// this photo and put back after it
     /// (docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
-    /// app's own photos stay exactly as they are. This photo is never saved (issue #55).
+    /// app's own photos stay exactly as they are. This photo is never saved (issue #55), so it
+    /// keeps the camera's own compression: no `AVVideoQualityKey` is passed.
     static let phoneProcessing = ProcessingSwitches(
         qualityPrioritization: .quality,
         appleProRAW: false,
@@ -48,7 +49,8 @@ extension ProcessingSwitches {
         geometricDistortionCorrection: false,
         stabilizesBrackets: false,
         videoZoomFactor: 1.0,
-        flashMode: .off
+        flashMode: .off,
+        processedCompressionQuality: nil
     )
 }
 

@@ -75,14 +75,16 @@ public struct CaptureOptions: Equatable, Sendable {
     ///   responsive capture (decision 58), which change when the next photo can start, never what
     ///   a photo is.
     /// - The processed path is at `.speed`, with zero shutter lag, responsive capture, fast
-    ///   capture prioritization, constant color and content-aware distortion correction off.
+    ///   capture prioritization, constant color and content-aware distortion correction off, and
+    ///   the camera's own compression (``CompressionQuality/systemDefault``).
     /// - Brackets keep lens stabilization at the system's default, off.
     /// - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
     public static let leastProcessing = CaptureOptions(
         raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
         processed: ProcessedCaptureOptions(
             qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
-            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)!,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
+            compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
         preference: .bayerRAWWhereAvailable)
 }
@@ -152,6 +154,17 @@ public struct ProcessedCaptureOptions: Equatable, Sendable {
     /// `isAutoContentAwareDistortionCorrectionEnabled` on each photo; item A6).
     public let contentAwareDistortionCorrection: Bool
 
+    /// How the camera compresses the processed photo's HEIF or JPEG (the maintainer's decision of
+    /// 2026-12-19, under decision 211): `AVVideoQualityKey` in the `AVVideoCompressionPropertiesKey`
+    /// of the photo's format, which `AVCapturePhotoOutput.h` documents for a compressed photo format
+    /// ("the AVVideoCompressionPropertiesKey is also supported, with a payload dictionary containing
+    /// a single AVVideoQualityKey", `photoSettingsWithFormat:`). ``CompressionQuality/systemDefault``
+    /// passes no quality, so the camera uses its own; any other value passes
+    /// ``CompressionQuality/lossyCompressionQuality``. `AVVideoSettings.h` gives the range, 0.0 to
+    /// 1.0, and says that with HEIC 1.0 "indicates lossless compression". It never applies to a
+    /// Bayer RAW photo, which has no processed format.
+    public let compressionQuality: CompressionQuality
+
     /// Creates the options, or `nil` for a combination Apple doesn't allow.
     ///
     /// - Parameters:
@@ -161,11 +174,13 @@ public struct ProcessedCaptureOptions: Equatable, Sendable {
     ///   - fastCapturePrioritization: Whether fast capture prioritization is on.
     ///   - constantColor: Whether constant color is on.
     ///   - contentAwareDistortionCorrection: Whether content-aware distortion correction is on.
+    ///   - compressionQuality: How the camera compresses the processed photo.
     /// - Returns: `nil` when responsive capture is asked for without zero shutter lag
     ///   (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
     public init?(
         qualityPrioritization: CaptureQuality, zeroShutterLag: Bool, responsiveCapture: Bool,
-        fastCapturePrioritization: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool
+        fastCapturePrioritization: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool,
+        compressionQuality: CompressionQuality
     ) {
         guard CaptureOptions.allowsResponsiveCapture(responsiveCapture, zeroShutterLag: zeroShutterLag) else {
             return nil
@@ -176,6 +191,7 @@ public struct ProcessedCaptureOptions: Equatable, Sendable {
         self.fastCapturePrioritization = fastCapturePrioritization
         self.constantColor = constantColor
         self.contentAwareDistortionCorrection = contentAwareDistortionCorrection
+        self.compressionQuality = compressionQuality
     }
 }
 

@@ -89,16 +89,29 @@ struct FilesAndTextOptionsTests {
         #expect(DNGPreviewOptions.longestSideRange == 64...4096)
         #expect(DNGPreviewOptions.maximumByteCountRange == 16_384...4_194_304)
         #expect(DNGPreviewOptions.none.jpeg == nil)
-        let kept = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000).jpeg
+        let kept = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000, qualities: [0.8, 0.6, 0.4]).jpeg
         #expect(kept?.longestSide == 512 && kept?.maximumByteCount == 100_000)
-        let low = DNGPreviewOptions.jpeg(longestSide: 0, maximumByteCount: -1).jpeg
+        let low = DNGPreviewOptions.jpeg(longestSide: 0, maximumByteCount: -1, qualities: [0.8, 0.6, 0.4]).jpeg
         #expect(low?.longestSide == 64 && low?.maximumByteCount == 16_384)
-        let high = DNGPreviewOptions.jpeg(longestSide: 10_000, maximumByteCount: .max).jpeg
+        let high = DNGPreviewOptions.jpeg(longestSide: 10_000, maximumByteCount: .max, qualities: [0.8, 0.6, 0.4]).jpeg
         #expect(high?.longestSide == 4096 && high?.maximumByteCount == 4_194_304)
-        let edges = DNGPreviewOptions.jpeg(longestSide: 64, maximumByteCount: 4_194_304).jpeg
+        let edges = DNGPreviewOptions.jpeg(longestSide: 64, maximumByteCount: 4_194_304, qualities: [0.8, 0.6, 0.4]).jpeg
         #expect(edges?.longestSide == 64 && edges?.maximumByteCount == 4_194_304)
-        #expect(DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000) == TestConfiguration.dngPreview)
+        #expect(DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4]) == TestConfiguration.dngPreview)
         #expect(DNGPreviewOptions.none != TestConfiguration.dngPreview)
+    }
+
+    /// The qualities are the app's, kept in order and within 0 to 1 (a quality that is not a
+    /// number reads as 0); with none, no preview can be made, so the options are `none`.
+    @Test func thePreviewQualitiesAreTheAppsAndStayInBounds() {
+        #expect(DNGPreviewOptions.qualityRange == 0.0...1.0)
+        #expect(TestConfiguration.previewJPEG.qualities == [0.8, 0.6, 0.4])
+        let maximum = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: [1.0, 0.8])
+        #expect(maximum.jpeg?.qualities == [1.0, 0.8])
+        #expect(maximum != TestConfiguration.dngPreview)
+        let clamped = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: [2, -1, .nan, 0.5])
+        #expect(clamped.jpeg?.qualities == [1.0, 0.0, 0.0, 0.5])
+        #expect(DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: []) == .none)
     }
 
     /// The fixture's preview is 1.1.0's: 1024 pixels and 300,000 bytes, and the plan carries it

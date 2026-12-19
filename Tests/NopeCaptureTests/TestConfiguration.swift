@@ -11,8 +11,9 @@ enum TestConfiguration {
     /// The generic camera model's text in 1.1.0, "Generic camera".
     static let metadataText = MetadataTextOptions(genericCameraModel: "Generic camera")!
 
-    /// The DNG preview in 1.1.0: a JPEG of at most 1024 pixels and 300,000 bytes.
-    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000)
+    /// The DNG preview in 1.1.0: a JPEG of at most 1024 pixels and 300,000 bytes, at the first of
+    /// qualities 0.8, 0.6 and 0.4 that fits.
+    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
 
     /// 1.1.0's preview size, as the writer and the verifier take it.
     static var previewJPEG: DNGPreviewOptions.JPEG { dngPreview.jpeg! }
@@ -26,12 +27,13 @@ enum TestConfiguration {
     /// The capture options of 1.1.0, written out: a Bayer RAW session asks for zero shutter lag
     /// and responsive capture; the processed path is at `.speed` with every other switch off;
     /// brackets are not stabilized; each lens uses its first Bayer format and HEIF where it
-    /// offers HEVC; and a lens with Bayer RAW captures it.
+    /// offers HEVC, compressed at the camera's own quality; and a lens with Bayer RAW captures it.
     static let capture = CaptureOptions(
         raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
         processed: ProcessedCaptureOptions(
             qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
-            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)!,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
+            compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
         preference: .bayerRAWWhereAvailable)
 }
@@ -53,7 +55,8 @@ extension ProcessingSwitches {
         geometricDistortionCorrection: false,
         stabilizesBrackets: false,
         videoZoomFactor: 1.0,
-        flashMode: .off
+        flashMode: .off,
+        processedCompressionQuality: nil
     )
 
     /// 1.1.0's session switches for a lens with Bayer RAW, written out: ``leastProcessing`` with
@@ -71,6 +74,7 @@ extension ProcessingSwitches {
         geometricDistortionCorrection: false,
         stabilizesBrackets: false,
         videoZoomFactor: 1.0,
-        flashMode: .off
+        flashMode: .off,
+        processedCompressionQuality: nil
     )
 }

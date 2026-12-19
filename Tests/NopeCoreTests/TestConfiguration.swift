@@ -25,7 +25,7 @@ enum TestConfiguration {
 
     /// The DNG preview in 1.1.0: a JPEG of at most 1024 pixels and 300,000 bytes (decision 211,
     /// item A15).
-    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000)
+    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
 
     /// 1.1.0's preview size, as the writer and the verifier take it.
     static var previewJPEG: DNGPreviewOptions.JPEG { dngPreview.jpeg! }
@@ -44,7 +44,8 @@ enum TestConfiguration {
         raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
         processed: ProcessedCaptureOptions(
             qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
-            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)!,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
+            compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
         preference: .bayerRAWWhereAvailable)
 
@@ -54,7 +55,8 @@ enum TestConfiguration {
         raw: RAWSessionOptions(zeroShutterLag: false, responsiveCapture: false)!,
         processed: ProcessedCaptureOptions(
             qualityPrioritization: .quality, zeroShutterLag: true, responsiveCapture: true,
-            fastCapturePrioritization: true, constantColor: true, contentAwareDistortionCorrection: true)!,
+            fastCapturePrioritization: true, constantColor: true, contentAwareDistortionCorrection: true,
+            compressionQuality: .medium)!,
         stabilizesBrackets: true, preferredBayerFormats: ["bgg4"], processedContainer: .jpeg,
         preference: .processedAlways)
 

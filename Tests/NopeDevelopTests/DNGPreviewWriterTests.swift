@@ -110,7 +110,7 @@ enum PreviewTestDNG {
     /// A plain red JPEG made by the system encoder, as the writer makes one.
     static func jpeg(width: Int = 64, height: Int = 48) throws -> (Data, CGImage) {
         let image = try redImage(width: width, height: height)
-        return (try #require(DNGPreviewWriter.encoded(image, maximumByteCount: 300_000)), image)
+        return (try #require(DNGPreviewWriter.encoded(image, qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: 300_000)), image)
     }
 
     /// An opaque red 8-bit sRGB image.
@@ -479,7 +479,7 @@ extension ImageIOTests {
 
         /// 1.1.0's longest side, 1024 pixels, with another byte budget.
         static func jpeg(_ budget: Int) -> DNGPreviewOptions.JPEG {
-            DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: budget).jpeg!
+            DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: budget, qualities: [0.8, 0.6, 0.4]).jpeg!
         }
 
         @Test func aDNGGetsAPreviewThatDecodesAndThatImageIOUsesAsItsThumbnail() throws {
@@ -583,14 +583,14 @@ extension ImageIOTests {
             #expect(DNGPreviewWriter.longestSides(for: TestConfiguration.previewJPEG) == [1024, 768])
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
             let noisy: @Sendable (Data, Int) -> CGImage? = { _, side in try? PreviewTestDNG.noise(side: side, seed: 11) }
-            let small = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 768, seed: 11), maximumByteCount: .max))
-            let large = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 1024, seed: 11), maximumByteCount: .max))
+            let small = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 768, seed: 11), qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: .max))
+            let large = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 1024, seed: 11), qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: .max))
             #expect(small.count < large.count)
             // A budget the 1024-px picture misses at every quality, but the 768-px one meets.
             let lowest = { (side: Int) throws -> Int in
                 let image = try PreviewTestDNG.noise(side: side, seed: 11)
                 var budget = Int.max
-                while let fit = DNGPreviewWriter.encoded(image, maximumByteCount: budget) { budget = fit.count - 1 }
+                while let fit = DNGPreviewWriter.encoded(image, qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: budget) { budget = fit.count - 1 }
                 return budget + 1
             }
             let budget = try lowest(768)
@@ -608,7 +608,7 @@ extension ImageIOTests {
         /// longest side, then three quarters of it, and the read-back checks it against the same
         /// size, so 1.1.0's 1024-pixel preview is too large for it.
         @Test func thePreviewFollowsTheAppsSize() throws {
-            let second = try #require(DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000).jpeg)
+            let second = try #require(DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000, qualities: [0.8, 0.6, 0.4]).jpeg)
             #expect(DNGPreviewWriter.longestSides(for: second) == [512, 384])
             let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
             let sized = DNGPreviewWriter(picture: { _, side in try? PreviewTestDNG.redImage(width: side, height: side * 3 / 4) })
@@ -625,13 +625,32 @@ extension ImageIOTests {
             #expect(Self.writer(try PreviewTestDNG.redImage(width: 513, height: 10)).addingPreview(to: dng, jpeg: second) == nil)
         }
 
+        /// The qualities are the app's, tried in order: 1.0 is used where it fits, and the next one
+        /// only when it doesn't.
+        @Test func theAppsQualitiesAreTriedInOrder() throws {
+            let image = try PreviewTestDNG.noise(side: 128, seed: 3)
+            let maximum = try #require(DNGPreviewWriter.encoded(image, qualities: [1.0], maximumByteCount: .max))
+            let high = try #require(DNGPreviewWriter.encoded(image, qualities: [0.8], maximumByteCount: .max))
+            #expect(high.count < maximum.count)
+            #expect(DNGPreviewWriter.encoded(image, qualities: [1.0, 0.8], maximumByteCount: .max) == maximum)
+            #expect(DNGPreviewWriter.encoded(image, qualities: [1.0, 0.8], maximumByteCount: maximum.count - 1) == high)
+            #expect(DNGPreviewWriter.encoded(image, qualities: [], maximumByteCount: .max) == nil)
+            // Through the writer: a budget that holds the 1.0 JPEG keeps it.
+            let dng = PhotoFile(format: .raw, data: PreviewTestDNG.make())
+            let options = try #require(
+                DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 4_194_304, qualities: [1.0, 0.8]).jpeg)
+            let file = try #require(Self.writer(image).addingPreview(to: dng, jpeg: options))
+            let preview = try #require(MetadataFileReader.read(file.data, format: .raw).inventory.previews.first)
+            #expect(preview.byteCount == maximum.count)
+        }
+
         @Test func theFirstQualityThatFitsIsUsed() throws {
             let image = try PreviewTestDNG.noise(side: 128, seed: 3)
-            #expect(DNGPreviewWriter.qualities == [0.8, 0.6, 0.4])
-            let best = try #require(DNGPreviewWriter.encoded(image, maximumByteCount: .max))
-            let lower = try #require(DNGPreviewWriter.encoded(image, maximumByteCount: best.count - 1))
+            #expect(TestConfiguration.previewJPEG.qualities == [0.8, 0.6, 0.4])
+            let best = try #require(DNGPreviewWriter.encoded(image, qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: .max))
+            let lower = try #require(DNGPreviewWriter.encoded(image, qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: best.count - 1))
             #expect(lower.count < best.count)
-            #expect(DNGPreviewWriter.encoded(image, maximumByteCount: 10) == nil)
+            #expect(DNGPreviewWriter.encoded(image, qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: 10) == nil)
         }
 
         /// The app's decoder keeps the stored orientation and the size limit.

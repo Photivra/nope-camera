@@ -150,6 +150,7 @@ extension ProcessingSwitches {
             responsiveCapture: responsiveCapture, deferredDelivery: deferredDelivery, constantColor: constantColor,
             contentAwareDistortionCorrection: contentAwareDistortionCorrection,
             geometricDistortionCorrection: geometricDistortionCorrection, stabilizesBrackets: stabilizesBrackets,
-            videoZoomFactor: videoZoomFactor, flashMode: flashMode)
+            videoZoomFactor: videoZoomFactor, flashMode: flashMode,
+            processedCompressionQuality: processedCompressionQuality)
     }
 }

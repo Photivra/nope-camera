@@ -100,7 +100,7 @@ extension ImageIOTests {
         @Test func thePreviewFollowsTheAppsSizeAndQuality() throws {
             let second = TestConfiguration.secondViewer
             // A noisy picture, whose JPEG size depends on the quality (a flat one barely does).
-            let noisy = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 320, seed: 5), maximumByteCount: .max))
+            let noisy = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 320, seed: 5), qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: .max))
             let file = PhotoFile(format: .jpeg, data: noisy)
             let previewer = ImageIOPreviewer(maximumPixelSize: 160, quality: second.previewQuality)
             #expect(previewer.quality == 0.5)

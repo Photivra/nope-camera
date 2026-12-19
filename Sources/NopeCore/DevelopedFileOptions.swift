@@ -62,11 +62,16 @@ public struct DevelopedFileOptions: Equatable, Codable, Hashable, Sendable {
     }
 }
 
-/// The lossy compression quality of a developed copy.
+/// The lossy compression quality of a developed copy, or of a processed photo
+/// (``ProcessedCaptureOptions/compressionQuality``).
 ///
 /// The values are ImageIO's `kCGImageDestinationLossyCompressionQuality`, which Apple documents
 /// as 0.0 to 1.0, where 1.0 is maximum image quality
-/// ([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)).
+/// ([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)),
+/// and the same numbers for the camera's `AVVideoQualityKey` (`AVVideoSettings.h`: 0.0 to 1.0).
+///
+/// An app may offer the person a choice, as ``DevelopedFileOptions`` stores it, or set one value
+/// itself for every copy.
 public enum CompressionQuality: String, CaseIterable, Codable, Hashable, Sendable {
     /// No quality is passed, so the system encoder uses its own default.
     case systemDefault

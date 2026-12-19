@@ -9,7 +9,7 @@ import NopeCore
 /// The preview is made by the app from the file's own RAW data, with the same ImageIO decoding
 /// the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most the app's longest side
 /// (`DNGPreviewOptions`, decision 211, item A15) on its longest side, and encoded with the system
-/// JPEG encoder within the app's byte budget. It is placed by ``DNGPreviewLayout`` in a
+/// JPEG encoder at the first of the app's qualities that fits its byte budget. It is placed by ``DNGPreviewLayout`` in a
 /// directory of its own, reached through a `SubIFDs` entry in IFD0, the place DNG gives previews
 /// (DNG 1.7, chapter 3: "reduced resolution (or quality) thumbnails or previews, if any, should
 /// use NewSubFileType equal to 1"). IFD0 stays where it is and keeps the RAW; the RAW image data
@@ -34,11 +34,6 @@ import NopeCore
 /// (`DNGPreviewRules`); the read-back rejects anything else, and the file is then saved without
 /// the preview (AGENTS.md, "Fail closed"). Nothing is written to disk or cached.
 public struct DNGPreviewWriter: DNGPreviewing {
-    /// The JPEG qualities tried in turn at each size (`kCGImageDestinationLossyCompressionQuality`,
-    /// 0 to 1), until one fits the size budget. Provisional values for a picture shown at
-    /// thumbnail size (the owner, 2026-11-30), until device check 19 records the sizes they give.
-    static let qualities = [0.8, 0.6, 0.4]
-
     /// The longest sides tried in turn, in pixels: the app's longest side, then three quarters of
     /// it when no quality fits the budget at the first (the owner, 2026-11-30, for 1024 and 768;
     /// provisional until device check 19).
@@ -67,12 +62,12 @@ public struct DNGPreviewWriter: DNGPreviewing {
     }
 
     /// The DNG with its preview: at the first of ``longestSides(for:)`` whose picture fits the
-    /// budget at one of ``qualities``.
+    /// budget at one of the app's qualities (`DNGPreviewOptions.JPEG.qualities`).
     ///
     /// - Parameters:
     ///   - dng: The DNG as the camera wrote it.
-    ///   - options: The app's preview size (`DNGPreviewOptions`), which the read-back checks the
-    ///     preview against.
+    ///   - options: The app's preview size and qualities (`DNGPreviewOptions`); the read-back
+    ///     checks the preview against the size.
     /// - Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
     ///   can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file
     ///   can't take the preview safely (``DNGPreviewLayout/Failure``).
@@ -80,21 +75,23 @@ public struct DNGPreviewWriter: DNGPreviewing {
         guard dng.format == .raw else { return nil }
         for side in Self.longestSides(for: options) {
             guard let image = picture(dng.data, side), max(image.width, image.height) <= side else { return nil }
-            guard let jpeg = Self.encoded(image, maximumByteCount: options.maximumByteCount) else { continue }
+            guard let jpeg = Self.encoded(image, qualities: options.qualities, maximumByteCount: options.maximumByteCount)
+            else { continue }
             let data = try? DNGPreviewLayout.insert(jpeg: jpeg, width: image.width, height: image.height, into: dng.data)
             return data.map { PhotoFile(format: .raw, data: $0) }
         }
         return nil
     }
 
-    /// The picture as a JPEG within the size budget, at the first of ``qualities`` that fits, or
+    /// The picture as a JPEG within the size budget, at the first of the qualities that fits, or
     /// `nil` when none fits or the encoder fails. The encoder embeds no thumbnail.
     ///
     /// - Parameters:
     ///   - image: The picture.
+    ///   - qualities: The qualities to try in turn, from 0 to 1: the app's.
     ///   - maximumByteCount: The budget, in bytes: the app's.
     /// - Returns: The JPEG's bytes.
-    static func encoded(_ image: CGImage, maximumByteCount: Int) -> Data? {
+    static func encoded(_ image: CGImage, qualities: [Double], maximumByteCount: Int) -> Data? {
         for quality in qualities {
             let options: [String: Any] = [
                 kCGImageDestinationLossyCompressionQuality as String: quality,

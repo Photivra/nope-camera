@@ -10,7 +10,8 @@ enum PhotoSettingsFactory {
     ///
     /// - A RAW plan gives a RAW-only capture, written as DNG (`rawFileType: .dng`), with no
     ///   processed image and no embedded thumbnail.
-    /// - A fallback plan gives one HEVC (HEIF) or JPEG image in its file container.
+    /// - A fallback plan gives one HEVC (HEIF) or JPEG image in its file container, compressed at
+    ///   the plan's quality where it has one (``format(for:quality:)``).
     ///
     /// Every photo uses the plan's prioritization (`.speed` for Bayer RAW; the app's for the
     /// processed path, decision 211), the plan's flash mode (off unless the person chose the
@@ -37,7 +38,7 @@ enum PhotoSettingsFactory {
             let processed = plan.processedFormat ?? .heif
             settings = AVCapturePhotoSettings(
                 rawPixelFormatType: 0, rawFileType: nil,
-                processedFormat: [AVVideoCodecKey: codec(for: processed)],
+                processedFormat: format(for: processed, quality: plan.switches.processedCompressionQuality),
                 processedFileType: fileType(for: processed))
         }
         settings.photoQualityPrioritization = plan.switches.qualityPrioritization
@@ -105,7 +106,8 @@ enum PhotoSettingsFactory {
         } else {
             let processed = plan.processedFormat ?? .heif
             settings = AVCapturePhotoBracketSettings(
-                rawPixelFormatType: 0, rawFileType: nil, processedFormat: [AVVideoCodecKey: codec(for: processed)],
+                rawPixelFormatType: 0, rawFileType: nil,
+                processedFormat: format(for: processed, quality: plan.switches.processedCompressionQuality),
                 processedFileType: fileType(for: processed), bracketedSettings: bracketed)
         }
         settings.photoQualityPrioritization = plan.switches.qualityPrioritization
@@ -138,6 +140,28 @@ enum PhotoSettingsFactory {
 
     /// The timescale for exposure durations: nanoseconds, finer than any shutter speed.
     static let durationTimescale: CMTimeScale = 1_000_000_000
+
+    /// The format dictionary of a processed photo: its codec, and the app's quality when it passes
+    /// one.
+    ///
+    /// `AVCapturePhotoOutput.h` (`photoSettingsWithFormat:` and the RAW-plus-processed
+    /// initializers): "If you are specifying a compressed format, the AVVideoCompressionPropertiesKey
+    /// is also supported, with a payload dictionary containing a single AVVideoQualityKey."
+    /// `AVVideoSettings.h` (`AVVideoQualityKey`): "0.0-1.0, JPEG, HEIC and Apple ProRAW only. With
+    /// HEIC and Apple ProRAW, 1.0 indicates lossless compression". With no quality, the dictionary
+    /// is the codec alone, as the package has always passed.
+    ///
+    /// - Parameters:
+    ///   - format: The processed format.
+    ///   - quality: The `AVVideoQualityKey`, from 0.0 to 1.0, or `nil` for the camera's own.
+    /// - Returns: The dictionary for `processedFormat`.
+    static func format(for format: ProcessedFallback, quality: Double?) -> [String: Any] {
+        var dictionary: [String: Any] = [AVVideoCodecKey: codec(for: format)]
+        if let quality {
+            dictionary[AVVideoCompressionPropertiesKey] = [AVVideoQualityKey: quality]
+        }
+        return dictionary
+    }
 
     /// The codec for a processed format: HEVC for HEIF, JPEG for JPEG.
     ///

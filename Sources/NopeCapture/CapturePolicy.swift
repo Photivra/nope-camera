@@ -68,6 +68,12 @@ struct ProcessingSwitches: Equatable, Sendable {
     /// (``CapturePolicy/photoSettings(_:flashMode:)``). The flash only adds light: no
     /// processing switch changes with it.
     let flashMode: AVCaptureDevice.FlashMode
+    /// The processed photo's `AVVideoQualityKey`, from 0.0 to 1.0, or `nil` to pass none, so the
+    /// camera uses its own compression: the app's `ProcessedCaptureOptions/compressionQuality` on
+    /// the processed path, and `nil` for Bayer RAW, which has no processed format
+    /// (``PhotoSettingsFactory/format(for:quality:)``). It changes how the file is compressed, not
+    /// what the camera does to the picture.
+    let processedCompressionQuality: Double?
 
     /// Creates a set of switches.
     ///
@@ -85,11 +91,13 @@ struct ProcessingSwitches: Equatable, Sendable {
     ///   - stabilizesBrackets: Whether a bracket asks for lens stabilization where supported.
     ///   - videoZoomFactor: The device zoom factor.
     ///   - flashMode: The flash mode.
+    ///   - processedCompressionQuality: The processed photo's `AVVideoQualityKey`, or `nil` for
+    ///     none.
     init(
         qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool,
         responsiveCapture: Bool, fastCapturePrioritization: Bool = false, deferredDelivery: Bool, constantColor: Bool,
         contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, stabilizesBrackets: Bool,
-        videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode
+        videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode, processedCompressionQuality: Double?
     ) {
         self.qualityPrioritization = qualityPrioritization
         self.appleProRAW = appleProRAW
@@ -103,6 +111,7 @@ struct ProcessingSwitches: Equatable, Sendable {
         self.stabilizesBrackets = stabilizesBrackets
         self.videoZoomFactor = videoZoomFactor
         self.flashMode = flashMode
+        self.processedCompressionQuality = processedCompressionQuality
     }
 
     /// The same switches with another flash mode.
@@ -116,7 +125,7 @@ struct ProcessingSwitches: Equatable, Sendable {
             deferredDelivery: deferredDelivery, constantColor: constantColor,
             contentAwareDistortionCorrection: contentAwareDistortionCorrection,
             geometricDistortionCorrection: geometricDistortionCorrection, stabilizesBrackets: stabilizesBrackets,
-            videoZoomFactor: videoZoomFactor, flashMode: mode)
+            videoZoomFactor: videoZoomFactor, flashMode: mode, processedCompressionQuality: processedCompressionQuality)
     }
 
     /// The same switches with the geometric distortion correction as given.
@@ -130,12 +139,14 @@ struct ProcessingSwitches: Equatable, Sendable {
             deferredDelivery: deferredDelivery, constantColor: constantColor,
             contentAwareDistortionCorrection: contentAwareDistortionCorrection,
             geometricDistortionCorrection: isOn, stabilizesBrackets: stabilizesBrackets,
-            videoZoomFactor: videoZoomFactor, flashMode: flashMode)
+            videoZoomFactor: videoZoomFactor, flashMode: flashMode,
+            processedCompressionQuality: processedCompressionQuality)
     }
 
     /// The switches of the processed path, for its session and every photo: the app's
     /// `CaptureOptions/processed` (decision 211, items A1 to A6), with Apple ProRAW and deferred
-    /// delivery off and zoom 1.0, which the options can't change.
+    /// delivery off and zoom 1.0, which the options can't change, and the app's compression of the
+    /// processed photo.
     ///
     /// With `CaptureOptions/leastProcessing` nothing that processes, merges or buffers frames is
     /// asked for: `.speed`, and every other switch off.
@@ -156,7 +167,8 @@ struct ProcessingSwitches: Equatable, Sendable {
             geometricDistortionCorrection: false,
             stabilizesBrackets: options.stabilizesBrackets,
             videoZoomFactor: 1.0,
-            flashMode: .off)
+            flashMode: .off,
+            processedCompressionQuality: processed.compressionQuality.lossyCompressionQuality)
     }
 
     /// The switches of every Bayer RAW photo: `.speed` and zoom 1.0, as Apple's Bayer RAW rules
@@ -207,7 +219,8 @@ struct ProcessingSwitches: Equatable, Sendable {
             geometricDistortionCorrection: false,
             stabilizesBrackets: options.stabilizesBrackets,
             videoZoomFactor: 1.0,
-            flashMode: .off)
+            flashMode: .off,
+            processedCompressionQuality: nil)
     }
 }
 

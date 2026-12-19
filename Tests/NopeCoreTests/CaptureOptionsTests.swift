@@ -77,10 +77,26 @@ struct CaptureOptionsTests {
         #expect(raw?.responsiveCapture ?? responsiveCapture == responsiveCapture)
         let processed = ProcessedCaptureOptions(
             qualityPrioritization: .balanced, zeroShutterLag: zeroShutterLag, responsiveCapture: responsiveCapture,
-            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
+            compressionQuality: .maximum)
         #expect((processed == nil) == refused)
         #expect(processed?.qualityPrioritization ?? .balanced == .balanced)
+        #expect(processed?.compressionQuality ?? .maximum == .maximum)
         #expect(CaptureOptions.allowsResponsiveCapture(responsiveCapture, zeroShutterLag: zeroShutterLag) == !refused)
+    }
+
+    // MARK: - The processed photo's compression
+
+    /// The processed options keep the compression the app passes, and the named value keeps the
+    /// camera's own, as the package always did.
+    @Test(arguments: CompressionQuality.allCases)
+    func theProcessedOptionsKeepTheirCompression(compression: CompressionQuality) {
+        let processed = ProcessedCaptureOptions(
+            qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
+            compressionQuality: compression)
+        #expect(processed?.compressionQuality == compression)
+        #expect(CaptureOptions.leastProcessing.processed.compressionQuality == .systemDefault)
     }
 
     // MARK: - Item A11: the capture preference

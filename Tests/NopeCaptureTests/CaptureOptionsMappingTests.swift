@@ -32,11 +32,13 @@ struct CaptureOptionsMappingTests {
     /// Processed options with one field changed from 1.1.0's.
     static func processed(
         quality: CaptureQuality = .speed, zeroShutterLag: Bool = false, responsiveCapture: Bool = false,
-        fast: Bool = false, constantColor: Bool = false, contentAware: Bool = false
+        fast: Bool = false, constantColor: Bool = false, contentAware: Bool = false,
+        compression: CompressionQuality = .systemDefault
     ) -> ProcessedCaptureOptions {
         ProcessedCaptureOptions(
             qualityPrioritization: quality, zeroShutterLag: zeroShutterLag, responsiveCapture: responsiveCapture,
-            fastCapturePrioritization: fast, constantColor: constantColor, contentAwareDistortionCorrection: contentAware)!
+            fastCapturePrioritization: fast, constantColor: constantColor, contentAwareDistortionCorrection: contentAware,
+            compressionQuality: compression)!
     }
 
     /// The session configuration for a lens and options.
@@ -57,6 +59,7 @@ struct CaptureOptionsMappingTests {
         #expect(!switches.geometricDistortionCorrection)
         #expect(switches.videoZoomFactor == 1.0)
         #expect(switches.flashMode == .off)
+        #expect(switches.processedCompressionQuality == nil)
     }
 
     // MARK: - Pinned to 1.1.0
@@ -167,6 +170,62 @@ struct CaptureOptionsMappingTests {
         let raw = try Self.session(Self.wide, options)
         Self.expectBayerRAWRules(raw.photoSettings.switches)
         #expect(!PhotoSettingsFactory.makeSettings(for: raw.photoSettings, maxPhotoDimensions: nil).isAutoContentAwareDistortionCorrectionEnabled)
+    }
+
+    // MARK: - The processed photo's compression (the maintainer's decision of 2026-12-19)
+
+    /// The `AVVideoQualityKey` of a processed photo, or `nil`, read back from its settings.
+    static func quality(of settings: AVCapturePhotoSettings) -> Double? {
+        let compression = settings.format?[AVVideoCompressionPropertiesKey] as? [String: Any]
+        return compression?[AVVideoQualityKey] as? Double
+    }
+
+    /// The app's compression reaches the processed path's session and every processed photo,
+    /// single and bracketed, as `AVVideoQualityKey` in the format's compression properties; the
+    /// camera's own (no key) for `.systemDefault`. A Bayer RAW photo never has one: it has no
+    /// processed format.
+    @Test(arguments: CompressionQuality.allCases)
+    func theCompressionReachesOnlyTheProcessedPhoto(compression: CompressionQuality) throws {
+        let options = Self.options(processed: Self.processed(compression: compression))
+        let processed = try Self.session(Self.tele, options)
+        #expect(processed.switches.processedCompressionQuality == compression.lossyCompressionQuality)
+        #expect(processed.photoSettings.switches.processedCompressionQuality == compression.lossyCompressionQuality)
+        let flashed = CapturePolicy.photoSettings(processed.photoSettings, flashMode: .on)
+        #expect(flashed.switches.processedCompressionQuality == compression.lossyCompressionQuality)
+        let single = PhotoSettingsFactory.makeSettings(for: flashed, maxPhotoDimensions: nil)
+        #expect(Self.quality(of: single) == compression.lossyCompressionQuality)
+        #expect(single.format?[AVVideoCodecKey] as? AVVideoCodecType == .hevc)
+        let bracket = PhotoSettingsFactory.makeBracketSettings(
+            for: processed.photoSettings, frames: [BracketFrame(iso: 100, exposureDuration: 0.01)],
+            maxPhotoDimensions: nil, lensStabilizationSupported: false)
+        #expect(Self.quality(of: bracket) == compression.lossyCompressionQuality)
+        let raw = try Self.session(Self.wide, options)
+        Self.expectBayerRAWRules(raw.switches)
+        Self.expectBayerRAWRules(raw.photoSettings.switches)
+        #expect(Self.quality(of: PhotoSettingsFactory.makeSettings(for: raw.photoSettings, maxPhotoDimensions: nil)) == nil)
+    }
+
+    /// The format dictionary: the codec alone without a quality, as before; with one, the codec
+    /// and a compression properties dictionary holding only `AVVideoQualityKey`, as
+    /// `AVCapturePhotoOutput.h` documents.
+    @Test(arguments: [ProcessedFallback.heif, .jpeg], [nil, 1.0, 0.7])
+    func theFormatHoldsTheCodecAndAtMostTheQuality(format: ProcessedFallback, quality: Double?) {
+        let dictionary = PhotoSettingsFactory.format(for: format, quality: quality)
+        #expect(dictionary[AVVideoCodecKey] as? AVVideoCodecType == PhotoSettingsFactory.codec(for: format))
+        let compression = dictionary[AVVideoCompressionPropertiesKey] as? [String: Any]
+        if let quality {
+            #expect(dictionary.count == 2)
+            #expect(compression?.count == 1)
+            #expect(compression?[AVVideoQualityKey] as? Double == quality)
+        } else {
+            #expect(dictionary.count == 1)
+            #expect(compression == nil)
+        }
+    }
+
+    /// The comparison's second photo, never saved, keeps the camera's own compression.
+    @Test func theComparisonPhotoPassesNoQuality() {
+        #expect(ProcessingSwitches.phoneProcessing.processedCompressionQuality == nil)
     }
 
     // MARK: - A8: bracket stabilization

@@ -206,10 +206,10 @@ struct ReadBack {
         #expect(Self.violations(withPreview, .raw, allowlist(.none)) == [.unexpectedPreview("a preview the app's options turn off")])
         let plain = Data(TIFFBuilder.build(CleanFiles.tiff(for: Self.allowlist, includePreview: false)))
         #expect(Self.violations(plain, .raw, allowlist(.none)).isEmpty)
-        let smaller = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 300_000)
+        let smaller = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
         #expect(allowlist(smaller).dngPreview == smaller)
         #expect(Self.violations(withPreview, .raw, allowlist(smaller)) == [.unexpectedPreview("its size is missing or too large")])
-        let larger = DNGPreviewOptions.jpeg(longestSide: 2048, maximumByteCount: 300_000)
+        let larger = DNGPreviewOptions.jpeg(longestSide: 2048, maximumByteCount: 300_000, qualities: [0.8, 0.6, 0.4])
         #expect(Self.violations(withPreview, .raw, allowlist(larger)).isEmpty)
     }
 
@@ -440,7 +440,7 @@ struct Save {
         let library = FakeLibrary()
         let developer = PreviewingDeveloper()
         let photo = Self.rawPhoto()
-        let smaller = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000)
+        let smaller = DNGPreviewOptions.jpeg(longestSide: 512, maximumByteCount: 100_000, qualities: [0.8, 0.6, 0.4])
         let saved = try await Self.saver(developer: developer, library: library, dngPreview: smaller)
             .save(photo, settings: Self.rawPlusHEIF)
         #expect(developer.log.sizes == [smaller.jpeg].compactMap { $0 })
