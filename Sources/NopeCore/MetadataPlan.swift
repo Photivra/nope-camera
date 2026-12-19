@@ -5,8 +5,10 @@ import Foundation
 ///
 /// Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
-/// starts from an empty dictionary and copies in only the values of fields in
-/// ``MetadataField/catalog`` that the switches allow, so a tag a future iOS adds is never copied.
+/// starts from an empty dictionary and copies in only the values of fields in the app's
+/// ``MetadataPolicy`` (``MetadataField/catalog`` by default) that the switches allow, so a tag a
+/// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+/// built from the same policy.
 public struct MetadataPlan: Equatable, Sendable {
     /// The `UniqueCameraModel` a DNG carries when ``MetadataItem/exactCameraModel`` is off. The
     /// DNG standard requires the tag (DNG 1.7, "UniqueCameraModel"), so the app writes a value
@@ -119,6 +121,11 @@ public struct MetadataPlan: Equatable, Sendable {
     /// The person's choices.
     public let settings: MetadataSettings
 
+    /// The fields a file may carry and the switch of each (decision 201): the app's policy,
+    /// ``MetadataPolicy/standard`` by default. The allowlist and the written metadata both come
+    /// from it.
+    public let policy: MetadataPolicy
+
     /// The app's version, such as `0.2.0`, written with the app's name when
     /// ``MetadataItem/appNameAndVersion`` is on.
     public let appVersion: String
@@ -148,10 +155,15 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - appVersion: The app's version, from its bundle.
     ///   - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
     ///     saves nothing.
-    public init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "") {
+    ///   - policy: The fields a file may carry. ``MetadataPolicy/standard`` by default.
+    public init(
+        settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "",
+        policy: MetadataPolicy = .standard
+    ) {
         self.settings = settings
         self.appVersion = appVersion
         self.softwareName = softwareName
+        self.policy = policy
     }
 
     /// The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
@@ -177,13 +189,16 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - field: The field.
     ///   - format: The file's format.
     /// - Returns: `true` if the field's switch is on (or it is locked), and, for the name and
-    ///   copyright, the person entered the text.
+    ///   copyright, the policy holds the field and the person entered the text.
     func writes(_ field: MetadataField, in format: PhotoFormat) -> Bool {
         guard field.formats.contains(format) else { return false }
         switch field {
         case .uniqueCameraModel: return true
-        case .artist: return settings.isOn(.nameAndCopyright) && !settings.ownerName.isEmpty
-        case .copyright: return settings.isOn(.nameAndCopyright) && !settings.copyrightNotice.isEmpty
+        case .artist:
+            return policy.fields.contains(.artist) && settings.isOn(.nameAndCopyright) && !settings.ownerName.isEmpty
+        case .copyright:
+            return policy.fields.contains(.copyright) && settings.isOn(.nameAndCopyright)
+                && !settings.copyrightNotice.isEmpty
         default: break
         }
         switch field.group {
@@ -200,7 +215,7 @@ public struct MetadataPlan: Equatable, Sendable {
     ///     manifest's tag or block.
     /// - Returns: Everything the file may carry.
     public func allowlist(for format: PhotoFormat, signed: Bool) -> MetadataAllowlist {
-        let written = MetadataField.catalog.filter { writes($0, in: format) }
+        let written = policy.fields.filter { writes($0, in: format) }
         let alwaysPresent = format == .raw ? Self.requiredRAWTIFFFields.filter { !written.contains($0) } : []
         let fields = written + alwaysPresent
         var tags = Set(fields.map { MetadataAllowlist.TagID($0.directory, $0.tag) })
@@ -279,7 +294,7 @@ public struct MetadataPlan: Equatable, Sendable {
     public func properties(for format: PhotoFormat, from source: [String: Any], orientation: Int? = nil) -> [String: Any] {
         var result: [String: Any] = [:]
         let special: [MetadataField] = [.software, .uniqueCameraModel, .artist, .copyright]
-        for field in MetadataField.catalog where writes(field, in: format) && !special.contains(field) {
+        for field in policy.fields where writes(field, in: format) && !special.contains(field) {
             for key in field.imageIOKeys where Self.isWritten(key, in: format) {
                 if let value = Self.value(of: key, in: source) { Self.put(value, at: key, in: &result) }
             }
@@ -289,11 +304,12 @@ public struct MetadataPlan: Equatable, Sendable {
         }
         // Privacy rule (issue #43): the GPS directory is built from the plan's location only,
         // with the fields of `MetadataField.gpsFields`; a developed copy takes the same fields
-        // from its DNG through the catalog loop above.
+        // from its DNG through the policy's loop above.
         if settings.isOn(.location), let location { result[MetadataField.gps] = location.gpsProperties }
         if settings.writesStandardFileTags { addStandardFileTags(for: format, to: &result) }
         let sourceSoftware = Self.value(of: ImageIOKey(MetadataField.tiff, "Software"), in: source) as? String
-        if let software = softwareValue(
+        // A policy without `Software` gets none, except the DNG's required empty value below.
+        if policy.fields.contains(.software), let software = softwareValue(
             systemSoftware: Self.systemVersion(fromSoftware: sourceSoftware, appName: softwareName))
         {
             Self.put(software, at: ImageIOKey(MetadataField.tiff, "Software"), in: &result)

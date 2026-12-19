@@ -63,6 +63,11 @@ public struct PhotoSaver: Sendable {
     /// app's ``NopeBrand/softwareName``.
     public let softwareName: String
 
+    /// The fields a saved file may carry and the switch of each (decision 201): the app's
+    /// ``NopeConfiguration/metadataPolicy``. Every plan this pipeline makes (``plan(for:)``)
+    /// carries it, so files are built from it and read back against it.
+    public let metadataPolicy: MetadataPolicy
+
     /// Creates a pipeline.
     ///
     /// - Parameters:
@@ -84,6 +89,7 @@ public struct PhotoSaver: Sendable {
     ///   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
     ///     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
     ///     another.
+    ///   - metadataPolicy: The app's metadata policy. ``MetadataPolicy/standard`` by default.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
         library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil,
@@ -91,8 +97,10 @@ public struct PhotoSaver: Sendable {
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true,
         shareStaging: (any SharedFileStaging)? = nil,
         copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
-            ShareWithoutDetails.imageDataMatches
+            ShareWithoutDetails.imageDataMatches,
+        metadataPolicy: MetadataPolicy = .standard
     ) {
+        self.metadataPolicy = metadataPolicy
         self.shareStaging = shareStaging
         self.copyImageDataCheck = copyImageDataCheck
         self.makesPreviews = makesPreviews
@@ -107,12 +115,13 @@ public struct PhotoSaver: Sendable {
         self.now = now
     }
 
-    /// The metadata plan for a set of choices, with the app's name and version.
+    /// The metadata plan for a set of choices, with the app's name and version and its metadata
+    /// policy.
     ///
     /// - Parameter settings: The person's metadata choices.
     /// - Returns: The plan.
     public func plan(for settings: MetadataSettings) -> MetadataPlan {
-        MetadataPlan(settings: settings, appVersion: appVersion, softwareName: softwareName)
+        MetadataPlan(settings: settings, appVersion: appVersion, softwareName: softwareName, policy: metadataPolicy)
     }
 
     /// Saves one photo.
