@@ -24,7 +24,7 @@ import unicodedata
 
 # Where the app's copy goes (design, 8.4). The committed file is compared byte for byte; a missing
 # one fails.
-APP_DIR = "Sources/NopeUI/Resources/Manual"
+APP_DIR = "App/NopeUIResources/Manual"
 APP_IMAGES = APP_DIR + "/images"
 
 # Source folders and the catalog language each resolves {ui:...} from. Only English (U.S.) is
@@ -35,8 +35,8 @@ LANGUAGES = {"en-US": "en"}
 # the watch app's catalog instead, and "shortcuts:" in the App Shortcuts catalog. A key found in a Honesty table is a reviewed sentence (8.3).
 CATALOGS = {
     "": [
-        "Sources/NopeUI/Resources/Localizable.xcstrings",
-        "Sources/NopeUI/Resources/Honesty.xcstrings",
+        "App/NopeUIResources/Localizable.xcstrings",
+        "App/NopeUIResources/Honesty.xcstrings",
         "App/Shared/Localizable.xcstrings",
         "App/Shared/Honesty.xcstrings",
     ],
@@ -44,7 +44,7 @@ CATALOGS = {
     "shortcuts": ["App/NopeApp/AppShortcuts.xcstrings"],
 }
 
-SETTINGS_SOURCE = "Sources/NopeUI/SettingsSearch.swift"
+SETTINGS_SOURCE = "App/NopeUI/SettingsSearch.swift"
 CLAIMS_SOURCE = "docs/store/README.md"
 VERSION_SOURCE = "Config/Base.xcconfig"
 TEST_FOLDERS = ("Tests", "App")
@@ -104,8 +104,8 @@ TOKEN_RE = re.compile(r"\{(ui|fact|code):([^{}]*)\}|\[([^\[\]]*)\]\(([^()]*)\)")
 # `{code:Name}` writes the name and checks that the code still draws it, so a renamed one fails
 # the build as a renamed {ui:...} string does. Each name: the file and the text that draws it.
 CODE_NAMES = {
-    "Q": ("Sources/NopeUI/LensRow.swift", 'Text(verbatim: "Q")'),
-    "AE/AF": ("Sources/NopeUI/FocusAids.swift", 'Text(verbatim: "AE/AF")'),
+    "Q": ("App/NopeUI/LensRow.swift", 'Text(verbatim: "Q")'),
+    "AE/AF": ("App/NopeUI/FocusAids.swift", 'Text(verbatim: "AE/AF")'),
 }
 STRONG_RE = re.compile(r"\*\*(.+?)\*\*")
 FENCE_INSIDE = "a ::: gate fence goes on a line of its own, outside steps, bullets and notes"
@@ -229,14 +229,14 @@ def read_text(root, path):
 # The namespaces of the identifiers in `settings:`, `controls:`, `screens:` and A to Z entries,
 # and the code each is read from; the coverage tests (group MA) read the same sources. A new
 # namespace is added here and in docs/TESTING.md, "The manual".
-NOPEUI_FOLDER = "Sources/NopeUI"
+NOPEUI_FOLDER = "App/NopeUI"
 WATCH_FOLDER = "App/NopeWatch"
 APP_FOLDER = "App"
-DRIVE_SOURCE = "Sources/NopeUI/DriveStrip.swift"
-WARNINGS_SOURCE = "Sources/NopeUI/CameraWarnings.swift"
+DRIVE_SOURCE = "App/NopeUI/DriveStrip.swift"
+WARNINGS_SOURCE = "App/NopeUI/CameraWarnings.swift"
 SCREENS_SOURCE = "Sources/NopeCore/ManualTopicID.swift"
-MANUAL_TOOLS_SOURCE = "Sources/NopeUI/ManualToolsSheet.swift"
-COVERAGE_TESTS = "Tests/NopeUITests/ManualCoverageTests.swift"
+MANUAL_TOOLS_SOURCE = "App/NopeUI/ManualToolsSheet.swift"
+COVERAGE_TESTS = "App/NopeAppUnitTests/ManualCoverageTests.swift"
 NAMESPACES = {
     "settings": f"a SettingsID raw value ({SETTINGS_SOURCE})",
     "q": f"q.<id>, the id of a QuickControlItem(id: ...) made in {NOPEUI_FOLDER}",

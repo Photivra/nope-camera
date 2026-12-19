@@ -317,7 +317,7 @@ expect pass "view state that isn't saved" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'UIPasteboard.general.string = "x"\n' >"$d/App/A.swift"
 expect fail "the pasteboard outside the wrapper" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text("x").copyable([text])\n' >"$d/Sources/NopeUI/A.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text("x").copyable([text])\n' >"$d/App/NopeUI/A.swift"
 expect fail "a copy action outside the wrapper" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf 'UIPasteboard.general.setItems(items, options: [.localOnly: true, .expirationDate: date])\n' >"$d/App/NopeApp/LocalPasteboard.swift"
@@ -369,11 +369,11 @@ expect fail "a crash message over several lines with an interpolated value" "$d"
 
 # On-screen errors (rule 15).
 for code in 'Text("Failed: \(error)")' 'Text(error.localizedDescription)' '.accessibilityLabel("File \(fileName)")' 'String(localized: "Saved to \(url.path)")' '.alert("Couldn'"'"'t save \(photo.identifier)", isPresented: $shown) {}' 'Label("\(saveError)", systemImage: "x")'; do
-  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$code" >"$d/App/NopeUI/A.swift"
   expect fail "an interface string: $code" "$d"
 done
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text("\\(count) photos")\n    .accessibilityIdentifier("\\(identifier).settings")\nText(verbatim: name)\n' >"$d/Sources/NopeUI/A.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text("\\(count) photos")\n    .accessibilityIdentifier("\\(identifier).settings")\nText(verbatim: name)\n' >"$d/App/NopeUI/A.swift"
 expect pass "interface strings with counts, and identifiers for the UI tests" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/DebugTools"; printf '#if DEBUG\nlet a = Text(verbatim: "failed: \\(error)")\nlet b = error.localizedDescription\n#endif\n' >"$d/App/DebugTools/Tool.swift"
@@ -386,7 +386,7 @@ expect pass "the vendored library's own error text isn't the interface's" "$d"
 d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let address = "mailto:nope@example.com"\n' >"$d/Sources/NopeCore/FeedbackMessage.swift"
 expect pass "a mailto: address in FeedbackMessage.swift" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/App/NopeUI/AboutScreen.swift"
 expect fail "a mailto: address anywhere else" "$d"
 
 # Review of group J (2026-11-29): the rules' gaps, each closed with its cases.
@@ -396,10 +396,10 @@ expect fail "an intent parameter without a type annotation" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'Image("x").itemProvider { NSItemProvider() }\n' >"$d/App/A.swift"
 expect fail "an item provider is a drag source" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/Sources/NopeUI/AboutScreen.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(license).textSelection(.enabled)\n' >"$d/App/NopeUI/AboutScreen.swift"
 expect pass "selectable text on About" "$d"
 
-d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/Sources/NopeUI/PhotoDetailsSheet.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Text(details).textSelection(.enabled)\n' >"$d/App/NopeUI/PhotoDetailsSheet.swift"
 expect fail "selectable text anywhere else" "$d"
 
 for code in 'Logger(subsystem: "a", category: "b").info("Saved \(count)")' 'os_signpost(.event, log: log, name: "Saved", "%d", count)' 'os_log("%d photos", log: log, count)' 'os_log("%{public}s", log: log, name)' 'logger.info("ok \(a, privacy: .private)"); logger.info("bad \(b)")' 'logger.info("\(join(base, path), privacy: .private)")'; do
@@ -434,7 +434,7 @@ d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'let data = try! Data(cont
 expect fail "another try! in an allowed file" "$d"
 
 for code in 'Text("\(count) photos"); Text("Failed: \(error)")' 'Text(String(describing: value))' 'Toggle("Saved to \(url.path)", isOn: $on)' 'Section("\(saveError)") {}' 'NavigationLink("\(fileName)") {}' 'LabeledContent("Asset", value: "\(asset.localIdentifier)")'; do
-  d=$(new_tree); mkdir -p "$d/Sources/NopeUI"; printf '%s\n' "$code" >"$d/Sources/NopeUI/A.swift"
+  d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$code" >"$d/App/NopeUI/A.swift"
   expect fail "an interface string: $code" "$d"
 done
 

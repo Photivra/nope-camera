@@ -31,7 +31,7 @@ expect pass "an import in the tests, outside app code" "$(tree Tests/NopeCoreTes
 for framework in CoreML Vision NaturalLanguage Speech SoundAnalysis CreateML CreateMLComponents FoundationModels; do
   expect fail "import $framework" "$(tree Sources/NopeCore/A.swift "import $framework\n")"
 done
-for dir in Sources/NopeUI App/NopeApp App/NopeCaptureExtension Tools/StorePage/Sources; do
+for dir in App/NopeUI App/NopeApp App/NopeCaptureExtension Tools/StorePage/Sources; do
   expect fail "import Vision in $dir" "$(tree "$dir/A.swift" 'import Vision\n')"
 done
 

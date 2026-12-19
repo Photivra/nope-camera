@@ -321,7 +321,7 @@ while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$pasteboard_wrapper" ]]; then report "pasteboard API outside $pasteboard_wrapper in $h"; fi
 done < <(matches "$pasteboard_banned" "$app_swift")
 while IFS= read -r h; do if [[ -n "$h" ]]; then report "a drag source in $h"; fi; done < <(matches "$drag_banned" "$app_swift")
-selectable_text_file=Sources/NopeUI/AboutScreen.swift
+selectable_text_file=App/NopeUI/AboutScreen.swift
 while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$selectable_text_file" ]]; then report "selectable text (the system's Copy) outside $selectable_text_file in $h"; fi
 done < <(matches '\.textSelection\([[:space:]]*\.enabled[[:space:]]*\)' "$app_swift")
