@@ -123,6 +123,33 @@ It was built on branch `db-UD`, from the tip of group UM. Its rule is that Photi
   - App: a native switch in Settings › Photos, offered only where a lens without RAW has the switch (`SettingsSearch.Availability.offersDistortionCorrection`), with search keywords, a Learn More to the processed-marker topic and a new section there; `FactorySettingsConfig` sets it off, pinned in `AppConfigurationTests`.
 - **Question 9: the signed source type.** `DigitalSourceType` (NopeSigning) writes `computationalCapture` for a processed photo asked for at `.balanced` or `.quality` (`CapturePolicy.mayMergeFrames`, carried as `CapturedPhoto.mayMergeFrames` and `PhotoFile.mayMergeFrames`), and `digitalCapture` for every other file. Photivra Nope Camera takes every photo at `.speed`, so its files keep `digitalCapture`. Whether a `.speed` processed photo can be merged isn't stated by `AVCapturePhotoOutput.h`, and no public API reports it per photo; that stays a device question.
 
+### Maximum quality (maintainer's decisions of 2026-12-19; branch db-UD-Q)
+
+The maintainer's words: "Remove the compression choices. Always max quality", then "Yes max everywhere in app". Photivra Nope Camera now saves every lossy file it writes at the highest quality the documented APIs take. The package keeps each value as app configuration (decision 211); no package default was added.
+
+- **HEIF and JPEG copies.** The HEIF Compression and JPEG Compression menus, their strings, search entries and manual section are gone. `FilesConfig.copyQuality` is `CompressionQuality.maximum` (1.0). `FilesConfig.withCopyQuality(_:)` sets both qualities in the save settings the app hands to `CameraModel` (`NopeApp`, `NopeCaptureExtension`), so the saver, the developer and the photo's details all see 1.0.
+  - Stored values: `DevelopedFileOptions.heifQuality` and `jpegQuality` stay in the package and in the stored JSON. A `.medium` saved in the settings or a preset still decodes and applies, and is replaced at that one boundary. Nothing is migrated or rewritten.
+  - Why not a package change: the qualities are the person's setting in `SaveSettings`, and other apps may still offer it. Moving them into `NopeConfiguration` would need a new required `PhotoSaver` argument at about 40 call sites, and would take the choice away from other apps.
+  - The page offers Restore Defaults only for the bit depth, color space or size (`CopiesRestore`, `App/NopeUI/Logic/`), so a stored compression alone doesn't show the button.
+  - HEIF copies change: 1.1.0 passed no quality (the encoder's own). JPEG copies at the default don't change.
+  - The photo's details still name the quality ("Maximum Quality"). The four names moved from `CopiesSettingsView` to `FilesSection`, with new translator comments.
+- **The processed photo of a lens without RAW.** `ProcessedCaptureOptions.compressionQuality` (NopeCore) is a new required field. `CaptureOptions.leastProcessing` keeps `.systemDefault`, the package's old behavior. It flows through `ProcessingSwitches.processedCompressionQuality` to `PhotoSettingsFactory.format(for:quality:)`, which adds `AVVideoCompressionPropertiesKey: [AVVideoQualityKey: q]` to the HEVC or JPEG format dictionary, for single photos and brackets. A Bayer RAW photo and the comparison photo pass none. `CaptureConfig` passes `.maximum`.
+  - Evidence: `AVCapturePhotoOutput.h`, `photoSettingsWithFormat:` and the RAW-plus-processed initializers (iOS 27.3 SDK, lines 1222, 1254 and 1275): "If you are specifying a compressed format, the AVVideoCompressionPropertiesKey is also supported, with a payload dictionary containing a single AVVideoQualityKey."
+  - `AVVideoSettings.h`, line 215: `AVVideoQualityKey` is "0.0-1.0, JPEG, HEIC and Apple ProRAW only. With HEIC and Apple ProRAW, 1.0 indicates lossless compression".
+  - So the HEIF is documented as lossless at 1.0 and will be larger. Its size, that it opens everywhere, and `PhotoSizeEstimate`'s 1 byte per pixel for HEIF are device checks.
+- **The DNG's preview for file browsers.** `DNGPreviewOptions.jpeg(longestSide:maximumByteCount:qualities:)` now takes the JPEG qualities. Each is kept within 0 to 1, and an empty list is `.none`. `DNGPreviewWriter.qualities` ([0.8, 0.6, 0.4]) is removed; the test fixtures write 1.1.0's list out.
+  - The app passes [1.0, 0.8, 0.6, 0.4] with the same 1024 pixels and 300,000 bytes. The budget was not raised: changing a size limit is the maintainer's decision.
+  - Measured on this Mac (macOS ImageIO, 2026-12-19). Eight pictures: three frames of one aerial video, the project's own creek photo from `store/screenshots/source/`, and four system wallpapers. Each was drawn to 8-bit sRGB at 1024 pixels and encoded as JPEG.
+    - At 1.0: 322,957 to 931,643 bytes. Every one is over 300,000, so the writer falls back to 0.8 at 1024 pixels: 48,273 to 276,232 bytes.
+    - At 768 pixels and 1.0: 205,848 to 568,968 bytes. Only some would fit, and 0.8 at 1024 pixels comes first anyway.
+  - So on these pictures 1.0 never fits 300,000 bytes, and the files are as before, with one extra encode per DNG.
+  - For 1.0 to fit at 1024 pixels on all eight, the budget would need about 950,000 bytes; 1,048,576 (1 MiB) would leave some margin. A preview made from a RAW, with its sensor noise, may be larger than these graded pictures, so the device check (19) should measure it.
+- **The Last Photo viewer's previews and thumbnail: not changed.** They are never saved.
+  - The thumbnail is an uncompressed bitmap, so it has no quality.
+  - The previews are JPEG data held in memory (`ImageIOPreviewer`, `ViewerLimits.previewQuality` 0.9, up to 20 previews of 3072 pixels).
+  - On the same pictures at 3072 pixels, 0.9 gave 359,879 to 1,610,926 bytes and 1.0 gave 1,711,571 to 9,054,308 bytes: 4 to 9 times as much. Encoding took 10 to 25 ms at 0.9 and 25 to 117 ms at 1.0.
+  - For 20 previews that is up to about 180 MB held, against about 32 MB, so "max" there is not free. Decoded pages are the same size either way.
+
 ### Documentation
 
 - `docs/PRIVACY.md`: the allowlist is `MetadataPolicy.documented`, and there is no package default. The text, preview and viewer values are described as this app's configuration.
@@ -210,6 +237,10 @@ Each check was run on the final commit of `db-UD`.
    - Battery stays under "Code";
    - only `CaptureConfig.swift` is named in rule 3;
    - part two describes the values decisions 210 and 211 set, so it is worth a read.
+
+8. **Maximum quality** (above): the DNG preview's budget. On the pictures measured, a 1024-pixel preview at 1.0 never fits 300,000 bytes; about 1 MiB would let it. Also review the draft wording below.
+   - New or changed strings, drafts for review: the search keywords of HEIF and JPEG Copies are now "resize, look, JPG"; the translator comments of the four quality names and of the details line changed.
+   - The manual: the Quality section of `copy-file-options`, and one sentence in `processed-marker`, `look` and `save-copies`.
 
 ## The later runs
 
