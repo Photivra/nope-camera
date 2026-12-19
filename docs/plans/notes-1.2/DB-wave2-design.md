@@ -905,6 +905,8 @@ Each stands alone. The first option is the recommendation; the design above assu
 - (a) keep the wording in 1.2.0 and document that `addresses.issues` is a GitHub issues address; another host leaves it `nil` or changes the wording in its own catalog (decision 182). *Reason: no wording change for this app, and no new string.*
 - (b) reword to "Report a Problem", with the host in the row's value, for every brand including this one.
 
+**Answered by the maintainer on 2026-12-19: (a).** The wording stays; the guide (group DG) says that an app's `addresses.issues` must be a GitHub issues address in 1.2.0. This app's About screen doesn't change.
+
 ## 8. Where this design differs from the plan's wording
 
 | Plan | This design | Reason |
