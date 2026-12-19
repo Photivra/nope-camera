@@ -6,6 +6,7 @@ import NopeCore
 import NopeDevelop
 import NopeSigning
 import NopeUI
+import NopeViewfinder
 import SwiftUI
 
 /// The Lock Screen camera (LockedCameraCapture, iOS 18; issue #42): the app's camera, opened

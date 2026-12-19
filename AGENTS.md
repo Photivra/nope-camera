@@ -350,10 +350,12 @@ privacy, signing or development code.
   | Module | Holds | May import |
   |---|---|---|
   | `NopeCore` | Models, settings, camera state and the state machine, privacy and format policies, and the protocols for every capability | `Foundation` only |
-  | `NopeCapture` | AVFoundation and PhotoKit adapters that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos |
+  | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
   | `NopeUI` | SwiftUI views | `NopeCore`, SwiftUI |
+  | `NopeViewfinder` | The live viewfinder view | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation |
+  | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity | `NopeCore`, WatchConnectivity |
   | App target | Wires the adapters into `NopeCore` and hosts `NopeUI` | Everything |
 
 - **One direction of flow.**
@@ -361,8 +363,9 @@ privacy, signing or development code.
     `capture()`, `setISO(_:)` or `selectLens(_:)`.
   - It never calls AVFoundation, PhotoKit, signing or development code directly, and holds no
     business rules: no privacy decisions, format choices, exposure maths or capability checks.
-- **Logic is interface-free.** `NopeCore`, `NopeCapture`, `NopeDevelop` and `NopeSigning`
-  never import SwiftUI, UIKit or AppKit.
+- **Logic is interface-free.** `NopeCore`, `NopeCapture`, `NopeDevelop`, `NopeSigning` and
+  `NopeWatchLink` never import SwiftUI, UIKit or AppKit. `NopeViewfinder` is the one module that
+  imports UIKit and AVFoundation with SwiftUI.
 - **Capabilities are data.** What the device supports (lenses, RAW, control ranges, aperture
   stops) is published by `NopeCore` as plain values. Any interface can render it without knowing
   the hardware.

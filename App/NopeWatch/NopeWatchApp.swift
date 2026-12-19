@@ -1,4 +1,5 @@
 import NopeCore
+import NopeWatchLink
 import SwiftUI
 
 /// The Photivra Nope Camera app for Apple Watch (issue #63): a remote shutter and delay for the

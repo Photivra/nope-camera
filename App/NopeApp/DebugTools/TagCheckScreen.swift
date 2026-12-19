@@ -3,6 +3,7 @@
 // Release builds contain none of this code. See docs/TESTING.md, "Tag check".
 
 import NopeCore
+import NopeViewfinder
 import Observation
 import SwiftUI
 
@@ -78,7 +79,7 @@ struct TagCheckScreen: View {
                 // lit scene. No extra output is added to the session for it.
                 Group {
                     if progress.showsPreview, let source = backend.previewSource {
-                        Viewfinder(source: source)
+                        Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
                     } else {
                         Color.black
                     }
