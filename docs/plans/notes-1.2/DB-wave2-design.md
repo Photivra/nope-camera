@@ -918,3 +918,34 @@ Each stands alone. The first option is the recommendation; the design above assu
 | 5.1: the configuration beside the brand in `App/Brand/Brand.swift` | `App/Brand/Configuration.swift` (3.1) | One owner per file in wave 2 |
 
 Also beyond the plan's lists: `NopeSettingsSnapshot.swift` and `OverlayOptions.swift` join XS; `NopeBrand` gains `appStoreID` and `Notices.feedbackHandling` (questions 3 and 4); `SharedSettingsStore` gains the control-kind prefix reader.
+
+## 9. This app's content in the package (measured 2026-12-19)
+
+Asked after the maintainer said that all of this app's content should not be in the package. Measured on `int-1.2.0` with group BR merged (`4fd13299`); XS's and XD's branches change none of these numbers except where noted. BS is paused until the direction is decided; nothing here is decided yet.
+
+### 9.1 What in the package is this app's content today
+
+| Where | What | Size |
+| --- | --- | --- |
+| `Sources/NopeUI/` | The whole interface: screens, controls, Settings, About, Honesty, Help reader | 105 Swift files, 48,665 lines |
+| `Sources/NopeUI/Resources/Localizable.xcstrings` | Every interface string | 922 entries, 5,437 lines (240 KB); 12 name the app |
+| `Sources/NopeUI/Resources/Honesty.xcstrings` | The Honesty and first-run statements | 432 entries, 2,551 lines (184 KB); 90 name the app |
+| `Sources/NopeUI/Resources/Manual/` | The built manual (`manual.json` and 8 images), from 82 files in `manual/en-US/` | 384 KB |
+| `Sources/NopeUI/Resources/` notice files | `GPL-3.0.txt`, `NOTICE.txt`, `THIRD-PARTY-NOTICES.txt`, `C2PA-LIBRARY-LICENSES.txt` | 624 KB; the package's own licence and notices, not this app's wording |
+| `Sources/NopeUI/*.swift` | String literals and names: `scripts/check-brand.sh` finds 426 lines in NopeUI (of 443 in `Sources/`); `bundle: .module` 1,133 times | |
+| `Sources/NopeCore/NopeTheme.swift` | This app's themes and their colors | 662 lines, 14 cases (16 after #257) |
+| `Sources/NopeUI/DesignTokens.swift` | This app's colors, fonts, spacing | 1,304 lines |
+| `Sources/NopeCore/MetadataField.swift` | `MetadataField.catalog`, this app's allowlist; on db-XS it is `MetadataPolicy.standard` | 347 lines |
+| `Sources/NopeCore/SettingsPresets.swift` | `factorySettings` (:90), this app's factory values, and the built-in presets' names (the one NopeCore file with localized strings); on db-XS the default of `NopeConfiguration.standard` | 620 lines |
+| NopeUI's camera layout | The fixed Q menu tiles (decision 180, kept fixed), the state pills and warnings lists | `QuickControls.swift`, `StatePills.swift`, `CameraWarnings.swift` |
+| NopeCore, NopeCapture, NopeDevelop, NopeSigning | The capture, develop, sign and metadata method | No app wording after BR (comments only, 17 lines, handed to BS and XS) |
+
+### 9.2 What moving NopeUI as a whole into the app would take
+
+- **Files:** `Sources/NopeUI/` (105 files and its resources) moves under `App/`. The app and the Lock Screen camera both import NopeUI (13 files in `App/`: 12 in `App/NopeApp`, 1 in `App/NopeCaptureExtension`), so it becomes an embedded framework target in the Xcode project (or the files join both targets' memberships). `project.pbxproj` gains the target and loses the package product; the watch app doesn't use NopeUI.
+- **`Package.swift`:** the `NopeUI` product, target and `NopeUITests` test target go (3 entries). The package keeps NopeCore, NopeCapture, NopeDevelop, NopeSigning, and XD's NopeViewfinder and NopeWatchLink.
+- **Tests:** `Tests/NopeUITests/` (68 files, 9,438 lines) needs a unit-test target in the Xcode project; the project has only UI-test bundles today. `scripts/run-all-tests.sh` and `scripts/check-coverage.sh` read the package scheme's coverage, so the 100% gate for this code needs the new target's coverage added.
+- **Scripts and workflows:** 25 scripts and 4 workflows (`build.yml`, `pages.yml`, `testflight.yml`, `codeql.yml`) name NopeUI or its paths: the manual build and checks, localization, brand, architecture (NopeUI's allowed imports), affected-tests rules, docs generation, site build, copyright year, App Store ID.
+- **Plan decisions it reverses or changes:** 181 (a) (NopeUI offered with a small stable tier), 196 (a) (NopeUI uses only the stable tier, as the proof of the API), 182 (a) (names as values in NopeUI's catalogs; most of BS's 102 re-keyed strings would not be needed), 5.3's interface extension points (themes catalog, tokens, builders, Help as data: XT and XH in wave 3), and the example app (5.7), which today uses `CameraScreen`, `SettingsScreen` and `ManualReader` from NopeUI. Without NopeUI the example app needs its own small interface on NopeCore, and the guide teaches that.
+- **What it would leave in the package:** the camera's logic and adapters, with no screen, string or manual of this app; `check-brand.sh` over `Sources/` would pass once BS's 17 comment lines are reworded, without re-keying any string.
+- **A middle way, for comparison:** keep NopeUI's code in the package but move its resources (both catalogs, the manual, the themes and tokens' values) to the app, passed in. That is S3's override table and 5.3's catalog and manual source, which decision 182 (a) left out of 1.2.0.
