@@ -12,6 +12,12 @@
 8 6 HelpSheetAuditRuleTests/testNothingIsSetAsideOnIPhone 1e 1e
 8 6 HelpSheetAuditRuleTests/testATextSizeFindingOnAnElementStillFails 1e 1e
 9 7 HelpSheetAuditRuleTests/testATextSizeFindingWithNoElementOnIPadIsSetAside 1e 1e
+7 3 TextSizeGrowthTests/testATextThatDoesntScaleFails 1e 1e
+1 4 TextSizeGrowthTests/testATextThatShrinksFails 1e 1e
+6 5 TextSizeGrowthTests/testATextThatStopsGrowingFails 1e 1e
+9 7 TextSizeGrowthTests/testATextThatGrowsAtEverySizePasses 1e 1e
+8 6 NopeAppUITests/testDetailsSwitchTextsGrowAtEveryTextSize 107e 107e
+9 7 AuditTypesTests/testTheSingleAuditsAreTheDefinedTypes 1e 1e
 6 7 MeasuredContrastTests/testAFrameWithOneColorOrNoPixelsHasNoMeasurement 1 5
 1 5 MeasuredContrastTests/testAnImageIsDrawnInSRGB 3 2
 7 5 MeasuredContrastTests/testADisabledControlIsSetAsideOnlyAtItsFloor 1 1
