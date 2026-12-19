@@ -1,8 +1,8 @@
-# Developer base: group UM, the interface moves into the app (decision 209) — stopped at the first check
+# Developer base: group UM, the interface moves into the app (decision 209)
 
 Design: [DB-209-design.md](DB-209-design.md), sections 1.4, 6.2 and 6.3. Branch `db-UM`, from `50ed7d53` (`int-1.2.0` with BR, XS and XD merged and integrated).
 
-**State.** The design's first step, the one-copy check (section 1.4, section 6.3 item 1), failed: with the chosen target shape, an embedded framework `NopeUI` that links the package product `NopeCore`, NopeCore's code is in the app's process twice, in the Lock Screen camera's process twice and in the watch app's process twice. As the design says, UM stopped there. Nothing was renamed, no wiring was written, and no file of the app or the package changed. This note is the only change on the branch. The target shape needs the maintainer's call (section 4).
+**State.** Built on `db-UM`, compile-only: no Simulator was booted and no test was run. The design's first step, the one-copy check, failed with the design's shape, an embedded dynamic framework (sections 1 and 2). **The maintainer chose shape (a) on 2026-12-19:** `NopeUI` is a static framework with a resource bundle, `NopeUIResources.bundle`, and `NopeAppUnitTests` has no host app (section 3). Sections 1 to 2a are the record that led to that choice, from a scratch copy; sections 4 to 10 are what was built and checked on this branch.
 
 ## 1. The one-copy check
 
@@ -64,7 +64,7 @@ At the coordinator's request, shape (a) was built in a throwaway worktree from `
   - `NopeAppUnitTests`: unit-test bundle, no test host and no bundle loader; synchronized folders `App/NopeAppUnitTests` and `App/Brand` (exceptions `Brand.xcconfig`, `README.md`); links `NopeUI` and `NopeCore`.
   - A shared scheme `NopeUI` that builds the framework and tests `NopeAppUnitTests`.
   - The file reference of `DesignTokens.swift` that the app, the controls and the watch app compile takes the path `NopeUI/DesignTokens.swift`.
-- The 13 NopeCore test cases that read the committed manual were not moved (section 1.3 of the design); that is a separate step.
+- The NopeCore test that reads the committed manual was not moved in the scratch copy; on the branch it was (section 7).
 
 **Release build.** `xcodebuild build -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release -destination 'generic/platform=iOS' -derivedDataPath <dd> CODE_SIGNING_ALLOWED=NO`: succeeded. The baseline is the same command at `50ed7d53`, rebuilt for this comparison.
 
@@ -80,7 +80,7 @@ At the coordinator's request, shape (a) was built in a throwaway worktree from `
 
 **The unhosted unit tests.** `xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeUI -destination 'generic/platform=iOS Simulator' -derivedDataPath <dd> CODE_SIGNING_ALLOWED=NO`: `TEST BUILD SUCCEEDED`, no error. The 63 `@testable import NopeUI` and 13 `@testable import NopeCore` lines compile: the static framework and the package are built with `-enable-testing` in Debug. `NopeAppUnitTests.xctest` holds the test binary, `Info.plist` and its own copy of `NopeUIResources.bundle`; it links only XCTest and Swift Testing, and defines NopeCore's symbol once. The compiler prints 5 warnings, in `DesignTokensTests.swift` and `NoticeTests.swift` (a call to a main actor-isolated method of a view from a test function that isn't on the main actor). They are not new: the package's `build-for-testing` of the same tests at `50ed7d53` prints the same 5, word for word, and passes too.
 
-**Not checked:** whether the tests pass (they need a Simulator), the Debug build of the app, the watch build, `-showBuildSettings` differences, and the checks and scripts of section 6.2.
+**Not checked in the scratch copy:** the Debug build of the app, the watch build, `-showBuildSettings` differences, and the checks and scripts of section 6.2 of the design. All were checked on the branch (section 9).
 
 **What this means for the layout (decision 212).**
 
@@ -88,32 +88,180 @@ At the coordinator's request, shape (a) was built in a throwaway worktree from `
 - Values in `App/NopeUI/Configs/` would be in the `NopeUI` module, so the app and the Lock Screen camera read them only if they are `public`. The controls and the watch app don't link `NopeUI`: what they need (`NopeConfiguration.app` for `NightModeControl`, the brand) must reach them another way, for example a `Configs/` synchronized group of its own with an exception in the `NopeUI` target, as section 4 says.
 - A cleaner split, not tried: the resources in a folder outside `App/NopeUI/` (for example `App/NopeUIResources/`) with its own synchronized group, so neither target needs an exception. That moves 1.4 MB of files a second time and changes the scripts' paths; it is a layout call.
 
-## 3. For the maintainer
+## 3. The maintainer's choice
 
-The design's fallback (section 1.4, right column: the interface's files join the app's and the extension's targets) was not built, as the task said. The calls that are open:
+Shape (a), chosen by the maintainer on 2026-12-19, from the three calls this note listed after section 2a: (a) a static `NopeUI` framework plus a resource bundle target; (b) the design's fallback, the interface's files compiled into the app and the extension; (c) something else, such as one dynamic umbrella product of the package. Everything below is (a).
 
-- **(a) A static `NopeUI` framework plus a resource bundle target** (2.3 above): keeps the module name `NopeUI`, the 13 imports, the 63 `@testable import NopeUI` lines, unhosted unit tests and the folder rule of `check-architecture.sh`; the installed app has two copies of the interface's code, as 1.1.0 has. Size of the App Store product: about as 1.1.0 (not measured beyond the probe).
-- **(b) The design's fallback, membership in both targets:** compiled twice, unit tests hosted by the app, 13 imports go and 63 test imports change (section 1.4's table).
-- **(c) Something else**, for example the app's package products in one dynamic umbrella product of the package (a package API change).
+## 4. What moved
 
-## 4. For group UD (decision 212, `App/NopeUI/Configs/`)
+Commit `f61ef30e`, renames only (`git mv`, 189 files, all at 100% similarity, no content change):
 
-Decision 212 puts every configuration this app passes to the package in `App/NopeUI/Configs/`, in group UD. What UD needs from UM's shape:
+| From | To | Files |
+| --- | --- | --- |
+| `Sources/NopeUI/` (code) | `App/NopeUI/` | 105 Swift files and `NopeUI.docc/NopeUI.md` |
+| `Sources/NopeUI/Resources/` | `App/NopeUIResources/` | 15: `Localizable.xcstrings`, `Honesty.xcstrings`, `Manual/en.lproj/manual.json`, the 8 images in `Manual/images/`, and the 4 notice files (`GPL-3.0.txt`, `NOTICE.txt`, `THIRD-PARTY-NOTICES.txt`, `C2PA-LIBRARY-LICENSES.txt`) |
+| `Tests/NopeUITests/` | `App/NopeAppUnitTests/` | 68 |
 
-- With (a), a static framework, or the design's dynamic framework, `App/NopeUI/` is its own module `NopeUI`. Values in `Configs/` that the app target or the Lock Screen camera reads (`NopeBrand.app`, `NopeConfiguration.app`, the factory settings, the processing switches, the red table) must then be `public` in that module, or `Configs/` must be a separate synchronized group shared by the app, the extension, the controls (`NightModeControl` needs `NopeConfiguration.app`) and the unit-test target, the way `App/Brand/` is today, with a membership exception so the `NopeUI` target doesn't compile it as well. The controls extension and the watch app don't link NopeUI, so the second form is the one that reaches them without linking the interface.
-- With (b), the files are in the app's module already, and `Configs/` is part of the synchronized folder; the controls still need their own membership.
-- Whatever the shape, UM should not add a resource rule or synchronized-folder exception that would sweep a future `Configs/` folder in as a resource. None was added: UM wrote no wiring.
+**Where the resources went, and why.** In their own folder, `App/NopeUIResources/`, with their own synchronized group, not under `App/NopeUI/Resources`. It builds cleanly and the built files are byte-identical (section 6). Neither target needs a membership exception: `App/NopeUI` is the framework's folder with no exception, and the bundle target takes only `App/NopeUIResources`. So a future `App/NopeUI/Configs/` (decision 212) can't be swept into the bundle as a resource.
 
-## 5. Checks run
+Two files moved out of the package's tests in a later commit (`0733e0b3`), so that no package test reads an app file (section 7).
+
+## 5. The wiring
+
+Commits `5e4c31f8` to `ee8088ce`, each pushed:
+
+- **`App/NopeCamera.xcodeproj`:**
+  - **Target `NopeUI`.** A framework with `MACH_O_TYPE = staticlib`, not embedded; `APPLICATION_EXTENSION_API_ONLY = YES`; `DEFINES_MODULE = YES`; identifier `$(NOPE_BUNDLE_IDENTIFIER).ui`. Synchronized folder `App/NopeUI`. Links the package product `NopeCore`.
+  - **The app and the Lock Screen camera** link `NopeUI.framework` and depend on it, in place of the package product `NopeUI`.
+  - **Target `NopeUIResources`.** A bundle (`com.apple.product-type.bundle`, `WRAPPER_EXTENSION = bundle`, identifier `$(NOPE_BUNDLE_IDENTIFIER).ui.resources`). Synchronized folder `App/NopeUIResources`. Frameworks and Resources phases only. It is copied into the Resources phase of the app, the Lock Screen camera and `NopeAppUnitTests`, and each of them depends on it.
+  - **Target `NopeAppUnitTests`.** An unhosted unit-test bundle. Synchronized folders `App/NopeAppUnitTests` and `App/Brand` (exceptions `Brand.xcconfig`, `README.md`). Links `NopeUI.framework` and `NopeCore`.
+  - **The file reference of `DesignTokens.swift`**, which the app, the controls and the watch app compile, now has the path `NopeUI/DesignTokens.swift`.
+  - **New shared scheme `NopeUI`.** It builds the framework and tests `NopeAppUnitTests` in Debug.
+- **`App/NopeUI/ModuleBundle.swift` (new).** `Bundle.module` is `NopeUIResources.bundle`, looked up in `Bundle.main` and then in `Bundle(for:)` of a class of the module (the unhosted test bundle). No `bundle: .module` call changed.
+- **`Package.swift`.** NopeUI's product, target and test target are removed. The header says that the interface, strings and manual are the app's.
+- **Coverage gate.**
+  - `check-coverage.sh <package-dd> [--app <app-dd>]`.
+  - When `App/NopeUI/Logic/` holds a Swift file, that folder is gated at 100% from `NopeAppUnitTests`' coverage, and `--app` is required. Today the folder doesn't exist, so the app part prints "nothing of the app is gated".
+  - `coverage_gate.py` takes roots (a module name, or a path) and fails a root whose files the report doesn't hold.
+  - `test-check-coverage.sh` covers each case.
+- **CI and the local runner.**
+  - `build.yml`'s `unit-tests-run` job and `run-all-tests.sh`'s `unit-tests` step run the `NopeUI` scheme's tests after the package's, on the same Simulator. They pass both derived-data folders to the gate. On failure, `build.yml` uploads both result bundles.
+  - `run-unit-tests-oldest-os.sh` runs both on iOS 26. A part that passed is not run again after the Simulator is added again.
+  - The c2pa-lib cache keys in `build.yml`, `codeql.yml` and `testflight.yml`, and the site's path filters in `pages.yml`, take the new paths.
+  - `test-run-all-tests.sh` and `test-ui-test-shards.sh` cover the new runs.
+- **The other scripts.**
+  - `check-architecture.sh` holds `App/NopeUI` to NopeUI's allowlist (`NopeCore Foundation SwiftUI`) and keeps the color rule there. `test-check-architecture.sh` adds failing cases for `App/NopeUI` importing UIKit, also from a subfolder, and a passing case for an app target.
+  - `check-repo.sh`'s `UserDefaults` rule also reads `App/NopeAppUnitTests` (its `MemoryDefaults.swift` is allowed). `test-check-repo.sh` covers both.
+  - `affected-tests-rules.txt` runs no UI tests for `App/NopeAppUnitTests/*`, with a test of that.
+  - `test-check-brand.sh`'s fixtures use `Sources/NopeCore`, because `check-brand.sh` reads `Sources/` only and `App/` is not read.
+  - The manual, site, notices, localization, copyright-year, security, store-ID, c2pa-lib and screenshot scripts, and their tests, read the new paths.
+- **`check-docs.sh` and `docs_tool.py`.**
+  - NopeUI leaves the package's module list.
+  - A second pass builds the `NopeUI` scheme's documentation into `<dd>-app`, with the same warning filter (`/App/NopeUI/`). It checks comments with `docs_tool.py --sources App/NopeUI … -`, which exports nothing.
+  - `docs/api/NopeUI.md` and its `llms.txt` line are removed. `llms.txt` says the interface has no API file and where its sources are.
+- **Documents.**
+  - AGENTS.md's module table and "Testability follows" (design 5.3).
+  - `docs/ARCHITECTURE.md`: the repository layout, with three new rows, and the module row.
+  - `docs/TESTING.md`: the package's test command and the app's, as answer (b) of section 7 of the design says.
+  - The paths in `THIRD_PARTY.md`, `c2pa-lib/`, `docs/RELEASING.md`, 12 design notes, `manual/FORMAT.md`, `manual/facts.json` and `site/content/`.
+  - A comment in `Sources/NopeCore/NopeTheme.swift` and its line in `docs/api/NopeCore.md`.
+
+## 6. Before and after: the built app
+
+Release build of `NopeApp` for `generic/platform=iOS` at `50ed7d53` (before) and at `ee8088ce` (after). Each built file was compared with `cmp`:
+
+- **The interface's resources: 34 of 34 identical.** In both the app and the Lock Screen camera, these 17 files are byte-identical with the old `NopeKit_NopeUI.bundle`'s:
+  - `en.lproj/Localizable.strings` and `.stringsdict`;
+  - `Honesty.strings` and `.stringsdict`;
+  - `manual.json`;
+  - the 8 manual images;
+  - the 4 notice files.
+
+  The bundle's file list is the same (same md5 of the lists). Only the bundle's name changes: `NopeKit_NopeUI.bundle` → `NopeUIResources.bundle`. Its `Info.plist` has identifier `com.photivra.nope.dev.ui.resources`, name `NopeUIResources`, and the app's version.
+- **The app's own files: identical.**
+  - `Info.plist`, which holds the Home Screen name `nope.`;
+  - `en.lproj/InfoPlist.strings`, with the permission texts;
+  - `Localizable.strings`, `Honesty.strings` and `AppShortcuts.strings` of `App/Shared` and the app;
+  - `PrivacyInfo.xcprivacy`;
+  - every other file with the same path, except the generated ones below.
+- **Different bytes, all generated:**
+  - the 4 binaries;
+  - `Assets.car` and the watch app's `Assets.car`: the icon's rendition names carry a build identifier;
+  - `Metadata.appintents/root.ssu.yaml`: the same lines in another order (identical when sorted);
+  - `en.lproj/nlu.appintents/nlu.lzfse` and its `<hash>.version` file name.
+- **Sizes (bytes):**
+
+  | Binary or folder | Before | After |
+  | --- | --- | --- |
+  | `nope` | 53,354,288 | 53,309,488 |
+  | `NopeCaptureExtension` | 47,992,184 | 47,963,360 |
+  | `NopeControls` | 5,343,096 | 5,343,096 (unchanged) |
+  | `NopeWatch` | 11,159,548 | 11,159,548 (unchanged) |
+  | `nope.app` (`du -sk`) | 122,496 KB | 122,428 KB |
+
+  `Frameworks/` holds only `C2PAC.framework`, as before. No `NopeUI.framework` is shipped, because it is static.
+- **One NopeCore per process.** `nm --defined-only` count of `$s8NopeCore0A8SettingsCMn`: `nope` 1, `NopeCaptureExtension` 1, `NopeControls` 1, `NopeWatch` 1. `otool -L` lists no NopeCore or NopeUI framework in any binary.
+- **Build settings.** `xcodebuild -showBuildSettings -target <T> -configuration Release` for `NopeApp`, `NopeCaptureExtension`, `NopeControls` and `NopeWatch`, before and after, with the checkout path normalized: **no difference**.
+- **The built manual.** `scripts/build-manual.py` writes a file identical to the committed one, and `scripts/check-manual.sh` passes (82 topics).
+
+## 7. Files beyond the design's list
+
+- **`App/NopeUI/ModuleBundle.swift`** (new). `Bundle.module` for a static framework's resource bundle, which shape (a) needs.
+- **`App/NopeUIResources/`** instead of `App/NopeUI/Resources` (section 4).
+- **`App/NopeAppUnitTests/CommittedManualTests.swift`** (new), with `theCommittedFileDecodes` moved from `Tests/NopeCoreTests/ManualTests.swift`. `ManualFixture.committedFile` and its `repositoryRoot` are removed. The design's "13 NopeCore test cases that read the committed manual" (section 1.3) turned out to be this one test: it is the only package test that reads `manual.json`.
+- **`App/NopeAppUnitTests/ExposureAidsTableTests.swift`** (new). `ExposureBandsTests.noTableIndexedByBrightnessIsBuiltOrUsed` read two app files, `ExposureAidsOverlay.swift` and `FalseColorLegend.swift`. The package's test keeps `ExposureBands.swift`, and the app's test checks the two app files with the same patterns.
+- **The coverage gate's `--app` option.** Built in UM, not left for UD's first `Logic/` file, so that the CI wiring is done once.
+- **`run-unit-tests-oldest-os.sh`, `test-ui-test-shards.sh`, `test-run-all-tests.sh`, `test-check-repo.sh`, `test-affected-tests.sh`** and the four workflows' cache keys and path filters.
+- **`docs_tool.py`** (`--sources`, and `-` for no export).
+
+## 8. For group UD (decisions 212 and 209)
+
+- **Where `Configs/` goes.** `App/NopeUI/Configs/` would be inside the `NopeUI` framework's synchronized folder, so every Swift file there is compiled into the module `NopeUI`.
+- **Visibility.** The app and the Lock Screen camera read those values only if they are `public`, or `package` if the build gives a package name, which it does not today.
+- **The controls and the watch app.** They don't link `NopeUI`, and `NightModeControl` needs `NopeConfiguration.app`. So either:
+  - make `Configs/` a synchronized group of its own, shared by the app, the extension, the controls, the watch app (if needed) and `NopeAppUnitTests`, the way `App/Brand/` is today, with a membership exception in the `NopeUI` target so that it isn't compiled twice; or
+  - keep a separate copy for the controls.
+
+  `App/NopeUI` has no exception today.
+- **Data files.** The resource bundle takes only `App/NopeUIResources/`, so a data file in `Configs/` is not copied anywhere unless UD adds it.
+- **No rule touches `Configs/`.** UM added no resource rule and no synchronized-folder exception that names it.
+- **What UD still has to do** (design 6.5):
+  - the `Logic/` folder: the coverage gate is ready (section 5);
+  - the themes' and the brand's leftovers;
+  - the color rule's second allowed file in `check-architecture.sh`;
+  - the brand check's two steps;
+  - `App/Brand/` → `App/NopeUI/Configs/` (decision 212).
+
+## 9. Checks run on `db-UM`
+
+Compile-only, with `-derivedDataPath <scratch> CODE_SIGNING_ALLOWED=NO`. No Simulator was booted and no test was run.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Release build of the unchanged tree, for the later before/after comparison | `xcodebuild build … -scheme NopeApp -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO` at `50ed7d53` | Succeeded (67 s). `nope` 53,354,288 bytes, `NopeCaptureExtension` 47,992,184, `NopeControls` 5,343,096; `NopeKit_NopeUI.bundle` in the app and in the extension, each with `en.lproj/Localizable.strings`, `.stringsdict`, `Honesty.strings`, `.stringsdict`, `manual.json`, the eight manual images and the four notice files |
-| The one-copy check | as section 1 | Failed: two copies in the app, the extension and the watch app |
-| Variants | as section 2 | 1 and 2 fail to build; 3 builds with one copy |
+| Release app | `xcodebuild build -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release -destination 'generic/platform=iOS'` | Succeeded, 0 warnings |
+| Debug app | the same with `-configuration Debug` | Succeeded, 0 warnings |
+| Watch app | `xcodebuild build -project App/NopeCamera.xcodeproj -scheme NopeWatch -destination 'generic/platform=watchOS'` | Succeeded |
+| Package tests compile | `xcodebuild build-for-testing -scheme NopeKit-Package -destination 'generic/platform=iOS Simulator'` | Succeeded, 0 warnings |
+| App unit tests compile | `xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeUI -destination 'generic/platform=iOS Simulator'` | Succeeded. Its compiler warnings (main actor-isolated calls in `DesignTokensTests`, `NoticeTests` and `#expect` expansions) are, line for line, the ones the package's `build-for-testing` of the same tests printed at `50ed7d53`. None is new |
+| Byte comparison, one copy, sizes, build settings | section 6 | As section 6 |
+| Interface docs | `xcodebuild docbuild -project App/NopeCamera.xcodeproj -scheme NopeUI …` then `docs_tool.py --sources App/NopeUI … - NopeUI` | No warning in `App/NopeUI`. 4,157 documented symbols (the old `NopeUI.md` had 4,156; the one more is `Bundle.module`). 100% coverage |
+| Scripts' own tests | every `scripts/test-*.sh`, and `scripts/test_check_site.py` (through `test-check-site.sh`) | All passed |
+| Repository checks | `scripts/check-repo.sh`, `scripts/check-architecture.sh`, `scripts/check-manual.sh` | Passed |
 
-Not run, because nothing was moved: the package and app compiles of the moved tree, `scripts/check-repo.sh`, the scripts' tests, `docs/api/` regeneration and the strings and manual comparison. No Simulator was booted. The scratch worktrees and derived data were deleted.
+**Not UM's, found on the way, for the integration of XS and XD:**
 
-## 6. Still to do once the shape is chosen
+- `scripts/check-docs.sh` fails at the base `50ed7d53` already, in the package's pass:
+  - DocC warnings `'NopeBrand' doesn't exist` in `Sources/NopeSigning/ClaimGenerator.swift`, `ContentCredentialsSigner.swift` and `SelfIssuedCertificate.swift`. The links need the module, ``NopeCore/NopeBrand/…``.
+  - Three stale symbol links in NopeCore: `MetadataComparison.swift:246`, `PhotoDetailsValues.swift:424`, `ShareWithoutDetails.swift:113`.
+  - Two missing comments: `LocationFix.init(latitude:…)` in `CoreLocationProvider.swift`, and `SystemDeviceMotion.init()`.
+- `docs/api/` of the base is behind its code (regenerating changes `NopeCore.md`, `NopeCapture.md` and `NopeSigning.md` by about 2,400 lines).
+- So UM changed only its own line in `docs/api/NopeCore.md` and removed `NopeUI.md`. The full regeneration belongs with the integration step that adds `NopeViewfinder` and `NopeWatchLink` (XD's note, 5.2).
 
-Everything in section 6.2 of the design: the renames (commit 1), the wiring, `Package.swift`, the scripts and workflows, AGENTS.md, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `check-docs.sh` with `NopeViewfinder` and `NopeWatchLink` added and `docs/api/` regenerated, and the comparison of the built strings and manual against the Release build above (rebuild it from `50ed7d53` with the command in section 5).
+## 10. The later runs (need a Simulator)
+
+From the repository root, on a free Simulator (`<sim>`, for example `platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2`).
+
+**Unit tests and coverage:**
+
+```sh
+xcodebuild test -scheme NopeKit-Package -destination '<sim>' \
+  -derivedDataPath <out>/DerivedData -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
+  'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
+xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI -destination '<sim>' \
+  -derivedDataPath <out>/DerivedData-app -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
+  'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
+scripts/check-coverage.sh <out>/DerivedData --app <out>/DerivedData-app
+```
+
+The same, with result bundles, is `scripts/run-all-tests.sh --only unit-tests`. Check: the package scheme's test count drops by exactly the count the `NopeUI` scheme runs (design 6.3 item 4), plus the 2 tests moved in `0733e0b3`.
+
+**Documentation:** `scripts/check-docs.sh <out>/DerivedData-docs`. It fails until the integration fixes the package's warnings listed in section 9.
+
+**UI tests:** the whole suite once, iPhone and iPad, as section 6.4 of the design says:
+
+```sh
+scripts/run-all-tests.sh --only ui-tests
+scripts/run-all-tests.sh --only ui-tests-ipad
+```
+
+Or run `scripts/run-all-tests.sh` for everything. The watch UI tests are not needed, because the watch app doesn't link `NopeUI`. To check in that run: the Lock Screen camera's tests find the strings and the manual in its own copy of `NopeUIResources.bundle`.
