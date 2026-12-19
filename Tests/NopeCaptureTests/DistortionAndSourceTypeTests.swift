@@ -93,6 +93,14 @@ struct DistortionAndSourceTypeTests {
         await #expect(throws: CaptureError.notRunning) { try await backend.capturePhoto(off) }
         try await backend.startSession(off)
         #expect(await hardware.configurations.last?.switches.geometricDistortionCorrection == false)
+        // No metadata records the setting: the hardware writes both photos with the same plan,
+        // and each photo's own settings differ in nothing a file carries.
+        _ = try await backend.capturePhoto(off)
+        let plans = await hardware.plans
+        let metadataPlans = await hardware.metadataPlans
+        #expect(metadataPlans.count == 2 && metadataPlans[0] == metadataPlans[1])
+        #expect(plans.count == 2 && plans[0].withSwitches(plans[1].switches) == plans[1])
+        #expect(plans[0].switches.correctingDistortion(false) == plans[1].switches)
     }
 
     // MARK: - The source type (question 9)

@@ -171,6 +171,41 @@ struct DistortionCorrectionSettingTests {
         #expect(keys.isDisjoint(with: instructions) == !keepsInstructions)
     }
 
+    /// The maintainer's rule of 2026-12-19 that a file's data follows the app's privacy rules:
+    /// the setting adds no metadata. A processed HEIF or JPEG is asked for with the same plan,
+    /// and written with the same tags, with the setting on and off, with every optional detail
+    /// removed and with every one kept; only the camera's pixels may differ.
+    @Test(arguments: [ProcessedFallback.heif, .jpeg], [false, true])
+    func aProcessedFilesTagsDontFollowTheSetting(fallback: ProcessedFallback, keepsDetails: Bool) async throws {
+        let lens = Lens(
+            id: "tele", kind: .telephoto, bayerRAWFormat: nil, processedFallback: fallback, distortionCorrection: .turnedOff)
+        let format: PhotoFormat = fallback == .heif ? .heif : .jpeg
+        var requests: [CaptureRequest] = []
+        for isOn in [false, true] {
+            let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: [lens]))
+            let model = await CameraModelTests.runningModel(backend)
+            for item in MetadataItem.allCases where item.isOfferedInSettings {
+                model.saveSettings.metadata.set(item, isOn: keepsDetails)
+            }
+            await model.send(.setDistortionCorrection(isOn))
+            #expect(model.selectedLensDistortionCorrection == (isOn ? .leftOn : .turnedOff))
+            await model.send(.capture)
+            requests.append(try #require(await backend.captureRequests.first))
+        }
+        #expect(requests[1].correctsDistortion && !requests[0].correctsDistortion)
+        #expect(requests[1].metadata == requests[0].metadata)
+        let off = MetadataPropertiesTests.keys(requests[0].metadata.properties(for: format, from: MetadataPropertiesTests.systemMetadata))
+        let on = MetadataPropertiesTests.keys(requests[1].metadata.properties(for: format, from: MetadataPropertiesTests.systemMetadata))
+        #expect(on == off)
+        // Exactly the tags the app's plan writes for these switches, with nothing added.
+        var settings = MetadataSettings()
+        for item in MetadataItem.allCases where item.isOfferedInSettings { settings.set(item, isOn: keepsDetails) }
+        let expected = MetadataPlan(
+            settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented,
+            metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+        #expect(on == MetadataPropertiesTests.keys(expected.properties(for: format, from: MetadataPropertiesTests.systemMetadata)))
+    }
+
     // MARK: - While busy
 
     /// A change while a photo or a series is taken waits, every photo is taken with the value it
