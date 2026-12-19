@@ -27,7 +27,9 @@ control appears only where the lens's active format reports it (`ManualCapabilit
 | Formats RAW, HEIF, JPEG (any combination) | Offered | Settings › Formats (issue #1). |
 | Which copy is paired with the RAW in Photos | Offered | Settings › Formats › Paired with RAW, when RAW, HEIF and JPEG are all saved (issue #50). |
 | HEIF and JPEG look (tone curve) | Offered | Settings › Look: Standard or Flat (`DevelopedLook`). |
-| HEIF and JPEG compression (`kCGImageDestinationLossyCompressionQuality`) | Offered | Settings › File Options: System Default, Maximum, High (0.9), Medium (0.7); HEIF defaults to the encoder's own quality and JPEG to maximum, as before (`DevelopedFileOptions`). |
+| HEIF and JPEG compression of the developed copies (`kCGImageDestinationLossyCompressionQuality`) | Fixed: maximum, 1.0 (2026-12-19) | The maintainer chose maximum quality only on 2026-12-19 ("Remove the compression choices. Always max quality"; "Yes max everywhere in app"), so the device's other values are deliberately not offered. Until then Settings offered System Default, Maximum, High (0.9) and Medium (0.7), with HEIF at the encoder's own quality and JPEG at maximum by default. The package keeps the choice (`DevelopedFileOptions`, `CompressionQuality`); the app sets both to `FilesConfig.copyQuality` and ignores a lower value saved before. |
+| Compression of the processed photo of a lens without Bayer RAW (`AVVideoQualityKey` in `AVVideoCompressionPropertiesKey` of the photo's format) | Fixed: maximum, 1.0 (2026-12-19) | `AVCapturePhotoOutput.h` (`photoSettingsWithFormat:`): "the AVVideoCompressionPropertiesKey is also supported, with a payload dictionary containing a single AVVideoQualityKey"; `AVVideoSettings.h`: 0.0 to 1.0 for JPEG and HEIC, and with HEIC "1.0 indicates lossless compression". Until 2026-12-19 no quality was passed. The maintainer's decision above; `ProcessedCaptureOptions.compressionQuality` in the package, `CaptureConfig` in the app. The file size and that the files open on a device are device checks. |
+| The JPEG quality of the DNG's preview for file browsers | Fixed: 1.0 where it fits 300,000 bytes, then 0.8, 0.6, 0.4 (2026-12-19) | The maintainer's decision above, under the preview's byte budget, which only the maintainer changes (`FilesConfig.dngPreview`). |
 | HEIF bit depth (10-bit from a 16-bit image, or 8-bit) | Offered | File Options: 10-bit (default) or 8-bit. ImageIO writes a 16-bit image as 10-bit HEIF on the iOS 27 Simulator and macOS 27 (`PhotoEncoder`). JPEG has only 8 bits. |
 | Color space of the developed copies (Display P3 or sRGB) | Offered | File Options. sRGB is converted by Core Graphics when drawing, not relabeled. |
 | HDR gain map / ISO HDR (`kCGImageDestinationEncodeRequest`, `…EncodeToISOHDR`, `…EncodeToISOGainmap`) | Not offered (no-go, 0.3.0) | See "HDR gain maps" below: the files fail the fail-closed read-back, so they can't be written through the allowlist. |
@@ -111,7 +113,8 @@ shipped. Revisit if the allowlist is extended for gain maps by a reviewed change
 ## Files must open
 
 Every option in File Options is encoded and opened again by `NopeDevelopTests`
-(`FileOptionsEncodingTests`): each HEIF and JPEG combination of compression, bit depth and color
+(`FileOptionsEncodingTests`): each HEIF and JPEG combination of compression (each package value,
+though the app now uses maximum only), bit depth and color
 space opens as one image of its format, passes the metadata read-back, and has the chosen depth
 and color space; each copy size opens at its size with matching EXIF pixel dimensions. The file
 compatibility matrix (`FileCompatibilityTests`, issue #58) saves every option through the full

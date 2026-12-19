@@ -54,7 +54,7 @@ The package has no defaults of its own. An app passes every choice through one v
   factory camera, applied at first launch by `CameraModel.restoreCamera(from:)`;
 - the copies' development (`DevelopmentOptions`);
 - the generic camera model's text (`MetadataTextOptions`);
-- the DNG preview (`DNGPreviewOptions`);
+- the DNG preview (`DNGPreviewOptions`: its size, byte budget and JPEG qualities);
 - the viewer's limits (`ViewerLimits`);
 - the capture options (`CaptureOptions`).
 
@@ -64,7 +64,10 @@ every app (the read-back, one checked Bayer frame per RAW, the signed claim's se
 AGENTS.md, "The package's guarantees".
 
 Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
-configuration, and `AppConfigurationTests` pins each one. A developer building another app on the
+configuration, and `AppConfigurationTests` pins each one. One value there isn't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`) replaces the
+person's `DevelopedFileOptions` qualities in the save settings the app hands to `CameraModel`
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps the choice for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 
@@ -208,7 +211,9 @@ passed as `NopeConfiguration.capture`) reach the backend through
 `AVFoundationCaptureBackend(hardware:authorization:capture:)`: `LensCatalog` takes the preferred
 Bayer format and the processed container from them, `CapturePolicy` turns them into the processed
 path's and the RAW session's `ProcessingSwitches` (a Bayer RAW photo stays at `.speed` with every
-switch off whatever they say), and `PhotoSettingsFactory` applies those switches. The capture
+switch off whatever they say), and `PhotoSettingsFactory` applies those switches, with the
+processed photo's `AVVideoQualityKey` (`ProcessedCaptureOptions.compressionQuality`) in its
+format dictionary. The capture
 preference reaches `CameraModel` as the backend's `capturePreference`, which chooses each lens's
 `CaptureFormat`; a processed photo from a lens with Bayer RAW is marked `isProcessedByChoice`, and
 its Content Credentials claim says so in its own sentence.

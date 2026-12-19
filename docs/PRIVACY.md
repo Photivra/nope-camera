@@ -492,7 +492,10 @@ and zoom 1.0.
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
-  the file without changing its pixels and writes only the allowlisted metadata.
+  the file without changing its pixels and writes only the allowlisted metadata. It asks the
+  camera to compress the file at maximum quality (`AVVideoQualityKey` 1.0, Photivra Nope
+  Camera's `CaptureConfig`; maintainer's decision of 2026-12-19), which changes only the file's
+  compression and adds no metadata; `AVVideoSettings.h` documents 1.0 as lossless for HEIC.
 - **The "Processed" marker (issue #80):** before a photo is taken with such a lens, the camera
   shows "Processed" with an amber triangle in its format status, also in clean view (VoiceOver:
   "Processed: no RAW on this lens"). Tapping it opens the lens's processing note: what the phone
@@ -686,11 +689,13 @@ copy. Orientation is a locked item and the read-back accepts all eight values.
 
 ### Developed file options
 
-Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the compression of the HEIF and JPEG copies, the
-HEIF bit depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a
-quarter of the RAW's width and height). They change only how the developed copies are encoded,
-never the RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a
-smaller copy, set to its size. The defaults are the earlier encoding. Every combination is encoded and read back in the unit tests. The full list of what an
+Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the HEIF bit
+depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a quarter
+of the RAW's width and height). They change only how the developed copies are encoded, never the
+RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a smaller
+copy, set to its size. The defaults are the earlier encoding. The copies are always compressed at
+maximum quality, 1.0 (`FilesConfig.copyQuality`; maintainer's decision of 2026-12-19); there is
+no compression setting, and a lower quality saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
@@ -753,7 +758,7 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   re-encoded by the app (`docs/ARCHITECTURE.md`, "From capture to Photos").
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
-  "up", no embedded thumbnail, and the person's file options (compression, HEIF bit depth,
+  "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
   color space; see "Developed file options"). Both looks (`SaveSettings.developedLook`, owner decision
   2026-11-12) demosaic the sensor data and apply the file's white balance and color matrices,
   with noise reduction, sharpening, local contrast, local tone mapping and lens correction
@@ -858,8 +863,9 @@ details of its own. Its directory holds only the tags above, with those values
 (`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
 pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
 profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
-exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes.
-These sizes are Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
+exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes,
+at JPEG quality 1.0 where that fits, otherwise 0.8, 0.6 or 0.4. These sizes and qualities are
+Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
 the read-back both take them from the app, and an app that turns the preview off saves every DNG
 as the camera wrote it, where a preview then fails the read-back. A HEIF
 or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
