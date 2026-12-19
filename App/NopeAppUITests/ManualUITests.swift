@@ -132,7 +132,15 @@ extension NopeAppUITests {
         let field = night.appears(timeout: 2) ? night : app.searchFields["Search Help"]
         XCTAssertTrue(field.appears(timeout: 10), "no Search Help field", line: line)
         field.tap()
-        field.typeText(text + "\n")
+        // In CI (run 49976211729, an iPad shard) the keys were typed before the keyboard was up:
+        // the field read "zq" of "zqxj" seconds later and Return never arrived. So the typing waits
+        // for the keyboard, and Return waits until the field holds the whole text.
+        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 10), "the keyboard didn't open", line: line)
+        field.typeText(text)
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) { field.value as? String == text },
+            "the field reads \(field.value as? String ?? "nothing"), not \(text)", line: line)
+        field.typeText("\n")
     }
 
     @MainActor
@@ -488,27 +496,80 @@ extension NopeAppUITests {
     @MainActor
     func testHelpAtTheLargestTextSize() throws {
         let app = launchHelp(extraArguments: Self.largestTextSize)
-        try audit(app)
+        try auditHelpPageRowByRow(app)
         let topic = launchHelp("shoot-raw", extraArguments: Self.largestTextSize, title: "Shoot RAW")
         let step = helpElement(topic, "help.step.1")
         XCTAssertTrue(step.exists)
-        try audit(topic)
+        try auditHelpPageRowByRow(topic)
+        // The rows below are found by scrolling, from the top.
+        topic.terminate()
+        let shootRAW = launchHelp("shoot-raw", extraArguments: Self.largestTextSize, title: "Shoot RAW")
         // The last row grows with the text and is whole: taller than the default row (52 points)
         // and inside the window.
-        let open = helpElement(topic, "help.openSetting.settings.formats")
+        let open = helpElement(shootRAW, "help.openSetting.settings.formats")
         XCTAssertGreaterThan(open.frame.height, 70, "Open Formats in Settings grows: \(open.frame)")
-        XCTAssertTrue(topic.windows.firstMatch.frame.contains(open.frame), "Open Formats in Settings is whole on screen")
+        XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(open.frame), "Open Formats in Settings is whole on screen")
         // The Related header grows too (about 22 points tall at the default size) and is whole.
-        let related = helpElement(topic, "help.related")
+        let related = helpElement(shootRAW, "help.related")
         XCTAssertGreaterThan(related.frame.height, 30, "the Related header grows: \(related.frame)")
-        XCTAssertTrue(topic.windows.firstMatch.frame.contains(related.frame), "the Related header is whole on screen")
+        XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(related.frame), "the Related header is whole on screen")
         let index = launchHelp("a-z", extraArguments: Self.largestTextSize, title: "A to Z")
         try auditSettingAside(index)
         let problem = launchHelp("photo-not-saved", extraArguments: Self.largestTextSize, title: "A photo was not saved")
-        try audit(problem)
+        try auditHelpPageRowByRow(problem)
         let results = launchHelp("search:raw", extraArguments: Self.largestTextSize)
         XCTAssertTrue(results.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5))
-        try audit(results)
+        try auditHelpPageRowByRow(results)
+    }
+
+    /// Whether a finding on a Help page is set aside by ``auditHelpPageRowByRow(_:)``: on iPad,
+    /// where Help is a sheet, a Dynamic Type finding that names no element.
+    ///
+    /// The maintainer's decision of 2026-12-18. In build run 50185300955 (iPad) every audit of the
+    /// topic "A photo was not saved" at the largest text size reported "User will not be able to
+    /// change the font size of this element" with no element, and on the Mac's iPad Simulator two
+    /// audits of three did. Which text it measured couldn't be found: with the topic's bulleted
+    /// list removed it reported nothing; with the list's first three lines, once; with its last
+    /// three, or any one line, nothing. It depends on how far the page runs, as a row cut by the
+    /// sheet's lower edge does, not on a text; the bullet dots, and the screen under the sheet,
+    /// were ruled out. A finding cut at the window's edge is set aside the same way by
+    /// ``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``,
+    /// and every row is audited whole as the page is scrolled.
+    ///
+    /// - Parameters:
+    ///   - type: The finding's audit type.
+    ///   - namesElement: Whether the finding names an element.
+    ///   - isPad: Whether the device is an iPad.
+    /// - Returns: Whether the finding is set aside.
+    static func isSetAsideOnAHelpSheet(_ type: XCUIAccessibilityAuditType, namesElement: Bool, isPad: Bool) -> Bool {
+        isPad && type == .dynamicType && !namesElement
+    }
+
+    /// Audits a Help page at the top, then once for each screen as it is scrolled to its end, so
+    /// every row is audited whole, setting aside only what ``isSetAsideOnAHelpSheet(_:namesElement:isPad:)``
+    /// does. Each finding set aside is logged.
+    @MainActor
+    func auditHelpPageRowByRow(_ app: XCUIApplication, line: UInt = #line) throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let setAside: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+            let aside = Self.isSetAsideOnAHelpSheet(issue.auditType, namesElement: issue.element != nil, isPad: isPad)
+            if aside { NSLog("Help sheet: set aside %@ with no element (decision of 2026-12-18)", issue.compactDescription) }
+            return aside
+        }
+        try audit(app, alsoIgnoring: setAside, line: line)
+        let list = app.collectionViews.firstMatch
+        guard list.exists else { return }
+        // A screen at a time, until a scroll moves nothing; each screen's rows are then whole on
+        // one of the audits.
+        // The first row the list holds marks where it is: rows are made and dropped as they scroll.
+        let firstRow = { (try? list.snapshot())?.children.first.map { "\($0.identifier)\($0.label)\($0.frame)" } }
+        for _ in 1...12 {
+            let before = firstRow()
+            list.swipeUp(velocity: .slow)
+            settle()
+            if firstRow() == before { break }
+            try audit(app, afterScrolling: true, alsoIgnoring: setAside, line: line)
+        }
     }
 
     @MainActor

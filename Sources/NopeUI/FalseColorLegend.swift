@@ -74,7 +74,7 @@ struct FalseColorLegend: View {
     ///
     /// - Parameter band: The band.
     private func swatch(_ band: ExposureBand) -> some View {
-        let isPatterned = isNightMode || differentiatesWithoutColor
+        let isPatterned = ExposurePattern.isShown(isNightMode: isNightMode, differentiatesWithoutColor: differentiatesWithoutColor)
         let shape = RoundedRectangle(cornerRadius: 2)
         return ZStack {
             shape.fill(isNightMode ? NopeColor.pictureGuideEdge : Self.color(of: band))

@@ -292,21 +292,34 @@ struct ReadoutValueDrawingTests {
     }
 
     /// Draws a view at a proposed width (or its ideal width with `nil`) and the readout's height.
+    ///
+    /// The view is rendered straight into a bitmap of its size in pixels (rounded up) with
+    /// `ImageRenderer.render(rasterizationScale:renderer:)`. The renderer's `cgImage` isn't used: it
+    /// is drawn by an image provider when it is first read, and on a busy CI runner that provider
+    /// timed out ("image provider … timed out while waiting for phase 6") and left every pixel
+    /// clear, with no error (run 49954000736).
     static func draw(_ view: some View, width: CGFloat?, scale: CGFloat) -> Drawing? {
         let renderer = ImageRenderer(content: view)
+        // The layout snaps to this scale's pixels; without it, to the host's.
         renderer.scale = scale
         renderer.proposedSize = ProposedViewSize(width: width, height: NopeSize.readout)
-        guard let image = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
-                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-            return true
+        var drawing: Drawing?
+        renderer.render(rasterizationScale: scale) { size, render in
+            let pixelWidth = Int((size.width * scale).rounded(.up)), pixelHeight = Int((size.height * scale).rounded(.up))
+            guard pixelWidth > 0, pixelHeight > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return }
+            var bytes = [UInt8](repeating: 0, count: pixelWidth * pixelHeight * 4)
+            let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+                guard let context = CGContext(
+                    data: buffer.baseAddress, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8,
+                    bytesPerRow: pixelWidth * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return false }
+                context.scaleBy(x: scale, y: scale)
+                render(context)
+                return true
+            }
+            if drawn { drawing = Drawing(bytes: bytes, width: pixelWidth, height: pixelHeight, scale: scale) }
         }
-        return drawn ? Drawing(bytes: bytes, width: image.width, height: image.height, scale: scale) : nil
+        return drawing
     }
 
     /// The widths to try: the narrowest a value answers when offered none, exactly, then each

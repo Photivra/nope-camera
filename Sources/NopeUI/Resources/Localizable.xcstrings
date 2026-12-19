@@ -2087,7 +2087,7 @@
       "extractionState" : "manual"
     },
     "%@, %@" : {
-      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.",
+      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

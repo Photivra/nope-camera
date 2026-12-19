@@ -113,6 +113,8 @@ case_workflow fail "workflow runs too few iPhone shards" "$(workflow_with 2 '[1]
 case_workflow fail "workflow runs too many iPad shards" "$(workflow_with 2 '[1, 2]' 1 '[1, 2]')"
 case_workflow fail "an iPhone job name has the wrong count" "$(workflow_with 3 '[1, 2]' 1 '[1]')"
 case_workflow fail "an iPad job name has the wrong count" "$(workflow_with 2 '[1, 2]' 2 '[1]')"
+case_workflow pass "the watch shard jobs are left to their own check" "$(workflow_with 2 '[1, 2]' 1 '[1]'
+printf '%s\n' '  c:' '    name: ui-tests-watch ${{ matrix.shard }}/3' '    strategy:' '      matrix:' '        shard: [1, 2, 3]')"
 
 # The arguments name the target, class and test; the count and the times follow the list.
 d=$(mktemp -d); mkdir -p "$d/App/NopeAppUITests" "$d/scripts"
@@ -308,7 +310,7 @@ workflow="$here/../.github/workflows/build.yml"
 check "build.yml asks for no retry itself" "$(grep -c -- '-retry-tests-on-failure\|-test-iterations' "$workflow" || true)" 0
 # Each UI test job keeps its result bundle on a failure or a flaky test: its test step has the id
 # `tests`, and the bundle upload reads that step's `flaky` output.
-ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-watch-run ui-tests-watch-again ui-tests-oldest-os ui-tests-watch-oldest-os"
+ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-targeted ui-tests-watch-run ui-tests-watch-again"
 for job in $ui_jobs; do
   body=$(awk -v j="  $job:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$workflow")
   check "$job: the test step has the id tests" "$(grep -A1 -E '^      - name: Run the .*UI test' <<<"$body" | grep -c '^        id: tests$')" 1
@@ -944,6 +946,37 @@ check "the watch job adds the runtime and watch back before preparing again" "$(
   "prepare;add watchOS 26.5 Apple-Watch-Series-11-46mm Watch 11;wait;prepare;"
 check "the watch job logs the Simulator's runtimes and devices" "$(grep -c 'xcrun stand-in: simctl \(runtime list\|list devices\)$' <<<"$out")" 2
 check "the watch job runs on the watch it added back" "$(grep -o 'id=W-2' "$d/xcodebuild-args")" id=W-2
+rm -rf "$d"
+
+# A watch shard runs the tests scripts/watch-ui-test-shards.txt lists for it, and its results
+# carry the shard's label; a shard that isn't listed runs nothing.
+d=$(mktemp -d); mkdir -p "$d/scripts" "$d/bin" "$d/App/NopeWatchUITests" "$d/derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
+cp "$here/run-watch-ui-tests.sh" "$here/ui-test-run-lib.sh" "$here/with-timeout.sh" "$here/watch_ui_test_shards.py" "$d/scripts/"
+printf '%s\n' 'final class WatchUITests: XCTestCase {' '    func testLaunch() {}' '    func testShutter() {}' '}' >"$d/App/NopeWatchUITests/W.swift"
+printf '%s\n' '1 WatchUITests/testLaunch 30' '2 WatchUITests/testShutter 20' >"$d/scripts/watch-ui-test-shards.txt"
+printf '%s\n' '#!/usr/bin/env bash' "echo prepare >>'$d/calls'; echo udid=W-1" >"$d/scripts/prepare-simulator.sh"
+printf '%s\n' '#!/usr/bin/env bash' "echo \"\$*\" >'$d/xcodebuild-args'" "echo \"Test Case '-[NopeWatchUITests.WatchUITests testShutter]' started.\"" \
+  "echo \"Test Case '-[NopeWatchUITests.WatchUITests testShutter]' passed (2.0 seconds).\"" >"$d/bin/xcodebuild"
+chmod +x "$d/scripts/"*.sh "$d/bin/"*
+status=0
+(cd "$d" && PATH="$d/bin:$PATH" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
+  scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
+check "a watch shard passes" "$status" 0
+check "a watch shard runs only its tests" "$(grep -o 'only-testing:[^ ]*' "$d/xcodebuild-args" | tr '\n' ' ')" "only-testing:NopeWatchUITests/WatchUITests/testShutter "
+check "a watch shard without an .xctestrun runs the scheme" "$(grep -o -- '-scheme NopeWatch' "$d/xcodebuild-args")" "-scheme NopeWatch"
+check "a watch shard's results carry its label" "$(python3 -c 'import json,sys; r=json.loads(open(sys.argv[1]).readline()); print(r["job"], r["shard"])' "$d/w-results.jsonl")" "ui-tests-watch 2/2"
+rm -f "$d/xcodebuild-args"
+status=0; (cd "$d" && PATH="$d/bin:$PATH" scripts/run-watch-ui-tests.sh --shard 3 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
+check "a watch shard that isn't listed is refused" "$status/$([[ -e $d/xcodebuild-args ]] && echo ran || echo none)" "2/none"
+status=0; (cd "$d" && scripts/run-watch-ui-tests.sh --shard x "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
+check "a watch shard that isn't a number is a usage error" "$status" 2
+touch "$d/derived/Build/Products/NopeWatch_NopeWatch_watchsimulator27.2-arm64.xctestrun"
+status=0
+(cd "$d" && PATH="$d/bin:$PATH" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
+  scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
+check "a watch shard with the build's .xctestrun passes" "$status" 0
+check "a watch shard with the build's .xctestrun runs it, not the scheme" \
+  "$(grep -o -- '-xctestrun [^ ]*\.xctestrun\|-scheme' "$d/xcodebuild-args" | sed 's|.*/||')" "NopeWatch_NopeWatch_watchsimulator27.2-arm64.xctestrun"
 rm -rf "$d"
 
 # The iOS 26 unit tests (scripts/run-unit-tests-oldest-os.sh, issue #211). Stand-ins: the runtime

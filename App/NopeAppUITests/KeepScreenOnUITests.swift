@@ -177,7 +177,8 @@ extension NopeAppUITests {
             field.tap()
             if index > 0 {
                 field.buttons.firstMatch.tap()
-                // As in testSettingsSearchFindsEveryRootRowByName: clearing ends the search on iPad.
+                // In the iPad popover, clearing the field ends the search and the keyboard leaves; tapping
+                // the field again gives it the focus on both devices.
                 field.tap()
             }
             field.typeText(word + "\n")
@@ -190,30 +191,6 @@ extension NopeAppUITests {
         XCTAssertTrue(row.appears(timeout: 5))
         settle()
         XCTAssertTrue(row.isHittable, "choosing the result scrolls to the row")
-    }
-
-    @MainActor
-    func testKeepScreenOnPresetRoundTrip() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        let row = settingsElement(app, "settings.keepScreenOn")
-        flipSwitch(row)
-        XCTAssertEqual(switchValue(row), "1")
-        settle()
-        openPresetsRow(app)
-        savePreset(app, named: "Tripod")
-        // Factory Defaults turns it off; the preset turns it on again.
-        factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.keepScreenOn")), "0", "Factory Defaults turns it off")
-        openPresetsRow(app)
-        app.buttons["Tripod"].tap()
-        XCTAssertTrue(element(app, containing: "applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.keepScreenOn")), "1", "the preset turns it on")
     }
 
     /// A Settings switch's value: the system switch inside a row, or the row itself in night mode.

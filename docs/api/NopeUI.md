@@ -3588,8 +3588,9 @@ internal, declared in `Sources/NopeUI/CameraPausedView.swift`
 @MainActor static var pauseAfter: Duration { get }
 ```
 
-Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
-pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
+Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` changes the time before the
+pause for the UI tests: shorter for the tests of the pause, which can't wait 3 minutes, and
+longer for a test whose audits take longer than that. It changes only the wait; the rule is
 the same.
 
 ## `CameraLayout`
@@ -4272,6 +4273,22 @@ internal, declared in `Sources/NopeUI/CameraReadyView.swift`
 ```
 
 The person's settings.
+
+## `CameraReadyView/viewfinderSentence(lensName:formatName:)`
+
+internal, declared in `Sources/NopeUI/CameraReadyView.swift`
+
+```swift
+@MainActor static func viewfinderSentence(lensName: String, formatName: String) -> String
+```
+
+The viewfinder's VoiceOver value (issue #273 moved its check from a UI test to
+`StatusLineTests`).
+
+- Parameters:
+  - lensName: The lens's name, such as "Wide".
+  - formatName: The format name of the next photo, such as "HEIF from one RAW frame".
+- Returns: "Lens: Wide. Format: HEIF from one RAW frame."
 
 ## `CameraRowLabel`
 
@@ -9288,6 +9305,23 @@ case dots
 ```
 
 Dots: "Middle gray".
+
+## `ExposurePattern/isShown(isNightMode:differentiatesWithoutColor:)`
+
+internal, declared in `Sources/NopeUI/ExposureAidsOverlay.swift`
+
+```swift
+static func isShown(isNightMode: Bool, differentiatesWithoutColor: Bool) -> Bool
+```
+
+Whether the false color bands show their patterns over their colors: in Night Mode, where
+the bands are red, and with Differentiate Without Color, so no band is told apart by its
+color alone (AGENTS.md, "Vision settings"; issue #321).
+
+- Parameters:
+  - isNightMode: Whether Night Mode is on.
+  - differentiatesWithoutColor: Whether the system's Differentiate Without Color is on.
+- Returns: Whether the patterns are drawn.
 
 ## `ExposurePattern/levelLines`
 
@@ -14415,6 +14449,21 @@ internal, declared in `Sources/NopeUI/HonestyScreen.swift`
 
 The statements, in sections.
 
+## `HonestyScreen/closeUpFocusSentence(closeUpLensLabel:)`
+
+internal, declared in `Sources/NopeUI/HonestyScreen.swift`
+
+```swift
+@MainActor static func closeUpFocusSentence(closeUpLensLabel: String?) -> String
+```
+
+The statement under Lenses Never Switch on Their Own (issue #273 moved its check from a
+UI test to `HonestyLimitsCatalogTests`).
+
+- Parameter closeUpLensLabel: The lens row's label for the ultra wide lens that can
+  autofocus, such as "0.5×", or `nil` where no lens can.
+- Returns: The statement; it names the ultra wide lens only when there is a label.
+
 ## `HonestyScreen/closeUpLensLabel`
 
 internal, declared in `Sources/NopeUI/HonestyScreen.swift`
@@ -16877,6 +16926,20 @@ Under Metering with Manual Controls off (issue #245; design 22, owner decision o
 2026-12-09): the choice applies only while the page is open, a photo taken meanwhile is
 exposed for it, and the camera meters at Center again when the page closes. Honesty
 wording, a draft for the Honesty review.
+
+## `LightMeterText/meteringValue(_:)`
+
+internal, declared in `Sources/NopeUI/LightMeterSheet.swift`
+
+```swift
+@MainActor static func meteringValue(_ mode: MeteringMode) -> String
+```
+
+The Metering row's accessibility value: the name of the mode in use, as the menu shows it
+("Center", "Spot", "Whole Frame"; issue #306).
+
+- Parameter mode: The metering mode in use.
+- Returns: The mode's name.
 
 ## `LightMeterText/now(_:)`
 
@@ -44559,6 +44622,20 @@ The words of Shutter Sound (issue #128; docs/design/release-1.1.md, sections 2 a
 to 7 and 230 to 232; issues #232 and #233, docs/design/release-1.1-final.md, 5A and 5B,
 strings 496 to 498). Where iOS always plays the sound there is no row, so 1.1.0's Always On
 value and its sentence (strings 4, 5 and 232) are gone: the Honesty entry says why (string 498).
+
+## `ShutterSoundText/explanation(isOn:)`
+
+internal, declared in `Sources/NopeUI/ShutterSoundSettingRow.swift`
+
+```swift
+static func explanation(isOn: Bool) -> Text
+```
+
+The explanation under the switch for its state (moved from a UI test to
+`ShutterSoundTests`, issue #273).
+
+- Parameter isOn: Whether Shutter Sound is on.
+- Returns: ``onExplanation`` or ``offExplanation``.
 
 ## `ShutterSoundText/honestyText`
 

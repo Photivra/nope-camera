@@ -162,6 +162,18 @@ screen recording or capture with Do Not Disturb on). The status bar must not sho
 Wi-Fi or cellular bars are part of the system status bar and say nothing about the app, so the
 images use the standard bar, not Airplane Mode (decision 6).
 
+Before the first shutter tap of a capture, wait for the camera screen with Take Photo enabled
+(issue #279). A tap sent by coordinate right after `simctl launch` lands during the app-open
+animation, and a tap right after Continue lands before the camera screen has replaced the
+first-run screen; neither takes a photo. A script waits for the shutter's `enabled` state, as
+`waitForTheShutter` in the UI tests does, or for at least 3 seconds after the camera screen
+shows; one tap then takes one photo (`FirstTapUITests`).
+
+For a picture of What's in This Photo, launch the Debug build with `-NopeSimulatedRAWMegapixels 12`
+(or 48 for a 48-megapixel lens) so the RAW file's size reads as a real file's, about 24 MB (issue
+#284); without it the simulated DNG is about 150 kB. The padded size is an approximation: two bytes
+per photosite, as an uncompressed DNG with 16-bit samples stores them.
+
 ## 4. Screenshot layout
 
 One layout for all three device classes:

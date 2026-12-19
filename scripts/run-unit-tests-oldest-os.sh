@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the NopeKit unit tests on the oldest supported iOS, on a Simulator that
-# scripts/add-simulator-runtime.sh added (the `unit-tests (iOS 26)` job of build.yml, and the
-# `unit-tests-ios26` step of scripts/run-all-tests.sh):
+# scripts/add-simulator-runtime.sh added (the `unit-tests-ios26` step of scripts/run-all-tests.sh, the
+# release's iOS 26 run; build.yml's iOS 26 jobs were removed in issue #280):
 #
 #   scripts/run-unit-tests-oldest-os.sh <version> <device type> <device name> <udid> <derived data dir> <result bundle>
 #
@@ -22,8 +22,7 @@
 #    problem either: the package no longer supports the oldest OS, so the run fails as it is.
 # 4. When the second run also fails that way, or adding the Simulator again fails, the Simulator
 #    could not be made ready: the script says so, writes "setup=failed" to the step's outputs
-#    (GITHUB_OUTPUT), and exits 1. The `oldest-os` check reads that (scripts/ci-required.sh,
-#    decision 86).
+#    (GITHUB_OUTPUT), and exits 1.
 #
 # After a failed run in which tests started, it logs whether the runtime is still ready: in build
 # 46229564115 the runner unmounted the iOS 26.5 runtime under the running tests (issue #199).

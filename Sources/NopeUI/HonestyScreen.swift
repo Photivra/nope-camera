@@ -69,15 +69,27 @@ struct HonestyScreen: View {
     /// The last sentence of Lenses Never Switch on Their Own names the ultra wide lens only on a
     /// device whose ultra wide lens can focus.
     private var closeUpFocusText: Text {
+        Text(verbatim: Self.closeUpFocusSentence(closeUpLensLabel: closeUpLensLabel))
+    }
+
+    /// The statement under Lenses Never Switch on Their Own (issue #273 moved its check from a
+    /// UI test to `HonestyLimitsCatalogTests`).
+    ///
+    /// - Parameter closeUpLensLabel: The lens row's label for the ultra wide lens that can
+    ///   autofocus, such as "0.5×", or `nil` where no lens can.
+    /// - Returns: The statement; it names the ultra wide lens only when there is a label.
+    static func closeUpFocusSentence(closeUpLensLabel: String?) -> String {
         if let closeUpLensLabel {
-            Text(
-                "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (\(closeUpLensLabel)), or move back until the picture is sharp.",
-                tableName: "Honesty", bundle: .module,
+            String(
+                localized:
+                    "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (\(closeUpLensLabel)), or move back until the picture is sharp.",
+                table: "Honesty", bundle: .module,
                 comment: "Honesty statement under Lenses Never Switch on Their Own, on a device whose Ultra Wide lens can autofocus. The value is that lens's label on the lens buttons, such as 0.5×. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
         } else {
-            Text(
-                "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp.",
-                tableName: "Honesty", bundle: .module,
+            String(
+                localized:
+                    "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp.",
+                table: "Honesty", bundle: .module,
                 comment: "Honesty statement under Lenses Never Switch on Their Own, on a device without an Ultra Wide lens that can autofocus. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.")
         }
     }
@@ -286,7 +298,7 @@ struct HonestyScreen: View {
                 text: Text(
                     "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+                    comment: "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Before an App Gets the RAW", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera's own electronics handle the sensor data before any app receives the RAW. RAW is a file format name. Draft for the Honesty review."),
                 text: Text(

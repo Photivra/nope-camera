@@ -290,23 +290,6 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testSettingsSearchFindsHowToUse() throws {
-        // "how to use" was the guide's name; it still finds Quick Start (issue #237).
-        for word in ["how to use", "tutorial"] {
-            let app = launch("denied")
-            openSettingsScreen(app)
-            searchSettings(app, for: word)
-            let result = app.buttons["settings.search.settings.howToUse"]
-            XCTAssertTrue(result.appears(timeout: 5), word)
-            XCTAssertTrue(result.label.hasPrefix("Quick Start"), result.label)
-            result.tap()
-            let row = app.descendants(matching: .any).matching(identifier: "settings.howToUse").firstMatch
-            XCTAssertTrue(row.appears(timeout: 5), word)
-            app.terminate()
-        }
-    }
-
-    @MainActor
     func testGuideAtTheLargestTextSize() throws {
         let app = launchWithGuideCard(Self.largestTextSize)
         try auditVisibleElements(app)

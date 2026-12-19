@@ -28,10 +28,39 @@ extension SimulatedDeveloper: DNGPreviewing {
     /// The simulated preview's longest side, the app's (`DNGPreviewRules.longestSide`).
     static let previewLongestSide = DNGPreviewRules.longestSide
 
-    /// The placeholder DNG with the simulated preview appended.
+    /// The placeholder DNG, padded to ``SimulatedRAWSize/padding`` with
+    /// `-NopeSimulatedRAWMegapixels`, with the simulated preview appended.
     func addingPreview(to dng: PhotoFile) -> PhotoFile? {
         guard dng.data == SimulatedCaptureBackend.placeholderPhotoData else { return nil }
-        return PhotoFile(format: .raw, data: dng.data + Self.previewBytes)
+        return PhotoFile(format: .raw, data: dng.data + SimulatedRAWSize.padding + Self.previewBytes)
+    }
+}
+
+/// A realistic size for the simulated DNG (issue #284), for store pictures of What's in This
+/// Photo: off by default, so the UI tests' files stay small. The launch argument
+/// `-NopeSimulatedRAWMegapixels <n>` (1 to 100) pads the placeholder DNG with zero bytes to two
+/// bytes per photosite of an n-megapixel sensor, the size of an uncompressed DNG with 16-bit
+/// samples. That is an approximation: a real DNG's size depends on its compression and tags.
+enum SimulatedRAWSize {
+    /// The launch argument: `-NopeSimulatedRAWMegapixels`.
+    static let argument = "-NopeSimulatedRAWMegapixels"
+
+    /// Bytes per photosite of an uncompressed DNG with 16-bit samples.
+    static let bytesPerPhotosite = 2
+
+    /// The padding for the launch arguments of this run: empty without the argument.
+    static let padding = Data(count: byteCount(arguments: ProcessInfo.processInfo.arguments))
+
+    /// The padding's size for launch arguments.
+    ///
+    /// - Parameter arguments: The launch arguments.
+    /// - Returns: Two bytes per photosite of the megapixels the argument names, or 0 without
+    ///   the argument or with a value that isn't a whole number from 1 to 100.
+    static func byteCount(arguments: [String]) -> Int {
+        guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count,
+            let megapixels = Int(arguments[index + 1]), (1...100).contains(megapixels)
+        else { return 0 }
+        return megapixels * 1_000_000 * bytesPerPhotosite
     }
 }
 
@@ -133,7 +162,8 @@ struct SimulatedReadBack: MetadataReading {
             tags = [0x828D, 0x828E, 0xC612, 0xC621].map { MetadataInventory.Tag(directory: .primary, tag: $0) }
             tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel))
         }
-        let previewed = SimulatedCaptureBackend.placeholderPhotoData + SimulatedDeveloper.previewBytes
+        let previewed =
+            SimulatedCaptureBackend.placeholderPhotoData + SimulatedRAWSize.padding + SimulatedDeveloper.previewBytes
         // A simulated copy without optional details (issue #132) holds only the tags a file
         // needs; a leaking one also holds the future tag, so it fails.
         for saved in [SimulatedCaptureBackend.placeholderPhotoData, previewed] {

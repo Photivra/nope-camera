@@ -1536,11 +1536,21 @@ struct CameraReadyView: View {
     /// and how they are made (``FormatChip/spokenName(for:savedFormats:)``).
     private var viewfinderDescription: Text {
         guard let lens = model.selectedLens, let format = model.captureFormat else { return Text(verbatim: "") }
-        let lensName = LensName.string(for: lens)
         let formatName = FormatChip.spokenName(
             for: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW))
-        return Text(
-            "Lens: \(lensName). Format: \(formatName).", bundle: .module,
+        return Text(verbatim: Self.viewfinderSentence(lensName: LensName.string(for: lens), formatName: formatName))
+    }
+
+    /// The viewfinder's VoiceOver value (issue #273 moved its check from a UI test to
+    /// `StatusLineTests`).
+    ///
+    /// - Parameters:
+    ///   - lensName: The lens's name, such as "Wide".
+    ///   - formatName: The format name of the next photo, such as "HEIF from one RAW frame".
+    /// - Returns: "Lens: Wide. Format: HEIF from one RAW frame."
+    static func viewfinderSentence(lensName: String, formatName: String) -> String {
+        String(
+            localized: "Lens: \(lensName). Format: \(formatName).", bundle: .module,
             comment: "VoiceOver value of the viewfinder. The first value is a lens name such as Wide; the second is the format name of the next photo, from the Honesty table, such as single-frame RAW or HEIF from one RAW frame.")
     }
 

@@ -9,7 +9,7 @@
 #                                               1…n, and build.yml's shard matrices and job
 #                                               names match them
 #   (each line of the list: `<iPhone shard> <iPad shard> Class/test <seconds> <seconds>`, the
-#   shards 1 to 6 on iPhone and 1 to 5 on iPad as build.yml runs them, and the seconds on the
+#   shards 1 to 9 on iPhone and 1 to 7 on iPad as build.yml runs them, and the seconds on the
 #   runner on iPhone and on iPad, each with an "e" when estimated; # starts a comment)
 #   scripts/ui-test-shards.sh args <iphone|ipad> <n> [root]
 #                                               the xcodebuild -only-testing arguments of that
@@ -98,6 +98,8 @@ done
 workflow="$root/.github/workflows/build.yml"
 if [[ -f $workflow && $errors -eq 0 ]]; then
   while IFS='|' read -r name matrix; do
+    # The watch shards have their own list (scripts/watch_ui_test_shards.py).
+    [[ $name != ui-tests-watch\ * ]] || continue
     if [[ $name == ui-tests-ipad\ * ]]; then count=$ipad_count device=iPad; else count=$iphone_count device=iPhone; fi
     want="[$(seq 1 "$count" | paste -sd, - | sed 's/,/, /g')]"
     [[ $name == *"}}/$count" ]] || fail "build.yml names a shard job '$name', but there are $count $device shards"

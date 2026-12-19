@@ -9,6 +9,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 failures=0
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# The proof's records of full runs go here, never to the home folder.
+export NOPE_PROOF_RECORDS=$work/records
 
 expect() { # expect <want: pass|fail> <name> <command…>
   local want=$1 name=$2 got
@@ -34,11 +36,22 @@ cp "$here/ui-content-key.sh" "$here/check-owner-mac-proof.sh" "$here/owner-mac-u
 # run-ui-test-shard.sh <shard> <device> …: fails for "<lane>:<shard>" in FAKE_FAIL_SHARDS; for
 # one in FAKE_ABORT it ends its lane (the parent shell); for one in FAKE_NO_RECORD it makes the
 # lane's passed list unwritable; with FAKE_SHARD_SLEEP it records its pid in FAKE_PIDS and sleeps.
+# Each writes its per-test results beside its result bundle: shard <n> has the test T<n>/test<n>,
+# failed when the shard fails. With --only it logs "<lane> only <ids>" and fails for "<lane>:only".
 cat >"$repo/scripts/run-ui-test-shard.sh" <<'EOF2'
 #!/usr/bin/env bash
 # stand-in
+if [[ $1 == --only ]]; then
+  case $3 in iPhone*) lane=iphone ;; *) lane=ipad ;; esac
+  echo "$lane only $2" >>"$FAKE_LOG"
+  for f in ${FAKE_FAIL_SHARDS:-}; do [[ $f != "$lane:only" ]] || exit 1; done
+  exit 0
+fi
 case $2 in iPhone*) lane=iphone ;; *) lane=ipad ;; esac
 echo "$lane $1" >>"$FAKE_LOG"
+result=passed
+for f in ${FAKE_FAIL_SHARDS:-}; do [[ $f != "$lane:$1" ]] || result=failed; done
+[[ -n ${FAKE_NO_ROWS:-} ]] || printf '{"test": "NopeAppUITests/T%s/test%s()", "result": "%s"}\n' "$1" "$1" "$result" >"${4%.xcresult}-results.jsonl"
 if [[ -n ${FAKE_SHARD_SLEEP:-} ]]; then echo $$ >>"$FAKE_PIDS"; exec sleep "$FAKE_SHARD_SLEEP"; fi
 for f in ${FAKE_ABORT:-}; do [[ $f != "$lane:$1" ]] || kill -TERM "$PPID"; done
 for f in ${FAKE_NO_RECORD:-}; do
@@ -57,6 +70,7 @@ EOF2
 cat >"$repo/scripts/run-watch-ui-tests.sh" <<'EOF2'
 #!/usr/bin/env bash
 echo watch >>"$FAKE_LOG"
+printf '{"test": "NopeWatchUITests/W/testWatch()", "result": "passed"}\n' >"${3%.xcresult}-results.jsonl"
 [[ -z ${FAKE_FAIL_WATCH:-} ]]
 EOF2
 printf '#!/usr/bin/env bash\nexit 0\n' >"$repo/scripts/check-launch-screen.sh"
@@ -97,6 +111,13 @@ for f in mac-proof-probe.sh test-mac-proof-probe.sh ui-smoke-tests.sh ui-smoke-t
   test-affected-tests.sh affected_tests.py affected-tests-rules.txt; do echo '# x' >"$repo/scripts/$f"; done
 g add -A; g commit -qm "probe, smoke and affected-tests scripts"
 expect pass "a change to the probe, smoke or affected-tests scripts keeps the key" test "$(key)" = "$k3"
+for f in build-site.py check-site.sh preview-site.sh site_checks.py site_manual.py site_release_guard.py \
+  test-check-site.sh test_check_site.py check-store.sh test-check-store.sh; do echo '# x' >"$repo/scripts/$f"; done
+g add -A; g commit -qm "site and store scripts"
+expect pass "a change to the site or store scripts keeps the key (issue #280)" test "$(key)" = "$k3"
+echo '# x' >"$repo/scripts/site_checks_extra.py"; g add -A; g commit -qm "another script"
+expect pass "a new script whose name starts like a site script changes the key" test "$(key)" != "$k3"
+g rm -q scripts/site_checks_extra.py; g commit -qm "remove it"
 mkdir -p "$repo/Vendor"; echo v >"$repo/Vendor/V.swift"; g add -A; g commit -qm vendor
 expect pass "adding Vendor changes the key" test "$(key)" != "$k3"
 g rm -q Package.resolved; g commit -qm resolved
@@ -335,6 +356,96 @@ done
 
 NOPE_PROOF_LANE_STAGGER=x expect fail "a stagger that isn't a number" proof --dry-run
 expect_output "it says the stagger must be a number" "NOPE_PROOF_LANE_STAGGER must be a whole number"
+git -C "$repo" worktree prune
+
+# --- The record of a full run and the targeted run of a test-only fix (--after, issue #329)
+cp "$here/test_only_fix.py" "$here/affected_tests.py" "$here/affected-tests-rules.txt" "$repo/scripts/"
+mkdir -p "$repo/App/NopeAppUITests"
+printf 'final class T2: XCTestCase {\n    func test2() { XCTAssert(false) }\n}\n' >"$repo/App/NopeAppUITests/T2.swift"
+g add -A && g commit -qm "a UI test"
+base=$(g rev-parse HEAD)
+record=$NOPE_PROOF_RECORDS/$base
+export FAKE_FAIL_SHARDS="iphone:2"
+expect fail "a full run with a failed test" full_proof
+expect pass "it wrote a record of the run" test -f "$record"
+expect pass "the record says the run finished" grep -qx "complete yes" "$record"
+expect pass "the record names the failed test" grep -qx "failed NopeAppUITests/T2/test2" "$record"
+expect pass "the record names only that test" test "$(grep -c '^failed ' "$record")" = 1
+unset FAKE_FAIL_SHARDS
+cp "$record" "$work/base-record"
+
+# A run that doesn't finish, or whose failed shard names no test, isn't a base.
+export FAKE_ABORT="ipad:2"
+expect fail "a lane that stops early (record)" full_proof
+expect pass "its record says the run didn't finish" grep -qx "complete no" "$record"
+unset FAKE_ABORT
+export FAKE_FAIL_SHARDS="iphone:1" FAKE_NO_ROWS=1
+expect fail "a failed shard with no per-test result" full_proof
+expect pass "its record says the run didn't finish (no rows)" grep -qx "complete no" "$record"
+unset FAKE_FAIL_SHARDS FAKE_NO_ROWS
+export FAKE_FAIL_BUILD=NopeWatch
+expect fail "the watch build fails (record)" full_proof
+expect pass "its record says the run didn't finish (watch build)" grep -qx "complete no" "$record"
+unset FAKE_FAIL_BUILD
+export NOPE_PROOF_RECORDS=$work/records-file; : >"$NOPE_PROOF_RECORDS"
+expect pass "a full run whose record can't be written still posts" full_proof
+expect_output "it warns that the record couldn't be written" "warning: the record couldn't be written"
+export NOPE_PROOF_RECORDS=$work/records
+cp "$work/base-record" "$record"
+
+# The fix: only the failed test's file changes.
+sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeAppUITests/T2.swift"; rm -f "$repo/App/NopeAppUITests/T2.swift.orig"
+g commit -qam "fix the test"
+fix=$(g rev-parse HEAD)
+fix_key=$(key)
+after_proof() { # after_proof <base>: one targeted run
+  runs=$((runs + 1))
+  : >"$work/log"; : >"$work/posts"
+  (cd "$repo" && PATH="$work/bin:$PATH" NOPE_GH="$work/gh" GH_POSTS="$work/posts" FAKE_LOG="$work/log" \
+    FAKE_SHARDS=3 NOPE_PROOF_DIR="$work/run-$runs" scripts/owner-mac-ui-proof.sh --after "$1")
+}
+expect pass "dry run of a targeted run" proof --dry-run --after "$base"
+expect_output "it names the base" "Targeted:    a test-only fix of $base"
+expect_output "it lists the tests" "these 1 tests on iPhone 18 Pro and on iPad Air 11-inch (M4): NopeAppUITests/T2/test2"
+expect pass "a targeted run where the tests pass" after_proof "$base"
+expect pass "it ran the chosen tests on both devices, and no shard or watch test" \
+  test "$(LC_ALL=C sort "$work/log" | tr '\n' ';')" = "build NopeApp;ipad only NopeAppUITests/T2/test2;iphone only NopeAppUITests/T2/test2;"
+expect pass "it posted the status with the fix's own key" grep -qF "statuses/$fix -f state=success -f context=ui-tests (owner Mac) -f description=Targeted after ${base:0:12}: 1 UI tests passed; key $fix_key" "$work/posts"
+expect pass "the worktree was removed (targeted)" test ! -e "$work/run-$runs"
+valid_targeted=$(printf '{"id":2,"state":"success","context":"ui-tests (owner Mac)","description":"Targeted after %s: 1 UI tests passed; key %s","created_at":"2026-12-16T10:00:00Z","creator":{"login":"bshack"}}' "${base:0:12}" "$fix_key")
+expect pass "the UI checks accept the targeted proof" bash -c "cd '$repo' && GH_STATUSES='[$valid_targeted]' NOPE_GH='$work/gh' GITHUB_REPOSITORY=Photivra/nope-camera NOPE_HEAD_SHA=$fix scripts/check-owner-mac-proof.sh ui-tests failure"
+
+export FAKE_FAIL_SHARDS="ipad:only"
+expect fail "a targeted run where a test fails" after_proof "$base"
+expect_output "it lists the failed device" "  the chosen tests on iPad Air 11-inch (M4)"
+no_post "targeted failure"
+unset FAKE_FAIL_SHARDS
+
+expect fail "a base with no record" proof --dry-run --after "$fix"
+expect_output "it says there is no record" "no record of a full run of $fix"
+sed -i.orig 's/^complete yes$/complete no/' "$record"; rm -f "$record.orig"
+expect fail "a base whose run didn't finish" proof --dry-run --after "$base"
+expect_output "it says the run didn't finish" "the full run of $base didn't finish"
+cp "$work/base-record" "$record"
+expect fail "a base that isn't a commit" proof --dry-run --after 0000000
+expect_output "it says it isn't a commit" "0000000 is not a commit here"
+
+echo changed-again >"$repo/App/A.swift"; g commit -qam "an app change too"
+expect fail "a commit that changes the app isn't a test-only fix" proof --dry-run --after "$base"
+expect_output "it says why" "isn't a test-only fix of $base's failed tests: App/A.swift is not a test source"
+# A watch test fixed: no iPhone or iPad test runs, the watch tests do.
+mkdir -p "$repo/App/NopeWatchUITests"
+printf 'final class W: XCTestCase {\n    func testWatch() { XCTAssert(false) }\n}\n' >"$repo/App/NopeWatchUITests/W.swift"
+g add -A && g commit -qm "a watch test"
+base2=$(g rev-parse HEAD)
+printf 'commit %s\nkey x\ncomplete yes\nfailed NopeWatchUITests/W/testWatch\n' "$base2" >"$NOPE_PROOF_RECORDS/$base2"
+echo "// fixed" >>"$repo/App/NopeWatchUITests/W.swift"; g commit -qam "fix the watch test"
+expect pass "a targeted run of a watch test fix" after_proof "$base2"
+expect pass "it ran only the watch tests" test "$(LC_ALL=C sort "$work/log" | tr '\n' ';')" = "build NopeApp;build NopeWatch;watch;"
+expect pass "its status says so" grep -qF "description=Targeted after ${base2:0:12}: 0 UI tests and the watch tests passed; key $(key)" "$work/posts"
+expect fail "--after without a commit" proof --after
+expect fail "--after twice" proof --after "$base" --after "$base"
+expect fail "--dry-run twice" proof --dry-run --dry-run
 git -C "$repo" worktree prune
 
 if [[ $failures -gt 0 ]]; then echo "$failures failure(s)"; exit 1; fi

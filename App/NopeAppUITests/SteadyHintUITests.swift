@@ -49,18 +49,6 @@ extension NopeAppUITests {
         }
     }
 
-    /// Search finds the switch by each of its keywords.
-    @MainActor
-    func testSettingsSearchFindsShowSteadyHint() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        for word in ["tripod", "steady", "shake", "blur", "hint"] {
-            searchSettings(app, for: word)
-            XCTAssertTrue(app.buttons["settings.search.settings.showSteadyHint"].appears(timeout: 5), word)
-            app.searchFields.firstMatch.buttons.firstMatch.tap()
-        }
-    }
-
     /// Astro gives its own tripod advice, so the hint goes while it is on, and doesn't come back
     /// from the reading taken before it once it is off.
     @MainActor

@@ -658,11 +658,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 device.setExposureModeCustom(
                     lensAperture: apertureValue, duration: durationValue, iso: isoValue, completionHandler: nil)
                 setBias(compensation, on: device)
-            } else if case .value = iso, case .value = duration {
+            } else if let fixed = OlderSystemFallbacks.customExposure(iso: iso, duration: duration) {
                 // Before iOS 27 only fixed ISO and duration exist; NopeCore asks for nothing else.
                 device.setExposureModeCustom(
-                    duration: Self.duration(duration, format: format), iso: Self.iso(iso, format: format),
-                    completionHandler: nil)
+                    duration: Self.duration(.value(fixed.seconds), format: format),
+                    iso: Self.iso(.value(fixed.iso), format: format), completionHandler: nil)
             }
         }
     }
@@ -747,7 +747,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         case .current: return AVCaptureDevice.currentISO
         case .auto:
             if #available(iOS 27.0, *) { return AVCaptureDevice.autoISO }
-            return AVCaptureDevice.currentISO
+            return iso(OlderSystemFallbacks.parameter(.auto), format: format)
         }
     }
 
@@ -765,7 +765,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         case .current: return AVCaptureDevice.currentExposureDuration
         case .auto:
             if #available(iOS 27.0, *) { return AVCaptureDevice.autoExposureDuration }
-            return AVCaptureDevice.currentExposureDuration
+            return duration(OlderSystemFallbacks.parameter(.auto), format: format)
         }
     }
 
@@ -914,17 +914,14 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Parameter device: An attached camera.
     private static func aperture(of device: AVCaptureDevice) -> ApertureRange {
+        let lensAperture = Double(device.lensAperture)
         if #available(iOS 27.0, *) {
             let format = device.activeFormat
-            let stops = format.recommendedLensApertureStops.map { Double($0) }
-            let minimum = Double(format.minLensAperture)
-            let maximum = Double(format.maxLensAperture)
-            if minimum > 0, maximum >= minimum {
-                return ApertureRange(
-                    minimumFNumber: minimum, maximumFNumber: maximum, recommendedStops: stops.isEmpty ? [minimum] : stops)
-            }
+            return OlderSystemFallbacks.aperture(
+                minimum: Double(format.minLensAperture), maximum: Double(format.maxLensAperture),
+                stops: format.recommendedLensApertureStops.map { Double($0) }, lensAperture: lensAperture)
         }
-        return .fixed(Double(device.lensAperture))
+        return OlderSystemFallbacks.aperture(minimum: nil, maximum: nil, stops: [], lensAperture: lensAperture)
     }
 
     /// Applies a configuration: attaches the camera, commits the photo output's switches and

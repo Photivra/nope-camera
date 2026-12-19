@@ -163,7 +163,12 @@ extension NopeAppUITests {
             XCTAssertGreaterThan(over, under + 20, "\(context): the scale is mirrored (over \(over), under \(under))")
             if context == "right to left" { try audit(app) }
         }
-        let app = launch("lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode)
+        // The camera's idle pause is held off for this part: in CI (run 49976211729, an iPad
+        // shard) the night audit of the camera took over 3 minutes, the idle pause's period, so
+        // the camera had paused and the tap on Manual Tools only woke it. The pause has its own
+        // tests (CameraPausedUITests).
+        let app = launch(
+            "lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode + ["-NopeSimulatedIdlePauseSeconds", "900"])
         setManual(app, "ISO")
         XCTAssertTrue(meterScale(app).appears(timeout: 5))
         try audit(app)
@@ -505,27 +510,41 @@ extension NopeAppUITests {
         let picker = app.buttons["lightMeterMetering"].firstMatch
         scrollUntilHittable(app, picker)
         XCTAssertTrue(picker.appears(timeout: 10), "no Metering row")
-        picker.tap()
-        let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
-        XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
-        // The menu's item, not a control of the same name on a page under it.
-        let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
-        // On iPad the menu opens as a popover that grows into place; a tap before it is still
-        // lands on no item and leaves the menu open.
-        var lastFrame = CGRect.null
-        _ = waitUntil(timeout: .seconds(3)) {
-            let frame = choice.frame
-            defer { lastFrame = frame }
-            return choice.isHittable && frame == lastFrame
-        }
-        choice.tap()
-        // On the iPhone Simulator a tap sometimes lands while the menu is still settling and
-        // leaves it open (seen 1 run in 3 on 88f104c8, before the full-auto Metering change): the
-        // item is tapped once more while it is still there.
-        if !waitUntil(timeout: .seconds(3), { !choice.exists || !choice.isHittable }) {
+        // The row's value names the mode in use (issue #306). Under Simulator load the menu
+        // could stay open after a tap on an item while the item still read as gone or not
+        // hittable, so the mode itself is the sign that the choice took: up to three tries, each
+        // opening the menu again if it closed without the choice. At the largest text size
+        // choosing Spot puts the picture above the row and moves the row out of the list's
+        // loaded rows, so the row is read only where it exists, and found again after a choice.
+        let chosen = { picker.exists && picker.value as? String == mode }
+        for _ in 0..<3 where !chosen() {
+            if !picker.exists { scrollUntilHittable(app, picker) }
+            if chosen() { break }
+            let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
+            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) {
+                picker.tap()
+            }
+            XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
+            // The menu's item, not a control of the same name on a page under it.
+            let choice = choices.allElementsBoundByIndex.last { $0.isHittable } ?? choices.firstMatch
+            // On iPad the menu opens as a popover that grows into place; a tap before it is
+            // still lands on no item and leaves the menu open.
+            var lastFrame = CGRect.null
+            _ = waitUntil(timeout: .seconds(3)) {
+                let frame = choice.frame
+                defer { lastFrame = frame }
+                return choice.isHittable && frame == lastFrame
+            }
             choice.tap()
+            _ = waitUntil(timeout: .seconds(5)) { chosen() || !picker.exists }
         }
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !choice.exists || !choice.isHittable }, "\(mode): the menu stayed open")
+        if !picker.exists { scrollUntilHittable(app, picker) }
+        XCTAssertTrue(picker.exists, "\(mode): no Metering row after the choice")
+        XCTAssertEqual(picker.value as? String, mode, "\(mode): the choice didn't take")
+        let open = app.buttons.matching(NSPredicate(format: "label == %@", mode)).allElementsBoundByIndex
+            .filter { $0.isHittable && $0.identifier != "lightMeterMetering" }
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { open.allSatisfy { !$0.exists || !$0.isHittable } }, "\(mode): the menu stayed open")
     }
 
     /// Taps the picture at a point, 0 to 1 across and down. The element is the list row, as wide

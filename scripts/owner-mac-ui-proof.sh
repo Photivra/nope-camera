@@ -5,7 +5,7 @@
 # tests"). Run on a release's final commit, it lets that commit's CI run skip the UI shards and the
 # watch tests and run the smoke tests instead; it also stands in when the GitHub UI runners fail.
 #
-#   scripts/owner-mac-ui-proof.sh [--dry-run]
+#   scripts/owner-mac-ui-proof.sh [--dry-run] [--after <base commit>]
 #
 # Run it in a clean checkout of the commit to prove, pushed to GitHub, with Xcode 27.2 and the
 # iOS and watchOS 27.2 Simulators. It refuses a tree with changes or untracked files, checks that
@@ -33,19 +33,38 @@
 # --dry-run does the checks, prints the steps and the status it would post, and stops: it runs
 # no build or test and posts nothing.
 #
+# Each full run that gets as far as the watch tests writes a record of the commit to
+# NOPE_PROOF_RECORDS/<commit> (default ~/.nope-proof-records, outside the repository): its content
+# key, whether the run finished ("complete yes": every shard and the watch tests have per-test
+# results, every failed shard has a failed test, no test was cut short) and each test that failed
+# or passed only on a second try (scripts/test_only_fix.py failed).
+#
+# --after <base commit> is the targeted run of a test-only fix (issue #329; docs/TESTING.md, "A
+# test-only fix after a failed run"): the commit to prove fixes only tests after a full run of the
+# base on this Mac failed. It needs the base's record, complete with at least one failed test, and
+# scripts/test_only_fix.py decide to call the commit a test-only fix of those tests (same content
+# key without tests, every failed test in a changed file). It then runs, once and without retry,
+# the tests that script chooses (every test in each changed UI test file and each failed UI test)
+# on the iPhone and the iPad Simulators, and the watch tests when it says so, and posts the same
+# status with the commit's own content key, so the checks accept it as they accept a full proof.
+# Anything else stops it before a build, and nothing is posted: run the full proof instead.
+#
 # Environment: NOPE_PROOF_REPO (default Photivra/nope-camera), NOPE_PROOF_DIR (the worktree,
 # default a new directory under TMPDIR), NOPE_GH (the gh command, default gh),
 # NOPE_PROOF_LANE_STAGGER (seconds between the start of the iPhone lane and the iPad lane,
 # default 60).
 set -euo pipefail
 
-dry_run=
-case ${1:-} in
-  --dry-run) dry_run=1 ;;
-  "") ;;
-  *) echo "usage: $0 [--dry-run]" >&2; exit 2 ;;
-esac
-[[ $# -le 1 ]] || { echo "usage: $0 [--dry-run]" >&2; exit 2; }
+usage() { echo "usage: $0 [--dry-run] [--after <base commit>]" >&2; exit 2; }
+dry_run= after=
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --dry-run) [[ -z $dry_run ]] || usage; dry_run=1; shift ;;
+    --after) [[ $# -ge 2 && -z $after && $2 =~ ^[0-9a-f]{7,40}$ ]] || usage; after=$2; shift 2 ;;
+    *) usage ;;
+  esac
+done
+records=${NOPE_PROOF_RECORDS:-$HOME/.nope-proof-records}
 
 repo=${NOPE_PROOF_REPO:-Photivra/nope-camera}
 gh=${NOPE_GH:-gh}
@@ -79,12 +98,40 @@ fi
 description="iPhone, iPad and watch UI tests passed; key $key"
 work=${NOPE_PROOF_DIR:-${TMPDIR:-/tmp}/nope-owner-mac-proof-${sha:0:12}}
 
+# A targeted run: the base's record and the decision, before anything is built.
+if [[ -n $after ]]; then
+  base=$(git rev-parse --verify --quiet "$after^{commit}") || { echo "error: $after is not a commit here; fetch it first" >&2; exit 1; }
+  record="$records/$base"
+  [[ -f $record ]] || { echo "error: no record of a full run of $base on this Mac ($record); run the full proof instead" >&2; exit 1; }
+  grep -qx "complete yes" "$record" || { echo "error: the full run of $base didn't finish (see $record); run the full proof instead" >&2; exit 1; }
+  sed -n 's/^failed //p' "$record" >"${TMPDIR:-/tmp}/nope-proof-failed-${sha:0:12}"
+  decision=$(python3 -I scripts/test_only_fix.py decide "$base" "$sha" "${TMPDIR:-/tmp}/nope-proof-failed-${sha:0:12}")
+  rm -f "${TMPDIR:-/tmp}/nope-proof-failed-${sha:0:12}"
+  if ! grep -qx "targeted=true" <<<"$decision"; then
+    echo "error: $sha isn't a test-only fix of $base's failed tests: $(sed -n 's/^why=//p' <<<"$decision"); run the full proof instead" >&2
+    exit 1
+  fi
+  targeted_ids=$(sed -n 's/^ids=//p' <<<"$decision")
+  targeted_watch=$(sed -n 's/^watch=//p' <<<"$decision")
+  count=0
+  [[ -z $targeted_ids ]] || count=$(tr ',' '\n' <<<"$targeted_ids" | grep -c .)
+  with_watch=
+  [[ $targeted_watch != true ]] || with_watch=" and the watch tests"
+  description="Targeted after ${base:0:12}: $count UI tests$with_watch passed; key $key"
+fi
+
 echo "Commit:      $sha ($repo)"
 echo "Content key: $key"
 echo "gh login:    $login"
 echo "Worktree:    $work"
-echo "Steps:       build-for-testing NopeApp; every iPhone shard on $iphone and, at the same time, every iPad shard on $ipad;"
-echo "             build-for-testing NopeWatch and its UI tests on the watch Simulator"
+if [[ -n $after ]]; then
+  echo "Targeted:    a test-only fix of $base ($(sed -n 's/^why=//p' <<<"$decision"))"
+  echo "Steps:       build-for-testing NopeApp; these $count tests on $iphone and on $ipad: ${targeted_ids:-none}"
+  [[ $targeted_watch != true ]] || echo "             build-for-testing NopeWatch and its UI tests on the watch Simulator"
+else
+  echo "Steps:       build-for-testing NopeApp; every iPhone shard on $iphone and, at the same time, every iPad shard on $ipad;"
+  echo "             build-for-testing NopeWatch and its UI tests on the watch Simulator"
+fi
 echo "Then posts:  gh api repos/$repo/statuses/$sha -f state=success -f context=\"$context\" -f description=\"$description\""
 if [[ -n $dry_run ]]; then
   echo "Dry run: nothing was built, tested or posted."
@@ -153,6 +200,68 @@ step() { echo; echo "==> $*"; "$@"; }
 # infrastructure failure. A test that passes only on a second try counts as a failure here
 # (docs/TESTING.md, "Run every test locally before CI").
 export NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0
+
+# Posts the status, after the content key is checked again; then removes the worktree.
+post() {
+  if [[ $(scripts/ui-content-key.sh HEAD) != "$key" ]]; then
+    reported=1
+    echo "error: the worktree's content key changed; nothing was posted. The worktree is $work" >&2
+    exit 1
+  fi
+  # No signal may end the script between a successful post and posted=1.
+  trap '' INT TERM HUP QUIT PIPE
+  if ! "$gh" api "repos/$repo/statuses/$sha" -f state=success -f context="$context" -f description="$description" --silent; then
+    reported=1
+    echo "error: every test passed but the status couldn't be posted; nothing was posted. The worktree is $work" >&2
+    exit 1
+  fi
+  posted=1
+  echo
+  echo "Posted \"$context\" (success) on $sha with content key $key."
+  cd "$root"
+  git worktree remove --force "$work"
+}
+
+# The watch build and its UI tests; a failure is listed in results/failures.txt.
+watch_tests() {
+  local udid
+  # The lookup's failure is listed with the others: with pipefail, a failing --find would otherwise
+  # end the script here.
+  udid=$(scripts/prepare-simulator.sh --find "$watch" | sed -n 's/^udid=//p' | sed -n 1p) || udid=
+  if [[ -z $udid ]]; then
+    echo "error: no watch Simulator for $watch" >&2
+    echo "the watch tests: no watch Simulator for $watch" >>results/failures.txt
+  elif ! step xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch \
+      -destination "id=$udid" -derivedDataPath DerivedData-watch CODE_SIGNING_ALLOWED=NO; then
+    echo "the watch tests: the NopeWatch build failed" >>results/failures.txt
+  elif ! step scripts/run-watch-ui-tests.sh "$watch" DerivedData-watch results/ui-tests-watch.xcresult; then
+    echo "the watch tests" >>results/failures.txt
+  fi
+}
+
+if [[ -n $after ]]; then
+  # The targeted run: the chosen tests on each device in turn, once, then the watch tests when
+  # chosen. Any failure posts nothing.
+  step xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeApp \
+    -destination "$simulator" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+  : >results/failures.txt
+  if [[ -n $targeted_ids ]]; then
+    step scripts/run-ui-test-shard.sh --only "$targeted_ids" "$iphone" DerivedData/Build/Products results/ui-tests-targeted.xcresult \
+      || echo "the chosen tests on $iphone" >>results/failures.txt
+    step scripts/run-ui-test-shard.sh --only "$targeted_ids" "$ipad" DerivedData/Build/Products results/ui-tests-ipad-targeted.xcresult \
+      || echo "the chosen tests on $ipad" >>results/failures.txt
+  fi
+  [[ $targeted_watch != true ]] || watch_tests
+  if [[ -s results/failures.txt ]]; then
+    reported=1
+    echo >&2
+    echo "error: these failed; nothing was posted. The worktree, its logs and result bundles are in $work/results" >&2
+    sed 's/^/  /' results/failures.txt >&2
+    exit 1
+  fi
+  post
+  exit 0
+fi
 
 # The counts are read into variables and checked: a failing command substitution inside (( ))
 # would end the loop at once without stopping the script (bash 3.2, even with set -e).
@@ -228,18 +337,36 @@ for name in iphone ipad; do
   done
 done
 
-# The lookup's failure is listed with the others: with pipefail, a failing --find would otherwise
-# end the script here.
-udid=$(scripts/prepare-simulator.sh --find "$watch" | sed -n 's/^udid=//p' | sed -n 1p) || udid=
-if [[ -z $udid ]]; then
-  echo "error: no watch Simulator for $watch" >&2
-  echo "the watch tests: no watch Simulator for $watch" >>results/failures.txt
-elif ! step xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch \
-    -destination "id=$udid" -derivedDataPath DerivedData-watch CODE_SIGNING_ALLOWED=NO; then
-  echo "the watch tests: the NopeWatch build failed" >>results/failures.txt
-elif ! step scripts/run-watch-ui-tests.sh "$watch" DerivedData-watch results/ui-tests-watch.xcresult; then
-  echo "the watch tests" >>results/failures.txt
-fi
+watch_tests
+
+# The record of this run, for a later targeted run (--after). A run that didn't finish says so.
+write_record() {
+  local complete=yes name count prefix shard file listed=() failed
+  for name in iphone ipad; do
+    if [[ $name == iphone ]]; then count=$iphone_shards prefix=ui-tests; else count=$ipad_shards prefix=ui-tests-ipad; fi
+    for (( shard = 1; shard <= count; shard++ )); do
+      file=results/$prefix-$shard-results.jsonl
+      [[ -s $file ]] && listed+=("$file") || complete=no
+      if grep -qxF "$name shard $shard" "results/failed-$name.txt" 2>/dev/null; then
+        # A failed shard must name the test that failed; otherwise it failed for another reason.
+        [[ -n $(python3 -I scripts/test_only_fix.py failed "$file" 2>/dev/null) ]] || complete=no
+      elif ! grep -qxF "$name shard $shard" "results/passed-$name.txt" 2>/dev/null; then
+        complete=no
+      fi
+    done
+  done
+  grep -q 'lane stopped' results/failures.txt && complete=no
+  grep -q '^the watch tests: ' results/failures.txt && complete=no
+  [[ -s results/ui-tests-watch-results.jsonl ]] && listed+=(results/ui-tests-watch-results.jsonl) || complete=no
+  failed=$(python3 -I scripts/test_only_fix.py failed ${listed[@]+"${listed[@]}"} 2>/dev/null) || { complete=no failed=; }
+  mkdir -p "$records" && {
+    echo "commit $sha"
+    echo "key $key"
+    echo "complete $complete"
+    [[ -z $failed ]] || sed 's/^/failed /' <<<"$failed"
+  } >"$records/$sha" || echo "warning: the record couldn't be written to $records/$sha" >&2
+}
+write_record
 
 # Positive evidence: every shard of both lanes is listed as passed, and nothing failed.
 passed_iphone=$(grep -c . results/passed-iphone.txt 2>/dev/null) || passed_iphone=0
@@ -252,20 +379,4 @@ if [[ -s results/failures.txt || $passed_iphone -ne $iphone_shards || $passed_ip
   echo "  (passed: $passed_iphone of $iphone_shards iPhone shards, $passed_ipad of $ipad_shards iPad shards)" >&2
   exit 1
 fi
-if [[ $(scripts/ui-content-key.sh HEAD) != "$key" ]]; then
-  reported=1
-  echo "error: the worktree's content key changed; nothing was posted. The worktree is $work" >&2
-  exit 1
-fi
-# No signal may end the script between a successful post and posted=1.
-trap '' INT TERM HUP QUIT PIPE
-if ! "$gh" api "repos/$repo/statuses/$sha" -f state=success -f context="$context" -f description="$description" --silent; then
-  reported=1
-  echo "error: every test passed but the status couldn't be posted; nothing was posted. The worktree is $work" >&2
-  exit 1
-fi
-posted=1
-echo
-echo "Posted \"$context\" (success) on $sha with content key $key."
-cd "$root"
-git worktree remove --force "$work"
+post

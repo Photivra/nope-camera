@@ -281,6 +281,10 @@ extension NopeAppUITests {
             XCTAssertLessThan(spoken.frame.minY, pointer.frame.minY, "after the VoiceOver sentence")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
+            // The audit scrolled the page, and in the iPad popover the list then let the row go:
+            // in CI (run 49976211729, an iPad shard) it was no longer there to tap. Back into view
+            // first, as the Settings tests reach a row.
+            XCTAssertTrue(scrollSettings(app, to: pointer).isHittable, "the row is back in view")
             pointer.tap()
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
             XCTAssertFalse(app.navigationBars["Accessibility"].exists)
@@ -315,38 +319,6 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true, checksDynamicType: arguments == Self.largestTextSize, checksContrast: !isPad)
             app.terminate()
         }
-    }
-
-    @MainActor
-    func testPresetsDontChangeShutterSoundAndFactoryDefaultsTurnsItOn() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        // Saved with the sound on, the default.
-        openPresetsRow(app)
-        savePreset(app, named: "Loud")
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "1")
-        flipSwitch(settingsElement(app, "settings.shutterSound"))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "0")
-
-        // Applying the preset keeps it off.
-        openPresetsRow(app)
-        app.buttons["Loud"].tap()
-        XCTAssertTrue(element(app, containing: "applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        XCTAssertEqual(switchValue(settingsElement(app, "settings.shutterSound")), "0", "a preset never changes it")
-
-        // Factory Defaults turns it on (issue #233).
-        openPresetsRow(app)
-        factoryDefaults(app).tap()
-        XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
-        backOneScreen(app)
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-        let row = settingsElement(app, "settings.shutterSound")
-        XCTAssertEqual(switchValue(row), "1", "Factory Defaults turns it on")
-        XCTAssertTrue(self.row(row, shows: Self.shutterSoundOnExplanation), row.debugDescription)
     }
 
     /// Where the system requires the sound (simulated hardware), Settings › Camera and the

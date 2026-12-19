@@ -28,19 +28,37 @@ For Photivra Nope Camera the common tasks are:
 
 ## Answers
 
-Same answers for iPhone and iPad, each tested on its own device.
+Same answers for iPhone and iPad, each tested on its own device. The table is the target; the
+evidence is in the next section.
 
-| Feature | Target at 1.0 | Evidence required before declaring | Evidence as of 2026-11-18 |
+| Feature | Target at 1.0 | Evidence required before declaring |
+|---|---|---|
+| VoiceOver | Yes | Labels, values and hints on every element; tasks 1 to 5 done with VoiceOver only in the manual release pass; viewfinder and result announcements tested |
+| Voice Control | Yes | Every control reachable by its visible name ("Take photo", "Settings"); tasks 1 to 5 done by voice in the manual pass |
+| Larger Text | Yes | Every screen at the largest accessibility size with no clipped or truncated essential text; UI tests at that size for every screen |
+| Dark Interface | Yes | Every screen dark by default or following Dark Mode, checked in light and dark in UI tests |
+| Differentiate Without Color Alone | Yes | Every status has text or a symbol (RAW badge, fallback badge, switch states, warnings); tested with the setting on |
+| Sufficient Contrast | Yes | Text 4.5:1 and icons 3:1, including over the viewfinder; audits pass with Increase Contrast on |
+| Reduced Motion | Yes | Crossfades instead of slides, no animated badges, with Reduce Motion on; tested |
+| Captions | Not applicable | The app has no video or audio content |
+| Audio Descriptions | Not applicable | The app has no video content |
+
+## Evidence from the automated tests (issue #321)
+
+Brought up to date on 2026-12-16 from the tests on `int-1.2.0` (1.1.0 plus the 1.2.0 testing
+work). The automated tests cover the rules; no row replaces the manual pass with each assistive
+technology (#320), which every feature still needs before it is declared.
+
+| Setting | What the tests check | Tests | Not automated, and why |
 |---|---|---|---|
-| VoiceOver | Yes | Labels, values and hints on every element; tasks 1 to 5 done with VoiceOver only in the manual release pass; viewfinder and result announcements tested | UI tests run `performAccessibilityAudit()` on every camera state; UI tests with audits for every settings screen, the Last Photo viewer (`PhotoViewerUITests.swift`) and What's in This Photo (`PhotoDetailsUITests.swift`); no manual pass |
-| Voice Control | Yes | Every control reachable by its visible name ("Take photo", "Settings"); tasks 1 to 5 done by voice in the manual pass | Not tested |
-| Larger Text | Yes | Every screen at the largest accessibility size with no clipped or truncated essential text; UI tests at that size for every screen | UI tests at the largest accessibility size for some camera states and every settings screen; not yet every screen |
-| Dark Interface | Yes | Every screen dark by default or following Dark Mode, checked in light and dark in UI tests | Camera screen not yet checked in both appearances by a test |
-| Differentiate Without Color Alone | Yes | Every status has text or a symbol (RAW badge, fallback badge, switch states, warnings); tested with the setting on | Badges use text; not tested with the setting on |
-| Sufficient Contrast | Yes | Text 4.5:1 and icons 3:1, including over the viewfinder; audits pass with Increase Contrast on | Audits include the contrast check; Increase Contrast not tested |
-| Reduced Motion | Yes | Crossfades instead of slides, no animated badges, with Reduce Motion on; tested | Not tested |
-| Captions | Not applicable | The app has no video or audio content | |
-| Audio Descriptions | Not applicable | The app has no video content | |
+| VoiceOver | Every screen and state passes `performAccessibilityAudit()` (labels, traits, hit areas, Dynamic Type, contrast, clipped text): 1,370 rows in `scripts/audit-coverage-baseline.txt`, kept by `scripts/check-audit-coverage.sh`. The viewfinder's value names the lens and format; the result says Saved, Saved and signed, or what went wrong | Audit coverage table in `docs/TESTING.md`; `StatusLineTests.theViewfinderSaysTheLensAndTheFormat`, `.theFormatNameNamesTheSavedFiles`; `NopeAppUITests.testPermissionCaptureAndFallbackPassAccessibilityAudits` (viewfinder value, Saved and signed); `FirstTapUITests` | Spoken order and announcements as heard: the manual pass |
+| Voice Control | That each control's spoken name is its visible name | none | XCTest can't read `accessibilityInputLabels` (no `XCUIElement` property holds them) and they are view modifiers, not model data, so no unit test can reach them. The manual pass (#320) says each visible name |
+| Larger Text | Every Settings page swept for clipped text at the default and largest sizes, upright and sideways; about 100 UI tests at the largest accessibility size (camera states, sheets, Help, the viewer, Photo Details) | `NopeAppUITests.testSettingsPagesHaveNoClippedTextAtTheLargestSize`, `testSettingsAtTheLargestTextSize`, the `…AtTheLargestTextSize…` tests; `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` and the other `…GrowsAtEveryTextSize` tests | none |
+| Dark Interface | Settings follow the system's light and dark settings; the camera and its sheets stay dark in the light setting; bar buttons in both | `NopeAppUITests.testSettingsAndPresetsFollowTheLightSetting`, `testSettingsFollowTheDarkSetting`, `testCameraSheetsStayDarkInTheLightSetting`, `testSettingsScreensPassAccessibilityAuditsInTheLightSetting`, `testBarButtonsLightAndDark` | none |
+| Differentiate Without Color | With the setting on, the false color bands show their patterns (as in Night Mode), and no two bands share one; every status has words or a symbol (the audits name each element) | `AccessibilitySettingsTests.differentiateWithoutColorShowsTheBandPatterns`, `.everyBandIsToldApartWithoutItsColor`; `NopeAppUITests.testFalseColorAndZebrasInNightMode` (the patterns drawn) | The setting itself can't be turned on from a UI test (no launch argument or XCTest API); the drawing it selects is the Night Mode drawing, which is UI tested. The manual pass turns it on |
+| Sufficient Contrast | Audits check contrast on every screen; theme colors 7:1 for text; text over the picture 4.5:1, measured over white and black scenes; disabled text 3:1 (4.5:1 with Increase Contrast); the solid backings with Increase Contrast or Reduce Transparency | `DesignTokensTests`, `NopeThemeTests`, `OverlayContrastTests.materialsTurnSolid`; `OverlayContrastUITests`; `NopeAppUITests.testShowControlsWithIncreaseContrastIsWhite`, `testNoticeFormsOnTheCameraPassAudits` (the Increase Contrast samples of the button gallery) | Increase Contrast can't be turned on from inside a UI test (`docs/TESTING.md`, the overlay contrast measurements); the galleries draw its forms instead. A whole-app audit with the setting on needs the Simulator setting set before the run (assumption: `xcrun simctl ui <device> increase_contrast enabled`, to be confirmed on the Mac) |
+| Reduce Motion | Panels crossfade, the selection doesn't slide, the viewer fades instead of following the finger | `DesignTokensTests.reduceMotionCrossfadesAndStopsSliding`; `PhotoViewerTests` (dismiss offset with Reduce Motion) | The setting can't be turned on from a UI test; the rules are unit tested where the views read them. The manual pass turns it on |
+| Reduce Transparency | Every material over the picture is the solid panel | `NopeAppUITests.testOverlaysAreSolidWithReduceTransparency` (simulated with `-NopeSimulatedReduceTransparency YES`); `OverlayContrastTests.materialsTurnSolid`; `EdgeFadeTests` | none |
 
 An accessibility failure is a release blocker (AGENTS.md, "Accessibility"), so the target at
 1.0 is every applicable feature. If a feature misses its evidence at release, the answer for

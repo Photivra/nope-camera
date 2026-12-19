@@ -1,5 +1,6 @@
 import Foundation
 import NopeCore
+import SwiftUI
 import Testing
 
 @testable import NopeUI
@@ -55,6 +56,22 @@ struct ShootingModesSettingsTests {
             localized: "A hidden mode leaves the camera's row only. Its settings are kept. Siri, Shortcuts and the watch work as before.",
             table: "Honesty", bundle: .module)
         #expect(hiding.hasPrefix("A hidden mode"))
+    }
+
+    /// A Shooting Modes choice stored before launch, here as a list with Single and an unknown
+    /// "astro" in it: Single stays shown, Timer is hidden, Burst is shown, no mode named Astro
+    /// is shown, and the row reads "4 of 5" (moved from the UI test
+    /// `testShootingModesStoredChoiceAppliesAtLaunch`, issue #273).
+    @Test func aStoredChoiceAppliesAtLaunch() {
+        let store = MemoryDefaults(name: "ShootingModesSettingsTests.stored")
+        store.set(["single", "timer", "astro"], forKey: "NopeSettings.hiddenDriveModes")
+        let settings = NopeSettings(defaults: store)
+        #expect(settings.hiddenDriveModes == [.timer])
+        let offered = ShootingMode.allCases
+        let shown = DriveModeVisibility.shown(offered: offered, hidden: settings.hiddenDriveModes, current: .single)
+        #expect(shown == [.single, .burst, .bracket, .interval])
+        #expect(!shown.contains(.timer))
+        #expect(ShootingModesText.summary(offered: offered, hidden: settings.hiddenDriveModes) == Text(verbatim: "4 of 5"))
     }
 
     // MARK: - Show Steady Hint

@@ -66,8 +66,9 @@ struct CameraIdlePause: ViewModifier {
     }
 
     #if DEBUG
-    /// Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` shortens the time before the
-    /// pause for the UI tests, which can't wait 3 minutes. It changes only the wait; the rule is
+    /// Debug builds only: `-NopeSimulatedIdlePauseSeconds <seconds>` changes the time before the
+    /// pause for the UI tests: shorter for the tests of the pause, which can't wait 3 minutes, and
+    /// longer for a test whose audits take longer than that. It changes only the wait; the rule is
     /// the same.
     static var pauseAfter: Duration {
         let seconds = UserDefaults.standard.double(forKey: "NopeSimulatedIdlePauseSeconds")

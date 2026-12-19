@@ -370,6 +370,9 @@ struct LightMeterSheet: View {
         } label: {
             Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
         }
+        // The chosen mode as the row's value (issue #306): the menu row otherwise reports no
+        // value, so VoiceOver users and the UI tests can read which mode is in use.
+        .accessibilityValue(Text(verbatim: LightMeterText.meteringValue(manual.settings.metering)))
         .accessibilityIdentifier("lightMeterMetering")
     }
 
@@ -516,6 +519,15 @@ struct LightMeterSheet: View {
 /// The Light Meter page's sentences and the texts made from its values.
 @MainActor
 enum LightMeterText {
+    /// The Metering row's accessibility value: the name of the mode in use, as the menu shows it
+    /// ("Center", "Spot", "Whole Frame"; issue #306).
+    ///
+    /// - Parameter mode: The metering mode in use.
+    /// - Returns: The mode's name.
+    static func meteringValue(_ mode: MeteringMode) -> String {
+        ControlText.name(mode)
+    }
+
     /// "Light Meter": the Manual Tools row, the Quick Menu's tile and the page's title.
     static var title: Text {
         Text("Light Meter", bundle: .module, comment: "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.")

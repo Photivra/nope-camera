@@ -52,6 +52,26 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForValue(bracketCard(app), containing: "Focus bracket:"))
     }
 
+    /// Opens Astro's settings from its card, chooses how many frames it takes and closes them.
+    @MainActor
+    private func layoutChooseAstroFrames(_ app: XCUIApplication, _ frames: String) {
+        app.buttons["Astro Settings"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Frames")).firstMatch
+        XCTAssertTrue(row.appears(timeout: 10), "no Frames row")
+        row.tap()
+        let option = app.buttons[frames].firstMatch
+        XCTAssertTrue(option.appears(timeout: 10), frames)
+        option.tap()
+        XCTAssertTrue(row.appears(timeout: 10), "back from the Frames list")
+        let done = app.buttons["Done"]
+        var swipes = 0
+        while !(done.exists && done.isHittable) && swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        done.tap()
+    }
+
     /// Brightens the screen if a series dimmed it, so the card can be used and measured.
     @MainActor
     private func layoutBrighten(_ app: XCUIApplication) {
@@ -89,9 +109,18 @@ extension NopeAppUITests {
         _ app: XCUIApplication, text: XCUIElement, hasBar: Bool, trackHeight: CGFloat? = nil, mode: String,
         file: StaticString = #filePath, line: UInt = #line
     ) -> CGSize {
-        let card = layoutCard(app).frame
-        let stop = layoutStop(app).frame
-        let words = text.frame
+        // Read once the card has stopped moving: a running card changes as the series goes (a
+        // burst adds its rate line), and SwiftUI animates the change. In CI (run 49976211729, an
+        // iPad shard) Stop was read mid-move, 8.8 points off the text's middle, as the rate line
+        // came in. Two readings a moment apart that agree count as still.
+        func readFrames() -> [CGRect] { [layoutCard(app).frame, layoutStop(app).frame, text.frame] }
+        var frames = readFrames()
+        _ = waitUntil(timeout: .seconds(5), poll: .milliseconds(300)) {
+            let next = readFrames()
+            defer { frames = next }
+            return next == frames
+        }
+        let card = frames[0], stop = frames[1], words = frames[2]
         let tolerance = Self.edgeTolerance
         XCTAssertGreaterThanOrEqual(stop.width, Self.stopLeastSize.width, "\(mode): Stop's width", file: file, line: line)
         XCTAssertGreaterThanOrEqual(stop.height, Self.stopLeastSize.height, "\(mode): Stop's height", file: file, line: line)
@@ -147,11 +176,15 @@ extension NopeAppUITests {
         XCTAssertTrue(burstStop.waitForNonExistence(timeout: 10), "Stop stopped the burst")
         app.terminate()
 
-        // Astro: its frames run after the 10-second start delay, then show the bar.
+        // Astro: its frames run after the 10-second start delay, then show the bar. 300 frames,
+        // not the 20 by default: in CI (run 49976211729, an iPad shard) the 20 had all been taken
+        // while the card was measured and audited, and Stop was gone before it was tapped.
         app = launch("astro")
         turnOnAstro(app)
         let astroCard = app.buttons["Astro Settings"]
         XCTAssertTrue(astroCard.appears(timeout: 5))
+        layoutChooseAstroFrames(app, "300")
+        XCTAssertTrue(element(app, containing: "Astro frames: 300").appears(timeout: 10))
         app.buttons["Take Photo"].tap()
         let astroStop = layoutStop(app)
         XCTAssertTrue(astroStop.appears(timeout: 5))

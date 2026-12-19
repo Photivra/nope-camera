@@ -13,7 +13,7 @@ name: codeql
 # scripts/test-workflows.sh fails if another trigger or wider permissions are added.
 #
 # The build is build.yml's Release build of the app, its extensions and the Apple Watch app for a
-# device (the c2pa-lib job's "No networking code in the app" step), traced by CodeQL in its manual
+# device (the release-checks job's "No networking code in the app" step), traced by CodeQL in its manual
 # build mode. The C2PA library is reused as testflight.yml reuses it: from build.yml's cache when
 # its inputs are unchanged, otherwise built from source, and in both cases checked against the
 # checksum Package.swift pins. It is unpacked before CodeQL starts, so only the app's Swift build

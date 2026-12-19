@@ -607,6 +607,19 @@ struct KeepScreenOnTests {
         #expect(NopeSettings(defaults: defaults).dimAfter == .twoMinutes)
     }
 
+    /// Keep Screen On is in presets, and Factory Defaults turns it off (moved from the UI test
+    /// `testKeepScreenOnPresetRoundTrip`, issue #273).
+    @Test func keepScreenOnIsInPresetsAndFactoryDefaultsTurnsItOff() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setKeepsScreenOn(true)
+        let presets = SettingsPresets(settings: settings)
+        let preset = try presets.saveCurrent(named: "Tripod", camera: nil)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(!settings.keepsScreenOn, "Factory Defaults turns it off")
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.keepsScreenOn, "the preset turns it on")
+    }
+
     @Test func dimAfterIsInPresetsAndFactoryDefaultsResetsIt() async throws {
         let defaults = ScratchDefaults().defaults
         let settings = NopeSettings(defaults: defaults)

@@ -12,6 +12,17 @@ struct MeterTextTests {
     /// The design's reading: ISO 400 at 1/250 s, 1.3 stops over.
     static let reading = MeterReading(iso: 400, shutter: 1.0 / 250, aperture: 1.5, offset: 1.3, bias: 0, range: .within)
 
+    /// The Metering row's value names the mode in use (issue #306), so the UI tests and
+    /// VoiceOver can tell that a choice took.
+    @Test func theMeteringRowsValueIsTheModesName() {
+        #expect(LightMeterText.meteringValue(.center) == "Center")
+        #expect(LightMeterText.meteringValue(.spot) == "Spot")
+        #expect(LightMeterText.meteringValue(.wholeFrame) == "Whole Frame")
+        for mode in MeteringMode.allCases {
+            #expect(LightMeterText.meteringValue(mode) == ControlText.name(mode))
+        }
+    }
+
     @Test func theScaleNumberHasOneDecimalAndItsSignAndIsZeroWhenItMatches() {
         #expect(MeterText.number(1.3) == "+1.3")
         #expect(MeterText.number(-2) == "-2.0")

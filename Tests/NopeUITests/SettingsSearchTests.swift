@@ -316,6 +316,16 @@ struct SettingsSearchTests {
         }
     }
 
+    /// Root rows found by their names as a person types them, each with a result whose title
+    /// starts with the name (moved from the UI test `testSettingsSearchFindsEveryRootRowByName`,
+    /// issue #273).
+    @Test(arguments: ["Formats", "Mirror Front Camera", "Sign Each Photo", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
+    func aRootRowIsFoundByItsName(_ name: String) {
+        let phone = SettingsSearch.Availability(hasFrontCamera: true)
+        let titles = SettingsSearch.settings(matching: name, availability: phone).map { String(localized: SettingsText.title(of: $0)) }
+        #expect(titles.contains { $0.hasPrefix(name) }, "\(name): \(titles)")
+    }
+
     @Test func everyRowIsFoundByItsOwnTitle() {
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
@@ -406,6 +416,21 @@ struct SettingsSearchTests {
         let keywords = SettingsSearch.keywords(from: String(localized: SettingsText.keywords(of: .howToUse)!))
         #expect(keywords.prefix(3) == ["how to use", "guide", "tour"])
         #expect(!SettingsSearch.searchable.contains { String(localized: SettingsText.title(of: $0)).contains("nope.") })
+    }
+
+    /// "tutorial" also finds Quick Start, and choosing the result ends the search and scrolls
+    /// the Settings list to the row (moved from the UI test `testSettingsSearchFindsHowToUse`,
+    /// issue #273).
+    @Test func tutorialFindsQuickStartAndTheResultShowsItsRow() {
+        for query in ["how to use", "tutorial"] {
+            #expect(SettingsSearch.settings(matching: query, availability: .init()).contains(.howToUse), "\(query)")
+        }
+        let navigation = SettingsNavigation()
+        navigation.searchText = "tutorial"
+        navigation.openSearchResult(.howToUse)
+        #expect(navigation.path.isEmpty)
+        #expect(navigation.searchText.isEmpty)
+        #expect(navigation.scrollTarget == .howToUse)
     }
 
     /// The Help row's place and keywords (`docs/design/manual-1.1.md`, 6.1 and 20.2, R29). Search
