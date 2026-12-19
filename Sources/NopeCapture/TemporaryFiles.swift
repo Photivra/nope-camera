@@ -16,7 +16,7 @@ import os
 /// A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
 /// done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen
 /// camera, before the camera starts: it deletes whatever an earlier run left in either folder, for
-/// example after the app was closed during a save, and the files Photivra Nope Camera 1.0.0
+/// example after the app was closed during a save, and the files the app's first release (1.0.0)
 /// staged in the temporary directory itself. ``empty(_:)`` empties one folder, for example the
 /// share folder when a share ends.
 ///
@@ -64,7 +64,7 @@ public final class TemporaryFiles: Sendable {
     /// `/var` once a file exists there, so a set of paths would miss a reserved file.
     private let reserved = OSAllocatedUnfairLock<Set<String>>(initialState: [])
 
-    /// The file name extensions Photivra Nope Camera 1.0.0 gave the files it staged in the
+    /// The file name extensions the app's first release (1.0.0) gave the files it staged in the
     /// temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
     static let legacyStagedExtensions: Set<String> = ["dng", "heic", "jpg"]
 
@@ -153,8 +153,8 @@ public final class TemporaryFiles: Sendable {
         }
     }
 
-    /// Empties every folder, keeping only reserved files, and deletes the files Photivra Nope
-    /// Camera 1.0.0 staged in the temporary directory itself (a UUID name with a photo's
+    /// Empties every folder, keeping only reserved files, and deletes the files the app's
+    /// first release (1.0.0) staged in the temporary directory itself (a UUID name with a photo's
     /// extension). Run once at launch, before the camera starts.
     public func sweep() {
         for folder in Folder.allCases {

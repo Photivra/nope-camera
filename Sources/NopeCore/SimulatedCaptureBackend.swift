@@ -22,7 +22,7 @@ import os
 /// ```
 public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// The bytes of every simulated photo. They are not an image file.
-    public static let placeholderPhotoData = Data("nope. simulated photo".utf8)
+    public static let placeholderPhotoData = Data("simulated photo".utf8)
 
     /// The preview returned with every simulated photo while ``deliversPreview`` is on: 4 × 3
     /// pixels of one warm orange, so it can't be taken for the simulated saved thumbnail's

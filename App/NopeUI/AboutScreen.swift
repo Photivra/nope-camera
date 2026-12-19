@@ -103,6 +103,10 @@ struct AboutScreen: View {
     /// The source code address as a URL, opened by the system browser when tapped.
     static let sourceURL = URL(string: sourceAddress)!
 
+    /// The project's mail address, the only recipient of Send Feedback's draft. The package names
+    /// no address: About passes this one to `FeedbackMessage` (decision 209).
+    static let feedbackAddress = "hello@photivra.com"
+
     /// The address of the privacy policy (`docs/store/privacy-policy-draft.md`).
     static let privacyPolicyAddress = "https://nope.photivra.com/privacy/"
 
@@ -275,7 +279,7 @@ struct AboutScreen: View {
                 Text(SettingsText.sendFeedback)
             }
             .accessibilityHint(Text("Opens Mail.", bundle: .module, comment: "VoiceOver hint of the Send Feedback row on the About screen: tapping it leaves the app for the mail app. Mail is the name of Apple's mail app; use its name in the language's iOS."))
-            .accessibilityValue(Text(verbatim: FeedbackMessage.address))
+            .accessibilityValue(Text(verbatim: Self.feedbackAddress))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
             .settingsRow(.sendFeedback)
@@ -283,10 +287,10 @@ struct AboutScreen: View {
                 // One element, "Email address" with the address as its value, as the source code
                 // row reads, and no button trait; touch and hold selects it, so the system's own
                 // menu copies it (no clipboard code).
-                Text(verbatim: FeedbackMessage.address)
+                Text(verbatim: Self.feedbackAddress)
                     .textSelection(.enabled)
                     .accessibilityLabel(Text("Email address", bundle: .module, comment: "VoiceOver name of the project's email address, shown on the About screen when the mail link did not open; the address itself is read as its value."))
-                    .accessibilityValue(Text(verbatim: FeedbackMessage.address))
+                    .accessibilityValue(Text(verbatim: Self.feedbackAddress))
                     .accessibilityIdentifier(Self.feedbackAddressID)
             }
         } header: {
@@ -370,6 +374,7 @@ struct AboutScreen: View {
         let app = FeedbackMessage.appVersion(from: info)
         let systemVersion = FeedbackMessage.systemVersion(system)
         return FeedbackMessage(
+            address: feedbackAddress,
             subject: String(localized: "Photivra Nope Camera feedback", bundle: .module, comment: "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged."),
             appLine: String(
                 localized: "Photivra Nope Camera \(app.version) (\(app.build))", bundle: .module,
@@ -495,7 +500,7 @@ struct AboutScreen: View {
     /// selectable element with no button trait. Without a commit the row is plain text, read as
     /// one element: "Built from Commit, Not recorded".
     @ViewBuilder private var commitRows: some View {
-        if let short = buildInfo.shortCommit, let hash = buildInfo.commit, let url = buildInfo.commitURL {
+        if let short = buildInfo.shortCommit, let hash = buildInfo.commit, let url = buildInfo.commitURL(source: Self.sourceURL) {
             Link(destination: url) {
                 LabeledContent {
                     Text(verbatim: commitValue(short: short))

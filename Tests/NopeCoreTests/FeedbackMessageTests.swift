@@ -9,11 +9,19 @@ import Testing
 struct FeedbackMessageTests {
     /// The draft of the design's figure, panel B.
     static let figure = FeedbackMessage(
-        subject: "Photivra Nope Camera feedback", appLine: "Photivra Nope Camera 1.1.0 (57)", systemLine: "iOS 27.2")
+        address: "hello@photivra.com", subject: "Photivra Nope Camera feedback", appLine: "Photivra Nope Camera 1.1.0 (57)", systemLine: "iOS 27.2")
 
-    @Test func theAddressIsTheProjectsOwn() {
-        #expect(FeedbackMessage.address == "hello@photivra.com")
+    @Test func theAddressIsTheAppsOwn() {
+        #expect(Self.figure.address == "hello@photivra.com")
         #expect(FeedbackMessage.urlScheme == "mailto")
+        let other = FeedbackMessage(address: "feedback@example.org", subject: "S", appLine: "A", systemLine: "B")
+        #expect(other.link == "mailto:feedback@example.org?subject=S&body=A%0D%0AB")
+    }
+
+    /// An address part that would break the link is encoded; the "@" between the parts stays.
+    @Test func theAddressIsEncodedAroundItsAtSign() {
+        #expect(FeedbackMessage.encodedAddress("a b?c@example.org") == "a%20b%3Fc@example.org")
+        #expect(FeedbackMessage.encodedAddress("no-at-sign") == "no-at-sign")
     }
 
     @Test func theLinkOfTheFigure() {
@@ -34,7 +42,7 @@ struct FeedbackMessageTests {
     ])
     func eachVersionBuildAndSystemReadsBack(version: String, build: String, system: String) throws {
         let appLine = "Photivra Nope Camera \(version) (\(build))"
-        let message = FeedbackMessage(subject: "Photivra Nope Camera feedback", appLine: appLine, systemLine: system)
+        let message = FeedbackMessage(address: "hello@photivra.com", subject: "Photivra Nope Camera feedback", appLine: appLine, systemLine: system)
         let parts = try #require(URLComponents(url: message.url, resolvingAgainstBaseURL: false))
         #expect(parts.scheme == "mailto")
         #expect(parts.path == "hello@photivra.com")
@@ -49,7 +57,7 @@ struct FeedbackMessageTests {
         let subject = "Feedback & more = 100% #1? a+b"
         let appLine = "Photivra Nope Camera 1.1.0 (57&body=x)"
         let systemLine = "iPadOS 27.2 é ü 日本"
-        let message = FeedbackMessage(subject: subject, appLine: appLine, systemLine: systemLine)
+        let message = FeedbackMessage(address: "hello@photivra.com", subject: subject, appLine: appLine, systemLine: systemLine)
         let link = message.link
         let query = try #require(link.split(separator: "?", maxSplits: 1).last)
         // Exactly the two fields: nothing in a value breaks the query apart.
@@ -75,12 +83,12 @@ struct FeedbackMessageTests {
     @Test func theDraftHoldsNothingElse() {
         let message = Self.figure
         let expected =
-            "mailto:" + FeedbackMessage.address + "?subject=" + FeedbackMessage.encoded(message.subject) + "&body="
+            "mailto:" + message.address + "?subject=" + FeedbackMessage.encoded(message.subject) + "&body="
             + FeedbackMessage.encoded(message.lines.joined(separator: "\r\n"))
         #expect(message.link == expected)
         #expect(message.lines.count == 2)
         let stored = Mirror(reflecting: message).children.compactMap(\.label)
-        #expect(stored == ["subject", "lines"])
+        #expect(stored == ["address", "subject", "lines"])
     }
 
     @Test func onlyUnreservedCharactersStayAsTheyAre() {

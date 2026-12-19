@@ -218,36 +218,3 @@ public protocol PhotoLibrary: Sendable {
     func add(_ assets: [PhotoLibraryAsset]) async throws(CaptureError)
 }
 
-/// The name of the place photos are saved to, for the sentences that say where a photo went
-/// (decision 182).
-///
-/// ``photos`` is the system's Photos app, whose name the interface takes from its own catalog. An
-/// app that saves elsewhere (its own ``PhotoLibrary``) gives the two forms itself, already in the
-/// person's language. Whether the interface offers to open the destination is not part of this
-/// value: that follows whether the app gives the interface an action that opens it.
-public struct SaveDestinationName: Equatable, Sendable {
-    /// The name alone, as in "Saved to Photos." `nil` for the Photos app.
-    public let name: String?
-
-    /// The name as a place, as in "open the Photos app". `nil` for the Photos app.
-    public let place: String?
-
-    /// The system's Photos app. The interface shows its own catalog's names for it.
-    public static let photos = SaveDestinationName()
-
-    /// A destination of the app's own.
-    ///
-    /// - Parameters:
-    ///   - name: The name alone, already in the person's language, as in "Example Folder".
-    ///   - place: The name as a place, as in "your Example Folder".
-    public init(name: String, place: String) {
-        self.name = name
-        self.place = place
-    }
-
-    /// The system's Photos app, which has no names of its own here.
-    private init() {
-        name = nil
-        place = nil
-    }
-}

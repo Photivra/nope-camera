@@ -1262,7 +1262,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
             },
             // Sent only while monitoring is on, which it is only while a tapped point is
-            // followed (applyControls); nope. uses one camera at a time.
+            // followed (applyControls); the app uses one camera at a time.
             center.addObserver(forName: AVCaptureDevice.subjectAreaDidChangeNotification, object: nil, queue: nil) { _ in
                 continuation.yield(.subjectAreaChanged)
             },
@@ -1557,7 +1557,7 @@ extension SystemCaptureHardware: ComparisonHardware {
                 let delegate = ComparisonCaptureDelegate { result in
                     self.queue.async {
                         self.captureDelegates[id] = nil
-                        // nope.'s next photo needs the session exactly as it was.
+                        // The app's next photo needs the session exactly as it was.
                         self.setPhotoPipeline(self.sessionSwitches ?? sessionPlan.switches)
                         self.prepare(sessionPlan) { continuation.resume(returning: result) }
                         self.runHeldCaptures()

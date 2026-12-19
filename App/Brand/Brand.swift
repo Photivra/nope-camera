@@ -15,15 +15,8 @@ extension NopeBrand {
     /// setups keep working.
     static let app = NopeBrand(
         fullName: "Photivra Nope Camera",
-        shortName: "nope.",
         signerName: "Photivra Nope Camera",
         certificateName: "Photivra Nope Camera anonymous signer",
         softwareName: "Photivra Nope Camera",
-        addresses: Addresses(
-            source: URL(string: "https://github.com/Photivra/nope-camera"),
-            issues: URL(string: "https://github.com/Photivra/nope-camera/issues"),
-            privacyPolicy: URL(string: "https://nope.photivra.com/privacy/"),
-            helpSite: URL(string: "https://nope.photivra.com/help")),
-        feedbackAddress: "hello@photivra.com",
         logSubsystem: "com.photivra.nope")
 }

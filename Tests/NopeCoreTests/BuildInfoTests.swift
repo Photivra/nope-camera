@@ -18,11 +18,22 @@ struct BuildInfoTests {
         return info
     }
 
-    @Test func theKeysAndTheRepository() {
+    /// A source address that is not this app's: the package names no repository.
+    static let source = URL(string: "https://example.org/camera")!
+
+    @Test func theKeys() {
         #expect(BuildInfo.commitKey == "NopeSourceCommit")
         #expect(BuildInfo.modifiedKey == "NopeSourceModified")
-        #expect(BuildInfo.repositoryAddress == "https://github.com/Photivra/nope-camera")
         #expect(Self.hash.count == BuildInfo.commitLength)
+    }
+
+    @Test func theCommitsAddressIsUnderTheAppsSource() {
+        let build = BuildInfo(info: Self.info())
+        #expect(build.commitURL(source: Self.source)?.absoluteString == "https://example.org/camera/commit/\(Self.hash)")
+        #expect(
+            build.commitURL(source: URL(string: "https://example.org/camera/")!)?.absoluteString
+                == "https://example.org/camera/commit/\(Self.hash)")
+        #expect(build.commitURL(source: nil) == nil)
     }
 
     @Test func aCommitFromACleanTree() {
@@ -33,8 +44,7 @@ struct BuildInfoTests {
         #expect(build.commit == Self.hash)
         #expect(!build.isModified)
         #expect(build.shortCommit == "1a2b3c4")
-        #expect(build.commitAddress == "https://github.com/Photivra/nope-camera/commit/\(Self.hash)")
-        #expect(build.commitURL == URL(string: "https://github.com/Photivra/nope-camera/commit/\(Self.hash)"))
+        #expect(build.commitURL(source: Self.source) == URL(string: "https://example.org/camera/commit/\(Self.hash)"))
     }
 
     @Test func aCommitFromATreeWithUncommittedChanges() {
@@ -44,7 +54,7 @@ struct BuildInfoTests {
             #expect(build.isModified)
             #expect(build.shortCommit == "1a2b3c4")
             // The link still opens the commit.
-            #expect(build.commitAddress == "https://github.com/Photivra/nope-camera/commit/\(Self.hash)")
+            #expect(build.commitURL(source: Self.source) == URL(string: "https://example.org/camera/commit/\(Self.hash)"))
         }
     }
 
@@ -60,8 +70,7 @@ struct BuildInfoTests {
         #expect(build.commit == nil)
         #expect(!build.isModified)
         #expect(build.shortCommit == nil)
-        #expect(build.commitAddress == nil)
-        #expect(build.commitURL == nil)
+        #expect(build.commitURL(source: Self.source) == nil)
         #expect(build.version == "1.1.0")
         #expect(build.build == "7")
     }
@@ -83,7 +92,7 @@ struct BuildInfoTests {
     func aValueThatIsNotAFullLowercaseHashIsNotRecorded(value: String) {
         let build = BuildInfo(info: Self.info(commit: value, modified: "YES"))
         #expect(build.source == .notRecorded)
-        #expect(build.commitAddress == nil)
+        #expect(build.commitURL(source: Self.source) == nil)
         #expect(!BuildInfo.isFullCommit(value))
     }
 

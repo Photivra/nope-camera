@@ -28,7 +28,8 @@ struct FeedbackDraftTests {
             system: OperatingSystemVersion(majorVersion: 26, minorVersion: 5, patchVersion: 1))
         #expect(message.lines == ["Photivra Nope Camera 1.1.0 beta&1 (57#2)", "\(Self.systemName) 26.5.1"])
         let parts = try #require(URLComponents(url: message.url, resolvingAgainstBaseURL: false))
-        #expect(parts.path == FeedbackMessage.address)
+        #expect(parts.path == "hello@photivra.com")
+        #expect(message.address == AboutScreen.feedbackAddress)
         #expect(
             parts.queryItems?.first(where: { $0.name == "body" })?.value
                 == "Photivra Nope Camera 1.1.0 beta&1 (57#2)\r\n\(Self.systemName) 26.5.1")
