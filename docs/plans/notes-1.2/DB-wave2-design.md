@@ -899,6 +899,8 @@ Each stands alone. The first option is the recommendation; the design above assu
 - (a) make it an optional brand notice, shown only when the brand gives one; this app's text is unchanged and stays under the Honesty review. *Reason: a derivative with its own address must not show this project's statement.*
 - (b) keep it in NopeUI and show it only when the feedback address is this project's.
 
+**Answered by the maintainer on 2026-12-19: (a).** The paragraph becomes an optional brand notice: each app supplies its own, or none. This app's text stays word for word and goes through the Honesty review. Group BS builds it.
+
 **5. The "Report a Problem on GitHub" row for a brand whose issues address is elsewhere.**
 - (a) keep the wording in 1.2.0 and document that `addresses.issues` is a GitHub issues address; another host leaves it `nil` or changes the wording in its own catalog (decision 182). *Reason: no wording change for this app, and no new string.*
 - (b) reword to "Report a Problem", with the host in the row's value, for every brand including this one.
