@@ -110,7 +110,7 @@ A new page, Settings › Video, after Shooting Modes:
 | Resolution | The device's sizes for that format (Open Gate, 4K, 1080p) | Largest | V5 |
 | Frame Rate | The format's rates (24, 25, 30, 60, ...) | 30 | V5 |
 | Sound | On / Off; when on, Stereo / Mono where both exist | On, stereo where offered | V3 |
-| Stabilization | No row; a line under Format says "Stabilization is always off." | | V4 |
+| Stabilization | Off / On (the device's standard mode); the row shows only where the format supports it; its line says "Crops and steadies each frame. This is processing." | Off | V4, decided |
 | Record To | This iPhone / the drive's name | This iPhone | V7 |
 
 Each row explains itself in one line underneath, as Settings does today. Rows hide what the
@@ -131,7 +131,7 @@ device does not offer (progressive enhancement). Full auto needs none of them.
 A new section after Photos, one row per format the device offers, each saying what it still
 processes (H strings VT11 to VT14), then:
 
-- "Stabilization is always off." (VT15, V4)
+- "Stabilization is off unless you turn it on. When it is on, the camera crops and warps each frame to steady it." (VT15, V4)
 - "Sound is recorded as the microphones give it, with no noise or wind removal." (VT16, V3)
 - "Video HDR and frame merging are off." (VT17)
 
@@ -166,8 +166,9 @@ timing").
 | VT11 H | Honesty, ProRes RAW | ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. |
 | VT12 H | Honesty, Apple Log 2 | Apple Log 2 keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
 | VT13 H | Honesty, Apple Log | Apple Log keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
-| VT14 H | Honesty, HEVC | Standard video is processed by the camera: noise reduction, sharpening and tone. Photivra Nope Camera turns off what it can: HDR and stabilization. |
-| VT15 H | Honesty | Stabilization is always off. |
+| VT14 H | Honesty, HEVC | Standard video is processed by the camera: noise reduction, sharpening and tone. Photivra Nope Camera turns off HDR, and stabilization unless you turn it on. |
+| VT15 H | Honesty | Stabilization is off unless you turn it on. When it is on, the camera crops and warps each frame to steady it. |
+| VT15a | Format line, stabilization on | Adds "· Stabilized" to the line |
 | VT16 H | Honesty | Sound is recorded as the microphones give it, with no noise or wind removal. |
 | VT17 H | Honesty | Video HDR and frame merging are off. |
 | VT18 to VT27 | Warnings and results | As section 8 |
