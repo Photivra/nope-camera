@@ -28,12 +28,14 @@ signed with Content Credentials when signing is on.
 | Module | Holds | May import |
 |---|---|---|
 | `NopeCore` | `CameraModel` (the state machine), `CameraState`, `SessionStatus`, `CaptureStatus`, `CameraIntent`, `DeviceCapabilities`, `Lens`, `CaptureFormat` (RAW or the labeled fallback), `CapturedPhoto`, `CaptureEvent`, the `CaptureBackend` and `CameraPreviewSource` protocols, `SimulatedCaptureBackend`; the settings (`SaveSettings`, `MetadataSettings`); the metadata allowlist (`MetadataPlan`, `MetadataField`, `MetadataAllowlist`), the project's own tag reader (`MetadataFileReader`: TIFF/DNG, JPEG, HEIF, XMP) and `MetadataVerifier`; the save pipeline `PhotoSaver` and its protocols (`PhotoDeveloping`, `PhotoSigning`, `MetadataReading`, `PhotoLibrary`), and the manual controls: `ManualControlsModel`, `ManualControlIntent`, `ManualCapabilities`, `ControlScale`, `ManualSettings`, `DeviceControls` and the `ManualCaptureBackend` protocol, the full-auto aids (`AutoControlIntent`, `FastShutter`, `FocusTarget`, `FramePoint`, `AssistSettings`, and the internal `AutoShutter` and `CloseUpDetector` rules), and the settings model `NopeSettings` (which stores `SaveSettings`) with `LockedMetadataItem`; the drive modes (`DriveModel`, `DriveMode`, `DriveIntent`, the self-timer `Countdown`, bursts), the astro helper (`AstroModel`, `AstroIntent`, `AstroExposure`, `AstroEstimate`), the Siri and Shortcuts requests (`ShortcutInbox`, `ShortcutRequest`, `PhotoShortcut`, `BracketShortcut`, `IntervalShortcut`, `ShortcutOutcome`, `CameraUnavailability`), the Apple Watch messages and both ends of their protocol (`WatchCommand`, `PhoneUpdate`, `WatchStatus`, `WatchResult`, `WatchMessageCoding`, `WatchCommandServer` with the `WatchLink` protocol, `WatchRemote` with the `PhoneLink` protocol), the storage and battery warnings (`DeviceStatus`, `DeviceStatusReading`, `PhotoSizeEstimate`, `SeriesGuard`) and `SeriesScreenKeeper` with the `ScreenControlling` protocol, and the Live Activity (`LiveActivityCoordinator`, `LiveActivityContent`, the `LiveActivityPresenting` and `BackgroundTimeRequesting` protocols) | Foundation |
-| `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter | `NopeCore`, AVFoundation, Photos |
+| `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter; the location and motion adapters: `CoreLocationProvider` (implements `LocationProviding`) and `MotionGravitySource` (implements `GravitySource`) | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
 | `NopeDevelop` | RAW development and encoding: `RAWDeveloper` (Core Image, system encoders, `EncodingSettings`) and `ImageIOReadBack` | `NopeCore`, Core Image, ImageIO |
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
+| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation |
+| `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity (decision 199): `PhoneWatchSession` (implements `WatchLink`), `WatchSessionLink` (implements `PhoneLink`), the `WatchConnectivitySession` protocol and `SystemWatchSession` | `NopeCore`, WatchConnectivity |
 | `NopeUI` | SwiftUI views. Now: `CameraScreen` (the 1.0.0 layout of issue #74, direction B: format status and state pills, warning chips, viewfinder, lens row with the Manual Controls button, drive strip and mode cards, manual readouts and dial, shutter row with Q (the quick menu), camera flip, last-photo slot, failure banner, first-run screen) and `SettingsScreen` (search, Presets, Photos, Privacy, Camera, Screen, More: Accessibility, Honesty, About and licenses) | `NopeCore`, SwiftUI |
-| App (`NopeApp`) | Wires `AVFoundationCaptureBackend` and a `PhotoSaver` (`RAWDeveloper`, `ImageIOReadBack`, `PhotoKitLibrary`, `ContentCredentialsSigner`) into `NopeCore`, supplies the preview view and the hardware shutter, hosts `NopeUI`, and holds the App Intents and the Apple Watch link (`PhoneWatchSession`) | Everything |
-| Watch app (`NopeWatch`) | The Apple Watch remote shutter: hosts `WatchRemote` from `NopeCore` with a WatchConnectivity link and its own SwiftUI screen; it takes no photos | `NopeCore`, SwiftUI, WatchConnectivity |
+| App (`NopeApp`) | Wires `AVFoundationCaptureBackend` and a `PhotoSaver` (`RAWDeveloper`, `ImageIOReadBack`, `PhotoKitLibrary`, `ContentCredentialsSigner`) into `NopeCore`, supplies the viewfinder (`NopeViewfinder`, with its Debug UI-test pictures) and the hardware shutter, hosts `NopeUI`, holds the App Intents, and activates the Apple Watch link (`PhoneWatchSession` from `NopeWatchLink`) | Everything |
+| Watch app (`NopeWatch`) | The Apple Watch remote shutter: hosts `WatchRemote` from `NopeCore` with the `WatchSessionLink` of `NopeWatchLink` and its own SwiftUI screen; it takes no photos. It can't link `NopeCapture`: watchOS has no PhotoKit | `NopeCore`, `NopeWatchLink`, SwiftUI |
 | Extensions (`NopeCaptureExtension`, `NopeControls`) | The Lock Screen camera, wired like the app; the "Open nope." and Night Mode controls and the Live Activity's layouts | Everything; `NopeControls` uses only `NopeCore` (`NopeSettings`, and `LiveActivityContent` for the Live Activity), ActivityKit, AppIntents, WidgetKit and SwiftUI |
 
 `scripts/check-architecture.sh` enforces the import column on every pull request.
@@ -608,9 +610,9 @@ locked device the system opens `NopeCaptureExtension`, which runs the same `Came
 saving). It sees only its own container (not the App Group's), so it starts from the copy of the
 person's settings in `OpenCameraIntent`'s app context (see "Shared settings" below), and offers no
 button that opens another app; it has no location reader and no storage and battery warnings
-(their system reader uses API that extensions can't use). It shares `CameraPreviewView.swift`
-and `MotionGravitySource.swift` with the app through the project's file membership, with the
-`NOPE_CAPTURE_EXTENSION` compilation condition leaving out the Debug UI-test scenarios.
+(their system reader uses API that extensions can't use). It links `NopeViewfinder` for the
+viewfinder, with the standard placeholder (the app's Debug UI-test pictures stay in the app), and
+reads the level's motion from `MotionGravitySource` in `NopeCapture`.
 
 ### Live Activity (issue #64)
 
@@ -782,8 +784,8 @@ with a protocol version; a message of another version is answered with "not unde
 instead of guessed at. Only commands and short status cross the link, never image data or
 metadata, so the watch shows no preview.
 
-On the iPhone, `PhoneWatchSession` (in the app target) is the WatchConnectivity adapter: it only
-carries bytes (`WCSession.sendMessageData`). While the camera screen is shown it runs a
+On the iPhone, `PhoneWatchSession` (in `NopeWatchLink`) is the WatchConnectivity adapter: it only
+carries bytes (`WCSession.sendMessageData`, through `SystemWatchSession`). While the camera screen is shown it runs a
 `WatchCommandServer`, which answers each command. A photo goes through the same
 `ShortcutInbox` as a Siri request, so the camera screen takes it with its own intents and a delay
 runs the camera's self-timer (`.drive(.startTimer(seconds:))`). A photo is asked for only while
@@ -793,19 +795,32 @@ app is reachable; a result the watch missed comes with its next reply. While no 
 shown (the app in the background, or launched in the background by a watch message), the reply
 says the camera isn't running.
 
-On the watch, `WatchSessionLink` is the WatchConnectivity adapter, and `RemoteShutterView` the
+On the watch, `WatchSessionLink` (in `NopeWatchLink`) is the WatchConnectivity adapter, and `RemoteShutterView` the
 only screen: the status and result lines (symbol and words; teal for a verified fact, amber for a
 warning), the shutter or Cancel Timer, and the delay as a pushed list. Haptics confirm the
 shutter, each countdown second and the result; VoiceOver announces the countdown and the
 result. The watch app has no entitlements; WatchConnectivity needs none. It needs none of the person's settings, so
 it has no App Group and is sent no `NopeSettingsSnapshot`.
 
+Both links talk to the system through the `WatchConnectivitySession` protocol; `SystemWatchSession`
+is `WCSession.default`, and the tests join the two links over a fake session pair. An app built on
+the package adds its own typed messages beside the package's (decision 200): each link has
+`appMessages` (`WatchAppMessages` in `NopeCore`), where the app registers a handler per
+`WatchAppChannel` and sends requests. An app's message is the package's envelope with one more
+key, `{"version":2,"channel":"<identifier>","body":…}`; every message that arrives goes to
+`appMessages` first, which answers those with a `channel` key and leaves every other message to
+the package's handler, so the package's messages keep their bytes. A channel without a handler
+at the receiving end is refused (`WatchMessageError.unknownChannel`), never guessed. This app
+registers no channel.
+
 ### The viewfinder
 
 `NopeUI` may import only `NopeCore` and SwiftUI, and `NopeCapture` may not import UIKit, so the
 preview crosses the layers as an opaque `CameraPreviewSource`. The AVFoundation backend's source
-is a `CaptureSessionPreviewSource`; the app target's `Viewfinder` view turns it into an
-`AVCaptureVideoPreviewLayer` and passes it to `CameraScreen(model:settings:viewfinder:)`. The app also
+is a `CaptureSessionPreviewSource`; `NopeViewfinder`'s `Viewfinder` view turns it into an
+`AVCaptureVideoPreviewLayer`, and the app passes it to `CameraScreen(model:settings:viewfinder:)`.
+Any other source gets a placeholder: the standard dark gray, or in the app's Debug builds the
+UI tests' simulated pictures (`App/NopeApp/DebugTools/SimulatedViewfinderPlaceholder.swift`). The app also
 attaches `onCameraCaptureEvent` (AVKit), so the volume buttons and the Camera Control are the
 shutter (enabled only while `CameraModel.handlesHardwareButtons`, so the buttons keep their
 system behavior otherwise), and `CameraCommands`, so a hardware keyboard's Space bar is. From iOS
@@ -833,7 +848,7 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   unit coordinates; `NopeUI` draws them as thin white lines on a dark outline.
 - **Level** (`LevelModel`, `LevelTracker`): a horizon bar, a top-down level when the device
   points straight down, or an up level when it points straight up (issue #152), from gravity readings of a `GravitySource`. The app target supplies Core
-  Motion device motion (`MotionGravitySource`, no permission needed) through
+  Motion device motion (`MotionGravitySource` in `NopeCapture`, no permission needed) through
   `EnvironmentValues.cameraGravitySource`; updates run only while the level is shown. A tap
   (`NopeHaptic.levelReached`, `.alignment`) and a low-priority VoiceOver announcement ("Level")
   mark the moment it becomes level; VoiceOver also reads the tilt as the level's value. When
@@ -1156,8 +1171,8 @@ next photo uses it. For each capture, `CameraModel` adds two per-photo values to
 plan: `MetadataPlan.mirrorsHorizontally` (a front camera photo with mirroring on) and
 `MetadataPlan.location` (from `CameraModel.location`, a `LocationTagging`, while the Location
 switch is on). `LocationTagging` holds the location rules (ask when the switch is turned on;
-updates only while the camera runs) behind the `LocationProviding` protocol; the app target
-implements it with Core Location (`CoreLocationProvider`) and starts or stops it from
+updates only while the camera runs) behind the `LocationProviding` protocol; `NopeCapture`
+implements it with Core Location (`CoreLocationProvider`), and the app starts or stops it from
 `.task(id:)` as the switch and the session change. The name and copyright have no switch yet
 (`MetadataItem.isOfferedInSettings`): text entry isn't built, so they stay off.
 

@@ -18,6 +18,21 @@ case_tree fail "core imports SwiftUI" Sources/NopeCore/A.swift "import SwiftUI"
 case_tree fail "core imports AVFoundation" Sources/NopeCore/A.swift "import AVFoundation"
 case_tree fail "capture imports UIKit" Sources/NopeCapture/A.swift "import UIKit"
 case_tree pass "capture imports AVFoundation" Sources/NopeCapture/A.swift "import AVFoundation"
+case_tree pass "capture imports Core Location and Core Motion" Sources/NopeCapture/A.swift "import CoreLocation
+import CoreMotion"
+case_tree fail "capture imports WatchConnectivity" Sources/NopeCapture/A.swift "import WatchConnectivity"
+case_tree pass "the viewfinder imports SwiftUI, UIKit, AVFoundation and capture" Sources/NopeViewfinder/V.swift "import SwiftUI
+import UIKit
+import AVFoundation
+import NopeCapture
+import NopeCore"
+case_tree fail "the viewfinder imports the UI module" Sources/NopeViewfinder/V.swift "import NopeUI"
+case_tree fail "the viewfinder imports Photos" Sources/NopeViewfinder/V.swift "import Photos"
+case_tree pass "the watch link imports WatchConnectivity and NopeCore" Sources/NopeWatchLink/L.swift "import WatchConnectivity
+import NopeCore"
+case_tree fail "the watch link imports capture" Sources/NopeWatchLink/L.swift "import NopeCapture"
+case_tree fail "the watch link imports SwiftUI" Sources/NopeWatchLink/L.swift "import SwiftUI"
+case_tree fail "UI imports the viewfinder" Sources/NopeUI/V.swift "import NopeViewfinder"
 case_tree fail "UI imports AVFoundation" Sources/NopeUI/V.swift "import AVFoundation"
 case_tree fail "UI imports the signing module" Sources/NopeUI/V.swift "import NopeSigning"
 case_tree pass "UI imports SwiftUI and NopeCore" Sources/NopeUI/V.swift "import SwiftUI
