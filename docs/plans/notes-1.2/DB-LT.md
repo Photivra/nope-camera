@@ -105,7 +105,22 @@ Built in NopeCore, every rule with a passing and a failing case:
   - So the data is at most 1,036,800 bytes. The size is checked before any conversion.
 - **No supplied text or values.** No error carries them, and nothing is logged.
 
-**A design point for after UD.** 5.11 applies the curve with "Core Image's tone curve filter". `CIToneCurve` takes exactly five points, but a `ToneCurve` may have up to 64. The develop step will need another filter, or a curve sampled to five points. That choice belongs to the wiring after UD, and the maintainer may want to say which.
+### 3.1 The tone curve: decided by the maintainer, 2026-12-19
+
+**Decision.** A `ToneCurve` of any size from 2 to 64 points is applied exactly as given, through a documented Core Image filter that takes any number of points. NaN and infinity stay out, as `ToneCurve` already checks. The curve is applied in the develop step, which waits for group UD, so nothing of it is built here.
+
+**The filter: `CIColorCurves`.**
+
+- Apple documents it as the Color Curves filter: it "uses a three-channel one-dimensional color table to transform the source image pixels" (Core Image `CIFilterBuiltins.h`, protocol `CIColorCurves`, iOS 27.3 SDK; also Apple's Core Image Filter Reference, entry `CIColorCurves`, which the filter's own attributes link to). The filter's attributes give iOS 11 as its first version.
+- Its inputs are `curvesData` (floating-point RGB values), `curvesDomain` (the input range, default 0 to 1) and `colorSpace` (the space the table's values are in). The develop step gives it the same curve in all three channels, sampled from the points, with a linear-gamma color space, because the DNG gives `ProfileToneCurve` in linear gamma.
+- **How the points become the table** (proposed for the wiring, labeled): the DNG Specification 1.6.0.0 says readers "should interpolate the curve using a cubic spline" for `ProfileToneCurve`. Using the same spline for the HEIF and JPEG copies keeps them in step with the DNG. A spline can overshoot between points, so values are clamped to 0 to 1. Whether the spline keeps a monotonic curve monotonic is checked by the tests below; if it doesn't, the wiring uses a monotone cubic and says so.
+- **Assumptions, unmeasured.** The filter interpolates linearly between table entries (Apple's documentation doesn't say), so the table is sampled densely, 4,096 entries, to keep the error under one 8-bit step. Also, the DNG requires the first point to be (0, 0) and the last (1, 1); `ToneCurve` doesn't check that yet, so the wiring either adds that rule or writes the curve to the DNG with those end points.
+
+**Planned tests (after UD, in the develop step's tests):**
+
+- Curves of 2, 5 and 64 points are each applied, and the output is checked against a reference computed in the test from the same points.
+- Monotonic curves, including the 64-point largest, stay monotonic in the output and match the reference within the tolerance the test states.
+- The identity curve leaves the image unchanged byte for byte, and with no curve set, Neutral is unchanged byte for byte.
 
 ## 4. The package's license
 
@@ -143,7 +158,8 @@ The full result is in [LT-S6.md](LT-S6.md).
 - **The red table.** The brightness-to-red table goes in `App/NopeUI/Configs/` (decision 212), as one configuration file with its DocC comment. Its unit tests in `App/NopeAppUnitTests/` cover rules 1 to 5 of 5.11 and check that pure green and pure blue lights stay visible. The cap and the shadow lift are set in device check 8.
 - **The coverage gate.** `App/NopeUI/Configs/` becomes a gated root.
 - **The app sets the table.** The Red Viewfinder line in `App/NopeUI/CameraScreen.swift` changes from the red multiply to `.viewfinderColorTable(redTable)` while Night Mode and Red Viewfinder are on (decision 204 (a)). Photo thumbnails keep the multiply.
-- **The develop step (decision 208).** The app's `ToneCurve` and `ColorLookupTable` are applied to the HEIF and JPEG copies in `Sources/NopeDevelop`. That needs the five-point question of section 3 answered. Its tests cover the hand-worked values, the order, Neutral byte for byte with neither set, and the RAW unchanged.
+- **The develop step (decision 208).** The app's `ToneCurve` and `ColorLookupTable` are applied to the HEIF and JPEG copies in `Sources/NopeDevelop`. Its tests cover the hand-worked values, the order, Neutral byte for byte with neither set, and the RAW unchanged.
+- **The tone curve (decided 2026-12-19, section 3.1).** Apply a 2- to 64-point `ToneCurve` exactly as given with `CIColorCurves`, from a table sampled from the points. Decide the end-point rule. Tests: 2, 5 and 64 points, and monotonic curves checked against a reference computed in the test.
 - **Issue #358's wiring.** The checked values are wired into the develop step and the DNG, with the metadata test that uses the largest allowed curve, table and name.
 - **The DNG profile.** It waits for the maintainer's answer in section 5.
 - **The example app sets its own table.** That is groups EX and DG.
