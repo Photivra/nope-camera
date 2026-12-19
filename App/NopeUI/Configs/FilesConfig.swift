@@ -1,11 +1,11 @@
 import NopeCore
 
 // The files Photivra Nope Camera makes beside the photo itself, and what it keeps of them in
-// memory (decisions 211, items A15 and A16, and 212): the DNG's preview for file browsers, and the
-// Last Photo viewer's records, previews, thumbnails and the files held for sharing. Privacy rule
-// (AGENTS.md, "Photos never linger"): whatever the limits, previews and held files stay in memory
-// only and are released on a memory warning and when the app leaves the foreground; the package
-// keeps that fixed. docs/PRIVACY.md states these values as this app's.
+// memory (decisions 211, items A15 and A16, and 212): the copies' compression, the DNG's preview
+// for file browsers, and the Last Photo viewer's records, previews, thumbnails and the files held
+// for sharing. Privacy rule (AGENTS.md, "Photos never linger"): whatever the limits, previews and
+// held files stay in memory only and are released on a memory warning and when the app leaves the
+// foreground; the package keeps that fixed. docs/PRIVACY.md states these values as this app's.
 
 /// Photivra Nope Camera's file and viewer configuration.
 enum FilesConfig {
@@ -14,7 +14,39 @@ enum FilesConfig {
     /// of about 300 KB (docs/design/release-1.1.md, sections 19 and 40; provisional until device
     /// check 19). For another app: `.none` for no preview, or another size within
     /// `DNGPreviewOptions`'s bounds.
-    static let dngPreview = DNGPreviewOptions.jpeg(longestSide: 1024, maximumByteCount: 300_000)
+    ///
+    /// Its JPEG is encoded at quality 1.0 where that fits the 300,000 bytes (the maintainer's
+    /// decision of 2026-12-19, "Yes max everywhere in app"), then at 0.8, 0.6 and 0.4, 1.1.0's
+    /// qualities, so the budget still holds. 1.0 often doesn't fit: a 1024-pixel JPEG of a
+    /// detailed picture at 1.0 measured from about 320,000 to 930,000 bytes on a Mac
+    /// (docs/plans/notes-1.2/DB-UD.md, "Maximum quality"). Raising the budget is the maintainer's
+    /// decision.
+    static let dngPreview = DNGPreviewOptions.jpeg(
+        longestSide: 1024, maximumByteCount: 300_000, qualities: [1.0, 0.8, 0.6, 0.4])
+
+    /// The compression of every HEIF and JPEG copy developed from the RAW: maximum quality, 1.0
+    /// (the maintainer's decision of 2026-12-19, "Remove the compression choices. Always max
+    /// quality"). The app offers no compression choice, and a lower one saved in the settings or a
+    /// preset before that decision is ignored (``withCopyQuality(_:)``). 1.1.0's defaults were the
+    /// system encoder's own quality for HEIF and 1.0 for JPEG, so HEIF copies are now larger.
+    /// For another app: any `CompressionQuality`, or let the person choose by passing the save
+    /// settings unchanged.
+    static let copyQuality = CompressionQuality.maximum
+
+    /// The save settings the camera uses: the person's, with both copies' compression set to
+    /// ``copyQuality``. Only the compression changes; whatever the store holds still decodes and
+    /// is kept, so an older setting or preset opens as before.
+    ///
+    /// - Parameter save: The save settings the person's settings hold.
+    /// - Returns: The same settings with the HEIF and JPEG compression at ``copyQuality``.
+    static func withCopyQuality(_ save: SaveSettings) -> SaveSettings {
+        var adjusted = save
+        var options = adjusted.fileOptions
+        options.heifQuality = copyQuality
+        options.jpegQuality = copyQuality
+        adjusted.fileOptions = options
+        return adjusted
+    }
 
     /// The Last Photo viewer's limits, as in 1.1.0. For another app: any values within
     /// `ViewerLimits`'s bounds.
@@ -34,7 +66,11 @@ enum FilesConfig {
     ///   files held.
     /// - A 156-pixel thumbnail: the 52-point slot at 3× scale.
     /// - A preview quality of 0.9: an assumption that it shows no visible artifacts at the
-    ///   viewer's zoom, to be checked on a device (docs/TESTING.md).
+    ///   viewer's zoom, to be checked on a device (docs/TESTING.md). It stays 0.9 under the
+    ///   maintainer's decision of 2026-12-19 on maximum quality, which covers the files the app
+    ///   saves: a preview is never saved, and at 1.0 a 3072-pixel preview measured 4 to 9 times the
+    ///   bytes of 0.9 on a Mac, held for up to 20 photos (docs/plans/notes-1.2/DB-UD.md, "Maximum
+    ///   quality").
     static let viewer = ViewerLimits(
         maximumRecords: 100, maximumPreviews: 20, previewMaximumPixelSize: 3072, maximumHeldFileBytes: 134_217_728,
         thumbnailPixelSize: 156, previewQuality: 0.9)

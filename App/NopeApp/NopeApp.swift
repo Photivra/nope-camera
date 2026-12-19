@@ -384,9 +384,10 @@ struct NopeApp: App {
         }
         // The compare view's pictures (issue #55); set once, as for the location below.
         .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
-        // The person's save settings (formats, metadata, signing) apply from the next photo.
+        // The person's save settings (formats, metadata, signing) apply from the next photo, with
+        // the copies' compression always the app's (`FilesConfig.copyQuality`).
         .onChange(of: settings.save, initial: true) { _, save in
-            model.saveSettings = save
+            model.saveSettings = FilesConfig.withCopyQuality(save)
         }
         // Shutter Sound applies from the next photo (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }

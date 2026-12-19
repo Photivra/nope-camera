@@ -8,14 +8,19 @@ import NopeCore
 
 /// Photivra Nope Camera's capture options.
 enum CaptureConfig {
-    /// As little processing as the camera allows, written out, as in 1.1.0: the values of
-    /// `CaptureOptions.leastProcessing`.
+    /// As little processing as the camera allows, written out, as in 1.1.0 (the values of
+    /// `CaptureOptions.leastProcessing`), with the processed photo saved at maximum quality.
     ///
     /// - A Bayer RAW session asks for zero shutter lag and responsive capture (decision 58), which
     ///   change when the next photo can start, never what a photo is.
     /// - A lens without Bayer RAW takes its processed photo at `.speed`, with zero shutter lag,
     ///   responsive capture, fast capture prioritization, constant color and content-aware
     ///   distortion correction off.
+    /// - That processed photo's HEIF or JPEG is compressed at `CompressionQuality.maximum`
+    ///   (`AVVideoQualityKey` 1.0): the maintainer's decision of 2026-12-19, "Yes max everywhere in
+    ///   app". `AVVideoSettings.h` says that with HEIC 1.0 "indicates lossless compression", so
+    ///   these files are larger than the camera's own default (1.1.0 passed no quality). It changes
+    ///   only how the file is compressed, not what the camera does to the picture.
     /// - Brackets leave lens stabilization at its default, off.
     /// - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
     /// - Every lens with Bayer RAW captures it.
@@ -27,7 +32,8 @@ enum CaptureConfig {
         raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
         processed: ProcessedCaptureOptions(
             qualityPrioritization: .speed, zeroShutterLag: false, responsiveCapture: false,
-            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false)!,
+            fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
+            compressionQuality: .maximum)!,
         stabilizesBrackets: false,
         preferredBayerFormats: [],
         processedContainer: .heifWhereAvailable,

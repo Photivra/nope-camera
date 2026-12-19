@@ -152,12 +152,14 @@ struct AppConfigurationTests {
     // MARK: - DNG preview (A15)
 
     /// One JPEG preview per DNG, at most 1024 pixels and 300,000 bytes, as in 1.1.0 (decision 211,
-    /// item A15).
-    @Test func theDNGPreviewIs110s() {
+    /// item A15), at quality 1.0 where that fits and then 1.1.0's qualities (the maintainer's
+    /// decision of 2026-12-19).
+    @Test func theDNGPreviewIs110sAtMaximumQualityWhereItFits() {
         #expect(NopeConfiguration.app.dngPreview == FilesConfig.dngPreview)
         let jpeg = NopeConfiguration.app.dngPreview.jpeg
         #expect(jpeg?.longestSide == 1024)
         #expect(jpeg?.maximumByteCount == 300_000)
+        #expect(jpeg?.qualities == [1.0, 0.8, 0.6, 0.4])
         #expect(NopeConfiguration.app.dngPreview != .none)
     }
 
@@ -183,11 +185,16 @@ struct AppConfigurationTests {
 
     /// As little processing as the camera allows, as in 1.1.0 (decision 211, items A1 to A6 and
     /// A8 to A11): the statement "single frame … as little processing as the camera allows" rests
-    /// on these values. Every field is written out against 1.1.0's literal.
-    @Test func theCaptureOptionsAre110s() {
+    /// on these values. Every field is written out against 1.1.0's literal, except the processed
+    /// photo's compression: maximum quality since the maintainer's decision of 2026-12-19, where
+    /// 1.1.0 passed none.
+    @Test func theCaptureOptionsAre110sWithMaximumQuality() {
         let capture = NopeConfiguration.app.capture
         #expect(capture == CaptureConfig.options)
-        #expect(capture == .leastProcessing)
+        #expect(capture != .leastProcessing)
+        #expect(capture.raw == CaptureOptions.leastProcessing.raw)
+        #expect(capture.processed.compressionQuality == .maximum)
+        #expect(capture.processed.compressionQuality.lossyCompressionQuality == 1.0)
         #expect(capture.raw.zeroShutterLag == true)
         #expect(capture.raw.responsiveCapture == true)
         #expect(capture.processed.qualityPrioritization == .speed)
@@ -196,6 +203,7 @@ struct AppConfigurationTests {
         #expect(capture.processed.fastCapturePrioritization == false)
         #expect(capture.processed.constantColor == false)
         #expect(capture.processed.contentAwareDistortionCorrection == false)
+        #expect(CaptureOptions.leastProcessing.processed.compressionQuality == .systemDefault)
         #expect(capture.stabilizesBrackets == false)
         #expect(capture.preferredBayerFormats == [])
         #expect(capture.processedContainer == .heifWhereAvailable)

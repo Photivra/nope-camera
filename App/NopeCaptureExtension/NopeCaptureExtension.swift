@@ -115,8 +115,9 @@ struct LockedCameraView: View {
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
+        // The copies' compression is always the app's (`FilesConfig.copyQuality`).
         .onChange(of: settings.save, initial: true) { _, save in
-            model.saveSettings = save
+            model.saveSettings = FilesConfig.withCopyQuality(save)
         }
         // Shutter Sound from the settings copy; off without one (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }

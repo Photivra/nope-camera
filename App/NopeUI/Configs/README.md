@@ -10,12 +10,14 @@ another app on the package, change these files. The rest of the app's wiring onl
 | `Brand.xcconfig` | What Xcode needs before any Swift runs: the bundle identifier, the App Group, the Home Screen name (`NOPE_DISPLAY_NAME`) and the controls' kind prefix. `Config/Base.xcconfig` includes it |
 | `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md` documents), the details that come on when Remove All Optional Details is turned off, and the DNG's camera model when the person hides it ("Generic camera") |
 | `FactorySettingsConfig.swift` | Every setting's first value, written out (`FactorySettings`), and the camera the app opens on and Factory Defaults returns to |
-| `CaptureConfig.swift` | How photos are captured: single-frame Bayer RAW on every lens that has it (its first Bayer format), on a session that asks for zero shutter lag and responsive capture; on the other lenses a processed photo at `.speed` with every other processing switch off, as HEIF where the lens offers HEVC, otherwise JPEG; brackets not stabilized |
+| `CaptureConfig.swift` | How photos are captured: single-frame Bayer RAW on every lens that has it (its first Bayer format), on a session that asks for zero shutter lag and responsive capture; on the other lenses a processed photo at `.speed` with every other processing switch off, as HEIF where the lens offers HEVC, otherwise JPEG, compressed at maximum quality; brackets not stabilized |
 | `DevelopmentConfig.swift` | How the package's developer processes the HEIF and JPEG copies: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping, all off |
-| `FilesConfig.swift` | The DNG's preview for file browsers (a JPEG of at most 1024 pixels and 300,000 bytes) and the Last Photo viewer's limits: 100 records, 20 previews of at most 3072 pixels at quality 0.9, a 156-pixel thumbnail, and at most 128 MiB of files held for sharing |
+| `FilesConfig.swift` | The copies' compression (maximum quality, applied to the save settings the camera uses), the DNG's preview for file browsers (a JPEG of at most 1024 pixels and 300,000 bytes, at quality 1.0 where it fits) and the Last Photo viewer's limits: 100 records, 20 previews of at most 3072 pixels at quality 0.9, a 156-pixel thumbnail, and at most 128 MiB of files held for sharing |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above |
 
-Each value is 1.1.0's, so the app writes the same files byte for byte. The app's unit tests
+Each value is 1.1.0's, so the app writes the same files byte for byte, except maximum quality,
+which the maintainer chose on 2026-12-19: HEIF copies, the processed photo of a lens without RAW
+and, where it fits, the DNG's preview are now saved at quality 1.0. The app's unit tests
 (`App/NopeAppUnitTests/AppConfigurationTests.swift`) pin every value, and `scripts/check-coverage.sh`
 holds this folder to 100% line and branch coverage. The app's statements about privacy and
 processing rest on these values: a change here needs the Honesty wording reviewed.
