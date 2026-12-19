@@ -71,8 +71,8 @@ public struct ColorLookupTable: Sendable, Equatable {
     ///   (65³ × 12 bytes), and its Core Image copy under 4.4 MB.
     public static let sizeRange = 2...65
 
-    /// The largest magnitude a number may have, 1e37: "No number shall exceed the range ±1e+37
-    /// (the range of a 32-bit IEEE float)" (Cube LUT Specification 1.0, section 5.4).
+    /// The largest magnitude a number may have, 1e37, the range the format allows
+    /// (Cube LUT Specification 1.0, section 5.4).
     public static let valueLimit = 1e37
 
     /// The number of samples along each axis, in ``sizeRange``.
@@ -158,8 +158,7 @@ public struct ColorLookupTable: Sendable, Equatable {
     }
 
     /// Whether an input domain is valid: every bound allowed, and each lower bound below its
-    /// upper bound (Cube LUT Specification 1.0, section 5.6: "The lower bounds shall be less than
-    /// the upper bounds").
+    /// upper bound (Cube LUT Specification 1.0, section 5.6).
     ///
     /// - Parameters:
     ///   - minimum: The lower bounds.
@@ -394,7 +393,7 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
 ///   sample reader refuses them (Annex B, `UnknownOrRepeatedKeyword`).
 /// - Numbers are decimal, with an optional sign, an integer part, a fractional part or both,
 ///   and an optional exponent (section 5.4). `nan`, `inf` and hexadecimal are refused.
-/// - Only printable ASCII and tabs are allowed (section 4, "text character").
+/// - Only printable ASCII and tabs are allowed (section 4).
 public enum CubeFile: Sendable, Equatable {
     /// A three-dimensional table.
     case threeDimensional(ColorLookupTable)
@@ -409,7 +408,7 @@ public enum CubeFile: Sendable, Equatable {
     public static let maximumFileSize = 16 * 1024 * 1024
 
     /// The longest line, in bytes, without its newline: 250, the specification's own limit
-    /// ("A line of text shall not be longer than 250 bytes", section 5.3).
+    /// (section 5.3).
     public static let maximumLineLength = 250
 
     /// The longest size number read, in digits. Nine digits can't overflow `Int`; any size

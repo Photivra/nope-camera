@@ -81,9 +81,11 @@ The reader follows the Cube LUT Specification 1.0 (Adobe, 2013) and fails closed
 
 The Cube LUT Specification 1.0 is "© 2013 Adobe Systems Incorporated" and is "licensed for use under the terms of the Creative Commons Attribution Non-Commercial 3.0 License". The link it gives is to the BY-NC-SA 3.0 license, so the name and the link don't match.
 
-That license governs copying and distributing the document. The repository holds no copy of it. The code was written from its text, and comments cite sections with short quotes only.
+That license governs copying and distributing the document. The repository holds no copy of it. The code was written from its text, and comments cite section numbers only (the few short quotes the first version had were replaced with section numbers, 2026-12-19).
 
-**Reading, not legal advice:** the terms are clear for this use, because implementing the format copies nothing of the document. So the parser was written. If the maintainer reads the terms differently, the parser waits for their answer, as 5.11 says.
+**Reading, not legal advice:** the terms are clear for this use, because implementing the format copies nothing of the document. So the parser was written.
+
+**Decided by the maintainer, 2026-12-19: the reader is OK as written.** It was written from the specification's text, the repository holds no copy of it, and its comments cite section numbers only. The format is listed in `THIRD_PARTY.md`.
 
 ## 3. Issue #358: the look inputs
 
