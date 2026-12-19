@@ -46,3 +46,14 @@ final class SystemDeviceMotion: DeviceMotionProviding, @unchecked Sendable {
         queue.addOperation { self.manager.stopDeviceMotionUpdates() }
     }
 }
+
+extension MotionGravitySource {
+    /// Creates the source over Core Motion.
+    ///
+    /// Here, with the Core Motion calls it wires in, rather than in `MotionGravitySource.swift`: it
+    /// needs motion sensors, so it is verified on a device and is outside the coverage gate with
+    /// this file (scripts/coverage-exclusions.txt).
+    public init() {
+        self.init(makeMotion: SystemDeviceMotion.init)
+    }
+}

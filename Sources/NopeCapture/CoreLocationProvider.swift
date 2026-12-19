@@ -25,12 +25,6 @@ public final class CoreLocationProvider: LocationProviding {
     /// Callers waiting for the person to answer the location prompt.
     private var waiting: [CheckedContinuation<LocationAccess, Never>] = []
 
-    /// Creates the provider over Core Location. Create it on the main thread, so Core Location
-    /// calls its delegate there.
-    public convenience init() {
-        self.init(authorization: SystemLocationAuthorization(), updates: SystemLocation.liveFixes)
-    }
-
     /// Creates the provider over an authorization and a source of fixes; tests pass fakes.
     ///
     /// - Parameters:
