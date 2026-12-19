@@ -52,7 +52,7 @@ struct ProcessingSwitches: Equatable, Sendable {
     /// The device's geometric distortion correction (`AVCaptureDevice.h`,
     /// `geometricDistortionCorrectionEnabled`), set only where the camera reports it supported.
     /// Off for Bayer RAW and for the processed path, unless the request asks for it on a
-    /// processed photo of a lens with the switch (``CaptureRequest/correctsDistortion``,
+    /// processed photo of a lens with the switch (`CaptureRequest.correctsDistortion`,
     /// ``CapturePolicy/correctsDistortion(for:)``; decision 211, item A7). Apple's header says
     /// "RAW photo captures never have GDC applied, regardless of the value of
     /// AVCaptureDevice.geometricDistortionCorrectionEnabled"; the package keeps it off on a Bayer
