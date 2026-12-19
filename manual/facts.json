@@ -57,7 +57,7 @@
   },
   "magnify.scale": {
     "text": "three times",
-    "compare": "FocusMagnifier.scale (3), Sources/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
+    "compare": "FocusMagnifier.scale (3), App/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
   },
   "overlays.default": {
     "text": "off",
@@ -249,12 +249,12 @@
   },
   "zebraLevel.default": {
     "text": "Clipping",
-    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift)",
+    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift)",
     "gate": "exposure-aids"
   },
   "zebraLevel.choices": {
     "text": "Clipping, 95%, 90%, 80% or 70%",
-    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
+    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
     "gate": "exposure-aids"
   }
 }

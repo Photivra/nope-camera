@@ -219,7 +219,7 @@ Unchanged: `stopReason`, `finishRun`, `maximumBurstFrames`, the Siri count (`Cam
 
 `SimulatedCaptureBackend.swift` and `App/NopeApp/DebugTools/SimulatedCameraLaunch.swift`: a capture delay for the simulated camera, so the rate and the waiting row can be shown in the Simulator; a launch state `slowSavingFastCamera` beside `slowSaving`.
 
-### 5.3 Interface (`Sources/NopeUI`, app targets)
+### 5.3 Interface (`App/NopeUI`, app targets)
 
 | File | Change |
 | --- | --- |
@@ -253,7 +253,7 @@ Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `M
 - The card covers no more than a sixth of the picture while running and no more than a quarter idle, on a 402 × 874 pt screen at the default text size.
 - Coverage of non-UI code stays at 100%.
 
-### 5.5 Unit tests (`Tests/NopeCoreTests/DriveTests.swift`, `Tests/NopeUITests`)
+### 5.5 Unit tests (`Tests/NopeCoreTests/DriveTests.swift`, `App/NopeAppUnitTests`)
 
 | Test | Covers |
 | --- | --- |

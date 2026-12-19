@@ -4,7 +4,7 @@ Status: accepted 2026-11-18 for release 1.0.0 (issue 88), with all ten decisions
 
 The request: Settings has no search field while Night Mode is on. Draw the app's own field, red on black, so search works in Night Mode too.
 
-Sources: issue 88; the code on branch `fix-review-100` (`Sources/NopeUI/SettingsScreen.swift`, `SettingsSearch.swift`, `CameraStyle.swift`, `PhotoDetailsTags.swift`, `PresetsScreen.swift`, `App/NopeAppUITests/LightAndNightModeUITests.swift`, `SettingsUITests.swift`); [BUILD-SPEC.md](BUILD-SPEC.md) 3.10; [SETTINGS-PLAN.md](SETTINGS-PLAN.md) 3.6; [tokens.md](tokens.md); [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Sources: issue 88; the code on branch `fix-review-100` (`App/NopeUI/SettingsScreen.swift`, `SettingsSearch.swift`, `CameraStyle.swift`, `PhotoDetailsTags.swift`, `PresetsScreen.swift`, `App/NopeAppUITests/LightAndNightModeUITests.swift`, `SettingsUITests.swift`); [BUILD-SPEC.md](BUILD-SPEC.md) 3.10; [SETTINGS-PLAN.md](SETTINGS-PLAN.md) 3.6; [tokens.md](tokens.md); [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Evidence note: everything about the code was read from the code. Nothing here was looked at on a device. Each statement about what iOS draws, and where night mode's red filter reaches, is a device check in section 9.
 

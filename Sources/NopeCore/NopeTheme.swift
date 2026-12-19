@@ -4,7 +4,7 @@ import Observation
 // Appearance themes (issue #138; docs/design/release-1.1.md, section 13): a theme is two colors,
 // a background and one color for text and buttons, and every other color of the interface is
 // worked out from the two by one pure function, ``NopeThemePalette/init(background:foreground:accent:)``.
-// This file and Sources/NopeUI/DesignTokens.swift are the only places a color value is written
+// This file and App/NopeUI/DesignTokens.swift are the only places a color value is written
 // (scripts/check-architecture.sh, "Color literals").
 
 /// An 8-bit sRGB color with no transparency: a theme's colors and the colors worked out from them.
@@ -589,7 +589,7 @@ public struct NopeThemePalette: Hashable, Sendable {
 }
 
 /// The theme the interface draws with now (``NopeTheme/resolved(chosen:isNightMode:)``), read by
-/// the design tokens (`NopeColor` in Sources/NopeUI/DesignTokens.swift).
+/// the design tokens (`NopeColor` in App/NopeUI/DesignTokens.swift).
 ///
 /// The drawn theme is observable (`Observation`): a SwiftUI view whose body reads a color token
 /// reads ``drawn`` through it, so it is drawn again when the theme changes, with no change of the

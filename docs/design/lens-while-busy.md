@@ -4,7 +4,7 @@ Status: accepted 2026-11-18, every decision in section 8 as recommended (decisio
 
 The problem (issue 96): the lens can be changed while a photo or a series is being taken. The model gets one rule, `CameraModel.canChangeLens`, false while a photo is taken or saved, during a countdown, a burst, a bracket, an interval series, an Astro run and while the compare view is open. This file says what the interface does while that rule is false.
 
-Sources: issue 96, the code as of release branch 1.0.0 (`Sources/NopeUI/CameraReadyView.swift`, `LensRow.swift`, `FocusAids.swift`, `DriveStrip.swift`, `NopeButtonStyles.swift`, `Sources/NopeCore/CameraModel+Shortcuts.swift`, `App/NopeApp/Intents/ShortcutDialog.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Sources: issue 96, the code as of release branch 1.0.0 (`App/NopeUI/CameraReadyView.swift`, `LensRow.swift`, `FocusAids.swift`, `DriveStrip.swift`, `NopeButtonStyles.swift`, `Sources/NopeCore/CameraModel+Shortcuts.swift`, `App/NopeApp/Intents/ShortcutDialog.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Evidence note: everything below about the code was read from the code. Nothing here was tried on a device; section 7 lists the device checks.
 
