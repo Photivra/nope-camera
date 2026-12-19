@@ -224,6 +224,7 @@ Agreed during the build, because the brand has to be created and passed where th
 - `Sources/NopeCore/PhotoSaver.swift`: only the `softwareName` init parameter, its stored property, the call at `plan(for:)`, and the name passed to the share copy's check and record. **For SG:** that file's three signpost intervals are SG's; these lines are already in.
 - `Tools/NopeSigningLinkCheck/main.swift` (the new signer initializer; it signs as "Link check").
 - `docs/RELEASING.md`, the line on where the development bundle identifier is.
+- `llms.txt`, one line listing this note, which `scripts/check-repo.sh` requires.
 - The tests that build these values: `TestBrand.swift` in the five test targets, `MetadataPlanBrandTests.swift`, and the call sites in 37 existing test files.
 
 `Sources/NopeCore/CameraModel.swift` and `CaptureRequest.swift` were not needed: the saver's plan carries the name, and the default plan names no app.
@@ -238,4 +239,4 @@ Agreed during the build, because the brand has to be created and passed where th
 ### Tests run
 
 - While building: `xcodebuild test -scheme NopeKit-Package -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' -enableCodeCoverage YES` (all package tests), `scripts/check-coverage.sh`, `scripts/test-check-brand.sh`, and `xcodebuild build -project App/NopeCamera.xcodeproj -scheme NopeApp -destination 'generic/platform=iOS'` in Debug and Release.
-- On the final commit: see "Final run" below.
+- On the final commit of `db-BR`: `scripts/run-all-tests.sh --only unit-tests` passed (the coverage gate's tests, the tag dumper test, NopeKit: 1,967 + 622 + 222 + 74 + 61 tests, the coverage gate at 100% lines and branch arms for NopeCore 13,680 / 7,296, NopeCapture 1,293 / 607, NopeDevelop 1,091 / 664, NopeSigning 415 / 220, and the store page tool), and `scripts/check-repo.sh` passed. No UI test lane: BR changes no screen.
