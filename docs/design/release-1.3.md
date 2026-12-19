@@ -125,10 +125,15 @@ device does not offer (progressive enhancement). Full auto needs none of them.
   recorded. Nothing is converted unless the person turns it on.
 - **Viewfinder LUT** (Settings › Video, a switch, off by default; V5 keeps video settings out
   of the Q menu): when on, the viewfinder converts the
-  picture in real time through the viewfinder lookup table of #350: Apple Log or Log 2 to normal
-  contrast (Rec. 709), or, if a picture style is chosen (#362), that style. A "LUT" label on the
-  picture's backing names what is applied ("LUT: Log to Rec. 709" or the style's name). The
-  recording is never changed (PS21: styles on video files later).
+  picture in real time through the viewfinder lookup table of #350. For Log, the conversion comes
+  first: Apple Log or Log 2 to normal contrast (Rec. 709); if a picture style is chosen (#362), the
+  style is applied after it, as one combined table. A style is never applied straight to Log: it
+  is made for the app's developed copies (normal contrast, no tone curve), so on Log it would be
+  far off. Even after the conversion the match with a styled photo is approximate (the device
+  processes video differently); VS2 measures it. A "LUT" label on the picture's backing names what
+  is applied ("LUT: Log to Rec. 709", or "LUT: Log to Rec. 709 + <style>"). The recording is never
+  changed (PS21: styles on video files later; the options then are a style baked into HEVC,
+  labelled as processing, or a sidecar an editor reads, with the footage unchanged).
 - For HEVC (already normal contrast) the switch offers only picture styles.
 - Night Mode's red table wins over both, as in Photo (PS18).
 - **Assumption:** ProRes RAW's preview frames arrive already developed by the device, so a
