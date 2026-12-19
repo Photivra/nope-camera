@@ -891,6 +891,8 @@ Each stands alone. The first option is the recommendation; the design above assu
 - (a) keep them fixed in 1.2.0; a policy changes fields and switches only. *Reason: they are privacy rules of the method, and each one opened is a further promise to check.*
 - (b) make them part of the policy too.
 
+**Answered by the maintainer on 2026-12-19: (a).** A policy covers which fields are written and the switches' defaults; the fixed text rules (the generic camera model, the `Software` text, the limits on the name and the copyright) stay in the package. XS is built this way.
+
 **3. The App Store ID moves to the brand.** It is this app's ID inside NopeUI today, so another app's About would offer a review of this app (1.5):
 - (a) move it to `NopeBrand.appStoreID` in wave 2, with the check script and the site build reading `App/Brand/Brand.swift`. *Reason: it is a brand value the brand check does not catch.*
 - (b) leave it and hide Rate or Review for other brands in a later release.
