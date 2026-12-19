@@ -184,3 +184,33 @@ scripts/run-all-tests.sh --affected int-1.2.0
 ```
 
 `ColorLookupTableTests/theLargestTablesAreRead` generates and reads a 65³ file and a 65,536-line one-dimensional file, and the fuzz tests run 4,000 inputs. Both take longer than the other tests.
+
+## 9. Spike S6 device probe (branch `db-LT-S6probe` only)
+
+The maintainer chose to test on a phone first whether AVFoundation writes the DNG camera-profile tags (2026-12-19). The probe is on its own branch and never ships.
+
+- **What it does.** In a Debug build launched with `-NopeS6Probe YES`, a RAW photo's replacement metadata (`AVCapturePhotoFileDataRepresentationCustomizer.replacementMetadata(for:)`) gains a test profile in its `{DNG}` dictionary: the name "S6 probe", a 5-point tone curve, a 6 × 2 × 2 look table with its encoding, and a hue and saturation map of the same size. The keys and their sources are listed on `DNGProfileProbe` in `Sources/NopeCapture/SystemCaptureHardware.swift`. A copy of the file exactly as AVFoundation wrote it goes to the app's Documents folder as `S6-probe-<time>.dng`, before the app's own checks.
+- **Expected side effect.** The app's read-back may refuse the photo because of the extra tags, so the photo may not reach Photos. That is expected with the probe on; the Documents copy is the result.
+- **Release builds are unchanged.** All probe code is inside `#if DEBUG`. The Release build of `NopeApp` for `generic/platform=iOS` was compared with the one from `db-LT`: the executables are byte-identical, and the Release executable has no probe strings.
+- **Signing.** Nothing in the project changed. Running on a phone needs the maintainer's development team in the untracked `Config/Local.xcconfig` (`Config/Local.xcconfig.example`), as for any device run.
+
+### 9.1 Steps for the maintainer
+
+1. Connect the iPhone to the Mac with a cable and unlock it.
+2. In Terminal, in this worktree (or any checkout), run `git fetch origin` and `git checkout db-LT-S6probe`. Copy `Config/Local.xcconfig` from your usual checkout into this checkout's `Config/` folder if it isn't there.
+3. Open `App/NopeCamera.xcodeproj` in Xcode.
+4. Pick the `NopeApp` scheme and your iPhone as the destination. Choose Product > Scheme > Edit Scheme > Run > Arguments, and add `-NopeS6Probe YES` under "Arguments Passed On Launch". Leave the build configuration at Debug.
+5. Press Run (Command-R).
+6. In the app, make sure RAW is on (Settings > Formats), then take one photo.
+7. In Xcode, choose Window > Devices and Simulators, select the iPhone, select the app under Installed Apps, and choose Download Container from the gear menu. In Finder, right-click the downloaded container, choose Show Package Contents, and open `AppData/Documents`. The file is `S6-probe-<time>.dng`.
+8. In Terminal, from the repository root, run `swift docs/plans/notes-1.2/LT-S6-readback.swift <path to the .dng>`.
+
+Afterward, remove the launch argument (or run `git checkout App/NopeCamera.xcodeproj/xcshareddata/xcschemes/NopeApp.xcscheme`) so the scheme change isn't committed.
+
+### 9.2 Reading the result
+
+The read-back uses `scripts/dump-tags.swift` for the TIFF structure, ImageIO's `{DNG}` dictionary for full values, and exiftool when it is installed. Its summary says, for each tag, "survived with the probe's values", "present, other values" or "missing". It was checked against a synthetic file built on the Mac, with one value deliberately wrong, which it reported as different.
+
+- **Go** for the approximate DNG profile: `ProfileName`, `ProfileToneCurve`, `ProfileLookTableDims`, `ProfileLookTableData` and `ProfileLookTableEncoding` all survive with the probe's values. The next check would then be whether Lightroom and Apple Photos show and apply the profile, before anything is built.
+- **No-go:** any of those five is missing or has other values, or no file appears in Documents. A partial result, for example the name and curve without the look table, is a no-go for the look; the maintainer may still choose a profile with only a name and a curve.
+- The `ProfileHueSatMap` tags are informational: the plan doesn't use them.
