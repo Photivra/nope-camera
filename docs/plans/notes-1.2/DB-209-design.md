@@ -409,6 +409,8 @@ Each stands alone. The first option is the recommendation, and the design above 
 - (a) No: the package has no promise list. Each app's statements are its own; this app's tests pin its configuration, and the guide explains the repository's checks as the way to prove a statement. *Reason: nothing in the package would read the list, so it would be a promise mechanism with no effect.*
 - (b) Yes: keep `AppPromise` as data in NopeCore with checks that fail when a declared promise contradicts the configuration (another metadata policy, a save-time look), for apps that want the package to check them.
 
+**Answered by the maintainer on 2026-12-19: (a).** The package keeps no promise list. Each app owns its statements and their checks; this app's tests pin its configuration, and the guide explains the repository's checks. Group PR shrinks to about 1 day.
+
 **3. Whether the package's test command should also be able to run this app's unit tests.** Decision 198 offered NopeUI's unit tests to "a developer who uses NopeUI".
 - (a) No: the package's command runs the six package test targets; this app's unit tests run from the app's project and are described in `docs/TESTING.md` only. *Reason: it follows the maintainer's addition that NopeUI's tests are not part of the package, and keeps the guide about the package.*
 - (b) The guide also documents the app scheme's command, for a developer who copies this app's interface.
