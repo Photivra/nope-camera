@@ -271,7 +271,7 @@ struct WatchLinkTests {
 
     // MARK: - Reachability
 
-    @Test func theWatchFollowsThePhonesReachability() async {
+    @Test func theWatchFollowsThePhonesReachability() async throws {
         let ends = Ends()
         ends.watchSession.isReachable = false
         #expect(!ends.watch.isPhoneReachable)
@@ -280,8 +280,11 @@ struct WatchLinkTests {
         ends.watchSession.isReachable = true
         #expect(ends.watch.isPhoneReachable)
         await ends.watch.sessionChanged()
-        // Reachable again: the watch asked for the phone's status.
-        #expect(ends.watchSession.sent.last == WatchMessageCoding.encode(WatchCommand.requestStatus))
+        // Reachable again: the watch asked for the phone's status. The message is compared as
+        // a command, not as bytes: JSONEncoder doesn't keep the envelope's keys in one order
+        // from run to run, so two encodings of the same command can differ.
+        let sent = try #require(ends.watchSession.sent.last)
+        #expect(try WatchMessageCoding.decodeCommand(sent) == .requestStatus)
     }
 
     @Test func thePhoneSendsItsStatusWhenTheWatchBecomesReachable() async {
