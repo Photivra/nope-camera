@@ -8,19 +8,16 @@ import Testing
 @testable import NopeDevelop
 @testable import NopeSigning
 
-/// A renderer standing in for `CoreImageRAWRenderer` with an app's look: the fixture's flat image,
+/// A renderer standing in for `CoreImageRAWRenderer` with a copy's look: the fixture's flat image,
 /// given the look by ``NopeDevelop/CopyLookFilter``, as the real renderer gives it to the decoded
 /// DNG.
 struct LookFixtureRenderer: RAWRendering {
-    /// The app's look.
-    let look: CopyLook
-
-    func render(_ dng: Data, look _: DevelopedLook) throws(CaptureError) -> RenderedRAW {
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
         guard let source = CGImageSourceCreateWithData(dng as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
             let image = CompatibilityRun.image(),
             let space = CGColorSpace(name: CGColorSpace.displayP3),
-            let looked = CopyLookFilter.render(CIImage(cgImage: image), look: look, colorSpace: space)
+            let looked = CopyLookFilter.render(CIImage(cgImage: image), look: rendering.look, colorSpace: space)
         else { throw .developmentFailed }
         return RenderedRAW(image: looked, properties: properties)
     }
@@ -60,13 +57,13 @@ struct CopyLookSaveTests {
 
     /// Saves one RAW photo as DNG, HEIF and JPEG, unsigned, with every optional item on.
     ///
-    /// - Parameter renderer: The renderer the developer uses.
+    /// - Parameter look: The app's look, which the developer gives the copies.
     /// - Returns: The photo the camera returned, and the saved files by format.
-    static func save(with renderer: some RAWRendering) async throws -> (photo: CapturedPhoto, files: [PhotoFormat: PhotoFile]) {
+    static func save(with look: CopyLook) async throws -> (photo: CapturedPhoto, files: [PhotoFormat: PhotoFile]) {
         let compatibilityCase = CompatibilityCase(name: "largest-look", metadata: CompatibilityCase.unsignedAllOn)
         let library = RecordingLibrary()
         let saver = PhotoSaver(
-            developer: PreviewingFixtureDeveloper(developer: RAWDeveloper(renderer: renderer)), signer: nil,
+            developer: PreviewingFixtureDeveloper(developer: RAWDeveloper(renderer: LookFixtureRenderer(), appLook: look)), signer: nil,
             reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion,
             softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText,
             dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
@@ -79,8 +76,8 @@ struct CopyLookSaveTests {
     }
 
     @Test func theLargestLookChangesOnlyTheCopiesPixels() async throws {
-        let plain = try await Self.save(with: FixtureRenderer())
-        let looked = try await Self.save(with: LookFixtureRenderer(look: try Self.largestLook()))
+        let plain = try await Self.save(with: .none)
+        let looked = try await Self.save(with: try Self.largestLook())
         #expect(Set(looked.files.keys) == [.raw, .heif, .jpeg])
         #expect(Set(plain.files.keys) == Set(looked.files.keys))
 

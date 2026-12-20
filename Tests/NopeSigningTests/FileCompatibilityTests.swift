@@ -404,7 +404,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
 /// A renderer standing in for `CoreImageRAWRenderer`, which needs a camera DNG: it returns a flat
 /// 256 × 256, 16-bit Display P3 image and the DNG's own ImageIO properties, as the real one does.
 struct FixtureRenderer: RAWRendering {
-    func render(_ dng: Data, look: DevelopedLook) throws(CaptureError) -> RenderedRAW {
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
         guard let source = CGImageSourceCreateWithData(dng as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
             let image = CompatibilityRun.image()

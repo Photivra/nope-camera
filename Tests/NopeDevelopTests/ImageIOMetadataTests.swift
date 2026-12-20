@@ -167,7 +167,7 @@ struct FakeRenderer: RAWRendering {
     let image: CGImage?
     let properties: [String: Any]
 
-    func render(_ dng: Data, look: DevelopedLook) throws(CaptureError) -> RenderedRAW {
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
         guard let image else { throw .developmentFailed }
         return RenderedRAW(image: image, properties: properties)
     }
@@ -236,7 +236,8 @@ extension ImageIOTests {
             let context = CIContext(options: [.workingColorSpace: linear])
             func render(exposure: Float) throws -> [Float] {
                 let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-                CoreImageRAWRenderer.configure(filter, look: look, options: .neutral)
+                CoreImageRAWRenderer.configure(
+                    filter, toneCurveAmount: CopyRendering(developedLook: look, look: .none).toneCurveAmount, options: .neutral)
                 filter.exposure = exposure
                 filter.scaleFactor = 0.125
                 let image = try #require(filter.outputImage)
@@ -268,7 +269,8 @@ extension ImageIOTests {
         func theDecoderKeepsTheNeutralSettings(look: DevelopedLook) throws {
             let dng = try Data(contentsOf: URL(fileURLWithPath: try #require(Self.dngPath)))
             let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-            CoreImageRAWRenderer.configure(filter, look: look, options: .neutral)
+            CoreImageRAWRenderer.configure(
+                filter, toneCurveAmount: CopyRendering(developedLook: look, look: .none).toneCurveAmount, options: .neutral)
             if filter.isLuminanceNoiseReductionSupported { #expect(filter.luminanceNoiseReductionAmount == 0) }
             if filter.isColorNoiseReductionSupported { #expect(filter.colorNoiseReductionAmount == 0) }
             if filter.isSharpnessSupported { #expect(filter.sharpnessAmount == 0) }
