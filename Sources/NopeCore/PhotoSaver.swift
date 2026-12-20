@@ -84,6 +84,10 @@ public struct PhotoSaver: Sendable {
     /// ``CameraModel`` gives its ``SessionPhotos`` these limits.
     public let viewer: ViewerLimits
 
+    /// How picture styles are applied to the copies (plan group PE), or `nil` for an app without
+    /// picture styles, whose saves then ignore ``SaveSettings/pictureStyle``.
+    public let pictureStyleOptions: PictureStyleRenderingOptions?
+
     /// Creates a pipeline.
     ///
     /// - Parameters:
@@ -112,6 +116,8 @@ public struct PhotoSaver: Sendable {
     ///   - dngPreview: The app's ``NopeConfiguration/dngPreview``, such as
     ///     ``DNGPreviewOptions/none``. Required: the package has no default.
     ///   - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
+    ///   - pictureStyleOptions: How picture styles are applied, or `nil` (the default) for an app
+    ///     without them.
     public init(
         developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading,
         library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil,
@@ -121,8 +127,9 @@ public struct PhotoSaver: Sendable {
         copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool =
             ShareWithoutDetails.imageDataMatches,
         metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions,
-        viewer: ViewerLimits
+        viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil
     ) {
+        self.pictureStyleOptions = pictureStyleOptions
         self.metadataPolicy = metadataPolicy
         self.metadataText = metadataText
         self.dngPreview = dngPreview
@@ -233,20 +240,29 @@ public struct PhotoSaver: Sendable {
         let plan = plan(for: settings.metadata)
         var timings = SaveTimings(capture: captureDuration)
         let files = try await buildFiles(for: photo, settings: settings, plan: plan, timings: &timings)
+        let unmodified = try await unmodifiedCopies(for: photo, settings: settings, plan: plan, timings: &timings)
         var status = SignatureStatus.signed
         var finished: [PhotoDetails.CheckedFile] = []
-        for file in files {
+        var finishedUnmodified: [PhotoFile] = []
+        for file in files + unmodified {
             let result = try await finish(
                 file, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
                 timings: &timings)
             if let reason = result.unsignedReason, status == .signed { status = .unsigned(reason) }
-            finished.append(result.checked)
+            if finished.count < files.count {
+                finished.append(result.checked)
+            } else {
+                finishedUnmodified.append(result.checked.file)
+            }
         }
         // The name comes from the files as written, never from the settings (issue #133).
         let name = ExportFileName.name(for: finished.map(\.readBack.file.inventory), neutral: settings.neutralFileNames)
         let start = now()
+        // Also Save Unmodified (PS23): each unmodified copy is its own item in Photos, added in
+        // the same change as the photo's own files.
         try await library.add(
-            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name))
+            PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name)
+                + finishedUnmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
         timings.save = now() - start
         var metadata: [PhotoFormat: MetadataInventory] = [:]
         for checked in finished { metadata[checked.file.format] = checked.readBack.file.inventory }
@@ -494,13 +510,66 @@ public struct PhotoSaver: Sendable {
             var files = settings.formats.contains(.raw) ? [raw] : []
             for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
                 let start = now()
-                let developed = try await developer.develop(
-                    raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan)
+                let developed: PhotoFile
+                if let styled = styledDevelopment(settings) {
+                    developed = try await styled.developer.develop(
+                        raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan)
+                } else {
+                    developed = try await developer.develop(
+                        raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan)
+                }
                 timings.add(now() - start, to: \.develop)
                 files.append(developed)
             }
             return files
         }
+    }
+
+    /// The developer and rendering for a styled copy, or `nil` when the copies aren't styled: no
+    /// style is chosen, the app has no picture styles, or its developer can't render a copy on
+    /// its own (``PerCopyPhotoDeveloping``).
+    ///
+    /// - Parameter settings: The save settings, with the chosen style resolved.
+    /// - Returns: The developer and the styled copy's rendering.
+    func styledDevelopment(
+        _ settings: SaveSettings
+    ) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering)? {
+        guard let style = settings.pictureStyle, let pictureStyleOptions,
+            let perCopy = developer as? any PerCopyPhotoDeveloping
+        else { return nil }
+        return (
+            perCopy,
+            CopyRendering.styled(with: style, toneCurve: settings.toneCurveWithStyles, options: pictureStyleOptions)
+        )
+    }
+
+    /// The unmodified copies Also Save Unmodified adds beside the styled ones (plan decision
+    /// PS23): one per selected HEIF or JPEG format, developed as an unstyled copy is. Empty
+    /// unless the copies are styled and the setting is on.
+    ///
+    /// - Parameters:
+    ///   - photo: The captured photo.
+    ///   - settings: The save settings.
+    ///   - plan: The metadata plan for developed files.
+    ///   - timings: The timings, which get the development time.
+    /// - Returns: The unmodified copies.
+    /// - Throws: ``CaptureError/developmentFailed`` from the developer.
+    private func unmodifiedCopies(
+        for photo: CapturedPhoto, settings: SaveSettings, plan: MetadataPlan, timings: inout SaveTimings
+    ) async throws(CaptureError) -> [PhotoFile] {
+        guard settings.alsoSaveUnmodified, photo.format.isBayerRAW, styledDevelopment(settings) != nil else {
+            return []
+        }
+        let raw = PhotoFile(format: .raw, data: photo.data)
+        var copies: [PhotoFile] = []
+        for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
+            let start = now()
+            copies.append(
+                try await developer.develop(
+                    raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan))
+            timings.add(now() - start, to: \.develop)
+        }
+        return copies
     }
 
     /// Signs one file.

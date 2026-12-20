@@ -39,6 +39,20 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// it existed still decode; read ``fileOptions``.
     private var storedFileOptions: DevelopedFileOptions?
 
+    /// Whether a styled copy gets the standard tone curve first. Stored as an optional so
+    /// settings saved before it existed still decode; read ``toneCurveWithStyles``.
+    private var storedToneCurveWithStyles: Bool?
+
+    /// Whether an unmodified copy is saved beside a styled one. Stored as an optional so
+    /// settings saved before it existed still decode; read ``alsoSaveUnmodified``.
+    private var storedAlsoSaveUnmodified: Bool?
+
+    /// The chosen picture style itself, with its table: set by the model from the person's
+    /// library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
+    /// preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
+    /// or the chosen one is no longer in the library or is disabled.
+    public var pictureStyle: PictureStyle?
+
     /// Whether every name the app gives a saved photo in Photos is random (Neutral File Names,
     /// issue #133; ``ExportFileName``). `false` unless set.
     ///
@@ -75,6 +89,12 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedMirrorsFrontCamera
         /// ``fileOptions``' stored value.
         case storedFileOptions
+        /// ``chosenPictureStyle``.
+        case chosenPictureStyle
+        /// ``toneCurveWithStyles``' stored value.
+        case storedToneCurveWithStyles
+        /// ``alsoSaveUnmodified``'s stored value.
+        case storedAlsoSaveUnmodified
     }
 
     /// Which processed copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved
@@ -97,6 +117,25 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var mirrorsFrontCamera: Bool {
         get { storedMirrorsFrontCamera ?? false }
         set { storedMirrorsFrontCamera = newValue ? true : nil }
+    }
+
+    /// The picture style chosen for the HEIF and JPEG copies, or `nil` for None, the default
+    /// (plan decisions PS4 and PS7). Presets save it by identifier, never the table (PS13).
+    public var chosenPictureStyle: PictureStyleID?
+
+    /// Whether a styled copy is developed with the decoder's standard tone curve before the
+    /// style (Tone Curve with Styles, plan decision PS24). Off by default: the style goes on the
+    /// no-curve development.
+    public var toneCurveWithStyles: Bool {
+        get { storedToneCurveWithStyles ?? false }
+        set { storedToneCurveWithStyles = newValue ? true : nil }
+    }
+
+    /// Whether the unmodified copy is saved too, as its own item in Photos, when a style is
+    /// applied (Also Save Unmodified, plan decision PS23). Off by default: one copy per photo.
+    public var alsoSaveUnmodified: Bool {
+        get { storedAlsoSaveUnmodified ?? false }
+        set { storedAlsoSaveUnmodified = newValue ? true : nil }
     }
 
     /// How the HEIF and JPEG copies are encoded (issue #57). ``DevelopedFileOptions/init()``
