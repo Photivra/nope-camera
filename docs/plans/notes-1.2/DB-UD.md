@@ -253,3 +253,27 @@ scripts/check-coverage.sh /tmp/ud-pkg --app /tmp/ud-app
 ```
 
 Then run the UI short lane: the Appearance, Presets, About and Settings-at-launch UI test files, and the Lock Screen camera's (`scripts/run-all-tests.sh --affected <base>` picks them).
+
+## The Mac runs of db-UD-Q
+
+The combined branch `db-UD-Q` (groups UD and A7, maximum quality, and group UM's test fix) ran on
+the maintainer's Mac with `scripts/run-all-tests.sh`.
+
+- **On 65974613:** repository checks, unit tests with the coverage gate (100% of lines and
+  branches in the package and in `App/NopeUI/Logic` and `App/NopeUI/Configs`), the UI build and
+  iPhone shards 1 to 7 passed. In shard 8, `testSettingsRowsAlignAtTheLargestTextSize` failed: the
+  row's screenshot showed only its top 14 points, so the Settings list moved between the scroll
+  helper's check and the screenshot.
+- **The fix, a8a78886:** the scroll helper in `App/NopeAppUITests/SettingsUITests.swift` also waits
+  for the list's position to read the same twice before a row counts as in view. No app or package
+  code changed. That test and three other Settings scroll tests passed three runs each on a second
+  Simulator.
+- **On a8a78886:** repository checks, unit tests with the coverage gate, the UI build and iPhone
+  shards 1 and 2 passed. By the maintainer's decision of 2026-12-20, only the fixed test and the
+  tests that had not run follow: `testSettingsRowsAlignAtTheLargestTextSize`, iPhone shard 9, the
+  iPad shards, the watch tests and the docs. All passed on 2026-12-20: the fixed test, iPhone shard
+  9, iPad shards 1 to 7 (run on two Simulators; shard 5 was stopped partway by the runner, and its
+  13 tests without a result were run again on their own), the watch tests and the docs.
+- **Not run with the fixed helper:** iPhone shards 3 to 8 (shard 8's other tests all ran on
+  65974613) passed with the old helper only. They are not run again on this branch; the full run
+  on the integration branch covers them.
