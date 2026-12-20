@@ -56,6 +56,20 @@ The look applied to an image: the curve, then the table.
   - image: The decoded image.
 - Returns: The image with the look, or `image` itself when the look changes nothing.
 
+## `CopyLookFilter/colorSpace(for:)`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+static func colorSpace(for space: ColorTableSpace) -> CGColorSpace?
+```
+
+The Core Graphics color space of a table space.
+
+- Parameter space: The table space.
+- Returns: sRGB (`CGColorSpace.sRGB`) or Display P3 (`CGColorSpace.displayP3`, which uses
+  the sRGB transfer function).
+
 ## `CopyLookFilter/curved(_:by:)`
 
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
@@ -71,19 +85,24 @@ The image through the tone curve, in linear Display P3.
   - curve: The curve.
 - Returns: The curved image.
 
-## `CopyLookFilter/mapped(_:through:)`
+## `CopyLookFilter/mapped(_:through:in:)`
 
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
 
 ```swift
-static func mapped(_ image: CIImage, through table: ColorLookupTable) -> CIImage
+static func mapped(_ image: CIImage, through table: ColorLookupTable, in space: ColorTableSpace) -> CIImage
 ```
 
-The image through the color table, in Display P3 with the sRGB transfer function.
+The image through the color table, applied in the table's color space.
+
+Core Image converts the image into `space` before the lookup and back after it
+(`CIColorCubeWithColorSpace`, its `inputColorSpace`), so a color outside `space` is
+clipped to it (`ColorTableSpace`).
 
 - Parameters:
   - image: The image.
   - table: The table.
+  - space: The color space the table is applied in.
 - Returns: The mapped image.
 
 ## `CopyLookFilter/render(_:look:colorSpace:)`
