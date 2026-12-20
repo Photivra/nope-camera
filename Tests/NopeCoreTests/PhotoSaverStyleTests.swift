@@ -6,6 +6,9 @@ import Testing
 /// (``PerCopyPhotoDeveloping``), as a styled copy is.
 struct FakePerCopyDeveloper: PerCopyPhotoDeveloping {
     var base = FakeDeveloper()
+    /// Makes the per-copy files, with a look recorder of its own, so ``base`` records only the
+    /// copies developed the usual way.
+    var perCopyFiles = FakeDeveloper()
     var renderings = RenderingRecorder()
 
     func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
@@ -19,7 +22,7 @@ struct FakePerCopyDeveloper: PerCopyPhotoDeveloping {
         metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
         await renderings.record(rendering)
-        return try await base.develop(raw, to: format, look: .flat, metadata: metadata)
+        return try await perCopyFiles.develop(raw, to: format, look: .flat, metadata: metadata)
     }
 }
 
