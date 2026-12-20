@@ -952,6 +952,14 @@ final class NopeAppUITests: XCTestCase {
     /// Every text whose Dynamic Type finding is set aside because a test measures it instead.
     static let measuredDynamicTypeLabels = measuredNightDetailsLabels + measuredLightDetailsLabels
 
+    /// The texts, by identifier, whose Dynamic Type finding is set aside because a test measures
+    /// them instead (issue #375; the maintainer's decision of 2026-12-20): the guide's page number.
+    /// In build run 50552561171 GitHub's iPad runner (Xcode 27.2) reported it as "Dynamic Type
+    /// font sizes are partially unsupported" in the guide's audit, while three runs of the same
+    /// test on a Mac (Xcode 27.3) passed. `testGuidePageNumberGrowsAtEveryTextSize` measures it at
+    /// all nine text sizes.
+    static let measuredDynamicTypeIdentifiers = ["guide.pageNumber"]
+
     /// The nine text sizes, from the default (L) to the largest, as the content size category
     /// names that `-UIPreferredContentSizeCategoryName` takes after `UICTContentSizeCategory`.
     static let textSizeCategories = [
@@ -1003,7 +1011,8 @@ final class NopeAppUITests: XCTestCase {
         return app.navigationBars["Accessibility"].exists && app.buttons["settings.accessibility.shutterSound"].exists
     }
 
-    /// Whether an issue is a Dynamic Type finding on one of ``measuredDynamicTypeLabels``, or a
+    /// Whether an issue is a Dynamic Type finding on one of ``measuredDynamicTypeLabels`` or
+    /// ``measuredDynamicTypeIdentifiers``, or a
     /// Dynamic Type or Text clipped finding on a text of ``measuredTypeRowLabels`` in Bracket
     /// Settings' Type row (``measuredTypeRowIdentifiers``). In
     /// build 44209365138 the iPad runner's audit reported both in three audits in a row in the
@@ -1014,6 +1023,7 @@ final class NopeAppUITests: XCTestCase {
         guard issue.auditType == .dynamicType || issue.auditType == .textClipped, let element = issue.currentElement
         else { return false }
         if issue.auditType == .dynamicType, measuredDynamicTypeLabels.contains(element.label) { return true }
+        if issue.auditType == .dynamicType, measuredDynamicTypeIdentifiers.contains(element.identifier) { return true }
         guard element.elementType == .staticText else { return false }
         return measuredTypeRowLabels.contains(element.label) && measuredTypeRowIdentifiers.contains(element.identifier)
     }

@@ -4470,6 +4470,16 @@ audit reported them (in night mode the master switch's title has no element of i
 larger at every one of the nine text sizes than at the size before. `TextSizeGrowthTests` checks
 that rule fails a text that keeps its size, shrinks or doesn't scale.
 
+Issue #375 (maintainer's decision of 2026-12-20) set aside one more text the same way, by its
+identifier because its label is only "Page": the guide's page number (`guide.pageNumber`). In
+build run 50552561171, the first with no second try (issue #333), the guide's audit at the largest
+text size on GitHub's iPad runner (Xcode 27.2) reported it as "Dynamic Type font sizes are
+partially unsupported"; the same test passed three times on a Mac's iPad Air 11-inch (M4)
+Simulator (Xcode 27.3), where the page number measured 38 × 18 points. The audit no longer fails
+on a Dynamic Type finding on it (`measuredDynamicTypeIdentifiers`), and
+`testGuidePageNumberGrowsAtEveryTextSize` measures it instead, on iPhone and iPad: it is larger at
+every one of the nine text sizes than at the size before.
+
 #### Help pages in the iPad sheet
 
 In build run 50185300955 every audit of the Help topic "A photo was not saved" at the largest
