@@ -245,3 +245,25 @@ struct PictureStyleLibraryTests {
         #expect(PictureStyleLibrary(capacity: 25).step(.next, from: nil) == nil)
     }
 }
+
+/// The rendering of a styled copy (plan decisions PS23 to PS25).
+struct PictureStyleRenderingTests {
+    @Test func aStyledCopyGetsTheTableInTheAppsSpaceAndTheCurveOnlyWhenOn() throws {
+        var library = PictureStyleLibrary(capacity: 1)
+        _ = library.importFiles([
+            PictureStyleFile(fileName: "A.cube", data: CubeText.data(CubeText.threeDimensional(size: 2)))
+        ])
+        let style = try #require(library.styles.first)
+        let options = PictureStyleRenderingOptions(tableSpace: .sRGB)
+        let flat = CopyRendering.styled(with: style, toneCurve: false, options: options)
+        #expect(flat.toneCurveAmount == 0)
+        #expect(flat.look.colorTable == style.table)
+        #expect(flat.look.colorTableSpace == .sRGB)
+        #expect(flat.look.toneCurve == nil)
+        #expect(flat.look.profileName == nil)
+        #expect(flat.look.dngLookTableSize == nil)
+        let curved = CopyRendering.styled(with: style, toneCurve: true, options: PictureStyleRenderingOptions(tableSpace: .displayP3))
+        #expect(curved.toneCurveAmount == 1)
+        #expect(curved.look.colorTableSpace == .displayP3)
+    }
+}

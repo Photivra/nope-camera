@@ -275,7 +275,7 @@ extension ImageIOTests {
                 Reference.twoPoints(), Reference.fivePoints(), Reference.sixtyFourPoints(), Reference.naturalSplineOvershoot(),
             ][curveIndex]
             let ramp = Reference.ramp(4096)
-            let look = CopyLook(toneCurve: curve, colorTable: nil, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
             let output = Reference.colors(
                 of: CopyLookFilter.applying(look, to: Reference.image(ramp, in: Reference.linearDisplayP3)), count: ramp.count,
                 in: Reference.linearDisplayP3)
@@ -293,7 +293,7 @@ extension ImageIOTests {
                 Reference.twoPoints(), Reference.fivePoints(), Reference.sixtyFourPoints(), Reference.naturalSplineOvershoot(),
             ][curveIndex]
             let ramp = Reference.ramp(4096)
-            let look = CopyLook(toneCurve: curve, colorTable: nil, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
             let output = Reference.colors(
                 of: CopyLookFilter.applying(look, to: Reference.image(ramp, in: Reference.linearDisplayP3)), count: ramp.count,
                 in: Reference.linearDisplayP3)
@@ -306,7 +306,7 @@ extension ImageIOTests {
             let image = try Reference.gradientImage()
             let none = try Reference.bytes(image, look: .none)
             for curve in [try Reference.twoPoints(), try ToneCurve(points: (0..<64).map { .init(input: Double($0) / 63, output: Double($0) / 63) })] {
-                let look = CopyLook(toneCurve: curve, colorTable: nil, profileName: nil, dngLookTableSize: nil)
+                let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
                 #expect(try Reference.bytes(image, look: look) == none)
             }
         }
@@ -322,7 +322,7 @@ extension ImageIOTests {
             #expect(CopyLookFilter.applying(.none, to: image) === image)
             // A profile name and size alone change nothing either.
             let profileOnly = CopyLook(
-                toneCurve: nil, colorTable: nil, profileName: try ProfileName("Name"),
+                toneCurve: nil, colorTable: nil, colorTableSpace: .displayP3, profileName: try ProfileName("Name"),
                 dngLookTableSize: try DNGLookTableSize(hue: 90, saturation: 30, value: 32))
             #expect(try Reference.bytes(image, look: profileOnly) == beforeBytes)
         }
@@ -341,7 +341,7 @@ extension ImageIOTests {
                 entries.append(.init(red: input.z, green: input.x * input.x, blue: 1 - input.y))
             } } }
             let table = try ColorLookupTable(size: size, entries: entries)
-            let look = CopyLook(toneCurve: nil, colorTable: table, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
             let output = Reference.colors(
                 of: CopyLookFilter.applying(look, to: Reference.image(inputs, in: Reference.displayP3)), count: inputs.count,
                 in: Reference.displayP3)
@@ -352,13 +352,39 @@ extension ImageIOTests {
             #expect(largest <= Self.tableTolerance, "largest difference \(largest)")
         }
 
+        /// A table applied in sRGB clips a Display P3 color outside sRGB (plan decision PS25):
+        /// Display P3's pure red through an identity table comes back as sRGB's pure red,
+        /// which is about (0.917, 0.200, 0.139) in Display P3. Applied in Display P3, it comes
+        /// back unchanged. A color inside sRGB comes back unchanged either way.
+        @Test func aTableInSRGBClipsColorsOutsideSRGB() throws {
+            let identity = try ColorLookupTable(
+                size: 2,
+                entries: (0..<8).map { .init(red: Float($0 & 1), green: Float(($0 >> 1) & 1), blue: Float(($0 >> 2) & 1)) })
+            let inputs: [SIMD3<Float>] = [SIMD3(1, 0, 0), SIMD3(0.5, 0.5, 0.5)]
+            func output(_ space: ColorTableSpace) -> [SIMD3<Float>] {
+                let look = CopyLook(
+                    toneCurve: nil, colorTable: identity, colorTableSpace: space, profileName: nil, dngLookTableSize: nil)
+                return Reference.colors(
+                    of: CopyLookFilter.applying(look, to: Reference.image(inputs, in: Reference.displayP3)),
+                    count: inputs.count, in: Reference.displayP3)
+            }
+            let clipped = output(.sRGB)
+            let sRGBRedInDisplayP3 = SIMD3<Float>(0.917, 0.200, 0.139)
+            #expect(abs(clipped[0] - sRGBRedInDisplayP3).max() <= 0.01, "\(clipped[0])")
+            #expect(abs(clipped[1] - inputs[1]).max() <= Self.tableTolerance)
+            let kept = output(.displayP3)
+            #expect(abs(kept[0] - inputs[0]).max() <= Self.tableTolerance, "\(kept[0])")
+            #expect(CopyLookFilter.colorSpace(for: .sRGB)?.name == CGColorSpace.sRGB)
+            #expect(CopyLookFilter.colorSpace(for: .displayP3)?.name == CGColorSpace.displayP3)
+        }
+
         /// The curve comes first, then the table: the output is table(curve(x)), which here is
         /// far from curve(table(x)).
         @Test func theCurveComesBeforeTheTable() throws {
             let curve = try ToneCurve(points: [
                 .init(input: 0, output: 0), .init(input: 0.1, output: 0.5), .init(input: 1, output: 1),
             ])
-            let look = CopyLook(toneCurve: curve, colorTable: try Reference.halvingTable(), profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: curve, colorTable: try Reference.halvingTable(), colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
             let grays: [Double] = [0.5, 0.7, 0.9]
             let inputs = grays.map { SIMD3(Float($0), Float($0), Float($0)) }
             let output = Reference.colors(
