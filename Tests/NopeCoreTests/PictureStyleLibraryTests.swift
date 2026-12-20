@@ -126,7 +126,7 @@ struct PictureStyleLibraryTests {
             ], newID: ids.make)
         #expect(result == .finished([.added(id(1)), .added(id(2)), .added(id(3))]))
         #expect(library.styles.map(\.name) == ["Warm Film", "Cool", "Blank"])
-        #expect(library.styles.allSatisfy(\.isEnabled))
+        #expect(library.styles.allSatisfy { $0.isEnabled })
         #expect(library.room == 22)
     }
 
@@ -195,10 +195,13 @@ struct PictureStyleLibraryTests {
 
     @Test func renameCleansTheNameAndRefusesNothingReadable() {
         var library = library(1)
-        #expect(library.rename(id(1), to: "  New\u{202E} name "))
+        let renamed = library.rename(id(1), to: "  New\u{202E} name ")
+        #expect(renamed)
         #expect(library.style(id(1))?.name == "New name")
-        #expect(!library.rename(id(1), to: "\u{200B}"))
-        #expect(!library.rename(id(9), to: "Other"))
+        let blank = library.rename(id(1), to: "\u{200B}")
+        #expect(!blank)
+        let missing = library.rename(id(9), to: "Other")
+        #expect(!missing)
         #expect(library.style(id(1))?.name == "New name")
     }
 
