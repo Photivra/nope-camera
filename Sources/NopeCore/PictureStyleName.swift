@@ -57,7 +57,8 @@ public enum PictureStyleName {
     ///   is used, so no folder name is kept.
     /// - Returns: The cleaned name, or `nil` when nothing readable is left.
     public static func cleaned(fileName: String) -> String? {
-        var name = fileName.split(separator: "/", omittingEmptySubsequences: false).last.map(String.init) ?? ""
+        var name = fileName
+        if let slash = name.lastIndex(of: "/") { name = String(name[name.index(after: slash)...]) }
         let suffix = "." + cubeExtension
         if name.lowercased().hasSuffix(suffix) { name = String(name.dropLast(suffix.count)) }
         return cleaned(name)

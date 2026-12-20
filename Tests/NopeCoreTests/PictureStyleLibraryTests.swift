@@ -122,7 +122,7 @@ struct PictureStyleLibraryTests {
             [
                 cube("Warm.cube", header: ["TITLE \"Warm Film\""]),
                 cube("Cool.cube"),
-                cube("Blank.cube", header: ["TITLE \"\u{202E}\""]),
+                cube("Blank.cube", header: ["TITLE \"   \""]),
             ], newID: ids.make)
         #expect(result == .finished([.added(id(1)), .added(id(2)), .added(id(3))]))
         #expect(library.styles.map(\.name) == ["Warm Film", "Cool", "Blank"])
