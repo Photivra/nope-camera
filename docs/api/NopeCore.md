@@ -6959,8 +6959,12 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 @MainActor var selectedLensDistortionCorrection: DistortionCorrection? { get }
 ```
 
-The selected lens's distortion correction for its next processed photo, for the processing
-note (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+The selected lens's distortion correction for its next photo, for the processing note
+(issue #80; decision 211, item A7), or `nil` before the camera is ready.
+
+When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
+GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
+camera is configured the same either way.
 
 ## `CameraModel/selectedLensID`
 

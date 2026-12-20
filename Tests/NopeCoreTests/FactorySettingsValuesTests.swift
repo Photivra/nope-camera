@@ -80,6 +80,11 @@ struct FactorySettingsValuesTests {
         values.assistantAccess = true
         values.assistantAsk = .never
         values.correctsDistortion = true
+        // `save` holds its own copy of these three; the factory writes the outer values
+        // (`NopeSettingsSnapshot(factory:)`), and the settings read them back into both places.
+        values.save.showsSteadyHint = values.showsSteadyHint
+        values.save.whenSharing = values.whenSharing
+        values.save.neutralFileNames = values.neutralFileNames
         return values
     }
 
@@ -88,7 +93,10 @@ struct FactorySettingsValuesTests {
     @Test func everySettingTheSettingsReadIsAField() throws {
         let recorder = RecordingStore()
         _ = NopeSettings(store: recorder, configuration: .test)
-        let read = recorder.readKeys.filter(NopeSettings.isCopied)
+        // The legacy "Manual controls" key is read only to migrate it once
+        // (`NopeSettings.migrateManualControlsOption()`); it is a settings key for the shared store
+        // but no setting of its own, so it has no field.
+        let read = recorder.readKeys.filter(NopeSettings.isCopied).subtracting([NopeSettings.Key.legacyManualControls])
         #expect(!read.isEmpty)
         let written = try Self.keys(of: NopeSettingsSnapshot(factory: TestConfiguration.values110))
         #expect(read.subtracting(written).isEmpty, "settings with no field: \(read.subtracting(written).sorted())")

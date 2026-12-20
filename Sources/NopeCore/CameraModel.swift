@@ -479,10 +479,16 @@ public final class CameraModel {
         capabilities?.lens(withID: photo.lensID)?.distortionCorrection.applying(correctsDistortion: correctsDistortion)
     }
 
-    /// The selected lens's distortion correction for its next processed photo, for the processing
-    /// note (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    /// The selected lens's distortion correction for its next photo, for the processing note
+    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    ///
+    /// When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
+    /// GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
+    /// camera is configured the same either way.
     public var selectedLensDistortionCorrection: DistortionCorrection? {
-        selectedLens?.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+        guard let lens = selectedLens else { return nil }
+        if case .bayerRAW = captureFormat { return lens.distortionCorrection }
+        return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
     }
 
     /// The lens in use, or `nil` before the camera is ready.
