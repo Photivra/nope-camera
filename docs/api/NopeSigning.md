@@ -63,8 +63,9 @@ struct ContentCredentialsManifest
 The manifest the app writes for one file, as the JSON manifest definition the C2PA library takes.
 
 It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Signing"):
-- one `c2pa.created` action, with the IPTC digital source type `digitalCapture` (the image
-  was captured from real life by a digital camera) and a plain description of what happened
+- one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
+  `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
+  whose capture let the camera merge several frames; and a plain description of what happened
   to the file;
 - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 
@@ -373,12 +374,16 @@ processing". It says "device", not "phone", because an iPad writes the same text
 signed file can't be corrected later.
 
 The sentences are facts about what the library did, so their wording stays here; only the
-app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2).
+app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2). The package
+chooses among the four from the file, and no app supplies its own (decision 211, question
+9). The fourth is for a processed photo an app chose on a lens that can save RAW
+(`CapturePreference.processedAlways`): the third's "because this lens can't save RAW"
+would then be false. Its wording was approved by the maintainer on 2026-12-19.
 
 - Parameters:
   - file: What the file is.
   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
-- Returns: One or two plain sentences.
+- Returns: One plain sentence.
 
 ## `ContentCredentialsManifest/digitalCapture`
 
@@ -388,10 +393,8 @@ internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 static let digitalCapture: String
 ```
 
-The IPTC digital source type for a photo captured from real life by a digital camera.
-
-From the IPTC Digital Source Type vocabulary:
-<https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>.
+The IPTC digital source type for a photo captured from real life by a digital camera
+(``DigitalSourceType/digitalCapture``).
 
 ## `ContentCredentialsManifest/format`
 
@@ -403,18 +406,20 @@ let format: String
 
 The file's media type.
 
-## `ContentCredentialsManifest/init(file:generator:instanceID:)`
+## `ContentCredentialsManifest/init(file:sourceType:generator:instanceID:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-init(file: SignableFile, generator: ClaimGenerator, instanceID: UUID)
+init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID)
 ```
 
 Creates the manifest for one file.
 
 - Parameters:
   - file: What the file is.
+  - sourceType: The IPTC digital source type, from what the capture did
+    (``DigitalSourceType/init(_:)``).
   - generator: The app's name and version.
   - instanceID: A UUID made for this file alone.
 
@@ -1047,6 +1052,75 @@ static let undefinedType: UInt16
 
 The UNDEFINED field type (TIFF 6.0, section 2).
 
+## `DigitalSourceType`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+enum DigitalSourceType
+```
+
+The IPTC digital source type a signed file's `c2pa.created` action carries: how the picture was
+made (decision 211, question 9, decided by the maintainer on 2026-12-19).
+
+The package chooses it from what the capture did, never from an app's wish:
+``computationalCapture`` for a file the device's camera processed from a capture that asked for
+a quality prioritization of balanced or quality, at which the camera may merge several frames
+(`PhotoFile.mayMergeFrames`); ``digitalCapture`` for every single-frame capture: every DNG, the
+HEIF and JPEG copies developed from it, and every processed photo asked for at speed.
+
+The terms are from the IPTC Digital Source Type NewsCodes vocabulary (CC BY 4.0, IPTC). Its
+`computationalCapture` covers media whose several frames of a real-life source were merged into
+one, including the HDR processing of smartphone camera apps
+(<https://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture>); its `digitalCapture`
+covers media "captured from a real-life source using a digital camera or digital recording
+device" (<https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>). Both pages state the
+identifiers in the `http` form written here.
+
+## `DigitalSourceType/computationalCapture`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+case computationalCapture
+```
+
+Several frames captured from real life and merged into one by the camera.
+
+## `DigitalSourceType/digitalCapture`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+case digitalCapture
+```
+
+A single frame captured from real life by a digital camera.
+
+## `DigitalSourceType/init(_:)`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+init(_ file: PhotoFile)
+```
+
+The source type of a file on its way to be signed.
+
+- Parameter file: The file. Only a file the device's camera processed can be
+  ``computationalCapture``: `PhotoFile.mayMergeFrames` is never `true` for a DNG or a
+  developed copy.
+
+## `DigitalSourceType/uri`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+var uri: String { get }
+```
+
+The term's identifier, as the IPTC vocabulary states it.
+
 ## `InMemoryFile`
 
 internal, declared in `Sources/NopeSigning/InMemoryFile.swift`
@@ -1569,7 +1643,30 @@ enum SignableFile
 
 The kinds of file the app signs, each with the honest description its manifest carries.
 
-Derived from a `PhotoFile`: its format, and whether the phone's camera processed it.
+Derived from a `PhotoFile`: its format, whether the phone's camera processed it, and whether
+the lens could have saved Bayer RAW instead (decision 211, question 9).
+
+## `SignableFile/chosenProcessedHEIF`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case chosenProcessedHEIF
+```
+
+HEIF processed by the phone's camera on a lens that can save Bayer RAW, because the app
+chose processed capture (`CapturePreference.processedAlways`).
+
+## `SignableFile/chosenProcessedJPEG`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case chosenProcessedJPEG
+```
+
+JPEG processed by the phone's camera on a lens that can save Bayer RAW, because the app
+chose processed capture (`CapturePreference.processedAlways`).
 
 ## `SignableFile/developedHEIF`
 
@@ -1632,6 +1729,17 @@ init(_ file: PhotoFile)
 The kind of a file on its way to Photos.
 
 - Parameter file: The file.
+
+## `SignableFile/isProcessedByChoice`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+var isProcessedByChoice: Bool { get }
+```
+
+Whether the phone's camera processed the file on a lens that can save Bayer RAW, because
+the app chose processed capture.
 
 ## `SignableFile/isProcessedByDevice`
 

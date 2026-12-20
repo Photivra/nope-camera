@@ -19,9 +19,10 @@ and verified on a device, and with a real DNG in the Simulator by an opt-in test
 each property:
 
 - Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-  (`contrastAmount`, "local contrast to apply to the edges") and local tone mapping are set
-  to 0 where the filter supports them (issue #1, "Formats").
-- Lens correction is off: the pixels are never corrected (`docs/PRIVACY.md`).
+  (`contrastAmount`, "local contrast to apply to the edges"), local tone mapping and lens
+  correction take the app's `DevelopmentOptions` where the filter supports them (decision
+  210); with `DevelopmentOptions/neutral` they are 0 and off (issue #1, "Formats"), and the
+  pixels are never corrected (`docs/PRIVACY.md`).
 - The tone follows the `DevelopedLook`: `boostAmount` is 1 ("full global tone curve", the
   filter's default) for `DevelopedLook.standard`, and 0 ("no global tone curve, i.e. linear
   response") for `DevelopedLook.flat`. `boostShadowAmount` "has no effect if the
@@ -32,29 +33,42 @@ each property:
   16 bits per channel in Display P3, the color space the camera reports; encoding applies
   Display P3's standard transfer function.
 
-## `CoreImageRAWRenderer/configure(_:look:)`
+## `CoreImageRAWRenderer/configure(_:look:options:)`
 
 internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
 
 ```swift
-static func configure(_ filter: CIRAWFilter, look: DevelopedLook)
+static func configure(_ filter: CIRAWFilter, look: DevelopedLook, options: DevelopmentOptions)
 ```
 
-Sets the filter's neutral options and the look's tone (``NeutralDevelopment``).
+Sets the filter's options and the look's tone (``NeutralDevelopment``).
 
 - Parameters:
   - filter: The RAW filter for the DNG.
   - look: The tone: one global tone curve, or none.
+  - options: The app's development options.
 
-## `CoreImageRAWRenderer/init()`
+## `CoreImageRAWRenderer/init(options:)`
 
 internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
 
 ```swift
-init()
+init(options: DevelopmentOptions)
 ```
 
-Creates the renderer. It holds no state.
+Creates the renderer.
+
+- Parameter options: The app's development options.
+
+## `CoreImageRAWRenderer/options`
+
+internal, declared in `Sources/NopeDevelop/CoreImageRAWRenderer.swift`
+
+```swift
+let options: DevelopmentOptions
+```
+
+The app's development options.
 
 ## `CoreImageRAWRenderer/render(_:look:)`
 
@@ -1430,9 +1444,9 @@ Adds a small JPEG preview to a DNG, so Finder, Files and other file browsers can
 thumbnail of a RAW file (issue #131; docs/design/release-1.1.md, sections 19 and 40).
 
 The preview is made by the app from the file's own RAW data, with the same ImageIO decoding
-the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most
-`DNGPreviewRules.longestSide` pixels on its longest side, and encoded with the system JPEG
-encoder within `DNGPreviewRules.maximumByteCount`. It is placed by ``DNGPreviewLayout`` in a
+the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most the app's longest side
+(`DNGPreviewOptions`, decision 211, item A15) on its longest side, and encoded with the system
+JPEG encoder at the first of the app's qualities that fits its byte budget. It is placed by ``DNGPreviewLayout`` in a
 directory of its own, reached through a `SubIFDs` entry in IFD0, the place DNG gives previews
 (DNG 1.7, chapter 3: "reduced resolution (or quality) thumbnails or previews, if any, should
 use NewSubFileType equal to 1"). IFD0 stays where it is and keeps the RAW; the RAW image data
@@ -1457,18 +1471,21 @@ picture needs to open, and its JPEG only what the system encoder writes to descr
 (`DNGPreviewRules`); the read-back rejects anything else, and the file is then saved without
 the preview (AGENTS.md, "Fail closed"). Nothing is written to disk or cached.
 
-## `DNGPreviewWriter/addingPreview(to:)`
+## `DNGPreviewWriter/addingPreview(to:jpeg:)`
 
 public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-func addingPreview(to dng: PhotoFile) -> PhotoFile?
+func addingPreview(to dng: PhotoFile, jpeg options: DNGPreviewOptions.JPEG) -> PhotoFile?
 ```
 
-The DNG with its preview: at the first of ``longestSides`` whose picture fits the budget at
-one of ``qualities``.
+The DNG with its preview: at the first of ``longestSides(for:)`` whose picture fits the
+budget at one of the app's qualities (`DNGPreviewOptions.JPEG.qualities`).
 
-- Parameter dng: The DNG as the camera wrote it.
+- Parameters:
+  - dng: The DNG as the camera wrote it.
+  - options: The app's preview size and qualities (`DNGPreviewOptions`); the read-back
+    checks the preview against the size.
 - Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
   can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file
   can't take the preview safely (``DNGPreviewLayout/Failure``).
@@ -1491,20 +1508,21 @@ Decodes a DNG's RAW data with ImageIO at a reduced size, in the RAW's own orient
   - maximumPixelSize: The longest side, in pixels.
 - Returns: The picture, or `nil` if ImageIO can't decode the file.
 
-## `DNGPreviewWriter/encoded(_:maximumByteCount:)`
+## `DNGPreviewWriter/encoded(_:qualities:maximumByteCount:)`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-static func encoded(_ image: CGImage, maximumByteCount: Int = DNGPreviewRules.maximumByteCount) -> Data?
+static func encoded(_ image: CGImage, qualities: [Double], maximumByteCount: Int) -> Data?
 ```
 
-The picture as a JPEG within the size budget, at the first of ``qualities`` that fits, or
+The picture as a JPEG within the size budget, at the first of the qualities that fits, or
 `nil` when none fits or the encoder fails. The encoder embeds no thumbnail.
 
 - Parameters:
   - image: The picture.
-  - maximumByteCount: The budget, in bytes. Tests pass a smaller one.
+  - qualities: The qualities to try in turn, from 0 to 1: the app's.
+  - maximumByteCount: The budget, in bytes: the app's.
 - Returns: The JPEG's bytes.
 
 ## `DNGPreviewWriter/init()`
@@ -1517,41 +1535,32 @@ init()
 
 Creates the app's writer, which decodes with ImageIO.
 
-## `DNGPreviewWriter/init(picture:maximumByteCount:)`
+## `DNGPreviewWriter/init(picture:)`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-init(picture: @escaping @Sendable (Data, Int) -> CGImage?, maximumByteCount: Int = DNGPreviewRules.maximumByteCount)
+init(picture: @escaping @Sendable (Data, Int) -> CGImage?)
 ```
 
 Creates a writer with another decoder.
 
-- Parameters:
-  - picture: Decodes a DNG's bytes to a picture of at most the given longest side.
-  - maximumByteCount: The JPEG's budget, in bytes.
+- Parameter picture: Decodes a DNG's bytes to a picture of at most the given longest side.
 
-## `DNGPreviewWriter/longestSides`
+## `DNGPreviewWriter/longestSides(for:)`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-static let longestSides: [Int]
+static func longestSides(for jpeg: DNGPreviewOptions.JPEG) -> [Int]
 ```
 
-The longest sides tried in turn, in pixels: the design's 1024, then 768 when no quality
-fits the budget at 1024 (the owner, 2026-11-30; provisional until device check 19).
+The longest sides tried in turn, in pixels: the app's longest side, then three quarters of
+it when no quality fits the budget at the first (the owner, 2026-11-30, for 1024 and 768;
+provisional until device check 19).
 
-## `DNGPreviewWriter/maximumByteCount`
-
-internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
-
-```swift
-let maximumByteCount: Int
-```
-
-The most the preview's JPEG may take, in bytes: `DNGPreviewRules.maximumByteCount`; tests
-pass a smaller one.
+- Parameter jpeg: The app's preview size.
+- Returns: The sides, largest first.
 
 ## `DNGPreviewWriter/picture`
 
@@ -1564,18 +1573,6 @@ let picture: @Sendable (Data, Int) -> CGImage?
 Decodes a DNG to the preview's picture, at most a given number of pixels on its longest
 side, or `nil` when it can't. Tests pass a fake: ImageIO doesn't decode a hand-built DNG
 in the Simulator.
-
-## `DNGPreviewWriter/qualities`
-
-internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
-
-```swift
-static let qualities: [Double]
-```
-
-The JPEG qualities tried in turn at each size (`kCGImageDestinationLossyCompressionQuality`,
-0 to 1), until one fits the size budget. Provisional values for a picture shown at
-thumbnail size (the owner, 2026-11-30), until device check 19 records the sizes they give.
 
 ## `DetailFreeCopyWriter`
 
@@ -2081,17 +2078,19 @@ Decodes a preview into sRGB RGBA pixels.
     preview's own size.
 - Returns: The pixels, or `nil` if the data can't be decoded.
 
-## `ImageIOPreviewer/init(maximumPixelSize:)`
+## `ImageIOPreviewer/init(maximumPixelSize:quality:)`
 
 public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
-init(maximumPixelSize: Int = SessionPhotos.previewMaximumPixelSize)
+init(maximumPixelSize: Int, quality: Double)
 ```
 
-Creates a previewer.
+Creates a previewer. Every argument is required: the package has no default.
 
-- Parameter maximumPixelSize: The longest side of a preview, in pixels.
+- Parameters:
+  - maximumPixelSize: The longest side of a preview, in pixels.
+  - quality: The JPEG quality, from 0 to 1.
 
 ## `ImageIOPreviewer/jpegType`
 
@@ -2111,7 +2110,8 @@ public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 let maximumPixelSize: Int
 ```
 
-The longest side of a preview, in pixels.
+The longest side of a preview, in pixels: the app's
+`ViewerLimits.previewMaximumPixelSize`.
 
 ## `ImageIOPreviewer/preview(of:maximumPixelSize:)`
 
@@ -2134,12 +2134,11 @@ Makes a compressed preview of a saved file.
 public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
-static let quality: Double
+let quality: Double
 ```
 
-The JPEG quality, from 0 to 1: 0.9 (`kCGImageDestinationLossyCompressionQuality`). An
-assumption that it shows no visible artifacts at the viewer's zoom; to be checked on a
-device with the size it gives (docs/TESTING.md).
+The JPEG quality, from 0 to 1 (`kCGImageDestinationLossyCompressionQuality`): the app's
+`ViewerLimits.previewQuality`.
 
 ## `ImageIOReadBack`
 
@@ -2244,16 +2243,6 @@ describes.
 Privacy: nothing is cached or written to disk (`kCGImageSourceShouldCache` is off); the
 pixels stay in memory (AGENTS.md, "Photos never linger").
 
-## `ImageIOThumbnailer/defaultMaximumPixelSize`
-
-public, declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
-
-```swift
-static let defaultMaximumPixelSize: Int
-```
-
-The longest side of the thumbnail, in pixels: the 52-point slot at 3× scale.
-
 ## `ImageIOThumbnailer/drawnImage(of:maximumPixelSize:)`
 
 internal, declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
@@ -2277,12 +2266,13 @@ failed (`ThumbnailTests`, iOS 27.2 Simulator), and the drawn one encodes.
 public, declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
 
 ```swift
-init(maximumPixelSize: Int = Self.defaultMaximumPixelSize)
+init(maximumPixelSize: Int)
 ```
 
 Creates a thumbnailer.
 
-- Parameter maximumPixelSize: The longest side of the thumbnail, in pixels.
+- Parameter maximumPixelSize: The longest side of the thumbnail, in pixels. Required: the
+  package has no default.
 
 ## `ImageIOThumbnailer/maximumPixelSize`
 
@@ -2292,7 +2282,8 @@ public, declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
 let maximumPixelSize: Int
 ```
 
-The longest side of the thumbnail, in pixels.
+The longest side of the thumbnail, in pixels: the app's
+`ViewerLimits.thumbnailPixelSize`.
 
 ## `ImageIOThumbnailer/pixels(of:maximumPixelSize:)`
 
@@ -2332,29 +2323,32 @@ internal, declared in `Sources/NopeDevelop/RAWDecoderOptions.swift`
 enum NeutralDevelopment
 ```
 
-The neutral development settings for the HEIF and JPEG copies.
+The development settings for the HEIF and JPEG copies: the app's `DevelopmentOptions` and
+the look's tone.
 
-## `NeutralDevelopment/apply(to:look:)`
+## `NeutralDevelopment/apply(to:look:options:)`
 
 internal, declared in `Sources/NopeDevelop/RAWDecoderOptions.swift`
 
 ```swift
-static func apply(to options: some RAWDecoderOptions, look: DevelopedLook)
+static func apply(to decoder: some RAWDecoderOptions, look: DevelopedLook, options: DevelopmentOptions)
 ```
 
-Sets the decoder's neutral options and the look's tone.
+Sets the decoder's options from the app's and the look's tone.
 
 Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-and local tone mapping are set to 0 wherever the decoder supports changing them, and lens
-correction is turned off, so the pixels are never corrected (`docs/PRIVACY.md`). The tone
-follows the look: `boostAmount` is 1 for `DevelopedLook.standard` and 0 for
-`DevelopedLook.flat`. A setting the decoder doesn't offer for a file can't be changed,
-so it is left as the decoder has it; the opt-in test with a camera DNG reads every value
-back (`docs/TESTING.md`, "Developed looks").
+and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
+the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
+off, so the pixels are never corrected (`docs/PRIVACY.md`). The tone follows the look:
+`boostAmount` is 1 for `DevelopedLook.standard` and 0 for `DevelopedLook.flat`. A setting
+the decoder doesn't offer for a file can't be changed, so it is left as the decoder has it;
+the opt-in test with a camera DNG reads every value back (`docs/TESTING.md`, "Developed
+looks").
 
 - Parameters:
-  - options: The decoder's settings for one DNG.
+  - decoder: The decoder's settings for one DNG.
   - look: The tone: one global tone curve, or none.
+  - options: The app's development options (decision 210).
 
 ## `PhotoEncoder`
 
@@ -2495,8 +2489,9 @@ protocol RAWDecoderOptions : AnyObject
 The RAW decoder settings that the development of HEIF and JPEG copies depends on.
 
 `CIRAWFilter` has them all. The protocol exists so a unit test can check, without a camera
-DNG, every value ``NeutralDevelopment`` sets: the Honesty wording that the app "turns
-off noise reduction, sharpening and local tone mapping" (issue #1, "Formats") rests on these values. Each name and
+DNG, every value ``NeutralDevelopment`` sets: an app's statement that its copies turn off noise
+reduction, sharpening and local tone mapping (issue #1, "Formats") rests on these values with
+`DevelopmentOptions/neutral`. Each name and
 its meaning are from `CIRAWFilter.h`.
 
 ## `RAWDecoderOptions/boostAmount`
@@ -2679,25 +2674,28 @@ struct RAWDeveloper
 
 Develops HEIF and JPEG files from a RAW photo, with metadata built from the allowlist.
 
-The RAW is rendered neutrally (``CoreImageRAWRenderer``: noise reduction, sharpening and
-local tone mapping turned off; issue #1, "Formats") and encoded with the system encoders
+The RAW is rendered with the app's `DevelopmentOptions` (``CoreImageRAWRenderer``; with
+`DevelopmentOptions/neutral`, noise reduction, sharpening and local tone mapping turned off;
+issue #1, "Formats") and encoded with the system encoders
 (``PhotoEncoder``, ``EncodingSettings``). The new file's metadata is built by
 `MetadataPlan` from the DNG's own properties, which already passed through the allowlist
 at capture, and its orientation is 1 (up) because the rendered image is upright.
 
-## `RAWDeveloper/addingPreview(to:)`
+## `RAWDeveloper/addingPreview(to:jpeg:)`
 
 public, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-func addingPreview(to dng: PhotoFile) -> PhotoFile?
+func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 ```
 
 The DNG with its preview for file browsers, made by ``DNGPreviewWriter``: the developer
 that develops the HEIF and JPEG copies also gives the DNG its preview, so every save
 pipeline that develops with it, the Lock Screen camera's included, saves DNGs with one.
 
-- Parameter dng: The DNG as the camera wrote it.
+- Parameters:
+  - dng: The DNG as the camera wrote it.
+  - jpeg: The app's preview size (`DNGPreviewOptions`), from the save's plan.
 - Returns: The file with the preview, or `nil` when none can be made.
 
 ## `RAWDeveloper/detailFreeCopy(of:plan:)`
@@ -2754,15 +2752,18 @@ Develops a HEIF or JPEG from a DNG with the person's encoding options.
 - Throws: `CaptureError.developmentFailed` if `format` is RAW, or rendering or encoding
   fails.
 
-## `RAWDeveloper/init()`
+## `RAWDeveloper/init(options:)`
 
 public, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
 ```swift
-init()
+init(options: DevelopmentOptions)
 ```
 
 Creates the app's developer, with Core Image.
+
+- Parameter options: The app's development options (`NopeConfiguration/development`).
+  Required: the package has no default.
 
 ## `RAWDeveloper/init(renderer:)`
 
