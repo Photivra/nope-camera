@@ -417,7 +417,8 @@ struct FixtureRenderer: RAWRendering {
 /// decode a hand-built DNG: every DNG in the matrix gets the preview for file browsers the app
 /// adds (issue #131), placed by the app's own code, so the validators check files with it.
 struct PreviewingFixtureDeveloper: PhotoDeveloping, DNGPreviewing {
-    let developer = RAWDeveloper(renderer: FixtureRenderer())
+    /// The developer; ``CopyLookSaveTests`` passes one whose renderer gives a look.
+    var developer = RAWDeveloper(renderer: FixtureRenderer())
     let writer = DNGPreviewWriter(picture: { _, side in CompatibilityRun.previewPicture(side: side) })
 
     func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)

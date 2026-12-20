@@ -23,6 +23,9 @@ import NopeCore
 ///   boostAmount is 0".
 /// - Everything else (white balance, color matrices, highlight recovery, baseline exposure)
 ///   keeps the filter's defaults for the file.
+/// - The app's own look (`DevelopmentOptions/look`: a tone curve, then a color table) is applied
+///   to the decoded image before it is rendered (``CopyLookFilter``, decision 208); with none, the
+///   image is rendered as before.
 /// - The output is upright (the filter applies the DNG's orientation by default), rendered at
 ///   16 bits per channel in Display P3, the color space the camera reports; encoding applies
 ///   Display P3's standard transfer function.
@@ -62,7 +65,7 @@ struct CoreImageRAWRenderer: RAWRendering {
         else { throw .developmentFailed }
         Self.configure(filter, look: look, options: options)
         guard let image = filter.outputImage,
-            let cgImage = CIContext().createCGImage(image, from: image.extent, format: .RGBA16, colorSpace: colorSpace)
+            let cgImage = CopyLookFilter.render(image, look: options.look, colorSpace: colorSpace)
         else { throw .developmentFailed }
         return RenderedRAW(image: cgImage, properties: properties)
     }

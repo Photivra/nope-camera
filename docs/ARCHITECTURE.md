@@ -52,7 +52,8 @@ The package has no defaults of its own. An app passes every choice through one v
   off;
 - the factory settings (a `NopeSettingsSnapshot`, which `FactorySettings` writes out) and the
   factory camera, applied at first launch by `CameraModel.restoreCamera(from:)`;
-- the copies' development (`DevelopmentOptions`);
+- the copies' development (`DevelopmentOptions`), with the app's own look for them (`CopyLook`: a
+  `ToneCurve` and a `ColorLookupTable`, applied after the decoder's processing, decision 208);
 - the generic camera model's text (`MetadataTextOptions`);
 - the DNG preview (`DNGPreviewOptions`: its size, byte budget and JPEG qualities);
 - the viewer's limits (`ViewerLimits`);

@@ -5,7 +5,8 @@ import NopeCore
 ///
 /// The RAW is rendered with the app's `DevelopmentOptions` (``CoreImageRAWRenderer``; with
 /// `DevelopmentOptions/neutral`, noise reduction, sharpening and local tone mapping turned off;
-/// issue #1, "Formats") and encoded with the system encoders
+/// issue #1, "Formats"), then given the app's own look, if any (``CopyLookFilter``: a tone curve,
+/// then a color table; decision 208), and encoded with the system encoders
 /// (``PhotoEncoder``, ``EncodingSettings``). The new file's metadata is built by
 /// `MetadataPlan` from the DNG's own properties, which already passed through the allowlist
 /// at capture, and its orientation is 1 (up) because the rendered image is upright.
