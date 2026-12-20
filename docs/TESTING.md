@@ -3797,6 +3797,16 @@ that issue #331 shortened (S1 and S2) are still the ones measured before the cha
 listed times are high for them; the limits are left as they are until the next full run has
 measured the new code (issue #335).
 
+That run, build run 50552561171 (2026-12-20, pull request #368), measured 811 iPhone and 703
+iPad tests. Its shards were less even than the listed times said: the iPhone shards' tests took
+85 to 101 minutes (the longest 1.19 times the shortest) and the iPad shards' 96 to 116 minutes
+(1.21 times), while the list had them within a second of each other. The tests' own times differ
+between runs on GitHub's runners, so a list balanced on one run is uneven on the next by about
+as much. `scripts/shard_times.py measure` wrote that run's times into the list (a test that
+didn't pass on its single run kept its time from run 49976211729), and `balance` put them into
+the same nine and seven shards: 5,549 to 5,550 s (92 minutes) per iPhone shard and 6,465 to
+6,466 s (108 minutes) per iPad shard. The limits are unchanged.
+
 The first rebalance of 2026-12-17 (below) used estimates, and in build run 49976211729 the iPad
 times came out uneven: `ui-tests-ipad 4/7` measured 154 minutes of tests and was canceled at its
 180-minute limit. Its overlay contrast tests took 1,060 and 254 seconds against estimates of 125
