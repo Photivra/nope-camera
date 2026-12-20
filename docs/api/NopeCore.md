@@ -42661,12 +42661,12 @@ A15): the app's ``NopeConfiguration/dngPreview``. Every plan this pipeline makes
 it, so the developer's writer makes the preview at this size and the read-back checks it
 against the same value.
 
-## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:)`
+## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits)
+init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
 ```
 
 Creates a pipeline.
@@ -42697,6 +42697,8 @@ Creates a pipeline.
   - dngPreview: The app's ``NopeConfiguration/dngPreview``, such as
     ``DNGPreviewOptions/none``. Required: the package has no default.
   - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
+  - pictureStyleOptions: How picture styles are applied, or `nil` (the default) for an app
+    without them.
 
 ## `PhotoSaver/makesPreviews`
 
@@ -42732,6 +42734,17 @@ let metadataText: MetadataTextOptions
 
 The texts the files are written with in the app's words (decision 211, item A14): the
 app's ``NopeConfiguration/metadataText``. Every plan this pipeline makes carries it.
+
+## `PhotoSaver/pictureStyleOptions`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let pictureStyleOptions: PictureStyleRenderingOptions?
+```
+
+How picture styles are applied to the copies (plan group PE), or `nil` for an app without
+picture styles, whose saves then ignore ``SaveSettings/pictureStyle``.
 
 ## `PhotoSaver/plan(for:)`
 
@@ -42878,6 +42891,21 @@ let softwareName: String
 
 The app's name written into `Software` when ``MetadataItem/appNameAndVersion`` is on, the
 app's ``NopeBrand/softwareName``.
+
+## `PhotoSaver/styledDevelopment(_:)`
+
+internal, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func styledDevelopment(_ settings: SaveSettings) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering)?
+```
+
+The developer and rendering for a styled copy, or `nil` when the copies aren't styled: no
+style is chosen, the app has no picture styles, or its developer can't render a copy on
+its own (``PerCopyPhotoDeveloping``).
+
+- Parameter settings: The save settings, with the chosen style resolved.
+- Returns: The developer and the styled copy's rendering.
 
 ## `PhotoSaver/viewer`
 
@@ -46469,6 +46497,28 @@ choices.
 "Formats", lives here: RAW only by default (issue #80), any combination of RAW, HEIF and JPEG, and
 never none. A lens without Bayer RAW always saves its labeled processed fallback instead.
 
+## `SaveSettings/alsoSaveUnmodified`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var alsoSaveUnmodified: Bool { get set }
+```
+
+Whether the unmodified copy is saved too, as its own item in Photos, when a style is
+applied (Also Save Unmodified, plan decision PS23). Off by default: one copy per photo.
+
+## `SaveSettings/chosenPictureStyle`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var chosenPictureStyle: PictureStyleID?
+```
+
+The picture style chosen for the HEIF and JPEG copies, or `nil` for None, the default
+(plan decisions PS4 and PS7). Presets save it by identifier, never the table (PS13).
+
 ## `SaveSettings/developedLook`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -46562,6 +46612,19 @@ var offersRAWPairingChoice: Bool { get }
 
 Whether a choice of ``rawPairing`` applies: RAW, HEIF and JPEG are all selected.
 
+## `SaveSettings/pictureStyle`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var pictureStyle: PictureStyle?
+```
+
+The chosen picture style itself, with its table: set by the model from the person's
+library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
+preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
+or the chosen one is no longer in the library or is disabled.
+
 ## `SaveSettings/rawPairing`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -46603,6 +46666,18 @@ Whether the camera may show "Hold it steady or use a tripod." (Show Steady Hint,
 with the save settings only because they are the settings the app already passes to the
 camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
 ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
+
+## `SaveSettings/toneCurveWithStyles`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var toneCurveWithStyles: Bool { get set }
+```
+
+Whether a styled copy is developed with the decoder's standard tone curve before the
+style (Tone Curve with Styles, plan decision PS24). Off by default: the style goes on the
+no-curve development.
 
 ## `SaveSettings/whenSharing`
 
