@@ -69,7 +69,7 @@ enum RedViewfinderConfig {
             for green in 0..<size {
                 for red in 0..<size {
                     let value = Float(output(red: Double(red) / last, green: Double(green) / last, blue: Double(blue) / last))
-                    colors.append(ColorLookupTable.Color(red: value, green: 0, blue: 0))
+                    colors.append(ColorLookupTable.Color(red: value, green: 0, blue: 0))  // not-a-color: a table entry
                 }
             }
         }
