@@ -82,7 +82,7 @@ enum CopyLookFilter {
     ///
     /// Core Image converts the image into `space` before the lookup and back after it
     /// (`CIColorCubeWithColorSpace`, its `inputColorSpace`), so a color outside `space` is
-    /// clipped to it (``NopeCore/ColorTableSpace``).
+    /// clipped to it (`ColorTableSpace`).
     ///
     /// - Parameters:
     ///   - image: The image.
