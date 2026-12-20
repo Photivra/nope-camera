@@ -664,8 +664,8 @@ jobs:
 
   ui-tests-watch-run:
     name: ui-tests-watch ${{ matrix.shard }}/2
-    needs: [scope, ui-build-watch]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build-watch.result == 'success' }}
+    needs: [scope, ui-build, ui-build-watch]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build.result == 'success' && needs.ui-build-watch.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
     strategy:
@@ -698,13 +698,21 @@ jobs:
           name: ui-tests-watch-build
       - name: Unpack the build
         run: mkdir -p DerivedData/Build/Products && tar -xzf ui-tests-watch-build.tgz -C DerivedData/Build/Products
+      # The iOS app, the watch app's companion, from the ui-build job: installed on the paired
+      # iPhone before the watch app, so the watch's pairing service keeps the watch app
+      # (issue #373; scripts/prepare-simulator.sh, --companion).
+      - name: Get the iOS app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-tests-build
+      - name: Unpack the iOS app
+        run: tar -xzf ui-tests-build.tgz -C DerivedData/Build/Products Debug-iphonesimulator/nope.app
       # Boots the watch Simulator and its paired iPhone before the tests, so the iPhone doesn't
       # boot during the first test, whose launch then timed out. As for the iPhone and iPad
       # shards, the app is launched once before the tests (its first launch on a Simulator that
-      # has just booted took longer than XCTest waits), a test that fails runs once more in the
-      # same run (a pass then is recorded as flaky), and an infrastructure failure, a failed or
-      # stuck boot included, is run again once, without the tests that passed
-      # (scripts/run-watch-ui-tests.sh).
+      # has just booted took longer than XCTest waits), a test that fails fails the shard (no
+      # second try, issue #333), and an infrastructure failure, a failed or stuck boot included,
+      # is run again once, without the tests that passed (scripts/run-watch-ui-tests.sh).
       - name: Run the watch UI tests of this shard with accessibility audits
         id: tests
         run: scripts/run-watch-ui-tests.sh --shard "${{ matrix.shard }}" "$WATCH_SIMULATOR" DerivedData ui-tests-watch.xcresult
@@ -738,8 +746,8 @@ jobs:
 
   ui-tests-watch-again:
     name: ui-tests-watch ${{ matrix.shard }}/2 (second runner)
-    needs: [scope, ui-build-watch, ui-tests-watch-run]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build-watch.result == 'success' && needs.ui-tests-watch-run.result != 'success' }}
+    needs: [scope, ui-build, ui-build-watch, ui-tests-watch-run]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build.result == 'success' && needs.ui-build-watch.result == 'success' && needs.ui-tests-watch-run.result != 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
     strategy:
@@ -776,6 +784,14 @@ jobs:
       - name: Unpack the build
         if: steps.again.outputs.run == 'yes'
         run: mkdir -p DerivedData/Build/Products && tar -xzf ui-tests-watch-build.tgz -C DerivedData/Build/Products
+      - name: Get the iOS app
+        if: steps.again.outputs.run == 'yes'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-tests-build
+      - name: Unpack the iOS app
+        if: steps.again.outputs.run == 'yes'
+        run: tar -xzf ui-tests-build.tgz -C DerivedData/Build/Products Debug-iphonesimulator/nope.app
       - name: Run the watch UI tests of this shard with accessibility audits
         id: tests
         if: steps.again.outputs.run == 'yes'

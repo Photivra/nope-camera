@@ -353,6 +353,11 @@ watch_tests() { # watch_tests <label> <destination>
   fi
   part "$label: build" - xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch \
     -destination "id=$udid" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
+  # The iOS app the ui-build step built, as the watch app's companion (issue #373), as CI does.
+  if [[ -d $products/Debug-iphonesimulator/nope.app ]]; then
+    mkdir -p "$derived/Build/Products/Debug-iphonesimulator"
+    ln -sfn "$products/Debug-iphonesimulator/nope.app" "$derived/Build/Products/Debug-iphonesimulator/nope.app"
+  fi
   part "$label" "$out/$label.xcresult" "${ui[@]}" "$scripts/run-watch-ui-tests.sh" "$destination" "$derived" "$out/$label.xcresult"
 }
 step_ui_tests_watch() { watch_tests ui-tests-watch "$(device watch 27 destination)"; }

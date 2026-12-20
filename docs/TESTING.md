@@ -4280,6 +4280,19 @@ right after the watch and its iPhone had booted, the pairing service removed the
 was being installed ("Client appconduitd … requested uninstall") and the next install went
 through.
 
+The watch app is a companion app (`WKRunsIndependentlyOfCompanionApp` is `NO`), and on a newly
+paired watch and iPhone with no iOS app on the phone, the pairing service removed the installed
+watch app about 42 seconds after its install. The watch's log read "Not enabling launch …
+because its counterpart is not installed on phone", then "Uninstalling
+com.photivra.nope.dev.watchkitapp" (appconduitd), reproduced on a Mac (Xcode 27.3) on
+2026-12-20 (issue #373). When that came after the tests had started, the test running then
+lost the app ("Application … is not running") and the next test's launch found it missing
+(build runs 50530833441 and 50552561171). A failed test used to be run again, which hid this.
+The watch jobs now also get the iOS app from `ui-build`, and `prepare-simulator.sh --companion`
+installs it on the paired iPhone first. It then waits, by polling, up to 120 seconds for the
+companion's own watch app to reach the watch, and installs the watch app after it, as before.
+`scripts/run-all-tests.sh` passes the iOS app it built the same way.
+
 #### The watch UI test shards
 
 The watch app is built once, by `ui-build-watch` (`build-for-testing` for the generic destination

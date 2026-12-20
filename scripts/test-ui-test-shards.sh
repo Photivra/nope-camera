@@ -776,6 +776,51 @@ case_prepare "preparing boots the Simulator" 0 "Booting Watch (WATCH-1)" ok "$wa
 case_prepare "a Simulator that doesn't finish booting fails the preparation" 1 "Booting Watch" fails "$watch"
 case_prepare "a Simulator that isn't there" 1 "no Other Simulator" ok "platform=watchOS Simulator,name=Other,OS=27.2"
 
+# With --companion, the iOS app goes on the paired iPhone before the watch app goes on the watch,
+# and the watch's copy from the companion is waited for (issue #373). A stand-in for xcrun lists
+# a watch paired with PHONE-1; the companion's watch app arrives on the third check, or never.
+case_companion() { # case_companion "name" "want exit" "want output text" "want calls" "arrives: yes|no" [script args…]
+  local name=$1 want=$2 text=$3 calls=$4 arrives=$5 d got status=0
+  shift 5
+  d=$(mktemp -d); mkdir -p "$d/NopeWatch.app" "$d/nope.app"
+  cat >"$d/PlistBuddy" <<STUB
+#!/usr/bin/env bash
+echo com.example.watchkitapp
+STUB
+  cat >"$d/xcrun" <<STUB
+#!/usr/bin/env bash
+case "\$*" in
+  *"list devices available -j") echo '{"devices": {"com.apple.CoreSimulator.SimRuntime.watchOS-27-2": [{"name": "Watch", "udid": "WATCH-1"}]}}' ;;
+  *"list pairs -j") [[ -e "$d/unpaired" ]] && echo '{"pairs": {}}' || echo '{"pairs": {"P": {"watch": {"udid": "WATCH-1"}, "phone": {"udid": "PHONE-1"}}}}' ;;
+  *"runtime list -j") echo '{}' ;;
+  *"launchctl print"*) exit 1 ;;
+  *"get_app_container"*) echo container >>"$d/checks"; [[ $arrives == yes && \$(wc -l <"$d/checks") -ge 3 ]] ;;
+  *"install "*) echo "\$*" | sed "s|$d/||" >>"$d/calls" ;;
+  *) exit 0 ;;
+esac
+STUB
+  chmod +x "$d/xcrun" "$d/PlistBuddy"
+  [[ ${CASE_UNPAIRED:-} ]] && touch "$d/unpaired"
+  got=$(cd "$d" && PATH="$d:$PATH" SIMULATOR_FIRST_USE_FILE="$d/first-use" SIMULATOR_RUNTIME_FIRST_LOOK_SECONDS=0 \
+    COMPANION_WATCH_APP_WAIT=6 PLISTBUDDY="$d/PlistBuddy" "$prepare" "$@" 2>&1) || status=$?
+  if [[ $status == "$want" ]] && grep -q "$text" <<<"$got" && [[ $(tr '\n' ';' <"$d/calls" 2>/dev/null) == "$calls" ]]; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name (exit $status, calls $(tr '\n' ';' <"$d/calls" 2>/dev/null)): $got"; failures=$((failures + 1))
+  fi
+  rm -rf "$d"
+}
+case_companion "the companion app goes on the paired iPhone first, and its watch app is waited for" 0 \
+  "watch app is on the watch after about 4 seconds" "simctl install PHONE-1 nope.app;simctl install WATCH-1 NopeWatch.app;" yes \
+  --companion nope.app "$watch" NopeWatch.app
+case_companion "a companion watch app that never arrives: the watch app is installed directly" 0 \
+  "didn't reach the watch within 6 seconds" "simctl install PHONE-1 nope.app;simctl install WATCH-1 NopeWatch.app;" no \
+  --companion nope.app "$watch" NopeWatch.app
+CASE_UNPAIRED=1 case_companion "a watch with no paired iPhone can't take a companion app" 1 "has no paired iPhone" "" yes \
+  --companion nope.app "$watch" NopeWatch.app
+case_companion "a companion app that doesn't exist is a usage error" 2 "needs an app that exists" "" yes \
+  --companion missing.app "$watch" NopeWatch.app
+
 # An older runtime is downloaded only when it isn't installed, and a Simulator is created on it
 # only when there isn't one. Stand-ins for xcrun and xcodebuild keep the runtime's state in a
 # file: the download "installs" it unless told to fail.
@@ -988,6 +1033,15 @@ status=0
 (cd "$d" && PATH="$d/bin:$PATH" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
   scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || status=$?
 check "a watch shard with the build's .xctestrun passes" "$status" 0
+printf '%s\n' '#!/usr/bin/env bash' "echo \"prepare \$*\" >>'$d/calls'; echo udid=W-1" >"$d/scripts/prepare-simulator.sh"
+rm -f "$d/calls"
+(cd "$d" && PATH="$d/bin:$PATH" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
+  scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || true
+check "a watch shard without the iOS app prepares with no companion" "$(grep -c -- '--companion' "$d/calls")" 0
+mkdir -p "$d/derived/Build/Products/Debug-iphonesimulator/nope.app"; rm -f "$d/calls"
+(cd "$d" && PATH="$d/bin:$PATH" GITHUB_STEP_SUMMARY="$d/summary" NOPE_CRASH_REPORTS="$d/none" \
+  scripts/run-watch-ui-tests.sh --shard 2 "platform=watchOS Simulator,name=Watch 12,OS=27.2" "$d/derived" "$d/w.xcresult" >/dev/null 2>&1) || true
+check "a watch shard with the iOS app installs it as the companion" "$(grep -o -- '--companion [^ ]*nope.app' "$d/calls" | sed 's|.*/||')" "nope.app"
 check "a watch shard with the build's .xctestrun runs it, not the scheme" \
   "$(grep -o -- '-xctestrun [^ ]*\.xctestrun\|-scheme' "$d/xcodebuild-args" | sed 's|.*/||')" "NopeWatch_NopeWatch_watchsimulator27.2-arm64.xctestrun"
 rm -rf "$d"
