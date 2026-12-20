@@ -54,6 +54,8 @@ The package has no defaults of its own. An app passes every choice through one v
   factory camera, applied at first launch by `CameraModel.restoreCamera(from:)`;
 - the copies' development (`DevelopmentOptions`), with the app's own look for them (`CopyLook`: a
   `ToneCurve` and a `ColorLookupTable`, applied after the decoder's processing, decision 208);
+  a developer that renders each copy its own way (`PerCopyPhotoDeveloping`, which `RAWDeveloper`
+  is) takes a `CopyRendering` per copy instead: the decoder's tone curve amount and the look;
 - the generic camera model's text (`MetadataTextOptions`);
 - the DNG preview (`DNGPreviewOptions`: its size, byte budget and JPEG qualities);
 - the viewer's limits (`ViewerLimits`);

@@ -1599,6 +1599,17 @@ gravity, rotation and front-camera mirroring (`AVCaptureVideoPreviewLayer.h`).
 - Returns: The camera point, or `nil` before a layer is connected or while it has no
   size.
 
+## `CaptureSessionPreviewSource/frameFeed`
+
+internal, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+
+```swift
+let frameFeed: PreviewFrameFeed
+```
+
+Passes live video frames to a viewfinder that draws the picture itself; the session's
+live view listens to it (``setPreviewFrameHandler(_:)``).
+
 ## `CaptureSessionPreviewSource/init(session:)`
 
 public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
@@ -1631,6 +1642,32 @@ let session: AVCaptureSession
 ```
 
 The session to show in an `AVCaptureVideoPreviewLayer`.
+
+## `CaptureSessionPreviewSource/setPreviewFrameHandler(_:)`
+
+public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+
+```swift
+func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
+```
+
+Starts or stops sending the live video frames to a handler, for a viewfinder that draws
+the picture itself instead of showing the preview layer, such as the viewfinder's color
+table mode (issue #350).
+
+While a handler is set, the session's one video data output stays in the session, the same
+output the live frame analysis reads, so the two never add a second output (plan 1.2.0,
+5.11). The output is in the session only while a camera is attached. Photos and their
+settings are not touched: the frames are the preview-sized video frames of the `.photo`
+preset.
+
+The source without a capture session (the simulated backend's) has no frames; only this
+handle has the method.
+
+It returns after the session has followed: the output is added or removed.
+
+- Parameter handler: Called on the video queue for each frame, or `nil` to stop. A new
+  handler replaces the earlier one.
 
 ## `ComparisonCaptureDelegate`
 
@@ -2080,7 +2117,7 @@ internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection)
 ```
 
-Analyzes a frame if one is due, and returns at once otherwise.
+Gives the frame to a viewfinder that wants it, then analyzes it if an analysis is due.
 
 ## `FrameAnalysisDelegate/finish()`
 
@@ -2092,12 +2129,12 @@ func finish()
 
 Ends the analyses.
 
-## `FrameAnalysisDelegate/init(continuation:rotation:)`
+## `FrameAnalysisDelegate/init(continuation:rotation:frameFeed:)`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 
 ```swift
-init(continuation: AsyncStream<FrameAnalysis>.Continuation, rotation: PreviewRotation)
+init(continuation: AsyncStream<FrameAnalysis>.Continuation, rotation: PreviewRotation, frameFeed: PreviewFrameFeed)
 ```
 
 Creates the delegate.
@@ -2105,6 +2142,7 @@ Creates the delegate.
 - Parameters:
   - continuation: Feeds the analyses.
   - rotation: The viewfinder's rotation.
+  - frameFeed: The feed of frames to a viewfinder that draws the picture itself.
 
 ## `FrameAnalysisDelegate/update(mirrored:)`
 
@@ -2521,6 +2559,33 @@ constituents minus one, or has a factor that isn't finite and above 0.
   - wideID: The rear wide camera's `uniqueID`, or `nil` when there is none.
   - virtualCameras: The system's virtual cameras.
 - Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
+
+## `LiveVideoOutputRule`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+enum LiveVideoOutputRule
+```
+
+When the live view's one video data output belongs in the session.
+
+## `LiveVideoOutputRule/isNeeded(needs:wantsFrames:hasCamera:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+static func isNeeded(needs: LiveAnalysisNeeds, wantsFrames: Bool, hasCamera: Bool) -> Bool
+```
+
+Whether the video output is needed: a camera is attached, and an analysis or a
+viewfinder's frame handler wants frames.
+
+- Parameters:
+  - needs: What the live analysis measures.
+  - wantsFrames: Whether a viewfinder's frame handler is set.
+  - hasCamera: Whether a camera is attached.
+- Returns: Whether the output belongs in the session.
 
 ## `LiveViewHardware`
 
@@ -4180,6 +4245,174 @@ static let samplePlaces: Int
 How many places in the buffer are sampled. An assumption, not a platform value: 64
 places spread over the whole buffer can't all land in one flat region of a real scene
 with sensor noise.
+
+## `PreviewFrame`
+
+public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+struct PreviewFrame
+```
+
+One live video frame for a viewfinder that draws the picture itself, such as the viewfinder's
+color table mode (issue #350, decision 203).
+
+The frame is in the sensor's orientation and not mirrored: the viewfinder turns it clockwise
+by ``rotationAngle`` and then mirrors it left to right when ``isMirrored`` is `true`, as the
+live frame analysis does with its sampled grid (`LumaFrame.oriented(quarterTurns:mirrored:)`).
+
+Privacy rule: a frame is for drawing on the screen only. It is never stored, copied whole,
+logged or saved; the video output's buffer goes back to the system when the receiver returns.
+
+`@unchecked Sendable`: the pixel buffer is only read, on the video queue that delivered it.
+
+## `PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:)`
+
+public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool)
+```
+
+Creates a frame.
+
+- Parameters:
+  - pixelBuffer: The frame's pixels.
+  - rotationAngle: The clockwise angle to turn it by, in degrees.
+  - isMirrored: Whether to mirror it after turning.
+
+## `PreviewFrame/isMirrored`
+
+public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+let isMirrored: Bool
+```
+
+Whether to mirror the turned frame left to right, as the viewfinder does for the front
+camera.
+
+## `PreviewFrame/pixelBuffer`
+
+public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+let pixelBuffer: CVPixelBuffer
+```
+
+The frame's pixels, in the video output's format (bi-planar 4:2:0, full range where the
+device offers it).
+
+## `PreviewFrame/rotationAngle`
+
+public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+let rotationAngle: Double
+```
+
+The clockwise angle, in degrees, to turn the frame by to show it upright: the
+viewfinder's rotation, 0 before one is known.
+
+## `PreviewFrameFeed`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+final class PreviewFrameFeed
+```
+
+Passes live video frames from the capture session to a viewfinder's handler, and tells the
+session when frames are wanted.
+
+Each ``CaptureSessionPreviewSource`` has one. The session's live view
+(``SystemCaptureHardware``) listens to it: while a handler is set, its one video data output
+stays in the session, also when no analysis is on, so the histogram and a table mode share it
+(plan 1.2.0, 5.11).
+
+`@unchecked Sendable`: its state is behind a lock.
+
+## `PreviewFrameFeed/Listener`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+typealias Listener = @Sendable (Bool) async -> Void
+```
+
+Called when frames become wanted or no longer wanted.
+
+## `PreviewFrameFeed/deliver(_:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+@discardableResult func deliver(_ frame: PreviewFrame) -> Bool
+```
+
+Gives a frame to the handler, if one is set. Called on the video queue.
+
+- Parameter frame: The frame.
+- Returns: Whether a handler took it.
+
+## `PreviewFrameFeed/init()`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+init()
+```
+
+Creates a feed with no handler and no listener.
+
+## `PreviewFrameFeed/listen(_:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+func listen(_ listener: @escaping Listener)
+```
+
+Attaches the session's live view, which adds or removes its video output as frames are
+wanted.
+
+- Parameter listener: Called with `true` when a handler is set and `false` when it is
+  removed.
+
+## `PreviewFrameFeed/setHandler(_:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+func setHandler(_ handler: PreviewFrameHandler?) async
+```
+
+Sets or removes the handler, and waits until the listener has followed.
+
+- Parameter handler: The handler, or `nil` to stop the frames.
+
+## `PreviewFrameFeed/wantsFrames`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+var wantsFrames: Bool { get }
+```
+
+Whether a handler is set. Safe to read from any thread.
+
+## `PreviewFrameHandler`
+
+public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
+```
+
+Receives the live video frames for a viewfinder, called on the video queue for every frame
+the camera delivers while it is set. It must return quickly: a frame that arrives while it
+is still busy is dropped (`AVCaptureVideoDataOutput.alwaysDiscardsLateVideoFrames`), and the
+live analysis waits for it.
 
 ## `PreviewFrameRate`
 
@@ -6039,7 +6272,8 @@ peaking, zebras and false color (issues #47, #51 and #207), and the live readout
 (issue #52).
 
 - **Frame analysis.** An `AVCaptureVideoDataOutput` is in the session only while the histogram,
-  focus peaking, zebras or false color is shown. All four read the same sampled grid, at the
+  focus peaking, zebras or false color is shown, or while a viewfinder draws the frames itself
+  (``PreviewFrameFeed``, the color table mode of issue #350); both share this one output. All four read the same sampled grid, at the
   same rate: zebras and false color add no frames and no second output. With the `.photo` preset it delivers preview-sized frames
   ("it is assumed that video data output buffers are being delivered as a preview proxy",
   `AVCaptureVideoDataOutput.h`, `automaticallyConfiguresOutputBufferDimensions`). Late frames
@@ -6076,12 +6310,23 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The analyses of live frames.
 
-## `SystemLiveView/init(session:photoOutput:queue:rotation:analysisQueueLabel:)`
+## `SystemLiveView/framesWantedChanged()`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 
 ```swift
-init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation, analysisQueueLabel: String)
+func framesWantedChanged() async
+```
+
+Adds or removes the video output after a viewfinder's frame handler was set or removed,
+on `queue`.
+
+## `SystemLiveView/init(session:photoOutput:queue:rotation:analysisQueueLabel:frameFeed:)`
+
+internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
+
+```swift
+init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation, analysisQueueLabel: String, frameFeed: PreviewFrameFeed)
 ```
 
 Creates the live view for a session.
@@ -6093,6 +6338,8 @@ Creates the live view for a session.
   - rotation: The viewfinder's rotation, which the analysis follows.
   - analysisQueueLabel: The label of the queue video frames arrive on, under the app's
     subsystem.
+  - frameFeed: The preview handle's feed of frames to a viewfinder that draws the picture
+    itself; while it wants frames, the video output stays in the session.
 
 ## `SystemLiveView/readingDidArrive(from:)`
 
@@ -6149,8 +6396,9 @@ internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 func updateVideoOutput()
 ```
 
-Adds the video output while analysis is on and a camera is attached, and removes it
-otherwise. Call only on `queue`, inside a configuration transaction.
+Adds the video output while analysis is on or a viewfinder wants frames, and a camera is
+attached, and removes it otherwise (``LiveVideoOutputRule``). Call only on `queue`, inside
+a configuration transaction.
 
 ## `SystemLocation`
 

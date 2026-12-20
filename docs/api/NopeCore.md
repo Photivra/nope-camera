@@ -10626,6 +10626,617 @@ static let window: Duration
 
 How far back the detector looks: 2.5 seconds.
 
+## `ColorLookupTable`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+struct ColorLookupTable
+```
+
+A three-dimensional color lookup table: for each of `size × size × size` evenly spaced input
+colors, the output color (issue #350, decision 203).
+
+An app gives one to the viewfinder to change how the live picture looks, for example a red
+view for night use; there it changes only what is drawn on the screen, and captures, RAW files
+and developed copies are not affected by it. An app may also give one to the developer as
+part of its ``CopyLook``, which applies it to the HEIF and JPEG copies only (decision 208).
+
+Make a table in code with ``init(size:entries:domainMinimum:domainMaximum:title:)``, or read
+one from a `.cube` file with ``init(cubeFile:)``. Either way the table is checked: the size is
+in ``sizeRange``, the entry count matches it, every number is finite and within the range of
+a 32-bit float, and each lower bound of the input domain is below its upper bound. A table
+that exists is always valid.
+
+```swift
+// A 2 × 2 × 2 table that swaps red and blue.
+var entries: [ColorLookupTable.Color] = []
+for blue in 0...1 { for green in 0...1 { for red in 0...1 {
+    entries.append(.init(red: Float(blue), green: Float(green), blue: Float(red)))
+} } }
+let swap = try ColorLookupTable(size: 2, entries: entries)
+```
+
+The entries are in the `.cube` order: red changes fastest, then green, then blue (Cube LUT
+Specification 1.0, Adobe, 2013, section 7.2). A color between the samples is found by
+tetrahedral interpolation, which that specification recommends (section 8).
+
+## `ColorLookupTable/Color`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+struct Color
+```
+
+One color of a table: red, green and blue, each a 32-bit float.
+
+The values are not limited to 0 to 1: the `.cube` format allows any value within the range
+of a 32-bit float (Cube LUT Specification 1.0, section 5.7, note). A display shows values
+outside 0 to 1 clipped.
+
+## `ColorLookupTable/Color/blue`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var blue: Float
+```
+
+The blue component.
+
+## `ColorLookupTable/Color/green`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var green: Float
+```
+
+The green component.
+
+## `ColorLookupTable/Color/init(red:green:blue:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+init(red: Float, green: Float, blue: Float)
+```
+
+Creates a color.
+
+- Parameters:
+  - red: The red component.
+  - green: The green component.
+  - blue: The blue component.
+
+## `ColorLookupTable/Color/isAllowed`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var isAllowed: Bool { get }
+```
+
+Whether all three components are finite and within ``ColorLookupTable/valueLimit``.
+
+## `ColorLookupTable/Color/red`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var red: Float
+```
+
+The red component.
+
+## `ColorLookupTable/color(for:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+func color(for input: Color) -> Color
+```
+
+The output color for an input color, interpolated tetrahedrally between the samples
+around it (Cube LUT Specification 1.0, section 8).
+
+An input outside the domain is first clamped to it; the specification defines only
+inputs within the domain.
+
+- Parameter input: The input color, in the table's input encoding.
+- Returns: The output color.
+
+## `ColorLookupTable/cubeData`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var cubeData: Data { get }
+```
+
+``unitDomainEntries`` as 32-bit float RGBA texels with alpha 1, red changing fastest:
+`size³ × 16` bytes.
+
+This is the `cubeData` of Core Image's `CIColorCube` and `CIColorCubeWithColorSpace`
+("an array of texel values in 32-bit floating-point RGBA linear premultiplied format",
+"the R component varies fastest, followed by G, then B"; `CIFilterBuiltins.h`), which is
+the `.cube` order, so the entries are copied in order. The floats are little-endian, the
+byte order of every device that runs iOS 26.
+
+## `ColorLookupTable/defaultDomainMaximum`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let defaultDomainMaximum: ColorLookupTable.Color
+```
+
+The default input domain's upper bound, 1, 1, 1 (Cube LUT Specification 1.0, section 5.6).
+
+## `ColorLookupTable/defaultDomainMinimum`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let defaultDomainMinimum: ColorLookupTable.Color
+```
+
+The default input domain's lower bound, 0, 0, 0 (Cube LUT Specification 1.0, section 5.6).
+
+## `ColorLookupTable/domainMaximum`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let domainMaximum: Color
+```
+
+The upper bound of the input domain for each component; 1, 1, 1 unless the table says
+otherwise. The last sample of each axis is at this value.
+
+## `ColorLookupTable/domainMinimum`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let domainMinimum: Color
+```
+
+The lower bound of the input domain for each component; 0, 0, 0 unless the table says
+otherwise. The first sample of each axis is at this value.
+
+## `ColorLookupTable/entries`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let entries: [Color]
+```
+
+The output colors, `size × size × size` of them, red changing fastest.
+
+## `ColorLookupTable/entry(red:green:blue:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+func entry(red: Int, green: Int, blue: Int) -> Color
+```
+
+The entry at a sample.
+
+- Parameters:
+  - red: The red index, 0 to `size - 1`.
+  - green: The green index, 0 to `size - 1`.
+  - blue: The blue index, 0 to `size - 1`.
+- Returns: The output color stored for that sample. An index outside 0 to `size - 1` is
+  a programming error and stops the program.
+
+## `ColorLookupTable/hasDefaultDomain`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var hasDefaultDomain: Bool { get }
+```
+
+Whether the input domain is the default, 0 to 1 for every component.
+
+## `ColorLookupTable/init(cubeFile:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+init(cubeFile data: Data) throws(ColorLookupTableError)
+```
+
+Reads a three-dimensional table from the bytes of a `.cube` file.
+
+Use it for a file the person chose: every limit of ``CubeFile/init(data:)`` applies, and
+nothing in the file is trusted. A file with a one-dimensional table is valid `.cube`, but
+isn't a table of this type; it is refused with
+``ColorLookupTableError/oneDimensionalTable(size:)``. To read either kind, use
+``CubeFile``.
+
+- Parameter data: The file's bytes.
+- Throws: Every error ``CubeFile/init(data:)`` throws, and
+  ``ColorLookupTableError/oneDimensionalTable(size:)`` for a valid one-dimensional file.
+
+## `ColorLookupTable/init(size:entries:domainMinimum:domainMaximum:title:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+init(size: Int, entries: [Color], domainMinimum: Color = Self.defaultDomainMinimum, domainMaximum: Color = Self.defaultDomainMaximum, title: String? = nil) throws(ColorLookupTableError)
+```
+
+Creates a table from its entries, and checks it.
+
+- Parameters:
+  - size: The number of samples along each axis, in ``sizeRange``.
+  - entries: `size × size × size` output colors, red changing fastest, then green, then
+    blue.
+  - domainMinimum: The lower bound of the input domain for each component.
+  - domainMaximum: The upper bound of the input domain for each component; each must be
+    above its lower bound.
+  - title: An optional title.
+- Throws: ``ColorLookupTableError/sizeOutOfRange(size:)`` for a size outside
+  ``sizeRange``; ``ColorLookupTableError/wrongEntryCount(expected:found:)`` when the
+  entries don't number `size³`; ``ColorLookupTableError/invalidEntry(index:)`` for the
+  first entry with a value that isn't finite or exceeds ``valueLimit``;
+  ``ColorLookupTableError/invalidDomain`` for a bound that isn't finite or a lower bound
+  that isn't below its upper bound.
+
+## `ColorLookupTable/isAllowed(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isAllowed(_ value: Double) -> Bool
+```
+
+Whether a number may be in a table: finite, and at most ``valueLimit`` in magnitude.
+
+- Parameter value: The number.
+- Returns: Whether it is allowed.
+
+## `ColorLookupTable/isValidDomain(minimum:maximum:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isValidDomain(minimum: Color, maximum: Color) -> Bool
+```
+
+Whether an input domain is valid: every bound allowed, and each lower bound below its
+upper bound (Cube LUT Specification 1.0, section 5.6).
+
+- Parameters:
+  - minimum: The lower bounds.
+  - maximum: The upper bounds.
+- Returns: Whether the domain is valid.
+
+## `ColorLookupTable/littleEndianBytes(of:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func littleEndianBytes(of value: UInt32) -> [UInt8]
+```
+
+The four bytes of a 32-bit value, low byte first.
+
+- Parameter value: The value.
+- Returns: The bytes, low byte first.
+
+## `ColorLookupTable/position(_:from:to:size:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func position(_ value: Float, from minimum: Float, to maximum: Float, size: Int) -> (index: Int, fraction: Double)
+```
+
+Where an input component falls among the samples of its axis.
+
+- Parameters:
+  - value: The input component.
+  - minimum: The domain's lower bound for the component.
+  - maximum: The domain's upper bound for the component.
+  - size: The number of samples along the axis.
+- Returns: The index of the sample at or below the value, at most `size - 2`, and the
+  fraction of the way to the next sample, 0 to 1.
+
+## `ColorLookupTable/size`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let size: Int
+```
+
+The number of samples along each axis, in ``sizeRange``.
+
+## `ColorLookupTable/sizeRange`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let sizeRange: ClosedRange<Int>
+```
+
+The sizes a table may have: 2 to 65 samples along each axis.
+
+The `.cube` format allows 2 to 256 (Cube LUT Specification 1.0, section 7.1), and notes
+that some readers lack the memory for 256: such a table holds 16.7 million entries. The
+limit here is set by need and by memory:
+- Core Image's color cube filters, which the viewfinder uses, accept at most 128
+  (`CIColorCubeWithColorSpace`'s `inputCubeDimension` attribute, `CIAttributeMax`, read
+  from macOS 27.3; **assumption:** the same on iOS).
+- 65 is the largest of the sizes look-making tools commonly export (17, 33 and 65;
+  **assumption**, not a survey), and it keeps one table under 3.3 MB of entries
+  (65³ × 12 bytes), and its Core Image copy under 4.4 MB.
+
+## `ColorLookupTable/tetrahedral(_:_:_:corner:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func tetrahedral(_ red: Double, _ green: Double, _ blue: Double, corner: (Int, Int, Int) -> SIMD3<Double>) -> SIMD3<Double>
+```
+
+Tetrahedral interpolation inside one cell of the table: the cell is cut into six
+tetrahedra along its diagonal from (0, 0, 0) to (1, 1, 1), and the point is weighted
+between the four corners of the one that holds it.
+
+- Parameters:
+  - red: The red fraction within the cell, 0 to 1.
+  - green: The green fraction within the cell, 0 to 1.
+  - blue: The blue fraction within the cell, 0 to 1.
+  - corner: The output at a corner of the cell, each offset 0 or 1.
+- Returns: The interpolated output.
+
+## `ColorLookupTable/texelByteCount`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let texelByteCount: Int
+```
+
+The bytes of one texel of ``cubeData``: four 32-bit floats.
+
+## `ColorLookupTable/title`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let title: String?
+```
+
+The table's title, or `nil` when it has none. From a `.cube` file it is the `TITLE`
+keyword's text: printable ASCII only, at most 250 bytes.
+
+## `ColorLookupTable/unitDomainEntries`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+var unitDomainEntries: [Color] { get }
+```
+
+The table's outputs at its own sample count, over inputs from 0 to 1, red changing
+fastest, then green, then blue.
+
+For a table with the default domain these are its entries. A table with another domain is
+sampled over 0 to 1 at its own size (``color(for:)``, which clamps an input outside the
+domain to it), because Core Image's cube reads inputs from 0 to 1.
+
+## `ColorLookupTable/valueLimit`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let valueLimit: Double
+```
+
+The largest magnitude a number may have, 1e37, the range the format allows
+(Cube LUT Specification 1.0, section 5.4).
+
+## `ColorLookupTableError`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+enum ColorLookupTableError
+```
+
+Why a color lookup table or a `.cube` file was refused.
+
+Each case says what was wrong, and for a file, on which line (counted from 1), for a
+developer's log. An interface shows one plain message for all of them, such as "This file
+can't be used as a color table.", without the line or the case: a file is the person's own
+and its details stay out of the interface (AGENTS.md, "Security checks").
+
+## `ColorLookupTableError/conflictingTableKinds(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case conflictingTableKinds(line: Int)
+```
+
+The file declares both a one-dimensional and a three-dimensional table.
+
+## `ColorLookupTableError/fileTooLarge(byteCount:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case fileTooLarge(byteCount: Int)
+```
+
+The file is larger than ``CubeFile/maximumFileSize``. Nothing of it was read.
+
+## `ColorLookupTableError/invalidCharacter(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case invalidCharacter(line: Int)
+```
+
+A line holds a byte other than printable ASCII (0x20 to 0x7E) or a tab, such as a
+carriage return that isn't followed by a newline, a control byte or a non-ASCII
+character.
+
+## `ColorLookupTableError/invalidDomain`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case invalidDomain
+```
+
+A lower bound of the input domain is not below its upper bound, or a bound isn't allowed.
+
+## `ColorLookupTableError/invalidEntry(index:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case invalidEntry(index: Int)
+```
+
+An entry given in code has a value that isn't finite or exceeds
+``ColorLookupTable/valueLimit``; `index` is its place in the entries.
+
+## `ColorLookupTableError/keywordAfterTableData(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case keywordAfterTableData(line: Int)
+```
+
+A keyword appears after table data; all keywords come first.
+
+## `ColorLookupTableError/lineTooLong(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case lineTooLong(line: Int)
+```
+
+A line is longer than ``CubeFile/maximumLineLength`` bytes.
+
+## `ColorLookupTableError/malformedLine(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case malformedLine(line: Int)
+```
+
+A line isn't a valid keyword line, comment or line of table data: a wrong number of
+values, a number that isn't written as the format allows, or a `TITLE` that isn't quoted.
+
+## `ColorLookupTableError/missingSize`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case missingSize
+```
+
+The file has no `LUT_1D_SIZE` or `LUT_3D_SIZE` keyword.
+
+## `ColorLookupTableError/numberOutOfRange(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case numberOutOfRange(line: Int)
+```
+
+A number is not finite or exceeds ``ColorLookupTable/valueLimit`` in magnitude.
+
+## `ColorLookupTableError/oneDimensionalTable(size:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case oneDimensionalTable(size: Int)
+```
+
+The file is a valid one-dimensional table, which ``ColorLookupTable`` doesn't take. Read
+it with ``CubeFile`` instead.
+
+## `ColorLookupTableError/repeatedKeyword(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case repeatedKeyword(line: Int)
+```
+
+A keyword appears a second time; each may appear at most once.
+
+## `ColorLookupTableError/sizeOutOfRange(size:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case sizeOutOfRange(size: Int)
+```
+
+The size is outside the allowed range: ``ColorLookupTable/sizeRange`` for a
+three-dimensional table, ``OneDimensionalColorLookupTable/sizeRange`` for a
+one-dimensional one.
+
+## `ColorLookupTableError/tableDataBeforeSize(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case tableDataBeforeSize(line: Int)
+```
+
+Table data appears before the table's size is declared.
+
+## `ColorLookupTableError/tooManyEntries(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case tooManyEntries(line: Int)
+```
+
+The file has more lines of table data than its size declares; the first extra one is at
+`line`.
+
+## `ColorLookupTableError/unsupportedKeyword(line:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case unsupportedKeyword(line: Int)
+```
+
+A keyword the `.cube` format doesn't define, such as another application's extension.
+
+## `ColorLookupTableError/wrongEntryCount(expected:found:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case wrongEntryCount(expected: Int, found: Int)
+```
+
+The number of entries doesn't match the size.
+
 ## `ComparisonCaptureBackend`
 
 public, declared in `Sources/NopeCore/Comparison.swift`
@@ -11474,6 +12085,208 @@ The account of a file.
   - format: The file's format.
 - Returns: The account, or `nil` when the file can't be walked to its end.
 
+## `CopyLook`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+struct CopyLook
+```
+
+An app's own look for the HEIF and JPEG copies it develops from the single-frame Bayer RAW: a
+tone curve, a color table, both, or neither (decision 208, issue #358).
+
+There is no default (decision 209): an app passes its look in its ``DevelopmentOptions``, and
+``none`` is the look of an app that gives neither. The package's developer (`RAWDeveloper` in
+NopeDevelop) applies the look after the RAW decoder's own processing, at full resolution, in
+this order: first the ``toneCurve``, then the ``colorTable``. The RAW file (DNG) is never
+changed by it.
+
+Every value is checked when it is made (``ToneCurve``, ``ColorLookupTable``, ``ProfileName``,
+``DNGLookTableSize``), so a look that exists is within the package's limits.
+
+Honesty: a copy made with a curve or a table is not "as little processing as the camera
+allows". Such a statement is the app's own (decision 209, question 2 (a)); the package checks
+none.
+
+```swift
+let look = CopyLook(
+    toneCurve: try ToneCurve(points: [
+        .init(input: 0, output: 0), .init(input: 0.5, output: 0.6), .init(input: 1, output: 1),
+    ]),
+    colorTable: nil, profileName: nil, dngLookTableSize: nil)
+```
+
+## `CopyLook/changesCopies`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+var changesCopies: Bool { get }
+```
+
+Whether the look changes a copy's pixels: it has a curve that isn't the identity
+(``ToneCurve/isIdentity``), or a table.
+
+## `CopyLook/colorTable`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+var colorTable: ColorLookupTable?
+```
+
+The color table applied to the copies after the curve, or `nil` for none. Its input and
+output are Display P3 colors with the sRGB transfer function, each component from 0 to 1,
+the encoding of the copies' pixels.
+
+## `CopyLook/dngLookTableSize`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+var dngLookTableSize: DNGLookTableSize?
+```
+
+The size of the DNG look table the color table would be converted to, or `nil`.
+
+Not used yet, for the same reason as ``profileName``: no file carries a DNG look table
+today.
+
+## `CopyLook/init(toneCurve:colorTable:profileName:dngLookTableSize:)`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?)
+```
+
+Creates a look. Every argument is required: the package chooses none.
+
+- Parameters:
+  - toneCurve: The tone curve, or `nil`.
+  - colorTable: The color table, or `nil`.
+  - profileName: The DNG camera profile's name, or `nil`; not written yet.
+  - dngLookTableSize: The DNG look table's size, or `nil`; not written yet.
+
+## `CopyLook/none`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+static let none: CopyLook
+```
+
+No curve, no table and no profile: the copies are developed as the RAW decoder leaves
+them.
+
+## `CopyLook/profileName`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+var profileName: ProfileName?
+```
+
+The name of the DNG camera profile the look would be written as, or `nil`.
+
+Not used yet: writing the look into the DNG as a camera profile waits for a device check
+(spike S6, `docs/plans/notes-1.2/LT-S6.md`), so no file carries this name today.
+
+## `CopyLook/toneCurve`
+
+public, declared in `Sources/NopeCore/CopyLook.swift`
+
+```swift
+var toneCurve: ToneCurve?
+```
+
+The tone curve applied to the copies in linear light, or `nil` for none.
+
+## `CopyRendering`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+struct CopyRendering
+```
+
+How one developed HEIF or JPEG copy is rendered: the RAW decoder's global tone curve amount and
+the look applied after it, chosen for each copy rather than once for the app (picture styles,
+decisions PS23 and PS24).
+
+The save path can develop two copies of one RAW with different values: for example a styled
+copy with ``toneCurveAmount`` 1 and a table, and an unmodified copy with ``neutral``. The RAW
+decoder's other processing (noise reduction, sharpening, lens correction and the rest of
+``DevelopmentOptions``) stays the app's, the same for every copy. The RAW file is never changed.
+
+```swift
+let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
+    toneCurve: nil, colorTable: style, profileName: nil, dngLookTableSize: nil))
+let unmodified = CopyRendering.neutral
+```
+
+## `CopyRendering/init(developedLook:look:)`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+init(developedLook: DevelopedLook, look: CopyLook)
+```
+
+Creates the rendering a ``DevelopedLook`` has always meant: the full global tone curve for
+``DevelopedLook/standard`` and none for ``DevelopedLook/flat``, with a look after it.
+
+- Parameters:
+  - developedLook: The person's Look.
+  - look: The look applied after the decoder.
+
+## `CopyRendering/init(toneCurveAmount:look:)`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+init(toneCurveAmount: Double, look: CopyLook)
+```
+
+Creates a copy's rendering. Both values are required: the package chooses neither.
+
+- Parameters:
+  - toneCurveAmount: The decoder's global tone curve, 0 to 1.
+  - look: The look applied after the decoder.
+
+## `CopyRendering/look`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+var look: CopyLook
+```
+
+The tone curve and color table applied after the decoder, or ``CopyLook/none``.
+
+## `CopyRendering/neutral`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+static let neutral: CopyRendering
+```
+
+No global tone curve and no look: the Neutral development of an unmodified copy.
+
+## `CopyRendering/toneCurveAmount`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+var toneCurveAmount: Double { get set }
+```
+
+The decoder's global tone curve, from 0 (none: a linear response) to 1 (the full curve,
+the decoder's default). It is `CIRAWFilter`'s `boostAmount`. A value outside 0 to 1 is
+read as the nearer end; not a number is read as 0.
+
 ## `CopyrightNotice`
 
 public, declared in `Sources/NopeCore/CopyrightNotice.swift`
@@ -11892,6 +12705,416 @@ case reachedZero
 ```
 
 The count reached zero, and the countdown ran its action.
+
+## `CubeFile`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+enum CubeFile
+```
+
+A `.cube` file, read and checked: a three-dimensional or a one-dimensional table.
+
+The reader follows the Cube LUT Specification 1.0 (Adobe, 2013) and fails closed: anything
+the specification doesn't allow is refused with a ``ColorLookupTableError``, and nothing is
+guessed. It needs Foundation only and makes no file access of its own: the caller passes the
+bytes.
+
+**Limits.** A file the person chose can't use more memory or time than these allow:
+- the file is at most ``maximumFileSize`` bytes, checked before anything is read;
+- each line is at most ``maximumLineLength`` bytes;
+- a three-dimensional size is within ``ColorLookupTable/sizeRange``, and a one-dimensional
+  size within ``OneDimensionalColorLookupTable/sizeRange``; the entries are allocated only
+  after the size is checked, and never beyond it;
+- every number is finite and at most ``ColorLookupTable/valueLimit`` in magnitude.
+
+**Format.** As the specification says:
+- Lines are separated by newlines. A carriage return directly before a newline is accepted,
+  as the specification's own sample reader does (Annex B), though section 5.3 says such files
+  aren't valid; a carriage return anywhere else is refused.
+- A line is a keyword with its values, a comment, or table data (section 5.3). Lines of only
+  spaces and tabs are read as empty.
+- A comment starts with `#` in the first column (section 5.8).
+- The keywords are `TITLE`, `DOMAIN_MIN`, `DOMAIN_MAX`, `LUT_1D_SIZE` and `LUT_3D_SIZE`
+  (sections 5.6, 6.2 and 7.2). Each appears at most once, all before the table data
+  (section 5.5). Any other keyword is refused: the specification defines no others, and its
+  sample reader refuses them (Annex B, `UnknownOrRepeatedKeyword`).
+- Numbers are decimal, with an optional sign, an integer part, a fractional part or both,
+  and an optional exponent (section 5.4). `nan`, `inf` and hexadecimal are refused.
+- Only printable ASCII and tabs are allowed (section 4).
+
+## `CubeFile/carriageReturn`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let carriageReturn: UInt8
+```
+
+The carriage return byte, 0x0D.
+
+## `CubeFile/init(data:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+init(data: Data) throws(ColorLookupTableError)
+```
+
+Reads and checks a `.cube` file.
+
+- Parameter data: The file's bytes.
+- Throws: A ``ColorLookupTableError`` for the first problem found; nothing of the file is
+  kept.
+
+## `CubeFile/maximumFileSize`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let maximumFileSize: Int
+```
+
+The largest file read: 16 MiB.
+
+A 65 × 65 × 65 table has 274,625 lines of data. At the usual six decimals a line is
+about 26 bytes (**assumption**, from the format's samples), about 7 MB in all; 16 MiB
+leaves room for longer numbers while keeping the file's copy in memory bounded.
+
+## `CubeFile/maximumLineLength`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let maximumLineLength: Int
+```
+
+The longest line, in bytes, without its newline: 250, the specification's own limit
+(section 5.3).
+
+## `CubeFile/maximumSizeDigits`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let maximumSizeDigits: Int
+```
+
+The longest size number read, in digits. Nine digits can't overflow `Int`; any size
+that long is out of range anyway.
+
+## `CubeFile/newline`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let newline: UInt8
+```
+
+The newline byte, 0x0A.
+
+## `CubeFile/oneDimensional(_:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case oneDimensional(OneDimensionalColorLookupTable)
+```
+
+A one-dimensional table, three curves.
+
+## `CubeFile/threeDimensional(_:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+case threeDimensional(ColorLookupTable)
+```
+
+A three-dimensional table.
+
+## `CubeReader`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+struct CubeReader
+```
+
+The state of a `.cube` file being read, one line at a time.
+
+## `CubeReader/domainMaximumKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let domainMaximumKeyword: String
+```
+
+The keyword of the domain's upper bounds.
+
+## `CubeReader/domainMinimumKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let domainMinimumKeyword: String
+```
+
+The keyword of the domain's lower bounds.
+
+## `CubeReader/finish()`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+func finish() throws(ColorLookupTableError) -> CubeFile
+```
+
+Ends the file and returns its table.
+
+- Returns: The table.
+- Throws: ``ColorLookupTableError/missingSize``,
+  ``ColorLookupTableError/wrongEntryCount(expected:found:)`` or
+  ``ColorLookupTableError/invalidDomain``.
+
+## `CubeReader/init()`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+init()
+```
+
+Creates a reader that has read nothing.
+
+## `CubeReader/isDigit(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isDigit(_ byte: UInt8) -> Bool
+```
+
+Whether a byte is a decimal digit.
+
+- Parameter byte: The byte.
+- Returns: Whether it is 0 to 9.
+
+## `CubeReader/isLetter(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isLetter(_ byte: UInt8) -> Bool
+```
+
+Whether a byte starts a keyword: an ASCII letter. Table data starts with a digit, a
+sign or a decimal point.
+
+- Parameter byte: The byte.
+- Returns: Whether it is a letter.
+
+## `CubeReader/isNumber(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isNumber(_ field: ArraySlice<UInt8>) -> Bool
+```
+
+Whether a field is a number as section 5.4 of the specification allows: an optional sign,
+digits with an optional decimal point (at least one digit in all), and an optional
+exponent of `e` or `E`, an optional sign and at least one digit.
+
+- Parameter field: The field.
+- Returns: Whether it is a number.
+
+## `CubeReader/isSpace(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isSpace(_ byte: UInt8) -> Bool
+```
+
+Whether a byte is a space or a tab, the separators of section 4 (`<sp>`).
+
+- Parameter byte: The byte.
+- Returns: Whether it separates fields.
+
+## `CubeReader/isTextOrTab(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isTextOrTab(_ byte: UInt8) -> Bool
+```
+
+Whether a byte is a text character (0x20 to 0x7E) or a tab (section 4).
+
+- Parameter byte: The byte.
+- Returns: Whether it is allowed in a line.
+
+## `CubeReader/oneDimensionalKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let oneDimensionalKeyword: String
+```
+
+The keyword of a one-dimensional table's size.
+
+## `CubeReader/read(_:number:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+mutating func read(_ line: [UInt8], number: Int) throws(ColorLookupTableError)
+```
+
+Reads one line.
+
+- Parameters:
+  - line: The line's bytes without its newline, cut one byte past the longest allowed
+    line so a longer one is still refused.
+  - number: The line's number, from 1.
+- Throws: A ``ColorLookupTableError`` for a line that isn't allowed.
+
+## `CubeReader/threeDimensionalKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let threeDimensionalKeyword: String
+```
+
+The keyword of a three-dimensional table's size.
+
+## `CubeReader/titleKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let titleKeyword: String
+```
+
+The keyword of a title.
+
+## `DNGLookTableSize`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+struct DNGLookTableSize
+```
+
+The dimensions of the look table written into a DNG camera profile, checked before any
+conversion (decision 208, issue #358).
+
+The table is `ProfileLookTableDims` and `ProfileLookTableData` (DNG Specification 1.6.0.0,
+tags 50981 and 50982): hue, saturation and value divisions, with "HueDivisions >= 1",
+"SaturationDivisions >= 2" and "ValueDivisions >= 1", and three 32-bit floats per entry.
+
+## `DNGLookTableSize/dataByteCount`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+var dataByteCount: Int { get }
+```
+
+The size of the table's data in the DNG, in bytes: three 32-bit floats per entry.
+
+## `DNGLookTableSize/hue`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+let hue: Int
+```
+
+The hue divisions.
+
+## `DNGLookTableSize/hueRange`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let hueRange: ClosedRange<Int>
+```
+
+The allowed hue divisions: 1 to 90.
+
+## `DNGLookTableSize/init(hue:saturation:value:)`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+init(hue: Int, saturation: Int, value: Int) throws(LookInputError)
+```
+
+Creates a size and checks it.
+
+- Parameters:
+  - hue: The hue divisions, in ``hueRange``.
+  - saturation: The saturation divisions, in ``saturationRange``.
+  - value: The value divisions, in ``valueRange``.
+- Throws: ``LookInputError/lookTableSizeOutOfRange`` for any division outside its range.
+
+## `DNGLookTableSize/maximumDataByteCount`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let maximumDataByteCount: Int
+```
+
+The upper bounds are the fine grid of spike S6 (`docs/plans/notes-1.2/LT-S6.md`, 90 × 30
+× 32), whose mean conversion error stayed under 0.4 ΔE 2000. They keep the table's data at
+most 1,036,800 bytes (90 × 30 × 32 entries × 12 bytes).
+
+## `DNGLookTableSize/saturation`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+let saturation: Int
+```
+
+The saturation divisions.
+
+## `DNGLookTableSize/saturationRange`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let saturationRange: ClosedRange<Int>
+```
+
+The allowed saturation divisions: 2 to 30.
+
+## `DNGLookTableSize/value`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+let value: Int
+```
+
+The value divisions.
+
+## `DNGLookTableSize/valueRange`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let valueRange: ClosedRange<Int>
+```
+
+The allowed value divisions: 1 to 32.
 
 ## `DNGPreviewOptions`
 
@@ -12577,13 +13800,14 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 struct DevelopmentOptions
 ```
 
-The RAW decoder's processing for the HEIF and JPEG copies an app develops from the
-single-frame Bayer RAW (decision 210; decision 211, item A12): noise reduction, sharpening, lens
-correction, detail, moiré reduction, local contrast and local tone mapping.
+The processing of the HEIF and JPEG copies an app develops from the single-frame Bayer RAW:
+the RAW decoder's noise reduction, sharpening, lens correction, detail, moiré reduction, local
+contrast and local tone mapping (decision 210; decision 211, item A12), and the app's own
+``look``, a tone curve and a color table applied after them (decision 208).
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
-off. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
+off and gives no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
 under the person's Lens Corrections detail.
 
 Honesty: a copy made with any step on is not "as little processing as the camera allows". Such
@@ -12628,12 +13852,12 @@ var detail: Double { get set }
 
 Detail enhancement, 0 (none) to ``maximumDetail`` (`detailAmount`).
 
-## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:)`
+## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:look:)`
 
 public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 
 ```swift
-init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double)
+init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook)
 ```
 
 Creates the options. Every argument is required: the package chooses none.
@@ -12647,6 +13871,7 @@ Creates the options. Every argument is required: the package chooses none.
   - moireReduction: 0 to 1.
   - localContrast: 0 to 1.
   - localToneMapping: 0 to 1.
+  - look: The app's tone curve and color table, or ``CopyLook/none``.
 
 ## `DevelopmentOptions/isNeutral`
 
@@ -12656,7 +13881,7 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 var isNeutral: Bool { get }
 ```
 
-Whether every step is off, as in ``neutral``.
+Whether every step is off and there is no look, as in ``neutral``.
 
 ## `DevelopmentOptions/lensCorrection`
 
@@ -12688,6 +13913,17 @@ var localToneMapping: Double { get set }
 ```
 
 Local tone mapping, 0 (none) to 1 (`localToneMapAmount`).
+
+## `DevelopmentOptions/look`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var look: CopyLook
+```
+
+The app's own tone curve and color table, applied after the decoder's processing, or
+``CopyLook/none``.
 
 ## `DevelopmentOptions/luminanceNoiseReduction`
 
@@ -12729,7 +13965,7 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 static let neutral: DevelopmentOptions
 ```
 
-Every step off: the development the package has always done for its copies.
+Every step off and no look: the development the package has always done for its copies.
 
 ## `DevelopmentOptions/sharpness`
 
@@ -26518,6 +27754,121 @@ case orientation
 
 Orientation.
 
+## `LookInputError`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+enum LookInputError
+```
+
+Why a look input was refused. No case carries any of the supplied text or values.
+
+An interface shows one plain message, such as "This look can't be used.", without the case.
+
+## `LookInputError/bidirectionalCharacterInName`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case bidirectionalCharacterInName
+```
+
+A profile name holds a bidirectional formatting character, which can make the name read
+differently from what it holds.
+
+## `LookInputError/controlCharacterInName`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case controlCharacterInName
+```
+
+A profile name holds a control character (Unicode general category Cc, which includes
+NUL), or a line or paragraph separator.
+
+## `LookInputError/emptyName`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case emptyName
+```
+
+A profile name is empty.
+
+## `LookInputError/endPointsNotFixed`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case endPointsNotFixed
+```
+
+The first point isn't (0, 0) or the last isn't (1, 1), as the DNG's `ProfileToneCurve`
+requires.
+
+## `LookInputError/inputsNotIncreasing(index:)`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case inputsNotIncreasing(index: Int)
+```
+
+The point at `index` has an input that isn't above the input of the point before it.
+
+## `LookInputError/lookTableSizeOutOfRange`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case lookTableSizeOutOfRange
+```
+
+A DNG look table's dimensions are outside the allowed ranges.
+
+## `LookInputError/nameTooLong`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case nameTooLong
+```
+
+A profile name is longer than ``ProfileName/maximumByteCount`` bytes in UTF-8.
+
+## `LookInputError/pointOutOfRange(index:)`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case pointOutOfRange(index: Int)
+```
+
+The point at `index` has a coordinate that isn't finite or is outside 0 to 1.
+
+## `LookInputError/tooFewPoints`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case tooFewPoints
+```
+
+A tone curve has fewer than ``ToneCurve/pointCountRange``'s lower bound of points.
+
+## `LookInputError/tooManyPoints`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+case tooManyPoints
+```
+
+A tone curve has more than ``ToneCurve/pointCountRange``'s upper bound of points.
+
 ## `LumaFrame`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -36335,6 +37686,102 @@ let values: Data
 
 The stored values, as a binary property list of a dictionary from key to value.
 
+## `OneDimensionalColorLookupTable`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+struct OneDimensionalColorLookupTable
+```
+
+A one-dimensional color lookup table read from a `.cube` file: three curves, one each for
+red, green and blue, of `size` samples each (Cube LUT Specification 1.0, section 6).
+
+The viewfinder doesn't take this kind; ``ColorLookupTable`` is the one it uses. It is read
+and checked here so that a later version can convert it, and so that a file of this kind is
+told apart from a malformed one.
+
+## `OneDimensionalColorLookupTable/domainMaximum`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let domainMaximum: ColorLookupTable.Color
+```
+
+The upper bound of each curve's input domain.
+
+## `OneDimensionalColorLookupTable/domainMinimum`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let domainMinimum: ColorLookupTable.Color
+```
+
+The lower bound of each curve's input domain.
+
+## `OneDimensionalColorLookupTable/entries`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let entries: [ColorLookupTable.Color]
+```
+
+The samples, first to last: each holds the red, green and blue curves' outputs at that
+sample.
+
+## `OneDimensionalColorLookupTable/init(size:entries:domainMinimum:domainMaximum:title:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+init(size: Int, entries: [ColorLookupTable.Color], domainMinimum: ColorLookupTable.Color, domainMaximum: ColorLookupTable.Color, title: String?)
+```
+
+Creates a checked table. Only ``CubeFile/init(data:)`` makes one, after it has checked
+every value.
+
+- Parameters:
+  - size: The number of samples.
+  - entries: The samples.
+  - domainMinimum: The lower bounds.
+  - domainMaximum: The upper bounds.
+  - title: The title.
+
+## `OneDimensionalColorLookupTable/size`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let size: Int
+```
+
+The number of samples of each curve, in ``sizeRange``.
+
+## `OneDimensionalColorLookupTable/sizeRange`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let sizeRange: ClosedRange<Int>
+```
+
+The sizes a table may have: 2 to 65,536 samples, the `.cube` format's own range (Cube LUT
+Specification 1.0, section 6.1). The largest holds 786 KB of entries (65,536 × 12 bytes),
+so the format's limit is kept.
+
+## `OneDimensionalColorLookupTable/title`
+
+public, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+let title: String?
+```
+
+The table's title, or `nil` when it has none.
+
 ## `OtherCameraResult`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -37101,6 +38548,36 @@ internal, declared in `Sources/NopeCore/ShortcutInbox.swift`
 ```
 
 The timeout for a camera screen to take the request, cancelled when one does.
+
+## `PerCopyPhotoDeveloping`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+protocol PerCopyPhotoDeveloping : PhotoDeveloping
+```
+
+A developer that renders each copy with its own ``CopyRendering``, so one RAW can give a styled
+and an unmodified copy (decisions PS23 and PS24). The package's `RAWDeveloper` is one.
+
+## `PerCopyPhotoDeveloping/develop(_:to:rendering:options:metadata:)`
+
+public, declared in `Sources/NopeCore/CopyRendering.swift`
+
+```swift
+func develop(_ raw: PhotoFile, to format: PhotoFormat, rendering: CopyRendering, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+```
+
+Develops a file from the RAW with the given rendering and encoding options.
+
+- Parameters:
+  - raw: The DNG, with its metadata already built from the allowlist.
+  - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
+  - rendering: This copy's tone curve amount and look.
+  - options: The compression, HEIF bit depth and color space.
+  - metadata: The plan the new file's metadata is built from.
+- Returns: The developed file.
+- Throws: ``CaptureError/developmentFailed`` if the RAW can't be developed or encoded.
 
 ## `PhoneLink`
 
@@ -42950,6 +44427,96 @@ case zeroShutterLag
 ```
 
 Zero shutter lag, which takes the photo from frames buffered before the press.
+
+## `ProfileName`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+struct ProfileName
+```
+
+The name an app gives to the camera profile it writes into a DNG (decision 208).
+
+The DNG specification makes `ProfileName` (tag 50936) "A UTF-8 encoded string", of type
+ASCII or BYTE, stored as a "Null-terminated string" (DNG Specification 1.6.0.0, ProfileName).
+So the name is written as its UTF-8 bytes and a terminating NUL, and a NUL inside it would
+end it early: it is refused with the other control characters.
+
+## `ProfileName/bidirectionalCharacters`
+
+internal, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let bidirectionalCharacters: Set<UInt32>
+```
+
+The bidirectional formatting characters (Unicode Standard Annex #9, "Unicode
+Bidirectional Algorithm", section 2, "Directional Formatting Characters"): the Arabic
+letter mark U+061C, the left-to-right and right-to-left marks U+200E and U+200F, the
+embeddings and overrides U+202A to U+202E, and the isolates U+2066 to U+2069.
+
+## `ProfileName/dngBytes`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+var dngBytes: [UInt8] { get }
+```
+
+The bytes of the DNG tag's value: the name in UTF-8, then a NUL.
+
+## `ProfileName/init(_:)`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+init(_ text: String) throws(LookInputError)
+```
+
+Creates a name and checks it.
+
+- Parameter text: The name.
+- Throws: ``LookInputError/emptyName``, ``LookInputError/nameTooLong``,
+  ``LookInputError/controlCharacterInName`` or
+  ``LookInputError/bidirectionalCharacterInName``.
+
+## `ProfileName/isControl(_:)`
+
+internal, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static func isControl(_ scalar: Unicode.Scalar) -> Bool
+```
+
+Whether a character is a control character (general category Cc), a line separator or a
+paragraph separator.
+
+- Parameter scalar: The character.
+- Returns: Whether it is refused as a control character.
+
+## `ProfileName/maximumByteCount`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let maximumByteCount: Int
+```
+
+The longest name, in UTF-8 bytes without the terminating NUL: 255.
+
+A bound chosen for the size of the tag, not taken from the specification, which sets
+none; a name editors show in a menu is far shorter (**assumption**).
+
+## `ProfileName/text`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+let text: String
+```
+
+The name.
 
 ## `RAWClipping`
 
@@ -50806,6 +52373,167 @@ static let standard: ThemeCustomColors
 
 Standard's two colors, black and white: the default, before any color is chosen and after
 Factory Defaults (docs/design/release-1.1.md, 13.5).
+
+## `ToneCurve`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+struct ToneCurve
+```
+
+A tone curve an app gives for its look: points from input to output, each coordinate from 0
+to 1, with inputs strictly increasing, from (0, 0) to (1, 1) (decision 208).
+
+A value of this type is always valid. The package's developer applies it to the HEIF and JPEG
+copies in linear light when it is part of ``CopyLook``; the RAW file is never changed. Writing
+it into the DNG as a camera profile is not built (it waits for a device check, spike S6).
+
+The end points are fixed because the DNG Specification 1.6.0.0 requires them for
+`ProfileToneCurve` (tag 50940): the first point must be (0, 0) and the last (1, 1). Fixing them
+here keeps the curve the copies get the same curve a DNG can hold, with nothing added or
+extrapolated. A look that lifts black or dims white is made with a ``ColorLookupTable``.
+
+```swift
+// A gentle S-curve.
+let curve = try ToneCurve(points: [
+    .init(input: 0, output: 0), .init(input: 0.25, output: 0.2),
+    .init(input: 0.75, output: 0.8), .init(input: 1, output: 1),
+])
+```
+
+## `ToneCurve/Point`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+struct Point
+```
+
+One point of the curve.
+
+## `ToneCurve/Point/init(input:output:)`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+init(input: Double, output: Double)
+```
+
+Creates a point.
+
+- Parameters:
+  - input: The input, 0 to 1.
+  - output: The output, 0 to 1.
+
+## `ToneCurve/Point/input`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+var input: Double
+```
+
+The input, 0 to 1.
+
+## `ToneCurve/Point/output`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+var output: Double
+```
+
+The output, 0 to 1.
+
+## `ToneCurve/blackPoint`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let blackPoint: ToneCurve.Point
+```
+
+The first point every curve has: (0, 0).
+
+## `ToneCurve/init(points:)`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+init(points: [Point]) throws(LookInputError)
+```
+
+Creates a curve and checks it.
+
+- Parameter points: The points, in order of strictly increasing input.
+- Throws: ``LookInputError/tooFewPoints`` or ``LookInputError/tooManyPoints`` for a count
+  outside ``pointCountRange``; ``LookInputError/pointOutOfRange(index:)`` for the first
+  point with a coordinate that isn't finite or is outside 0 to 1;
+  ``LookInputError/inputsNotIncreasing(index:)`` for the first point whose input isn't
+  above the one before; ``LookInputError/endPointsNotFixed`` if the first point isn't
+  (0, 0) or the last isn't (1, 1).
+
+## `ToneCurve/isIdentity`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+var isIdentity: Bool { get }
+```
+
+Whether the curve leaves every value as it is: every point's output equals its input.
+
+Such a curve is the straight line from (0, 0) to (1, 1), and the developer doesn't run it,
+so the copy is the same, byte for byte, as with no curve.
+
+## `ToneCurve/isUnit(_:)`
+
+internal, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static func isUnit(_ value: Double) -> Bool
+```
+
+Whether a coordinate is finite and from 0 to 1. NaN is outside every range.
+
+- Parameter value: The coordinate.
+- Returns: Whether it is allowed.
+
+## `ToneCurve/pointCountRange`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let pointCountRange: ClosedRange<Int>
+```
+
+How many points a curve may have: 2 to 64.
+
+Two points make the shortest curve. 64 is a bound chosen to keep the DNG's
+`ProfileToneCurve` tag at most 512 bytes (two 32-bit floats a point, DNG Specification
+1.6.0.0, ProfileToneCurve, tag 50940); a smooth curve needs far fewer points
+(**assumption**: editors' curves have at most a few dozen).
+
+## `ToneCurve/points`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+let points: [Point]
+```
+
+The points, in order of increasing input.
+
+## `ToneCurve/whitePoint`
+
+public, declared in `Sources/NopeCore/LookInputs.swift`
+
+```swift
+static let whitePoint: ToneCurve.Point
+```
+
+The last point every curve has: (1, 1).
 
 ## `TorchStatus`
 

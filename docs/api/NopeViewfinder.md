@@ -24,6 +24,9 @@ the same layer, moved to whichever of them came on screen last. A second layer w
 connection to the running session, and attaching one on the main thread froze the camera
 (see `CameraScreen`).
 
+With a color table set (``SwiftUICore/View/viewfinderColorTable(_:)``), the view draws the
+live frames through the table instead, over the hidden layer (issue #350).
+
 ## `CameraPreviewView/body`
 
 public, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -56,6 +59,72 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 The preview handle whose session to show.
 
+## `CameraPreviewView/viewfinderColorTable(_:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+
+```
+
+Draws the live picture of every ``Viewfinder`` and ``CameraPreviewView`` inside this view
+through a color lookup table, or shows the preview layer as it is with `nil`.
+
+The table changes only the screen: photos, RAW files and developed copies are not
+affected, whatever the table. While a table is set, the viewfinder reads the session's
+live video frames (the same video output the histogram reads) and draws each through the
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
+``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
+Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+work as without a table.
+
+The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
+mapped onto the table's input domain; its output is drawn as sRGB-encoded color. On a
+device without Metal the viewfinder shows the preview layer as it is.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(isNight ? redTable : nil)
+```
+
+- Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `EnvironmentValues/viewfinderColorTable`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+var viewfinderColorTable: ColorLookupTable? { get set }
+```
+
+The color table the viewfinder draws the live picture through, or `nil` for the preview
+layer as it is. Set it with ``SwiftUICore/View/viewfinderColorTable(_:)``.
+
+## `PreviewFrameSource`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+protocol PreviewFrameSource : AnyObject, Sendable
+```
+
+A preview handle that can send its live video frames to a handler: the capture session's,
+or a fake in the tests.
+
+## `PreviewFrameSource/setPreviewFrameHandler(_:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
+```
+
+Starts or stops sending frames.
+
+- Parameter handler: Called for each frame, or `nil` to stop.
+
 ## `PreviewHost`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -66,17 +135,29 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 The UIKit host of ``CameraPreviewView``.
 
-## `PreviewHost/init(source:)`
+## `PreviewHost/colorTable`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 ```swift
-@MainActor init(source: CaptureSessionPreviewSource)
+@MainActor let colorTable: ColorLookupTable?
+```
+
+The color table to draw the live picture through, or `nil`.
+
+## `PreviewHost/init(source:colorTable:)`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?)
 ```
 
 Creates a host for a preview handle.
 
-- Parameter source: The preview handle whose session to show.
+- Parameters:
+  - source: The preview handle whose session to show.
+  - colorTable: The color table to draw the live picture through, or `nil`.
 
 ## `PreviewHost/makeUIView(context:)`
 
@@ -115,6 +196,38 @@ Follows a new preview handle, and reconnects the layer if the session changed.
   - view: The host.
   - context: The representable context.
 
+## `PreviewHost/viewfinderColorTable(_:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+
+```
+
+Draws the live picture of every ``Viewfinder`` and ``CameraPreviewView`` inside this view
+through a color lookup table, or shows the preview layer as it is with `nil`.
+
+The table changes only the screen: photos, RAW files and developed copies are not
+affected, whatever the table. While a table is set, the viewfinder reads the session's
+live video frames (the same video output the histogram reads) and draws each through the
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
+``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
+Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+work as without a table.
+
+The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
+mapped onto the table's input domain; its output is drawn as sRGB-encoded color. On a
+device without Metal the viewfinder shows the preview layer as it is.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(isNight ? redTable : nil)
+```
+
+- Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
 ## `PreviewHostView`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -137,6 +250,16 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 Shows the layer's view, filling the host.
 
 - Parameter view: The shared preview layer's view.
+
+## `PreviewHostView/colorTable`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor var colorTable: ColorLookupTable? { get set }
+```
+
+The color table to draw the live picture through, or `nil` for the preview layer.
 
 ## `PreviewHostView/didMoveToWindow()`
 
@@ -182,6 +305,29 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 Whether the host is on screen: in a window.
 
+## `PreviewHostView/isTableModeActive`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor var isTableModeActive: Bool { get }
+```
+
+Whether the table mode is on: the frames are drawn and the preview layer is hidden.
+
+## `PreviewHostView/makeTableParts(_:)`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor static func makeTableParts(_ source: CaptureSessionPreviewSource) -> (view: TableFrameView, mode: TableMode)?
+```
+
+Makes the table mode's view and switch for a preview handle.
+
+- Parameter source: The preview handle.
+- Returns: The view and the mode, or `nil` on a device without Metal.
+
 ## `PreviewHostView/source`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -191,6 +337,38 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 ```
 
 The preview handle whose layer to show.
+
+## `PreviewHostView/tableMode`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor var tableMode: TableMode? { get }
+```
+
+The table mode, made the first time a table is set; `nil` before, and on a device
+without Metal.
+
+## `PreviewHostView/tableView`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor var tableView: TableFrameView? { get }
+```
+
+The view the table mode draws into, while it exists.
+
+## `PreviewHostView/updateTableMode()`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor func updateTableMode()
+```
+
+Makes the table mode the first time a table is set, switches it on or off, and shows the
+preview layer or the drawn frames to match.
 
 ## `PreviewLayerView`
 
@@ -274,6 +452,430 @@ The layer view for a preview handle, made and connected the first time.
 
 - Parameter source: The preview handle.
 - Returns: The layer view.
+
+## `TableCubeData`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+enum TableCubeData
+```
+
+The table as Core Image's color cube data.
+
+## `TableCubeData/make(from:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func make(from table: ColorLookupTable) -> (size: Int, data: Data)
+```
+
+The cube's size and its data: `ColorLookupTable.cubeData`, 32-bit float RGBA texels over
+inputs from 0 to 1, red changing fastest, then green, then blue, alpha 1.
+
+- Parameter table: The table.
+- Returns: The size along each axis and the texel data, `size³ × 16` bytes.
+
+## `TableFrameGeometry`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+enum TableFrameGeometry
+```
+
+Where and how a frame is drawn in the table mode, as the preview layer shows it.
+
+## `TableFrameGeometry/aspectFit(_:in:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func aspectFit(_ picture: CGRect, in area: CGSize) -> CGAffineTransform
+```
+
+The scale and offset that fit a picture whole inside a drawing area, centered, as the
+preview layer's `resizeAspect` gravity does.
+
+- Parameters:
+  - picture: The picture's extent, in pixels.
+  - area: The drawing area's size, in pixels.
+- Returns: The transform from the picture's coordinates to the area's, or the identity
+  for an empty picture.
+
+## `TableFrameGeometry/exifOrientation(rotationAngle:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func exifOrientation(rotationAngle angle: Double) -> Int32
+```
+
+The EXIF orientation that turns a frame clockwise by a quarter-turn angle: 1 (none), 6
+(90°), 3 (180°) or 8 (270°), for `CIImage.oriented(forExifOrientation:)` (EXIF 2.32,
+tag 0x0112, Orientation). The angle is rounded to the nearest quarter turn, as the live
+analysis rounds it; the rotation coordinator gives only quarter turns
+(`AVCaptureSession.h`, `videoRotationAngle`).
+
+- Parameter angle: The clockwise angle, in degrees.
+- Returns: The EXIF orientation value.
+
+## `TableFrameGeometry/image(for:cube:area:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func image(for frame: PreviewFrame, cube: (size: Int, data: Data), area: CGSize) -> CIImage
+```
+
+The picture to draw for a frame: turned and mirrored as the viewfinder shows it, through
+the table, fitted into the drawing area over black.
+
+- Parameters:
+  - frame: The frame.
+  - cube: The table's size and Core Image data (``TableCubeData``).
+  - area: The drawing area's size, in pixels.
+- Returns: The picture, with the drawing area as its extent.
+
+## `TableFrameGeometry/mirroredOrientation`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static let mirroredOrientation: Int32
+```
+
+The EXIF orientation that mirrors left to right: 2.
+
+## `TableFrameRate`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+enum TableFrameRate
+```
+
+How often the table mode draws a frame (plan 1.2.0, 5.11: "at a capped frame rate").
+
+Provisional values: device check 8 measures the frame rate, the delay and the energy against
+the preview layer and may change them.
+
+## `TableFrameRate/interval(isLowPowerMode:heat:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func interval(isLowPowerMode: Bool, heat: HeatLevel) -> Double
+```
+
+The shortest time between two drawn frames.
+
+The picture keeps moving at every heat level: at a critical level the camera pauses
+anyway (`HeatLevel.requiresPause`).
+
+- Parameters:
+  - isLowPowerMode: Whether Low Power Mode is on.
+  - heat: The device's heat level.
+- Returns: The interval in seconds.
+
+## `TableFrameRate/normalInterval`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static let normalInterval: Double
+```
+
+The normal shortest time between two drawn frames, in seconds: 30 a second, the camera's
+usual preview rate (**assumption** for the formats the app uses, to be measured in device
+check 8). The camera delivers no more than its own rate.
+
+## `TableFrameRate/reducedInterval`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static let reducedInterval: Double
+```
+
+The shortest time between two drawn frames in Low Power Mode or at a serious or critical
+heat level, in seconds: 15 a second, half the normal rate, as the analyses halve theirs
+(`LiveUpdateRate`).
+
+## `TableFrameReceiving`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+protocol TableFrameReceiving : AnyObject, Sendable
+```
+
+What draws the frames of the table mode: the GPU renderer, or a fake in the tests.
+
+## `TableFrameReceiving/receive(_:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+func receive(_ frame: PreviewFrame)
+```
+
+Draws a frame, if one is due. Called on the video queue.
+
+- Parameter frame: The frame.
+
+## `TableFrameReceiving/setTable(_:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+func setTable(_ table: ColorLookupTable?)
+```
+
+Uses a new table, or none.
+
+- Parameter table: The table.
+
+## `TableFrameRenderer`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+final class TableFrameRenderer
+```
+
+Draws the table mode's frames into a Metal layer on the GPU (issue #350).
+
+Frames arrive on the capture session's video queue and are drawn there, at most one per
+``TableFrameRate`` interval; the rest return at once. What is drawn is decided in
+``TableFrameGeometry`` and ``TableCubeData``.
+
+Its drawing needs a GPU and a running camera, so it is checked on a device (device check 8);
+the table mode's switching is unit-tested with a fake receiver.
+
+**Assumption** until device check 8: drawing into a `CAMetalLayer` from the video queue, as
+here, is allowed off the main thread; Apple's documentation of `CAMetalLayer.nextDrawable()`
+doesn't name a thread.
+
+`@unchecked Sendable`: its state is behind a lock, and Core Image's context and the Metal
+command queue are thread-safe ("CIContext and CIImage objects are immutable, which means each
+can be shared safely among threads", Core Image Programming Guide; `MTLCommandQueue`).
+
+## `TableFrameRenderer/init(layer:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+init?(layer: CAMetalLayer)
+```
+
+Creates a renderer for a layer, or `nil` on a device without Metal.
+
+- Parameter layer: The layer to draw into.
+
+## `TableFrameRenderer/layer`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+let layer: CAMetalLayer
+```
+
+The layer the frames are drawn into.
+
+## `TableFrameRenderer/receive(_:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func receive(_ frame: PreviewFrame)
+```
+
+Draws a frame if one is due. Called on the video queue.
+
+Privacy rule: the frame is drawn on the screen and nothing else; no copy is kept.
+
+- Parameter frame: The frame.
+
+## `TableFrameRenderer/setDrawableSize(_:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func setDrawableSize(_ size: CGSize)
+```
+
+Follows the drawing area's size. Called on the main thread.
+
+- Parameter size: The size, in pixels.
+
+## `TableFrameRenderer/setTable(_:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func setTable(_ table: ColorLookupTable?)
+```
+
+Uses a new table, or none. Called on the main thread.
+
+- Parameter table: The table.
+
+## `TableFrameView`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+@MainActor final class TableFrameView
+```
+
+The view the table mode draws into: a Metal layer filling the viewfinder's host.
+
+## `TableFrameView/layerClass`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+@MainActor override class var layerClass: AnyClass { get }
+```
+
+Makes the backing layer a Metal layer.
+
+## `TableFrameView/layoutSubviews()`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+@MainActor override func layoutSubviews()
+```
+
+Reports the new drawing area.
+
+## `TableFrameView/metalLayer`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+@MainActor var metalLayer: CAMetalLayer { get }
+```
+
+The backing layer.
+
+## `TableFrameView/onResize`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+@MainActor var onResize: ((CGSize) -> Void)?
+```
+
+Called with the drawing area's size in pixels when the view's size changes.
+
+## `TableMode`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor final class TableMode
+```
+
+Switches a viewfinder between the preview layer and the table mode.
+
+The mode is on while a table is set and the viewfinder is on screen. Turning it on asks the
+source for frames; turning it off stops them, so the video output leaves the session again
+unless an analysis needs it. The requests reach the source in the order they were made.
+
+## `TableMode/init(source:receiver:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor init(source: any PreviewFrameSource, receiver: any TableFrameReceiving)
+```
+
+Creates the mode, off.
+
+- Parameters:
+  - source: The preview handle whose frames to draw.
+  - receiver: What draws the frames.
+
+## `TableMode/isActive`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor var isActive: Bool { get }
+```
+
+Whether the mode is on: the frames are drawn and the preview layer is hidden.
+
+## `TableMode/settled()`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func settled() async
+```
+
+Waits until every request so far has reached the source.
+
+## `TableMode/table`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor var table: ColorLookupTable? { get }
+```
+
+The table in use, or `nil`.
+
+## `TableMode/update(table:isOnScreen:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@discardableResult @MainActor func update(table: ColorLookupTable?, isOnScreen: Bool) -> Bool
+```
+
+Follows the viewfinder's table and whether it is on screen.
+
+- Parameters:
+  - table: The table set on the viewfinder, or `nil`.
+  - isOnScreen: Whether the viewfinder is on screen.
+- Returns: Whether the mode is on afterwards.
+
+## `View/viewfinderColorTable(_:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+
+```
+
+Draws the live picture of every ``Viewfinder`` and ``CameraPreviewView`` inside this view
+through a color lookup table, or shows the preview layer as it is with `nil`.
+
+The table changes only the screen: photos, RAW files and developed copies are not
+affected, whatever the table. While a table is set, the viewfinder reads the session's
+live video frames (the same video output the histogram reads) and draws each through the
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
+``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
+Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+work as without a table.
+
+The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
+mapped onto the table's input domain; its output is drawn as sRGB-encoded color. On a
+device without Metal the viewfinder shows the preview layer as it is.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(isNight ? redTable : nil)
+```
+
+- Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
 
 ## `Viewfinder`
 
@@ -367,6 +969,38 @@ internal, declared in `Sources/NopeViewfinder/Viewfinder.swift`
 
 The preview handle from the camera model.
 
+## `Viewfinder/viewfinderColorTable(_:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+
+```
+
+Draws the live picture of every ``Viewfinder`` and ``CameraPreviewView`` inside this view
+through a color lookup table, or shows the preview layer as it is with `nil`.
+
+The table changes only the screen: photos, RAW files and developed copies are not
+affected, whatever the table. While a table is set, the viewfinder reads the session's
+live video frames (the same video output the histogram reads) and draws each through the
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
+``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
+Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+work as without a table.
+
+The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
+mapped onto the table's input domain; its output is drawn as sRGB-encoded color. On a
+device without Metal the viewfinder shows the preview layer as it is.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(isNight ? redTable : nil)
+```
+
+- Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
 ## `ViewfinderPlaceholder`
 
 public, declared in `Sources/NopeViewfinder/Viewfinder.swift`
@@ -407,3 +1041,35 @@ public, declared in `Sources/NopeViewfinder/Viewfinder.swift`
 ```
 
 Creates the placeholder.
+
+## `ViewfinderPlaceholder/viewfinderColorTable(_:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+
+```
+
+Draws the live picture of every ``Viewfinder`` and ``CameraPreviewView`` inside this view
+through a color lookup table, or shows the preview layer as it is with `nil`.
+
+The table changes only the screen: photos, RAW files and developed copies are not
+affected, whatever the table. While a table is set, the viewfinder reads the session's
+live video frames (the same video output the histogram reads) and draws each through the
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
+``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
+Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+work as without a table.
+
+The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
+mapped onto the table's input domain; its output is drawn as sRGB-encoded color. On a
+device without Metal the viewfinder shows the preview layer as it is.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(isNight ? redTable : nil)
+```
+
+- Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
