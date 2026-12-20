@@ -25,12 +25,13 @@ extension SimulatedDeveloper: DNGPreviewing {
     /// The simulated preview's data: 150,000 bytes, about what a 1024-pixel JPEG takes.
     static let previewBytes = Data(repeating: 0, count: 150_000)
 
-    /// The simulated preview's longest side, the app's (`DNGPreviewRules.longestSide`).
-    static let previewLongestSide = DNGPreviewRules.longestSide
+    /// The simulated preview's longest side: the app's (`NopeConfiguration.app.dngPreview`), or 0
+    /// for an app that passes no preview.
+    static let previewLongestSide = NopeConfiguration.app.dngPreview.jpeg?.longestSide ?? 0
 
     /// The placeholder DNG, padded to ``SimulatedRAWSize/padding`` with
     /// `-NopeSimulatedRAWMegapixels`, with the simulated preview appended.
-    func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+    func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {
         guard dng.data == SimulatedCaptureBackend.placeholderPhotoData else { return nil }
         return PhotoFile(format: .raw, data: dng.data + SimulatedRAWSize.padding + Self.previewBytes)
     }
@@ -154,13 +155,13 @@ struct SimulatedReadBack: MetadataReading {
     /// The fuller tag set of `-NopeSimulatedFileTags`, or `nil` for the minimal one.
     var fullTags: SimulatedFileTags? = SimulatedFileTags.fromLaunchArguments()
 
-    /// Returns the tags a clean DNG needs (`MetadataPlan`'s required tags, with the generic
+    /// Returns the tags a clean DNG needs (`MetadataPlan`'s required tags, with the app's generic
     /// camera model), the placeholder RAW data, and the future tag if asked for.
     func readBack(_ file: PhotoFile) throws(CaptureError) -> MetadataReadBack {
         var tags: [MetadataInventory.Tag] = []
         if file.format == .raw {
             tags = [0x828D, 0x828E, 0xC612, 0xC621].map { MetadataInventory.Tag(directory: .primary, tag: $0) }
-            tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: MetadataPlan.genericUniqueCameraModel))
+            tags.append(MetadataInventory.Tag(directory: .primary, tag: 0xC614, text: NopeConfiguration.app.metadataText.genericCameraModel))
         }
         let previewed =
             SimulatedCaptureBackend.placeholderPhotoData + SimulatedRAWSize.padding + SimulatedDeveloper.previewBytes
@@ -299,7 +300,9 @@ struct SimulatedFileTags: Sendable {
     /// - Returns: The tags.
     func tags(for format: PhotoFormat, replacing minimal: [MetadataInventory.Tag]) -> [MetadataInventory.Tag] {
         let plan = MetadataPlan(
-            settings: settings().metadata, appVersion: appVersion, softwareName: NopeBrand.app.softwareName)
+            settings: settings().metadata, appVersion: appVersion, softwareName: NopeBrand.app.softwareName,
+            policy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview)
         let allowlist = plan.allowlist(for: format, signed: false)
         var tags = minimal
         for candidate in Self.candidates {
@@ -339,7 +342,9 @@ struct SimulatedSigner: PhotoSigning {
     func sign(_ file: PhotoFile) async throws -> PhotoFile {
         if fails { throw Failure() }
         guard breaksFiles else { return file }
-        return PhotoFile(format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice)
+        return PhotoFile(
+            format: file.format, data: file.data + [0], isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames)
     }
 }
 

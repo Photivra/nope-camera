@@ -11,6 +11,10 @@
     "text": "off",
     "compare": "A new NopeSettings()'s mirrorsFrontCamera (SaveSettings.mirrorsFrontCamera, false when never set)"
   },
+  "distortionCorrection.default": {
+    "text": "off",
+    "compare": "A new NopeSettings()'s correctsDistortion (FactorySettingsConfig.values.correctsDistortion, false when never set)"
+  },
   "processedMarker.default": {
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
@@ -19,13 +23,13 @@
     "text": "Standard",
     "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"
   },
-  "copies.heifCompressionDefault": {
-    "text": "System Default",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifQuality, CompressionQuality.systemDefault"
+  "processed.quality": {
+    "text": "1.0",
+    "compare": "CaptureConfig.options.processed.compressionQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/CaptureConfig.swift)"
   },
-  "copies.jpegCompressionDefault": {
-    "text": "Maximum Quality",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().jpegQuality, CompressionQuality.maximum"
+  "copies.quality": {
+    "text": "1.0",
+    "compare": "FilesConfig.copyQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/FilesConfig.swift)"
   },
   "copies.heifBitDepthDefault": {
     "text": "10-bit",
@@ -57,7 +61,7 @@
   },
   "magnify.scale": {
     "text": "three times",
-    "compare": "FocusMagnifier.scale (3), Sources/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
+    "compare": "FocusMagnifier.scale (3), App/NopeUI/FocusAids.swift; the Magnify pill reads 3×"
   },
   "overlays.default": {
     "text": "off",
@@ -169,7 +173,7 @@
   },
   "details.onWhenCustomizing": {
     "text": "Date and Time Taken, Camera Make and Model, Lens Make and Model, Exact Model for RAW Editors, Lens Correction Instructions, Exposure Settings, and App Name and Version",
-    "compare": "The titles (PrivacySettingsView.title(of:)) of MetadataItem.offeredInSettings filtered by isOnWhenCustomizing, in order, MetadataSettings.swift"
+    "compare": "The titles (PrivacySettingsView.title(of:)) of MetadataItem.offeredInSettings that NopeConfiguration.app.itemsOnWhenCustomizing holds, in order, App/NopeUI/Configs/MetadataConfig.swift"
   },
   "details.removeAllDefault": {
     "text": "on",
@@ -177,7 +181,7 @@
   },
   "location.default": {
     "text": "off",
-    "compare": "A new MetadataSettings().isOn(.location), false; MetadataItem.location.isOnWhenCustomizing, false"
+    "compare": "A new MetadataSettings().isOn(.location), false; NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location), false"
   },
   "standardFileTags.default": {
     "text": "on",
@@ -249,12 +253,12 @@
   },
   "zebraLevel.default": {
     "text": "Clipping",
-    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift)",
+    "compare": "The name of a new OverlayOptions().zebraLevel (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift)",
     "gate": "exposure-aids"
   },
   "zebraLevel.choices": {
     "text": "Clipping, 95%, 90%, 80% or 70%",
-    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), Sources/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
+    "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
     "gate": "exposure-aids"
   }
 }

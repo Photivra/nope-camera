@@ -7,9 +7,9 @@ import NopeCore
 /// thumbnail of a RAW file (issue #131; docs/design/release-1.1.md, sections 19 and 40).
 ///
 /// The preview is made by the app from the file's own RAW data, with the same ImageIO decoding
-/// the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most
-/// `DNGPreviewRules.longestSide` pixels on its longest side, and encoded with the system JPEG
-/// encoder within `DNGPreviewRules.maximumByteCount`. It is placed by ``DNGPreviewLayout`` in a
+/// the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most the app's longest side
+/// (`DNGPreviewOptions`, decision 211, item A15) on its longest side, and encoded with the system
+/// JPEG encoder at the first of the app's qualities that fits its byte budget. It is placed by ``DNGPreviewLayout`` in a
 /// directory of its own, reached through a `SubIFDs` entry in IFD0, the place DNG gives previews
 /// (DNG 1.7, chapter 3: "reduced resolution (or quality) thumbnails or previews, if any, should
 /// use NewSubFileType equal to 1"). IFD0 stays where it is and keeps the RAW; the RAW image data
@@ -34,23 +34,20 @@ import NopeCore
 /// (`DNGPreviewRules`); the read-back rejects anything else, and the file is then saved without
 /// the preview (AGENTS.md, "Fail closed"). Nothing is written to disk or cached.
 public struct DNGPreviewWriter: DNGPreviewing {
-    /// The JPEG qualities tried in turn at each size (`kCGImageDestinationLossyCompressionQuality`,
-    /// 0 to 1), until one fits the size budget. Provisional values for a picture shown at
-    /// thumbnail size (the owner, 2026-11-30), until device check 19 records the sizes they give.
-    static let qualities = [0.8, 0.6, 0.4]
-
-    /// The longest sides tried in turn, in pixels: the design's 1024, then 768 when no quality
-    /// fits the budget at 1024 (the owner, 2026-11-30; provisional until device check 19).
-    static let longestSides = [DNGPreviewRules.longestSide, 768]
+    /// The longest sides tried in turn, in pixels: the app's longest side, then three quarters of
+    /// it when no quality fits the budget at the first (the owner, 2026-11-30, for 1024 and 768;
+    /// provisional until device check 19).
+    ///
+    /// - Parameter jpeg: The app's preview size.
+    /// - Returns: The sides, largest first.
+    static func longestSides(for jpeg: DNGPreviewOptions.JPEG) -> [Int] {
+        [jpeg.longestSide, jpeg.longestSide * 3 / 4]
+    }
 
     /// Decodes a DNG to the preview's picture, at most a given number of pixels on its longest
     /// side, or `nil` when it can't. Tests pass a fake: ImageIO doesn't decode a hand-built DNG
     /// in the Simulator.
     let picture: @Sendable (Data, Int) -> CGImage?
-
-    /// The most the preview's JPEG may take, in bytes: `DNGPreviewRules.maximumByteCount`; tests
-    /// pass a smaller one.
-    let maximumByteCount: Int
 
     /// Creates the app's writer, which decodes with ImageIO.
     public init() {
@@ -59,43 +56,42 @@ public struct DNGPreviewWriter: DNGPreviewing {
 
     /// Creates a writer with another decoder.
     ///
-    /// - Parameters:
-    ///   - picture: Decodes a DNG's bytes to a picture of at most the given longest side.
-    ///   - maximumByteCount: The JPEG's budget, in bytes.
-    init(
-        picture: @escaping @Sendable (Data, Int) -> CGImage?,
-        maximumByteCount: Int = DNGPreviewRules.maximumByteCount
-    ) {
+    /// - Parameter picture: Decodes a DNG's bytes to a picture of at most the given longest side.
+    init(picture: @escaping @Sendable (Data, Int) -> CGImage?) {
         self.picture = picture
-        self.maximumByteCount = maximumByteCount
     }
 
-    /// The DNG with its preview: at the first of ``longestSides`` whose picture fits the budget at
-    /// one of ``qualities``.
+    /// The DNG with its preview: at the first of ``longestSides(for:)`` whose picture fits the
+    /// budget at one of the app's qualities (`DNGPreviewOptions.JPEG.qualities`).
     ///
-    /// - Parameter dng: The DNG as the camera wrote it.
+    /// - Parameters:
+    ///   - dng: The DNG as the camera wrote it.
+    ///   - options: The app's preview size and qualities (`DNGPreviewOptions`); the read-back
+    ///     checks the preview against the size.
     /// - Returns: The same file with the preview added, or `nil` for a HEIF or JPEG, when the RAW
     ///   can't be decoded, the JPEG doesn't fit the budget at any size and quality, or the file
     ///   can't take the preview safely (``DNGPreviewLayout/Failure``).
-    public func addingPreview(to dng: PhotoFile) -> PhotoFile? {
+    public func addingPreview(to dng: PhotoFile, jpeg options: DNGPreviewOptions.JPEG) -> PhotoFile? {
         guard dng.format == .raw else { return nil }
-        for side in Self.longestSides {
+        for side in Self.longestSides(for: options) {
             guard let image = picture(dng.data, side), max(image.width, image.height) <= side else { return nil }
-            guard let jpeg = Self.encoded(image, maximumByteCount: maximumByteCount) else { continue }
+            guard let jpeg = Self.encoded(image, qualities: options.qualities, maximumByteCount: options.maximumByteCount)
+            else { continue }
             let data = try? DNGPreviewLayout.insert(jpeg: jpeg, width: image.width, height: image.height, into: dng.data)
             return data.map { PhotoFile(format: .raw, data: $0) }
         }
         return nil
     }
 
-    /// The picture as a JPEG within the size budget, at the first of ``qualities`` that fits, or
+    /// The picture as a JPEG within the size budget, at the first of the qualities that fits, or
     /// `nil` when none fits or the encoder fails. The encoder embeds no thumbnail.
     ///
     /// - Parameters:
     ///   - image: The picture.
-    ///   - maximumByteCount: The budget, in bytes. Tests pass a smaller one.
+    ///   - qualities: The qualities to try in turn, from 0 to 1: the app's.
+    ///   - maximumByteCount: The budget, in bytes: the app's.
     /// - Returns: The JPEG's bytes.
-    static func encoded(_ image: CGImage, maximumByteCount: Int = DNGPreviewRules.maximumByteCount) -> Data? {
+    static func encoded(_ image: CGImage, qualities: [Double], maximumByteCount: Int) -> Data? {
         for quality in qualities {
             let options: [String: Any] = [
                 kCGImageDestinationLossyCompressionQuality as String: quality,
@@ -143,10 +139,12 @@ extension RAWDeveloper: DNGPreviewing {
     /// that develops the HEIF and JPEG copies also gives the DNG its preview, so every save
     /// pipeline that develops with it, the Lock Screen camera's included, saves DNGs with one.
     ///
-    /// - Parameter dng: The DNG as the camera wrote it.
+    /// - Parameters:
+    ///   - dng: The DNG as the camera wrote it.
+    ///   - jpeg: The app's preview size (`DNGPreviewOptions`), from the save's plan.
     /// - Returns: The file with the preview, or `nil` when none can be made.
-    public func addingPreview(to dng: PhotoFile) -> PhotoFile? {
-        DNGPreviewWriter().addingPreview(to: dng)
+    public func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {
+        DNGPreviewWriter().addingPreview(to: dng, jpeg: jpeg)
     }
 }
 

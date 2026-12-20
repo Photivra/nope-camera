@@ -105,6 +105,10 @@ public struct MetadataAllowlist: Equatable, Sendable {
     public let requiredTags: Set<TagID>
     /// Required values for ASCII tags, such as the generic `UniqueCameraModel`.
     public let textRules: [TagID: TextRule]
+    /// The preview a DNG may hold (``DNGPreviewOptions``): with ``DNGPreviewOptions/none`` none,
+    /// otherwise one that follows ``DNGPreviewRules`` within the options' size. Ignored for a HEIF
+    /// or JPEG, which may hold none.
+    public let dngPreview: DNGPreviewOptions
     /// Required values for XMP properties that mirror a tag: `CreatorTool` mirrors `Software`,
     /// and `dc:creator` and `dc:rights` mirror the artist and copyright. Other allowed XMP
     /// properties are dates.
@@ -126,14 +130,15 @@ public struct MetadataAllowlist: Equatable, Sendable {
     ///   - wildcardImageIODictionaries: ImageIO dictionaries allowed as a whole.
     ///   - requiredTags: Tags that must be present.
     ///   - textRules: Required ASCII values.
+    ///   - dngPreview: The preview a DNG may hold.
     ///   - xmpTextRules: Required values for XMP properties that mirror a tag.
     ///   - allowsSubSecondDates: Whether XMP dates may have a fraction.
     ///   - allowsTimeZoneDates: Whether XMP dates may have a time zone.
     public init(
         format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>,
         xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>,
-        requiredTags: Set<TagID>, textRules: [TagID: TextRule], xmpTextRules: [XMPName: TextRule], allowsSubSecondDates: Bool,
-        allowsTimeZoneDates: Bool
+        requiredTags: Set<TagID>, textRules: [TagID: TextRule], dngPreview: DNGPreviewOptions,
+        xmpTextRules: [XMPName: TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool
     ) {
         self.format = format
         self.tags = tags
@@ -144,6 +149,7 @@ public struct MetadataAllowlist: Equatable, Sendable {
         self.wildcardImageIODictionaries = wildcardImageIODictionaries
         self.requiredTags = requiredTags
         self.textRules = textRules
+        self.dngPreview = dngPreview
         self.xmpTextRules = xmpTextRules
         self.allowsSubSecondDates = allowsSubSecondDates
         self.allowsTimeZoneDates = allowsTimeZoneDates
@@ -166,18 +172,13 @@ public struct MetadataAllowlist: Equatable, Sendable {
 
 /// What the one preview a DNG may hold must be (issue #131): a small JPEG picture for file
 /// browsers, in a directory reached through IFD0's `SubIFDs`, with nothing of its own beyond what
-/// describes the picture.
+/// describes the picture. Its size is the app's (``DNGPreviewOptions``, decision 211, item A15);
+/// its structure, here, is the same for every app.
 ///
 /// `NopeDevelop`'s `DNGPreviewWriter` writes exactly this; ``MetadataVerifier`` rejects anything
 /// else (AGENTS.md, "Fail closed"), and the save then keeps the file without its preview
 /// (``PhotoSaver``). Only a DNG may hold one.
 public enum DNGPreviewRules {
-    /// The preview's longest side, in pixels: the design's default (docs/design/release-1.1.md,
-    /// sections 19 and 40), until device check 19 records what file browsers need.
-    public static let longestSide = 1024
-    /// The most the preview's JPEG may take, in bytes: the budget of about 300 KB the design
-    /// sets (section 19).
-    public static let maximumByteCount = 300_000
     /// `NewSubFileType` 1: a reduced-resolution image (DNG 1.7, chapter 4, `NewSubFileType`).
     public static let newSubFileType = 1
     /// `Compression` 7: JPEG, each strip a complete JPEG stream (TIFF Technical Note 2).
@@ -216,10 +217,12 @@ public enum DNGPreviewRules {
 
     /// Why a preview isn't the one the app writes, or nothing when it is.
     ///
-    /// - Parameter preview: The preview the read-back found.
+    /// - Parameters:
+    ///   - preview: The preview the read-back found.
+    ///   - jpeg: The size the app's ``DNGPreviewOptions`` allow.
     /// - Returns: One short reason per difference, in English for the developer's eyes only
     ///   (the person is told only that the preview wasn't kept).
-    public static func problems(in preview: MetadataInventory.EmbeddedPreview) -> [String] {
+    public static func problems(in preview: MetadataInventory.EmbeddedPreview, jpeg: DNGPreviewOptions.JPEG) -> [String] {
         var problems: [String] = []
         if preview.newSubFileType != newSubFileType { problems.append("not a reduced-resolution preview") }
         if preview.compression != compression { problems.append("not JPEG-compressed") }
@@ -227,8 +230,10 @@ public enum DNGPreviewRules {
         if preview.samplesPerPixel != samplesPerPixel || preview.bitsPerSample != bitsPerSample {
             problems.append("not an 8-bit color picture")
         }
-        if !hasAllowedSize(preview) { problems.append("its size is missing or too large") }
-        if preview.byteCount == 0 || preview.byteCount > maximumByteCount { problems.append("its data is missing or too large") }
+        if !hasAllowedSize(preview, longestSide: jpeg.longestSide) { problems.append("its size is missing or too large") }
+        if preview.byteCount == 0 || preview.byteCount > jpeg.maximumByteCount {
+            problems.append("its data is missing or too large")
+        }
         guard let jpeg = preview.jpeg else { return problems + ["its JPEG can't be read"] }
         if preview.jfifThumbnailPixels > 0 { problems.append("a thumbnail inside its JPEG") }
         problems += jpeg.problems
@@ -260,12 +265,14 @@ public enum DNGPreviewRules {
         }
     }
 
-    /// Whether a preview has both sides, each at least 1 pixel, and its longest side at most
-    /// ``longestSide``.
+    /// Whether a preview has both sides, each at least 1 pixel, and its longest side at most the
+    /// app's.
     ///
-    /// - Parameter preview: The preview.
+    /// - Parameters:
+    ///   - preview: The preview.
+    ///   - longestSide: The longest side allowed, in pixels (``DNGPreviewOptions/JPEG/longestSide``).
     /// - Returns: `true` if its size is allowed.
-    static func hasAllowedSize(_ preview: MetadataInventory.EmbeddedPreview) -> Bool {
+    static func hasAllowedSize(_ preview: MetadataInventory.EmbeddedPreview, longestSide: Int) -> Bool {
         guard let width = preview.width, let height = preview.height else { return false }
         return min(width, height) > 0 && max(width, height) <= longestSide
     }

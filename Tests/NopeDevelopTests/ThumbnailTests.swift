@@ -15,14 +15,15 @@ extension ImageIOTests {
             let settings = try #require(EncodingSettings(format: format))
             return try PhotoEncoder.encode(
                 try testImage(width: 320, height: 240), settings: settings,
-                properties: MetadataPlan().properties(for: format, from: [:], orientation: orientation))
+                properties: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: [:], orientation: orientation))
         }
 
         @Test(arguments: [PhotoFormat.heif, .jpeg])
         func aThumbnailIsSmallAndUpright(format: PhotoFormat) throws {
-            let thumbnailer = ImageIOThumbnailer()
+            let thumbnailer = ImageIOThumbnailer(maximumPixelSize: TestConfiguration.viewer.thumbnailPixelSize)
+            #expect(thumbnailer.maximumPixelSize == 156)
             let thumbnail = try #require(thumbnailer.thumbnail(of: PhotoFile(format: format, data: try Self.encoded(format))))
-            #expect(thumbnail.width == ImageIOThumbnailer.defaultMaximumPixelSize)
+            #expect(thumbnail.width == 156)
             // 240 × 156 / 320 = 117; the HEIF encoder may round the decoded size by a pixel.
             #expect(abs(thumbnail.height - 117) <= 1, "\(thumbnail.height)")
             #expect(thumbnail.rgba.count == thumbnail.width * thumbnail.height * 4)
@@ -48,11 +49,13 @@ extension ImageIOTests {
             let settings = try #require(EncodingSettings(format: format))
             let data = try PhotoEncoder.encode(
                 try testImage(width: 4032, height: 3024), settings: settings,
-                properties: MetadataPlan().properties(for: format, from: [:], orientation: 6))
-            let previewer = ImageIOPreviewer()
-            let preview = try #require(previewer.preview(of: PhotoFile(format: format, data: data)))
+                properties: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: [:], orientation: 6))
+            let previewer = ImageIOPreviewer(
+                maximumPixelSize: TestConfiguration.viewer.previewMaximumPixelSize,
+                quality: TestConfiguration.viewer.previewQuality)
+            let preview = try #require(previewer.preview(of: PhotoFile(format: format, data: data), maximumPixelSize: 3072))
             // Orientation 6 turns the photo upright: portrait.
-            #expect(preview.height == SessionPhotos.previewMaximumPixelSize)
+            #expect(preview.height == 3072)
             #expect(abs(preview.width - 2304) <= 1, "\(preview.width)")
             // A JPEG with nothing from the photo: the encoder writes only the image's own size and
             // color space (EXIF ColorSpace and pixel dimensions, mirrored in XMP), and no GPS,
@@ -79,16 +82,37 @@ extension ImageIOTests {
         }
 
         @Test func anUnreadablePreviewIsNotDecoded() throws {
-            let previewer = ImageIOPreviewer(maximumPixelSize: 64)
+            let previewer = ImageIOPreviewer(maximumPixelSize: 64, quality: 0.9)
             #expect(previewer.maximumPixelSize == 64)
-            #expect(ImageIOPreviewer.quality == 0.9)
-            #expect(previewer.preview(of: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
+            #expect(previewer.quality == 0.9)
+            #expect(previewer.preview(of: PhotoFile(format: .raw, data: Data([1, 2, 3])), maximumPixelSize: 64) == nil)
             let broken = try #require(PhotoPreview(width: 4, height: 3, data: Data([1, 2, 3])))
             #expect(previewer.decode(broken, maximumPixelSize: nil) == nil)
         }
 
         @Test func anUnreadableFileHasNoThumbnail() {
-            #expect(ImageIOThumbnailer().thumbnail(of: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
+            #expect(ImageIOThumbnailer(maximumPixelSize: 156).thumbnail(of: PhotoFile(format: .raw, data: Data([1, 2, 3]))) == nil)
+        }
+
+        /// Another app's viewer limits (decision 211, item A16): the previewer makes its previews
+        /// at that size and quality, never larger than its own size whatever is asked for, and a
+        /// lower quality gives a smaller JPEG of the same picture.
+        @Test func thePreviewFollowsTheAppsSizeAndQuality() throws {
+            let second = TestConfiguration.secondViewer
+            // A noisy picture, whose JPEG size depends on the quality (a flat one barely does).
+            let noisy = try #require(DNGPreviewWriter.encoded(try PreviewTestDNG.noise(side: 320, seed: 5), qualities: TestConfiguration.previewJPEG.qualities, maximumByteCount: .max))
+            let file = PhotoFile(format: .jpeg, data: noisy)
+            let previewer = ImageIOPreviewer(maximumPixelSize: 160, quality: second.previewQuality)
+            #expect(previewer.quality == 0.5)
+            let preview = try #require(previewer.preview(of: file, maximumPixelSize: 3072))
+            #expect(preview.width == 160 && preview.height == 160)
+            let at110 = ImageIOPreviewer(maximumPixelSize: 160, quality: TestConfiguration.viewer.previewQuality)
+            let sharper = try #require(at110.preview(of: file, maximumPixelSize: 3072))
+            #expect(sharper.width == 160)
+            #expect(preview.data.count < sharper.data.count, "\(preview.data.count) ≥ \(sharper.data.count)")
+            let thumbnail = try #require(
+                ImageIOThumbnailer(maximumPixelSize: second.thumbnailPixelSize).thumbnail(of: PhotoFile(format: .jpeg, data: try Self.encoded(.jpeg))))
+            #expect(thumbnail.width == 64 && thumbnail.height == 48)
         }
 
         @Test(arguments: [(PhotoFormat.heif, 10), (.jpeg, 8)])

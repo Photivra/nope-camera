@@ -24,7 +24,7 @@
   "appStatements": [
     {
       "heading": "Taking photos",
-      "source": "Sources/NopeUI/AccessibilitySettingsView.swift",
+      "source": "App/NopeUI/AccessibilitySettingsView.swift",
       "appHeading": "Taking Photos",
       "items": [
         {"md": "The volume buttons, and the Camera Control on iPhones that have one, take a photo.", "claims": ["C11"]},
@@ -33,7 +33,7 @@
     },
     {
       "heading": "Self-timer and burst",
-      "source": "Sources/NopeUI/AccessibilitySettingsView.swift",
+      "source": "App/NopeUI/AccessibilitySettingsView.swift",
       "appHeading": "Self-Timer and Burst",
       "items": [
         {"md": "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown.", "claims": ["none"]}
@@ -41,7 +41,7 @@
     },
     {
       "heading": "Feedback",
-      "source": "Sources/NopeUI/AccessibilitySettingsView.swift",
+      "source": "App/NopeUI/AccessibilitySettingsView.swift",
       "appHeading": "Feedback",
       "items": [
         {"md": "VoiceOver says when each photo is saved and signed, or what went wrong.", "claims": ["none"]}

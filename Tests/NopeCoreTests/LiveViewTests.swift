@@ -109,6 +109,9 @@ struct FrameAnalysisTests {
 /// A live-view backend that records what it is asked for and lets a test send analyses and
 /// readout values.
 actor ScriptedLiveBackend: LiveViewBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
     nonisolated let frameAnalyses: AsyncStream<FrameAnalysis>
@@ -290,7 +293,7 @@ struct LiveViewModelTests {
     }
 
     @Test func cameraModelHasALiveViewForALiveBackend() async {
-        let simulated = SimulatedCaptureBackend(permission: .authorized)
+        let simulated = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: simulated)
         #expect(model.live.isSupported)
         await model.live.setNeeds([.histogram, .focusPeaking])
@@ -306,7 +309,7 @@ struct LiveViewModelTests {
     }
 
     @Test func simulatedBackendSendsAnAnalysisOnlyWhenAsked() async {
-        let simulated = SimulatedCaptureBackend(permission: .authorized)
+        let simulated = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
         await simulated.setFrameAnalysis([])
         await simulated.setFrameAnalysis(.histogram)
         simulated.finishEvents()

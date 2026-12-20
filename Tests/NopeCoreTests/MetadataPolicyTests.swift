@@ -3,7 +3,7 @@ import Testing
 
 @testable import NopeCore
 
-/// The metadata policy (issue #206, part 4; decision 201): the standard policy is the 1.1.0
+/// The metadata policy (issue #206, part 4; decision 201): the documented policy is the 1.1.0
 /// catalog, and a second policy changes what is written, what the read-back accepts and what a
 /// photo's details name, the same way.
 struct MetadataPolicyTests {
@@ -13,8 +13,8 @@ struct MetadataPolicyTests {
         "Contrast", .exif, 0xA408, [ImageIOKey(MetadataField.exif, "Contrast")], .optional([.exposureSettings]),
         [.raw, .heif, .jpeg])
 
-    /// A second policy: the standard one and `Contrast`.
-    static let withContrast = MetadataPolicy(fields: MetadataPolicy.standard.fields + [contrast])
+    /// A second policy: the documented one and `Contrast`.
+    static let withContrast = MetadataPolicy(fields: MetadataPolicy.documented.fields + [contrast])
 
     /// The contrast tag's identifier.
     static let contrastTag = MetadataAllowlist.TagID(.exif, 0xA408)
@@ -30,31 +30,29 @@ struct MetadataPolicyTests {
         return settings
     }
 
-    @Test func theStandardPolicyIsTheCatalog() {
-        #expect(MetadataPolicy.standard.fields == MetadataField.catalog)
-        #expect(MetadataPolicy(fields: MetadataField.catalog) == .standard)
-        #expect(Self.withContrast != .standard)
-        #expect(MetadataPlan().policy == .standard)
-        #expect(MetadataPlan(policy: Self.withContrast).policy == Self.withContrast)
+    @Test func theDocumentedPolicyIsTheCatalog() {
+        #expect(MetadataPolicy.documented.fields == MetadataField.catalog)
+        #expect(MetadataPolicy(fields: MetadataField.catalog) == .documented)
+        #expect(Self.withContrast != .documented)
+        #expect(MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).policy == .documented)
+        #expect(MetadataPlan(policy: Self.withContrast, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).policy == Self.withContrast)
     }
 
-    /// The standard policy gives the plan 1.1.0 built: the same allowlist for every format and
-    /// switch, as an explicit plan with the standard policy.
-    @Test func theStandardPolicyBuildsThe110Allowlist() {
-        for settings in [MetadataSettings(), Self.customSettings] {
-            let implicit = MetadataPlan(settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName)
-            let explicit = MetadataPlan(
-                settings: settings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .standard)
-            for format in PhotoFormat.allCases {
-                #expect(implicit.allowlist(for: format, signed: false) == explicit.allowlist(for: format, signed: false))
-                #expect(!implicit.allowlist(for: format, signed: false).allows(Self.contrastTag))
-            }
-        }
+    /// A request whose file is not kept, such as starting the camera, has the documented policy
+    /// with every optional detail removed (decision 209: the package names no policy for a photo
+    /// it saves).
+    @Test func theUnkeptPlanRemovesEveryOptionalDetail() {
+        let plan = CaptureRequest.unkeptPlan
+        #expect(plan.policy == .documented)
+        #expect(plan.settings == MetadataSettings())
+        #expect(plan.settings.enabledItems.isEmpty)
+        #expect(plan.softwareName.isEmpty && plan.appVersion.isEmpty)
+        #expect(!plan.allowlist(for: .heif, signed: false).allows(Self.contrastTag))
     }
 
     @Test func anExtraFieldFollowsItsSwitch() {
-        let on = MetadataPlan(settings: Self.customSettings, policy: Self.withContrast)
-        let off = MetadataPlan(settings: MetadataSettings(), policy: Self.withContrast)
+        let on = MetadataPlan(settings: Self.customSettings, policy: Self.withContrast, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+        let off = MetadataPlan(settings: MetadataSettings(), policy: Self.withContrast, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         let source: [String: Any] = [MetadataField.exif: ["Contrast": 1, "Saturation": 2]]
         for format in PhotoFormat.allCases {
             #expect(on.allowlist(for: format, signed: false).allows(Self.contrastTag), "\(format)")
@@ -69,8 +67,8 @@ struct MetadataPolicyTests {
 
     /// A field in the policy that the system didn't write is allowed and absent: the file passes.
     @Test func anAllowedFieldTheFileDoesNotHoldPasses() {
-        let plan = MetadataPlan(settings: Self.customSettings, policy: Self.withContrast)
-        let standard = MetadataPlan(settings: Self.customSettings).allowlist(for: .raw, signed: false)
+        let plan = MetadataPlan(settings: Self.customSettings, policy: Self.withContrast, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+        let standard = MetadataPlan(settings: Self.customSettings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         let allowlist = plan.allowlist(for: .raw, signed: false)
         #expect(violations(CleanFiles.dng(for: standard), .raw, allowlist).isEmpty)
         #expect(
@@ -86,8 +84,8 @@ struct MetadataPolicyTests {
     @Test func aPolicyWithoutAFieldRejectsAFileThatCarriesIt() throws {
         let exposureTime = try #require(MetadataField.catalog.first { $0.name == "ExposureTime" })
         let policy = MetadataPolicy(fields: MetadataField.catalog.filter { $0 != exposureTime })
-        let standard = MetadataPlan(settings: Self.customSettings).allowlist(for: .jpeg, signed: false)
-        let reduced = MetadataPlan(settings: Self.customSettings, policy: policy).allowlist(for: .jpeg, signed: false)
+        let standard = MetadataPlan(settings: Self.customSettings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
+        let reduced = MetadataPlan(settings: Self.customSettings, policy: policy, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
         let tag = MetadataAllowlist.TagID(exposureTime.directory, exposureTime.tag)
         #expect(!reduced.allows(tag))
         #expect(violations(CleanFiles.jpeg(for: standard), .jpeg, reduced) == [.unexpectedTag(tag)])
@@ -96,8 +94,8 @@ struct MetadataPolicyTests {
     /// A policy without a field the DNG standard requires makes every DNG fail the read-back.
     @Test func aPolicyWithoutARequiredDNGFieldSavesNoDNG() {
         let policy = MetadataPolicy(fields: MetadataField.catalog.filter { $0 != .uniqueCameraModel })
-        let standard = MetadataPlan().allowlist(for: .raw, signed: false)
-        let reduced = MetadataPlan(policy: policy).allowlist(for: .raw, signed: false)
+        let standard = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
+        let reduced = MetadataPlan(policy: policy, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         #expect(!violations(CleanFiles.dng(for: standard), .raw, reduced).isEmpty)
         #expect(!violations(CleanFiles.dng(for: reduced), .raw, reduced).isEmpty)
     }
@@ -107,8 +105,8 @@ struct MetadataPolicyTests {
     @Test func aPolicyWithoutTheSpecialFieldsWritesNoneOfThem() {
         let policy = MetadataPolicy(fields: MetadataField.catalog.filter { ![.software, .artist, .copyright].contains($0) })
         let plan = MetadataPlan(
-            settings: Self.customSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: policy)
-        let standard = MetadataPlan(settings: Self.customSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName)
+            settings: Self.customSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: policy, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+        let standard = MetadataPlan(settings: Self.customSettings, appVersion: "1.1.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         let software = MetadataAllowlist.TagID(.primary, MetadataField.software.tag)
         let artist = MetadataAllowlist.TagID(.primary, MetadataField.artist.tag)
         let copyright = MetadataAllowlist.TagID(.primary, MetadataField.copyright.tag)
@@ -134,15 +132,15 @@ struct MetadataPolicyTests {
         let tag = MetadataInventory.Tag(directory: .exif, tag: 0xA408, values: [1])
         #expect(PhotoDetails.name(of: tag, fields: Self.withContrast.fields) == "Contrast")
         #expect(PhotoDetails.name(of: tag) != "Contrast")
-        #expect(PhotoDetails.holds(.exposureSettings, tag, appName: "", fields: Self.withContrast.fields))
-        #expect(!PhotoDetails.holds(.exposureSettings, tag, appName: ""))
+        #expect(PhotoDetails.holds(.exposureSettings, tag, appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel, fields: Self.withContrast.fields))
+        #expect(!PhotoDetails.holds(.exposureSettings, tag, appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         let inventory = MetadataInventory(tags: [tag])
         #expect(
             PhotoDetails.state(
-                of: .exposureSettings, settings: Self.customSettings, inventories: [inventory], appName: "",
+                of: .exposureSettings, settings: Self.customSettings, inventories: [inventory], appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel,
                 fields: Self.withContrast.fields) == .written)
         #expect(
-            PhotoDetails.state(of: .exposureSettings, settings: Self.customSettings, inventories: [inventory], appName: "")
+            PhotoDetails.state(of: .exposureSettings, settings: Self.customSettings, inventories: [inventory], appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
                 == .nothingToWrite)
         #expect(PhotoDetails.contents(of: inventory, fields: Self.withContrast.fields) == ["Contrast"])
     }
@@ -156,9 +154,9 @@ struct MetadataPolicyTests {
         settings.metadata.set(.exposureSettings, isOn: true)
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0",
-            softwareName: TestBrand.softwareName, metadataPolicy: Self.withContrast)
+            softwareName: TestBrand.softwareName, metadataPolicy: Self.withContrast, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         #expect(saver.metadataPolicy == Self.withContrast)
-        #expect(PhotoSaverTests.saver(library: FakeLibrary()).metadataPolicy == .standard)
+        #expect(PhotoSaverTests.saver(library: FakeLibrary()).metadataPolicy == .documented)
         let saved = try await saver.save(PhotoSaverTests.rawPhoto(settings.metadata), settings: settings)
         #expect(saved.formats == [.raw, .heif])
         let heif = try #require(await library.added.first?.first?.alternate)

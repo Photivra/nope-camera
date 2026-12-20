@@ -1,7 +1,7 @@
 import Foundation
 
 /// The draft that About's Send Feedback hands to the mail app (issue #144;
-/// `docs/design/release-1.1.md`, section 14): the project's address, a subject and two lines,
+/// `docs/design/release-1.1.md`, section 14): the app's address, a subject and two lines,
 /// the app's version and build and the system's version, and nothing else.
 ///
 /// Privacy: the draft holds no device model, identifier, setting, log, photo or attachment
@@ -17,15 +17,13 @@ import Foundation
 ///
 /// ```swift
 /// let message = FeedbackMessage(
-///     subject: "Photivra Nope Camera feedback",
-///     appLine: "Photivra Nope Camera 1.1.0 (57)",
+///     address: "feedback@example.org",
+///     subject: "Example Camera feedback",
+///     appLine: "Example Camera 1.1.0 (57)",
 ///     systemLine: "iOS 27.2")
 /// openURL(message.url)
 /// ```
 public struct FeedbackMessage: Equatable, Sendable {
-    /// The project's address, the draft's only recipient.
-    public static let address = "hello@photivra.com"
-
     /// The scheme of the mail link, without its colon, so that other code can recognize the link
     /// without spelling it out.
     public static let urlScheme = "mailto"
@@ -41,6 +39,10 @@ public struct FeedbackMessage: Equatable, Sendable {
     /// a body (it is encoded as `%0D%0A`).
     static let lineBreak = "\r\n"
 
+    /// The draft's only recipient: the app's own address, which the app passes (the package names
+    /// no address; decision 209).
+    public let address: String
+
     /// The draft's subject.
     public let subject: String
 
@@ -50,10 +52,13 @@ public struct FeedbackMessage: Equatable, Sendable {
     /// Creates the draft.
     ///
     /// - Parameters:
+    ///   - address: The recipient, the app's own address, such as `feedback@example.org`. It is
+    ///     percent-encoded like the other fields.
     ///   - subject: The subject, localized by the interface.
     ///   - appLine: The first line: the app's name, version and build.
     ///   - systemLine: The second line: the system's name and version.
-    public init(subject: String, appLine: String, systemLine: String) {
+    public init(address: String, subject: String, appLine: String, systemLine: String) {
+        self.address = address
         self.subject = subject
         lines = [appLine, systemLine]
     }
@@ -64,7 +69,7 @@ public struct FeedbackMessage: Equatable, Sendable {
     /// The mail link as text: the scheme, the address, then the subject and the body,
     /// percent-encoded.
     public var link: String {
-        "\(Self.urlScheme):\(Self.address)?subject=\(Self.encoded(subject))&body=\(Self.encoded(body))"
+        "\(Self.urlScheme):\(Self.encodedAddress(address))?subject=\(Self.encoded(subject))&body=\(Self.encoded(body))"
     }
 
     /// The mail link, handed to the system when the person taps Send Feedback.
@@ -79,6 +84,15 @@ public struct FeedbackMessage: Equatable, Sendable {
     static func encoded(_ text: String) -> String {
         // Every Swift string is valid Unicode, so the encoding can't fail.
         text.addingPercentEncoding(withAllowedCharacters: unencoded)!
+    }
+
+    /// Percent-encodes the address, keeping the "@" that separates its two parts (RFC 6068,
+    /// section 2, `addr-spec`).
+    ///
+    /// - Parameter address: The recipient.
+    /// - Returns: Each part encoded as ``encoded(_:)`` encodes a field, joined by "@".
+    static func encodedAddress(_ address: String) -> String {
+        address.split(separator: "@", omittingEmptySubsequences: false).map { encoded(String($0)) }.joined(separator: "@")
     }
 
     /// The app's version and build from an Info.plist dictionary, for the first line.

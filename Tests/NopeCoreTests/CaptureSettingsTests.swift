@@ -32,7 +32,7 @@ struct CaptureSettingValueTests {
         #expect(Self.fallbackLens.photoSize(for: nil) == Self.small)
         #expect(Self.fallbackLens.photoSize(for: Self.deferredOnly) == Self.small)
         #expect(Self.fallbackLens.photoSize(for: PhotoDimensions(width: 1, height: 1)) == Self.small)
-        #expect(CaptureRequest(lens: Self.fallbackLens).photoSize == nil)
+        #expect(CaptureRequest(lens: Self.fallbackLens, preference: .bayerRAWWhereAvailable).photoSize == nil)
         #expect(CaptureRequest(lens: Self.fallbackLens, format: .processedFallback(.heif)).photoSize == nil)
     }
 

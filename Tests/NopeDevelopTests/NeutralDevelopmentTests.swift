@@ -4,9 +4,9 @@ import Testing
 @testable import NopeDevelop
 
 /// The decoder settings behind "turns off noise reduction, sharpening and local tone mapping"
-/// for the HEIF and JPEG copies (issue #1, "Formats"). A fake decoder records what is set; the opt-in
-/// test with a camera DNG (`ImageIOTests.DevelopedLookTests`) reads the same values back from
-/// Core Image's own filter.
+/// for the HEIF and JPEG copies (issue #1, "Formats"), and an app's own development options
+/// (decision 210). A fake decoder records what is set; the opt-in test with a camera DNG
+/// (`ImageIOTests.DevelopedLookTests`) reads the same values back from Core Image's own filter.
 struct NeutralDevelopmentTests {
     /// A decoder whose settings all start away from neutral.
     final class FakeDecoder: RAWDecoderOptions {
@@ -40,10 +40,15 @@ struct NeutralDevelopmentTests {
         }
     }
 
+    /// Every step on, at amounts no decoder has by default.
+    static let everyStepOn = DevelopmentOptions(
+        luminanceNoiseReduction: 0.25, colorNoiseReduction: 0.75, sharpness: 1, lensCorrection: true, detail: 0.5,
+        moireReduction: 0.125, localContrast: 0.375, localToneMapping: 0.625)
+
     @Test(arguments: [DevelopedLook.standard, .flat])
     func everyProcessingStepIsOffWhereTheDecoderOffersIt(look: DevelopedLook) {
         let decoder = FakeDecoder(supportsEverything: true)
-        NeutralDevelopment.apply(to: decoder, look: look)
+        NeutralDevelopment.apply(to: decoder, look: look, options: .neutral)
         #expect(decoder.luminanceNoiseReductionAmount == 0)
         #expect(decoder.colorNoiseReductionAmount == 0)
         #expect(decoder.sharpnessAmount == 0)
@@ -57,7 +62,7 @@ struct NeutralDevelopmentTests {
 
     @Test func settingsTheDecoderDoesNotOfferAreLeftAlone() {
         let decoder = FakeDecoder(supportsEverything: false)
-        NeutralDevelopment.apply(to: decoder, look: .flat)
+        NeutralDevelopment.apply(to: decoder, look: .flat, options: Self.everyStepOn)
         #expect(decoder.luminanceNoiseReductionAmount == 0.5)
         #expect(decoder.colorNoiseReductionAmount == 0.5)
         #expect(decoder.sharpnessAmount == 0.5)
@@ -67,5 +72,44 @@ struct NeutralDevelopmentTests {
         #expect(decoder.localToneMapAmount == 0.5)
         #expect(decoder.isLensCorrectionEnabled)
         #expect(decoder.boostAmount == 0)
+    }
+
+    /// An app's amounts reach the decoder, each to its own setting; lens correction follows its
+    /// switch, on and off; the tone still follows the look.
+    @Test(arguments: [DevelopedLook.standard, .flat])
+    func anAppsOptionsReachTheDecoder(look: DevelopedLook) {
+        let decoder = FakeDecoder(supportsEverything: true)
+        NeutralDevelopment.apply(to: decoder, look: look, options: Self.everyStepOn)
+        #expect(decoder.luminanceNoiseReductionAmount == 0.25)
+        #expect(decoder.colorNoiseReductionAmount == 0.75)
+        #expect(decoder.sharpnessAmount == 1)
+        #expect(decoder.detailAmount == 0.5)
+        #expect(decoder.moireReductionAmount == 0.125)
+        #expect(decoder.contrastAmount == 0.375)
+        #expect(decoder.localToneMapAmount == 0.625)
+        #expect(decoder.isLensCorrectionEnabled)
+        #expect(decoder.boostAmount == (look == .flat ? 0 : 1))
+
+        var lensOnly = DevelopmentOptions.neutral
+        lensOnly.lensCorrection = true
+        let other = FakeDecoder(supportsEverything: true)
+        other.isLensCorrectionEnabled = false
+        NeutralDevelopment.apply(to: other, look: look, options: lensOnly)
+        #expect(other.isLensCorrectionEnabled)
+        #expect(other.sharpnessAmount == 0 && other.luminanceNoiseReductionAmount == 0)
+    }
+
+    /// The neutral options set exactly the values the package set before options existed (1.1.0's
+    /// development), so Photivra Nope Camera's copies are unchanged.
+    @Test func theNeutralOptionsAre110sDevelopment() {
+        let decoder = FakeDecoder(supportsEverything: true)
+        NeutralDevelopment.apply(to: decoder, look: .standard, options: .neutral)
+        let amounts = [
+            decoder.luminanceNoiseReductionAmount, decoder.colorNoiseReductionAmount, decoder.sharpnessAmount,
+            decoder.contrastAmount, decoder.detailAmount, decoder.moireReductionAmount, decoder.localToneMapAmount,
+        ]
+        #expect(amounts == [0, 0, 0, 0, 0, 0, 0])
+        #expect(!decoder.isLensCorrectionEnabled)
+        #expect(decoder.boostAmount == 1)
     }
 }

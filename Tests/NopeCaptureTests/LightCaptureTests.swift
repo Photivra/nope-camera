@@ -50,21 +50,21 @@ struct LightCaptureTests {
     }
 
     @Test func catalogKeepsRearLightsAndDropsTheFrontFlash() throws {
-        let lenses = LensCatalog.lenses(from: [cameraWithLight("wide"), cameraWithLight("front", .front)])
+        let lenses = LensCatalog.lenses(from: [cameraWithLight("wide"), cameraWithLight("front", .front)], options: TestConfiguration.capture)
         let wide = try #require(lenses.first { $0.id == "wide" })
         let front = try #require(lenses.first { $0.id == "front" })
         #expect(wide.flashModes == [.off, .auto, .on])
         #expect(wide.hasTorch)
         #expect(front.flashModes.isEmpty)
         #expect(front.hasTorch)
-        let plain = LensCatalog.lenses(from: [camera("ultra", .ultraWide)])
+        let plain = LensCatalog.lenses(from: [camera("ultra", .ultraWide)], options: TestConfiguration.capture)
         #expect(plain.first?.flashModes == [])
         #expect(plain.first?.hasTorch == false)
     }
 
     @Test(arguments: FlashMode.allCases)
     func photoPlanTakesTheFlashOnly(mode: FlashMode) throws {
-        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
         let withFlash = CapturePolicy.photoSettings(plan, flashMode: mode)
         #expect(withFlash.rawPixelFormat == plan.rawPixelFormat)
         #expect(withFlash.processedFormat == plan.processedFormat)
@@ -77,20 +77,20 @@ struct LightCaptureTests {
     }
 
     @Test func bracketSettingsNeverUseTheFlash() throws {
-        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
         let settings = PhotoSettingsFactory.makeBracketSettings(
             for: CapturePolicy.photoSettings(plan, flashMode: .on),
-            frames: [BracketFrame(iso: 100, exposureDuration: 0.01)], maxPhotoDimensions: nil)
+            frames: [BracketFrame(iso: 100, exposureDuration: 0.01)], maxPhotoDimensions: nil, lensStabilizationSupported: false)
         #expect(settings.flashMode == .off)
     }
 
     @Test func singlePhotoUsesTheRequestFlashAndTheSessionDoesNot() async throws {
         let hardware = FakeHardware(cameras: [cameraWithLight("wide")])
         let backend = AVFoundationCaptureBackend(
-            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
         let wide = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
-        try await backend.startSession(CaptureRequest(lens: wide))
-        _ = try await backend.capturePhoto(CaptureRequest(lens: wide, flashMode: .auto))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: wide, flashMode: .auto, preference: .bayerRAWWhereAvailable))
         #expect(await hardware.configurations.first?.photoSettings.switches.flashMode == .off)
         #expect(await hardware.plans.last?.switches.flashMode == .auto)
     }
@@ -98,13 +98,13 @@ struct LightCaptureTests {
     @Test func torchNeedsARunningSession() async throws {
         let hardware = FakeHardware(cameras: [cameraWithLight("wide")])
         let backend = AVFoundationCaptureBackend(
-            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
         // Before the start the light can't be switched yet: a request for it is pending, never a
         // silent "off" (issue #75), and the hardware isn't asked.
         #expect(await backend.setTorch(level: 0.5) == .pending)
         #expect(await backend.setTorch(level: nil) == .off)
         let wide = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
-        try await backend.startSession(CaptureRequest(lens: wide))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         #expect(await backend.setTorch(level: 0.5) == .on(level: 0.5))
         #expect(await backend.setTorch(level: nil) == .off)
         #expect(await hardware.torchRequests == [0.5, nil])
@@ -126,7 +126,7 @@ struct LightCaptureTests {
         await hardware.setTorchAvailable(torchAvailable)
         await hardware.holdConfigure()
         let backend = AVFoundationCaptureBackend(
-            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
         let model = CameraModel(backend: backend)
         let start = Task { await model.send(.start) }
         // The lens is chosen and the session is being configured: no input is attached yet.
@@ -151,7 +151,7 @@ struct LightCaptureTests {
         let hardware = FakeHardware(cameras: [cameraWithLight("wide")], configureError: .configurationFailed)
         await hardware.holdConfigure()
         let backend = AVFoundationCaptureBackend(
-            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized))
+            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
         let model = CameraModel(backend: backend)
         let start = Task { await model.send(.start) }
         await waitForHeldConfigure(hardware)

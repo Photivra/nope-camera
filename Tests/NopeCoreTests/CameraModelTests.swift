@@ -12,7 +12,7 @@ struct CameraModelTests {
     /// A save pipeline with fakes: clean developed files, the project reader, and a library
     /// that records what is added.
     static func saver(library: FakeLibrary = FakeLibrary(), developer: FakeDeveloper = FakeDeveloper()) -> PhotoSaver {
-        PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     /// A model that is ready and running.
@@ -23,7 +23,7 @@ struct CameraModelTests {
     }
 
     @Test func startsInStartingState() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(model.state == .starting)
         #expect(model.sessionStatus == .stopped)
         #expect(model.captureStatus == .idle)
@@ -40,7 +40,7 @@ struct CameraModelTests {
         (.restricted, .permissionDenied),
     ])
     func startMapsPermissionToState(permission: CameraPermission, expected: CameraState) async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == expected)
         #expect(model.sessionStatus == .stopped)
@@ -57,11 +57,11 @@ struct CameraModelTests {
         #expect(model.sessionStatus == .running)
         #expect(model.canCapture)
         #expect(model.previewSource == nil)
-        #expect(await backend.startRequests == [CaptureRequest(lens: Self.wideRAW)])
+        #expect(await backend.startRequests == [CaptureRequest(lens: Self.wideRAW, preference: .bayerRAWWhereAvailable)])
     }
 
     @Test func authorizedWithoutCameraIsUnavailable() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == .unavailable)
         #expect(model.sessionStatus == .stopped)
@@ -69,7 +69,7 @@ struct CameraModelTests {
 
     @Test func requestingPermissionUsesTheAnswer() async {
         let backend = SimulatedCaptureBackend(
-            permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens)
+            permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: backend)
         await model.send(.start)
         #expect(model.state == .needsPermission)
@@ -79,7 +79,7 @@ struct CameraModelTests {
     }
 
     @Test func declinedRequestIsDenied() async {
-        let backend = SimulatedCaptureBackend(permission: .notDetermined, permissionAfterRequest: .denied)
+        let backend = SimulatedCaptureBackend(permission: .notDetermined, permissionAfterRequest: .denied, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: backend)
         await model.send(.requestPermission)
         #expect(model.state == .permissionDenied)
@@ -102,7 +102,7 @@ struct CameraModelTests {
         #expect(model.selectedLens == Self.teleHEIF)
         #expect(model.captureFormat == .processedFallback(.heif))
         #expect(model.sessionStatus == .running)
-        #expect(await backend.startRequests.last == CaptureRequest(lens: Self.teleHEIF))
+        #expect(await backend.startRequests.last == CaptureRequest(lens: Self.teleHEIF, preference: .bayerRAWWhereAvailable))
     }
 
     @Test func aFallbackPhotosDetailsSayWhetherItsLensCorrectsDistortion() async throws {
@@ -156,7 +156,7 @@ struct CameraModelTests {
         model.saveSettings.metadata.set(.location, isOn: true)
         await model.send(.capture)
         let request = await backend.captureRequests.first
-        #expect(request?.metadata == MetadataPlan(settings: model.saveSettings.metadata, appVersion: "0.2.0", softwareName: TestBrand.softwareName))
+        #expect(request?.metadata == MetadataPlan(settings: model.saveSettings.metadata, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
         guard case .saved = model.captureStatus else {
             Issue.record("expected a saved photo, got \(model.captureStatus)")
             return
@@ -168,7 +168,7 @@ struct CameraModelTests {
         let model = await Self.runningModel(backend, saver: nil)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.savingUnavailable))
-        #expect(await backend.captureRequests.first?.metadata == MetadataPlan())
+        #expect(await backend.captureRequests.first?.metadata == CaptureRequest.unkeptPlan)
     }
 
     @Test func aSaveFailureIsReported() async {
@@ -185,7 +185,7 @@ struct CameraModelTests {
         // developer held nothing: the default formats are RAW only, which isn't developed, so
         // the photo could finish saving before the test looked, as it did once under load.
         let library = GatedLibrary(gatedAdd: 1)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let model = await Self.runningModel(backend, saver: saver)
         #expect(model.saveSettings.formats == [.raw])
         let capture = Task { await model.send(.capture) }

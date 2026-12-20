@@ -69,6 +69,17 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter sizes: The chosen size for each lens.
     case setPhotoSizes([Lens.ID: PhotoDimensions])
 
+    /// Keep the camera's geometric distortion correction on for processed photos, or turn it off,
+    /// on lenses that let apps turn it off (``NopeSettings/correctsDistortion``; decision 211,
+    /// item A7). Send it when the camera screen appears and whenever the choice changes. When
+    /// the selected lens's processed photo is affected, the camera is reconfigured; while a photo
+    /// or a series is being taken (``CameraModel/photoSizeChangeBlocker``), the change waits and
+    /// is applied once the camera is free, as a photo size does. A Bayer RAW photo is never
+    /// affected.
+    ///
+    /// - Parameter isOn: Whether the correction stays on.
+    case setDistortionCorrection(Bool)
+
     /// The app came back to the foreground (`true`) or went to the background (`false`). Send it
     /// whenever the scene phase changes to or from the background (issue #64).
     ///
@@ -141,10 +152,11 @@ extension CameraIntent {
     /// Whether the intent is something the person did, by any means (a touch, VoiceOver, Voice
     /// Control, a keyboard, Siri, a shortcut, the Apple Watch), which Keep Screen On counts as
     /// activity (``CameraModel/activityCount``). The camera's own lifecycle (starting, the
-    /// permission, the foreground, the photo sizes, releasing previews) isn't.
+    /// permission, the foreground, the photo sizes, Distortion Correction, releasing previews)
+    /// isn't.
     public var isActivity: Bool {
         switch self {
-        case .start, .requestPermission, .setPhotoSizes, .setInForeground, .releasePhotoPreviews,
+        case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setInForeground, .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setLightMeterOpen, .setDisplay:
             false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,

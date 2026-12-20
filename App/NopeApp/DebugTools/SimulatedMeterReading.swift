@@ -95,14 +95,14 @@ enum SimulatedMeterReading {
         case .lightMeterDark:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: capabilities, reading: tooDark, readingCount: 1200,
-                readingInterval: SimulatedCameraLaunch.readingInterval)
+                readingInterval: SimulatedCameraLaunch.readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
         case .lightMeterInterrupted:
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: capabilities, eventsAfterStart: [.interrupted(.inUseElsewhere)],
-                readingSequence: alternating, readingInterval: SimulatedCameraLaunch.readingInterval)
+                readingSequence: alternating, readingInterval: SimulatedCameraLaunch.readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
         default:
             return SpotMeteringBackend(
-                simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities),
+                simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference),
                 readings: alternating, interval: SimulatedCameraLaunch.readingInterval)
         }
     }
@@ -112,6 +112,9 @@ enum SimulatedMeterReading {
 /// the metering spot (``SimulatedMeterReading/shift(at:)``), as a camera's meter does when it
 /// reads another part of the scene (issue #243). Everything else is the simulated backend's.
 final class SpotMeteringBackend: ManualCaptureBackend, LightCaptureBackend, LiveViewBackend, ComparisonCaptureBackend {
+    /// The simulated backend's capture preference.
+    var capturePreference: CapturePreference { simulated.capturePreference }
+
     /// The simulated backend that answers everything else.
     let simulated: SimulatedCaptureBackend
 

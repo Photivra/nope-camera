@@ -8,12 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000101 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000201 /* NopeCore */; };
-		A10000000000000000000102 /* NopeUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000202 /* NopeUI */; };
 		A10000000000000000000103 /* NopeCapture in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000203 /* NopeCapture */; };
 		A10000000000000000000106 /* NopeDevelop in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000206 /* NopeDevelop */; };
 		A10000000000000000000107 /* NopeSigning in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000207 /* NopeSigning */; };
 		A1000000000000000000010A /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000208 /* NopeCore */; };
-		A1000000000000000000010B /* NopeUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000209 /* NopeUI */; };
 		A1000000000000000000010C /* NopeCapture in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000020A /* NopeCapture */; };
 		A1000000000000000000010D /* NopeDevelop in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000020B /* NopeDevelop */; };
 		A1000000000000000000010E /* NopeSigning in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000020C /* NopeSigning */; };
@@ -29,6 +27,17 @@
 		C80000000000000000000101 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000102 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
 		C80000000000000000000103 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000501 /* DesignTokens.swift */; };
+		C80000000000000000000104 /* NopeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000502 /* NopeTheme.swift */; };
+		C80000000000000000000105 /* NopeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000502 /* NopeTheme.swift */; };
+		C80000000000000000000106 /* NopeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000502 /* NopeTheme.swift */; };
+		E10000000000000000000101 /* NopeUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E10000000000000000000501 /* NopeUI.framework */; };
+		E10000000000000000000103 /* NopeUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E10000000000000000000501 /* NopeUI.framework */; };
+		E10000000000000000000104 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = E10000000000000000000201 /* NopeCore */; };
+		E10000000000000000000105 /* NopeUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E10000000000000000000501 /* NopeUI.framework */; };
+		E10000000000000000000106 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = E10000000000000000000202 /* NopeCore */; };
+		E10000000000000000000110 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
+		E10000000000000000000111 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
+		E10000000000000000000112 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,6 +82,48 @@
 			proxyType = 1;
 			remoteGlobalIDString = B70000000000000000000401;
 			remoteInfo = NopeWatch;
+		};
+		E10000000000000000000301 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000401;
+			remoteInfo = NopeUI;
+		};
+		E10000000000000000000302 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000401;
+			remoteInfo = NopeUI;
+		};
+		E10000000000000000000303 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000401;
+			remoteInfo = NopeUI;
+		};
+		E10000000000000000000304 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000403;
+			remoteInfo = NopeUIResources;
+		};
+		E10000000000000000000305 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000403;
+			remoteInfo = NopeUIResources;
+		};
+		E10000000000000000000306 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000000000000000000403;
+			remoteInfo = NopeUIResources;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -125,7 +176,11 @@
 		A10000000000000000000506 /* NopeControls.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NopeControls.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70000000000000000000501 /* NopeWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NopeWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B70000000000000000000502 /* NopeWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		C80000000000000000000501 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignTokens.swift; path = ../Sources/NopeUI/DesignTokens.swift; sourceTree = "<group>"; };
+		C80000000000000000000501 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignTokens.swift; path = NopeUI/DesignTokens.swift; sourceTree = "<group>"; };
+		C80000000000000000000502 /* NopeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NopeTheme.swift; path = NopeUI/Logic/NopeTheme.swift; sourceTree = "<group>"; };
+		E10000000000000000000501 /* NopeUI.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = NopeUI.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		E10000000000000000000502 /* NopeAppUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeAppUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E10000000000000000000503 /* NopeUIResources.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeUIResources.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -151,7 +206,7 @@
 			);
 			target = A10000000000000000000404 /* NopeControls */;
 		};
-		A10000000000000000000E04 /* Exceptions for "Brand" folder in "NopeApp" target */ = {
+		A10000000000000000000E04 /* Exceptions for "Configs" folder in "NopeApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Brand.xcconfig,
@@ -159,13 +214,44 @@
 			);
 			target = A10000000000000000000401 /* NopeApp */;
 		};
-		A10000000000000000000E05 /* Exceptions for "Brand" folder in "NopeCaptureExtension" target */ = {
+		A10000000000000000000E05 /* Exceptions for "Configs" folder in "NopeCaptureExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Brand.xcconfig,
 				README.md,
 			);
 			target = A10000000000000000000403 /* NopeCaptureExtension */;
+		};
+		A10000000000000000000E06 /* Exceptions for "Configs" folder in "NopeControls" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Brand.xcconfig,
+				README.md,
+			);
+			target = A10000000000000000000404 /* NopeControls */;
+		};
+		E10000000000000000000E01 /* Exceptions for "Configs" folder in "NopeAppUnitTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Brand.xcconfig,
+				README.md,
+			);
+			target = E10000000000000000000402 /* NopeAppUnitTests */;
+		};
+		E10000000000000000000E02 /* Exceptions for "NopeUI" folder in "NopeUI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Configs/Brand.xcconfig,
+				Configs/BrandConfig.swift,
+				Configs/CaptureConfig.swift,
+				Configs/DevelopmentConfig.swift,
+				Configs/FactorySettingsConfig.swift,
+				Configs/FilesConfig.swift,
+				Configs/MetadataConfig.swift,
+				"Configs/NopeConfiguration+App.swift",
+				Configs/README.md,
+			);
+			target = E10000000000000000000401 /* NopeUI */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -175,10 +261,13 @@
 		C10000000000000000000602 /* NopeAppIntentsUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeAppIntentsUITests; sourceTree = "<group>"; };
 		A10000000000000000000603 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		A10000000000000000000604 /* NopeCaptureExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E02 /* Exceptions for "NopeCaptureExtension" folder in "NopeCaptureExtension" target */, ); path = NopeCaptureExtension; sourceTree = "<group>"; };
-		A10000000000000000000606 /* Brand */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E04 /* Exceptions for "Brand" folder in "NopeApp" target */, A10000000000000000000E05 /* Exceptions for "Brand" folder in "NopeCaptureExtension" target */, ); path = Brand; sourceTree = "<group>"; };
+		A10000000000000000000606 /* Configs */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E04 /* Exceptions for "Configs" folder in "NopeApp" target */, A10000000000000000000E05 /* Exceptions for "Configs" folder in "NopeCaptureExtension" target */, E10000000000000000000E01 /* Exceptions for "Configs" folder in "NopeAppUnitTests" target */, A10000000000000000000E06 /* Exceptions for "Configs" folder in "NopeControls" target */, ); name = Configs; path = NopeUI/Configs; sourceTree = "<group>"; };
 		A10000000000000000000605 /* NopeControls */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A10000000000000000000E03 /* Exceptions for "NopeControls" folder in "NopeControls" target */, ); path = NopeControls; sourceTree = "<group>"; };
 		B70000000000000000000601 /* NopeWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeWatch; sourceTree = "<group>"; };
 		B70000000000000000000602 /* NopeWatchUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeWatchUITests; sourceTree = "<group>"; };
+		E10000000000000000000601 /* NopeUI */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E10000000000000000000E02 /* Exceptions for "NopeUI" folder in "NopeUI" target */, ); path = NopeUI; sourceTree = "<group>"; };
+		E10000000000000000000602 /* NopeAppUnitTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeAppUnitTests; sourceTree = "<group>"; };
+		E10000000000000000000603 /* NopeUIResources */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NopeUIResources; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,12 +276,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000101 /* NopeCore in Frameworks */,
-				A10000000000000000000102 /* NopeUI in Frameworks */,
 				A10000000000000000000103 /* NopeCapture in Frameworks */,
 				A10000000000000000000106 /* NopeDevelop in Frameworks */,
 				A10000000000000000000107 /* NopeSigning in Frameworks */,
 				D10000000000000000000101 /* NopeViewfinder in Frameworks */,
 				D10000000000000000000102 /* NopeWatchLink in Frameworks */,
+				E10000000000000000000101 /* NopeUI.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -215,11 +304,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1000000000000000000010A /* NopeCore in Frameworks */,
-				A1000000000000000000010B /* NopeUI in Frameworks */,
 				A1000000000000000000010C /* NopeCapture in Frameworks */,
 				A1000000000000000000010D /* NopeDevelop in Frameworks */,
 				A1000000000000000000010E /* NopeSigning in Frameworks */,
 				D10000000000000000000103 /* NopeViewfinder in Frameworks */,
+				E10000000000000000000103 /* NopeUI.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -247,6 +336,30 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E10000000000000000000701 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E10000000000000000000104 /* NopeCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000702 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E10000000000000000000105 /* NopeUI.framework in Frameworks */,
+				E10000000000000000000106 /* NopeCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000705 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -255,6 +368,7 @@
 			children = (
 				A10000000000000000000504 /* Base.xcconfig */,
 				C80000000000000000000501 /* DesignTokens.swift */,
+				C80000000000000000000502 /* NopeTheme.swift */,
 				A10000000000000000000503 /* NopeApp.entitlements */,
 				A10000000000000000000508 /* NopeApp-Info.plist */,
 				A10000000000000000000507 /* NopeControls.entitlements */,
@@ -263,12 +377,15 @@
 				A10000000000000000000602 /* NopeAppUITests */,
 				C10000000000000000000602 /* NopeAppIntentsUITests */,
 				A10000000000000000000603 /* Shared */,
-				A10000000000000000000606 /* Brand */,
+				A10000000000000000000606 /* Configs */,
 				A10000000000000000000604 /* NopeCaptureExtension */,
 				A10000000000000000000605 /* NopeControls */,
 				B70000000000000000000601 /* NopeWatch */,
 				B70000000000000000000602 /* NopeWatchUITests */,
 				A10000000000000000000802 /* Products */,
+				E10000000000000000000601 /* NopeUI */,
+				E10000000000000000000602 /* NopeAppUnitTests */,
+				E10000000000000000000603 /* NopeUIResources */,
 			);
 			sourceTree = "<group>";
 		};
@@ -282,6 +399,9 @@
 				A10000000000000000000506 /* NopeControls.appex */,
 				B70000000000000000000501 /* NopeWatch.app */,
 				B70000000000000000000502 /* NopeWatchUITests.xctest */,
+				E10000000000000000000501 /* NopeUI.framework */,
+				E10000000000000000000502 /* NopeAppUnitTests.xctest */,
+				E10000000000000000000503 /* NopeUIResources.bundle */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -306,16 +426,17 @@
 				A10000000000000000000B02 /* PBXTargetDependency */,
 				A10000000000000000000B03 /* PBXTargetDependency */,
 				B70000000000000000000B01 /* PBXTargetDependency */,
+				E10000000000000000000B01 /* PBXTargetDependency */,
+				E10000000000000000000B04 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000601 /* NopeApp */,
 				A10000000000000000000603 /* Shared */,
-				A10000000000000000000606 /* Brand */,
+				A10000000000000000000606 /* Configs */,
 			);
 			name = NopeApp;
 			packageProductDependencies = (
 				A10000000000000000000201 /* NopeCore */,
-				A10000000000000000000202 /* NopeUI */,
 				A10000000000000000000203 /* NopeCapture */,
 				A10000000000000000000206 /* NopeDevelop */,
 				A10000000000000000000207 /* NopeSigning */,
@@ -383,16 +504,17 @@
 			buildRules = (
 			);
 			dependencies = (
+				E10000000000000000000B02 /* PBXTargetDependency */,
+				E10000000000000000000B05 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000604 /* NopeCaptureExtension */,
 				A10000000000000000000603 /* Shared */,
-				A10000000000000000000606 /* Brand */,
+				A10000000000000000000606 /* Configs */,
 			);
 			name = NopeCaptureExtension;
 			packageProductDependencies = (
 				A10000000000000000000208 /* NopeCore */,
-				A10000000000000000000209 /* NopeUI */,
 				A1000000000000000000020A /* NopeCapture */,
 				A1000000000000000000020B /* NopeDevelop */,
 				A1000000000000000000020C /* NopeSigning */,
@@ -417,6 +539,7 @@
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000605 /* NopeControls */,
 				A10000000000000000000603 /* Shared */,
+				A10000000000000000000606 /* Configs */,
 			);
 			name = NopeControls;
 			packageProductDependencies = (
@@ -473,6 +596,76 @@
 			productReference = B70000000000000000000502 /* NopeWatchUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		E10000000000000000000401 /* NopeUI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000000000000000000A01 /* Build configuration list for PBXNativeTarget "NopeUI" */;
+			buildPhases = (
+				E10000000000000000000901 /* Sources */,
+				E10000000000000000000701 /* Frameworks */,
+				E10000000000000000000903 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E10000000000000000000601 /* NopeUI */,
+			);
+			name = NopeUI;
+			packageProductDependencies = (
+				E10000000000000000000201 /* NopeCore */,
+			);
+			productName = NopeUI;
+			productReference = E10000000000000000000501 /* NopeUI.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		E10000000000000000000402 /* NopeAppUnitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000000000000000000A02 /* Build configuration list for PBXNativeTarget "NopeAppUnitTests" */;
+			buildPhases = (
+				E10000000000000000000902 /* Sources */,
+				E10000000000000000000702 /* Frameworks */,
+				E10000000000000000000904 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E10000000000000000000B03 /* PBXTargetDependency */,
+				E10000000000000000000B06 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E10000000000000000000602 /* NopeAppUnitTests */,
+				A10000000000000000000606 /* Configs */,
+			);
+			name = NopeAppUnitTests;
+			packageProductDependencies = (
+				E10000000000000000000202 /* NopeCore */,
+			);
+			productName = NopeAppUnitTests;
+			productReference = E10000000000000000000502 /* NopeAppUnitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E10000000000000000000403 /* NopeUIResources */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E10000000000000000000A03 /* Build configuration list for PBXNativeTarget "NopeUIResources" */;
+			buildPhases = (
+				E10000000000000000000705 /* Frameworks */,
+				E10000000000000000000906 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E10000000000000000000603 /* NopeUIResources */,
+			);
+			name = NopeUIResources;
+			packageProductDependencies = (
+			);
+			productName = NopeUIResources;
+			productReference = E10000000000000000000503 /* NopeUIResources.bundle */;
+			productType = "com.apple.product-type.bundle";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -507,6 +700,15 @@
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = B70000000000000000000401;
 					};
+					E10000000000000000000401 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					E10000000000000000000402 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					E10000000000000000000403 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 				};
 			};
 			buildConfigurationList = A10000000000000000000A01 /* Build configuration list for PBXProject "NopeCamera" */;
@@ -533,6 +735,9 @@
 				A10000000000000000000404 /* NopeControls */,
 				B70000000000000000000401 /* NopeWatch */,
 				B70000000000000000000402 /* NopeWatchUITests */,
+				E10000000000000000000401 /* NopeUI */,
+				E10000000000000000000402 /* NopeAppUnitTests */,
+				E10000000000000000000403 /* NopeUIResources */,
 			);
 		};
 /* End PBXProject section */
@@ -542,6 +747,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E10000000000000000000110 /* NopeUIResources.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -563,6 +769,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E10000000000000000000111 /* NopeUIResources.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -587,6 +794,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E10000000000000000000903 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000904 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E10000000000000000000112 /* NopeUIResources.bundle in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000906 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -595,6 +824,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C80000000000000000000101 /* DesignTokens.swift in Sources */,
+				C80000000000000000000104 /* NopeTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -624,6 +854,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C80000000000000000000102 /* DesignTokens.swift in Sources */,
+				C80000000000000000000105 /* NopeTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -632,10 +863,25 @@
 			buildActionMask = 2147483647;
 			files = (
 				C80000000000000000000103 /* DesignTokens.swift in Sources */,
+				C80000000000000000000106 /* NopeTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B70000000000000000000902 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000901 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000902 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -674,6 +920,36 @@
 			isa = PBXTargetDependency;
 			target = B70000000000000000000401 /* NopeWatch */;
 			targetProxy = B70000000000000000000302 /* PBXContainerItemProxy */;
+		};
+		E10000000000000000000B01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000401 /* NopeUI */;
+			targetProxy = E10000000000000000000301 /* PBXContainerItemProxy */;
+		};
+		E10000000000000000000B02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000401 /* NopeUI */;
+			targetProxy = E10000000000000000000302 /* PBXContainerItemProxy */;
+		};
+		E10000000000000000000B03 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000401 /* NopeUI */;
+			targetProxy = E10000000000000000000303 /* PBXContainerItemProxy */;
+		};
+		E10000000000000000000B04 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000403 /* NopeUIResources */;
+			targetProxy = E10000000000000000000304 /* PBXContainerItemProxy */;
+		};
+		E10000000000000000000B05 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000403 /* NopeUIResources */;
+			targetProxy = E10000000000000000000305 /* PBXContainerItemProxy */;
+		};
+		E10000000000000000000B06 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000000000000000000403 /* NopeUIResources */;
+			targetProxy = E10000000000000000000306 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -939,6 +1215,80 @@
 			};
 			name = Release;
 		};
+		E10000000000000000000D01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				DEFINES_MODULE = YES;
+				MACH_O_TYPE = staticlib;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).ui";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E10000000000000000000D02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				DEFINES_MODULE = YES;
+				MACH_O_TYPE = staticlib;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).ui";
+				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		E10000000000000000000D03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).unittests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		E10000000000000000000D04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).unittests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		E10000000000000000000D05 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).ui.resources";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = bundle;
+			};
+			name = Debug;
+		};
+		E10000000000000000000D06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).ui.resources";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = bundle;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1014,6 +1364,33 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		E10000000000000000000A01 /* Build configuration list for PBXNativeTarget "NopeUI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E10000000000000000000D01 /* Debug */,
+				E10000000000000000000D02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E10000000000000000000A02 /* Build configuration list for PBXNativeTarget "NopeAppUnitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E10000000000000000000D03 /* Debug */,
+				E10000000000000000000D04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E10000000000000000000A03 /* Build configuration list for PBXNativeTarget "NopeUIResources" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E10000000000000000000D05 /* Debug */,
+				E10000000000000000000D06 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -1027,10 +1404,6 @@
 		A10000000000000000000201 /* NopeCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeCore;
-		};
-		A10000000000000000000202 /* NopeUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = NopeUI;
 		};
 		A10000000000000000000203 /* NopeCapture */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1047,10 +1420,6 @@
 		A10000000000000000000208 /* NopeCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeCore;
-		};
-		A10000000000000000000209 /* NopeUI */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = NopeUI;
 		};
 		A1000000000000000000020A /* NopeCapture */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1087,6 +1456,14 @@
 		D10000000000000000000204 /* NopeWatchLink */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NopeWatchLink;
+		};
+		E10000000000000000000201 /* NopeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeCore;
+		};
+		E10000000000000000000202 /* NopeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NopeCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

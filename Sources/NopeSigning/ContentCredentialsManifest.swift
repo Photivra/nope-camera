@@ -4,8 +4,9 @@ import NopeCore
 /// The manifest the app writes for one file, as the JSON manifest definition the C2PA library takes.
 ///
 /// It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Signing"):
-/// - one `c2pa.created` action, with the IPTC digital source type `digitalCapture` (the image
-///   was captured from real life by a digital camera) and a plain description of what happened
+/// - one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
+///   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
+///   whose capture let the camera merge several frames; and a plain description of what happened
 ///   to the file;
 /// - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 ///
@@ -13,11 +14,9 @@ import NopeCore
 /// written, and the instance ID is a random UUID made for this file alone
 /// (docs/PRIVACY.md, "Content Credentials").
 struct ContentCredentialsManifest: Encodable, Equatable {
-    /// The IPTC digital source type for a photo captured from real life by a digital camera.
-    ///
-    /// From the IPTC Digital Source Type vocabulary:
-    /// <https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>.
-    static let digitalCapture = "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+    /// The IPTC digital source type for a photo captured from real life by a digital camera
+    /// (``DigitalSourceType/digitalCapture``).
+    static let digitalCapture = DigitalSourceType.digitalCapture.uri
 
     /// The `c2pa.actions.v2` assertion label (C2PA 2.2, §18.15).
     static let actionsLabel = "c2pa.actions.v2"
@@ -129,9 +128,11 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///
     /// - Parameters:
     ///   - file: What the file is.
+    ///   - sourceType: The IPTC digital source type, from what the capture did
+    ///     (``DigitalSourceType/init(_:)``).
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
-    init(file: SignableFile, generator: ClaimGenerator, instanceID: UUID) {
+    init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID) {
         self.format = file.mediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
         self.claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
@@ -140,7 +141,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 label: Self.actionsLabel,
                 data: Actions(actions: [
                     Action(
-                        action: Self.createdAction, digitalSourceType: Self.digitalCapture,
+                        action: Self.createdAction, digitalSourceType: sourceType.uri,
                         description: Self.description(of: file, by: generator.name))
                 ]))
         ]
@@ -154,12 +155,16 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// signed file can't be corrected later.
     ///
     /// The sentences are facts about what the library did, so their wording stays here; only the
-    /// app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2).
+    /// app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2). The package
+    /// chooses among the four from the file, and no app supplies its own (decision 211, question
+    /// 9). The fourth is for a processed photo an app chose on a lens that can save RAW
+    /// (`CapturePreference.processedAlways`): the third's "because this lens can't save RAW"
+    /// would then be false. Its wording was approved by the maintainer on 2026-12-19.
     ///
     /// - Parameters:
     ///   - file: What the file is.
     ///   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
-    /// - Returns: One or two plain sentences.
+    /// - Returns: One plain sentence.
     static func description(of file: SignableFile, by app: String) -> String {
         switch file {
         case .singleFrameRAW:
@@ -169,6 +174,8 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             "Developed by \(app) on the device from a single frame of RAW sensor data."
         case .deviceProcessedHEIF, .deviceProcessedJPEG:
             "Captured by \(app) and processed by the device's camera, because this lens can't save RAW."
+        case .chosenProcessedHEIF, .chosenProcessedJPEG:
+            "Captured by \(app) and processed by the device's camera."
         }
     }
 

@@ -6,15 +6,10 @@ import Foundation
 /// Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 /// starts from an empty dictionary and copies in only the values of fields in the app's
-/// ``MetadataPolicy`` (``MetadataField/catalog`` by default) that the switches allow, so a tag a
+/// ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
 /// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
 /// built from the same policy.
 public struct MetadataPlan: Equatable, Sendable {
-    /// The `UniqueCameraModel` a DNG carries when ``MetadataItem/exactCameraModel`` is off. The
-    /// DNG standard requires the tag (DNG 1.7, "UniqueCameraModel"), so the app writes a value
-    /// that names no device.
-    public static let genericUniqueCameraModel = "Generic camera"
-
     /// The `{TIFF}` fields a DNG's replacement metadata must always contain: `DateTime`, `Make`,
     /// `Model` and `Software`.
     ///
@@ -121,10 +116,21 @@ public struct MetadataPlan: Equatable, Sendable {
     /// The person's choices.
     public let settings: MetadataSettings
 
-    /// The fields a file may carry and the switch of each (decision 201): the app's policy,
-    /// ``MetadataPolicy/standard`` by default. The allowlist and the written metadata both come
-    /// from it.
+    /// The fields a file may carry and the switch of each (decision 201): the app's policy. The
+    /// allowlist and the written metadata both come from it.
     public let policy: MetadataPolicy
+
+    /// The texts written in the app's words (decision 211, item A14): the `UniqueCameraModel` a
+    /// DNG carries when ``MetadataItem/exactCameraModel`` is off,
+    /// ``MetadataTextOptions/genericCameraModel``. The DNG standard requires the tag (DNG 1.7,
+    /// "UniqueCameraModel"), so the plan writes the app's text, which names no device, and the
+    /// allowlist's text rule asks for exactly it.
+    public let metadataText: MetadataTextOptions
+
+    /// Whether a DNG gets a preview for file browsers, and its size (decision 211, item A15): the
+    /// RAW allowlist carries it (``MetadataAllowlist/dngPreview``), so the read-back checks a
+    /// preview against it, and ``PhotoSaver`` asks its writer for a preview of this size.
+    public let dngPreview: DNGPreviewOptions
 
     /// The app's version, such as `0.2.0`, written with the app's name when
     /// ``MetadataItem/appNameAndVersion`` is on.
@@ -155,15 +161,22 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - appVersion: The app's version, from its bundle.
     ///   - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
     ///     saves nothing.
-    ///   - policy: The fields a file may carry. ``MetadataPolicy/standard`` by default.
+    ///   - policy: The fields a file may carry: the app's policy
+    ///     (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
+    ///   - metadataText: The texts written in the app's words
+    ///     (``NopeConfiguration/metadataText``). Required: the package has no default.
+    ///   - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``).
+    ///     Required: the package has no default.
     public init(
         settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "",
-        policy: MetadataPolicy = .standard
+        policy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions
     ) {
         self.settings = settings
         self.appVersion = appVersion
         self.softwareName = softwareName
         self.policy = policy
+        self.metadataText = metadataText
+        self.dngPreview = dngPreview
     }
 
     /// The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
@@ -230,7 +243,7 @@ public struct MetadataPlan: Equatable, Sendable {
         ]
         if !settings.isOn(.exactCameraModel) {
             textRules[MetadataAllowlist.TagID(.primary, MetadataField.uniqueCameraModel.tag)] =
-                .exactly(Self.genericUniqueCameraModel)
+                .exactly(metadataText.genericCameraModel)
         }
         // A DNG always carries these four, empty when their switch is off (issue #65). With the
         // standard file tags on, the date is written as the standard's unknown form; any blank
@@ -269,6 +282,7 @@ public struct MetadataPlan: Equatable, Sendable {
             format: format, tags: tags, wildcardDirectories: [], blocks: blocks,
             xmpProperties: xmp, imageIOKeys: imageIOKeys, wildcardImageIODictionaries: wildcardDictionaries,
             requiredTags: format == .raw ? Self.requiredDNGTags : [], textRules: textRules,
+            dngPreview: dngPreview,
             xmpTextRules: [
                 Self.xmpMirrors[0].name: softwareRule, Self.xmpMirrors[1].name: .exactly(settings.ownerName),
                 Self.xmpMirrors[2].name: .exactly(settings.copyrightNotice),
@@ -316,7 +330,7 @@ public struct MetadataPlan: Equatable, Sendable {
         }
         if writes(.uniqueCameraModel, in: format) {
             let model = MetadataField.uniqueCameraModel.imageIOKeys[0]
-            let value = settings.isOn(.exactCameraModel) ? Self.value(of: model, in: source) : Self.genericUniqueCameraModel
+            let value = settings.isOn(.exactCameraModel) ? Self.value(of: model, in: source) : metadataText.genericCameraModel
             if let value { Self.put(value, at: model, in: &result) }
         }
         if writes(.artist, in: format) { Self.put(settings.ownerName, at: MetadataField.artist.imageIOKeys[0], in: &result) }

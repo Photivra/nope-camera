@@ -4,6 +4,9 @@ import NopeCore
 /// A manual-capable test backend: records applied controls, reading switches and brackets, and
 /// lets a test script errors and readings.
 actor ScriptedManualBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let exposureReadings: AsyncStream<ExposureReading>
     nonisolated let previewSource: (any CameraPreviewSource)?
@@ -67,7 +70,7 @@ actor ScriptedManualBackend: ManualCaptureBackend {
         return CapturedPhoto(
             data: isRAW ? CleanFiles.dng(for: allowlist) : FakeFiles.heif(for: allowlist), format: request.format,
             lensID: request.lens.id, dimensions: PhotoDimensions(width: 4, height: 3),
-            exposureDuration: exposureDuration, iso: iso, rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil)
+            exposureDuration: exposureDuration, iso: iso, rawImageData: isRAW ? Data(CleanFiles.rawImageData) : nil, isProcessedByChoice: false, mayMergeFrames: false)
     }
 
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {

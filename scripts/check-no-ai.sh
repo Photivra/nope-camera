@@ -20,8 +20,36 @@
 # Names are matched as whole words, so VisionKit, AVSpeechSynthesizer or a variable such as
 # isVisionOn are not flagged. scripts/check-archive.sh checks the linked frameworks of the built
 # binaries, so the claim holds for what ships too.
-# Run from the repository root. Optional first argument: a directory to check instead.
+#
+# Two scopes (decision 211, question 5; AGENTS.md, "Security checks"). The check is the same in
+# both; each scope reads its own files, and together they read every file listed above:
+#   --scope package  the package's guarantee for every app built on it: Sources/, Vendor/, the
+#                    package manifests (Package.swift, Package@swift-*.swift), and a module map or
+#                    model file under Sources/ or Vendor/;
+#   --scope app      Photivra Nope Camera's own rule: App/, Config/, Tools/, the Xcode project,
+#                    any other build settings file or module map, and a model file anywhere else.
+# With no --scope, both run, one labeled pass after the other, and the check fails if either does.
+# Usage, from the repository root: scripts/check-no-ai.sh [--scope package|app] [directory]
+# The optional directory is checked instead of the current one.
 set -euo pipefail
+
+scope=""
+if [[ "${1:-}" == "--scope" ]]; then
+  [[ $# -ge 2 ]] || { echo "no-ai: --scope needs a value: package or app" >&2; exit 2; }
+  scope=$2; shift 2
+elif [[ "${1:-}" == --scope=* ]]; then
+  scope="${1#--scope=}"; shift
+  [[ -n "$scope" ]] || { echo "no-ai: --scope needs a value: package or app" >&2; exit 2; }
+fi
+case "$scope" in
+  "")
+    status=0
+    "$BASH" "$0" --scope package "$@" || status=1
+    "$BASH" "$0" --scope app "$@" || status=1
+    exit "$status" ;;
+  package | app) ;;
+  *) echo "no-ai: unknown scope '$scope'; use --scope package or --scope app" >&2; exit 2 ;;
+esac
 
 root="${1:-.}"
 cd "$root"
@@ -31,8 +59,10 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git ls-files -z -co --exclude-standard
 else
   find . \( -type f -o -type d \) ! -path . -print0
-fi | python3 -I -c '
-import re, sys
+fi | NO_AI_SCOPE="$scope" python3 -I -c '
+import os, re, sys
+
+scope = os.environ["NO_AI_SCOPE"]
 
 frameworks = r"(?:CoreML|Vision|NaturalLanguage|Speech|SoundAnalysis|CreateML[A-Za-z]*|FoundationModels)"
 attribute = r"@[A-Za-z_]+(?:\([^)]*\))?\s+"
@@ -61,9 +91,14 @@ model = re.compile(r"(?:^|/)([^/]+\.(?:mlmodel|mlpackage|mlmodelc))(?:/|$)", re.
 
 manifest = re.compile(r"Package(?:@swift-[0-9.]+)?\.swift")
 
+def in_package(path):
+    return path.startswith(("Sources/", "Vendor/")) or bool(manifest.fullmatch(path))
+
 def in_scope(path):
-    return (path.startswith(("Sources/", "App/", "Tools/", "Vendor/", "Config/")) or bool(manifest.fullmatch(path))
-            or path.endswith((".pbxproj", ".xcconfig", ".modulemap")))
+    if scope == "package":
+        return in_package(path)
+    return not in_package(path) and (path.startswith(("App/", "Tools/", "Config/"))
+                                     or path.endswith((".pbxproj", ".xcconfig", ".modulemap")))
 
 failures, models = [], set()
 for path in sys.stdin.buffer.read().decode("utf-8", "surrogateescape").split("\0"):
@@ -71,7 +106,7 @@ for path in sys.stdin.buffer.read().decode("utf-8", "surrogateescape").split("\0
     if not path:
         continue
     match = model.search(path)
-    if match:
+    if match and in_package(path) == (scope == "package"):
         models.add(path[: match.end(1)])
     if not in_scope(path):
         continue
@@ -91,10 +126,15 @@ for path in sys.stdin.buffer.read().decode("utf-8", "surrogateescape").split("\0
 for path in sorted(models):
     failures.append(f"{path}: a machine-learning model in the repository")
 
+label = {"package": "no-ai [package: Sources/, Vendor/, Package.swift]",
+         "app": "no-ai [app: App/, Config/, Tools/, the Xcode project]"}[scope]
 for failure in failures:
-    print(f"no-ai: {failure}")
+    print(f"{label}: {failure}")
 if failures:
-    print("no-ai: the app adds no AI image processing and bundles no machine-learning model (AGENTS.md, \"Code\")")
+    if scope == "package":
+        print(f"{label}: the package imports and links no AI or machine-learning framework and holds no model, for every app built on it (AGENTS.md, \"The package\x27s guarantees\")")
+    else:
+        print(f"{label}: Photivra Nope Camera adds no AI image processing and bundles no machine-learning model (AGENTS.md, \"Photivra Nope Camera\x27s own rules\")")
     sys.exit(1)
-print("no-ai: no AI or machine-learning framework imported or linked, and no model file")
+print(f"{label}: no AI or machine-learning framework imported or linked, and no model file")
 '

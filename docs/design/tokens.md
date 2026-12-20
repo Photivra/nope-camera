@@ -2,7 +2,7 @@
 
 Design version: 1.0.0, direction B · Reach (2026-11-17; `viewerFallback` added 2026-11-18). Themes (issue 138, part 1) added for 1.1.0 on 2026-11-28: the "In a theme" column, the new color tokens and "Themes" under Color.
 
-The tokens of the design, as a list for the build. [design-system.html](design-system.html) shows the same tokens drawn. Each name maps one to one to a Swift constant in a new file, `Sources/NopeUI/DesignTokens.swift`. No view uses a literal spacing, radius, size, color or duration once this file exists; a test or lint check fails on new literals outside the scales (issue 74).
+The tokens of the design, as a list for the build. [design-system.html](design-system.html) shows the same tokens drawn. Each name maps one to one to a Swift constant in a new file, `App/NopeUI/DesignTokens.swift`. No view uses a literal spacing, radius, size, color or duration once this file exists; a test or lint check fails on new literals outside the scales (issue 74).
 
 ## Spacing: `enum NopeSpace` (`CGFloat`)
 
@@ -91,7 +91,7 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 
 ## Color: `enum NopeColor` (`Color`)
 
-"In a theme" is the color a theme other than Standard draws (issue 138; [release-1.1.md](release-1.1.md), section 13): **B** is the theme's background, **F** its color for text and buttons, and the other colors are worked out from the two by `NopeThemePalette` in `Sources/NopeCore/NopeTheme.swift` (see "Themes" below). With Standard, the default, every token is its definition here, exactly as in 1.0.0. "Fixed" is the same in every theme.
+"In a theme" is the color a theme other than Standard draws (issue 138; [release-1.1.md](release-1.1.md), section 13): **B** is the theme's background, **F** its color for text and buttons, and the other colors are worked out from the two by `NopeThemePalette` in `App/NopeUI/Logic/NopeTheme.swift` (see "Themes" below). With Standard, the default, every token is its definition here, exactly as in 1.0.0. "Fixed" is the same in every theme.
 
 | Token | Definition | Mockup value | In a theme | Meaning |
 | --- | --- | --- | --- | --- |
@@ -128,13 +128,13 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 
 Rules: one meaning for each color; never color alone; no yellow as a status color; brand color reaches system controls only through `tint`. Night mode keeps the existing `NightModeStyle` (everything multiplied by pure red); `night` and `nightOutline` are for the custom-drawn parts. Night mode is not affected by any theme: while it is on, the tokens are Standard's.
 
-Colors are written only in `DesignTokens.swift` and `Sources/NopeCore/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `Sources/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
+Colors are written only in `DesignTokens.swift` and `App/NopeUI/Logic/NopeTheme.swift`. `scripts/check-architecture.sh` ("Color literals") fails on a color written anywhere else in `App/NopeUI`: a `Color`, `UIColor`, `CGColor` or `NSColor` initializer, a named system color (`Color.clear` is allowed), a shorthand such as `.white` or `.black`, `#colorLiteral`, or a `NopeRGB` value written by hand. A view that shows a theme in its own colors uses `NopeColor.swatch(_:)`.
 
 The tokens `DesignTokens.swift` adds for the drawing, not in the table: `selectedLabel` (black; B), `selectedLabelSecondary` (`#3A3A3C`; the selected secondary), `hairline` (black; B), `row` and `page` (the system's with Standard; row color and B), `cameraBackground` (`launchBackground` with Standard; B), `pageStyle` (the system's `.background` with Standard; B: the page of every screen and sheet that isn't the camera), `tint` and `primaryStyle`, `tertiaryStyle` (the system's with Standard; F and the secondary text); fixed: `nightOutlineUnderMultiply`, `controlFillNight`, `nightRowUnderMultiply`, `nightBackground`, `nightInk` (white under the multiply), `nightInkDark`, `nightTrackUnderMultiply`, `unmultiplied` (the multiply that changes nothing), `pictureGuide` and `pictureGuideEdge` (white and black: the grid, the level, the focus square, the histogram and the Compare divider, drawn on the picture), `pictureEmpty`, `viewfinderPlaceholder`, `privacyCover` (the viewer's and Compare's covers), `hitArea`, the filled marks of release-1.1.md 13.11: `warningFill` (`#FF9F0A`), `stopFill` (`#FF7169`) and `markInk` (black; 10.22:1 and 7.82:1 on the two fills), from `NopeMarkColors` in `NopeTheme.swift`, and the night values of the disabled colors, `nightDisabledLabelUnderMultiply` and `nightDisabledFillUnderMultiply` (see "Disabled controls" below).
 
 **Night mode rows.** In night mode every settings page and sheet (`NopeForm` and `NopeList`) draws its rows in `nightRowUnderMultiply`, `Color(white: 0x1C / 255)`, shown as `#1C0000` under the multiply, on a black page (`#000000`), as the dark appearance does outside a sheet (`#1C1C1E` rows on black). Contrast: the night red `#FF0000` is 5.0:1 on `#1C0000`. The system's sheet rows, `#2C2C2E`, showed as `#2C0000`, 4.74:1, which the iOS 26.5 accessibility audit reported as "Contrast nearly passed"; they are no longer used in night mode. Outside night mode the system's rows and page are unchanged with Standard; another theme draws its row color on B.
 
-### Themes: `NopeTheme` and `NopeThemePalette` (`Sources/NopeCore/NopeTheme.swift`)
+### Themes: `NopeTheme` and `NopeThemePalette` (`App/NopeUI/Logic/NopeTheme.swift`)
 
 A theme is two 8-bit sRGB colors, B and F. Standard alone also has an accent, `#40C8E0` (decision 49). The palette function:
 

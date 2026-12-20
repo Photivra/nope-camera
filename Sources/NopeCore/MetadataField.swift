@@ -55,7 +55,7 @@ public struct ImageIOKey: Hashable, Sendable, CustomStringConvertible {
 /// One tag on the allowlist: where it lives in the file, its ImageIO names, which switch (or
 /// lock) controls it, and which formats may carry it.
 ///
-/// ``MetadataField/catalog`` lists every one of the standard policy (``MetadataPolicy/standard``);
+/// ``MetadataField/catalog`` lists every one of the documented policy (``MetadataPolicy/documented``);
 /// nothing outside an app's policy is ever written or accepted.
 public struct MetadataField: Hashable, Sendable {
     /// What controls a field.
@@ -87,7 +87,7 @@ public struct MetadataField: Hashable, Sendable {
     /// let contrast = MetadataField(
     ///     "Contrast", .exif, 0xA408, [ImageIOKey("{Exif}", "Contrast")], .optional([.exposureSettings]),
     ///     [.raw, .heif, .jpeg])
-    /// let policy = MetadataPolicy(fields: MetadataPolicy.standard.fields + [contrast])
+    /// let policy = MetadataPolicy(fields: MetadataPolicy.documented.fields + [contrast])
     /// ```
     ///
     /// - Parameters:

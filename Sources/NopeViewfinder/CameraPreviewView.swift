@@ -48,6 +48,16 @@ struct PreviewHost: UIViewRepresentable {
     /// The color table to draw the live picture through, or `nil`.
     let colorTable: ColorLookupTable?
 
+    /// Creates a host for a preview handle.
+    ///
+    /// - Parameters:
+    ///   - source: The preview handle whose session to show.
+    ///   - colorTable: The color table to draw the live picture through, or `nil`.
+    init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?) {
+        self.source = source
+        self.colorTable = colorTable
+    }
+
     /// Creates a host for the session's shared preview layer.
     ///
     /// - Parameter context: The representable context.

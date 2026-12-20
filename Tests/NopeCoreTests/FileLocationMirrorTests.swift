@@ -214,7 +214,7 @@ struct PhotoSaverOptionTests {
         options.heifBitDepth = .eight
         settings.fileOptions = options
         let saver = PhotoSaver(
-            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+            developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         _ = try await saver.save(PhotoSaverTests.rawPhoto(), settings: settings)
         #expect(await developer.recorder.options == [options, options])
     }
@@ -236,7 +236,7 @@ struct MirroredOrientationTests {
     /// for the front camera), and each is mirrored in every format the backend writes.
     @Test(arguments: [1, 3, 6, 8])
     func everyFormatCarriesTheMirroredValue(system: Int) {
-        var plan = MetadataPlan()
+        var plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         plan.mirrorsHorizontally = true
         let source: [String: Any] = ["Orientation": system, "{TIFF}": ["Orientation": system]]
         for format in PhotoFormat.allCases {
@@ -245,11 +245,11 @@ struct MirroredOrientationTests {
             #expect((properties["{TIFF}"] as? [String: Any])?["Orientation"] as? Int == MetadataPlan.mirroredOrientation(system))
         }
         // Off, the system's value is kept.
-        #expect(MetadataPlan().properties(for: .raw, from: source)["Orientation"] as? Int == system)
+        #expect(MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .raw, from: source)["Orientation"] as? Int == system)
     }
 
     @Test func aMissingOrientationIsMirroredFromUpright() {
-        var plan = MetadataPlan()
+        var plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         plan.mirrorsHorizontally = true
         #expect(plan.properties(for: .raw, from: [:])["Orientation"] as? Int == 2)
         // A TIFF-only value is used when the top-level one is missing.
@@ -258,7 +258,7 @@ struct MirroredOrientationTests {
 
     /// A developed copy is rendered upright, so its explicit orientation wins over mirroring.
     @Test func anExplicitOrientationWins() {
-        var plan = MetadataPlan()
+        var plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         plan.mirrorsHorizontally = true
         #expect(plan.properties(for: .heif, from: ["Orientation": 6], orientation: 1)["Orientation"] as? Int == 1)
     }
@@ -267,7 +267,7 @@ struct MirroredOrientationTests {
     /// rule applies to it.
     @Test(arguments: [2, 4, 5, 7])
     func theReadBackAcceptsMirroredValues(value: Int) {
-        let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         let root = CleanFiles.tiff(for: allowlist)
         root.entries.removeAll { $0.0 == 0x0112 }
         root.entries.append((0x0112, .short([UInt16(value)])))
@@ -311,7 +311,7 @@ struct PhotoLocationTests {
     func theLocationIsWrittenOnlyWhenOn(format: PhotoFormat) {
         let place = PhotoLocation(latitude: 10, longitude: 20, altitude: 30)
         let source: [String: Any] = ["{GPS}": ["Speed": 4.0, "ImgDirection": 90.0, "Latitude": 1.0] as [String: Any]]
-        var off = MetadataPlan()
+        var off = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         off.location = place
         #expect(off.properties(for: format, from: source)["{GPS}"] == nil)
 
@@ -319,7 +319,7 @@ struct PhotoLocationTests {
         settings.set(.location, isOn: true)
         // The GPS version the standard file tags add is tested in `StandardFileTagsTests`.
         settings.writesStandardFileTags = false
-        var on = MetadataPlan(settings: settings)
+        var on = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         on.location = place
         let gps = on.properties(for: format, from: source)["{GPS}"] as? [String: Any]
         #expect(gps?.count == 6)
@@ -328,7 +328,7 @@ struct PhotoLocationTests {
 
         // A developed copy without a location of its own takes the allowlisted GPS fields of
         // its DNG, and nothing else.
-        let developed = MetadataPlan(settings: settings).properties(for: format, from: source, orientation: 1)
+        let developed = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: format, from: source, orientation: 1)
         let copied = developed["{GPS}"] as? [String: Any]
         #expect(copied?.keys.sorted() == ["Latitude"])
     }
@@ -337,14 +337,14 @@ struct PhotoLocationTests {
     @Test func theGPSFieldsAreOnTheAllowlist() {
         var settings = MetadataSettings()
         settings.set(.location, isOn: true)
-        let plan = MetadataPlan(settings: settings)
+        let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         for format in PhotoFormat.allCases {
             let allowlist = plan.allowlist(for: format, signed: false)
             for field in MetadataField.gpsFields {
                 #expect(allowlist.allows(MetadataAllowlist.TagID(.gps, field.tag)))
                 #expect(field.imageIOKeys.allSatisfy(allowlist.allows))
             }
-            #expect(!MetadataPlan().allowlist(for: format, signed: false).allows(MetadataAllowlist.TagID(.gps, 0x0002)))
+            #expect(!MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: format, signed: false).allows(MetadataAllowlist.TagID(.gps, 0x0002)))
         }
     }
 }

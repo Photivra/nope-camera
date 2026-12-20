@@ -94,7 +94,9 @@ for any user-facing claim comes from
   date, device or Content Credentials); the encoder writes only the picture's size, the sRGB
   profile and EXIF `ColorSpace` and pixel dimensions. `CameraModel.sessionPhotos`
   (`SessionPhotos`) keeps it with the photo's saved record, the lens and the time the shutter
-  took it, under these rules:
+  took it, under these rules (the sizes and counts below are Photivra Nope Camera's
+  configuration, `FilesConfig.viewer` in `App/NopeUI/Configs`; the package takes them from the
+  app, decision 211):
   - never written to disk, logged or copied, and never read from Photos (add-only access);
   - only the newest 20 photos keep a preview; when a 21st is saved, the oldest of them loses its
     preview, and only its thumbnail remains;
@@ -390,7 +392,7 @@ random and made for that file alone.
 | Item | Value | Same for everyone, or per file |
 |---|---|---|
 | Claim generator | "Photivra Nope Camera" and the app version (for example `0.1.0`); the C2PA library adds its own name and version (`org.contentauth.c2pa_rs`) | Same for everyone on that version |
-| Action | One `c2pa.created` action, digital source type `digitalCapture` (IPTC), and a fixed description (below) | Same for every file of that kind |
+| Action | One `c2pa.created` action, an IPTC digital source type (below), and a fixed description (below) | Same for every file of that kind |
 | Instance ID | `xmp:iid:` and a random UUID | Random, per file |
 | Hash binding | A SHA-256 hash of the file's bytes, excluding the manifest itself (`c2pa.hash.data` for DNG and JPEG, `c2pa.hash.bmff.v3` for HEIF) | Depends only on the file |
 | Signature | ES256 by the file's own key | Per file |
@@ -410,6 +412,24 @@ Descriptions (written into the file in English; owner-approved wording pending):
   RAW sensor data."
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
   camera, because this lens can't save RAW."
+
+The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes
+from what the capture asked for, carried with the file as `PhotoFile.mayMergeFrames`, and is one of
+two values of the IPTC Digital Source Type vocabulary:
+
+- `http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture` for every single-frame capture:
+  every DNG, the HEIF and JPEG copies developed from it, and a processed photo taken at `.speed`
+  quality prioritization. Photivra Nope Camera takes every photo at `.speed`
+  (`CaptureConfig`), so all its files carry this value.
+- `http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture` ("Multi-frame
+  computational capture sampled from real life", IPTC) for a processed photo an app built on the
+  package asks for at `.balanced` or `.quality`, where the photo output may apply "a variety of
+  multi-image fusion techniques" (`AVCapturePhotoOutput.h`). No public API reports whether a
+  given photo was merged, so this follows the request. Whether a `.speed` processed photo can
+  itself be merged from several frames isn't stated in the header, and isn't checked on a device.
+
+The value only replaces the value of the existing field: no other part of the manifest changes,
+and nothing about the Distortion Correction setting is written into the manifest.
 
 They say "device", not "phone", because an iPad writes the same text, and a description written
 into a signed file can't be corrected later. The signature names the app and its version as the
@@ -439,14 +459,16 @@ re-encoding by a sharing app) breaks the signature or removes it.
 ## Processing
 
 The app asks the camera for as little processing as the device allows
-(`ProcessingSwitches.leastProcessing` in `NopeCapture`): `.speed` quality prioritization; Apple
+(`ProcessingSwitches.processed(_:)` and `ProcessingSwitches.bayerRAWPhoto(_:)` in `NopeCapture`,
+with the app's `CaptureOptions`): `.speed` quality prioritization; Apple
 ProRAW, fast capture prioritization, deferred delivery, constant color and content-aware
 distortion correction off where the photo output offers them; the camera's geometric distortion
-correction off where the camera allows it; and zoom 1.0.
+correction off where the camera allows it, unless the person turns Distortion Correction on (below);
+and zoom 1.0.
 
 - **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
   turns these two on where the photo output reports them supported
-  (`ProcessingSwitches.bayerRAWSession`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
+  (`ProcessingSwitches.bayerRAWSession(_:)`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
   the photo output keeps its most recent frames in memory, and a photo can be a frame exposed
   just before the press was registered; Apple's header says "The timestamp of the AVCapturePhoto
   may be slightly earlier than when -capturePhotoWithSettings:delegate: was called". Responsive
@@ -470,7 +492,10 @@ correction off where the camera allows it; and zoom 1.0.
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
-  the file without changing its pixels and writes only the allowlisted metadata.
+  the file without changing its pixels and writes only the allowlisted metadata. It asks the
+  camera to compress the file at maximum quality (`AVVideoQualityKey` 1.0, Photivra Nope
+  Camera's `CaptureConfig`; maintainer's decision of 2026-12-19), which changes only the file's
+  compression and adds no metadata; `AVVideoSettings.h` documents 1.0 as lossless for HEIC.
 - **The "Processed" marker (issue #80):** before a photo is taken with such a lens, the camera
   shows "Processed" with an amber triangle in its format status, also in clean view (VoiceOver:
   "Processed: no RAW on this lens"). Tapping it opens the lens's processing note: what the phone
@@ -482,10 +507,24 @@ correction off where the camera allows it; and zoom 1.0.
   camera", and a signed file's manifest says the phone processed it.
 - **Distortion correction per lens (issue #80):** `Lens.distortionCorrection` is what the camera
   reports, not a measurement. `turnedOff`: the camera offers the switch
-  (`isGeometricDistortionCorrectionSupported`) and the app turns it off. `notSwitchable`: the
-  camera offers no switch and doesn't report whether the processed photo is corrected, so the
-  note says its photos may be corrected. The processing note and "What's in This Photo" (for a
-  processed fallback) show it. Which lenses correct their processed photos anyway is a device
+  (`isGeometricDistortionCorrectionSupported`) and the app turns it off. `leftOn`: the camera
+  offers the switch and the app leaves it on, because Distortion Correction is on (below).
+  `notSwitchable`: the camera offers no switch and doesn't report whether the processed photo is
+  corrected, so the note says its photos may be corrected. The processing note and "What's in
+  This Photo" (for a processed fallback) show it, with the setting applied
+  (`CameraModel.selectedLensDistortionCorrection`).
+- **Distortion Correction (decision 211, item A7):** Settings › Photos › Distortion Correction,
+  off by default (`FactorySettingsConfig`, `NopeSettings.correctsDistortion`); offered only on a
+  device with a lens without Bayer RAW that has the switch. On, the app leaves the camera's
+  geometric distortion correction on for a processed photo on such a lens
+  (`CapturePolicy.correctsDistortion(for:)`). It changes nothing else: a Bayer RAW session and
+  request are the same with it on or off, as RAW captures never have the correction
+  (`AVCaptureDevice.h`); a DNG keeps its lens correction instructions (`OpcodeList1` to `3`)
+  only by the Lens Correction Instructions switch; and no file records the setting: a processed
+  HEIF or JPEG is written with the same metadata plan and the same tags with it on or off
+  (`DistortionCorrectionSettingTests`). Presets store it, and Factory Defaults turns it off.
+  The setting is per device, not per photo type (`geometricDistortionCorrectionEnabled` is an
+  `AVCaptureDevice` property), and today describes processed photos only. Which lenses correct their processed photos anyway is a device
   check (`TESTING.md`, "Processing disclosure on a device").
 - **Focus on Faces (issue #80; Face Detection before 1.0.0):** Settings › Camera › Focus on
   Faces, off by default. Off sets
@@ -557,11 +596,15 @@ explains each one in plain words.
 The settings model is `MetadataSettings` in `NopeCore`; `MetadataPlan` turns it into each file's
 allowlist and metadata.
 
-The allowlist on this page is `MetadataPolicy.standard` (`MetadataField.catalog`), the policy
-Photivra Nope Camera uses. Another app built on these packages may pass its own
-`MetadataPolicy` (issue #206); that policy is then that app's allowlist, and that app's statement
-to document. The method stays the same: metadata is built from the policy, and every file is read
-back against it before it is saved.
+The allowlist on this page is `MetadataPolicy.documented` (`MetadataField.catalog`), the policy
+Photivra Nope Camera names in its configuration (`NopeConfiguration.app`). The package has no
+default policy and no default switch settings (decision 209): every app names its policy and the
+details that come on when the master is turned off, and Photivra Nope Camera's values are pinned
+against 1.1.0's by its unit tests (`AppConfigurationTests`). Another app built on these packages
+may pass its own `MetadataPolicy` (issue #206); that policy is then that app's allowlist, and that
+app's statement to document. A statement on this page is true of a file only when the app passed
+`MetadataPolicy.documented`. The method stays the same: metadata is built from the policy, and
+every file is read back against it before it is saved.
 
 **Master switch: "Remove all optional details", on by default.**
 - **When on,** every switch below is off, so files carry only the locked items, plus the
@@ -570,7 +613,8 @@ back against it before it is saved.
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
 
-The "Default" column below is each item's setting when the user turns the master off. Because
+The "Default" column below is each item's setting when the user turns the master off: Photivra
+Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`. Because
 turning the master on clears every item, turning it off always starts from these defaults.
 
 ### Switches (removing these never breaks the photo)
@@ -645,11 +689,13 @@ copy. Orientation is a locked item and the read-back accepts all eight values.
 
 ### Developed file options
 
-Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the compression of the HEIF and JPEG copies, the
-HEIF bit depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a
-quarter of the RAW's width and height). They change only how the developed copies are encoded,
-never the RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a
-smaller copy, set to its size. The defaults are the earlier encoding. Every combination is encoded and read back in the unit tests. The full list of what an
+Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the HEIF bit
+depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a quarter
+of the RAW's width and height). They change only how the developed copies are encoded, never the
+RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a smaller
+copy, set to its size. The defaults are the earlier encoding. The copies are always compressed at
+maximum quality, 1.0 (`FilesConfig.copyQuality`; maintainer's decision of 2026-12-19); there is
+no compression setting, and a lower quality saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
@@ -712,7 +758,7 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   re-encoded by the app (`docs/ARCHITECTURE.md`, "From capture to Photos").
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
-  "up", no embedded thumbnail, and the person's file options (compression, HEIF bit depth,
+  "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
   color space; see "Developed file options"). Both looks (`SaveSettings.developedLook`, owner decision
   2026-11-12) demosaic the sensor data and apply the file's white balance and color matrices,
   with noise reduction, sharpening, local contrast, local tone mapping and lens correction
@@ -765,7 +811,7 @@ for all 8,192 switch combinations in every format.
 | Locked: DNG version | `DNGVersion`, `DNGBackwardVersion` | — |
 | Locked: orientation | `Orientation` | `Orientation` |
 | Locked: color profile | — | EXIF `ColorSpace`; the ICC profile (JPEG `APP2`, HEIF `colr`) |
-| Exact camera model for RAW editors | `UniqueCameraModel`, always present; "Generic camera" when off | — |
+| Exact camera model for RAW editors | `UniqueCameraModel`, always present; "Generic camera" when off (Photivra Nope Camera's configuration, `MetadataConfig.text`) | — |
 | Location | the GPS directory pointer and, in it, only `GPSVersionID`, `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`, `GPSLongitude`, `GPSAltitudeRef`, `GPSAltitude` (see "Location") | same |
 | Date and time taken | `DateTime`, `DateTimeOriginal`, `DateTimeDigitized` | same, plus HEIF XMP `photoshop:DateCreated`, `xmp:CreateDate`, `xmp:ModifyDate` (no fraction or zone unless those switches are on) |
 | Sub-second time | `SubSecTime`, `SubSecTimeOriginal`, `SubSecTimeDigitized` | same |
@@ -797,7 +843,9 @@ out; and for `DateTime` with Standard File Tags on, any blank date: at most 19 c
 blank or a colon, with or without NUL padding): which encoding AVFoundation writes is a device
 check below; a digit or any other text fails. HEIF
 and JPEG don't need them, so they leave them out when the switch is off. `UniqueCameraModel`
-keeps its "Generic camera" value.
+keeps its "Generic camera" value. That text is Photivra Nope Camera's configuration
+(`MetadataConfig.text`): the package writes, and the read-back asks for exactly, the printable
+ASCII text the app gives it.
 
 **Containers.** A JPEG may hold only `APP0` (JFIF), `APP1` (EXIF), `APP2` (ICC profile), the
 empty IPTC record ImageIO always writes in `APP13` (no fields; checked byte for byte), and the
@@ -815,7 +863,11 @@ details of its own. Its directory holds only the tags above, with those values
 (`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
 pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
 profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
-exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes. A HEIF
+exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 1,048,576 bytes (300,000 before 1.2.0),
+at JPEG quality 1.0 where that fits, otherwise 0.8, 0.6 or 0.4. These sizes and qualities are
+Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
+the read-back both take them from the app, and an app that turns the preview off saves every DNG
+as the camera wrote it, where a preview then fails the read-back. A HEIF
 or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
 rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a

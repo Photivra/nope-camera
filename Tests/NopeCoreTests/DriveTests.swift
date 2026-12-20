@@ -25,6 +25,9 @@ actor Ticker {
 /// A backend that wraps ``ScriptedBackend`` and runs a hook before each photo, so a test can act
 /// in the middle of a burst.
 actor HookedBackend: CaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var previewSource: (any CameraPreviewSource)? { nil }
@@ -674,7 +677,7 @@ struct DriveTests {
     @Test(arguments: [1, 3])
     func aFrameThatCantBeSavedEndsTheBurst(failingAdd: Int) async {
         let library = FailingLibrary(failingAdd: failingAdd)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let model = await makeModel(saver: saver)
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))
@@ -713,7 +716,7 @@ struct DriveTests {
     @Test func lastFrameThatCantBeSavedEndsTheBurst() async {
         // The add that fails is the burst's last frame, saved after the loop.
         let library = FailingLibrary(failingAdd: DriveModel.maximumBurstFrames)
-        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let model = await makeModel(saver: saver)
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))
@@ -725,7 +728,7 @@ struct DriveTests {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens, captureErrors: [nil, .captureFailed])
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FailingLibrary(failingAdd: 1),
-            appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let model = await makeModel(backend: backend, saver: saver)
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))

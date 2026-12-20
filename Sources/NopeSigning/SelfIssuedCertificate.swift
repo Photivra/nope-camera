@@ -13,7 +13,7 @@ import X509
 /// Privacy rule: every field except the key and the random serial number is the same for every
 /// file and every person, so the certificate identifies no one and links no two files
 /// (docs/PRIVACY.md, "Content Credentials"):
-/// - the subject and issuer are only one common name, the app's ``NopeBrand/certificateName``;
+/// - the subject and issuer are only one common name, the app's `NopeBrand.certificateName`;
 /// - the validity is a fixed range, ``notValidBefore`` to ``notValidAfter``, so it doesn't
 ///   reveal when the photo was taken;
 /// - there is no email address, location, organization or device detail.
@@ -40,7 +40,7 @@ enum SelfIssuedCertificate {
     ///
     /// - Parameters:
     ///   - key: The file's one-use key. It signs the certificate and its public key goes into it.
-    ///   - commonName: The subject and issuer common name, the app's ``NopeBrand/certificateName``:
+    ///   - commonName: The subject and issuer common name, the app's `NopeBrand.certificateName`:
     ///     the same for every file.
     /// - Returns: The certificate as a PEM string.
     /// - Throws: An error from swift-certificates if the key can't sign or the certificate can't

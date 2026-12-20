@@ -36,5 +36,5 @@ The default is {fact:look.default}.
 - {ui:This changes only the HEIF and JPEG copies. The RAW is never changed.}
 - The viewfinder doesn't show the look: it is a preview that iOS processes. See
   [The viewfinder is a preview](topic:viewfinder-preview).
-- The size, compression and color space of the copies are set apart from the look. See
-  [File options for HEIF and JPEG copies](topic:copy-file-options).
+- The size and color space of the copies are set apart from the look, and the copies are always
+  saved at maximum quality. See [File options for HEIF and JPEG copies](topic:copy-file-options).

@@ -26,17 +26,17 @@ public struct ContentCredentialsSigner: PhotoSigning {
     /// The app's name and version, written into every manifest.
     private let generator: ClaimGenerator
 
-    /// The common name of every file's certificate, the app's ``NopeBrand/certificateName``.
+    /// The common name of every file's certificate, the app's `NopeBrand.certificateName`.
     private let certificateName: String
 
     /// Creates a signer.
     ///
     /// - Parameters:
     ///   - keyProvider: Creates one key per file. Pass ``platformKeyProvider()`` in the app.
-    ///   - generator: The app's name (``NopeBrand/signerName``) and version, written into every
+    ///   - generator: The app's name (`NopeBrand.signerName`) and version, written into every
     ///     manifest.
     ///   - certificateName: The common name of every file's anonymous certificate, the app's
-    ///     ``NopeBrand/certificateName``. It is the same for every file, so it links no two.
+    ///     `NopeBrand.certificateName`. It is the same for every file, so it links no two.
     public init(keyProvider: any SigningKeyProvider, generator: ClaimGenerator, certificateName: String) {
         self.keyProvider = keyProvider
         self.generator = generator
@@ -61,11 +61,13 @@ public struct ContentCredentialsSigner: PhotoSigning {
             throw .keyCreationFailed
         }
         do {
-            let manifest = ContentCredentialsManifest(file: kind, generator: generator, instanceID: UUID())
+            let manifest = ContentCredentialsManifest(
+                file: kind, sourceType: DigitalSourceType(file), generator: generator, instanceID: UUID())
             let signed = try Self.embed(
                 file.data, as: kind, manifest: manifest, key: key, certificateName: certificateName)
             return PhotoFile(
                 format: file.format, data: signed.file, isProcessedByDevice: file.isProcessedByDevice,
+                isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames,
                 contentCredentials: summary(of: kind, manifestStore: signed.manifestStore))
         } catch {
             throw .signingFailed

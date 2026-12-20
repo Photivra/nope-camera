@@ -24,8 +24,8 @@ struct CaptureStatusBackendTests {
         let hardware = FakeHardware(cameras: AVFoundationCaptureBackendTests.cameras)
         let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
-        let photo = try await backend.capturePhoto(CaptureRequest(lens: wide))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        let photo = try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         #expect(photo.preview == nil)
     }
 }

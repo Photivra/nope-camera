@@ -122,7 +122,8 @@ Create the model with a ``SimulatedCaptureBackend`` to drive every state without
 let backend = SimulatedCaptureBackend(
     permission: .notDetermined,
     permissionAfterRequest: .authorized,
-    capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")])
+    capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+    capturePreference: .bayerRAWWhereAvailable
 )
 let interface = TextInterface(model: CameraModel(backend: backend))
 ```

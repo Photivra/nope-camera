@@ -25,8 +25,8 @@ Read from the code at `3f4f74e`; nothing here was measured on a device.
 | The app target sets `INFOPLIST_KEY_UILaunchScreen_Generation = YES` and nothing else for the launch screen. The built Info.plist holds an empty `UILaunchScreen` dictionary: no color, no image. | `App/NopeCamera.xcodeproj/project.pbxproj`, both configurations of the app target; `App/NopeApp-Info.plist` holds only the App Group key |
 | With no color, iOS uses the system background, which follows the light or dark appearance. | Apple, `UIColorName` (section 3) |
 | The app target has no asset catalog. The icon is `App/NopeApp/AppIcon.icon`. | `App/NopeApp/` |
-| The camera screen is always dark; first run, camera access declined and no camera follow the system appearance. | `Sources/NopeUI/ScreenAppearance.swift` |
-| The camera screen's background is the semantic `.background`. The window's dark style is set by a bridging view, on the next turn of the main actor after the view is updated. | `Sources/NopeUI/CameraScreen.swift` (`.background(.background)`); `App/NopeApp/Camera/SystemAppearance.swift` (`WindowAppearanceView.scheduleApply()`) |
+| The camera screen is always dark; first run, camera access declined and no camera follow the system appearance. | `App/NopeUI/ScreenAppearance.swift` |
+| The camera screen's background is the semantic `.background`. The window's dark style is set by a bridging view, on the next turn of the main actor after the view is updated. | `App/NopeUI/CameraScreen.swift` (`.background(.background)`); `App/NopeApp/Camera/SystemAppearance.swift` (`WindowAppearanceView.scheduleApply()`) |
 | The model starts in `.starting` and leaves it when the camera permission has been read: to `.ready`, where the session then starts (`sessionStatus == .starting`), or to `.needsPermission`, `.permissionDenied` or `.unavailable`. | `Sources/NopeCore/CameraModel.swift` |
 | In `.starting` the screen shows a spinner with "Starting the camera…" and the Settings button. With the session starting, the spinner and the same words are in the middle of the picture. | `CameraScreen.swift` (`content`, and the `if !isReady` row); `SessionStatusView.swift` |
 | The figure `camera-starting` draws no Settings button. The code draws one. | `screens/camera-starting.html` |
@@ -104,8 +104,8 @@ Two steps. Step 1 is option A and is complete by itself. Step 2 adds the mark.
 | `App/NopeApp/Assets.xcassets/` (new), in the app target's resources | `Contents.json`, and the color set `LaunchBackground.colorset` |
 | `App/NopeApp-Info.plist` | Add the `UILaunchScreen` dictionary |
 | `App/NopeCamera.xcodeproj/project.pbxproj`, app target, both configurations | Remove `INFOPLIST_KEY_UILaunchScreen_Generation`; add `INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent`; add the catalog |
-| `Sources/NopeUI/CameraScreen.swift` | The background and the `.starting` state, below |
-| `Sources/NopeUI/DesignTokens.swift`, [tokens.md](tokens.md) | `NopeColor.launchBackground` = black, named so the launch color and the first frame are the same token |
+| `App/NopeUI/CameraScreen.swift` | The background and the `.starting` state, below |
+| `App/NopeUI/DesignTokens.swift`, [tokens.md](tokens.md) | `NopeColor.launchBackground` = black, named so the launch color and the first frame are the same token |
 | `scripts/check-launch-screen.sh`, `scripts/test-check-launch-screen.sh` (new) | Section 8 |
 | `docs/TESTING.md` | The checks of section 9 |
 
@@ -190,10 +190,10 @@ Apple's guidance allows a mark on the launch screen only if it is a fixed part o
 | File | Change |
 | --- | --- |
 | `Sources/NopeCore/CameraModel.swift` | New `public private(set) var isFirstStart: Bool`, with unit tests |
-| `Sources/NopeUI/StartIndicator.swift` (new) | `StartMark` (the shapes) and `StartIndicator` (the mark, the words, the plate) |
-| `Sources/NopeUI/CameraScreen.swift` | Shows `StartIndicator` over the whole screen |
-| `Sources/NopeUI/SessionStatusView.swift` | Draws no spinner while the indicator is shown |
-| `Sources/NopeUI/DesignTokens.swift`, [tokens.md](tokens.md) | `NopeSize.startMark` = 96; `NopeColor.mark` = `#EDEDEE`; `NopeColor.markPeriod` = `#40C8E0` |
+| `App/NopeUI/StartIndicator.swift` (new) | `StartMark` (the shapes) and `StartIndicator` (the mark, the words, the plate) |
+| `App/NopeUI/CameraScreen.swift` | Shows `StartIndicator` over the whole screen |
+| `App/NopeUI/SessionStatusView.swift` | Draws no spinner while the indicator is shown |
+| `App/NopeUI/DesignTokens.swift`, [tokens.md](tokens.md) | `NopeSize.startMark` = 96; `NopeColor.mark` = `#EDEDEE`; `NopeColor.markPeriod` = `#40C8E0` |
 | `App/NopeApp/DebugTools/SimulatedCameraLaunch.swift` | A scenario whose session stays starting until released, for the UI tests |
 | `App/NopeAppUITests/LaunchHandOffUITests.swift` (new) | Section 8 |
 | `docs/api`, `docs/ARCHITECTURE.md` | The new property |
@@ -362,8 +362,8 @@ Considered and not chosen:
 
 | File | Change |
 | --- | --- |
-| `Sources/NopeUI/CameraReadyView.swift` (`scrolling`) | The scrolling content is not drawn, takes no touches and is hidden from VoiceOver while `showsStartIndicator` is set; it fades in when it clears. The pinned row is unchanged. |
-| `Sources/NopeUI/StartIndicator.swift` | The words and the plate are left out when part 2 of the rule applies. The room under the mark's center is given by `CameraScreen`, which knows the pinned row's top edge; without it the indicator behaves as today. For part 3, `CameraReadyView` reports Q's open list (`QuickMenuListIsOpen`) and `CameraScreen` shows the indicator without its words while it is open. |
+| `App/NopeUI/CameraReadyView.swift` (`scrolling`) | The scrolling content is not drawn, takes no touches and is hidden from VoiceOver while `showsStartIndicator` is set; it fades in when it clears. The pinned row is unchanged. |
+| `App/NopeUI/StartIndicator.swift` | The words and the plate are left out when part 2 of the rule applies. The room under the mark's center is given by `CameraScreen`, which knows the pinned row's top edge; without it the indicator behaves as today. For part 3, `CameraReadyView` reports Q's open list (`QuickMenuListIsOpen`) and `CameraScreen` shows the indicator without its words while it is open. |
 | `App/NopeAppUITests/LaunchHandOffUITests.swift` | Below. |
 | `docs/TESTING.md`, [launch.html](launch.html), `screens/launch-pair-largest` | The open finding is closed; the figure and its caption are redrawn. |
 

@@ -10,7 +10,7 @@ struct OverlayOptionsTests {
     /// - Parameter defaults: The store.
     /// - Returns: The reader.
     static func reader(_ defaults: UserDefaults) -> SettingsReader {
-        SettingsReader(store: UserDefaultsSettingsStore(defaults), factorySettings: NopeConfiguration.standard.factorySettings)
+        SettingsReader(store: UserDefaultsSettingsStore(defaults), factorySettings: NopeConfiguration.test.factorySettings)
     }
 
     @Test @MainActor func everyOverlayIsOffByDefaultAndChangesAreSaved() {

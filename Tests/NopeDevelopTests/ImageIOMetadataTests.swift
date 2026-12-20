@@ -87,7 +87,7 @@ extension ImageIOTests {
     struct ImageIOReadBackTests {
         @Test(arguments: [PhotoFormat.heif, .jpeg])
         func encodedFilesReadBackCleanForTheFirstLaunchPlan(format: PhotoFormat) throws {
-            let plan = MetadataPlan()
+            let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "{Exif}": ["ExposureTime": 0.01, "DateTimeOriginal": "2026:11:12 00:11:51"], "{TIFF}": ["Make": "Apple"],
             ]
@@ -109,7 +109,7 @@ extension ImageIOTests {
             for item in MetadataItem.allCases where item != .location && item != .makerNotes { settings.set(item, isOn: true) }
             settings.ownerName = "A. Person"
             settings.copyrightNotice = "A. Person"
-            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "{Exif}": [
                     "ExposureTime": 0.01, "FNumber": 1.78, "ISOSpeedRatings": [250], "DateTimeOriginal": "2026:11:12 00:11:51",
@@ -183,7 +183,7 @@ extension ImageIOTests {
         func developsAnUprightFileWithAllowlistedMetadata(format: PhotoFormat) async throws {
             var settings = MetadataSettings()
             settings.set(.exposureSettings, isOn: true)
-            let plan = MetadataPlan(settings: settings)
+            let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "Orientation": 6, "{Exif}": ["ExposureTime": 0.01], "{TIFF}": ["Make": "Apple", "Orientation": 6],
                 "{DNG}": ["UniqueCameraModel": "iPhone17,2 back camera"],
@@ -206,16 +206,16 @@ extension ImageIOTests {
         @Test func failuresAreDevelopmentFailures() async throws {
             let failing = RAWDeveloper(renderer: FakeRenderer(image: nil, properties: [:]))
             await #expect(throws: CaptureError.developmentFailed) {
-                try await failing.develop(Self.raw, to: .heif, look: .flat, metadata: MetadataPlan())
+                try await failing.develop(Self.raw, to: .heif, look: .flat, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             }
             let working = RAWDeveloper(renderer: FakeRenderer(image: try testImage(), properties: [:]))
             await #expect(throws: CaptureError.developmentFailed) {
-                try await working.develop(Self.raw, to: .raw, look: .standard, metadata: MetadataPlan())
+                try await working.develop(Self.raw, to: .raw, look: .standard, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             }
             #expect(throws: CaptureError.developmentFailed) {
                 try PhotoEncoder.encode(try testImage(), typeIdentifier: "org.example.none", options: [:])
             }
-            _ = RAWDeveloper()
+            _ = RAWDeveloper(options: .neutral)
         }
     }
 }
@@ -236,7 +236,7 @@ extension ImageIOTests {
             let context = CIContext(options: [.workingColorSpace: linear])
             func render(exposure: Float) throws -> [Float] {
                 let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-                CoreImageRAWRenderer.configure(filter, look: look)
+                CoreImageRAWRenderer.configure(filter, look: look, options: .neutral)
                 filter.exposure = exposure
                 filter.scaleFactor = 0.125
                 let image = try #require(filter.outputImage)
@@ -268,7 +268,7 @@ extension ImageIOTests {
         func theDecoderKeepsTheNeutralSettings(look: DevelopedLook) throws {
             let dng = try Data(contentsOf: URL(fileURLWithPath: try #require(Self.dngPath)))
             let filter = try #require(CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"))
-            CoreImageRAWRenderer.configure(filter, look: look)
+            CoreImageRAWRenderer.configure(filter, look: look, options: .neutral)
             if filter.isLuminanceNoiseReductionSupported { #expect(filter.luminanceNoiseReductionAmount == 0) }
             if filter.isColorNoiseReductionSupported { #expect(filter.colorNoiseReductionAmount == 0) }
             if filter.isSharpnessSupported { #expect(filter.sharpnessAmount == 0) }
@@ -291,7 +291,7 @@ extension ImageIOTests {
         func lensValuesFromADNGReadBackClean(format: PhotoFormat) throws {
             var settings = MetadataSettings()
             settings.set(.lensMakeAndModel, isOn: true)
-            let plan = MetadataPlan(settings: settings)
+            let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = [
                 "{Exif}": ["LensMake": "Apple", "LensModel": "back camera", "LensSpecification": [6.8, 6.8, 1.78, 1.78]]
                     as [String: Any],

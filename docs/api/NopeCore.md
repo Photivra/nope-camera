@@ -84,6 +84,121 @@ let recommendedStops: [Double]
 
 The f-numbers the system recommends offering, widest first.
 
+## `AppError`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+enum AppError
+```
+
+Why an app's message got no answer, as the reply names it.
+
+## `AppError/otherVersion`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case otherVersion
+```
+
+The receiving end uses another protocol version.
+
+## `AppError/unencodable`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case unencodable
+```
+
+The reply can't be encoded.
+
+## `AppError/unknownChannel`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case unknownChannel
+```
+
+The receiving end has no handler for the channel.
+
+## `AppError/unreadable`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+case unreadable
+```
+
+The body isn't the channel's request type.
+
+## `AppearanceIdentifier`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+struct AppearanceIdentifier
+```
+
+The identifier of the appearance the person chose (Appearance, issue #138; decision 209).
+
+The package stores it and gives it back (``NopeSettings/appearance``); what it means is the
+app's own. An app can use its themes' names (such as `standard` or `hotPink`); the key is the
+one 1.1.0 stored its theme under, so an update keeps the chosen theme. The one
+identifier the package knows is ``custom``, the person's own two colors
+(``NopeSettings/customColors``), which ``NopeSettings/setCustomColor(_:for:)`` selects.
+
+```swift
+settings.setAppearance("midnight")
+let isMidnight = settings.appearance == "midnight"
+```
+
+## `AppearanceIdentifier/custom`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let custom: AppearanceIdentifier
+```
+
+The person's own two colors (``NopeSettings/customColors``), stored as `custom`.
+
+## `AppearanceIdentifier/init(rawValue:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+init(rawValue: String)
+```
+
+Creates an identifier from its stored string.
+
+- Parameter rawValue: The string, such as `standard`.
+
+## `AppearanceIdentifier/init(stringLiteral:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+init(stringLiteral value: String)
+```
+
+Creates an identifier from a string literal.
+
+- Parameter value: The string.
+
+## `AppearanceIdentifier/rawValue`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+let rawValue: String
+```
+
+The stored string.
+
 ## `AssistSettings`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -382,7 +497,7 @@ public, declared in `Sources/NopeCore/AssistantAccess.swift`
 case openCamera
 ```
 
-Open the Camera, also the "Open nope." control.
+Open the Camera, also the Open Camera control.
 
 ## `AssistantAction/setFastShutter`
 
@@ -927,12 +1042,12 @@ Closes the tip for good.
 public, declared in `Sources/NopeCore/AssistantAccess.swift`
 
 ```swift
-@MainActor init(defaults: UserDefaults)
+@MainActor convenience init(defaults: UserDefaults)
 ```
 
-Creates an empty session.
+Creates an empty session that stores the tip's counter in a `UserDefaults`.
 
-- Parameter defaults: The store for the tip's counter, normally the settings' store.
+- Parameter defaults: The store for the tip's counter.
 
 ## `AssistantSession/init(settings:)`
 
@@ -945,6 +1060,18 @@ public, declared in `Sources/NopeCore/AssistantAccess.swift`
 Creates an empty session that stores the tip's counter with the settings.
 
 - Parameter settings: The person's settings, whose store keeps the counter.
+
+## `AssistantSession/init(store:)`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+@MainActor init(store: any SettingsStoring)
+```
+
+Creates an empty session.
+
+- Parameter store: The store for the tip's counter, normally the settings' store.
 
 ## `AssistantSession/maximumRecords`
 
@@ -3257,7 +3384,8 @@ one.
 
 ```swift
 let build = BuildInfo(info: Bundle.main.infoDictionary ?? [:])
-if let address = build.commitAddress { /* a link to the commit */ }
+let source = URL(string: "https://example.org/camera")
+if let address = build.commitURL(source: source) { /* a link to the commit */ }
 ```
 
 ## `BuildInfo/Source`
@@ -3311,17 +3439,6 @@ var commit: String? { get }
 
 The full commit hash, or `nil` when none was recorded.
 
-## `BuildInfo/commitAddress`
-
-public, declared in `Sources/NopeCore/BuildInfo.swift`
-
-```swift
-var commitAddress: String? { get }
-```
-
-The commit's address on GitHub, `https://github.com/Photivra/nope-camera/commit/<hash>`,
-or `nil` without a commit. It is built only from an accepted hash.
-
 ## `BuildInfo/commitKey`
 
 public, declared in `Sources/NopeCore/BuildInfo.swift`
@@ -3344,16 +3461,24 @@ static let commitLength: Int
 The length of a full commit hash: a SHA-1 object name, 40 hexadecimal characters
 (Git's documentation, gitglossary, "object name").
 
-## `BuildInfo/commitURL`
+## `BuildInfo/commitURL(source:)`
 
 public, declared in `Sources/NopeCore/BuildInfo.swift`
 
 ```swift
-var commitURL: URL? { get }
+func commitURL(source: URL?) -> URL?
 ```
 
-The commit's address as a URL, or `nil` without a commit. The app hands it to the system
-when the person taps the row; it makes no request itself.
+The commit's address under the app's source address, `<source>/commit/<hash>`, or `nil`
+without a commit or without a source address. It is built only from an accepted hash. The
+app hands it to the system when the person taps the row; it makes no request itself.
+
+The source address is the app's own (decision 209, `docs/plans/1.2.0-developer-base.md`,
+section 5.2): the package names no repository.
+
+- Parameter source: Where the app's source code is published, such as
+  `https://example.org/camera`, or `nil` when it isn't.
+- Returns: The commit's address, or `nil`.
 
 ## `BuildInfo/init(info:)`
 
@@ -3435,16 +3560,6 @@ static let modifiedKey: String
 
 The Info.plist key that says whether the tree the build was made from had uncommitted
 changes: `YES` or `NO`.
-
-## `BuildInfo/repositoryAddress`
-
-public, declared in `Sources/NopeCore/BuildInfo.swift`
-
-```swift
-static let repositoryAddress: String
-```
-
-The address of the repository the commits belong to.
 
 ## `BuildInfo/shortCommit`
 
@@ -3600,8 +3715,8 @@ part 4; owner's decision of 2026-12-05; docs/design/BURST.md, section 9).
 Each frame gets a screen-size preview: its longest side is the device screen's long side in
 pixels (`UIScreen.nativeBounds`, which the app passes in as
 ``CameraModel/screenPixelSize``), never more than the full preview size. The last frame of
-the burst then gets a full-size preview, ``lastFrame`` (3072 px), as a single photo does.
-Without a screen size, every frame gets the full size.
+the burst then gets a full-size preview, the app's ``ViewerLimits/previewMaximumPixelSize``,
+as a single photo does. Without a screen size, every frame gets the full size.
 
 ## `BurstPreviewSize/bytes(longestSide:)`
 
@@ -3618,28 +3733,21 @@ each, for a 4:3 picture. The save buffer counts it with each frame
 - Parameter longestSide: The preview's longest side, in pixels.
 - Returns: The bytes.
 
-## `BurstPreviewSize/frame(screenLongSide:)`
+## `BurstPreviewSize/frame(screenLongSide:fullSize:)`
 
 public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
 
 ```swift
-static func frame(screenLongSide: Int?) -> Int
+static func frame(screenLongSide: Int?, fullSize: Int) -> Int
 ```
 
 The longest side of each frame's preview, in pixels.
 
-- Parameter screenLongSide: The screen's long side, in pixels, or `nil` when unknown.
-- Returns: The screen's long side, between 1 and ``lastFrame``; ``lastFrame`` when unknown.
-
-## `BurstPreviewSize/lastFrame`
-
-public, declared in `Sources/NopeCore/BurstPreviewSize.swift`
-
-```swift
-static let lastFrame: Int
-```
-
-The last frame's preview size: the full size, ``SessionPhotos/previewMaximumPixelSize``.
+- Parameters:
+  - screenLongSide: The screen's long side, in pixels, or `nil` when unknown.
+  - fullSize: The full preview size, the app's ``ViewerLimits/previewMaximumPixelSize``,
+    which the last frame gets.
+- Returns: The screen's long side, between 1 and `fullSize`; `fullSize` when unknown.
 
 ## `BurstProgress`
 
@@ -4085,7 +4193,8 @@ var isActivity: Bool { get }
 Whether the intent is something the person did, by any means (a touch, VoiceOver, Voice
 Control, a keyboard, Siri, a shortcut, the Apple Watch), which Keep Screen On counts as
 activity (``CameraModel/activityCount``). The camera's own lifecycle (starting, the
-permission, the foreground, the photo sizes, releasing previews) isn't.
+permission, the foreground, the photo sizes, Distortion Correction, releasing previews)
+isn't.
 
 ## `CameraIntent/light(_:)`
 
@@ -4203,6 +4312,24 @@ lens beside the other display is in use, the front lens beside this one replaces
 the lens can be changed (``CameraModel/canChangeLens``).
 
 - Parameter display: The display, or `nil`.
+
+## `CameraIntent/setDistortionCorrection(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setDistortionCorrection(Bool)
+```
+
+Keep the camera's geometric distortion correction on for processed photos, or turn it off,
+on lenses that let apps turn it off (``NopeSettings/correctsDistortion``; decision 211,
+item A7). Send it when the camera screen appears and whenever the choice changes. When
+the selected lens's processed photo is affected, the camera is reconfigured; while a photo
+or a series is being taken (``CameraModel/photoSizeChangeBlocker``), the change waits and
+is applied once the camera is free, as a photo size does. A Bayer RAW photo is never
+affected.
+
+- Parameter isOn: Whether the correction stays on.
 
 ## `CameraIntent/setInForeground(_:)`
 
@@ -4362,6 +4489,18 @@ internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
 ```
 
 Applies the idle pause, the viewfinder rate and the live aids' rest once.
+
+## `CameraModel/applyPendingFactoryCamera()`
+
+internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor func applyPendingFactoryCamera() async
+```
+
+Applies the factory camera ``restoreCamera(from:)`` left waiting, once, with manual
+controls as the settings have them, then the stored Timer and Burst choices again, which
+the setup's drive mode replaced.
 
 ## `CameraModel/applyPreset(_:presets:inbox:)`
 
@@ -4880,7 +5019,7 @@ The format the next photo will have: Bayer RAW, or the labeled processed fallbac
 internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 ```swift
-@MainActor func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off) -> CaptureRequest
+@MainActor func captureRequest(for lens: Lens, metadata: MetadataPlan = CaptureRequest.unkeptPlan, flashMode: FlashMode = .off) -> CaptureRequest
 ```
 
 The request for `lens`: the one place the camera's start and every photo build their
@@ -4895,8 +5034,8 @@ viewfinder and the photo.
 
 - Parameters:
   - lens: The lens; the selected one.
-  - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
-    camera uses: the session is not configured by it.
+  - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
+    the camera uses: the session is not configured by it.
   - flashMode: When the flash fires. Defaults to off.
 - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
   session is not configured by the silence or the flash either; they apply per photo.
@@ -4980,6 +5119,23 @@ internal, declared in `Sources/NopeCore/CameraModel+Comparison.swift`
 
 The backend that takes the phone's version when the next photo is a comparison shot,
 otherwise `nil`.
+
+## `CameraModel/correctsDistortion`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var correctsDistortion: Bool { get set }
+```
+
+Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+that lets apps turn it off (``CameraIntent/setDistortionCorrection(_:)``; decision 211,
+item A7). Off until the app sends its value, as the package did before the setting existed.
+
+It is always the value the camera was last started with: a change that would restart the
+camera while it is busy waits in ``pendingDistortionCorrection`` instead, as a photo size
+does (``photoSizeChangeBlocker``). So a saved photo's details report what its capture
+asked for (``distortionCorrection(of:)``).
 
 ## `CameraModel/countAction()`
 
@@ -5070,8 +5226,27 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 The distortion correction of the lens a photo was taken with, for its details (issue #80),
 or `nil` when the lens isn't known.
 
+The camera's correction is a setting of the running camera, which a change of
+``correctsDistortion`` restarts only once no photo is being taken or saved, so the value
+now is the one the photo was taken with.
+
 - Parameter photo: A captured photo.
-- Returns: The lens's ``Lens/distortionCorrection``.
+- Returns: The lens's ``Lens/distortionCorrection`` with ``correctsDistortion`` applied
+  (``DistortionCorrection/applying(correctsDistortion:)``).
+
+## `CameraModel/distortionCorrectionChangeRestartsCamera`
+
+internal, declared in `Sources/NopeCore/CameraModel+DistortionCorrection.swift`
+
+```swift
+@MainActor var distortionCorrectionChangeRestartsCamera: Bool { get }
+```
+
+Whether a change of ``correctsDistortion`` reconfigures the camera now: only with a
+selected lens (the camera is ready) whose next photo is processed and whose camera lets
+apps turn the correction off (``DistortionCorrection/isSwitchable``). A Bayer RAW session
+keeps the correction off whatever is asked for, and a lens without the switch ignores it,
+so neither restarts; the value is kept for the next start.
 
 ## `CameraModel/drive`
 
@@ -5395,7 +5570,7 @@ internal, declared in `Sources/NopeCore/CameraModel+Share.swift`
 Holds the files of a frame of a series (a burst, an interval or astro run, an exposure or
 focus bracket) as ``holdSavedFiles(_:)`` does for a single photo, by the owner's decision of
 2026-12-09 (item 32: "Hold them"), within the same limit
-(``SessionPhotos/maximumHeldFileBytes``), which releases the oldest held files first.
+(the saver's ``ViewerLimits/maximumHeldFileBytes``), which releases the oldest held files first.
 Nothing is held while the system says memory is low (``SaveQueue/isMemoryLow``): a series
 keeps fewer frames waiting then, and holding files would take the memory back.
 
@@ -6213,6 +6388,42 @@ waits for Observation's change notifications; nothing polls (AGENTS.md, "Battery
 - Returns: `false` when the person stopped the run, `true` to continue: the run then
   checks the camera, storage and battery again before the next frame.
 
+## `CameraModel/pendingDistortionCorrection`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pendingDistortionCorrection: Bool? { get set }
+```
+
+A Distortion Correction value that arrived while the camera was busy and would have
+restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
+waits. The newest wins.
+
+## `CameraModel/pendingDistortionCorrectionWait`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pendingDistortionCorrectionWait: Task<Void, Never>?
+```
+
+The wait that applies ``pendingDistortionCorrection`` once ``canChangePhotoSize`` is true,
+or `nil`.
+
+## `CameraModel/pendingFactoryCamera`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pendingFactoryCamera: (setup: CameraSetup, settings: NopeSettings)?
+```
+
+The app's factory camera, waiting for the camera to be ready, with the settings whose
+stored Timer and Burst choices go on top of it (``restoreCamera(from:)``); `nil` once
+applied, or when the factory camera is ``CameraSetup/factory``, where the camera already
+starts.
+
 ## `CameraModel/pendingPhoto`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -6472,6 +6683,31 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 The camera's Timer and Burst choices, which the app stores whenever they change
 (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
 
+## `CameraModel/restoreCamera(from:)`
+
+public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor func restoreCamera(from settings: NopeSettings) async
+```
+
+Opens the camera on the app's factory camera (``NopeConfiguration/factoryCamera``;
+decision 202, as answered on 2026-12-19), then gives it the stored Timer and Burst choices
+(``restoreDrive(from:)``).
+
+The camera's lens, exposure, drive mode and astro values aren't stored, so the camera opens
+on the factory camera at every launch, as it does after Factory Defaults; the stored Timer
+and Burst choices, which are the person's, go on top, so an update keeps them. With
+``CameraSetup/factory`` (full auto on the default lens), where the camera starts anyway,
+only the stored choices are applied. Another factory camera is applied through
+``applyCameraSetup(_:manualControlsOn:)`` as soon as the camera is ready, or at once when
+it already is.
+
+The app and the Lock Screen camera call it once their settings are read, in place of
+``restoreDrive(from:)``.
+
+- Parameter settings: The person's settings, whose configuration holds the factory camera.
+
 ## `CameraModel/restoreDrive(from:)`
 
 public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
@@ -6487,8 +6723,8 @@ camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, 
 bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
 Bracket and Interval as modes are never opened again.
 
-The app and the Lock Screen camera call it once their settings are read. It isn't the
-person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
+``restoreCamera(from:)`` calls it, which the app and the Lock Screen camera call once their
+settings are read. It isn't the person's action, so it doesn't count as one (``CameraIntent/isActivity``). Each value goes
 through its intent, so nothing changes while a countdown or burst runs.
 
 - Parameter settings: The person's settings.
@@ -6609,7 +6845,7 @@ when it is empty (``canCapture``).
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-nonisolated static func saveResult(_ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration, distortionCorrection: DistortionCorrection?, makesPreview: Bool = true, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize) async -> FrameSaveResult
+nonisolated static func saveResult(_ photo: CapturedPhoto, saver: PhotoSaver, settings: SaveSettings, captureDuration: Duration, distortionCorrection: DistortionCorrection?, makesPreview: Bool = true, previewPixelSize: Int) async -> FrameSaveResult
 ```
 
 Saves one frame, off the main actor.
@@ -6714,6 +6950,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The lens in use, or `nil` before the camera is ready.
+
+## `CameraModel/selectedLensDistortionCorrection`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var selectedLensDistortionCorrection: DistortionCorrection? { get }
+```
+
+The selected lens's distortion correction for its next photo, for the processing note
+(issue #80; decision 211, item A7), or `nil` before the camera is ready.
+
+When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
+GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
+camera is configured the same either way.
 
 ## `CameraModel/selectedLensID`
 
@@ -6836,6 +7087,28 @@ is ignored, and night mode left alone, where the helper can't turn on.
 - Parameters:
   - isOn: Whether the helper is on.
   - settings: The person's settings, where night mode is stored.
+
+## `CameraModel/setDistortionCorrection(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+DistortionCorrection.swift`
+
+```swift
+@MainActor func setDistortionCorrection(_ isOn: Bool) async
+```
+
+Keeps the app's Distortion Correction value, and restarts the camera when it changes what
+the selected lens's next photo asks for (decision 211, item A7).
+
+While ``canChangePhotoSize`` is false, a change that would restart the camera is kept in
+``pendingDistortionCorrection`` instead, and one wait applies the newest value when the
+camera is free and the app is in the foreground, as ``setPhotoSizes(_:)`` does; so a
+photo already asked for is taken and saved, and described, with the value it was asked
+with. A change that restarts nothing is kept at once, and clears any waiting value.
+
+- Parameter isOn: Whether a processed photo keeps the camera's geometric distortion
+  correction on, on a lens that lets apps turn it off.
+
+Side effects: may restart the camera, or start the wait (a task on the main actor).
 
 ## `CameraModel/setInForeground(_:)`
 
@@ -8800,6 +9073,19 @@ Side effects: none beyond the capture itself. The photo isn't written to a file 
 - Throws: ``CaptureError/notRunning`` if the camera isn't running, or
   ``CaptureError/captureFailed`` if the system reports an error or returns no file.
 
+## `CaptureBackend/capturePreference`
+
+public, declared in `Sources/NopeCore/CaptureBackend.swift`
+
+```swift
+var capturePreference: CapturePreference { get }
+```
+
+Whether a lens that has Bayer RAW captures it: the ``CaptureOptions/preference`` of the
+options the backend was made with (decision 211, item A11). ``CameraModel`` chooses each
+request's format by it (``CaptureFormat/init(for:preference:)``), so the format a photo is
+taken in and the session the backend configures follow the same app value.
+
 ## `CaptureBackend/currentPermission()`
 
 public, declared in `Sources/NopeCore/CaptureBackend.swift`
@@ -9235,7 +9521,7 @@ enum CaptureFormat
 
 What one capture produces: single-frame Bayer RAW, or the labeled processed fallback.
 
-``CameraModel`` chooses it with ``init(for:)``; interfaces only display it (AGENTS.md, "One
+``CameraModel`` chooses it with ``init(for:preference:)``; interfaces only display it (AGENTS.md, "One
 direction of flow"). Apple ProRAW is never used: it is demosaiced and may combine frames
 (AGENTS.md, "Honesty").
 
@@ -9252,18 +9538,23 @@ Single-frame Bayer RAW, saved as DNG.
 - Parameter pixelFormat: The four-character code of the Bayer pixel format, such as
   `bgg4`.
 
-## `CaptureFormat/init(for:)`
+## `CaptureFormat/init(for:preference:)`
 
 public, declared in `Sources/NopeCore/CaptureFormat.swift`
 
 ```swift
-init(for lens: Lens)
+init(for lens: Lens, preference: CapturePreference)
 ```
 
-Chooses the format for a lens: Bayer RAW when the lens has it, otherwise its processed
-fallback.
+Chooses the format for a lens: Bayer RAW when the lens has it and the app's preference
+uses it, otherwise the lens's processed photo.
 
-- Parameter lens: The lens that will take the photo.
+With ``CapturePreference/processedAlways`` every lens gives its processed photo, as a lens
+without Bayer RAW does (decision 211, item A11).
+
+- Parameters:
+  - lens: The lens that will take the photo.
+  - preference: The app's capture preference (``CaptureOptions/preference``).
 
 ## `CaptureFormat/isBayerRAW`
 
@@ -9274,6 +9565,22 @@ var isBayerRAW: Bool { get }
 ```
 
 Whether the photo is single-frame Bayer RAW.
+
+## `CaptureFormat/isProcessedByChoice(on:)`
+
+public, declared in `Sources/NopeCore/CaptureFormat.swift`
+
+```swift
+func isProcessedByChoice(on lens: Lens) -> Bool
+```
+
+Whether a photo in this format, taken with a lens, is processed by the device's camera
+although the lens can save Bayer RAW: the processed photo an app chose with
+``CapturePreference/processedAlways``. The signed claim then says the camera processed it,
+without saying the lens can't save RAW (decision 211, question 9).
+
+- Parameter lens: The lens that took the photo.
+- Returns: `true` for a processed photo from a lens with Bayer RAW.
 
 ## `CaptureFormat/processedFallback(_:)`
 
@@ -9287,6 +9594,235 @@ The least-processed photo the lens can give without RAW, labeled as processed.
 
 Present it with the issue #1 wording: "This device can't save unprocessed RAW; this photo
 has some device processing."
+
+## `CaptureOptions`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+struct CaptureOptions
+```
+
+How the package's capture backend takes photos: the switches it asks the camera for on a
+Bayer RAW session and on the processed path, which RAW and processed formats a lens uses, and
+whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11).
+
+There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
+the package's backend (`AVFoundationCaptureBackend(brand:capture:)` in NopeCapture).
+``leastProcessing`` is the one named value: as little processing as the camera allows.
+
+What stays fixed whatever an app sets (the package's guarantees): the only RAW is single-frame
+Bayer RAW, and Apple ProRAW is off and never counts as a lens's RAW; a Bayer RAW photo is taken
+at `.speed` and at zoom 1.0, as Apple's Bayer RAW rules require (`AVCapturePhotoOutput.h`),
+whatever ``processed`` says; every photo of a RAW capture is checked to be one unmerged Bayer
+frame before it is accepted, and a camera whose photo fails has zero shutter lag turned off for
+as long as the app runs; deferred delivery stays off; and no depth data, Live Photo, embedded
+thumbnail, preview image or matte is asked for.
+
+Honesty: with any processing switch on, a processed photo is not "as little processing as the
+camera allows". Such a statement is the app's own (decision 209, question 2 (a)). The signed
+claim's sentences stay the package's, chosen from what the capture did (decision 211,
+question 9).
+
+## `CaptureOptions/allowsResponsiveCapture(_:zeroShutterLag:)`
+
+internal, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+static func allowsResponsiveCapture(_ responsiveCapture: Bool, zeroShutterLag: Bool) -> Bool
+```
+
+Whether a session may ask for responsive capture: only with zero shutter lag, which Apple
+requires ("Responsive capture is only supported when zero shutter lag is enabled",
+`AVCapturePhotoOutput.h`).
+
+- Parameters:
+  - responsiveCapture: Whether responsive capture is asked for.
+  - zeroShutterLag: Whether zero shutter lag is asked for.
+- Returns: `false` only for responsive capture without zero shutter lag.
+
+## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:)`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference)
+```
+
+Creates the options. Every argument is required: the package chooses none.
+
+- Parameters:
+  - raw: The switches of a Bayer RAW session.
+  - processed: The switches of the processed path.
+  - stabilizesBrackets: Whether brackets ask for lens stabilization where it is supported.
+  - preferredBayerFormats: Four-character codes of the Bayer formats to prefer, in order,
+    or none for each lens's first Bayer format.
+  - processedContainer: The processed photo's file.
+  - preference: Whether a lens with Bayer RAW captures it.
+
+## `CaptureOptions/leastProcessing`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+static let leastProcessing: CaptureOptions
+```
+
+As little processing as the camera allows: the capture the package has always made.
+
+- A lens with Bayer RAW captures it, on a session that asks for zero shutter lag and
+  responsive capture (decision 58), which change when the next photo can start, never what
+  a photo is.
+- The processed path is at `.speed`, with zero shutter lag, responsive capture, fast
+  capture prioritization, constant color and content-aware distortion correction off, and
+  the camera's own compression (``CompressionQuality/systemDefault``).
+- Brackets keep lens stabilization at the system's default, off.
+- Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
+
+## `CaptureOptions/preference`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+var preference: CapturePreference
+```
+
+Whether a lens that has Bayer RAW captures it (item A11).
+
+## `CaptureOptions/preferredBayerFormats`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+var preferredBayerFormats: [String]
+```
+
+The Bayer RAW pixel formats a lens should use, as four-character codes (such as `bgg4`) in
+order of preference (item A9). The first one the lens lists is used; when it lists none of
+them, or the list is empty, the lens uses the first Bayer format it lists. Only Bayer
+formats are looked at: a code of any other format never matches.
+
+## `CaptureOptions/processed`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+var processed: ProcessedCaptureOptions
+```
+
+The switches of the processed path: a lens without Bayer RAW, or every lens with
+``CapturePreference/processedAlways`` (items A1 to A6).
+
+## `CaptureOptions/processedContainer`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+var processedContainer: ProcessedContainerPreference
+```
+
+The file a processed photo is saved in (item A10).
+
+## `CaptureOptions/raw`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+var raw: RAWSessionOptions
+```
+
+The switches of a session on a lens's Bayer RAW (items A2 and A3).
+
+## `CaptureOptions/stabilizesBrackets`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+var stabilizesBrackets: Bool
+```
+
+Whether the lens is stabilized during a manual exposure bracket, where the photo output
+supports it (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`, applied only where
+`isLensStabilizationDuringBracketedCaptureSupported`; item A8). Each frame is still its own
+photo; nothing is merged.
+
+## `CapturePreference`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+enum CapturePreference
+```
+
+Whether a lens that has Bayer RAW captures it (decision 211, item A11).
+
+## `CapturePreference/bayerRAWWhereAvailable`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case bayerRAWWhereAvailable
+```
+
+A lens with Bayer RAW captures single-frame Bayer RAW; a lens without it captures its
+processed photo.
+
+## `CapturePreference/processedAlways`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case processedAlways
+```
+
+Every lens captures its processed photo, as a lens without Bayer RAW does. The signed
+claim of a photo from a lens that has Bayer RAW then says it was processed by the device's
+camera, without saying the lens can't save RAW.
+
+## `CaptureQuality`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+enum CaptureQuality
+```
+
+How much processing time the camera may spend on a processed photo
+(`AVCapturePhotoOutput.QualityPrioritization`; decision 211, item A1).
+
+The package maps it to AVFoundation in NopeCapture. Which system processing each level lets
+the camera use is Apple's to decide; `.speed` asks for the least.
+
+## `CaptureQuality/balanced`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case balanced
+```
+
+`.balanced`.
+
+## `CaptureQuality/quality`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case quality
+```
+
+The most processing time: `.quality`. The system may combine several frames into one
+photo where the device does that.
+
+## `CaptureQuality/speed`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case speed
+```
+
+The least processing time: `.speed`.
 
 ## `CaptureQueue`
 
@@ -9451,8 +9987,25 @@ struct CaptureRequest
 
 What ``CameraModel`` asks a ``CaptureBackend`` to set up or capture: one lens and one format.
 
-The model builds it from the selected lens with ``CaptureFormat/init(for:)``, so the format
-decision stays in `NopeCore`.
+The model builds it from the selected lens and the app's capture preference with
+``CaptureFormat/init(for:preference:)``, so the format decision stays in `NopeCore`.
+
+## `CaptureRequest/correctsDistortion`
+
+public, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+let correctsDistortion: Bool
+```
+
+Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+that lets apps turn it off (``DistortionCorrection``; decision 211, item A7): the person's
+``NopeSettings/correctsDistortion``, which ``CameraModel`` passes from
+``CameraIntent/setDistortionCorrection(_:)``. It configures the camera
+(`AVCaptureDevice.isGeometricDistortionCorrectionEnabled`), so a change applies from the
+camera's next start. A Bayer RAW request ignores it: Apple's documentation says "RAW photo
+captures never have GDC applied" (`AVCaptureDevice.h`), and the package keeps the
+correction off while a Bayer RAW session runs.
 
 ## `CaptureRequest/flashMode`
 
@@ -9481,42 +10034,49 @@ The format to capture.
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
 
 ```swift
-init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = MetadataPlan())
+init(lens: Lens, format: CaptureFormat, metadata: MetadataPlan = unkeptPlan)
 ```
 
 Creates a request for a lens with an explicit format.
 
-``CameraModel`` never uses it: it always lets ``CaptureFormat/init(for:)`` decide. It
+``CameraModel`` never uses it: it always lets ``CaptureFormat/init(for:preference:)`` decide. It
 exists for diagnostics that must capture a lens's processed fallback even though the lens
 has Bayer RAW, such as the Debug-only tag check (docs/TESTING.md, "Tag check").
 
 - Parameters:
   - lens: The lens to use.
   - format: The format to capture. A Bayer RAW format must be one the lens supports.
-  - metadata: The metadata plan. Defaults to the first-launch settings.
+  - metadata: The metadata plan. Defaults to ``unkeptPlan``.
 
 The photo asks for silence (``silent``), as with Shutter Sound off, so a diagnostic
-capture makes no sound where the system allows that.
+capture makes no sound where the system allows that, and for no distortion correction
+(``correctsDistortion``).
 
-## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:)`
+## `CaptureRequest/init(lens:metadata:flashMode:photoSize:silent:correctsDistortion:preference:)`
 
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
 
 ```swift
-init(lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true)
+init(lens: Lens, metadata: MetadataPlan = unkeptPlan, flashMode: FlashMode = .off, photoSize: PhotoDimensions? = nil, silent: Bool = true, correctsDistortion: Bool = false, preference: CapturePreference)
 ```
 
-Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:)``.
+Creates a request for a lens, choosing the format with ``CaptureFormat/init(for:preference:)``.
 
 - Parameters:
   - lens: The lens to use.
-  - metadata: The metadata plan. Defaults to the first-launch settings: every optional
-    detail removed.
+  - metadata: The metadata plan. Defaults to ``unkeptPlan``, for a request whose file is not
+    kept, such as starting the camera; a photo that is saved always has the app's plan.
   - flashMode: When the flash fires. Defaults to off.
   - photoSize: The photo size to configure, or `nil` for the lens's default.
   - silent: Whether the photo asks for silence. Defaults to `true`, which is not the
     first-launch setting (Shutter Sound is on by default, issue #233): ``CameraModel``
     always passes the setting (``CameraModel/shutterSoundIsOn``).
+  - correctsDistortion: Whether a processed photo keeps the camera's geometric distortion
+    correction on. Defaults to `false`, the correction off; ``CameraModel`` always passes
+    the app's value (``CameraModel/correctsDistortion``).
+  - preference: The app's capture preference (``CaptureOptions/preference``), as the
+    backend reports it (``CaptureBackend/capturePreference``). Required: the package has
+    no default (decision 209).
 
 ## `CaptureRequest/lens`
 
@@ -9566,6 +10126,25 @@ issue #233; ``ShutterSoundState/asksForSilence``). The hardware asks only where 
 silence (``DeviceCapabilities/allowsSilentCapture``); elsewhere the system plays its sound
 whatever this says. It applies to this photo only, like ``flashMode``: the session is
 never configured by it, so a change applies from the next photo.
+
+## `CaptureRequest/unkeptPlan`
+
+public, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+static let unkeptPlan: MetadataPlan
+```
+
+The plan of a request whose file is not kept: starting or reconfiguring the camera, which
+takes no photo, and a test. Every optional detail removed, under the documented allowlist
+(``MetadataPolicy/documented``), with no DNG preview. ``CameraModel`` gives every photo it
+saves the app's own plan (``PhotoSaver/plan(for:)``), so this is never an app's policy for
+a saved photo.
+
+Its generic camera model is "Generic camera", the text the package wrote before it became
+the app's (decision 211, item A14). A plan must carry one, and a request whose file is not
+kept has no app's configuration to take it from; no file made with this plan is saved, so
+the text never reaches a person's file.
 
 ## `CaptureStatus`
 
@@ -9720,12 +10299,12 @@ let format: CaptureFormat
 
 The format of ``data``.
 
-## `CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:rawClipping:preview:)`
+## `CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:rawClipping:preview:isProcessedByChoice:mayMergeFrames:)`
 
 public, declared in `Sources/NopeCore/CapturedPhoto.swift`
 
 ```swift
-init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil)
+init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool)
 ```
 
 Creates a captured photo.
@@ -9740,6 +10319,27 @@ Creates a captured photo.
   - rawImageData: The reference RAW image data, or `nil`.
   - rawClipping: The RAW clipping, or `nil`.
   - preview: The camera's own preview of the photo, or `nil`.
+  - isProcessedByChoice: Whether the camera processed the photo although its lens can save
+    Bayer RAW, as ``CaptureFormat/isProcessedByChoice(on:)`` gives it for the request.
+    Required, so a backend states it; `false` for Bayer RAW.
+  - mayMergeFrames: Whether the capture asked for a quality prioritization at which the
+    camera may merge several frames (balanced or quality). Required, so a backend states
+    it; ignored for Bayer RAW.
+
+## `CapturedPhoto/isProcessedByChoice`
+
+public, declared in `Sources/NopeCore/CapturedPhoto.swift`
+
+```swift
+let isProcessedByChoice: Bool
+```
+
+Whether the device's camera processed the photo although its lens can save Bayer RAW: the
+processed photo an app chose with ``CapturePreference/processedAlways``
+(``CaptureFormat/isProcessedByChoice(on:)``). Always `false` for Bayer RAW and for the
+processed photo of a lens without Bayer RAW. ``PhotoSaver`` carries it to the saved file
+(``PhotoFile/isProcessedByChoice``), so the signed claim never says "this lens can't save
+RAW" of a lens that can (decision 211, question 9).
 
 ## `CapturedPhoto/iso`
 
@@ -9760,6 +10360,24 @@ let lensID: Lens.ID
 ```
 
 The lens that took the photo.
+
+## `CapturedPhoto/mayMergeFrames`
+
+public, declared in `Sources/NopeCore/CapturedPhoto.swift`
+
+```swift
+let mayMergeFrames: Bool
+```
+
+Whether the device's camera may have merged several frames into this processed photo:
+the capture asked for a quality prioritization of balanced or quality, at which the photo
+output "is capable of applying a variety of multi-image fusion techniques"
+(`AVCapturePhotoOutput.h`, `maxPhotoQualityPrioritization`). Always `false` for Bayer RAW,
+which is one checked frame, and for a processed photo asked for at speed. No public API
+reports whether frames were in fact merged, so this is what the capture asked for.
+``PhotoSaver`` carries it to the saved file (``PhotoFile/mayMergeFrames``), and the signed
+claim's IPTC digital source type follows it (decision 211, question 9, decided by the
+maintainer on 2026-12-19).
 
 ## `CapturedPhoto/preview`
 
@@ -10147,6 +10765,20 @@ case ready(PhotoComparison)
 
 Both photos are ready to compare.
 
+## `ComparisonModel/appName(of:)`
+
+internal, declared in `Sources/NopeCore/Comparison.swift`
+
+```swift
+nonisolated static func appName(of saved: SavedPhoto) -> String
+```
+
+The app's name the saved photo's files were written with, which tells the app's part of
+`Software` from the system's in the comparison.
+
+- Parameter saved: The app's saved photo.
+- Returns: Its details' ``PhotoDetails/appName``, or empty for a photo without details.
+
 ## `ComparisonModel/backend`
 
 internal, declared in `Sources/NopeCore/Comparison.swift`
@@ -10156,6 +10788,21 @@ internal, declared in `Sources/NopeCore/Comparison.swift`
 ```
 
 Takes the phone's version, or `nil` when the backend can't.
+
+## `ComparisonModel/genericCameraModel(of:)`
+
+internal, declared in `Sources/NopeCore/Comparison.swift`
+
+```swift
+nonisolated static func genericCameraModel(of saved: SavedPhoto) -> String
+```
+
+The generic camera model the saved photo's files were written with, which tells a hidden
+camera model from the exact one in the comparison.
+
+- Parameter saved: The app's saved photo.
+- Returns: Its details' ``PhotoDetails/genericCameraModel``, or empty for a photo without
+  details, whose camera model then reads as the exact one.
 
 ## `ComparisonModel/handle(_:)`
 
@@ -10326,11 +10973,16 @@ public, declared in `Sources/NopeCore/DevelopedFileOptions.swift`
 enum CompressionQuality
 ```
 
-The lossy compression quality of a developed copy.
+The lossy compression quality of a developed copy, or of a processed photo
+(``ProcessedCaptureOptions/compressionQuality``).
 
 The values are ImageIO's `kCGImageDestinationLossyCompressionQuality`, which Apple documents
 as 0.0 to 1.0, where 1.0 is maximum image quality
-([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)).
+([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)),
+and the same numbers for the camera's `AVVideoQualityKey` (`AVVideoSettings.h`: 0.0 to 1.0).
+
+An app may offer the person a choice, as ``DevelopedFileOptions`` stores it, or set one value
+itself for every copy.
 
 ## `CompressionQuality/high`
 
@@ -10417,7 +11069,7 @@ public, declared in `Sources/NopeCore/PhotoThumbnail.swift`
 let generatorName: String
 ```
 
-The claim generator's name, "Photivra Nope Camera".
+The claim generator's name: the signer name of the app's brand (``NopeBrand/signerName``).
 
 ## `ContentCredentialsSummary/generatorVersion`
 
@@ -11241,6 +11893,192 @@ case reachedZero
 
 The count reached zero, and the countdown ran its action.
 
+## `DNGPreviewOptions`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+struct DNGPreviewOptions
+```
+
+Whether a saved DNG gets a small JPEG preview for file browsers, and how large it may be
+(issue #131; decision 211, item A15).
+
+There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
+``PhotoSaver``, which gives them to every ``MetadataPlan`` it makes. The writer
+(``DNGPreviewing``) makes the preview at the size the options give, and the read-back
+(``MetadataVerifier``, through ``MetadataAllowlist/dngPreview``) checks it against the same
+options, so a preview is still checked: with ``none`` any embedded picture fails the check,
+and with ``jpeg(longestSide:maximumByteCount:qualities:)`` one larger than the options allow does.
+
+What stays fixed whatever an app passes: the preview's structure (one picture, its tags, its
+place under IFD0's `SubIFDs`) is ``DNGPreviewRules``'s, and the RAW image data stays the
+camera's byte for byte, preview or not.
+
+Each size and quality is kept within its bounds when the value is made: a value below them is
+read as the lowest, above them as the highest, and a quality that is not a number as the
+lowest. The bounds are the package's choice, not measured limits:
+they keep a preview a thumbnail-sized picture, as DNG 1.7 (chapter 3) describes previews, and
+keep the memory a save holds for it small.
+
+## `DNGPreviewOptions/JPEG`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+struct JPEG
+```
+
+The size of a JPEG preview.
+
+## `DNGPreviewOptions/JPEG/init(longestSide:maximumByteCount:qualities:)`
+
+internal, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+init(longestSide: Int, maximumByteCount: Int, qualities: [Double])
+```
+
+Creates the size. Internal: an app makes one through
+``DNGPreviewOptions/jpeg(longestSide:maximumByteCount:qualities:)``, which keeps every
+value in its range.
+
+- Parameters:
+  - longestSide: The longest side, in pixels, already in its range.
+  - maximumByteCount: The byte budget, already in its range.
+  - qualities: The qualities, at least one, each already in its range.
+
+## `DNGPreviewOptions/JPEG/longestSide`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+let longestSide: Int
+```
+
+The preview's longest side, in pixels, within ``DNGPreviewOptions/longestSideRange``.
+
+## `DNGPreviewOptions/JPEG/maximumByteCount`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+let maximumByteCount: Int
+```
+
+The most the preview's JPEG may take, in bytes, within
+``DNGPreviewOptions/maximumByteCountRange``.
+
+## `DNGPreviewOptions/JPEG/qualities`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+let qualities: [Double]
+```
+
+The JPEG qualities the writer tries in turn at each size
+(`kCGImageDestinationLossyCompressionQuality`, each within
+``DNGPreviewOptions/qualityRange``), until one fits ``maximumByteCount``. Never empty.
+
+## `DNGPreviewOptions/clamped(_:to:)`
+
+internal, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+static func clamped(_ value: Int, to range: ClosedRange<Int>) -> Int
+```
+
+A value kept in a range.
+
+- Parameters:
+  - value: The value.
+  - range: The range.
+- Returns: The value, or the nearer end of the range.
+
+## `DNGPreviewOptions/jpeg`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+let jpeg: JPEG?
+```
+
+The JPEG preview's size, or `nil` for no preview.
+
+## `DNGPreviewOptions/jpeg(longestSide:maximumByteCount:qualities:)`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+static func jpeg(longestSide: Int, maximumByteCount: Int, qualities: [Double]) -> DNGPreviewOptions
+```
+
+A JPEG preview of at most a size, encoded at the first of the app's qualities that fits
+the budget.
+
+The byte budget wins over the quality: when the first quality makes a JPEG larger than the
+budget, the writer tries the next, then the same qualities at three quarters of the side;
+when none fits, the DNG is saved without a preview.
+
+- Parameters:
+  - longestSide: The preview's longest side, in pixels; kept within ``longestSideRange``.
+    The writer tries this side first, then three quarters of it, when no JPEG quality
+    fits the budget.
+  - maximumByteCount: The most the JPEG may take, in bytes; kept within
+    ``maximumByteCountRange``.
+  - qualities: The JPEG qualities to try at each side, in order, each kept within
+    ``qualityRange``, such as `[1.0, 0.8]` for maximum quality where it fits the budget.
+- Returns: The options, or ``none`` when `qualities` is empty: with no quality to encode
+  at, no preview can be made.
+
+## `DNGPreviewOptions/longestSideRange`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+static let longestSideRange: ClosedRange<Int>
+```
+
+The longest sides a preview may have, in pixels: 64 to 4096. 64 is about the smallest
+icon a file browser shows; 4096 is above the 4032-pixel width of the photos the package's
+capture takes, so a larger preview would be larger than the photo.
+
+## `DNGPreviewOptions/maximumByteCountRange`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+static let maximumByteCountRange: ClosedRange<Int>
+```
+
+The byte budgets a preview may have: 16 KiB (16,384 bytes) to 4 MiB (4,194,304 bytes).
+The lower bound leaves room for a small JPEG's headers and tables; the upper one keeps the
+preview a small part of a DNG.
+
+## `DNGPreviewOptions/none`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+static let none: DNGPreviewOptions
+```
+
+No preview: a saved DNG holds the camera's RAW only, and the read-back refuses any
+embedded picture.
+
+## `DNGPreviewOptions/qualityRange`
+
+public, declared in `Sources/NopeCore/DNGPreviewOptions.swift`
+
+```swift
+static let qualityRange: ClosedRange<Double>
+```
+
+The JPEG qualities a preview may be encoded at: 0 to 1, the range Apple documents for
+`kCGImageDestinationLossyCompressionQuality`, where 1.0 is maximum image quality
+([documentation](https://developer.apple.com/documentation/imageio/kcgimagedestinationlossycompressionquality)).
+
 ## `DNGPreviewRules`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
@@ -11251,7 +12089,8 @@ enum DNGPreviewRules
 
 What the one preview a DNG may hold must be (issue #131): a small JPEG picture for file
 browsers, in a directory reached through IFD0's `SubIFDs`, with nothing of its own beyond what
-describes the picture.
+describes the picture. Its size is the app's (``DNGPreviewOptions``, decision 211, item A15);
+its structure, here, is the same for every app.
 
 `NopeDevelop`'s `DNGPreviewWriter` writes exactly this; ``MetadataVerifier`` rejects anything
 else (AGENTS.md, "Fail closed"), and the save then keeps the file without its preview
@@ -11294,18 +12133,20 @@ directory's. A tag left out is not a problem.
   - preview: The preview.
 - Returns: One reason per value that differs.
 
-## `DNGPreviewRules/hasAllowedSize(_:)`
+## `DNGPreviewRules/hasAllowedSize(_:longestSide:)`
 
 internal, declared in `Sources/NopeCore/MetadataAllowlist.swift`
 
 ```swift
-static func hasAllowedSize(_ preview: MetadataInventory.EmbeddedPreview) -> Bool
+static func hasAllowedSize(_ preview: MetadataInventory.EmbeddedPreview, longestSide: Int) -> Bool
 ```
 
-Whether a preview has both sides, each at least 1 pixel, and its longest side at most
-``longestSide``.
+Whether a preview has both sides, each at least 1 pixel, and its longest side at most the
+app's.
 
-- Parameter preview: The preview.
+- Parameters:
+  - preview: The preview.
+  - longestSide: The longest side allowed, in pixels (``DNGPreviewOptions/JPEG/longestSide``).
 - Returns: `true` if its size is allowed.
 
 ## `DNGPreviewRules/jpegBlocks`
@@ -11332,28 +12173,6 @@ The tags the preview's JPEG may have in its EXIF segment: the EXIF pointer and t
 picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, which the system
 encoder writes for every JPEG. Nothing from the photo: no date, device, exposure or
 location.
-
-## `DNGPreviewRules/longestSide`
-
-public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
-
-```swift
-static let longestSide: Int
-```
-
-The preview's longest side, in pixels: the design's default (docs/design/release-1.1.md,
-sections 19 and 40), until device check 19 records what file browsers need.
-
-## `DNGPreviewRules/maximumByteCount`
-
-public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
-
-```swift
-static let maximumByteCount: Int
-```
-
-The most the preview's JPEG may take, in bytes: the budget of about 300 KB the design
-sets (section 19).
 
 ## `DNGPreviewRules/newSubFileType`
 
@@ -11385,17 +12204,19 @@ static let planarConfiguration: Double
 
 `PlanarConfiguration` 1: the samples of a pixel stored together (TIFF 6.0, section 8).
 
-## `DNGPreviewRules/problems(in:)`
+## `DNGPreviewRules/problems(in:jpeg:)`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
 
 ```swift
-static func problems(in preview: MetadataInventory.EmbeddedPreview) -> [String]
+static func problems(in preview: MetadataInventory.EmbeddedPreview, jpeg: DNGPreviewOptions.JPEG) -> [String]
 ```
 
 Why a preview isn't the one the app writes, or nothing when it is.
 
-- Parameter preview: The preview the read-back found.
+- Parameters:
+  - preview: The preview the read-back found.
+  - jpeg: The size the app's ``DNGPreviewOptions`` allow.
 - Returns: One short reason per difference, in English for the developer's eyes only
   (the person is told only that the preview wasn't kept).
 
@@ -11435,20 +12256,24 @@ browsers can show a thumbnail of a RAW file.
 file's own RAW data, placed in a directory of its own; the RAW image data and every other
 byte's meaning stay as they were. ``PhotoSaver`` asks its developer for one when the developer
 conforms, before the file is read back and signed, so the signature covers the preview. The
-file with the preview is read back like any file (``DNGPreviewRules``); one that fails is
-dropped and the DNG saved without a preview.
+file with the preview is read back like any file (``DNGPreviewRules``, within the app's
+``DNGPreviewOptions``); one that fails is dropped and the DNG saved without a preview. With
+``DNGPreviewOptions/none`` the saver asks for none.
 
-## `DNGPreviewing/addingPreview(to:)`
+## `DNGPreviewing/addingPreview(to:jpeg:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-func addingPreview(to dng: PhotoFile) -> PhotoFile?
+func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 ```
 
 The DNG with its preview.
 
-- Parameter dng: The DNG as the camera wrote it.
+- Parameters:
+  - dng: The DNG as the camera wrote it.
+  - jpeg: The preview's size: the app's ``DNGPreviewOptions``, which the read-back checks
+    the preview against.
 - Returns: The same file with a preview added, or `nil` when none can be made or placed
   safely. Never throws: a missing preview never fails a save.
 
@@ -11743,6 +12568,191 @@ case standard
 
 One global tone curve, the RAW developer's default for the camera, so the photo looks
 like a normal photo. The default.
+
+## `DevelopmentOptions`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+struct DevelopmentOptions
+```
+
+The RAW decoder's processing for the HEIF and JPEG copies an app develops from the
+single-frame Bayer RAW (decision 210; decision 211, item A12): noise reduction, sharpening, lens
+correction, detail, moiré reduction, local contrast and local tone mapping.
+
+There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
+the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
+off. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
+under the person's Lens Corrections detail.
+
+Honesty: a copy made with any step on is not "as little processing as the camera allows". Such
+a statement is the app's own (decision 209, question 2 (a)); the package checks none.
+
+Each amount is kept in its range: a value below it is read as its lowest, above it as its
+highest. The names follow `CIRAWFilter`'s properties, which NopeDevelop sets where the decoder
+supports them for the file.
+
+## `DevelopmentOptions/clamped(_:to:)`
+
+internal, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+static func clamped(_ value: Double, to range: ClosedRange<Double>) -> Double
+```
+
+A value kept in a range; not a number is read as the lowest.
+
+- Parameters:
+  - value: The value.
+  - range: The range.
+- Returns: The value, or the nearer end of the range.
+
+## `DevelopmentOptions/colorNoiseReduction`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var colorNoiseReduction: Double { get set }
+```
+
+Color noise reduction, 0 (none) to 1 (`colorNoiseReductionAmount`).
+
+## `DevelopmentOptions/detail`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var detail: Double { get set }
+```
+
+Detail enhancement, 0 (none) to ``maximumDetail`` (`detailAmount`).
+
+## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:)`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double)
+```
+
+Creates the options. Every argument is required: the package chooses none.
+
+- Parameters:
+  - luminanceNoiseReduction: 0 to 1.
+  - colorNoiseReduction: 0 to 1.
+  - sharpness: 0 to 1.
+  - lensCorrection: Whether the copy's pixels are lens-corrected.
+  - detail: 0 to ``maximumDetail``.
+  - moireReduction: 0 to 1.
+  - localContrast: 0 to 1.
+  - localToneMapping: 0 to 1.
+
+## `DevelopmentOptions/isNeutral`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var isNeutral: Bool { get }
+```
+
+Whether every step is off, as in ``neutral``.
+
+## `DevelopmentOptions/lensCorrection`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var lensCorrection: Bool
+```
+
+Whether the decoder applies the file's lens correction to the copy's pixels
+(`isLensCorrectionEnabled`).
+
+## `DevelopmentOptions/localContrast`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var localContrast: Double { get set }
+```
+
+Local contrast at the edges, 0 (none) to 1 (`contrastAmount`).
+
+## `DevelopmentOptions/localToneMapping`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var localToneMapping: Double { get set }
+```
+
+Local tone mapping, 0 (none) to 1 (`localToneMapAmount`).
+
+## `DevelopmentOptions/luminanceNoiseReduction`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var luminanceNoiseReduction: Double { get set }
+```
+
+Luminance noise reduction, 0 (none) to 1 (`luminanceNoiseReductionAmount`).
+
+## `DevelopmentOptions/maximumDetail`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+static let maximumDetail: Double
+```
+
+The highest detail amount accepted. `CIRAWFilter` documents no upper bound for
+`detailAmount`; 1 keeps it in the range of the other amounts. An assumption, to be measured
+before an app offers more.
+
+## `DevelopmentOptions/moireReduction`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var moireReduction: Double { get set }
+```
+
+Moiré reduction, 0 (none) to 1 (`moireReductionAmount`).
+
+## `DevelopmentOptions/neutral`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+static let neutral: DevelopmentOptions
+```
+
+Every step off: the development the package has always done for its copies.
+
+## `DevelopmentOptions/sharpness`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var sharpness: Double { get set }
+```
+
+Sharpening, 0 (none) to 1 (`sharpnessAmount`).
+
+## `DevelopmentOptions/unit(_:)`
+
+internal, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+static func unit(_ value: Double) -> Double
+```
+
+A value kept in 0...1.
+
+- Parameter value: The value.
+- Returns: The value, or the nearer end of the range.
 
 ## `DeviceCapabilities`
 
@@ -12564,19 +13574,66 @@ public, declared in `Sources/NopeCore/DistortionCorrection.swift`
 enum DistortionCorrection
 ```
 
-Whether a lens lets the app turn off the camera's geometric distortion correction, as the
-camera reports it (issue #80).
+Whether the camera's geometric distortion correction is applied to a lens's processed photos,
+as far as the camera reports it (issue #80; decision 211, item A7).
 
 Geometric distortion correction reshapes the picture to lessen a wide lens's fisheye effect,
-so it changes pixels. The app turns it off wherever the camera allows (`docs/PRIVACY.md`,
-"Processing"). Apple's documentation says "RAW photo captures never have GDC applied,
-regardless of the value of AVCaptureDevice.geometricDistortionCorrectionEnabled"
-(`AVCaptureDevice.h`, `geometricDistortionCorrectionSupported`), so this matters only for a
-lens's processed fallback. An interface discloses it in the lens's processing note and in
-the photo's details.
+so it changes pixels. Where the camera lets apps turn it off, the app decides: the person's
+choice in ``NopeSettings/correctsDistortion``, whose first value each app writes in its
+``FactorySettings/correctsDistortion``, and which reaches the camera through
+``CameraIntent/setDistortionCorrection(_:)`` and ``CaptureRequest/correctsDistortion``.
+Apple's documentation says "RAW photo captures never have GDC applied, regardless of the value
+of AVCaptureDevice.geometricDistortionCorrectionEnabled" (`AVCaptureDevice.h`,
+`geometricDistortionCorrectionSupported`), so this matters only for a processed photo; a DNG
+is the same either way. An interface discloses it in the lens's processing note and in the
+photo's details.
 
-The value is what the camera reports, not a measurement: whether a lens that offers no
-switch corrects its photos anyway is checked on real devices (`docs/TESTING.md`).
+The value is what the camera reports and what the app asked for, not a measurement: whether a
+lens that offers no switch corrects its photos anyway is checked on real devices
+(`docs/TESTING.md`).
+
+## `DistortionCorrection/applying(correctsDistortion:)`
+
+public, declared in `Sources/NopeCore/DistortionCorrection.swift`
+
+```swift
+func applying(correctsDistortion: Bool) -> DistortionCorrection
+```
+
+The correction of a processed photo taken with a lens whose correction is `self`, when the
+app asks for the correction or not.
+
+A lens that offers no switch stays ``notSwitchable`` whatever is asked for; on any other
+lens the request decides.
+
+- Parameter correctsDistortion: Whether the app asks for the correction
+  (``CaptureRequest/correctsDistortion``).
+- Returns: ``leftOn`` or ``turnedOff`` for a lens with the switch, ``notSwitchable``
+  otherwise.
+
+## `DistortionCorrection/isSwitchable`
+
+public, declared in `Sources/NopeCore/DistortionCorrection.swift`
+
+```swift
+var isSwitchable: Bool { get }
+```
+
+Whether the camera lets apps turn the correction on or off on this lens: `true` for
+``turnedOff`` and ``leftOn``.
+
+## `DistortionCorrection/leftOn`
+
+public, declared in `Sources/NopeCore/DistortionCorrection.swift`
+
+```swift
+case leftOn
+```
+
+The camera lets apps turn the correction off
+(`AVCaptureDevice.isGeometricDistortionCorrectionSupported` is `true`), and the app leaves
+it on (`AVCaptureDevice.isGeometricDistortionCorrectionEnabled` is set to `true`), because
+the person or the app chose it (``NopeSettings/correctsDistortion``).
 
 ## `DistortionCorrection/notSwitchable`
 
@@ -13921,6 +14978,408 @@ init()
 
 Creates a token.
 
+## `FactorySettings`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+struct FactorySettings
+```
+
+Every setting's value before the person changes it, written out by an app (decision 211,
+question 7 (a)): one field per setting ``NopeSettings`` stores, each required, so a setting an
+app leaves out is a compile error rather than a value the package chose.
+
+An app turns it into its ``NopeConfiguration/factorySettings`` with
+``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
+here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,
+Neutral File Names, the hidden shooting modes and Last Photo Opens are part of it too, although
+no preset stores them: they are still settings with a first value.
+
+Privacy rule (AGENTS.md, "Fail closed"): whatever the app writes here, stored save settings
+that can't be read fall back to ``SaveSettings/init()``, the most private choice.
+
+```swift
+var values = FactorySettings(...)          // every field written out
+values.isNightModeOn = true                 // an app that opens in night mode
+let snapshot = NopeSettingsSnapshot(factory: values)
+```
+
+## `FactorySettings/appearance`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var appearance: AppearanceIdentifier?
+```
+
+The app's appearance, or `nil` for none (``NopeSettings/appearance``).
+
+## `FactorySettings/assistantAccess`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var assistantAccess: Bool
+```
+
+Whether Siri and Shortcuts may act (``NopeSettings/assistantAccess``).
+
+## `FactorySettings/assistantAsk`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var assistantAsk: AssistantAskLevel
+```
+
+How often Siri and Shortcuts ask first (``NopeSettings/assistantAsk``).
+
+## `FactorySettings/burstSpeed`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var burstSpeed: BurstSpeed
+```
+
+The burst's speed (``NopeSettings/burstSpeed``).
+
+## `FactorySettings/correctsDistortion`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var correctsDistortion: Bool
+```
+
+Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+that lets apps turn it off (``NopeSettings/correctsDistortion``; decision 211, item A7).
+It never changes a DNG: RAW captures never have the correction applied
+(``DistortionCorrection``).
+
+## `FactorySettings/customColors`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var customColors: ThemeCustomColors
+```
+
+The person's custom colors (``NopeSettings/customColors``).
+
+## `FactorySettings/dimAfter`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var dimAfter: DimAfter
+```
+
+When the screen dims (``NopeSettings/dimAfter``).
+
+## `FactorySettings/fastShutter`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var fastShutter: FastShutter
+```
+
+The fast-shutter choice of full auto (``NopeSettings/fastShutter``).
+
+## `FactorySettings/flashMode`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var flashMode: FlashMode
+```
+
+When the flash fires (``NopeSettings/flashMode``).
+
+## `FactorySettings/followsFaces`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var followsFaces: Bool
+```
+
+Whether focus follows faces (``NopeSettings/followsFaces``).
+
+## `FactorySettings/hiddenDriveModes`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var hiddenDriveModes: Set<ShootingMode>
+```
+
+The shooting modes hidden from the drive menu (``NopeSettings/hiddenDriveModes``). Single
+is never hidden, whatever this holds.
+
+## `FactorySettings/init(_:)`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+@MainActor init(_ settings: NopeSettings)
+```
+
+Every value as the person's settings hold it now, for comparing a configuration's values
+with another's (the app's unit tests compare its factory settings with the package's
+built-in values this way).
+
+- Parameter settings: The settings to read.
+
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+```
+
+Creates the values. Every argument is required: the package chooses none.
+
+- Parameters:
+  - save: See ``save``.
+  - showsManualControls: See ``showsManualControls``.
+  - startsInCleanView: See ``startsInCleanView``.
+  - lastPhotoOpens: See ``lastPhotoOpens``.
+  - overlays: See ``overlays``.
+  - fastShutter: See ``fastShutter``.
+  - flashMode: See ``flashMode``.
+  - torchLevel: See ``torchLevel``; 0 to 1.
+  - isNightModeOn: See ``isNightModeOn``.
+  - tintsViewfinderInNightMode: See ``tintsViewfinderInNightMode``.
+  - keepsScreenOn: See ``keepsScreenOn``.
+  - dimAfter: See ``dimAfter``.
+  - keepsNightModeAfterAstro: See ``keepsNightModeAfterAstro``.
+  - showsLiveActivity: See ``showsLiveActivity``.
+  - followsFaces: See ``followsFaces``.
+  - pinch: See ``pinch``.
+  - hiddenDriveModes: See ``hiddenDriveModes``.
+  - timerDelay: See ``timerDelay``.
+  - burstSpeed: See ``burstSpeed``.
+  - startsOnTimer: See ``startsOnTimer``.
+  - showsSteadyHint: See ``showsSteadyHint``.
+  - appearance: See ``appearance``.
+  - customColors: See ``customColors``.
+  - shutterSound: See ``shutterSound``.
+  - whenSharing: See ``whenSharing``.
+  - neutralFileNames: See ``neutralFileNames``.
+  - showsProcessedMarker: See ``showsProcessedMarker``.
+  - photoSizes: See ``photoSizes``.
+  - assistantAccess: See ``assistantAccess``.
+  - assistantAsk: See ``assistantAsk``.
+  - correctsDistortion: See ``correctsDistortion``.
+
+## `FactorySettings/isNightModeOn`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var isNightModeOn: Bool
+```
+
+Whether night mode is on (``NopeSettings/isNightModeOn``).
+
+## `FactorySettings/keepsNightModeAfterAstro`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var keepsNightModeAfterAstro: Bool
+```
+
+Whether night mode stays on after Astro (``NopeSettings/keepsNightModeAfterAstro``).
+
+## `FactorySettings/keepsScreenOn`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var keepsScreenOn: Bool
+```
+
+Whether the screen stays on (``NopeSettings/keepsScreenOn``).
+
+## `FactorySettings/lastPhotoOpens`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var lastPhotoOpens: LastPhotoOpens
+```
+
+What tapping the last photo opens (``NopeSettings/lastPhotoOpens``).
+
+## `FactorySettings/neutralFileNames`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var neutralFileNames: Bool
+```
+
+Whether shared files get neutral names (``NopeSettings/neutralFileNames``).
+
+## `FactorySettings/overlays`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var overlays: OverlayOptions
+```
+
+The viewfinder overlays (``NopeSettings/overlays``).
+
+## `FactorySettings/photoSizes`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var photoSizes: [Lens.ID : PhotoDimensions]
+```
+
+The photo size chosen per lens; an empty dictionary is every lens at its default size
+(``NopeSettings/photoSizes``).
+
+## `FactorySettings/pinch`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var pinch: PinchAction
+```
+
+What a pinch on the viewfinder does (``NopeSettings/pinch``).
+
+## `FactorySettings/save`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var save: SaveSettings
+```
+
+The save settings: the formats, the metadata switches, the developed look, the RAW
+pairing, front-camera mirroring and the copies' file options (``NopeSettings/save``).
+``SaveSettings/init()`` leaves the pairing, mirroring and file options unset, so they read
+as their built-in values and are stored only once the person changes them.
+
+## `FactorySettings/showsLiveActivity`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsLiveActivity: Bool
+```
+
+Whether an interval series shows a Live Activity (``NopeSettings/showsLiveActivity``).
+
+## `FactorySettings/showsManualControls`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsManualControls: Bool
+```
+
+Whether the manual controls are shown (``NopeSettings/showsManualControls``).
+
+## `FactorySettings/showsProcessedMarker`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsProcessedMarker: Bool
+```
+
+Whether the processed marker is shown (``NopeSettings/showsProcessedMarker``).
+
+## `FactorySettings/showsSteadyHint`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsSteadyHint: Bool
+```
+
+Whether the steady hint is shown (``NopeSettings/showsSteadyHint``).
+
+## `FactorySettings/shutterSound`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var shutterSound: Bool
+```
+
+Whether the shutter makes its sound (``NopeSettings/shutterSound``).
+
+## `FactorySettings/startsInCleanView`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var startsInCleanView: Bool
+```
+
+Whether the camera opens in the clean view (``NopeSettings/startsInCleanView``).
+
+## `FactorySettings/startsOnTimer`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var startsOnTimer: Bool
+```
+
+Whether the camera opens on Timer (``NopeSettings/startsOnTimer``).
+
+## `FactorySettings/timerDelay`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var timerDelay: SelfTimerDelay
+```
+
+The self-timer's delay (``NopeSettings/timerDelay``).
+
+## `FactorySettings/tintsViewfinderInNightMode`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var tintsViewfinderInNightMode: Bool
+```
+
+Whether night mode tints the viewfinder (``NopeSettings/tintsViewfinderInNightMode``).
+
+## `FactorySettings/torchLevel`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var torchLevel: Double
+```
+
+The torch's brightness, 0 to 1, clamped as ``LightModel`` does (``NopeSettings/torchLevel``).
+
+## `FactorySettings/whenSharing`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var whenSharing: WhenSharing
+```
+
+What a share sends (``NopeSettings/whenSharing``).
+
 ## `FalseColorMap`
 
 public, declared in `Sources/NopeCore/ExposureBands.swift`
@@ -14074,7 +15533,7 @@ struct FeedbackMessage
 ```
 
 The draft that About's Send Feedback hands to the mail app (issue #144;
-`docs/design/release-1.1.md`, section 14): the project's address, a subject and two lines,
+`docs/design/release-1.1.md`, section 14): the app's address, a subject and two lines,
 the app's version and build and the system's version, and nothing else.
 
 Privacy: the draft holds no device model, identifier, setting, log, photo or attachment
@@ -14090,8 +15549,9 @@ joins them into one mail link with percent-encoding, by RFC 6068
 
 ```swift
 let message = FeedbackMessage(
-    subject: "Photivra Nope Camera feedback",
-    appLine: "Photivra Nope Camera 1.1.0 (57)",
+    address: "feedback@example.org",
+    subject: "Example Camera feedback",
+    appLine: "Example Camera 1.1.0 (57)",
     systemLine: "iOS 27.2")
 openURL(message.url)
 ```
@@ -14101,10 +15561,11 @@ openURL(message.url)
 public, declared in `Sources/NopeCore/FeedbackMessage.swift`
 
 ```swift
-static let address: String
+let address: String
 ```
 
-The project's address, the draft's only recipient.
+The draft's only recipient: the app's own address, which the app passes (the package names
+no address; decision 209).
 
 ## `FeedbackMessage/appVersion(from:)`
 
@@ -14142,17 +15603,33 @@ Percent-encodes a field of the link.
 - Parameter text: The subject or the body.
 - Returns: The text with every character outside ``unencoded`` percent-encoded as UTF-8.
 
-## `FeedbackMessage/init(subject:appLine:systemLine:)`
+## `FeedbackMessage/encodedAddress(_:)`
+
+internal, declared in `Sources/NopeCore/FeedbackMessage.swift`
+
+```swift
+static func encodedAddress(_ address: String) -> String
+```
+
+Percent-encodes the address, keeping the "@" that separates its two parts (RFC 6068,
+section 2, `addr-spec`).
+
+- Parameter address: The recipient.
+- Returns: Each part encoded as ``encoded(_:)`` encodes a field, joined by "@".
+
+## `FeedbackMessage/init(address:subject:appLine:systemLine:)`
 
 public, declared in `Sources/NopeCore/FeedbackMessage.swift`
 
 ```swift
-init(subject: String, appLine: String, systemLine: String)
+init(address: String, subject: String, appLine: String, systemLine: String)
 ```
 
 Creates the draft.
 
 - Parameters:
+  - address: The recipient, the app's own address, such as `feedback@example.org`. It is
+    percent-encoded like the other fields.
   - subject: The subject, localized by the interface.
   - appLine: The first line: the app's name, version and build.
   - systemLine: The second line: the system's name and version.
@@ -15791,7 +17268,7 @@ The first frame's error, or `nil`.
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-init(saver: PhotoSaver, settings: SaveSettings, lens: Lens, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize)
+init(saver: PhotoSaver, settings: SaveSettings, lens: Lens, previewPixelSize: Int)
 ```
 
 Creates a run's record.
@@ -16284,12 +17761,12 @@ card is answered and doesn't show again. Side effect: stores one Boolean on the 
 public, declared in `Sources/NopeCore/GuideInvitation.swift`
 
 ```swift
-@MainActor init(defaults: UserDefaults)
+@MainActor convenience init(defaults: UserDefaults)
 ```
 
-Loads the invitation's answer.
+Loads the invitation's answer from a `UserDefaults`.
 
-- Parameter defaults: The store, normally the settings' store. Tests pass one of their own.
+- Parameter defaults: The store.
 
 ## `GuideInvitation/init(settings:)`
 
@@ -16302,6 +17779,18 @@ public, declared in `Sources/NopeCore/GuideInvitation.swift`
 Loads the invitation's answer from the settings' store.
 
 - Parameter settings: The person's settings, whose store keeps the answer.
+
+## `GuideInvitation/init(store:)`
+
+public, declared in `Sources/NopeCore/GuideInvitation.swift`
+
+```swift
+@MainActor init(store: any SettingsStoring)
+```
+
+Loads the invitation's answer.
+
+- Parameter store: The store, normally the settings' store. Tests pass one of their own.
 
 ## `GuideInvitation/isAnswered`
 
@@ -17325,115 +18814,6 @@ case serious
 
 High; the system may reduce performance.
 
-## `HelpScreen`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-enum HelpScreen
-```
-
-A screen that is neither a Settings page nor a sheet but can open a Help topic: the `screen`
-namespace of the manual's identifiers (`docs/design/manual-1.1.md`, section 20.4; the
-namespaces are listed in `docs/TESTING.md`, "The manual").
-
-A topic names the screens its "?" or Learn More serves in its header (`screens:
-screen.comparison`). This is a fixed list: `scripts/manual_tool.py` reads its cases from this
-file, so a topic can't name a screen that isn't here, and `ManualCoverageTests` fails when a
-case is claimed by no topic. A screen that a later group adds is added here with that screen.
-
-## `HelpScreen/cameraAccess`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case cameraAccess
-```
-
-The camera-access screens: access not asked yet, and declined.
-
-## `HelpScreen/comparison`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case comparison
-```
-
-The comparison view of Compare.
-
-## `HelpScreen/everyTag`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case everyTag
-```
-
-The Every Tag page of What's in This Photo.
-
-## `HelpScreen/guideLastPage`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case guideLastPage
-```
-
-The last page of Quick Start, More in Help, whose Open Help button opens Help's home page,
-not a topic (issue #237).
-
-## `HelpScreen/lockScreenNotice`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case lockScreenNotice
-```
-
-The notice in Settings while the Lock Screen camera hasn't received a change (issue #134).
-
-## `HelpScreen/opensHelpHome`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-var opensHelpHome: Bool { get }
-```
-
-Whether the screen's link opens Help's home page rather than a topic, so no topic claims
-it.
-
-## `HelpScreen/shareStep`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case shareStep
-```
-
-The step of Share… with the two options, while When Sharing is Ask Each Time (issue #132).
-
-## `HelpScreen/shareSummary`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case shareSummary
-```
-
-The summary of Share…'s copy without optional details (issue #132).
-
-## `HelpScreen/warning`
-
-public, declared in `Sources/NopeCore/ManualTopicID.swift`
-
-```swift
-case warning
-```
-
-The explanation a warning chip opens.
-
 ## `Histogram`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -18152,6 +19532,192 @@ let pixelWidth: Int?
 ```
 
 The width, in pixels, or `nil` if ImageIO didn't report one.
+
+## `InMemorySettingsStore`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+final class InMemorySettingsStore
+```
+
+A settings store in this process's memory: nothing is written to disk. For tests, and for
+building a factory snapshot (``NopeConfiguration/factorySettings``):
+
+```swift
+let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+settings.setFormat(.heif, isSelected: true)
+let factory = try settings.makeSnapshot()
+```
+
+The typed reads are the protocol's defaults, which convert as `UserDefaults` does.
+
+## `InMemorySettingsStore/allValues`
+
+internal, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+var allValues: [String : Any] { get }
+```
+
+Every stored value, for a snapshot of the whole store (``NopeSettingsSnapshot/init(factory:)``).
+
+## `InMemorySettingsStore/bool(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+Reads ``object(forKey:)`` as a Boolean, with the conversions `UserDefaults` documents for
+`bool(forKey:)`. A launch argument such as `-NopeSettings.showsManualControls YES` arrives
+as a string, so strings are read too.
+
+- Parameter key: The key.
+- Returns: The Boolean, `false` when the value is missing or of another type.
+
+## `InMemorySettingsStore/data(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+Reads ``object(forKey:)`` as data.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `InMemorySettingsStore/double(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+Reads ``object(forKey:)`` as a number, as `UserDefaults` does for `double(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The number, 0 when the value is missing or of another type.
+
+## `InMemorySettingsStore/init(values:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+init(values: [String : Any] = [:])
+```
+
+Creates a store.
+
+- Parameter values: The values it starts with; none by default.
+
+## `InMemorySettingsStore/integer(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+Reads ``object(forKey:)`` as an integer, as `UserDefaults` does for `integer(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The integer, 0 when the value is missing or of another type.
+
+## `InMemorySettingsStore/keys(withPrefix:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func keys(withPrefix prefix: String) -> [String]
+```
+
+The stored keys that start with a prefix.
+
+- Parameter prefix: The prefix.
+- Returns: The keys.
+
+## `InMemorySettingsStore/object(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The stored value.
+
+- Parameter key: The key.
+- Returns: The value, or `nil`.
+
+## `InMemorySettingsStore/observeChanges(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation
+```
+
+Calls a handler after each ``set(_:forKey:)`` and ``removeValue(forKey:)``.
+
+- Parameter handler: The handler.
+- Returns: The observation; releasing it removes the handler.
+
+## `InMemorySettingsStore/removeValue(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func removeValue(forKey key: String)
+```
+
+Removes a value, then calls every observer on this thread.
+
+- Parameter key: The key.
+
+## `InMemorySettingsStore/set(_:forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func set(_ value: Any?, forKey key: String)
+```
+
+Stores a value, then calls every observer on this thread.
+
+- Parameters:
+  - value: The value, or `nil` to remove it.
+  - key: The key.
+
+## `InMemorySettingsStore/string(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+Reads ``object(forKey:)`` as a string, as `UserDefaults` does for `string(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The string, a number's `stringValue`, or `nil`.
+
+## `InMemorySettingsStore/stringArray(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+Reads ``object(forKey:)`` as an array of strings.
+
+- Parameter key: The key.
+- Returns: The array, or `nil` when the value isn't an array of strings only.
 
 ## `InterruptionReason`
 
@@ -20470,8 +22036,12 @@ let distortionCorrection: DistortionCorrection
 ```
 
 Whether the app can turn off the camera's geometric distortion correction on this lens,
-as the camera reports it (issue #80). It affects only the processed fallback: RAW never
-has the correction applied (``DistortionCorrection``).
+as the camera reports it (issue #80): ``DistortionCorrection/turnedOff`` where it can,
+``DistortionCorrection/notSwitchable`` where it can't. What a processed photo actually
+gets also depends on the app's choice
+(``DistortionCorrection/applying(correctsDistortion:)``,
+``CameraModel/selectedLensDistortionCorrection``). It affects only the processed photo: RAW
+never has the correction applied (``DistortionCorrection``).
 
 ## `Lens/equivalentFocalLength`
 
@@ -28424,6 +29994,18 @@ let blocks: Set<String>
 
 The container blocks that may appear (see ``JPEGReader`` and ``HEIFReader`` for names).
 
+## `MetadataAllowlist/dngPreview`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+let dngPreview: DNGPreviewOptions
+```
+
+The preview a DNG may hold (``DNGPreviewOptions``): with ``DNGPreviewOptions/none`` none,
+otherwise one that follows ``DNGPreviewRules`` within the options' size. Ignored for a HEIF
+or JPEG, which may hold none.
+
 ## `MetadataAllowlist/format`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
@@ -28444,12 +30026,12 @@ let imageIOKeys: Set<ImageIOKey>
 
 The ImageIO keys the read-back may report.
 
-## `MetadataAllowlist/init(format:tags:wildcardDirectories:blocks:xmpProperties:imageIOKeys:wildcardImageIODictionaries:requiredTags:textRules:xmpTextRules:allowsSubSecondDates:allowsTimeZoneDates:)`
+## `MetadataAllowlist/init(format:tags:wildcardDirectories:blocks:xmpProperties:imageIOKeys:wildcardImageIODictionaries:requiredTags:textRules:dngPreview:xmpTextRules:allowsSubSecondDates:allowsTimeZoneDates:)`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
 
 ```swift
-init(format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>, xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>, requiredTags: Set<TagID>, textRules: [TagID : TextRule], xmpTextRules: [XMPName : TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool)
+init(format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>, xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>, requiredTags: Set<TagID>, textRules: [TagID : TextRule], dngPreview: DNGPreviewOptions, xmpTextRules: [XMPName : TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool)
 ```
 
 Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
@@ -28464,6 +30046,7 @@ Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
   - wildcardImageIODictionaries: ImageIO dictionaries allowed as a whole.
   - requiredTags: Tags that must be present.
   - textRules: Required ASCII values.
+  - dngPreview: The preview a DNG may hold.
   - xmpTextRules: Required values for XMP properties that mirror a tag.
   - allowsSubSecondDates: Whether XMP dates may have a fraction.
   - allowsTimeZoneDates: Whether XMP dates may have a time zone.
@@ -28997,12 +30580,12 @@ Tags whose values identify the device or one photo: `ImageUniqueID`, `CameraOwne
 `BodySerialNumber` and `LensSerialNumber` (EXIF 3.0, 4.6.5, tags `0xA420`, `0xA430`,
 `0xA431` and `0xA435`).
 
-## `MetadataComparison/init(phone:nope:)`
+## `MetadataComparison/init(phone:nope:appName:genericCameraModel:)`
 
 public, declared in `Sources/NopeCore/MetadataComparison.swift`
 
 ```swift
-init(phone: MetadataInventory, nope: MetadataInventory)
+init(phone: MetadataInventory, nope: MetadataInventory, appName: String, genericCameraModel: String)
 ```
 
 Compares two files' metadata.
@@ -29010,19 +30593,26 @@ Compares two files' metadata.
 - Parameters:
   - phone: What the tag reader found in the phone's version.
   - nope: What the read-back found in the app's saved file.
+  - appName: The app's ``NopeBrand/softwareName``, which tells which switch a `Software`
+    value belongs to (``PhotoDetails/appName``).
+  - genericCameraModel: The generic camera model the app's file was written with, which
+    tells a hidden camera model from the exact one (``PhotoDetails/genericCameraModel``).
 
-## `MetadataComparison/items(in:)`
+## `MetadataComparison/items(in:appName:genericCameraModel:)`
 
 internal, declared in `Sources/NopeCore/MetadataComparison.swift`
 
 ```swift
-static func items(in inventory: MetadataInventory) -> [Item]
+static func items(in inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [Item]
 ```
 
 Every item of a file, once each: its tags (the first of a repeated tag), its container
 blocks with how often each appears, and its XMP properties.
 
-- Parameter inventory: The file's metadata.
+- Parameters:
+  - inventory: The file's metadata.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 - Returns: The items, in file order.
 
 ## `MetadataComparison/name(of:)`
@@ -29034,7 +30624,7 @@ static func name(of tag: MetadataInventory.Tag) -> String
 ```
 
 A tag's name: from the allowlist's catalog, from ``otherTagNames``, or its directory and
-number (``PhotoDetails/name(of:)``).
+number (``PhotoDetails/name(of:fields:)``).
 
 - Parameter tag: The tag.
 - Returns: The name.
@@ -29060,17 +30650,20 @@ static let signatureBlocks: Set<String>
 
 The container blocks that hold the app's Content Credentials manifest.
 
-## `MetadataComparison/tagItem(_:)`
+## `MetadataComparison/tagItem(_:appName:genericCameraModel:)`
 
 internal, declared in `Sources/NopeCore/MetadataComparison.swift`
 
 ```swift
-static func tagItem(_ tag: MetadataInventory.Tag) -> Item
+static func tagItem(_ tag: MetadataInventory.Tag, appName: String, genericCameraModel: String) -> Item
 ```
 
 One tag as an item.
 
-- Parameter tag: The tag.
+- Parameters:
+  - tag: The tag.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 - Returns: The item.
 
 ## `MetadataField`
@@ -29084,7 +30677,8 @@ struct MetadataField
 One tag on the allowlist: where it lives in the file, its ImageIO names, which switch (or
 lock) controls it, and which formats may carry it.
 
-``MetadataField/catalog`` lists every one; nothing outside it is ever written or accepted.
+``MetadataField/catalog`` lists every one of the documented policy (``MetadataPolicy/documented``);
+nothing outside an app's policy is ever written or accepted.
 
 ## `MetadataField/Group`
 
@@ -29275,20 +30869,29 @@ is present; the read-back accepts each one.
 
 ## `MetadataField/init(_:_:_:_:_:_:)`
 
-internal, declared in `Sources/NopeCore/MetadataField.swift`
+public, declared in `Sources/NopeCore/MetadataField.swift`
 
 ```swift
 init(_ name: String, _ directory: TIFFDirectory, _ tag: UInt16, _ imageIOKeys: [ImageIOKey], _ group: Group, _ formats: Set<PhotoFormat>)
 ```
 
-Creates a field.
+Creates a field, for an app's own ``MetadataPolicy``.
+
+```swift
+// The EXIF `Contrast` tag (Exif 3.0, 0xA408), written with the exposure settings.
+let contrast = MetadataField(
+    "Contrast", .exif, 0xA408, [ImageIOKey("{Exif}", "Contrast")], .optional([.exposureSettings]),
+    [.raw, .heif, .jpeg])
+let policy = MetadataPolicy(fields: MetadataPolicy.documented.fields + [contrast])
+```
 
 - Parameters:
-  - name: The tag's name.
-  - directory: The TIFF directory.
+  - name: The tag's name in its specification, shown in the photo's details.
+  - directory: The TIFF directory the tag is in.
   - tag: The tag number.
-  - imageIOKeys: The ImageIO keys.
-  - group: The switch or lock.
+  - imageIOKeys: The ImageIO keys whose values are copied from the system's metadata and
+    accepted on read-back (`ImageIO/CGImageProperties.h`).
+  - group: The switch that allows it, or the lock that always writes it.
   - formats: The formats that may carry it.
 
 ## `MetadataField/iptc`
@@ -29913,7 +31516,7 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 case appNameAndVersion
 ```
 
-The app's name and version ("Photivra Nope Camera" and its version number).
+The app's name and version: the app's ``NopeBrand/softwareName`` and its version number.
 
 ## `MetadataItem/cameraMakeAndModel`
 
@@ -29945,7 +31548,7 @@ case exactCameraModel
 
 The exact camera model for RAW editors (DNG `UniqueCameraModel`). The DNG standard
 requires the tag, so when this item is off the app writes
-``MetadataPlan/genericUniqueCameraModel`` instead of removing it.
+the app's ``MetadataTextOptions/genericCameraModel`` instead of removing it.
 
 ## `MetadataItem/exposureSettings`
 
@@ -29971,17 +31574,6 @@ The name and copyright need text entry, which isn't built, so that switch isn't 
 and the item stays off. Location is offered: turning it on goes through
 ``LocationTagging/turnOn(in:)``, which asks for location access first. Interfaces show a
 switch only where this is `true`.
-
-## `MetadataItem/isOnWhenCustomizing`
-
-public, declared in `Sources/NopeCore/MetadataSettings.swift`
-
-```swift
-var isOnWhenCustomizing: Bool { get }
-```
-
-The item's setting when the person turns "Remove all optional details" off: the
-"Default" column of `docs/PRIVACY.md`.
 
 ## `MetadataItem/lensCorrections`
 
@@ -30091,8 +31683,10 @@ checked against, and the ImageIO property dictionary a file is written with.
 
 Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
-starts from an empty dictionary and copies in only the values of fields in
-``MetadataField/catalog`` that the switches allow, so a tag a future iOS adds is never copied.
+starts from an empty dictionary and copies in only the values of fields in the app's
+``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
+future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+built from the same policy.
 
 ## `MetadataPlan/addStandardFileTags(for:to:)`
 
@@ -30134,27 +31728,16 @@ The allowlist for one file.
     manifest's tag or block.
 - Returns: Everything the file may carry.
 
-## `MetadataPlan/appName`
-
-public, declared in `Sources/NopeCore/MetadataPlan.swift`
-
-```swift
-static let appName: String
-```
-
-The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on:
-the full product name, as the owner decided (2026-11-12), so files say "Photivra Nope
-Camera 0.2.0", or "Photivra Nope Camera 0.2.0 (27.2.1)" with the system version.
-
 ## `MetadataPlan/appSoftwareName`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-var appSoftwareName: String { get }
+var appSoftwareName: String? { get }
 ```
 
-The `Software` value that names the app, such as `Photivra Nope Camera 0.2.0`.
+The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
+switch is off or the plan names no app.
 
 ## `MetadataPlan/appVersion`
 
@@ -30211,6 +31794,18 @@ static let derivedImageIOKeys: [String]
 
 ImageIO's top-level keys that describe the decoded image rather than a tag in the file.
 
+## `MetadataPlan/dngPreview`
+
+public, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+let dngPreview: DNGPreviewOptions
+```
+
+Whether a DNG gets a preview for file browsers, and its size (decision 211, item A15): the
+RAW allowlist carries it (``MetadataAllowlist/dngPreview``), so the read-back checks a
+preview against it, and ``PhotoSaver`` asks its writer for a preview of this size.
+
 ## `MetadataPlan/dublinCoreNamespace`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -30241,18 +31836,6 @@ static let flashpixVersion: [Int]
 
 `FlashpixVersion` 1.0, the only version the Exif standard defines (Exif 2.32,
 `FlashpixVersion`, "0100").
-
-## `MetadataPlan/genericUniqueCameraModel`
-
-public, declared in `Sources/NopeCore/MetadataPlan.swift`
-
-```swift
-static let genericUniqueCameraModel: String
-```
-
-The `UniqueCameraModel` a DNG carries when ``MetadataItem/exactCameraModel`` is off. The
-DNG standard requires the tag (DNG 1.7, "UniqueCameraModel"), so the app writes a value
-that names no device.
 
 ## `MetadataPlan/gpsVersion`
 
@@ -30300,12 +31883,12 @@ static let heifXMPBlock: String
 
 The HEIF block for the XMP item, allowed only when an XMP property is.
 
-## `MetadataPlan/init(settings:appVersion:)`
+## `MetadataPlan/init(settings:appVersion:softwareName:policy:metadataText:dngPreview:)`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "")
+init(settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "", policy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions)
 ```
 
 Creates a plan.
@@ -30314,6 +31897,14 @@ Creates a plan.
   - settings: The person's choices. Defaults to the first-launch settings: every optional
     detail removed.
   - appVersion: The app's version, from its bundle.
+  - softwareName: The app's ``NopeBrand/softwareName``. Defaults to none, for a plan that
+    saves nothing.
+  - policy: The fields a file may carry: the app's policy
+    (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
+  - metadataText: The texts written in the app's words
+    (``NopeConfiguration/metadataText``). Required: the package has no default.
+  - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``).
+    Required: the package has no default.
 
 ## `MetadataPlan/isWritten(_:in:)`
 
@@ -30362,6 +31953,20 @@ Where the photo was taken, written when ``MetadataItem/location`` is on, or `nil
 location (issue #43). ``CameraModel`` sets it for each capture from ``LocationTagging``;
 nothing else supplies a location, and the system's own metadata carries none.
 
+## `MetadataPlan/metadataText`
+
+public, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+let metadataText: MetadataTextOptions
+```
+
+The texts written in the app's words (decision 211, item A14): the `UniqueCameraModel` a
+DNG carries when ``MetadataItem/exactCameraModel`` is off,
+``MetadataTextOptions/genericCameraModel``. The DNG standard requires the tag (DNG 1.7,
+"UniqueCameraModel"), so the plan writes the app's text, which names no device, and the
+allowlist's text rule asks for exactly it.
+
 ## `MetadataPlan/mirroredOrientation(_:)`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -30405,6 +32010,17 @@ static let photoshopNamespace: String
 ```
 
 The Photoshop namespace, used by ImageIO for `DateCreated` (XMP part 2, 3.2).
+
+## `MetadataPlan/policy`
+
+public, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+let policy: MetadataPolicy
+```
+
+The fields a file may carry and the switch of each (decision 201): the app's policy. The
+allowlist and the written metadata both come from it.
 
 ## `MetadataPlan/properties(for:from:orientation:)`
 
@@ -30486,6 +32102,19 @@ let settings: MetadataSettings
 
 The person's choices.
 
+## `MetadataPlan/softwareName`
+
+public, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+let softwareName: String
+```
+
+The app's name as written into `Software` when ``MetadataItem/appNameAndVersion`` is on,
+the app's ``NopeBrand/softwareName``: files say "<name> 0.2.0", or "<name> 0.2.0 (27.2.1)"
+with the system version. Empty for a plan that names no app: then the switch writes
+nothing, because the library has no name of its own to write.
+
 ## `MetadataPlan/softwareRule`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
@@ -30510,22 +32139,25 @@ The `Software` value: the app's name, the system's version, both, or nothing.
 - Parameter systemSoftware: The system's `Software` value, if it wrote one.
 - Returns: The value to write, or `nil` to write none.
 
-## `MetadataPlan/systemVersion(fromSoftware:)`
+## `MetadataPlan/systemVersion(fromSoftware:appName:)`
 
 internal, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-static func systemVersion(fromSoftware software: String?) -> String?
+static func systemVersion(fromSoftware software: String?, appName: String) -> String?
 ```
 
 The system's version in a `Software` value: the value itself when the system wrote it, the
-part in parentheses when the app wrote both ("Photivra Nope Camera 0.2.0 (27.2.1)"), or none.
+part in parentheses when the app wrote both ("Example Camera 0.2.0 (27.2.1)"), or none.
 
 A HEIF or JPEG is developed from the DNG's metadata, whose `Software` the app already
 wrote, so reading it as the system's own value would nest the app's name:
-"Photivra Nope Camera 0.2.0 (Photivra Nope Camera 0.2.0 (27.2.1))".
+"Example Camera 0.2.0 (Example Camera 0.2.0 (27.2.1))".
 
-- Parameter software: The source's `Software` value, if any.
+- Parameters:
+  - software: The source's `Software` value, if any.
+  - appName: The app's ``NopeBrand/softwareName``; empty when the app named none, so the
+    whole value is the system's.
 - Returns: The system's version, or `nil` if there is none (also for an empty value).
 
 ## `MetadataPlan/uncalibratedColorSpace`
@@ -30583,7 +32215,7 @@ Whether a field is written to a file of a format.
   - field: The field.
   - format: The file's format.
 - Returns: `true` if the field's switch is on (or it is locked), and, for the name and
-  copyright, the person entered the text.
+  copyright, the policy holds the field and the person entered the text.
 
 ## `MetadataPlan/xmpMirrors`
 
@@ -30615,6 +32247,73 @@ static let ycbcrComponentsConfiguration: [Int]
 
 `ComponentsConfiguration` for a YCbCr image: Y, Cb, Cr and an unused fourth component
 (Exif 2.32, `ComponentsConfiguration`, "4 5 6 0" is RGB, "1 2 3 0" the default for YCbCr).
+
+## `MetadataPolicy`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+struct MetadataPolicy
+```
+
+The metadata a saved file may carry: the fields, and for each one whether it is always written
+(locked) or which of the person's switches allow it (issue #206, part 4; decision 201).
+
+Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): the policy is the allowlist.
+``MetadataPlan`` builds a file's metadata from it and reads the file back against it; a tag
+outside it is removed, or the photo is not saved. That method is fixed whatever the policy
+holds.
+
+What a policy changes: which fields a file may carry, and the switch each one belongs to. A
+policy can add a field (``MetadataField/init(_:_:_:_:_:_:)``), leave one out, or move one to
+another switch. What stays fixed in ``MetadataPlan``: the container blocks of JPEG and HEIF, the
+keys ImageIO derives from the image, the tags the DNG standard requires and the four TIFF
+fields a DNG always has (``MetadataPlan/requiredRAWTIFFFields``), the preview rules, the XMP
+mirrors, the text rules for `Software`, the generic camera model, the name and the copyright,
+and the Content Credentials tag and blocks. A policy that leaves out a field the DNG standard
+requires (`UniqueCameraModel`, the color filter pattern, the DNG version, the color matrix)
+makes every DNG fail the read-back, so no DNG is saved.
+
+There is no default policy (decision 209, question 1 (a)): an app names one in its
+``NopeConfiguration``. ``documented`` is ``MetadataField/catalog``, the allowlist documented in
+`docs/PRIVACY.md` and verified by the device tag check (`docs/TESTING.md`). An app that passes
+another policy states its own allowlist, and a privacy statement about metadata is true only
+for the policy the app passes.
+
+## `MetadataPolicy/documented`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+static let documented: MetadataPolicy
+```
+
+The documented allowlist: ``MetadataField/catalog``, listed in `docs/PRIVACY.md`, with the
+switch of each field. Named by an app; nothing in the package chooses it on an app's behalf,
+except a capture request whose file is not kept (``CaptureRequest``).
+
+## `MetadataPolicy/fields`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+var fields: [MetadataField]
+```
+
+The fields, in the order they are written. A lookup by tag number finds the first field
+with that number.
+
+## `MetadataPolicy/init(fields:)`
+
+public, declared in `Sources/NopeCore/MetadataPolicy.swift`
+
+```swift
+init(fields: [MetadataField])
+```
+
+Creates a policy.
+
+- Parameter fields: The fields a file may carry, in the order they are written.
 
 ## `MetadataReadBack`
 
@@ -30719,8 +32418,8 @@ metadata allowlist takes (``MetadataPlan``). It holds the rules of `docs/PRIVACY
   every item is off.
 - Turning any item on turns the master off; the interface then shows "Custom" (``isCustom``).
 - Turning the master back on turns every item off again.
-- Turning the master off sets every item to its documented default
-  (``MetadataItem/isOnWhenCustomizing``).
+- Turning the master off turns on exactly the app's choice of items
+  (``NopeConfiguration/itemsOnWhenCustomizing``).
 - Signing (``signsPhotos``) is outside the master switch and off by default (issue #80).
 
 ```swift
@@ -30821,18 +32520,20 @@ Turns one optional item on or off. Turning an item on turns the master switch of
   - item: The item.
   - isOn: Whether it is written.
 
-## `MetadataSettings/setRemovesAllOptionalDetails(_:)`
+## `MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
 
 ```swift
-mutating func setRemovesAllOptionalDetails(_ isOn: Bool)
+mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>)
 ```
 
 Turns "Remove all optional details" on or off.
 
-- Parameter isOn: `true` turns every item off; `false` sets every item to its default
-  (``MetadataItem/isOnWhenCustomizing``).
+- Parameters:
+  - isOn: `true` turns every item off; `false` turns on exactly `items`.
+  - items: The items that come on when the master is turned off: the app's choice.
+    ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
 
 ## `MetadataSettings/signsPhotos`
 
@@ -30866,6 +32567,99 @@ uncalibrated for Display P3), into every file with a location the GPS `GPSVersio
 the Exif standard's "unknown" form, instead of an empty string. Off writes the minimal set
 the app wrote before. None of the values identifies anything.
 
+## `MetadataTextOptions`
+
+public, declared in `Sources/NopeCore/MetadataTextOptions.swift`
+
+```swift
+struct MetadataTextOptions
+```
+
+The texts the package writes into a file in an app's words rather than the camera's
+(decision 211, question 8 (a); item A14).
+
+Today that is one text: the DNG's `UniqueCameraModel` when the person hides the exact camera
+model (``MetadataItem/exactCameraModel`` off). The DNG standard requires the tag (DNG 1.7,
+"UniqueCameraModel"), so a value that names no device stands in for the camera's.
+
+There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
+``PhotoSaver``, which gives them to every ``MetadataPlan`` it makes. The plan writes the text,
+the allowlist's text rule asks for exactly it, and the read-back checks it, so a file still
+carries nothing but what the plan wrote (AGENTS.md, "Fail closed").
+
+What stays fixed whatever an app passes: the text is not empty and is printable ASCII. A DNG's
+`UniqueCameraModel` is an ASCII value (DNG 1.7, "UniqueCameraModel": type ASCII); an empty one
+would leave a required tag with nothing in it, and a control character such as NUL would end
+or change the value the read-back finds (TIFF 6.0, section 2: an ASCII value ends at its NUL),
+so every photo would fail its check. ``init(genericCameraModel:)`` refuses all three.
+
+Privacy: the text is the app's, the same in every file it saves, so it tells nothing about the
+device. An app should choose one that names no device.
+
+## `MetadataTextOptions/genericCameraModel`
+
+public, declared in `Sources/NopeCore/MetadataTextOptions.swift`
+
+```swift
+let genericCameraModel: String
+```
+
+The DNG's `UniqueCameraModel` when the exact camera model is hidden: not empty, printable
+ASCII only.
+
+## `MetadataTextOptions/init(genericCameraModel:)`
+
+public, declared in `Sources/NopeCore/MetadataTextOptions.swift`
+
+```swift
+init?(genericCameraModel: String)
+```
+
+Creates the options, or `nil` when the text can't be written.
+
+- Parameter genericCameraModel: The text written in place of the camera model when the
+  person hides it. Required: the package has no default.
+- Returns: `nil` when the text is empty or holds a character outside printable ASCII
+  (space to `~`, U+0020 to U+007E).
+
+## `MetadataTextOptions/init(unkeptText:)`
+
+internal, declared in `Sources/NopeCore/MetadataTextOptions.swift`
+
+```swift
+init(unkeptText: String)
+```
+
+Creates the options from a text the package chose itself, without the check: only for
+``CaptureRequest/unkeptPlan``, whose text is a printable ASCII literal and is never written
+to a file that is kept (`MetadataTextOptionsTests` checks it would pass).
+
+- Parameter unkeptText: The text.
+
+## `MetadataTextOptions/isWritable(_:)`
+
+internal, declared in `Sources/NopeCore/MetadataTextOptions.swift`
+
+```swift
+static func isWritable(_ text: String) -> Bool
+```
+
+Whether a text can be a DNG's `UniqueCameraModel`: not empty, and every character printable
+ASCII.
+
+- Parameter text: The text.
+- Returns: `true` if it can be written.
+
+## `MetadataTextOptions/printableASCII`
+
+internal, declared in `Sources/NopeCore/MetadataTextOptions.swift`
+
+```swift
+static let printableASCII: ClosedRange<UInt32>
+```
+
+The characters a text may hold: printable ASCII, space (U+0020) to `~` (U+007E).
+
 ## `MetadataVerifier`
 
 public, declared in `Sources/NopeCore/MetadataVerifier.swift`
@@ -30897,12 +32691,12 @@ switches are on.
   - allowlist: The allowlist.
 - Returns: `true` if the value is allowed.
 
-## `MetadataVerifier/previewViolations(_:format:)`
+## `MetadataVerifier/previewViolations(_:format:dngPreview:)`
 
 internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
 
 ```swift
-static func previewViolations(_ previews: [MetadataInventory.EmbeddedPreview], format: PhotoFormat) -> [MetadataViolation]
+static func previewViolations(_ previews: [MetadataInventory.EmbeddedPreview], format: PhotoFormat, dngPreview: DNGPreviewOptions) -> [MetadataViolation]
 ```
 
 Every way a file's embedded pictures differ from the one preview a DNG may hold
@@ -30912,8 +32706,10 @@ for byte, preview or not.
 - Parameters:
   - previews: The pictures the read-back found.
   - format: The file's format; only a DNG may hold a preview.
+  - dngPreview: The app's preview options: with ``DNGPreviewOptions/none`` a DNG may hold
+    none either.
 - Returns: The violations; empty with no picture, or with exactly one that follows the
-  rules.
+  rules within the options' size.
 
 ## `MetadataVerifier/violations(in:allowlist:expectedRawImageData:)`
 
@@ -31804,6 +33600,125 @@ let time: String
 
 The time, formatted for the locale and time zone.
 
+## `NopeBrand`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+struct NopeBrand
+```
+
+The names of the app built on this package that the libraries write or log: the one place they
+come from (issue #206, part 2; `docs/plans/1.2.0-developer-base.md`, section 5.2).
+
+The libraries name no app. Every name a file, a signature or a log carries is read from the
+brand the app makes at launch and passes in. The app's interface keeps its own names and
+addresses; the brand holds only what the package itself writes. There is deliberately no default
+value: a library can't fall back to a name, so an app that forgets its brand fails to compile
+instead of shipping another app's name.
+
+Privacy rule: every value is the same for everyone who runs the app. Nothing here may hold a
+device, person or install detail, because the signer, certificate and software names are
+written into each photo (docs/PRIVACY.md, "Content Credentials").
+
+```swift
+let brand = NopeBrand(
+    fullName: "Example Camera",
+    signerName: "Example Camera",
+    certificateName: "Example Camera anonymous signer",
+    softwareName: "Example Camera",
+    logSubsystem: "org.example.camera")
+```
+
+## `NopeBrand/certificateName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var certificateName: String
+```
+
+The common name of the anonymous certificate made for each signed photo: its subject and
+issuer. The same for every photo, so it links no two files.
+
+## `NopeBrand/fullName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var fullName: String
+```
+
+The app's full name. The signer, certificate and software names are formed from it unless
+the app passes its own.
+
+## `NopeBrand/init(fullName:signerName:certificateName:softwareName:logSubsystem:)`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+init(fullName: String, signerName: String, certificateName: String, softwareName: String, logSubsystem: String)
+```
+
+Creates a brand.
+
+Every name is required: the package forms no name of its own, so what a file, a signature
+or a log carries is exactly what the app passes (decision 211, "no package default").
+
+- Parameters:
+  - fullName: The full name.
+  - signerName: The claim generator's name.
+  - certificateName: The certificate's common name.
+  - softwareName: The `Software` tag's name.
+  - logSubsystem: The subsystem of logs and signposts, such as `org.example.camera`.
+
+## `NopeBrand/label(_:)`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+func label(_ suffix: String) -> String
+```
+
+A label under the brand's subsystem, for a log category, signposter or dispatch queue.
+
+- Parameter suffix: The part after the subsystem, such as `capture`. Empty returns the
+  subsystem itself.
+- Returns: `<logSubsystem>.<suffix>`, or the subsystem when the suffix is empty.
+
+## `NopeBrand/logSubsystem`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var logSubsystem: String
+```
+
+The subsystem of the libraries' logs and signposts, in reverse-DNS form. The libraries'
+own categories and queue labels are formed under it (``label(_:)``).
+
+## `NopeBrand/signerName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var signerName: String
+```
+
+The name each Content Credentials manifest gives as its claim generator, and the name in
+the manifest's recorded sentences (C2PA 2.2, §10.2, `claim_generator_info.name`).
+
+## `NopeBrand/softwareName`
+
+public, declared in `Sources/NopeCore/NopeBrand.swift`
+
+```swift
+var softwareName: String
+```
+
+The name written into each photo's `Software` tag (EXIF 3.0, tag 0x0131) when the person's
+App Name and Version switch is on, followed by the version.
+
 ## `NopeClock`
 
 public, declared in `Sources/NopeCore/NopeClock.swift`
@@ -31950,63 +33865,193 @@ static let system: NopeClock
 
 The system's clocks: `Date()`, `ContinuousClock` and `Task.sleep(until:clock:)`.
 
-## `NopeMarkColors`
+## `NopeConfiguration`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-enum NopeMarkColors
-```
-
-The fixed colors of the filled warning and Stop marks drawn on every theme but Standard
-(release-1.1.md, 13.11). They are the same on any background, custom ones included, so the
-words inside a mark never depend on the theme; its outline is the theme's text color.
-
-## `NopeMarkColors/ink`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
 
 ```swift
-static let ink: NopeRGB
+struct NopeConfiguration
 ```
 
-The words and symbol on either fill, black: 10.22:1 on the warning fill and 7.82:1 on the
-Stop fill.
+The product choices an app makes beside its brand (``NopeBrand``): which metadata a photo may
+carry, and what every setting is before the person changes it (issue #206, part 4; decisions
+201 and 202).
 
-## `NopeMarkColors/stopFill`
+There is no default configuration and no default value (decision 209): an app passes every
+value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
+configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,
+``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, and its ``capture`` to the
+capture backend.
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+What stays fixed whatever an app sets: metadata is built from the policy and every file is read
+back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
+``SaveSettings/init()``, the most private choice; and the rules of Factory Defaults (which
+settings it keeps, such as Assistant Access) stay in ``SettingsPresets``.
 
 ```swift
-static let stopFill: NopeRGB
+// A factory snapshot, made with the public API only.
+let blank = NopeConfiguration(
+    metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
+    itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral,
+    metadataText: MetadataTextOptions(genericCameraModel: "Example camera")!, dngPreview: .none,
+    viewer: ViewerLimits(
+        maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
+        maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8),
+    capture: .leastProcessing)
+let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
+draft.setFormat(.heif, isSelected: true)
+var configuration = blank
+configuration.factorySettings = try draft.makeSnapshot()
+let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: configuration)
 ```
 
-The Stop fill, `#FF7169`: 1.0.0's `NopeColor.destructive`.
+## `NopeConfiguration/capture`
 
-## `NopeMarkColors/warningFill`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
 
 ```swift
-static let warningFill: NopeRGB
+var capture: CaptureOptions
 ```
 
-The warning fill, `#FF9F0A`: the amber Standard draws on black, as a fixed sRGB value, so
-it does not change with the light appearance.
+How photos are captured: the session's and the processed path's switches, the RAW and
+processed formats, and whether a lens with Bayer RAW uses it (decision 211, items A1 to A6
+and A8 to A11). The app passes the same value to the capture backend
+(`AVFoundationCaptureBackend(brand:capture:)`).
+
+## `NopeConfiguration/development`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var development: DevelopmentOptions
+```
+
+The RAW decoder's processing for the HEIF and JPEG copies (decision 210): the app passes
+the same value to the package's developer (`RAWDeveloper(options:)`).
+
+## `NopeConfiguration/dngPreview`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var dngPreview: DNGPreviewOptions
+```
+
+Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
+A15). The app passes the same value to ``PhotoSaver``.
+
+## `NopeConfiguration/factoryCamera`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var factoryCamera: CameraSetup
+```
+
+The camera's lens, exposure, drive and astro values that Factory Defaults returns to.
+``CameraSetup/factory`` is full auto on the default lens.
+
+## `NopeConfiguration/factorySettings`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var factorySettings: NopeSettingsSnapshot
+```
+
+The value of every setting before the person changes it, and what Factory Defaults
+returns to (decision 202). ``NopeSettings`` reads a setting from its store, then from this
+snapshot, then uses the package's default, so a setting this snapshot doesn't hold has the
+package's default. Only settings keys are read from it
+(``SharedSettingsStore/isSettingsKey(_:)``); any other key is ignored.
+
+The privacy switches' starting values are part of it, under the save settings' key: an app
+that wants other starting values for Details in Each Photo, Location or Sign Each Photo
+puts them here.
+
+## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:)`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions)
+```
+
+Creates a configuration. Every argument is required.
+
+- Parameters:
+  - metadataPolicy: What a saved file may carry, such as ``MetadataPolicy/documented``.
+  - factorySettings: The settings before the person changes them, as a snapshot made with
+    ``NopeSettings/makeSnapshot()``, or ``NopeSettingsSnapshot/empty`` for the package's
+    built-in value of every setting.
+  - factoryCamera: The camera's values at first launch and after Factory Defaults, such
+    as ``CameraSetup/factory``.
+  - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
+    turned off.
+  - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
+  - metadataText: The generic camera model's text.
+  - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
+  - viewer: The Last Photo viewer's limits.
+  - capture: How photos are captured, such as ``CaptureOptions/leastProcessing``.
+
+## `NopeConfiguration/itemsOnWhenCustomizing`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var itemsOnWhenCustomizing: Set<MetadataItem>
+```
+
+The optional details that come on when the person turns off Remove All Optional Details
+(``NopeSettings/setRemovesAllOptionalDetails(_:)``). The app's choice; the package has
+none of its own.
+
+## `NopeConfiguration/metadataPolicy`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var metadataPolicy: MetadataPolicy
+```
+
+What a saved file may carry, and which switch allows each item (decision 201).
+
+## `NopeConfiguration/metadataText`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var metadataText: MetadataTextOptions
+```
+
+The texts the package writes in the app's words: the DNG's camera model when the person
+hides it (decision 211, item A14). The app passes the same value to ``PhotoSaver``.
+
+## `NopeConfiguration/viewer`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var viewer: ViewerLimits
+```
+
+What the Last Photo viewer keeps, and at what size (decision 211, item A16). The app
+passes the same value to ``PhotoSaver`` and makes its thumbnailer and previewer with it.
 
 ## `NopeRGB`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 struct NopeRGB
 ```
 
-An 8-bit sRGB color with no transparency: a theme's colors and the colors worked out from them.
+An 8-bit sRGB color with no transparency: the person's custom colors, and an app's theme colors
+and the colors worked out from them.
 
 ## `NopeRGB/black`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 static let black: NopeRGB
@@ -32016,7 +34061,7 @@ Black, `#000000`.
 
 ## `NopeRGB/blue`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var blue: UInt8
@@ -32026,7 +34071,7 @@ The blue component, 0 to 255.
 
 ## `NopeRGB/components`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var components: (red: Double, green: Double, blue: Double) { get }
@@ -32036,7 +34081,7 @@ The components as fractions of 255, for drawing.
 
 ## `NopeRGB/contrast(with:)`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 func contrast(with other: NopeRGB) -> Double
@@ -32049,7 +34094,7 @@ The WCAG 2.2 contrast ratio with another color, 1 to 21.
 
 ## `NopeRGB/description`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var description: String { get }
@@ -32059,7 +34104,7 @@ The color as `#RRGGBB`.
 
 ## `NopeRGB/green`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var green: UInt8
@@ -32069,7 +34114,7 @@ The green component, 0 to 255.
 
 ## `NopeRGB/init(clampingRed:green:blue:)`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 init(clampingRed red: Double, green: Double, blue: Double)
@@ -32086,7 +34131,7 @@ or 1, and each is rounded to the nearest 8-bit step. A component that is not a n
 
 ## `NopeRGB/init(hex:)`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 init(hex: UInt32)
@@ -32098,7 +34143,7 @@ Creates a color from a hexadecimal value such as `0x40C8E0`.
 
 ## `NopeRGB/init(red:green:blue:)`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 init(red: UInt8, green: UInt8, blue: UInt8)
@@ -32113,7 +34158,7 @@ Creates a color from its 8-bit components.
 
 ## `NopeRGB/mixed(toward:by:)`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 func mixed(toward other: NopeRGB, by share: Double) -> NopeRGB
@@ -32129,7 +34174,7 @@ step, a half to the even step (as the design's ratios were worked out).
 
 ## `NopeRGB/readableInk`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var readableInk: NopeRGB { get }
@@ -32142,7 +34187,7 @@ has at least 4.58:1 with it.
 
 ## `NopeRGB/red`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var red: UInt8
@@ -32152,7 +34197,7 @@ The red component, 0 to 255.
 
 ## `NopeRGB/relativeLuminance`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 var relativeLuminance: Double { get }
@@ -32162,7 +34207,7 @@ The WCAG 2.2 relative luminance, 0 for black to 1 for white.
 
 ## `NopeRGB/white`
 
-public, declared in `Sources/NopeCore/NopeTheme.swift`
+public, declared in `Sources/NopeCore/NopeRGB.swift`
 
 ```swift
 static let white: NopeRGB
@@ -32186,14 +34231,18 @@ the rules of ``SaveSettings`` and ``MetadataSettings`` (at least one format, the
 master switch). Each change is saved at once. The app passes ``save`` to
 ``CameraModel/saveSettings`` whenever it changes, so the next photo uses it.
 
-Privacy rule (AGENTS.md, "No network, no analytics"): settings are stored in `UserDefaults` on
-the device only: the app's App Group store, shared with its extensions (``SharedSettingsStore``).
-They are never synced through iCloud or sent anywhere.
+Privacy rule (AGENTS.md, "No network, no analytics"): settings are stored on the device only,
+in a ``SettingsStoring`` store: for the app, ``UserDefaultsSettingsStore`` over its App Group's
+suite, shared with its extensions (``SharedSettingsStore``). They are never synced through
+iCloud or sent anywhere.
+
+A setting the store doesn't hold reads as the app's factory value
+(``NopeConfiguration/factorySettings``), and then as the package's default.
 
 The model is isolated to the main actor, so an interface can read its properties directly.
 
 ```swift
-let settings = NopeSettings(defaults: .standard)
+let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .app)
 settings.setFormat(.jpeg, isSelected: true)
 settings.setSignsPhotos(false)
 model.saveSettings = settings.save
@@ -32207,7 +34256,7 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 enum Key
 ```
 
-The `UserDefaults` keys.
+The store keys.
 
 ## `NopeSettings/Key/appearance`
 
@@ -32217,7 +34266,8 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 static let appearance: String
 ```
 
-The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.
+The chosen appearance, an ``AppearanceIdentifier`` raw value. In the snapshot and in
+presets.
 
 ## `NopeSettings/Key/assistantAccess`
 
@@ -32260,6 +34310,17 @@ static let burstSpeed: String
 ```
 
 The burst speed, a ``BurstSpeed`` raw value (issue #265). In the snapshot and in presets.
+
+## `NopeSettings/Key/correctsDistortion`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let correctsDistortion: String
+```
+
+Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
+snapshot and in presets.
 
 ## `NopeSettings/Key/customBackground`
 
@@ -32594,20 +34655,21 @@ presets leave it out (``presetExcludedKeys``).
 public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor var appearance: NopeTheme.Identifier { get set }
+@MainActor var appearance: AppearanceIdentifier? { get set }
 ```
 
-The chosen appearance theme (Appearance, issue #138; docs/design/release-1.1.md, section
-13): one of the provided themes, or ``NopeTheme/Identifier/custom`` for the person's own
-colors (``customColors``). ``NopeTheme/Identifier/standard`` by default, for new installs
-and for people who update from 1.0.0, which stored no value.
+The chosen appearance (Appearance, issue #138; docs/design/release-1.1.md, section 13), as
+an open identifier: the package stores it and gives it back, and what it means is the
+app's own (decision 209). ``AppearanceIdentifier/custom`` is the person's own colors
+(``customColors``). `nil` when the store holds none and the app's factory settings give
+none; an identifier the app doesn't know is kept as stored, and the app decides how to
+draw it.
 
-It changes the interface's colors only, never a photo. Night Mode draws with Standard
-whatever is chosen (``NopeTheme/resolved(chosen:isNightMode:)``). It is in the Lock Screen
-camera's snapshot, so that camera has the same look, and in presets: a preset saved in
-1.1.0 holds it and the custom colors, and one saved before holds neither and leaves the
-look as it is (``SettingsPresets``). Factory Defaults returns to Standard. No Siri or
-Shortcuts action changes it by itself. Use ``theme`` for the theme to draw.
+It changes the interface's colors only, never a photo. It is in the Lock Screen camera's
+snapshot, so that camera has the same look, and in presets: a preset saved in 1.1.0 holds
+it and the custom colors, and one saved before holds neither and leaves the look as it is
+(``SettingsPresets``). Factory Defaults returns to the factory value. No Siri or Shortcuts
+action changes it by itself.
 
 ## `NopeSettings/apply(_:)`
 
@@ -32730,6 +34792,37 @@ turned off.
   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
 - Returns: `false` when the format is the only one left that the device can save.
 
+## `NopeSettings/configuration`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor let configuration: NopeConfiguration
+```
+
+The app's configuration: its factory settings, factory camera and the items that come on
+when customizing (``NopeConfiguration``).
+
+## `NopeSettings/correctsDistortion`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var correctsDistortion: Bool { get set }
+```
+
+Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+that lets apps turn it off (Distortion Correction; decision 211, item A7). Its first value
+is the app's (``FactorySettings/correctsDistortion``); a value neither the store nor the
+factory settings hold is off, the least processing, as the package did before the
+setting existed. The app passes it to the camera with
+``CameraIntent/setDistortionCorrection(_:)``.
+
+It never changes a DNG: Apple's documentation says "RAW photo captures never have GDC
+applied" (`AVCaptureDevice.h`), and the DNG's lens correction instructions follow only
+``MetadataItem/lensCorrections``. Presets store it, as a choice about how a photo is
+taken.
+
 ## `NopeSettings/customColors`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -32739,20 +34832,9 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 ```
 
 The person's two custom colors, used while ``appearance`` is Custom and kept while
-another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
-default; Factory Defaults returns to them. They are not checked for contrast (decided:
+another appearance is chosen, so Custom can be returned to. Black and white
+(``ThemeCustomColors/standard``) by default; Factory Defaults returns to them. They are not checked for contrast (decided:
 docs/design/release-1.1.md, 13.1).
-
-## `NopeSettings/defaults`
-
-internal, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor let defaults: UserDefaults
-```
-
-Where the settings are stored. ``SharedSettingsSync`` watches it and
-``makeSnapshot()`` copies it.
 
 ## `NopeSettings/developedLook`
 
@@ -32893,21 +34975,30 @@ issue #265).
 - Parameter snapshot: The preset's settings.
 - Returns: `true` when the snapshot stores a delay.
 
-## `NopeSettings/init(defaults:)`
+## `NopeSettings/init(store:configuration:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor init(defaults: UserDefaults)
+@MainActor init(store: any SettingsStoring, configuration: NopeConfiguration)
 ```
 
-Loads the settings, using the default for any value not stored yet or not readable.
+Loads the settings. Each value is read from the store; a value the store doesn't hold is
+read from the configuration's factory settings (``NopeConfiguration/factorySettings``);
+a value neither holds, or one that can't be read, is the package's default.
 
-Unreadable save settings fall back to ``SaveSettings/init()``, which removes every
-optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed").
+Unreadable stored save settings fall back to ``SaveSettings/init()``, which removes every
+optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed"),
+whatever the factory settings hold.
 
-- Parameter defaults: The store to read and write, normally `UserDefaults.standard`.
-  Tests pass a store of their own.
+Side effects: moves the "Manual controls" option stored before this type existed, and
+removes the values of removed settings (``Key/retiredKeys``), in the store.
+
+- Parameters:
+  - store: The store to read and write, such as ``UserDefaultsSettingsStore`` over the
+    App Group's suite. Tests pass ``InMemorySettingsStore``.
+  - configuration: The app's configuration. There is none by default (decision 209): an
+    app passes its own, such as `.app` in its configuration folder.
 
 ## `NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)`
 
@@ -32930,11 +35021,12 @@ Whether a format can be chosen on a device.
 internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 
 ```swift
-@MainActor static func isCopied(_ key: String) -> Bool
+nonisolated static func isCopied(_ key: String) -> Bool
 ```
 
 Whether a snapshot carries a key: a settings key (``SharedSettingsStore/isSettingsKey(_:)``)
-of a setting this version has, not a removed one (``Key/retiredKeys``).
+of a setting this version has, not a removed one (``Key/retiredKeys``). Also what the
+factory settings may hold (``NopeConfiguration/factorySettings``).
 
 - Parameter key: A store key.
 - Returns: `true` when snapshots copy and apply it.
@@ -33043,8 +35135,9 @@ public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 @MainActor func makeSnapshot() throws -> NopeSettingsSnapshot
 ```
 
-Copies every stored setting, including values given as launch arguments. A removed
-setting (``Key/retiredKeys``) is never copied.
+Copies every stored setting, including values given as launch arguments to a
+``UserDefaultsSettingsStore``. A removed setting (``Key/retiredKeys``) is never copied, and
+neither is a factory value the store doesn't hold (``NopeConfiguration/factorySettings``).
 
 - Returns: The snapshot.
 - Throws: An error from `PropertyListSerialization` if a stored value isn't a property
@@ -33216,7 +35309,7 @@ The Timer and Burst choices as stored (issue #265).
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
@@ -33286,13 +35379,13 @@ device can save; HEIF then stands in, the processed fallback a lens gives by def
 public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func setAppearance(_ identifier: NopeTheme.Identifier)
+@MainActor func setAppearance(_ identifier: AppearanceIdentifier)
 ```
 
-Chooses a theme, and saves the change. The custom colors are kept, so Custom can be
-returned to; choosing Custom applies them.
+Chooses an appearance, and saves the change. The custom colors are kept, so Custom can be
+returned to; choosing ``AppearanceIdentifier/custom`` applies them.
 
-- Parameter identifier: A provided theme, or Custom.
+- Parameter identifier: One of the app's appearances, or Custom.
 
 ## `NopeSettings/setAssistantAccess(_:)`
 
@@ -33319,6 +35412,20 @@ Sets when the app asks before an assistant action runs, and saves the change. On
 Assistant Access page calls it.
 
 - Parameter level: The choice.
+
+## `NopeSettings/setCorrectsDistortion(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setCorrectsDistortion(_ isOn: Bool)
+```
+
+Turns Distortion Correction on or off, and saves the change. The camera applies it from
+its next start (``CameraIntent/setDistortionCorrection(_:)``).
+
+- Parameter isOn: Whether a processed photo keeps the camera's geometric distortion
+  correction on, on a lens that lets apps turn it off.
 
 ## `NopeSettings/setCustomColor(_:for:)`
 
@@ -33626,7 +35733,9 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Turns the metadata master switch on or off, and saves the change.
 
-- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:)``.
+Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
+
+- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
 
 ## `NopeSettings/setShootingMode(_:isShown:)`
 
@@ -33984,6 +36093,17 @@ after Burst, Bracket, Interval or Single it opens on Single, as before. Stored a
 ``timerDelay`` is, and in presets, though a preset's own drive mode
 (``CameraSetup/drive``) decides the mode it applies; Factory Defaults turns it off.
 
+## `NopeSettings/store`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor let store: any SettingsStoring
+```
+
+Where the settings are stored. ``SharedSettingsSync`` watches it and
+``makeSnapshot()`` copies it.
+
 ## `NopeSettings/storeLook()`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -34025,17 +36145,20 @@ Writes the self-timer's delay even while it is the default, so a snapshot made n
 it and isn't taken for a preset from before 1.1.0 (``holdsTimerDelay(_:)``, issue #265), as
 ``storeLook()`` does for the look.
 
-## `NopeSettings/theme`
+## `NopeSettings/storedSettingsKeys()`
 
-public, declared in `Sources/NopeCore/NopeSettings.swift`
+internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 
 ```swift
-@MainActor var theme: NopeTheme { get }
+@MainActor func storedSettingsKeys() -> [String]
 ```
 
-The theme the person chose, with its colors: a provided theme, or Custom with
-``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
-(``NopeThemeState/draw(_:isNightMode:)``).
+Every settings key the store holds (``SharedSettingsStore/isSettingsKey(_:)``): the keys
+under ``SharedSettingsStore/keyPrefix``, and the "Manual controls" key used before
+`NopeSettings` existed when the store holds it. Only the store's values: the factory
+settings are never part of a snapshot.
+
+- Returns: The keys.
 
 ## `NopeSettings/timerDelay`
 
@@ -34145,6 +36268,19 @@ static let appContextLimit: Int
 The most bytes Apple allows in a `CameraCaptureIntent`'s `appContext` (LockedCameraCapture,
 "Creating a camera experience for the Lock Screen": "up to four KB").
 
+## `NopeSettingsSnapshot/empty`
+
+public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
+
+```swift
+static var empty: NopeSettingsSnapshot { get }
+```
+
+The snapshot that holds no setting: every setting reads as the package's built-in value
+(decision 202, as changed by decision 209). An app passes it as its
+``NopeConfiguration/factorySettings`` when it has no factory values of its own; it is also
+what a fresh install stores, so Factory Defaults applies it (``SettingsPreset/factorySettings``).
+
 ## `NopeSettingsSnapshot/encodedSize()`
 
 public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
@@ -34158,6 +36294,24 @@ The size of the snapshot once encoded as JSON, the larger of the two encodings a
 
 - Returns: The size in bytes.
 - Throws: An `EncodingError` if the snapshot can't be encoded.
+
+## `NopeSettingsSnapshot/init(factory:)`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+init(factory: FactorySettings)
+```
+
+A factory snapshot holding every value of `factory`, stored as ``NopeSettings`` stores
+each one, so ``NopeSettings`` reads exactly these values from it.
+
+The values are written under every settings key: the snapshot then holds every setting, so
+none reads as the package's built-in value. A nil ``FactorySettings/appearance`` is the one
+value left out, as the settings never store one. The save settings carry the steady hint,
+When Sharing and Neutral File Names of their own fields, as the setters keep them.
+
+- Parameter factory: Every setting's value.
 
 ## `NopeSettingsSnapshot/init(values:)`
 
@@ -34180,970 +36334,6 @@ let values: Data
 ```
 
 The stored values, as a binary property list of a dictionary from key to value.
-
-## `NopeTheme`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-struct NopeTheme
-```
-
-An appearance theme: a background and one color for text and buttons (release-1.1.md, 13.3).
-
-Standard is today's look and the default. It is the one theme with a separate accent, aqua,
-for verified facts, links, switches and check marks (decision 49); every other theme, and
-Custom, draws those in the text color. Night Mode is not affected by any theme: while it is
-on, the interface draws with Standard (``resolved(chosen:isNightMode:)``).
-
-## `NopeTheme/Identifier`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-enum Identifier
-```
-
-Which theme this is.
-
-## `NopeTheme/Identifier/blue`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case blue
-```
-
-A deep blue background with white text.
-
-## `NopeTheme/Identifier/custom`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case custom
-```
-
-The person's own two colors, not checked for contrast (decided).
-
-## `NopeTheme/Identifier/gray`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case gray
-```
-
-A dark neutral gray background with white text.
-
-## `NopeTheme/Identifier/green`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case green
-```
-
-An earth-tone green background with white text.
-
-## `NopeTheme/Identifier/hotPink`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case hotPink
-```
-
-A hot pink background with black text.
-
-## `NopeTheme/Identifier/orange`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case orange
-```
-
-An orange background with black text.
-
-## `NopeTheme/Identifier/purpleAndYellow`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case purpleAndYellow
-```
-
-A purple background with yellow text and buttons.
-
-## `NopeTheme/Identifier/red`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case red
-```
-
-A deep red background with white text.
-
-## `NopeTheme/Identifier/standard`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case standard
-```
-
-Today's look: black, white and aqua.
-
-## `NopeTheme/Identifier/white`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-case white
-```
-
-A white background with dark gray text.
-
-## `NopeTheme/accent`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let accent: NopeRGB?
-```
-
-Standard's separate accent for verified facts and system controls, or `nil` when the
-accent is ``foreground``.
-
-## `NopeTheme/background`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let background: NopeRGB
-```
-
-The background: the camera's rows, the viewer and pages.
-
-## `NopeTheme/blue`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let blue: NopeTheme
-```
-
-Blue: deep `#0B3C8C` with white text.
-
-## `NopeTheme/custom(background:foreground:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func custom(background: NopeRGB, foreground: NopeRGB) -> NopeTheme
-```
-
-A theme of the person's own two colors. They are kept as given, already 8-bit sRGB
-(``NopeRGB/init(clampingRed:green:blue:)`` clamps a picked color), and not checked.
-
-- Parameters:
-  - background: The background.
-  - foreground: The color for text and buttons.
-- Returns: The Custom theme.
-
-## `NopeTheme/foreground`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let foreground: NopeRGB
-```
-
-Text, symbols, the shutter and a selected control's fill.
-
-## `NopeTheme/gray`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let gray: NopeTheme
-```
-
-Gray: dark neutral `#4A4A4A` with white text.
-
-## `NopeTheme/green`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let green: NopeTheme
-```
-
-Green: earth-tone `#46552C` with white text.
-
-## `NopeTheme/hotPink`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let hotPink: NopeTheme
-```
-
-Hot Pink: `#FF69B4` with black text.
-
-## `NopeTheme/identifier`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let identifier: Identifier
-```
-
-Which theme this is.
-
-## `NopeTheme/init(from:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-init(from decoder: any Decoder) throws
-```
-
-Reads a stored theme. A provided theme is read by its identifier alone and gets the
-colors this version of the app gives it, so a stored copy never keeps out-of-date or
-altered colors for a provided theme; only Custom reads its stored two colors.
-
-- Parameter decoder: The decoder.
-- Throws: `DecodingError` when the identifier is missing or unknown, or Custom's colors
-  are missing.
-
-## `NopeTheme/isStandard`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-var isStandard: Bool { get }
-```
-
-Whether this is Standard, which the interface draws with the 1.0.0 colors and the
-system's own rows, pages and light or dark setting, exactly as before themes.
-
-## `NopeTheme/orange`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let orange: NopeTheme
-```
-
-Orange: `#FF8A1F` with black text.
-
-## `NopeTheme/palette`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-var palette: NopeThemePalette { get }
-```
-
-Every color of the interface, worked out from this theme's colors.
-
-## `NopeTheme/prefersLightAppearance`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-var prefersLightAppearance: Bool { get }
-```
-
-Whether system surfaces (sheets, the keyboard, menus) take the light appearance: when the
-text color is the darker of the two (release-1.1.md, 13.3, "What iOS draws").
-
-## `NopeTheme/provided`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let provided: [NopeTheme]
-```
-
-The provided themes, in the order the Appearance sheet lists them; Standard first.
-
-## `NopeTheme/provided(_:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func provided(_ identifier: Identifier) -> NopeTheme?
-```
-
-The provided theme with an identifier, or `nil` for ``Identifier/custom``.
-
-- Parameter identifier: A provided theme's identifier.
-- Returns: The theme.
-
-## `NopeTheme/purpleAndYellow`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let purpleAndYellow: NopeTheme
-```
-
-Purple and Yellow: purple `#3F2378` with yellow `#FFD60A` text and buttons.
-
-## `NopeTheme/red`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let red: NopeTheme
-```
-
-Red: deep `#A3120F` with white text.
-
-## `NopeTheme/resolved(chosen:isNightMode:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func resolved(chosen: NopeTheme, isNightMode: Bool) -> NopeTheme
-```
-
-The theme the interface draws with: Standard while Night Mode is on, whatever is chosen,
-so Night Mode is red on black exactly as in 1.0.0; otherwise the chosen theme.
-
-- Parameters:
-  - chosen: The person's theme.
-  - isNightMode: Whether Night Mode is on.
-- Returns: The theme to draw.
-
-## `NopeTheme/standard`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let standard: NopeTheme
-```
-
-Standard: black, white text and buttons, and aqua (`#40C8E0`, the system teal in the dark
-appearance) as its accent. The default, for new installs and for people who update.
-
-## `NopeTheme/white`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let white: NopeTheme
-```
-
-White: `#FFFFFF` with dark gray `#1C1C1E` text.
-
-## `NopeThemePalette`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-struct NopeThemePalette
-```
-
-Every color of the interface for a theme, worked out from its two colors by one pure function
-(release-1.1.md, 13.3 and 13.9).
-
-## `NopeThemePalette/accent`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let accent: NopeRGB
-```
-
-Verified facts, links, switches and check marks: Standard's aqua, otherwise ``label``.
-
-## `NopeThemePalette/background`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let background: NopeRGB
-```
-
-The background: the camera's rows, the viewer and pages.
-
-## `NopeThemePalette/controlFill`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let controlFill: NopeRGB
-```
-
-The fill of unselected buttons.
-
-## `NopeThemePalette/disabledFill`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let disabledFill: NopeRGB
-```
-
-The fill of a disabled control: the background mixed ``disabledFillShare`` toward
-``controlFill``.
-
-## `NopeThemePalette/disabledFillShare`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let disabledFillShare: Double
-```
-
-The share of the way from the background to the fill of unselected buttons for the fill
-of a disabled control: 0.40, 1.0.0's disabled opacity kept as a share of the fill
-(release-1.1.md, 18.1). Standard's `#141414`.
-
-## `NopeThemePalette/disabledHighContrastMinimum`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let disabledHighContrastMinimum: Double
-```
-
-The same with Increase Contrast, outside Night Mode: 4.65:1, the 4.5:1 floor with the
-same margin.
-
-## `NopeThemePalette/disabledLabel`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let disabledLabel: NopeRGB
-```
-
-The text and symbols of a disabled control: the background mixed toward the text color by
-the smallest share that keeps ``disabledMinimum`` on the background, on rows and on
-``disabledFill``. A selected control that is disabled is filled with it.
-
-## `NopeThemePalette/disabledLabelHighContrast`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let disabledLabelHighContrast: NopeRGB
-```
-
-``disabledLabel`` with Increase Contrast: the smallest share that keeps
-``disabledHighContrastMinimum`` on the same three colors.
-
-## `NopeThemePalette/disabledMinimum`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let disabledMinimum: Double
-```
-
-The contrast the disabled color keeps on the background, on rows and on the disabled
-fill: 3.15:1, the decided 3:1 floor with a margin of 0.15, so that a measurement from a
-screenshot, which reads a little lower after anti-aliasing, still passes (release-1.1.md,
-18.1; decision 51).
-
-## `NopeThemePalette/fillStepAway`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let fillStepAway: Double
-```
-
-The same share for the fill of unselected buttons.
-
-## `NopeThemePalette/fillStepToward`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let fillStepToward: Double
-```
-
-The same share for the fill of unselected buttons: Standard's `#333333`.
-
-## `NopeThemePalette/idleShare`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let idleShare: Double
-```
-
-Where idle drive words and tile names start: Standard's 83% gray.
-
-## `NopeThemePalette/init(background:foreground:accent:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-init(background: NopeRGB, foreground: NopeRGB, accent: NopeRGB? = nil)
-```
-
-Works out the palette of two colors.
-
-Rows, fills and panels step the background away from the text color (lighter under dark
-text, darker under light text), so text keeps its contrast on them; a background with no
-room to step away steps toward the text color instead, as 1.0.0 does. Secondary text and
-idle words are the text color mixed toward the background, raised in steps of 0.01 until
-secondary text keeps 4.5:1 on the background, rows, button fills and the backing over the picture.
-The disabled colors are worked out the same way, from 0, until they keep 3.15:1 (4.65:1
-with Increase Contrast) on the background, rows and the disabled fill (release-1.1.md, 18.1).
-
-- Parameters:
-  - background: The background.
-  - foreground: The color for text and buttons.
-  - accent: A separate accent, or `nil` for the text color.
-
-## `NopeThemePalette/label`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let label: NopeRGB
-```
-
-Text and symbols, the shutter, and outlines added by Increase Contrast.
-
-## `NopeThemePalette/labelSecondary`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let labelSecondary: NopeRGB
-```
-
-Secondary text.
-
-## `NopeThemePalette/minimumStep`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let minimumStep: Double
-```
-
-The contrast a step away must have with the background to be used: 1.12:1.
-
-## `NopeThemePalette/panel`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let panel: NopeRGB
-```
-
-Panels drawn over the picture, solid.
-
-## `NopeThemePalette/panelBackingOpacity`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let panelBackingOpacity: Double
-```
-
-The opacity of the panel color over the picture that a theme's secondary text is worked
-out against: 90%, the highest value of the shared backing over the live picture in any
-theme (`NopeMaterial.backingDimming(for:)` in DesignTokens.swift, issue #250). The rest is
-the scene, so the worst cases are the panel at 90% over white and over black. Custom colors
-are drawn at this value; a provided theme drawn at a lower value is checked at its own value
-(`OverlayContrastTests`).
-
-## `NopeThemePalette/panelStepAway`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let panelStepAway: Double
-```
-
-The same share for panels over the picture.
-
-## `NopeThemePalette/panelStepToward`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let panelStepToward: Double
-```
-
-The same share for panels over the picture.
-
-## `NopeThemePalette/row`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let row: NopeRGB
-```
-
-The rows of settings pages.
-
-## `NopeThemePalette/rowStepAway`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let rowStepAway: Double
-```
-
-The share of the way from the background to the extreme away from the text color for
-settings rows, when that step stands apart from the background (``minimumStep``).
-
-## `NopeThemePalette/rowStepToward`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let rowStepToward: Double
-```
-
-The share toward the text color for rows when a step away has no room: black under light
-text or white under dark text. Standard's `#1C1C1C` (the system draws `#1C1C1E`).
-
-## `NopeThemePalette/secondaryGrounds`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-var secondaryGrounds: [NopeRGB] { get }
-```
-
-The colors secondary text is drawn on in this palette (``secondaryGrounds``).
-
-## `NopeThemePalette/secondaryGrounds(background:row:controlFill:panel:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func secondaryGrounds(background: NopeRGB, row: NopeRGB, controlFill: NopeRGB, panel: NopeRGB) -> [NopeRGB]
-```
-
-Every color secondary text is drawn on: the background, rows, the fill of buttons, and
-the two worst cases of the backing over the picture (the panel at ``panelBackingOpacity``
-over white and over black), each mixed per sRGB component.
-
-- Parameters:
-  - background: The background.
-  - row: The rows of settings pages.
-  - controlFill: The fill of unselected buttons.
-  - panel: The panel color over the picture.
-- Returns: The colors, in that order.
-
-## `NopeThemePalette/secondaryMinimum`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let secondaryMinimum: Double
-```
-
-The contrast secondary text keeps on every color it is drawn on (``secondaryGrounds``):
-4.5:1 (WCAG 2.2, 1.4.3).
-
-## `NopeThemePalette/secondaryShare`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let secondaryShare: Double
-```
-
-Where secondary text starts, as a share of the way from the background to the text color:
-Standard's 69% gray.
-
-## `NopeThemePalette/selectedFill`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let selectedFill: NopeRGB
-```
-
-The fill of a selected or on control: the text color.
-
-## `NopeThemePalette/selectedLabel`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let selectedLabel: NopeRGB
-```
-
-The label on ``selectedFill``: the background.
-
-## `NopeThemePalette/selectedLabelSecondary`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let selectedLabelSecondary: NopeRGB
-```
-
-A tile's name on a selected tile.
-
-## `NopeThemePalette/selectedSecondaryShare`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let selectedSecondaryShare: Double
-```
-
-Where a tile's name on a selected tile starts, as a share of the way from the selected
-label (the background) to the selected fill (the text color).
-
-## `NopeThemePalette/separator`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let separator: NopeRGB
-```
-
-The text color mixed into ``row``: kept in the palette, not drawn. Settings pages and lists
-use the system's separator, which is translucent and follows the row
-(`NightModeRowBackground`): a separator tint isn't kept up to date by the list.
-
-## `NopeThemePalette/separatorShare`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let separatorShare: Double
-```
-
-The share of the way from the row color to the text color for the separators between
-rows: Standard's `#373737` on `#1C1C1C` (the system draws `#38383A`).
-
-## `NopeThemePalette/smallestShare(from:toward:on:keeping:)`
-
-internal, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func smallestShare(from background: NopeRGB, toward foreground: NopeRGB, on grounds: [NopeRGB], keeping minimum: Double) -> Int
-```
-
-The smallest share of the way from the background to the text color, in hundredths, at
-which the mixed color keeps `minimum` on every ground; 100, the text color itself, when no
-share reaches it (two custom colors too close to each other, which are not checked).
-
-- Parameters:
-  - background: The background.
-  - foreground: The text color.
-  - grounds: Every color the mixed color is drawn on.
-  - minimum: The contrast to keep on each, 1 to 21.
-- Returns: The share, 0 to 100.
-
-## `NopeThemePalette/stripIdle`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-let stripIdle: NopeRGB
-```
-
-Unselected drive words and tile names.
-
-## `NopeThemePalette/systemRowDisabledLabel(isDark:increaseContrast:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func systemRowDisabledLabel(isDark: Bool, increaseContrast: Bool) -> NopeRGB
-```
-
-The name of a disabled settings row with Standard outside night mode, drawn on the
-system's own rows: the page's background mixed toward the text color (black toward white
-in the dark appearance, white toward black in the light one) by the smallest share that
-keeps ``disabledMinimum``, or ``disabledHighContrastMinimum`` with Increase Contrast, on
-every one of the system's grounds for that appearance and setting
-(``systemRowGrounds(isDark:increaseContrast:)``). Light `#878787` (Increase Contrast
-`#666666`), dark `#787878` (`#A1A1A1`). The camera and every other theme keep the
-palette's disabled colors.
-
-- Parameters:
-  - isDark: Whether the dark appearance is drawn.
-  - increaseContrast: Whether Increase Contrast is on.
-- Returns: The color.
-
-## `NopeThemePalette/systemRowGrounds(isDark:increaseContrast:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static func systemRowGrounds(isDark: Bool, increaseContrast: Bool) -> [NopeRGB]
-```
-
-The system's grounds for an appearance and setting: the page and the rows of a settings
-page or sheet as iOS draws them (`systemGroupedBackground` and
-`secondarySystemGroupedBackground`, at the base and the elevated level). A unit test of
-the interface module resolves the system's colors and holds them to these lists.
-
-- Parameters:
-  - isDark: Whether the dark appearance is drawn.
-  - increaseContrast: Whether Increase Contrast is on.
-- Returns: The grounds.
-
-## `NopeThemePalette/systemRowGroundsDark`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let systemRowGroundsDark: [NopeRGB]
-```
-
-The same in the dark appearance: black, and the rows of a page (`#1C1C1E`) and of a sheet
-(`#2C2C2E`).
-
-## `NopeThemePalette/systemRowGroundsDarkHighContrast`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let systemRowGroundsDarkHighContrast: [NopeRGB]
-```
-
-The dark appearance's grounds with Increase Contrast, which lightens the system's rows:
-black, and the rows of a page (`#242426`) and of a sheet (`#363638`).
-
-## `NopeThemePalette/systemRowGroundsLight`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let systemRowGroundsLight: [NopeRGB]
-```
-
-The colors the system draws a settings page's rows on, and the rows, in the light
-appearance: `#FFFFFF` and `#F2F2F7`. With Standard outside night mode the app keeps the
-system's rows (release-1.1.md, 18.1; owner decision on #142, option (a)).
-
-## `NopeThemePalette/systemRowGroundsLightHighContrast`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let systemRowGroundsLightHighContrast: [NopeRGB]
-```
-
-The light appearance's grounds with Increase Contrast, which changes the system's page:
-`#FFFFFF` and `#EBEBF0`.
-
-## `NopeThemeState`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-enum NopeThemeState
-```
-
-The theme the interface draws with now (``NopeTheme/resolved(chosen:isNightMode:)``), read by
-the design tokens (`NopeColor` in Sources/NopeUI/DesignTokens.swift).
-
-The drawn theme is observable (`Observation`): a SwiftUI view whose body reads a color token
-reads ``drawn`` through it, so it is drawn again when the theme changes, with no change of the
-view's identity. An open sheet, clean view, an open dial and the camera session stay as they
-were (release-1.1.md, 13.10 and 13.12, item 1).
-
-In 1.1.0's first part only Standard is drawn: nothing in the app sets another theme, so every
-screen draws exactly as 1.0.0 does. The setting that chooses a theme calls
-``draw(_:isNightMode:)`` whenever it or Night Mode changes.
-
-## `NopeThemeState/Store`
-
-internal, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-final class Store
-```
-
-The drawn theme and its palette, behind a lock because the tokens are read from any
-thread, with observation done by hand so that each read and write is both locked and
-tracked. Internal, so the tests can use a store of their own and never change what the
-rest of the tests draw.
-
-## `NopeThemeState/Store/draw(_:isNightMode:)`
-
-internal, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-@MainActor func draw(_ chosen: NopeTheme, isNightMode: Bool)
-```
-
-Sets the theme to draw, and tells observers only when it changes.
-
-- Parameters:
-  - chosen: The person's theme.
-  - isNightMode: Whether Night Mode is on.
-
-## `NopeThemeState/Store/drawn`
-
-internal, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-var drawn: (theme: NopeTheme, palette: NopeThemePalette) { get }
-```
-
-The theme drawn now and its palette; a tracked read.
-
-## `NopeThemeState/Store/init()`
-
-internal, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-init()
-```
-
-Creates a store that draws Standard.
-
-## `NopeThemeState/draw(_:isNightMode:)`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-@MainActor static func draw(_ chosen: NopeTheme, isNightMode: Bool)
-```
-
-Sets the theme to draw: the chosen theme, or Standard in Night Mode. Views that read a
-token are drawn again only when the drawn theme changes. Called on the main actor, where
-SwiftUI draws; readers on any thread take the lock.
-
-- Parameters:
-  - chosen: The person's theme.
-  - isNightMode: Whether Night Mode is on.
-
-## `NopeThemeState/drawn`
-
-public, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static var drawn: (theme: NopeTheme, palette: NopeThemePalette) { get }
-```
-
-The theme drawn now and its palette, worked out once when the theme is set. Reading it
-inside an observation (a SwiftUI body, `withObservationTracking`) tracks it.
-
-## `NopeThemeState/shared`
-
-internal, declared in `Sources/NopeCore/NopeTheme.swift`
-
-```swift
-static let shared: NopeThemeState.Store
-```
-
-The one store the tokens read.
 
 ## `OtherCameraResult`
 
@@ -35448,21 +36638,21 @@ init()
 
 Creates the defaults: every overlay off and the rule-of-thirds grid style.
 
-## `OverlayOptions/init(defaults:)`
+## `OverlayOptions/init(reader:)`
 
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 ```swift
-init(defaults: UserDefaults)
+init(reader: SettingsReader)
 ```
 
-Loads the options from a store, using the default for any value not stored yet or not
-readable.
+Loads the options from a store, then from the app's factory settings, using the default
+for any value neither holds or that can't be read.
 
 Each value has its own key, so a UI test can set one with a launch argument, such as
 `-NopeSettings.overlays.showsGrid YES`.
 
-- Parameter defaults: The store to read.
+- Parameter reader: The settings' store, with the app's factory settings under it.
 
 ## `OverlayOptions/isAnyOn`
 
@@ -35577,12 +36767,12 @@ Whether zebra stripes are drawn over the parts of the preview at or above
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 ```swift
-func store(in defaults: UserDefaults)
+func store(in store: any SettingsStoring)
 ```
 
 Writes the options to a store.
 
-- Parameter defaults: The store to write.
+- Parameter store: The store to write.
 
 ## `OverlayOptions/zebraLevel`
 
@@ -38485,6 +39675,17 @@ case manual
 
 1: manual white balance.
 
+## `PhotoDetails/appName`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let appName: String
+```
+
+The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
+part of `Software` from the system's; empty when the plan named no app.
+
 ## `PhotoDetails/build(files:plan:look:signature:timings:rawClipping:distortionCorrection:options:pairing:capture:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
@@ -38545,18 +39746,20 @@ pattern is missing, doesn't match its dimensions, or uses an unknown color code.
 - Parameter inventory: The DNG's read-back.
 - Returns: The pattern.
 
-## `PhotoDetails/contents(of:)`
+## `PhotoDetails/contents(of:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func contents(of inventory: MetadataInventory) -> [String]
+static func contents(of inventory: MetadataInventory, fields: [MetadataField]) -> [String]
 ```
 
-The names of everything a read-back found: each tag by its catalog name, then each
+The names of everything a read-back found: each tag by its policy name, then each
 container block and XMP property.
 
-- Parameter inventory: The read-back.
+- Parameters:
+  - inventory: The read-back.
+  - fields: The metadata policy's fields, which name the tags.
 - Returns: The names, in file order.
 
 ## `PhotoDetails/date(in:)`
@@ -38586,17 +39789,21 @@ For a lens's processed fallback, whether the app could turn off the camera's geo
 distortion correction on that lens, as the camera reported it (issue #80); `nil` for a
 photo with RAW, whose files never have the correction (``DistortionCorrection``).
 
-## `PhotoDetails/entries(of:)`
+## `PhotoDetails/entries(of:appName:genericCameraModel:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func entries(of inventory: MetadataInventory) -> [TagEntry]
+static func entries(of inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [TagEntry]
 ```
 
-Every entry of a read-back, from ``MetadataComparison/items(in:)``.
+Every entry of a read-back, from ``MetadataComparison/items(in:appName:genericCameraModel:)``.
 
-- Parameter inventory: The read-back.
+- Parameters:
+  - inventory: The read-back.
+  - appName: The app's ``NopeBrand/softwareName``, which tells which switch a mirrored
+    `CreatorTool` belongs to.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 - Returns: The entries, in file order.
 
 ## `PhotoDetails/exposure`
@@ -38635,12 +39842,12 @@ The shutter and ISO the camera reported, shown marked "Not in the files" when th
 hold no exposure (Exposure Settings off); `nil` when the files hold the exposure or the
 camera reported neither (`docs/design/BUILD-SPEC.md`, 3.15, P2).
 
-## `PhotoDetails/fileDetails(_:look:options:)`
+## `PhotoDetails/fileDetails(_:look:options:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func fileDetails(_ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions()) -> File
+static func fileDetails(_ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField]) -> File
 ```
 
 One file's details.
@@ -38649,6 +39856,9 @@ One file's details.
   - checked: The file and its read-back.
   - look: The developed look.
   - options: The options developed copies were made with.
+  - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
+  - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
 - Returns: The details.
 
 ## `PhotoDetails/files`
@@ -38661,12 +39871,24 @@ let files: [File]
 
 Each saved file, in the order it was built (RAW first).
 
-## `PhotoDetails/holds(_:_:)`
+## `PhotoDetails/genericCameraModel`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let genericCameraModel: String
+```
+
+The generic camera model the files were written with
+(``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from the
+exact one.
+
+## `PhotoDetails/holds(_:_:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag) -> Bool
+static func holds(_ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String, genericCameraModel: String, fields: [MetadataField] = MetadataField.catalog) -> Bool
 ```
 
 Whether a tag carries an item.
@@ -38674,6 +39896,12 @@ Whether a tag carries an item.
 - Parameters:
   - item: The item.
   - tag: A tag with a value.
+  - appName: The app's ``NopeBrand/softwareName``: a `Software` value that starts with it
+    carries the app's name. Empty when the app named none.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``: a
+    `UniqueCameraModel` with any other value carries the exact camera model.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item a
+    tag belongs to. ``MetadataField/catalog`` by default.
 - Returns: `true` if the tag is one of the item's.
 
 ## `PhotoDetails/holdsLocation`
@@ -38696,12 +39924,12 @@ let inPhotos: PhotosPairing?
 
 How a RAW and a copy were added to Photos as one asset, or `nil` when there was no pair.
 
-## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:)`
+## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true)
+init(files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem], signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil, capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true, appName: String = "", genericCameraModel: String)
 ```
 
 Creates details.
@@ -38720,6 +39948,9 @@ Creates details.
   - capture: What the camera reported, or `nil`.
   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+  - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
+    package has no default.
 
 ## `PhotoDetails/integer(_:in:directory:)`
 
@@ -38839,32 +40070,38 @@ The locked items the saved formats keep.
 - Parameter formats: The saved formats.
 - Returns: The items, in `LockedMetadataItem.allCases` order.
 
-## `PhotoDetails/mirroredItem(_:)`
+## `PhotoDetails/mirroredItem(_:appName:genericCameraModel:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func mirroredItem(_ item: MetadataComparison.Item) -> MetadataItem?
+static func mirroredItem(_ item: MetadataComparison.Item, appName: String, genericCameraModel: String) -> MetadataItem?
 ```
 
 The switch of an XMP property that mirrors a TIFF tag (`CreatorTool`, `creator`,
 `rights`), judged by its value as the tag would be.
 
-- Parameter item: An item.
+- Parameters:
+  - item: An item.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 - Returns: The switch, or `nil` for anything else.
 
-## `PhotoDetails/name(of:)`
+## `PhotoDetails/name(of:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func name(of tag: MetadataInventory.Tag) -> String
+static func name(of tag: MetadataInventory.Tag, fields: [MetadataField] = MetadataField.catalog) -> String
 ```
 
-A tag's specification name from ``MetadataField/catalog``, `C2PA manifest` for the Content
-Credentials tag, or its directory and hexadecimal number.
+A tag's specification name from the metadata policy's fields, `C2PA manifest` for the
+Content Credentials tag, or its directory and hexadecimal number.
 
-- Parameter tag: The tag.
+- Parameters:
+  - tag: The tag.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``).
+    ``MetadataField/catalog`` by default.
 - Returns: The name.
 
 ## `PhotoDetails/optionalDetailCount`
@@ -38935,12 +40172,12 @@ let signature: SignatureStatus
 
 Whether the photo is signed, or why not.
 
-## `PhotoDetails/state(of:settings:inventories:)`
+## `PhotoDetails/state(of:settings:inventories:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func state(of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory]) -> ItemReceipt.State
+static func state(of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String, genericCameraModel: String, fields: [MetadataField] = MetadataField.catalog) -> ItemReceipt.State
 ```
 
 What happened to an optional item: written, removed by its switch, or nothing to write.
@@ -38952,6 +40189,10 @@ An ASCII tag with empty text doesn't count as written: a DNG always carries `Dat
   - item: The item.
   - settings: The metadata choices the files were written with.
   - inventories: Each file's read-back.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
+  - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item
+    each tag belongs to. ``MetadataField/catalog`` by default.
 - Returns: The state.
 
 ## `PhotoDetails/text(_:_:in:)`
@@ -39009,12 +40250,12 @@ The first value of a tag, or `nil`.
   - directory: The directory. Defaults to IFD0.
 - Returns: The value.
 
-## `PhotoDetails/value(of:in:)`
+## `PhotoDetails/value(of:in:appName:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
 
 ```swift
-static func value(of item: MetadataItem, in inventories: [MetadataInventory]) -> ItemValue?
+static func value(of item: MetadataItem, in inventories: [MetadataInventory], appName: String) -> ItemValue?
 ```
 
 A written item's value, or `nil` when it has none to show.
@@ -39022,6 +40263,8 @@ A written item's value, or `nil` when it has none to show.
 - Parameters:
   - item: The item.
   - inventories: The read-backs.
+  - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
+    `Software` from the system's.
 - Returns: The value.
 
 ## `PhotoDetails/values(_:in:directory:)`
@@ -39217,12 +40460,12 @@ let format: PhotoFormat
 
 The file's format.
 
-## `PhotoFile/init(format:data:isProcessedByDevice:contentCredentials:)`
+## `PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, contentCredentials: ContentCredentialsSummary? = nil)
+init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil)
 ```
 
 Creates a file.
@@ -39232,8 +40475,27 @@ Creates a file.
   - data: The file's bytes.
   - isProcessedByDevice: Whether the phone's camera processed it (the fallback of a lens
     without Bayer RAW). Defaults to `false`.
+  - isProcessedByChoice: Whether the camera processed it although the lens can save Bayer
+    RAW. Read only with `isProcessedByDevice`. Defaults to `false`, the processed photo of a
+    lens without Bayer RAW.
+  - mayMergeFrames: Whether the camera may have merged several frames into it. Read only
+    with `isProcessedByDevice`. Defaults to `false`, a single-frame capture.
   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     `nil`.
+
+## `PhotoFile/isProcessedByChoice`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let isProcessedByChoice: Bool
+```
+
+Whether the phone's camera processed the file although the lens can save Bayer RAW: the
+processed photo an app chose (``CapturePreference/processedAlways``,
+``CapturedPhoto/isProcessedByChoice``). Never `true` unless ``isProcessedByDevice`` is. The
+signer uses it to choose the claim's sentence, so a file from a lens that can save RAW is
+never described as from one that can't (decision 211, question 9).
 
 ## `PhotoFile/isProcessedByDevice`
 
@@ -39246,6 +40508,21 @@ let isProcessedByDevice: Bool
 Whether the phone's camera processed the file: the HEIF or JPEG of a lens without Bayer
 RAW. `false` for a DNG and for a HEIF or JPEG the app developed from the RAW. The signer
 uses it to describe the file truthfully in its Content Credentials.
+
+## `PhotoFile/mayMergeFrames`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let mayMergeFrames: Bool
+```
+
+Whether the phone's camera may have merged several frames into the file, because its
+capture asked for a quality prioritization of balanced or quality
+(``CapturedPhoto/mayMergeFrames``). Never `true` unless ``isProcessedByDevice`` is: a DNG
+is one checked frame, and a copy the app developed comes from that frame. The signer
+writes the IPTC digital source type `computationalCapture` for such a file, and
+`digitalCapture` for every other (decision 211, question 9).
 
 ## `PhotoFormat`
 
@@ -39685,20 +40962,6 @@ Decodes a preview into pixels.
     faster and uses less memory.
 - Returns: The pixels, or `nil` if the data can't be decoded.
 
-## `PhotoPreviewing/preview(of:)`
-
-public, declared in `Sources/NopeCore/PhotoPreview.swift`
-
-```swift
-func preview(of file: PhotoFile) -> PhotoPreview?
-```
-
-Makes a compressed preview of a saved file at the full preview size,
-``SessionPhotos/previewMaximumPixelSize``.
-
-- Parameter file: A file that was just saved.
-- Returns: The preview, or `nil` if the file can't be read.
-
 ## `PhotoPreviewing/preview(of:maximumPixelSize:)`
 
 public, declared in `Sources/NopeCore/PhotoPreview.swift`
@@ -39711,8 +40974,8 @@ Makes a compressed preview of a saved file, at most a given size.
 
 - Parameters:
   - file: A file that was just saved.
-  - maximumPixelSize: The longest side of the preview, in pixels, at most
-    ``SessionPhotos/previewMaximumPixelSize``.
+  - maximumPixelSize: The longest side of the preview, in pixels, at most the app's
+    ``ViewerLimits/previewMaximumPixelSize``.
 - Returns: The preview, upright, or `nil` if the file can't be read. A missing preview
   never fails the save.
 
@@ -39787,12 +41050,25 @@ actor.
   - metadata: The person's metadata choices now; only Standard File Tags is taken.
 - Returns: The copies, or why there are none.
 
-## `PhotoSaver/init(developer:signer:reader:library:appVersion:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:)`
+## `PhotoSaver/dngPreview`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches)
+let dngPreview: DNGPreviewOptions
+```
+
+Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
+A15): the app's ``NopeConfiguration/dngPreview``. Every plan this pipeline makes carries
+it, so the developer's writer makes the preview at this size and the read-back checks it
+against the same value.
+
+## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits)
 ```
 
 Creates a pipeline.
@@ -39803,6 +41079,8 @@ Creates a pipeline.
   - reader: Reads finished files back.
   - library: Adds files to Photos.
   - appVersion: The app's version, such as `0.2.0`.
+  - softwareName: The app's ``NopeBrand/softwareName``, written into `Software` with the
+    version.
   - thumbnailer: Makes the last-photo thumbnail, or `nil` for none.
   - previewer: Makes the compressed screen-size preview the Last Photo viewer shows
     (``SessionPhotos``), or `nil` for none.
@@ -39814,6 +41092,13 @@ Creates a pipeline.
   - copyImageDataCheck: Checks a copy's image data against the saved file's. Defaults to
     ``ShareWithoutDetails/imageDataMatches(saved:copy:)``; only a simulated pipeline gives
     another.
+  - metadataPolicy: The app's metadata policy (``NopeConfiguration/metadataPolicy``), such
+    as ``MetadataPolicy/documented``. Required: the package has no default policy.
+  - metadataText: The app's ``NopeConfiguration/metadataText``. Required: the package has
+    no default.
+  - dngPreview: The app's ``NopeConfiguration/dngPreview``, such as
+    ``DNGPreviewOptions/none``. Required: the package has no default.
+  - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
 
 ## `PhotoSaver/makesPreviews`
 
@@ -39827,6 +41112,29 @@ Whether a save makes the preview for ``SessionPhotos`` at all: `true`, except in
 Debug build launched to measure what previews cost a burst (issue #104; docs/TESTING.md,
 "Burst rate"). With `false` the viewer shows each photo's thumbnail fallback.
 
+## `PhotoSaver/metadataPolicy`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let metadataPolicy: MetadataPolicy
+```
+
+The fields a saved file may carry and the switch of each (decision 201): the app's
+``NopeConfiguration/metadataPolicy``. Every plan this pipeline makes (``plan(for:)``)
+carries it, so files are built from it and read back against it.
+
+## `PhotoSaver/metadataText`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let metadataText: MetadataTextOptions
+```
+
+The texts the files are written with in the app's words (decision 211, item A14): the
+app's ``NopeConfiguration/metadataText``. Every plan this pipeline makes carries it.
+
 ## `PhotoSaver/plan(for:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -39835,7 +41143,8 @@ public, declared in `Sources/NopeCore/PhotoSaver.swift`
 func plan(for settings: MetadataSettings) -> MetadataPlan
 ```
 
-The metadata plan for a set of choices, with this app's version.
+The metadata plan for a set of choices, with the app's name and version, its metadata
+policy, its texts and its DNG preview.
 
 - Parameter settings: The person's metadata choices.
 - Returns: The plan.
@@ -39900,7 +41209,7 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
 internal, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-func saveReturningFiles(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?, distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true, previewPixelSize: Int = SessionPhotos.previewMaximumPixelSize) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?)
+func saveReturningFiles(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration?, distortionCorrection: DistortionCorrection? = nil, makesPreview: Bool = true, previewPixelSize: Int? = nil) async throws(CaptureError) -> (saved: SavedPhoto, files: [PhotoFile], preview: PhotoPreview?)
 ```
 
 Saves one photo, as ``save(_:settings:captureDuration:distortionCorrection:)`` does, and also returns the
@@ -39917,8 +41226,8 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
     `nil`.
   - makesPreview: Whether to make the preview; `false` saves the work when the caller
     keeps none.
-  - previewPixelSize: The preview's longest side, in pixels: the full size unless a
-    burst asks for less (``BurstPreviewSize``).
+  - previewPixelSize: The preview's longest side, in pixels, or `nil` for the full size,
+    ``ViewerLimits/previewMaximumPixelSize``; a burst asks for less (``BurstPreviewSize``).
 - Returns: What was saved, the saved files in the order they were built, and the
   compressed preview for ``SessionPhotos`` (`nil` when not asked for, without a
   previewer, or when the file can't be decoded).
@@ -39960,6 +41269,30 @@ let shareStaging: (any SharedFileStaging)?
 
 Writes the files a share hands to the share sheet, and removes them (issue #132), or
 `nil` when this pipeline can't share: then Share… is not offered.
+
+## `PhotoSaver/softwareName`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let softwareName: String
+```
+
+The app's name written into `Software` when ``MetadataItem/appNameAndVersion`` is on, the
+app's ``NopeBrand/softwareName``.
+
+## `PhotoSaver/viewer`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let viewer: ViewerLimits
+```
+
+What the Last Photo viewer keeps, and at what size (decision 211, item A16): the app's
+``NopeConfiguration/viewer``. A save makes its preview at
+``ViewerLimits/previewMaximumPixelSize`` unless a burst asks for less, and
+``CameraModel`` gives its ``SessionPhotos`` these limits.
 
 ## `PhotoShortcut`
 
@@ -41333,6 +42666,155 @@ Whether a screen can show a photo, the live picture or a photo's details.
 - Parameter screen: The screen.
 - Returns: `false` for ``Screen/settings`` and ``Screen/cameraAccess``.
 
+## `ProcessedCaptureOptions`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+struct ProcessedCaptureOptions
+```
+
+The switches of the processed path: the photo of a lens without Bayer RAW, or of every lens
+with ``CapturePreference/processedAlways`` (decision 211, items A1 to A6).
+
+## `ProcessedCaptureOptions/compressionQuality`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let compressionQuality: CompressionQuality
+```
+
+How the camera compresses the processed photo's HEIF or JPEG (the maintainer's decision of
+2026-12-19, under decision 211): `AVVideoQualityKey` in the `AVVideoCompressionPropertiesKey`
+of the photo's format, which `AVCapturePhotoOutput.h` documents for a compressed photo format
+("the AVVideoCompressionPropertiesKey is also supported, with a payload dictionary containing
+a single AVVideoQualityKey", `photoSettingsWithFormat:`). ``CompressionQuality/systemDefault``
+passes no quality, so the camera uses its own; any other value passes
+``CompressionQuality/lossyCompressionQuality``. `AVVideoSettings.h` gives the range, 0.0 to
+1.0, and says that with HEIC 1.0 "indicates lossless compression". It never applies to a
+Bayer RAW photo, which has no processed format.
+
+## `ProcessedCaptureOptions/constantColor`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let constantColor: Bool
+```
+
+Whether flash-based color correction is on (`isConstantColorEnabled`, applied only where
+the output supports it; item A5).
+
+## `ProcessedCaptureOptions/contentAwareDistortionCorrection`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let contentAwareDistortionCorrection: Bool
+```
+
+Whether content-aware distortion correction is on
+(`isContentAwareDistortionCorrectionEnabled` on the output, where it is supported, and
+`isAutoContentAwareDistortionCorrectionEnabled` on each photo; item A6).
+
+## `ProcessedCaptureOptions/fastCapturePrioritization`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let fastCapturePrioritization: Bool
+```
+
+Whether the output may lower a photo's quality during rapid captures
+(`AVCapturePhotoOutput.isFastCapturePrioritizationEnabled`, applied only where the output
+reports it supported; item A4).
+
+## `ProcessedCaptureOptions/init(qualityPrioritization:zeroShutterLag:responsiveCapture:fastCapturePrioritization:constantColor:contentAwareDistortionCorrection:compressionQuality:)`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+init?(qualityPrioritization: CaptureQuality, zeroShutterLag: Bool, responsiveCapture: Bool, fastCapturePrioritization: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, compressionQuality: CompressionQuality)
+```
+
+Creates the options, or `nil` for a combination Apple doesn't allow.
+
+- Parameters:
+  - qualityPrioritization: The prioritization of the processed path.
+  - zeroShutterLag: Whether zero shutter lag is asked for.
+  - responsiveCapture: Whether responsive capture is asked for.
+  - fastCapturePrioritization: Whether fast capture prioritization is on.
+  - constantColor: Whether constant color is on.
+  - contentAwareDistortionCorrection: Whether content-aware distortion correction is on.
+  - compressionQuality: How the camera compresses the processed photo.
+- Returns: `nil` when responsive capture is asked for without zero shutter lag
+  (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
+
+## `ProcessedCaptureOptions/qualityPrioritization`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let qualityPrioritization: CaptureQuality
+```
+
+The photo output's maximum and every processed photo's prioritization
+(`AVCapturePhotoOutput.maxPhotoQualityPrioritization`,
+`AVCapturePhotoSettings.photoQualityPrioritization`; item A1). Each photo asks for the
+session's own value, so it never asks for more than the output's maximum allows.
+
+## `ProcessedCaptureOptions/responsiveCapture`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let responsiveCapture: Bool
+```
+
+Whether the session asks for responsive capture (item A3), where the output supports it and
+only with zero shutter lag on.
+
+## `ProcessedCaptureOptions/zeroShutterLag`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let zeroShutterLag: Bool
+```
+
+Whether the session asks for zero shutter lag (item A2), where the output supports it.
+
+## `ProcessedContainerPreference`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+enum ProcessedContainerPreference
+```
+
+The file a processed photo is saved in (decision 211, item A10).
+
+## `ProcessedContainerPreference/heifWhereAvailable`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case heifWhereAvailable
+```
+
+HEIF where the lens offers HEVC, otherwise JPEG.
+
+## `ProcessedContainerPreference/jpeg`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case jpeg
+```
+
+JPEG on every lens.
+
 ## `ProcessedFallback`
 
 public, declared in `Sources/NopeCore/ProcessedFallback.swift`
@@ -41818,6 +43300,63 @@ case jpeg
 
 The JPEG is paired with the RAW and the HEIF is its own photo, for sharing to places
 that accept JPEG only.
+
+## `RAWSessionOptions`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+struct RAWSessionOptions
+```
+
+The switches of a capture session on a lens's Bayer RAW (decision 211, items A2 and A3).
+
+They change when the next photo can start, never what a photo is: every photo still asks for
+one Bayer RAW frame at `.speed`, and is checked to be one unmerged Bayer frame before it is
+accepted. Fast capture prioritization, constant color and content-aware distortion correction
+are not offered here: the single-frame check refuses a photo taken with the first or the last,
+and RAW requires constant color off.
+
+## `RAWSessionOptions/init(zeroShutterLag:responsiveCapture:)`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+init?(zeroShutterLag: Bool, responsiveCapture: Bool)
+```
+
+Creates the options, or `nil` for a combination Apple doesn't allow.
+
+- Parameters:
+  - zeroShutterLag: Whether zero shutter lag is asked for.
+  - responsiveCapture: Whether responsive capture is asked for.
+- Returns: `nil` when responsive capture is asked for without zero shutter lag:
+  "Responsive capture is only supported when zero shutter lag is enabled"
+  (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
+
+## `RAWSessionOptions/responsiveCapture`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let responsiveCapture: Bool
+```
+
+Whether the session asks for responsive capture
+(`AVCapturePhotoOutput.isResponsiveCaptureEnabled`), applied only where the output reports
+it supported and only with zero shutter lag on.
+
+## `RAWSessionOptions/zeroShutterLag`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+let zeroShutterLag: Bool
+```
+
+Whether the session asks for zero shutter lag (`AVCapturePhotoOutput.isZeroShutterLagEnabled`),
+applied only where the output reports it supported and turned off for a camera whose photo
+was refused by the single-frame check.
 
 ## `RateLimiter`
 
@@ -43453,26 +44992,27 @@ section 6, item 15).
 The model adds every photo it saves: a single photo, each frame of a bracket or burst, each
 astro or interval frame, and the app's photo of a comparison shot.
 
-The rules (AGENTS.md, "Photos never linger" and "Battery"; docs/PRIVACY.md):
+The limits are the app's (``ViewerLimits``, decision 211, item A16), from the ``PhotoSaver``
+the model is given. The rules, which no limit changes (AGENTS.md, "Photos never linger" and
+"Battery"; docs/PRIVACY.md):
 - A preview is made in memory from the saved file before its bytes are released, never read
   back from Photos, and never written to disk, logged or copied. It is pixels only, at most
-  ``previewMaximumPixelSize`` on its longest side, JPEG-compressed.
-- Only the newest ``maximumPreviews`` photos keep a preview (decision V6); adding a photo
-  releases the preview of the one that falls out. Older photos keep their record, which shows
-  the fallback.
-- At most ``maximumCount`` records are kept; adding one drops the oldest.
+  ``ViewerLimits/previewMaximumPixelSize`` on its longest side, JPEG-compressed.
+- Only the newest ``ViewerLimits/maximumPreviews`` photos keep a preview (decision V6); adding
+  a photo releases the preview of the one that falls out. Older photos keep their record,
+  which shows the fallback.
+- At most ``ViewerLimits/maximumRecords`` records are kept; adding one drops the oldest.
 - Every preview is released when the app leaves the foreground (decision V7) and when the
   system reports low memory (``CameraIntent/releasePhotoPreviews``).
 - Decoded pixels are not kept here: ``picture(of:maximumPixelSize:)`` decodes on request, and
   a viewer keeps decoded pictures only for the page shown and its two neighbors.
-- The records (``SessionPhoto/photo`` with the 156-pixel thumbnail and the details, the lens
-  and the time) stay in memory until the app quits, as the thumbnail and Photo Details always
-  have.
+- The records (``SessionPhoto/photo`` with the thumbnail and the details, the lens and the
+  time) stay in memory until the app quits, as the thumbnail and Photo Details always have.
 - The saved files of the newest photos are held so they can be shared (issue #132; decision
   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
-  ``maximumHeldFileBytes`` in all; holding a newer photo's files releases the oldest held
-  files beyond the limit. They are released with the previews when the app leaves the
-  foreground and on a memory warning (``releasePreviews()``).
+  ``ViewerLimits/maximumHeldFileBytes`` in all; holding a newer photo's files releases the
+  oldest held files beyond the limit. They are released with the previews when the app leaves
+  the foreground and on a memory warning (``releasePreviews()``).
 
 ## `SessionPhotos/add(_:lens:takenAt:preview:previewWasReleased:)`
 
@@ -43501,7 +45041,7 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 @MainActor let countLimit: Int
 ```
 
-The most records kept; ``maximumCount`` unless a test sets another.
+The most records kept: the app's ``ViewerLimits/maximumRecords``.
 
 ## `SessionPhotos/decoder`
 
@@ -43531,7 +45071,7 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 @MainActor let heldFileLimit: Int
 ```
 
-The most bytes of files held; ``maximumHeldFileBytes`` unless a test sets another.
+The most bytes of files held: the app's ``ViewerLimits/maximumHeldFileBytes``.
 
 ## `SessionPhotos/heldFiles(of:)`
 
@@ -43563,25 +45103,12 @@ held. Privacy: the files stay in memory only (AGENTS.md, "Photos never linger", 
   - files: The files exactly as they were added to Photos.
   - id: The photo's ``SessionPhoto/id``; nothing happens for a photo that was dropped.
 
-## `SessionPhotos/init(decoder:)`
-
-public, declared in `Sources/NopeCore/SessionPhotos.swift`
-
-```swift
-@MainActor convenience init(decoder: (any PhotoPreviewing)?)
-```
-
-Creates an empty list with the standard limits, ``maximumCount`` and
-``maximumPreviews``.
-
-- Parameter decoder: Decodes previews, or `nil` when this model makes none.
-
 ## `SessionPhotos/init(decoder:countLimit:previewLimit:heldFileLimit:)`
 
 internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 
 ```swift
-@MainActor init(decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int, heldFileLimit: Int = SessionPhotos.maximumHeldFileBytes)
+@MainActor init(decoder: (any PhotoPreviewing)?, countLimit: Int, previewLimit: Int, heldFileLimit: Int)
 ```
 
 Creates an empty list.
@@ -43591,6 +45118,35 @@ Creates an empty list.
   - countLimit: The most records kept; at least 1.
   - previewLimit: How many of the newest photos keep a preview.
   - heldFileLimit: The most bytes of saved files held for sharing.
+
+## `SessionPhotos/init(decoder:limits:)`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor convenience init(decoder: (any PhotoPreviewing)?, limits: ViewerLimits)
+```
+
+Creates an empty list with an app's limits.
+
+- Parameters:
+  - decoder: Decodes previews, or `nil` when this model makes none.
+  - limits: The app's limits (``NopeConfiguration/viewer``). Required: the package has no
+    default.
+
+## `SessionPhotos/init(saver:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@MainActor convenience init(saver: PhotoSaver?)
+```
+
+Creates the list of a model's save pipeline: its previewer and its limits
+(``PhotoSaver/viewer``). A model without a pipeline saves no photo, so its list never
+gets one; it holds one record, no preview and no file.
+
+- Parameter saver: The model's save pipeline, or `nil`.
 
 ## `SessionPhotos/makesPreviews`
 
@@ -43603,46 +45159,6 @@ public, declared in `Sources/NopeCore/SessionPhotos.swift`
 Whether this model makes previews: `false` without a decoder, as in the Lock Screen
 camera, whose save pipeline makes none. An interface then says that previews aren't made
 there, rather than that one was released.
-
-## `SessionPhotos/maximumCount`
-
-public, declared in `Sources/NopeCore/SessionPhotos.swift`
-
-```swift
-nonisolated static let maximumCount: Int
-```
-
-How many records are kept: 100. A long interval or astro series can save hundreds of
-photos; each record holds a 156-pixel thumbnail (about 73 KB) and the photo's details, so
-they are bounded too. The oldest go first.
-
-## `SessionPhotos/maximumHeldFileBytes`
-
-public, declared in `Sources/NopeCore/SessionPhotos.swift`
-
-```swift
-nonisolated static let maximumHeldFileBytes: Int
-```
-
-The most bytes of saved files held for sharing at once: 128 MiB.
-
-Decision 36 (a) sets the limit by memory, expecting the newest photo always for HEIF and
-JPEG and a RAW where there is room. A 12 MP photo, the size the app takes by default, is
-about 25 MB as a DNG and a few MB as a HEIF or JPEG, so the newest few photos fit, a RAW
-pair included; a 48 MP DNG (about 100 MB) fits alone. A photo whose files are larger than
-the limit isn't held, and Share… says so. The value is provisional, an assumption until
-device check 15 measures memory with the files held (plan, 4.5, row R9); the app's memory
-warning releases them whatever the limit.
-
-## `SessionPhotos/maximumPreviews`
-
-public, declared in `Sources/NopeCore/SessionPhotos.swift`
-
-```swift
-nonisolated static let maximumPreviews: Int
-```
-
-How many of the newest photos keep a preview: 20 (decision V6).
 
 ## `SessionPhotos/newest`
 
@@ -43712,26 +45228,7 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 @MainActor let previewLimit: Int
 ```
 
-How many of the newest photos keep a preview; ``maximumPreviews`` unless a test sets
-another.
-
-## `SessionPhotos/previewMaximumPixelSize`
-
-public, declared in `Sources/NopeCore/SessionPhotos.swift`
-
-```swift
-nonisolated static let previewMaximumPixelSize: Int
-```
-
-The longest side of a preview, in pixels: 3072.
-
-The viewer zooms from fit to the preview's own pixels, and at least 2 × fit (decision V5).
-A 4:3 photo fitted on an iPhone is about 1600 to 1760 pixels on its long side (iPhone 18
-Pro: 1206 × 2622 pixels; Pro Max: 1320 × 2868), so 3072 reaches 1.75 to 1.9 × fit in the
-preview's own pixels. On a 13-inch iPad (2752 × 2064 pixels) it is a little more than fit.
-The photos the app takes are 4032 pixels wide; the full size would cost about 49 MB per
-decoded page, against 28 MB here. Screen sizes: Apple, "Human Interface Guidelines,
-Layout, Specifications".
+How many of the newest photos keep a preview: the app's ``ViewerLimits/maximumPreviews``.
 
 ## `SessionPhotos/releasePreviews()`
 
@@ -44023,7 +45520,10 @@ public, declared in `Sources/NopeCore/SettingsPresets.swift`
 static var factorySettings: NopeSettingsSnapshot { get }
 ```
 
-The settings of a fresh install: no stored setting, so every one is its default.
+The settings of a fresh install, which Factory Defaults applies: no stored setting
+(``NopeSettingsSnapshot/empty``), so every one is the app's factory value
+(``NopeConfiguration/factorySettings``), or the package's built-in value where the app's
+snapshot holds none.
 
 ## `SettingsPreset/id`
 
@@ -44415,7 +45915,7 @@ undo).
 internal, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-@MainActor static func load(from defaults: UserDefaults) -> [SettingsPreset]
+@MainActor static func load(from store: any SettingsStoring) -> [SettingsPreset]
 ```
 
 The saved presets in a store.
@@ -44423,7 +45923,7 @@ The saved presets in a store.
 Each preset is read on its own, so one that can't be read (damaged data) is skipped
 instead of hiding the others.
 
-- Parameter defaults: The store.
+- Parameter store: The store.
 - Returns: The presets that could be read, sorted by name.
 
 ## `SettingsPresets/maximumNameLength`
@@ -44552,6 +46052,347 @@ Side effects: as ``apply(_:camera:location:keepsPrivacySettings:)``.
 - Returns: `true` when the settings were restored; `false`, with nothing changed, when
   there was no apply to undo, the camera was busy, or the earlier settings couldn't be
   read (they can't be restored, so Undo is no longer offered). An interface says so.
+
+## `SettingsReader`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+struct SettingsReader
+```
+
+Reads a setting from the store, then from the app's factory settings
+(``NopeConfiguration/factorySettings``, decision 202).
+
+Every read of ``NopeSettings/init(store:configuration:)`` and of ``OverlayOptions`` goes
+through it. Writes, snapshots, the migration and the removal of retired settings use the
+store alone, so the factory settings are never written and a snapshot holds stored values
+only. A key the store holds is read from the store, whatever its value, so an unreadable
+stored value falls back to the package's default and never to a factory value (AGENTS.md,
+"Fail closed").
+
+## `SettingsReader/bool(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+The value as a Boolean, as ``SettingsStoring/bool(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The Boolean.
+
+## `SettingsReader/data(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+The value as data, as ``SettingsStoring/data(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `SettingsReader/double(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+The value as a number, as ``SettingsStoring/double(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The number.
+
+## `SettingsReader/factory`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+let factory: InMemorySettingsStore?
+```
+
+The factory settings' values, or `nil` when the factory snapshot holds no settings key or
+can't be read.
+
+## `SettingsReader/init(store:factorySettings:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+init(store: any SettingsStoring, factorySettings: NopeSettingsSnapshot)
+```
+
+Creates a reader.
+
+- Parameters:
+  - store: The settings' store.
+  - factorySettings: The app's factory settings. Only settings keys are taken from it
+    (``NopeSettings/isCopied(_:)``); any other key is ignored.
+
+## `SettingsReader/integer(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+The value as an integer, as ``SettingsStoring/integer(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The integer.
+
+## `SettingsReader/object(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The value.
+
+- Parameter key: The key.
+- Returns: The stored value, else the factory value, else `nil`.
+
+## `SettingsReader/store`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+let store: any SettingsStoring
+```
+
+The settings' store.
+
+## `SettingsReader/string(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+The value as a string, as ``SettingsStoring/string(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The string, or `nil`.
+
+## `SettingsReader/stringArray(forKey:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+The value as an array of strings, as ``SettingsStoring/stringArray(forKey:)`` reads it.
+
+- Parameter key: The key.
+- Returns: The array, or `nil`.
+
+## `SettingsStoreObservation`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+final class SettingsStoreObservation
+```
+
+Keeps a store's observation (``SettingsStoring/observeChanges(_:)``) alive: releasing it ends
+the observation.
+
+## `SettingsStoreObservation/init(cancel:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+init(cancel: @escaping @Sendable () -> Void)
+```
+
+Creates an observation.
+
+- Parameter cancel: Ends the observation. Called when this object is released.
+
+## `SettingsStoring`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+protocol SettingsStoring : AnyObject, Sendable
+```
+
+Where the person's settings are kept: property-list values by key, on this device (issue #206,
+part 4).
+
+``NopeSettings`` reads and writes every setting through a store. ``UserDefaultsSettingsStore``
+keeps them in a `UserDefaults`, the store every app built on the package used before; tests and
+a factory snapshot (``NopeConfiguration/factorySettings``) use ``InMemorySettingsStore``.
+
+Privacy rule (AGENTS.md, "No network, no analytics"): a store keeps its values on the device.
+A store that syncs or sends them breaks the promise that settings stay on the device.
+
+Isolation: a store is a reference that any isolation may call; its methods are synchronous and
+thread-safe. ``NopeSettings`` calls it from the main actor.
+
+```swift
+let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+settings.setNightMode(true)
+```
+
+## `SettingsStoring/bool(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+Reads ``object(forKey:)`` as a Boolean, with the conversions `UserDefaults` documents for
+`bool(forKey:)`. A launch argument such as `-NopeSettings.showsManualControls YES` arrives
+as a string, so strings are read too.
+
+- Parameter key: The key.
+- Returns: The Boolean, `false` when the value is missing or of another type.
+
+## `SettingsStoring/data(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+Reads ``object(forKey:)`` as data.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `SettingsStoring/double(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+Reads ``object(forKey:)`` as a number, as `UserDefaults` does for `double(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The number, 0 when the value is missing or of another type.
+
+## `SettingsStoring/integer(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+Reads ``object(forKey:)`` as an integer, as `UserDefaults` does for `integer(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The integer, 0 when the value is missing or of another type.
+
+## `SettingsStoring/keys(withPrefix:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func keys(withPrefix prefix: String) -> [String]
+```
+
+Every key that holds a value and starts with a prefix.
+
+- Parameter prefix: The prefix, such as ``SharedSettingsStore/keyPrefix``.
+- Returns: The keys, in no particular order.
+
+## `SettingsStoring/object(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The stored value.
+
+- Parameter key: The key.
+- Returns: The value, or `nil` when the key holds none.
+
+## `SettingsStoring/observeChanges(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation
+```
+
+Calls a handler after each change made through this store in this process, on the thread
+that made the change and before the changing call returns.
+
+- Parameter handler: The handler.
+- Returns: The observation; the handler is called until it is released.
+
+## `SettingsStoring/removeValue(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func removeValue(forKey key: String)
+```
+
+Removes a key's value, and tells every observer.
+
+- Parameter key: The key.
+
+## `SettingsStoring/set(_:forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func set(_ value: Any?, forKey key: String)
+```
+
+Stores a property-list value (a Boolean, number, string, date, data, or an array or
+dictionary of them), and tells every observer (``observeChanges(_:)``) once it is stored.
+
+- Parameters:
+  - value: The value, or `nil` to remove the key's value.
+  - key: The key.
+
+## `SettingsStoring/string(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+Reads ``object(forKey:)`` as a string, as `UserDefaults` does for `string(forKey:)`.
+
+- Parameter key: The key.
+- Returns: The string, a number's `stringValue`, or `nil`.
+
+## `SettingsStoring/stringArray(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+Reads ``object(forKey:)`` as an array of strings.
+
+- Parameter key: The key.
+- Returns: The array, or `nil` when the value isn't an array of strings only.
 
 ## `ShareCopy`
 
@@ -45062,6 +46903,17 @@ struct Copy
 One copy without optional details that passed every check, with the saved file it was
 made from.
 
+## `ShareWithoutDetails/Copy/appName`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+let appName: String
+```
+
+The app's ``NopeBrand/softwareName``, which tells the app's part of the saved file's
+`Software` from the system's in the summary.
+
 ## `ShareWithoutDetails/Copy/copy`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
@@ -45082,12 +46934,24 @@ let copyInventory: MetadataInventory
 
 The copy's read-back, which passed the plan's allowlist.
 
-## `ShareWithoutDetails/Copy/init(saved:savedInventory:copy:copyInventory:)`
+## `ShareWithoutDetails/Copy/genericCameraModel`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
 
 ```swift
-init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory)
+let genericCameraModel: String
+```
+
+The generic camera model the saved file was written with
+(``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from
+the exact one in the summary.
+
+## `ShareWithoutDetails/Copy/init(saved:savedInventory:copy:copyInventory:appName:genericCameraModel:)`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory, appName: String, genericCameraModel: String)
 ```
 
 Creates a record.
@@ -45097,6 +46961,8 @@ Creates a record.
   - savedInventory: The saved file's read-back.
   - copy: The copy.
   - copyInventory: The copy's read-back.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
 
 ## `ShareWithoutDetails/Copy/saved`
 
@@ -45293,12 +47159,12 @@ let savedWasSigned: Bool
 
 Whether the saved file was signed, so the summary says the copy is not (string 32).
 
-## `ShareWithoutDetails/held(_:in:)`
+## `ShareWithoutDetails/held(_:in:appName:genericCameraModel:)`
 
 internal, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
 
 ```swift
-static func held(_ item: MetadataItem, in inventories: [MetadataInventory]) -> Bool
+static func held(_ item: MetadataItem, in inventories: [MetadataInventory], appName: String, genericCameraModel: String) -> Bool
 ```
 
 Whether any of some read-backs holds an optional detail.
@@ -45311,21 +47177,30 @@ It is the same test the allowlist's blank date rule makes, without its length li
 - Parameters:
   - item: The detail.
   - inventories: The read-backs.
+  - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
+    `Software` from the system's. Whatever it is, a `Software` value is held by one of the
+    two items, so whether a read-back holds any detail doesn't depend on it.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``, which tells a
+    hidden camera model from the exact one.
 - Returns: `true` when a tag with a value carries it.
 
-## `ShareWithoutDetails/holdsAnOptionalDetail(_:)`
+## `ShareWithoutDetails/holdsAnOptionalDetail(_:appName:genericCameraModel:)`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
 
 ```swift
-static func holdsAnOptionalDetail(_ inventory: MetadataInventory) -> Bool
+static func holdsAnOptionalDetail(_ inventory: MetadataInventory, appName: String, genericCameraModel: String) -> Bool
 ```
 
 Whether a read-back holds an optional detail (a ``MetadataItem``): a tag with a value that
-carries it (``held(_:in:)``). A copy that holds one is never shared, whatever the
-allowlist says.
+carries it (``held(_:in:appName:genericCameraModel:)``). A copy that holds one is never
+shared, whatever the allowlist says.
 
-- Parameter inventory: A read-back.
+- Parameters:
+  - inventory: A read-back.
+  - appName: The app's ``NopeBrand/softwareName``.
+  - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``: a
+    `UniqueCameraModel` with any other value holds the exact camera model.
 - Returns: `true` when any optional detail is in it.
 
 ## `ShareWithoutDetails/imageDataMatches(saved:copy:)`
@@ -45432,7 +47307,9 @@ the `UserDefaults` of the app's App Group (issue #42).
 
 The app, the Control Center controls and any later extension of the app (a Live Activity, a
 Watch app's own extensions on the watch) open the same store with ``defaults(groupIdentifier:)``
-and wrap it in ``NopeSettings``. Each target reads the group's identifier from its own
+and wrap it in ``UserDefaultsSettingsStore`` and ``NopeSettings``. These helpers take
+`UserDefaults` itself: they read a persistent domain, which only `UserDefaults` has, before
+``NopeSettings`` exists. Each target reads the group's identifier from its own
 Info.plist (``groupIdentifierInfoKey``), which the build fills in from the bundle identifier,
 so no identifier or team is written in code.
 
@@ -45447,7 +47324,7 @@ only. It is never synced through iCloud or sent anywhere.
 let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
     SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
-    let settings = NopeSettings(defaults: store)
+    let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app)
 }
 ```
 
@@ -45465,6 +47342,34 @@ settings changed.
 - Parameter groupIdentifier: The App Group's identifier, so that two installed builds
   (development and release) don't signal each other.
 - Returns: The notification name.
+
+## `SharedSettingsStore/controlKindPrefix(infoDictionary:)`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static func controlKindPrefix(infoDictionary: [String : Any]?) -> String?
+```
+
+The prefix of the app's control kinds from a target's Info.plist.
+
+- Parameter infoDictionary: The target's Info.plist, normally `Bundle.main.infoDictionary`.
+- Returns: The prefix, or `nil` when the target has none, it is empty, or the build didn't
+  fill it in.
+
+## `SharedSettingsStore/controlKindPrefixInfoKey`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static let controlKindPrefixInfoKey: String
+```
+
+The Info.plist key that holds the prefix of the kinds of the app's Control Center and Lock
+Screen controls, such as `com.example.camera.controls`. The build sets it from
+`NOPE_CONTROL_KIND_PREFIX`. A control's kind must not change between releases, or a placed
+control stops working, so the prefix is a fixed value, not derived from the bundle
+identifier.
 
 ## `SharedSettingsStore/decideLastPhotoOpens(in:)`
 
@@ -45526,7 +47431,7 @@ static let groupIdentifierInfoKey: String
 ```
 
 The Info.plist key that holds the App Group's identifier, such as
-`group.com.photivra.nope.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
+`group.com.example.camera.dev`. The build sets it from `NOPE_APP_GROUP_IDENTIFIER`.
 
 ## `SharedSettingsStore/isSettingsKey(_:)`
 
@@ -46996,7 +48901,8 @@ preview (``placeholderPreview``) unless created with `deliversPreview: false`.
 let backend = SimulatedCaptureBackend(
     permission: .notDetermined,
     permissionAfterRequest: .authorized,
-    capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")])
+    capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+    capturePreference: .bayerRAWWhereAvailable
 )
 let model = CameraModel(backend: backend)
 ```
@@ -47099,6 +49005,17 @@ taken first sends ``CaptureEvent/exposureStarted``, as the camera's "will captur
   ``placeholderPreview`` while ``deliversPreview`` is on.
 - Throws: ``captureError``, or ``CaptureError/captureFailed`` for request number
   ``failingCapture``.
+
+## `SimulatedCaptureBackend/capturePreference`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let capturePreference: CapturePreference
+```
+
+The app's capture preference, as the real backend reports it from the app's
+``CaptureOptions`` (decision 211, item A11).
 
 ## `SimulatedCaptureBackend/captureSeconds`
 
@@ -47243,12 +49160,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The live analyses: ``placeholderAnalysis(for:)`` each time analysis is asked for.
 
-## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:failingCapture:focusShortfall:deliversPreview:requestLog:)`
+## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:failingCapture:focusShortfall:deliversPreview:requestLog:capturePreference:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, failingCapture: Int? = nil, focusShortfall: Double = 0, deliversPreview: Bool = true, requestLog: SimulatedRequestLog = SimulatedRequestLog())
+init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, failingCapture: Int? = nil, focusShortfall: Double = 0, deliversPreview: Bool = true, requestLog: SimulatedRequestLog = SimulatedRequestLog(), capturePreference: CapturePreference)
 ```
 
 Creates a simulated backend.
@@ -47277,6 +49194,8 @@ Creates a simulated backend.
     0 by default.
   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
   - requestLog: Where each request's silence is recorded. Defaults to a new log.
+  - capturePreference: The app's capture preference (``CaptureOptions/preference``).
+    Required: the package has no default (decision 209).
 
 ## `SimulatedCaptureBackend/permission`
 
@@ -48945,6 +50864,567 @@ The person asked for the light, but the system didn't allow it or turned it off,
 example because the device is too hot. The light is off. An interface says so until the
 person turns the light off or tries again.
 
+## `UserDefaultsSettingsStore`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+final class UserDefaultsSettingsStore
+```
+
+The settings store in a `UserDefaults`: `UserDefaults.standard`, an App Group's suite, or a
+test's own.
+
+Every method calls the `UserDefaults` method the settings used before this type existed, so
+every key, stored type and conversion is unchanged, and an update keeps every setting.
+
+`@unchecked Sendable`: the SDK doesn't mark `UserDefaults` `Sendable`, and Apple documents it as
+thread-safe ("The UserDefaults class is thread-safe", UserDefaults documentation). This class
+adds no state of its own.
+
+## `UserDefaultsSettingsStore/bool(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func bool(forKey key: String) -> Bool
+```
+
+`bool(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The Boolean.
+
+## `UserDefaultsSettingsStore/data(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func data(forKey key: String) -> Data?
+```
+
+`data(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The data, or `nil`.
+
+## `UserDefaultsSettingsStore/defaults`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+let defaults: UserDefaults
+```
+
+The `UserDefaults` that holds the values.
+
+## `UserDefaultsSettingsStore/double(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func double(forKey key: String) -> Double
+```
+
+`double(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The number.
+
+## `UserDefaultsSettingsStore/init(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+init(_ defaults: UserDefaults)
+```
+
+Creates the store.
+
+- Parameter defaults: The `UserDefaults` to read and write.
+
+## `UserDefaultsSettingsStore/integer(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func integer(forKey key: String) -> Int
+```
+
+`integer(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The integer.
+
+## `UserDefaultsSettingsStore/keys(withPrefix:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func keys(withPrefix prefix: String) -> [String]
+```
+
+The keys of `dictionaryRepresentation()` that start with a prefix, so values given as
+launch arguments are included.
+
+- Parameter prefix: The prefix.
+- Returns: The keys.
+
+## `UserDefaultsSettingsStore/object(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func object(forKey key: String) -> Any?
+```
+
+The value, from every domain `UserDefaults` searches (launch arguments included).
+
+- Parameter key: The key.
+- Returns: The value, or `nil`.
+
+## `UserDefaultsSettingsStore/observeChanges(_:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func observeChanges(_ handler: @escaping @Sendable () -> Void) -> SettingsStoreObservation
+```
+
+Observes `UserDefaults.didChangeNotification` for this store's `UserDefaults`, which is
+posted only for changes made in this process, on the thread that made them.
+
+- Parameter handler: The handler.
+- Returns: The observation; releasing it removes the notification observer.
+
+## `UserDefaultsSettingsStore/removeValue(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func removeValue(forKey key: String)
+```
+
+Removes a value with `removeObject(forKey:)`.
+
+- Parameter key: The key.
+
+## `UserDefaultsSettingsStore/set(_:forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func set(_ value: Any?, forKey key: String)
+```
+
+Stores a value with `set(_:forKey:)`.
+
+- Parameters:
+  - value: The property-list value, or `nil` to remove it.
+  - key: The key.
+
+## `UserDefaultsSettingsStore/string(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func string(forKey key: String) -> String?
+```
+
+`string(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The string, or `nil`.
+
+## `UserDefaultsSettingsStore/stringArray(forKey:)`
+
+public, declared in `Sources/NopeCore/SettingsStore.swift`
+
+```swift
+func stringArray(forKey key: String) -> [String]?
+```
+
+`stringArray(forKey:)` of `UserDefaults`.
+
+- Parameter key: The key.
+- Returns: The array, or `nil`.
+
+## `ViewerLimits`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+struct ViewerLimits
+```
+
+What the Last Photo viewer keeps of the session's photos, and at what size (decision 211, item
+A16): the records, the compressed previews, the saved files held for sharing, the thumbnail
+and the previews' JPEG quality.
+
+There is no default (decision 209): an app passes its limits to ``NopeConfiguration`` and to
+``PhotoSaver``; ``CameraModel`` gives its ``SessionPhotos`` the limits of the saver it is
+given. The app also makes its thumbnailer and previewer with ``thumbnailPixelSize``,
+``previewMaximumPixelSize`` and ``previewQuality`` (`ImageIOThumbnailer` and
+`ImageIOPreviewer` in NopeDevelop).
+
+What stays fixed whatever an app passes (AGENTS.md, "Photos never linger"): previews and held
+files are in memory only, never on disk, and are released on a memory warning and when the app
+leaves the foreground (``SessionPhotos/releasePreviews()``).
+
+Each value is kept within its bounds when the limits are made: a value below them is read as
+the lowest, above them as the highest; a quality that is not a number is read as the lowest.
+The bounds are the package's choice, not measured limits: each keeps the viewer working (at
+least one record, one preview, a picture a screen can show) and the memory it holds bounded.
+
+## `ViewerLimits/clamped(_:to:)`
+
+internal, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static func clamped(_ value: Int, to range: ClosedRange<Int>) -> Int
+```
+
+A value kept in a range.
+
+- Parameters:
+  - value: The value.
+  - range: The range.
+- Returns: The value, or the nearer end of the range.
+
+## `ViewerLimits/init(maximumRecords:maximumPreviews:previewMaximumPixelSize:maximumHeldFileBytes:thumbnailPixelSize:previewQuality:)`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+init(maximumRecords: Int, maximumPreviews: Int, previewMaximumPixelSize: Int, maximumHeldFileBytes: Int, thumbnailPixelSize: Int, previewQuality: Double)
+```
+
+Creates limits. Every argument is required: the package chooses none.
+
+- Parameters:
+  - maximumRecords: Records kept, within ``maximumRecordsRange``.
+  - maximumPreviews: Newest photos with a preview, within ``maximumPreviewsRange``.
+  - previewMaximumPixelSize: A preview's longest side, in pixels, within
+    ``previewMaximumPixelSizeRange``.
+  - maximumHeldFileBytes: Bytes of files held for sharing, within
+    ``maximumHeldFileBytesRange``.
+  - thumbnailPixelSize: The thumbnail's longest side, in pixels, within
+    ``thumbnailPixelSizeRange``.
+  - previewQuality: The previews' JPEG quality, within ``previewQualityRange``.
+
+## `ViewerLimits/maximumHeldFileBytes`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+let maximumHeldFileBytes: Int
+```
+
+The most bytes of saved files held for sharing at once; files larger than this on their
+own are not held.
+
+## `ViewerLimits/maximumHeldFileBytesRange`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static let maximumHeldFileBytesRange: ClosedRange<Int>
+```
+
+The bytes of saved files held for sharing: 0 (no files held) to 1 GiB
+(1,073,741,824 bytes).
+
+## `ViewerLimits/maximumPreviews`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+let maximumPreviews: Int
+```
+
+How many of the newest photos keep a preview.
+
+## `ViewerLimits/maximumPreviewsRange`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static let maximumPreviewsRange: ClosedRange<Int>
+```
+
+The newest photos that keep a preview: 1 to 100.
+
+## `ViewerLimits/maximumRecords`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+let maximumRecords: Int
+```
+
+How many records are kept.
+
+## `ViewerLimits/maximumRecordsRange`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static let maximumRecordsRange: ClosedRange<Int>
+```
+
+The records kept: 1 to 1000. Each holds a thumbnail and the photo's details; the oldest go
+first.
+
+## `ViewerLimits/previewMaximumPixelSize`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+let previewMaximumPixelSize: Int
+```
+
+The longest side of a preview, in pixels.
+
+## `ViewerLimits/previewMaximumPixelSizeRange`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static let previewMaximumPixelSizeRange: ClosedRange<Int>
+```
+
+A preview's longest side, in pixels: 256 to 8192. 8192 is twice the 4032-pixel width of
+the photos the package's capture takes.
+
+## `ViewerLimits/previewQuality`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+let previewQuality: Double
+```
+
+The previews' JPEG quality, from 0.1 to 1.
+
+## `ViewerLimits/previewQualityRange`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static let previewQualityRange: ClosedRange<Double>
+```
+
+The previews' JPEG quality (`kCGImageDestinationLossyCompressionQuality`): 0.1 to 1.
+
+## `ViewerLimits/thumbnailPixelSize`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+let thumbnailPixelSize: Int
+```
+
+The longest side of the last-photo thumbnail, in pixels.
+
+## `ViewerLimits/thumbnailPixelSizeRange`
+
+public, declared in `Sources/NopeCore/ViewerLimits.swift`
+
+```swift
+static let thumbnailPixelSizeRange: ClosedRange<Int>
+```
+
+The thumbnail's longest side, in pixels: 32 to 1024.
+
+## `WatchAppChannel`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+struct WatchAppChannel<Request, Response> where Request : Decodable, Request : Encodable, Request : Sendable, Response : Decodable, Response : Encodable, Response : Sendable
+```
+
+One family of an app's own messages on the Watch session (decision 200): a request type, the
+reply type, and the identifier that routes them. Both ends declare the same channel.
+
+Use an identifier the app owns, such as a reverse-DNS name (`com.example.camera.zoom`), so it
+can't meet another app's channel.
+
+## `WatchAppChannel/identifier`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+let identifier: String
+```
+
+The identifier that routes the channel's messages to its handler at the other end.
+
+## `WatchAppChannel/init(_:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+init(_ identifier: String)
+```
+
+Creates a channel.
+
+- Parameter identifier: The identifier that routes the channel's messages.
+
+## `WatchAppMessages`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor final class WatchAppMessages
+```
+
+An app's own typed messages, beside the package's commands, on one Watch session (decision
+200).
+
+The package's messages (``WatchCommand``, ``PhoneUpdate``) keep their bytes:
+`{"version":2,"body":…}`. An app's message adds one key: `{"version":2,"channel":"<identifier>",
+"body":…}`. Each end passes every message that arrives to ``reply(to:)`` first, which answers
+the app's messages and leaves every other message to the package's handler:
+
+1. Not a JSON object with a `version`, or no `channel` key: the package's message
+   (``reply(to:)`` returns `nil`).
+2. A `channel` key and another `version`: the reply is the error `otherVersion`, and the
+   sender throws ``WatchMessageError/otherVersion(_:)`` with the replying end's version.
+3. A `channel` key with no registered handler: the error `unknownChannel`; the sender throws
+   ``WatchMessageError/unknownChannel(_:)``. Nothing is guessed.
+4. A registered channel whose body isn't its request type: the error `unreadable`.
+5. Otherwise the handler runs on the main actor and its reply goes back as
+   `{"version":2,"channel":…,"body":…}`.
+
+Both ends work the same way: each registers handlers for the other's requests and sends its
+own. Both ends of an app are built from the same package version: an end without channels
+reads an app's message as the package's, and the sender reports another version.
+
+Privacy rule (issue #63): the session carries only what each message holds. An app decides
+what its own messages carry; the package's messages never carry image data or metadata.
+
+## `WatchAppMessages/Transport`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+typealias Transport = @MainActor (Data) async -> Data?
+```
+
+Sends a message to the other end and returns its reply, or `nil` when the other end is not
+reachable or the message or its reply was not delivered.
+
+## `WatchAppMessages/errorReply(_:channel:)`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor static func errorReply(_ error: AppError, channel: String) -> Data
+```
+
+The reply that says why an app's message got no answer:
+`{"version":2,"channel":"<identifier>","error":"<error>"}`.
+
+Written out rather than encoded, so making it can't fail.
+
+- Parameters:
+  - error: Why.
+  - channel: The channel's identifier, as received.
+- Returns: The bytes.
+
+## `WatchAppMessages/init(transport:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor init(transport: @escaping Transport)
+```
+
+Creates the app's messages over a link's transport. The Watch link of each end makes one
+(`PhoneWatchSession.appMessages`, `WatchSessionLink.appMessages` in `NopeWatchLink`).
+
+- Parameter transport: How a message reaches the other end.
+
+## `WatchAppMessages/isAppMessage(_:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+nonisolated static func isAppMessage(_ message: Data) -> Bool
+```
+
+Whether a message is an app's message, with a `channel` key, which ``reply(to:)`` answers.
+Every other message is the package's. Reads only the message, so a link can decide on any
+thread, before the main actor, how to confirm it.
+
+- Parameter message: The bytes received.
+- Returns: `true` for a JSON object with a `version` and a `channel`.
+
+## `WatchAppMessages/jsonString(_:)`
+
+internal, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor static func jsonString(_ text: String) -> String
+```
+
+A string as a JSON string literal, with quotes, backslashes and control characters escaped
+(RFC 8259, section 7).
+
+- Parameter text: The string.
+- Returns: The literal, in quotes.
+
+## `WatchAppMessages/register(_:handler:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor func register<Request, Response>(_ channel: WatchAppChannel<Request, Response>, handler: @escaping @MainActor (Request) async -> Response) where Request : Decodable, Request : Encodable, Request : Sendable, Response : Decodable, Response : Encodable, Response : Sendable
+```
+
+Answers the requests of a channel that arrive at this end. Registering a channel's
+identifier again replaces its handler.
+
+- Parameters:
+  - channel: The channel.
+  - handler: Makes the reply to a request, on the main actor.
+
+## `WatchAppMessages/reply(to:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor func reply(to message: Data) async -> Data?
+```
+
+The reply to a message that arrived at this end, when it is an app's message.
+
+- Parameter message: The bytes received.
+- Returns: The encoded reply to an app's message, or `nil` for any other message, which
+  the package's handler answers as before.
+
+## `WatchAppMessages/send(_:on:)`
+
+public, declared in `Sources/NopeCore/WatchAppMessages.swift`
+
+```swift
+@MainActor func send<Request, Response>(_ request: Request, on channel: WatchAppChannel<Request, Response>) async throws(WatchMessageError) -> Response where Request : Decodable, Request : Encodable, Request : Sendable, Response : Decodable, Response : Encodable, Response : Sendable
+```
+
+Sends a request to the other end and returns its reply.
+
+- Parameters:
+  - request: The request.
+  - channel: The channel it belongs to.
+- Returns: The other end's reply.
+- Throws: ``WatchMessageError``: `unencodable` when the request or the reply can't be
+  encoded, `notDelivered` when the other end is not reachable or the system reported a
+  failure, `otherVersion` when the other end uses another protocol version or has no
+  channels, `unknownChannel` when the other end has no handler for the channel, and
+  `unreadable` when the request or the reply isn't the channel's type.
+
 ## `WatchBurstGuard`
 
 public, declared in `Sources/NopeCore/WatchBurstGuard.swift`
@@ -49728,7 +52208,19 @@ public, declared in `Sources/NopeCore/WatchMessages.swift`
 enum WatchMessageError
 ```
 
-Why a watch message couldn't be decoded.
+Why a watch message couldn't be decoded, or why an app's own message (``WatchAppMessages``)
+got no answer.
+
+## `WatchMessageError/notDelivered`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case notDelivered
+```
+
+The other end is not reachable, or the system reported that the message or its reply was
+not delivered.
 
 ## `WatchMessageError/otherVersion(_:)`
 
@@ -49740,6 +52232,28 @@ case otherVersion(Int)
 
 The message is of another protocol version, given.
 
+## `WatchMessageError/unencodable`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case unencodable
+```
+
+The request or the reply can't be encoded, for example because it holds a number that
+isn't finite.
+
+## `WatchMessageError/unknownChannel(_:)`
+
+public, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+case unknownChannel(String)
+```
+
+The receiving end has no handler for the app channel with this identifier. The message is
+never guessed at or passed to the package's own handler.
+
 ## `WatchMessageError/unreadable`
 
 public, declared in `Sources/NopeCore/WatchMessages.swift`
@@ -49748,7 +52262,8 @@ public, declared in `Sources/NopeCore/WatchMessages.swift`
 case unreadable
 ```
 
-The bytes aren't a message this version knows.
+The bytes aren't a message this version knows, or the body of an app's message isn't the
+type its channel registered.
 
 ## `WatchRemote`
 

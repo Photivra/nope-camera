@@ -84,6 +84,9 @@ actor WaitLog {
 /// A manual backend whose exposure bracket waits until the test lets it go, for a bracket that
 /// isn't taken within its request's limit.
 actor HeldBracketBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }

@@ -254,7 +254,8 @@ public final class ComparisonModel {
             nopeFile: shown.flatMap { file in saved.details?.files.first { $0.format == file.format } },
             phoneFormat: phonePhoto.format, phoneDimensions: phonePhoto.dimensions,
             metadata: MetadataComparison(
-                phone: phonePhoto.metadata, nope: nopeInventory, appName: Self.appName(of: saved)),
+                phone: phonePhoto.metadata, nope: nopeInventory, appName: Self.appName(of: saved),
+                genericCameraModel: Self.genericCameraModel(of: saved)),
             secondPhotoDelay: delay,
             mirrorsPhoneImage: mirrorsPhoneImage)
         guard state == .preparing else { return }
@@ -287,6 +288,16 @@ public final class ComparisonModel {
     /// - Returns: Its details' ``PhotoDetails/appName``, or empty for a photo without details.
     nonisolated static func appName(of saved: SavedPhoto) -> String {
         saved.details?.appName ?? ""
+    }
+
+    /// The generic camera model the saved photo's files were written with, which tells a hidden
+    /// camera model from the exact one in the comparison.
+    ///
+    /// - Parameter saved: The app's saved photo.
+    /// - Returns: Its details' ``PhotoDetails/genericCameraModel``, or empty for a photo without
+    ///   details, whose camera model then reads as the exact one.
+    nonisolated static func genericCameraModel(of saved: SavedPhoto) -> String {
+        saved.details?.genericCameraModel ?? ""
     }
 
     /// Decodes a file into a picture, off the main actor.

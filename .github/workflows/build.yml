@@ -128,7 +128,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: c2pa-lib-work/C2PAC.xcframework.zip
-          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt') }}
+          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt') }}
       - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -276,8 +276,20 @@ jobs:
           -enableCodeCoverage YES
           CODE_SIGNING_ALLOWED=NO
           'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
+      - name: Build and test the app's unit tests
+        # NopeUI's tests, unhosted, from the app's project (decision 209).
+        run: >
+          xcodebuild test
+          -project App/NopeCamera.xcodeproj
+          -scheme NopeUI
+          -destination "$SIMULATOR"
+          -derivedDataPath DerivedData-app
+          -resultBundlePath unit-tests-app.xcresult
+          -enableCodeCoverage YES
+          CODE_SIGNING_ALLOWED=NO
+          'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
       - name: Coverage gate (100% lines and branches of logic modules)
-        run: scripts/check-coverage.sh DerivedData
+        run: scripts/check-coverage.sh DerivedData --app DerivedData-app
       - name: Test the store page tool (recorded responses only; no test calls the API)
         run: swift test --package-path Tools/StorePage
       - name: Upload the file compatibility fixtures for the external validators
@@ -291,7 +303,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-tests-xcresult
-          path: unit-tests.xcresult
+          path: |
+            unit-tests.xcresult
+            unit-tests-app.xcresult
           retention-days: 7
 
   unit-tests:

@@ -23,6 +23,7 @@ none llms.txt
 full .github/workflows/build.yml
 none .github/*
 none Tests/*
+none App/NopeAppUnitTests/*
 none scripts/affected-tests-rules.txt
 none scripts/affected_tests.py
 none scripts/test-affected-tests.sh
@@ -57,23 +58,23 @@ full scripts/prepare-simulator.sh
 full scripts/stop-simulator-*
 full scripts/wait-for-simulator-runtimes.sh
 full scripts/add-simulator-runtime.sh
-tests Sources/NopeUI/Resources/Manual/* Manual* HelpLinks* HelpMenu* LearnMore*
-tests Sources/NopeUI/Resources/*NOTICE* AboutBuild* NoticesAndTrademarks*
-tests Sources/NopeUI/Resources/*LICENSE* AboutBuild* NoticesAndTrademarks*
-full Sources/NopeUI/Resources/*
-full Sources/NopeUI/DesignTokens.swift
-full Sources/NopeUI/CameraStyle.swift
-full Sources/NopeUI/CameraLayout.swift
-full Sources/NopeUI/CameraScreen.swift
-full Sources/NopeUI/CameraReadyView.swift
-full Sources/NopeUI/CameraEnvironment.swift
-full Sources/NopeUI/NopeButtonStyles.swift
-full Sources/NopeUI/ScreenAppearance.swift
-full Sources/NopeUI/NightModeRows.swift
-full Sources/NopeUI/ControlText.swift
-full Sources/NopeUI/EdgeFade.swift
-full Sources/NopeUI/Notices.swift
-full Sources/NopeUI/NoticeForms.swift
+tests App/NopeUIResources/Manual/* Manual* HelpLinks* HelpMenu* LearnMore*
+tests App/NopeUIResources/*NOTICE* AboutBuild* NoticesAndTrademarks*
+tests App/NopeUIResources/*LICENSE* AboutBuild* NoticesAndTrademarks*
+full App/NopeUIResources/*
+full App/NopeUI/DesignTokens.swift
+full App/NopeUI/CameraStyle.swift
+full App/NopeUI/CameraLayout.swift
+full App/NopeUI/CameraScreen.swift
+full App/NopeUI/CameraReadyView.swift
+full App/NopeUI/CameraEnvironment.swift
+full App/NopeUI/NopeButtonStyles.swift
+full App/NopeUI/ScreenAppearance.swift
+full App/NopeUI/NightModeRows.swift
+full App/NopeUI/ControlText.swift
+full App/NopeUI/EdgeFade.swift
+full App/NopeUI/Notices.swift
+full App/NopeUI/NoticeForms.swift
 full Sources/NopeCore/CameraModel.swift
 full Sources/NopeCore/NopeSettings*
 full Sources/NopeCore/NopeTheme*
@@ -137,22 +138,22 @@ tests *LiveActivity* LiveActivity*
 # --- Manual controls, Manual Tools and the readouts (before the manual's "Manual*") -------------
 tests *ManualControls* ManualControls* ReadoutWidth* QuickMenu* FastShutterScope*
 tests *ManualTools* ManualControls* QuickMenu* ReadoutWidth*
-tests Sources/NopeUI/ControlDial.swift ManualControls* ReadoutWidth*
-tests Sources/NopeUI/ReadoutValueLayout.swift ReadoutWidth* ManualControls* Overlay*
+tests App/NopeUI/ControlDial.swift ManualControls* ReadoutWidth*
+tests App/NopeUI/ReadoutValueLayout.swift ReadoutWidth* ManualControls* Overlay*
 tests *Exposure* ManualControls* ExposureAids* Overlay*
 
 # --- The manual and Help ---------------------------------------------------------------------------
 tests manual/settings.json SettingsUITests* SettingScope* Manual*
 tests manual/* Manual* HelpLinks* HelpMenu* LearnMore*
-tests Sources/NopeUI/Manual* Manual* HelpLinks* HelpMenu* LearnMore* NightSearch*
-tests Sources/NopeUI/HelpLink.swift HelpLinks* LearnMore* BarButton*
+tests App/NopeUI/Manual* Manual* HelpLinks* HelpMenu* LearnMore* NightSearch*
+tests App/NopeUI/HelpLink.swift HelpLinks* LearnMore* BarButton*
 tests *Manual* Manual* HelpLinks*
 tests *AstroHelper* Astro*
 tests *Help* HelpLinks* HelpMenu* LearnMore*
 
 # --- Quick Start and the first run -----------------------------------------------------------------
 tests *Guide* Guide* LaunchHandOff*
-tests Sources/NopeUI/FirstRunView.swift Guide* LaunchHandOff*
+tests App/NopeUI/FirstRunView.swift Guide* LaunchHandOff*
 
 # --- About, Honesty, Notices and Trademarks, feedback ------------------------------------------
 tests *DeviceFeedback* DeviceFeedback*
@@ -171,7 +172,7 @@ tests *NightStatus* LightAndNightMode* StatusLine*
 tests *PhotoSize* PhotoSizeWhileBusy* CaptureSettings* SettingsRowAlignment* LensWhileBusy* Shortcut*
 tests *Settings* Settings* SettingScope* FastShutterScope* CaptureSettings* KeepScreenOn* ShutterSound* WhenSharing* ShootingModes* AssistantAccess* TargetSize*
 tests *SettingRow* Settings* KeepScreenOn* ShutterSound* WhenSharing*
-tests Sources/NopeUI/ExplainedToggle.swift Settings* CaptureSettings*
+tests App/NopeUI/ExplainedToggle.swift Settings* CaptureSettings*
 tests *DimAfter* KeepScreenOn* Settings*
 tests *KeepScreenOn* KeepScreenOn*
 tests *ShutterSound* ShutterSound*
@@ -231,7 +232,7 @@ tests *CleanView* CleanViewSwipe* CleanViewContrast* SystemBars*
 tests *PrivacyCover* PrivacyCover*
 
 # --- The shutter, capture status and warnings ------------------------------------------------------
-tests Sources/NopeUI/ShutterButton.swift CameraShell* CaptureStatus* TargetSize* DeviceFeedback*
+tests App/NopeUI/ShutterButton.swift CameraShell* CaptureStatus* TargetSize* DeviceFeedback*
 tests *CaptureFeedback* CaptureStatus* DeviceFeedback*
 tests *StatusMessage* CaptureStatus* StatusLine*
 tests *SessionStatus* CameraPaused* StatusLine*

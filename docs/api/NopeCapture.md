@@ -21,7 +21,7 @@ The decisions live here and in ``LensCatalog`` and ``CapturePolicy``, all tested
 The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 coverage gate and verified on a device (docs/TESTING.md).
 
-Create it with ``init()`` in the app target.
+Create it with ``init(brand:capture:)`` in the app target.
 
 ## `AVFoundationCaptureBackend/activeConfiguration`
 
@@ -46,6 +46,17 @@ Sets exposure, focus, white balance and metering on the running camera.
 - Parameter controls: The controls, already checked against the lens.
 - Throws: `CaptureError.notRunning` if the session isn't configured, or the hardware's
   error.
+
+## `AVFoundationCaptureBackend/capture`
+
+internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+nonisolated let capture: CaptureOptions
+```
+
+The app's capture options (decision 211): the switches of each session and photo
+(``CapturePolicy``) and each lens's RAW and processed formats (``LensCatalog``).
 
 ## `AVFoundationCaptureBackend/captureBracket(_:frames:)`
 
@@ -103,6 +114,17 @@ Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
 - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
   `CaptureError.blankPicture` if ``PictureCheck`` finds the photo's buffer zero-filled
   (the photo is dropped), or the hardware's error.
+
+## `AVFoundationCaptureBackend/capturePreference`
+
+public, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
+
+```swift
+nonisolated var capturePreference: CapturePreference { get }
+```
+
+The app's `CaptureOptions/preference`, which `CameraModel` chooses each request's format
+by.
 
 ## `AVFoundationCaptureBackend/comparisonHardware`
 
@@ -173,29 +195,36 @@ nonisolated var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 The live frame analyses from the hardware; a stream that ends at once if the hardware has
 no live view.
 
-## `AVFoundationCaptureBackend/init()`
+## `AVFoundationCaptureBackend/init(brand:capture:)`
 
 public, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-convenience init()
+convenience init(brand: NopeBrand, capture: CaptureOptions)
 ```
 
 Creates the backend for the device's cameras, with the system permission prompt.
 
-## `AVFoundationCaptureBackend/init(hardware:authorization:)`
+- Parameters:
+  - brand: The app's brand; its `NopeBrand.logSubsystem` names the capture's logs,
+    signposts and queues.
+  - capture: The app's capture options, the same value as its
+    `NopeConfiguration.capture` (decision 211). Required: the package has no default.
+
+## `AVFoundationCaptureBackend/init(hardware:authorization:capture:)`
 
 internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 
 ```swift
-init(hardware: any CaptureHardware, authorization: any CameraAuthorizing)
+init(hardware: any CaptureHardware, authorization: any CameraAuthorizing, capture: CaptureOptions)
 ```
 
-Creates a backend from its parts. The app uses ``init()``; tests pass fakes.
+Creates a backend from its parts. The app uses ``init(brand:capture:)``; tests pass fakes.
 
 - Parameters:
   - hardware: The camera calls.
   - authorization: Camera permission.
+  - capture: The app's capture options.
 
 ## `AVFoundationCaptureBackend/liveHardware`
 
@@ -1176,6 +1205,27 @@ JPEG, which offers no HEVC). It follows Shutter Sound as every photo does
 - Parameter request: the app's request.
 - Returns: The plan.
 
+## `CapturePolicy/correctsDistortion(for:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func correctsDistortion(for request: CaptureRequest) -> Bool
+```
+
+Whether the camera's geometric distortion correction is on for a request (decision 211,
+item A7): only for a processed photo, on a lens whose camera lets apps turn it off
+(`Lens.distortionCorrection`), when the request asks for it
+(`CaptureRequest.correctsDistortion`). Never for Bayer RAW: Apple's header says "RAW photo
+captures never have GDC applied" (`AVCaptureDevice.h`), and keeping it off on a Bayer RAW
+session leaves the DNG and the viewfinder as they were. On a lens without the switch the
+value would not be applied (``SystemCaptureHardware`` sets it only where
+`isGeometricDistortionCorrectionSupported`), so it stays off and a change of the setting
+doesn't reconfigure that camera.
+
+- Parameter request: The request.
+- Returns: The value of ``ProcessingSwitches/geometricDistortionCorrection``.
+
 ## `CapturePolicy/fileFormat(of:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1220,9 +1270,10 @@ to 0 × 0 for a RAW capture with no processed companion, but an iPhone 16 Pro Ma
 27.2 resolves it to the RAW's own size, and another device may resolve another size, so
 a rule on them could refuse every RAW photo on a device not yet measured.
 
-A plan for the processed fallback isn't checked here: zero shutter lag is never asked for
-on that path (``ProcessingSwitches/leastProcessing``), and its file is the phone's own by
-design (docs/PRIVACY.md, "Processing").
+A plan for the processed path isn't checked here: its file is the phone's own by design
+(docs/PRIVACY.md, "Processing"), and its switches are the app's
+(``ProcessingSwitches/processed(_:)``; `CaptureOptions/leastProcessing` asks for no zero
+shutter lag on it).
 
 - Parameters:
   - photo: What the camera reported for the photo.
@@ -1230,6 +1281,31 @@ design (docs/PRIVACY.md, "Processing").
   - bracketFrameCount: The number of frames of the bracket the photo belongs to, or `nil`
     for a single photo.
 - Returns: `true` when the photo may be accepted.
+
+## `CapturePolicy/mayMergeFrames(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func mayMergeFrames(_ plan: PhotoSettingsPlan) -> Bool
+```
+
+Whether a photo taken with a plan may be several frames merged into one (decision 211,
+question 9): a processed photo asked for at a quality prioritization of balanced or
+quality. `AVCapturePhotoOutput.h` says the output "is capable of applying a variety of
+multi-image fusion techniques to improve photo quality", and that the prioritization
+trades that quality against speed (`maxPhotoQualityPrioritization`,
+`photoQualityPrioritization`). No public API reports per photo whether frames were merged
+(`AVCaptureResolvedPhotoSettings` reports virtual-device fusion only, and the package
+attaches physical cameras only), so the request decides. A Bayer RAW plan is one checked
+frame at `.speed` (``isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``), and is never
+counted.
+
+Whether a processed photo at `.speed` can itself be merged from several frames is not
+stated in the header; the package counts it as one frame, as the maintainer decided.
+
+- Parameter plan: The photo's plan.
+- Returns: `true` for a processed plan at `.balanced` or `.quality`.
 
 ## `CapturePolicy/mayStartCapture(inFlight:responsiveCaptureOn:plan:)`
 
@@ -1277,18 +1353,21 @@ takes the mode it was asked for. Bayer RAW supports the flash: the RAW rules in
   - flashMode: When the flash fires.
 - Returns: The plan with the flash mode applied.
 
-## `CapturePolicy/photoSettings(for:)`
+## `CapturePolicy/photoSettings(for:options:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-static func photoSettings(for format: CaptureFormat) -> PhotoSettingsPlan?
+static func photoSettings(for format: CaptureFormat, options: CaptureOptions) -> PhotoSettingsPlan?
 ```
 
 The photo settings for a format: a RAW-only capture with no processed image for Bayer
-RAW (capability survey, item 12), or one processed image for the fallback.
+RAW (capability survey, item 12), or one processed image for the processed path.
 
-- Parameter format: The format the model chose.
+- Parameters:
+  - format: The format the model chose.
+  - options: The app's capture options: ``ProcessingSwitches/bayerRAWPhoto(_:)`` for Bayer
+    RAW, ``ProcessingSwitches/processed(_:)`` for the processed path.
 - Returns: The plan, or `nil` if a Bayer pixel format isn't a valid four-character code.
 
 ## `CapturePolicy/responsiveCapture(requested:zeroShutterLagOn:supported:)`
@@ -1312,12 +1391,12 @@ lag may change it (`AVCapturePhotoOutput.h`, `responsiveCaptureSupported`).
     was set.
 - Returns: The value for `isResponsiveCaptureEnabled`.
 
-## `CapturePolicy/sessionConfiguration(for:)`
+## `CapturePolicy/sessionConfiguration(for:options:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-static func sessionConfiguration(for request: CaptureRequest) -> SessionConfiguration?
+static func sessionConfiguration(for request: CaptureRequest, options: CaptureOptions) -> SessionConfiguration?
 ```
 
 The session configuration for a request.
@@ -1329,7 +1408,14 @@ same size as the Bayer RAW (capability survey, item 1). Larger processed sizes a
 by the camera's pipeline, and 24 MP needs deferred delivery, which the app turns off
 (`AVCapturePhotoOutput.h`).
 
-- Parameter request: The lens and format.
+The switches come from the app's capture options: ``ProcessingSwitches/processed(_:)`` for
+the processed path and ``ProcessingSwitches/bayerRAWSession(_:)`` for Bayer RAW, with the
+geometric distortion correction of ``correctsDistortion(for:)`` in both the session's and
+the photo plan's switches.
+
+- Parameters:
+  - request: The lens and format.
+  - options: The app's capture options.
 - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
 
 ## `CapturePolicy/zeroShutterLag(requested:supported:refused:)`
@@ -1341,7 +1427,7 @@ static func zeroShutterLag(requested: Bool, supported: Bool, refused: Bool) -> B
 ```
 
 Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
-the session asks for it (``ProcessingSwitches/bayerRAWSession``), the output reports it
+the session asks for it (``ProcessingSwitches/zeroShutterLag``), the output reports it
 supported for the session as configured (`isZeroShutterLagSupported`; setting it otherwise
 "throws an NSInvalidArgumentException"), and no photo of this camera has been refused
 since the app started (rule 3, ``ZeroShutterLagRefusals``).
@@ -1376,6 +1462,17 @@ depends on this value: the guard that keeps every photo a single frame is
   - exposureIsCustom: Whether the camera's exposure mode was custom (manual) at the request.
   - flashFired: The resolved settings' `isFlashEnabled`.
 - Returns: Whether zero shutter lag may have applied.
+
+## `CaptureQuality/photoQualityPrioritization`
+
+internal, declared in `Sources/NopeCapture/CaptureQuality+AVFoundation.swift`
+
+```swift
+var photoQualityPrioritization: AVCapturePhotoOutput.QualityPrioritization { get }
+```
+
+The AVFoundation prioritization for the photo output's `maxPhotoQualityPrioritization` and
+each photo's `photoQualityPrioritization` (decision 211, item A1).
 
 ## `CaptureReadiness`
 
@@ -1624,6 +1721,123 @@ switches, and the app's photo just taken, are unchanged.
   isn't the plan's (`CapturePolicy.camera(_:matches:)`), or
   `CaptureError.captureFailed` if the system reports an error or no file.
 
+## `CoreLocationProvider`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor final class CoreLocationProvider
+```
+
+The device's location for photo tagging (issue #43), from Core Location.
+
+It implements `LocationProviding`; the rules (ask only when the person turns Location on,
+follow the location only while the camera runs) are in `LocationTagging`. The decisions made
+here are tested with fakes: how a Core Location status maps to `LocationAccess`,
+answering the callers that wait for the prompt, skipping a fix without a valid position, and
+leaving out an altitude without a valid vertical accuracy. The Core Location calls themselves
+are in `SystemLocation.swift`, verified on a device (docs/TESTING.md, "File options, pairing, mirroring and location").
+
+Privacy rule (AGENTS.md, "No network"; docs/PRIVACY.md, "Location"): only "while using the
+app" access is asked for; there is no background location mode. The location stays on the
+device and is written only into the person's own photos, and only when their Location switch
+allows it (`LocationTagging`).
+
+## `CoreLocationProvider/access(_:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor static func access(_ status: CLAuthorizationStatus) -> LocationAccess
+```
+
+The access for a Core Location authorization status.
+
+- Parameter status: The status.
+- Returns: The matching access; "always" counts as allowed, though the app never asks for it.
+
+## `CoreLocationProvider/currentAccess()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor func currentAccess() async -> LocationAccess
+```
+
+The current access, without asking.
+
+## `CoreLocationProvider/init()`
+
+public, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor convenience init()
+```
+
+Creates the provider over Core Location. Create it on the main thread, so Core Location
+calls its delegate there.
+
+Here, with the Core Location calls it wires in, rather than in `CoreLocationProvider.swift`:
+it needs a device's location services, so it is verified on a device and is outside the
+coverage gate with this file (scripts/coverage-exclusions.txt).
+
+## `CoreLocationProvider/init(authorization:updates:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor init(authorization: any LocationAuthorizing, updates: @escaping @Sendable () -> AsyncStream<LocationFix>)
+```
+
+Creates the provider over an authorization and a source of fixes; tests pass fakes.
+
+- Parameters:
+  - authorization: The authorization status and its prompt.
+  - updates: Makes the stream of the device's fixes.
+
+## `CoreLocationProvider/locations()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated func locations() -> AsyncStream<PhotoLocation>
+```
+
+The device's locations while the stream is iterated. The fixes start only when the stream
+is first read and stop when the iterating task is cancelled (AGENTS.md, "Battery").
+
+- Returns: The locations; a fix without a valid position is skipped.
+
+## `CoreLocationProvider/photoLocation(_:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated static func photoLocation(_ fix: LocationFix) -> PhotoLocation?
+```
+
+The photo's location for a fix (`CLLocation` documentation: a negative accuracy means the
+value is invalid).
+
+- Parameter fix: The fix.
+- Returns: The location, without an altitude when the vertical accuracy is invalid, or
+  `nil` when the position itself is invalid.
+
+## `CoreLocationProvider/requestAccess()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor func requestAccess() async -> LocationAccess
+```
+
+Asks for "while using the app" access if the person hasn't been asked yet.
+
+Side effects: may show the system location prompt.
+
+- Returns: The access once the person has answered, or the current access when they were
+  asked before.
+
 ## `DeliveredPhotoReport`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
@@ -1736,6 +1950,51 @@ var virtualDeviceFusion: Bool
 ```
 
 `resolvedSettings.isVirtualDeviceFusionEnabled`.
+
+## `DeviceMotionProviding`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+protocol DeviceMotionProviding : Sendable
+```
+
+Device motion's gravity readings for one stream, behind which Core Motion sits
+(`SystemDeviceMotion`); tests pass a fake.
+
+## `DeviceMotionProviding/isAvailable`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+var isAvailable: Bool { get }
+```
+
+Whether the device has device motion.
+
+## `DeviceMotionProviding/start(interval:handler:)`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+func start(interval: Double, handler: @escaping @Sendable (GravityVector) -> Void)
+```
+
+Starts updates.
+
+- Parameters:
+  - interval: The time between two readings, in seconds.
+  - handler: Gets each gravity reading, on any thread.
+
+## `DeviceMotionProviding/stop()`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+func stop()
+```
+
+Stops the updates.
 
 ## `FlashMode/captureFlashMode`
 
@@ -2087,7 +2346,10 @@ Turns the cameras the hardware reports into the lenses `NopeCore` publishes.
 
 Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - only physical cameras: virtual multi-camera devices and unknown types are dropped;
-- a lens's RAW format is its first Bayer RAW format; Apple ProRAW never counts;
+- a lens's RAW format is the first of the app's preferred Bayer formats it lists, otherwise
+  its first Bayer RAW format (``bayerFormat(of:preferred:)``); Apple ProRAW never counts;
+- a lens's processed photo is HEIF where it offers HEVC, otherwise JPEG, unless the app asks
+  for JPEG (``processedFallback(of:container:)``);
 - a rear lens is named by the zoom factor the system's own virtual camera assigns it,
   relative to the wide camera, as the built-in Camera app names it; from the fields of view
   when the system reports none;
@@ -2099,6 +2361,24 @@ Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
 - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
   display it sits beside;
 - the front camera gets no flash modes: the app uses no screen flash (issue #38).
+
+## `LensCatalog/bayerFormat(of:preferred:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func bayerFormat(of device: CameraDeviceDescription, preferred: [String]) -> String?
+```
+
+A camera's Bayer RAW format (decision 211, item A9): the first of the app's preferred codes
+that the camera lists as a Bayer format, otherwise the first Bayer format it lists. Only
+Bayer formats are looked at, so a preferred code of Apple ProRAW or any other format never
+matches (AGENTS.md, "The package's guarantees").
+
+- Parameters:
+  - device: A physical camera.
+  - preferred: The app's `CaptureOptions/preferredBayerFormats`, in order of preference.
+- Returns: The four-character code, or `nil` when the camera lists no Bayer format.
 
 ## `LensCatalog/display(of:)`
 
@@ -2165,12 +2445,12 @@ same as another's after rounding: the names would not tell the lenses apart.
 - Parameter fronts: The physical front cameras.
 - Returns: The magnification by camera `uniqueID`, or an empty dictionary.
 
-## `LensCatalog/lenses(from:virtualCameras:)`
+## `LensCatalog/lenses(from:virtualCameras:options:)`
 
 internal, declared in `Sources/NopeCapture/LensCatalog.swift`
 
 ```swift
-static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = []) -> [Lens]
+static func lenses(from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = [], options: CaptureOptions) -> [Lens]
 ```
 
 Builds the lens list.
@@ -2179,6 +2459,8 @@ Builds the lens list.
   - devices: The cameras the hardware reported.
   - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
     Defaults to none.
+  - options: The app's capture options: its preferred Bayer formats and processed file
+    (decision 211, items A9 and A10).
 - Returns: The usable lenses, in display order.
 
 ## `LensCatalog/magnification(fieldOfView:reference:)`
@@ -2197,6 +2479,22 @@ the nearest 0.5 from 1× up (for example 0.5×, 1×, 2.5×, 5×).
   - fieldOfView: The lens's horizontal field of view, in degrees.
   - reference: The rear wide camera's horizontal field of view, in degrees.
 - Returns: The magnification, or `nil` if either angle isn't between 0 and 180 degrees.
+
+## `LensCatalog/processedFallback(of:container:)`
+
+internal, declared in `Sources/NopeCapture/LensCatalog.swift`
+
+```swift
+static func processedFallback(of device: CameraDeviceDescription, container: ProcessedContainerPreference) -> ProcessedFallback
+```
+
+A camera's processed photo (decision 211, item A10): HEIF where the camera offers HEVC and
+the app takes it, otherwise JPEG.
+
+- Parameters:
+  - device: A physical camera.
+  - container: The app's `CaptureOptions/processedContainer`.
+- Returns: The processed format.
 
 ## `LensCatalog/systemMagnifications(wideID:virtualCameras:)`
 
@@ -2281,6 +2579,126 @@ var statsReadings: AsyncStream<CameraStatsReading> { get }
 ```
 
 The live readout's values, while they are on.
+
+## `LocationAuthorizing`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor protocol LocationAuthorizing : AnyObject
+```
+
+The location authorization status and its prompt, behind which Core Location's manager sits
+(`SystemLocationAuthorization`); tests pass a fake.
+
+## `LocationAuthorizing/onChange`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor var onChange: (@MainActor (CLAuthorizationStatus) -> Void)? { get set }
+```
+
+Called on the main actor each time the status is reported, also when it hasn't changed.
+
+## `LocationAuthorizing/requestWhenInUse()`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor func requestWhenInUse()
+```
+
+Asks for "while using the app" access. Side effects: may show the system prompt.
+
+## `LocationAuthorizing/status`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+@MainActor var status: CLAuthorizationStatus { get }
+```
+
+The current status.
+
+## `LocationFix`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+struct LocationFix
+```
+
+One location reading, as Core Location reports it.
+
+## `LocationFix/altitude`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let altitude: Double
+```
+
+The altitude in meters above sea level.
+
+## `LocationFix/horizontalAccuracy`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let horizontalAccuracy: Double
+```
+
+The horizontal accuracy in meters; negative when the position is invalid.
+
+## `LocationFix/init(latitude:longitude:altitude:horizontalAccuracy:verticalAccuracy:)`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+init(latitude: Double, longitude: Double, altitude: Double, horizontalAccuracy: Double, verticalAccuracy: Double)
+```
+
+Creates a fix from one Core Location reading.
+
+- Parameters:
+  - latitude: The latitude in degrees.
+  - longitude: The longitude in degrees.
+  - altitude: The altitude in meters above sea level.
+  - horizontalAccuracy: The horizontal accuracy in meters; negative when the position is
+    invalid.
+  - verticalAccuracy: The vertical accuracy in meters; negative when the altitude is
+    invalid.
+
+## `LocationFix/latitude`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let latitude: Double
+```
+
+The latitude in degrees.
+
+## `LocationFix/longitude`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let longitude: Double
+```
+
+The longitude in degrees.
+
+## `LocationFix/verticalAccuracy`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let verticalAccuracy: Double
+```
+
+The vertical accuracy in meters; negative when the altitude is invalid.
 
 ## `LumaPlane`
 
@@ -2775,6 +3193,72 @@ let y: Double
 
 The top edge.
 
+## `MotionGravitySource`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+struct MotionGravitySource
+```
+
+The level's gravity readings from Core Motion's device motion, for the level (issue #40).
+
+Device motion needs no permission prompt. Updates run only while a stream from
+``gravityUpdates()`` is read, that is while the level is shown, at ``updateInterval``, and stop
+when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in
+`SystemDeviceMotion.swift`, verified on a device.
+
+Privacy rule: the readings are used on screen only; never written to a photo, stored or logged.
+
+## `MotionGravitySource/gravityUpdates()`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+func gravityUpdates() -> AsyncStream<GravityVector>
+```
+
+Starts device motion updates and returns their gravity vectors.
+
+- Returns: The readings; the stream ends at once on a device without device motion.
+
+## `MotionGravitySource/init()`
+
+public, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+init()
+```
+
+Creates the source over Core Motion.
+
+Here, with the Core Motion calls it wires in, rather than in `MotionGravitySource.swift`: it
+needs motion sensors, so it is verified on a device and is outside the coverage gate with
+this file (scripts/coverage-exclusions.txt).
+
+## `MotionGravitySource/init(makeMotion:)`
+
+internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+init(makeMotion: @escaping @Sendable () -> any DeviceMotionProviding)
+```
+
+Creates the source over a device motion; tests pass a fake.
+
+- Parameter makeMotion: Makes the device motion of one stream.
+
+## `MotionGravitySource/updateInterval`
+
+public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+
+```swift
+static let updateInterval: Double
+```
+
+The time between two readings, in seconds: 20 a second, smooth enough for a level that
+follows the hand without drawing more often than the screen needs.
+
 ## `OlderSystemFallbacks`
 
 internal, declared in `Sources/NopeCapture/OlderSystemFallbacks.swift`
@@ -2855,12 +3339,12 @@ Receives one capture's callbacks (one photo, or every frame of a bracket) and re
 `@unchecked Sendable`: AVFoundation calls the delegate methods one after another for a
 capture, and `result` is only touched in them.
 
-## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:plan:bracketFrameCount:zeroShutterLagOn:exposureIsCustom:signpost:onExposureStarted:onRefused:completion:)`
+## `PhotoCaptureDelegate/init(exposureDuration:iso:metadata:plan:bracketFrameCount:zeroShutterLagOn:exposureIsCustom:signpost:signposter:onExposureStarted:onRefused:completion:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?, zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
+init(exposureDuration: Double, iso: Double, metadata: MetadataPlan, plan: PhotoSettingsPlan, bracketFrameCount: Int?, zeroShutterLagOn: Bool, exposureIsCustom: Bool, signpost: OSSignpostIntervalState, signposter: OSSignposter, onExposureStarted: @escaping @Sendable () -> Void, onRefused: @escaping @Sendable () -> Void, completion: @escaping @Sendable (Result<[HardwarePhoto], CaptureError>) -> Void)
 ```
 
 Creates a delegate for one capture.
@@ -2874,6 +3358,7 @@ Creates a delegate for one capture.
   - zeroShutterLagOn: The output's `isZeroShutterLagEnabled` at the request.
   - exposureIsCustom: Whether the exposure mode was custom at the request.
   - signpost: The capture's signpost interval, ended when the capture finishes.
+  - signposter: The signposter the interval belongs to, which marks each stage.
   - onExposureStarted: Called for each photo when its exposure starts.
   - onRefused: Called once if any photo was refused.
   - completion: Called once with the result.
@@ -2965,15 +3450,18 @@ Asks for add-only access if it hasn't been asked yet, then adds every asset in o
 - Throws: `CaptureError.photosAccessDenied` without access, or `CaptureError.saveFailed`
   if PhotoKit reports an error.
 
-## `PhotoKitLibrary/init()`
+## `PhotoKitLibrary/init(brand:)`
 
 public, declared in `Sources/NopeCapture/PhotoKitLibrary.swift`
 
 ```swift
-init()
+init(brand: NopeBrand)
 ```
 
 Creates the library adapter.
+
+- Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the
+  failure log.
 
 ## `PhotoKitMapping`
 
@@ -3387,19 +3875,43 @@ The file container for a processed format: HEIC for HEIF, JPEG for JPEG.
 
 - Parameter format: The processed format.
 
-## `PhotoSettingsFactory/makeBracketSettings(for:frames:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
+## `PhotoSettingsFactory/format(for:quality:)`
 
 internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
 
 ```swift
-static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false) -> AVCapturePhotoBracketSettings
+static func format(for format: ProcessedFallback, quality: Double?) -> [String : Any]
+```
+
+The format dictionary of a processed photo: its codec, and the app's quality when it passes
+one.
+
+`AVCapturePhotoOutput.h` (`photoSettingsWithFormat:` and the RAW-plus-processed
+initializers): "If you are specifying a compressed format, the AVVideoCompressionPropertiesKey
+is also supported, with a payload dictionary containing a single AVVideoQualityKey."
+`AVVideoSettings.h` (`AVVideoQualityKey`): "0.0-1.0, JPEG, HEIC and Apple ProRAW only. With
+HEIC and Apple ProRAW, 1.0 indicates lossless compression". With no quality, the dictionary
+is the codec alone, as the package has always passed.
+
+- Parameters:
+  - format: The processed format.
+  - quality: The `AVVideoQualityKey`, from 0.0 to 1.0, or `nil` for the camera's own.
+- Returns: The dictionary for `processedFormat`.
+
+## `PhotoSettingsFactory/makeBracketSettings(for:frames:maxPhotoDimensions:shutterSoundSuppressionSupported:lensStabilizationSupported:)`
+
+internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
+
+```swift
+static func makeBracketSettings(for plan: PhotoSettingsPlan, frames: [BracketFrame], maxPhotoDimensions: PhotoDimensions?, shutterSoundSuppressionSupported: Bool = false, lensStabilizationSupported: Bool) -> AVCapturePhotoBracketSettings
 ```
 
 Creates settings for a manual exposure bracket: the same format as `makeSettings(for:maxPhotoDimensions:)`,
 with one `AVCaptureManualExposureBracketedStillImageSettings` per frame. Each frame is
 delivered as its own photo; nothing is merged. Lens stabilization during the bracket
-stays at its default, off (`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`).
-The shutter sound is suppressed for every frame as for a single photo
+(`AVCapturePhotoBracketSettings.isLensStabilizationEnabled`) is on only where the plan asks
+for it and the output supports it (``stabilizesBracket(_:supported:)``); otherwise it is
+off, its default. The shutter sound is suppressed for every frame as for a single photo
 (``suppressesShutterSound(_:supported:)``).
 
 - Parameters:
@@ -3408,6 +3920,8 @@ The shutter sound is suppressed for every frame as for a single photo
   - maxPhotoDimensions: The photo output's `maxPhotoDimensions`, or `nil`.
   - shutterSoundSuppressionSupported: The photo output's
     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
+  - lensStabilizationSupported: The photo output's
+    `isLensStabilizationDuringBracketedCaptureSupported`.
 - Returns: New bracket settings.
 
 ## `PhotoSettingsFactory/makeSettings(for:maxPhotoDimensions:shutterSoundSuppressionSupported:)`
@@ -3422,11 +3936,13 @@ Creates settings for one photo. Settings can't be reused, so call it for every c
 
 - A RAW plan gives a RAW-only capture, written as DNG (`rawFileType: .dng`), with no
   processed image and no embedded thumbnail.
-- A fallback plan gives one HEVC (HEIF) or JPEG image in its file container.
+- A fallback plan gives one HEVC (HEIF) or JPEG image in its file container, compressed at
+  the plan's quality where it has one (``format(for:quality:)``).
 
-Every photo uses the plan's prioritization (`.speed`), the plan's flash mode (off unless
-the person chose the flash, issue #38), and content-aware distortion correction and
-constant color off. No location is supplied, so no GPS
+Every photo uses the plan's prioritization (`.speed` for Bayer RAW; the app's for the
+processed path, decision 211), the plan's flash mode (off unless the person chose the
+flash, issue #38), and the plan's content-aware distortion correction and constant color
+(always off for Bayer RAW). No location is supplied, so no GPS
 metadata is written by the app. The shutter sound is suppressed as
 ``suppressesShutterSound(_:supported:)`` decides.
 
@@ -3437,6 +3953,26 @@ metadata is written by the app. The shutter sound is suppressed as
   - shutterSoundSuppressionSupported: The photo output's
     `isShutterSoundSuppressionSupported`. Defaults to `false`, which never suppresses.
 - Returns: New settings.
+
+## `PhotoSettingsFactory/stabilizesBracket(_:supported:)`
+
+internal, declared in `Sources/NopeCapture/PhotoSettingsFactory.swift`
+
+```swift
+static func stabilizesBracket(_ plan: PhotoSettingsPlan, supported: Bool) -> Bool
+```
+
+Whether a bracket asks for lens stabilization (decision 211, item A8): only when the plan
+asks for it (``ProcessingSwitches/stabilizesBrackets``) and the photo output supports it.
+`AVCapturePhotoOutput.h` (`AVCapturePhotoBracketSettings.lensStabilizationEnabled`):
+"Default value is NO. This property may only be set to YES if AVCapturePhotoOutput's
+isLensStabilizationDuringBracketedCaptureSupported is YES." A plan that doesn't ask sets
+the default, so the bracket is as it always was.
+
+- Parameters:
+  - plan: The bracket's plan.
+  - supported: The photo output's `isLensStabilizationDuringBracketedCaptureSupported`.
+- Returns: The value for `isLensStabilizationEnabled`.
 
 ## `PhotoSettingsFactory/suppressesShutterSound(_:supported:)`
 
@@ -3493,7 +4029,7 @@ let deviceID: String?
 ```
 
 The `uniqueID` of the camera the plan was made for, or `nil` for a plan not yet tied to
-a camera (``CapturePolicy/photoSettings(for:)``). The hardware takes a photo only with
+a camera (``CapturePolicy/photoSettings(for:options:)``). The hardware takes a photo only with
 that camera attached (``CapturePolicy/camera(_:matches:)``).
 
 ## `PhotoSettingsPlan/forCamera(_:)`
@@ -3843,12 +4379,14 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 struct ProcessingSwitches
 ```
 
-The processing switches the app applies to every session and photo, as plain values.
+The processing switches the backend applies to every session and photo, as plain values.
 
-They follow docs/research/capability-survey.md, item 12 ("Avoiding processing"), and Apple's
-Bayer RAW rules in `AVCapturePhotoOutput.h` (`capturePhoto(with:delegate:)`): Bayer RAW
-requires `.speed` prioritization and a zoom factor of 1.0. Keeping them in one value means
-a test asserts every switch, and the hardware adapter only applies them.
+They are made from the app's `CaptureOptions` (decision 211) by ``processed(_:)``,
+``bayerRAWPhoto(_:)`` and ``bayerRAWSession(_:)``. What the options can't change follows
+Apple's Bayer RAW rules in `AVCapturePhotoOutput.h` (`capturePhoto(with:delegate:)`): Bayer RAW
+requires `.speed` prioritization and a zoom factor of 1.0; Apple ProRAW and deferred delivery
+stay off (docs/research/capability-survey.md, item 12, "Avoiding processing"). Keeping them in
+one value means a test asserts every switch, and the hardware adapter only applies them.
 
 ## `ProcessingSwitches/appleProRAW`
 
@@ -3860,20 +4398,41 @@ let appleProRAW: Bool
 
 Apple ProRAW: demosaiced and possibly multi-frame, so always off.
 
-## `ProcessingSwitches/bayerRAWSession`
+## `ProcessingSwitches/bayerRAWPhoto(_:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-static let bayerRAWSession: ProcessingSwitches
+static func bayerRAWPhoto(_ options: CaptureOptions) -> ProcessingSwitches
 ```
 
-The session switches for a lens with Bayer RAW: ``leastProcessing`` with zero shutter lag
-and responsive capture asked for (decision 58, decided by the owner on 2026-11-29; plan
-3.56, part 1). They change when the next photo can start, never what a photo is: every
-photo still asks for one Bayer RAW frame at `.speed`, fast capture prioritization stays
-off, and each delivered photo is checked to be one unmerged, unprocessed Bayer frame before
-it is accepted (``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+The switches of every Bayer RAW photo: `.speed` and zoom 1.0, as Apple's Bayer RAW rules
+require, and nothing that processes, merges or buffers frames, whatever the app's
+processed path asks for (decision 211, section 2.2, B1). Only bracket stabilization is the
+app's (`CaptureOptions/stabilizesBrackets`).
+
+- Parameter options: The app's capture options.
+- Returns: The switches.
+
+## `ProcessingSwitches/bayerRAWSession(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func bayerRAWSession(_ options: CaptureOptions) -> ProcessingSwitches
+```
+
+The session switches for a lens with Bayer RAW: ``bayerRAWPhoto(_:)`` with the app's zero
+shutter lag and responsive capture (`CaptureOptions/raw`; decision 211, items A2 and A3).
+`CaptureOptions/leastProcessing` asks for both (decision 58, decided by the owner on
+2026-11-29; plan 3.56, part 1). They change when the next photo can start, never what a
+photo is: every photo still asks for one Bayer RAW frame at `.speed`, fast capture
+prioritization stays off, and each delivered photo is checked to be one unmerged,
+unprocessed Bayer frame before it is accepted
+(``CapturePolicy/isSingleUnprocessedFrame(_:plan:bracketFrameCount:)``).
+
+- Parameter options: The app's capture options.
+- Returns: The switches.
 
 ## `ProcessingSwitches/constantColor`
 
@@ -3883,7 +4442,8 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let constantColor: Bool
 ```
 
-Constant color (flash-based color correction). Off; RAW requires it off.
+Constant color (flash-based color correction). Off for Bayer RAW, which requires it off;
+the app's `ProcessedCaptureOptions/constantColor` on the processed path.
 
 ## `ProcessingSwitches/contentAwareDistortionCorrection`
 
@@ -3893,7 +4453,22 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let contentAwareDistortionCorrection: Bool
 ```
 
-Content-aware distortion correction, a processing step. Off.
+Content-aware distortion correction, a processing step. Off for Bayer RAW, whose photos
+the single-frame check refuses with it; the app's
+`ProcessedCaptureOptions/contentAwareDistortionCorrection` on the processed path.
+
+## `ProcessingSwitches/correctingDistortion(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+func correctingDistortion(_ isOn: Bool) -> ProcessingSwitches
+```
+
+The same switches with the geometric distortion correction as given.
+
+- Parameter isOn: Whether the device's geometric distortion correction is on.
+- Returns: A copy with ``geometricDistortionCorrection`` replaced.
 
 ## `ProcessingSwitches/deferredDelivery`
 
@@ -3913,10 +4488,12 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let fastCapturePrioritization: Bool
 ```
 
-Fast capture prioritization: always off. With it the output may "automatically reduce
-capture quality from the selected AVCapturePhotoQualityPrioritization" during rapid
-captures (`AVCapturePhotoOutput.h`, `fastCapturePrioritizationEnabled`); the app never
-lowers anything about a photo to go faster (plan 3.56; design 37.4, rule 4).
+Fast capture prioritization. With it the output may "automatically reduce capture quality
+from the selected AVCapturePhotoQualityPrioritization" during rapid captures
+(`AVCapturePhotoOutput.h`, `fastCapturePrioritizationEnabled`). Always off on a Bayer RAW
+session, whose photos the single-frame check refuses with it; the app's
+`ProcessedCaptureOptions/fastCapturePrioritization` on the processed path
+(`CaptureOptions/leastProcessing`: off, plan 3.56; design 37.4, rule 4).
 
 ## `ProcessingSwitches/flashMode`
 
@@ -3939,17 +4516,24 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let geometricDistortionCorrection: Bool
 ```
 
-The device's geometric distortion correction. Off where it can be turned off.
+The device's geometric distortion correction (`AVCaptureDevice.h`,
+`geometricDistortionCorrectionEnabled`), set only where the camera reports it supported.
+Off for Bayer RAW and for the processed path, unless the request asks for it on a
+processed photo of a lens with the switch (`CaptureRequest.correctsDistortion`,
+``CapturePolicy/correctsDistortion(for:)``; decision 211, item A7). Apple's header says
+"RAW photo captures never have GDC applied, regardless of the value of
+AVCaptureDevice.geometricDistortionCorrectionEnabled"; the package keeps it off on a Bayer
+RAW session all the same, so the viewfinder shows the picture the DNG holds.
 
-## `ProcessingSwitches/init(qualityPrioritization:appleProRAW:zeroShutterLag:responsiveCapture:fastCapturePrioritization:deferredDelivery:constantColor:contentAwareDistortionCorrection:geometricDistortionCorrection:videoZoomFactor:flashMode:)`
+## `ProcessingSwitches/init(qualityPrioritization:appleProRAW:zeroShutterLag:responsiveCapture:fastCapturePrioritization:deferredDelivery:constantColor:contentAwareDistortionCorrection:geometricDistortionCorrection:stabilizesBrackets:videoZoomFactor:flashMode:processedCompressionQuality:)`
 
 internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 
 ```swift
-init(qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool, responsiveCapture: Bool, fastCapturePrioritization: Bool = false, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode)
+init(qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization, appleProRAW: Bool, zeroShutterLag: Bool, responsiveCapture: Bool, fastCapturePrioritization: Bool = false, deferredDelivery: Bool, constantColor: Bool, contentAwareDistortionCorrection: Bool, geometricDistortionCorrection: Bool, stabilizesBrackets: Bool, videoZoomFactor: Double, flashMode: AVCaptureDevice.FlashMode, processedCompressionQuality: Double?)
 ```
 
-Creates a set of switches. The app uses only ``leastProcessing``.
+Creates a set of switches.
 
 - Parameters:
   - qualityPrioritization: The output's maximum and every photo's prioritization.
@@ -3962,19 +4546,11 @@ Creates a set of switches. The app uses only ``leastProcessing``.
   - constantColor: Whether constant color is enabled.
   - contentAwareDistortionCorrection: Whether content-aware distortion correction is on.
   - geometricDistortionCorrection: Whether geometric distortion correction is on.
+  - stabilizesBrackets: Whether a bracket asks for lens stabilization where supported.
   - videoZoomFactor: The device zoom factor.
   - flashMode: The flash mode.
-
-## `ProcessingSwitches/leastProcessing`
-
-internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
-
-```swift
-static let leastProcessing: ProcessingSwitches
-```
-
-The switches of every photo, and of a session for the processed fallback: nothing that
-processes, merges or buffers frames is asked for.
+  - processedCompressionQuality: The processed photo's `AVVideoQualityKey`, or `nil` for
+    none.
 
 ## `ProcessingSwitches/phoneProcessing`
 
@@ -3986,11 +4562,47 @@ static let phoneProcessing: ProcessingSwitches
 
 The switches for the comparison shot's second photo: the phone's processing at its
 highest setting for apps, `.quality` prioritization, which lets the system combine several
-frames where the device does that. Every other switch is ``leastProcessing``'s. Zero
-shutter lag and responsive capture, which a Bayer RAW session has on where the device
-offers them (``bayerRAWSession``), are turned off for this photo and put back after it
+frames where the device does that. Every other switch is off, as the processed path of
+`CaptureOptions.leastProcessing` has it, whatever the app's capture options say: the
+comparison shows the phone's own processing, never saved. Zero shutter lag and responsive
+capture, which a Bayer RAW session may have on (``bayerRAWSession(_:)``), are turned off for
+this photo and put back after it
 (docs/design/release-1.1.md, 37.4: off wherever iOS would merge or process frames), so the
-app's own photos stay exactly as they are. This photo is never saved (issue #55).
+app's own photos stay exactly as they are. This photo is never saved (issue #55), so it
+keeps the camera's own compression: no `AVVideoQualityKey` is passed.
+
+## `ProcessingSwitches/processed(_:)`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+static func processed(_ options: CaptureOptions) -> ProcessingSwitches
+```
+
+The switches of the processed path, for its session and every photo: the app's
+`CaptureOptions/processed` (decision 211, items A1 to A6), with Apple ProRAW and deferred
+delivery off and zoom 1.0, which the options can't change, and the app's compression of the
+processed photo.
+
+With `CaptureOptions/leastProcessing` nothing that processes, merges or buffers frames is
+asked for: `.speed`, and every other switch off.
+
+- Parameter options: The app's capture options.
+- Returns: The switches.
+
+## `ProcessingSwitches/processedCompressionQuality`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let processedCompressionQuality: Double?
+```
+
+The processed photo's `AVVideoQualityKey`, from 0.0 to 1.0, or `nil` to pass none, so the
+camera uses its own compression: the app's `ProcessedCaptureOptions/compressionQuality` on
+the processed path, and `nil` for Bayer RAW, which has no processed format
+(``PhotoSettingsFactory/format(for:quality:)``). It changes how the file is compressed, not
+what the camera does to the picture.
 
 ## `ProcessingSwitches/qualityPrioritization`
 
@@ -4000,8 +4612,9 @@ internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
 let qualityPrioritization: AVCapturePhotoOutput.QualityPrioritization
 ```
 
-`.speed` for the output's maximum and for every photo. Required for Bayer RAW, and the
-least processing for the fallback.
+The output's maximum and every photo's prioritization: `.speed` for Bayer RAW, which
+requires it, and the app's `ProcessedCaptureOptions/qualityPrioritization` for the
+processed path.
 
 ## `ProcessingSwitches/responsiveCapture`
 
@@ -4016,6 +4629,17 @@ start while the previous photo is processed (`AVCapturePhotoOutput.h`,
 `responsiveCaptureEnabled`). Nothing about the photo changes; "Processed photos continue to
 be delivered in the order they were captured". "Responsive capture is only supported when
 zero shutter lag is enabled", so it follows ``zeroShutterLag``.
+
+## `ProcessingSwitches/stabilizesBrackets`
+
+internal, declared in `Sources/NopeCapture/CapturePolicy.swift`
+
+```swift
+let stabilizesBrackets: Bool
+```
+
+Whether a manual exposure bracket asks for lens stabilization, where the photo output
+supports it (`CaptureOptions/stabilizesBrackets`; ``PhotoSettingsFactory``).
 
 ## `ProcessingSwitches/videoZoomFactor`
 
@@ -4050,8 +4674,10 @@ let zeroShutterLag: Bool
 
 Zero shutter lag: the photo output keeps its most recent frames, so the photo can be the
 frame from the moment of the press. Still one exposure: the frames not used are never
-delivered. Off in ``leastProcessing``; asked for in ``bayerRAWSession`` only (decision 58,
-docs/design/release-1.1.md, 37.4), and applied only where the output reports it supported
+delivered. The app's choice for each path (`RAWSessionOptions/zeroShutterLag`,
+`ProcessedCaptureOptions/zeroShutterLag`); `CaptureOptions/leastProcessing` asks for it
+on a Bayer RAW session only (decision 58, docs/design/release-1.1.md, 37.4). It is applied
+only where the output reports it supported
 (``CapturePolicy/zeroShutterLag(requested:supported:refused:)``).
 `AVCapturePhotoOutput.isZeroShutterLagEnabled`: "Zero shutter lag isn't available when
 using manual exposure or bracketed capture", and it is on by default for apps built for
@@ -5189,16 +5815,19 @@ var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 
 The analyses of live frames, while analysis is on.
 
-## `SystemCaptureHardware/init()`
+## `SystemCaptureHardware/init(brand:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init()
+init(brand: NopeBrand)
 ```
 
 Creates the hardware adapter and starts observing interruptions, runtime errors and the
 thermal state.
+
+- Parameter brand: The app's brand: the subsystem of the logs and signposts, and the
+  prefix of the queues' labels.
 
 ## `SystemCaptureHardware/live`
 
@@ -5307,20 +5936,6 @@ after ``discoverCameras()``, which attaches the output. `NopeCore` publishes it 
 
 - Returns: The output's answer.
 
-## `SystemCaptureHardware/signposter`
-
-internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
-
-```swift
-static let signposter: OSSignposter
-```
-
-Marks each stage of a capture for Instruments' Points of Interest (docs/TESTING.md,
-"Capture timing"; plan 3.56 and device checks 28 and 39). Privacy: a signpost records only
-a stage's name and time, and whether zero shutter lag was on, under the app's subsystem, on
-the device; no photo data, metadata or setting value. Nothing leaves the device unless the
-person records it with Instruments.
-
 ## `SystemCaptureHardware/statsReadings`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
@@ -5349,6 +5964,67 @@ The method returns only after both steps, because the caller awaits `perform`. T
 ``configure(_:)`` re-adds the input and output with the full setup order. This is the
 only way a session is taken down: the app never creates a second session, and never
 starts one while another is still stopping (docs/TESTING.md, "Black frames").
+
+## `SystemDeviceMotion`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+final class SystemDeviceMotion
+```
+
+One stream's Core Motion manager (`CMMotionManager` device motion) and the queue its updates
+arrive on, for ``MotionGravitySource``.
+
+Excluded from the coverage gate (scripts/coverage-exclusions.txt): the Simulator has no motion
+sensors. Verified on a device.
+
+`@unchecked Sendable`: the manager is started once when the stream is made and stopped once,
+on its own serial update queue, when the stream ends.
+
+## `SystemDeviceMotion/init()`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+init()
+```
+
+Creates the provider. Motion updates start only when a stream asks for them.
+
+## `SystemDeviceMotion/isAvailable`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+var isAvailable: Bool { get }
+```
+
+Whether the device has device motion.
+
+## `SystemDeviceMotion/start(interval:handler:)`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+func start(interval: Double, handler: @escaping @Sendable (GravityVector) -> Void)
+```
+
+Starts device motion updates; an update without a reading is skipped.
+
+- Parameters:
+  - interval: The time between two readings, in seconds.
+  - handler: Gets each gravity reading, on the update queue.
+
+## `SystemDeviceMotion/stop()`
+
+internal, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
+
+```swift
+func stop()
+```
+
+Stops the updates, on the update queue.
 
 ## `SystemLiveView`
 
@@ -5400,12 +6076,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The analyses of live frames.
 
-## `SystemLiveView/init(session:photoOutput:queue:rotation:)`
+## `SystemLiveView/init(session:photoOutput:queue:rotation:analysisQueueLabel:)`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`
 
 ```swift
-init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation)
+init(session: AVCaptureSession, photoOutput: AVCapturePhotoOutput, queue: DispatchQueue, rotation: PreviewRotation, analysisQueueLabel: String)
 ```
 
 Creates the live view for a session.
@@ -5415,6 +6091,8 @@ Creates the live view for a session.
   - photoOutput: The photo output.
   - queue: The session queue.
   - rotation: The viewfinder's rotation, which the analysis follows.
+  - analysisQueueLabel: The label of the queue video frames arrive on, under the app's
+    subsystem.
 
 ## `SystemLiveView/readingDidArrive(from:)`
 
@@ -5474,6 +6152,102 @@ func updateVideoOutput()
 Adds the video output while analysis is on and a camera is attached, and removes it
 otherwise. Call only on `queue`, inside a configuration transaction.
 
+## `SystemLocation`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+enum SystemLocation
+```
+
+The device's location fixes from Core Location.
+
+Excluded from the coverage gate with ``SystemLocationAuthorization``: it needs a device's
+location services.
+
+## `SystemLocation/liveFixes()`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+static func liveFixes() -> AsyncStream<LocationFix>
+```
+
+The fixes from `CLLocationUpdate.liveUpdates()`, which delivers updates only while its loop
+runs and stops when the iterating task is cancelled (`CLLocationUpdate` documentation).
+An update without a location is skipped.
+
+- Returns: The fixes; the stream ends when the updates end.
+
+## `SystemLocationAuthorization`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor final class SystemLocationAuthorization
+```
+
+Core Location's authorization for ``CoreLocationProvider``: the manager and its delegate.
+
+Excluded from the coverage gate (scripts/coverage-exclusions.txt): the manager's prompt needs a
+person to answer it. Verified on a device (docs/TESTING.md, "File options, pairing, mirroring and location").
+
+Privacy rule: only "while using the app" access is asked for
+(`requestWhenInUseAuthorization()`).
+
+## `SystemLocationAuthorization/init()`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor override init()
+```
+
+Creates the authorization and becomes the manager's delegate.
+
+## `SystemLocationAuthorization/locationManagerDidChangeAuthorization(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager)
+```
+
+Passes each status to ``onChange``. The manager was created on the main thread, so this is
+called there.
+
+- Parameter manager: The manager.
+
+## `SystemLocationAuthorization/onChange`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor var onChange: (@MainActor (CLAuthorizationStatus) -> Void)?
+```
+
+Called with each status the manager reports.
+
+## `SystemLocationAuthorization/requestWhenInUse()`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor func requestWhenInUse()
+```
+
+Asks for "while using the app" access.
+
+## `SystemLocationAuthorization/status`
+
+internal, declared in `Sources/NopeCapture/SystemLocation.swift`
+
+```swift
+@MainActor var status: CLAuthorizationStatus { get }
+```
+
+The manager's current status.
+
 ## `TemporaryFiles`
 
 public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
@@ -5497,7 +6271,7 @@ there:
 A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
 done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen
 camera, before the camera starts: it deletes whatever an earlier run left in either folder, for
-example after the app was closed during a save, and the files Photivra Nope Camera 1.0.0
+example after the app was closed during a save, and the files the app's first release (1.0.0)
 staged in the temporary directory itself. ``empty(_:)`` empties one folder, for example the
 share folder when a share ends.
 
@@ -5653,7 +6427,7 @@ internal, declared in `Sources/NopeCapture/TemporaryFiles.swift`
 static let legacyStagedExtensions: Set<String>
 ```
 
-The file name extensions Photivra Nope Camera 1.0.0 gave the files it staged in the
+The file name extensions the app's first release (1.0.0) gave the files it staged in the
 temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
 
 ## `TemporaryFiles/release(_:)`
@@ -5718,8 +6492,8 @@ public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
 func sweep()
 ```
 
-Empties every folder, keeping only reserved files, and deletes the files Photivra Nope
-Camera 1.0.0 staged in the temporary directory itself (a UUID name with a photo's
+Empties every folder, keeping only reserved files, and deletes the files the app's
+first release (1.0.0) staged in the temporary directory itself (a UUID name with a photo's
 extension). Run once at launch, before the camera starts.
 
 ## `TemporaryFiles/url(of:)`

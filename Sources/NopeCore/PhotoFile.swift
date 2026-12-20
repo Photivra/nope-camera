@@ -13,6 +13,19 @@ public struct PhotoFile: Equatable, Sendable {
     /// RAW. `false` for a DNG and for a HEIF or JPEG the app developed from the RAW. The signer
     /// uses it to describe the file truthfully in its Content Credentials.
     public let isProcessedByDevice: Bool
+    /// Whether the phone's camera processed the file although the lens can save Bayer RAW: the
+    /// processed photo an app chose (``CapturePreference/processedAlways``,
+    /// ``CapturedPhoto/isProcessedByChoice``). Never `true` unless ``isProcessedByDevice`` is. The
+    /// signer uses it to choose the claim's sentence, so a file from a lens that can save RAW is
+    /// never described as from one that can't (decision 211, question 9).
+    public let isProcessedByChoice: Bool
+    /// Whether the phone's camera may have merged several frames into the file, because its
+    /// capture asked for a quality prioritization of balanced or quality
+    /// (``CapturedPhoto/mayMergeFrames``). Never `true` unless ``isProcessedByDevice`` is: a DNG
+    /// is one checked frame, and a copy the app developed comes from that frame. The signer
+    /// writes the IPTC digital source type `computationalCapture` for such a file, and
+    /// `digitalCapture` for every other (decision 211, question 9).
+    public let mayMergeFrames: Bool
     /// What the file's Content Credentials manifest says, set by the signer on the file it
     /// returns; `nil` for an unsigned file. The "What's in this photo" details show it.
     public let contentCredentials: ContentCredentialsSummary?
@@ -24,15 +37,22 @@ public struct PhotoFile: Equatable, Sendable {
     ///   - data: The file's bytes.
     ///   - isProcessedByDevice: Whether the phone's camera processed it (the fallback of a lens
     ///     without Bayer RAW). Defaults to `false`.
+    ///   - isProcessedByChoice: Whether the camera processed it although the lens can save Bayer
+    ///     RAW. Read only with `isProcessedByDevice`. Defaults to `false`, the processed photo of a
+    ///     lens without Bayer RAW.
+    ///   - mayMergeFrames: Whether the camera may have merged several frames into it. Read only
+    ///     with `isProcessedByDevice`. Defaults to `false`, a single-frame capture.
     ///   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     ///     `nil`.
     public init(
-        format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false,
-        contentCredentials: ContentCredentialsSummary? = nil
+        format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false,
+        mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil
     ) {
         self.format = format
         self.data = data
         self.isProcessedByDevice = isProcessedByDevice
+        self.isProcessedByChoice = isProcessedByDevice && isProcessedByChoice
+        self.mayMergeFrames = isProcessedByDevice && mayMergeFrames
         self.contentCredentials = contentCredentials
     }
 }
@@ -218,36 +238,3 @@ public protocol PhotoLibrary: Sendable {
     func add(_ assets: [PhotoLibraryAsset]) async throws(CaptureError)
 }
 
-/// The name of the place photos are saved to, for the sentences that say where a photo went
-/// (decision 182).
-///
-/// ``photos`` is the system's Photos app, whose name the interface takes from its own catalog. An
-/// app that saves elsewhere (its own ``PhotoLibrary``) gives the two forms itself, already in the
-/// person's language. Whether the interface offers to open the destination is not part of this
-/// value: that follows whether the app gives the interface an action that opens it.
-public struct SaveDestinationName: Equatable, Sendable {
-    /// The name alone, as in "Saved to Photos." `nil` for the Photos app.
-    public let name: String?
-
-    /// The name as a place, as in "open the Photos app". `nil` for the Photos app.
-    public let place: String?
-
-    /// The system's Photos app. The interface shows its own catalog's names for it.
-    public static let photos = SaveDestinationName()
-
-    /// A destination of the app's own.
-    ///
-    /// - Parameters:
-    ///   - name: The name alone, already in the person's language, as in "Example Folder".
-    ///   - place: The name as a place, as in "your Example Folder".
-    public init(name: String, place: String) {
-        self.name = name
-        self.place = place
-    }
-
-    /// The system's Photos app, which has no names of its own here.
-    private init() {
-        name = nil
-        place = nil
-    }
-}

@@ -20,7 +20,7 @@ import Observation
 /// The model is isolated to the main actor, so an interface can read its properties directly.
 ///
 /// ```swift
-/// let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .standard)
+/// let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: .app)
 /// settings.setFormat(.jpeg, isSelected: true)
 /// settings.setSignsPhotos(false)
 /// model.saveSettings = settings.save
@@ -174,22 +174,23 @@ public final class NopeSettings {
     /// as Show Processed Marker is; Factory Defaults turns it on.
     public private(set) var showsSteadyHint: Bool
 
-    /// The chosen appearance theme (Appearance, issue #138; docs/design/release-1.1.md, section
-    /// 13): one of the provided themes, or ``NopeTheme/Identifier/custom`` for the person's own
-    /// colors (``customColors``). ``NopeTheme/Identifier/standard`` by default, for new installs
-    /// and for people who update from 1.0.0, which stored no value.
+    /// The chosen appearance (Appearance, issue #138; docs/design/release-1.1.md, section 13), as
+    /// an open identifier: the package stores it and gives it back, and what it means is the
+    /// app's own (decision 209). ``AppearanceIdentifier/custom`` is the person's own colors
+    /// (``customColors``). `nil` when the store holds none and the app's factory settings give
+    /// none; an identifier the app doesn't know is kept as stored, and the app decides how to
+    /// draw it.
     ///
-    /// It changes the interface's colors only, never a photo. Night Mode draws with Standard
-    /// whatever is chosen (``NopeTheme/resolved(chosen:isNightMode:)``). It is in the Lock Screen
-    /// camera's snapshot, so that camera has the same look, and in presets: a preset saved in
-    /// 1.1.0 holds it and the custom colors, and one saved before holds neither and leaves the
-    /// look as it is (``SettingsPresets``). Factory Defaults returns to Standard. No Siri or
-    /// Shortcuts action changes it by itself. Use ``theme`` for the theme to draw.
-    public private(set) var appearance: NopeTheme.Identifier
+    /// It changes the interface's colors only, never a photo. It is in the Lock Screen camera's
+    /// snapshot, so that camera has the same look, and in presets: a preset saved in 1.1.0 holds
+    /// it and the custom colors, and one saved before holds neither and leaves the look as it is
+    /// (``SettingsPresets``). Factory Defaults returns to the factory value. No Siri or Shortcuts
+    /// action changes it by itself.
+    public private(set) var appearance: AppearanceIdentifier?
 
     /// The person's two custom colors, used while ``appearance`` is Custom and kept while
-    /// another theme is chosen, so Custom can be returned to. Standard's two (black and white) by
-    /// default; Factory Defaults returns to them. They are not checked for contrast (decided:
+    /// another appearance is chosen, so Custom can be returned to. Black and white
+    /// (``ThemeCustomColors/standard``) by default; Factory Defaults returns to them. They are not checked for contrast (decided:
     /// docs/design/release-1.1.md, 13.1).
     public private(set) var customColors: ThemeCustomColors
 
@@ -249,6 +250,19 @@ public final class NopeSettings {
     /// only as ``assistantAccess`` is.
     public private(set) var assistantAsk: AssistantAskLevel
 
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (Distortion Correction; decision 211, item A7). Its first value
+    /// is the app's (``FactorySettings/correctsDistortion``); a value neither the store nor the
+    /// factory settings hold is off, the least processing, as the package did before the
+    /// setting existed. The app passes it to the camera with
+    /// ``CameraIntent/setDistortionCorrection(_:)``.
+    ///
+    /// It never changes a DNG: Apple's documentation says "RAW photo captures never have GDC
+    /// applied" (`AVCaptureDevice.h`), and the DNG's lens correction instructions follow only
+    /// ``MetadataItem/lensCorrections``. Presets store it, as a choice about how a photo is
+    /// taken.
+    public private(set) var correctsDistortion: Bool
+
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
     let store: any SettingsStoring
@@ -271,8 +285,8 @@ public final class NopeSettings {
     /// - Parameters:
     ///   - store: The store to read and write, such as ``UserDefaultsSettingsStore`` over the
     ///     App Group's suite. Tests pass ``InMemorySettingsStore``.
-    ///   - configuration: The app's configuration. ``NopeConfiguration/standard`` keeps the
-    ///     package's defaults.
+    ///   - configuration: The app's configuration. There is none by default (decision 209): an
+    ///     app passes its own, such as `.app` in its configuration folder.
     public init(store: any SettingsStoring, configuration: NopeConfiguration) {
         self.store = store
         self.configuration = configuration
@@ -320,10 +334,10 @@ public final class NopeSettings {
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = reader.object(forKey: Key.showsSteadyHint) == nil || reader.bool(forKey: Key.showsSteadyHint)
-        // A missing value (a fresh install, the settings of 1.0.0, a Lock Screen camera with no
-        // snapshot) or an unknown one (a later version's theme) is the default, Standard.
-        appearance = reader.string(forKey: Key.appearance).flatMap(NopeTheme.Identifier.init(rawValue:)) ?? .standard
-        // A missing or unreadable color is Standard's.
+        // Any stored identifier is kept, a later version's included; the app says what it means.
+        // A missing value (the factory settings give none) is nil.
+        appearance = reader.string(forKey: Key.appearance).map(AppearanceIdentifier.init(rawValue:))
+        // A missing or unreadable color is black and white (ThemeCustomColors.standard).
         customColors = ThemeCustomColors(
             background: reader.string(forKey: Key.customBackground).flatMap(ThemeCustomColors.color(from:))
                 ?? ThemeCustomColors.standard.background,
@@ -346,6 +360,8 @@ public final class NopeSettings {
         // A missing value is the default, off; an unknown choice falls back to Every Action.
         assistantAccess = reader.bool(forKey: Key.assistantAccess)
         assistantAsk = reader.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
+        // A missing value (a store and factory settings from before the setting) is off.
+        correctsDistortion = reader.bool(forKey: Key.correctsDistortion)
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
@@ -353,15 +369,6 @@ public final class NopeSettings {
         save.showsSteadyHint = showsSteadyHint
         migrateManualControlsOption()
         removeRetiredSettings()
-    }
-
-    /// Loads the settings from a `UserDefaults` with this package's default configuration
-    /// (``NopeConfiguration/standard``), as every version before configurations did.
-    ///
-    /// - Parameter defaults: The store to read and write, normally the App Group's suite or
-    ///   `UserDefaults.standard`. Tests pass a store of their own.
-    public convenience init(defaults: UserDefaults) {
-        self.init(store: UserDefaultsSettingsStore(defaults), configuration: .standard)
     }
 
     /// The formats each photo is saved in. Never empty; RAW only by default.
@@ -729,6 +736,7 @@ public final class NopeSettings {
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
             update(\.assistantAsk, from: stored),
+            update(\.correctsDistortion, from: stored),
         ]
         return changes.contains(true)
     }
@@ -853,19 +861,11 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.showsSteadyHint)
     }
 
-    /// The theme the person chose, with its colors: a provided theme, or Custom with
-    /// ``customColors``. The interface draws ``NopeTheme/resolved(chosen:isNightMode:)`` of it
-    /// (``NopeThemeState/draw(_:isNightMode:)``).
-    public var theme: NopeTheme {
-        NopeTheme.provided(appearance)
-            ?? .custom(background: customColors.background, foreground: customColors.foreground)
-    }
-
-    /// Chooses a theme, and saves the change. The custom colors are kept, so Custom can be
-    /// returned to; choosing Custom applies them.
+    /// Chooses an appearance, and saves the change. The custom colors are kept, so Custom can be
+    /// returned to; choosing ``AppearanceIdentifier/custom`` applies them.
     ///
-    /// - Parameter identifier: A provided theme, or Custom.
-    public func setAppearance(_ identifier: NopeTheme.Identifier) {
+    /// - Parameter identifier: One of the app's appearances, or Custom.
+    public func setAppearance(_ identifier: AppearanceIdentifier) {
         appearance = identifier
         store.set(identifier.rawValue, forKey: Key.appearance)
     }
@@ -900,7 +900,9 @@ public final class NopeSettings {
     /// the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
     /// which leaves the look as it is (``SettingsPresets``).
     func storeLook() {
-        setAppearance(appearance)
+        if let appearance {
+            setAppearance(appearance)
+        }
         storeCustomColors(customColors)
     }
 
@@ -948,6 +950,16 @@ public final class NopeSettings {
     public func setShowsProcessedMarker(_ isOn: Bool) {
         showsProcessedMarker = isOn
         store.set(isOn, forKey: Key.showsProcessedMarker)
+    }
+
+    /// Turns Distortion Correction on or off, and saves the change. The camera applies it from
+    /// its next start (``CameraIntent/setDistortionCorrection(_:)``).
+    ///
+    /// - Parameter isOn: Whether a processed photo keeps the camera's geometric distortion
+    ///   correction on, on a lens that lets apps turn it off.
+    public func setCorrectsDistortion(_ isOn: Bool) {
+        correctsDistortion = isOn
+        store.set(isOn, forKey: Key.correctsDistortion)
     }
 
     /// The photo size chosen for a lens, as the camera will use it: the choice when the lens
@@ -1016,7 +1028,7 @@ public final class NopeSettings {
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
-        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: NopeTheme.Identifier, colors: ThemeCustomColors)? = nil
+        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1041,7 +1053,9 @@ public final class NopeSettings {
         setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
         if let look {
             storeCustomColors(look.colors)
-            setAppearance(look.appearance)
+            if let appearance = look.appearance {
+                setAppearance(appearance)
+            }
         }
     }
 
@@ -1130,7 +1144,8 @@ public final class NopeSettings {
         static let startsOnTimer = "NopeSettings.startsOnTimer"
         /// Whether the steady hint is shown, a Boolean.
         static let showsSteadyHint = "NopeSettings.showsSteadyHint"
-        /// The chosen theme, a ``NopeTheme/Identifier`` raw value. In the snapshot and in presets.
+        /// The chosen appearance, an ``AppearanceIdentifier`` raw value. In the snapshot and in
+        /// presets.
         static let appearance = "NopeSettings.appearance"
         /// The custom background color, as `#RRGGBB`.
         static let customBackground = "NopeSettings.customColors.background"
@@ -1163,6 +1178,9 @@ public final class NopeSettings {
         static let assistantAccess = "NopeSettings.assistantAccess"
         /// When to ask first, an ``AssistantAskLevel`` raw value.
         static let assistantAsk = "NopeSettings.assistantAsk"
+        /// Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
+        /// snapshot and in presets.
+        static let correctsDistortion = "NopeSettings.correctsDistortion"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
@@ -1333,8 +1351,7 @@ public struct ThemeCustomColors: Hashable, Sendable {
 
     /// Standard's two colors, black and white: the default, before any color is chosen and after
     /// Factory Defaults (docs/design/release-1.1.md, 13.5).
-    public static let standard = ThemeCustomColors(
-        background: NopeTheme.standard.background, foreground: NopeTheme.standard.foreground)
+    public static let standard = ThemeCustomColors(background: .black, foreground: .white)
 
     /// One of the two colors.
     ///
@@ -1357,4 +1374,38 @@ public struct ThemeCustomColors: Hashable, Sendable {
         else { return nil }
         return NopeRGB(hex: value)
     }
+}
+
+/// The identifier of the appearance the person chose (Appearance, issue #138; decision 209).
+///
+/// The package stores it and gives it back (``NopeSettings/appearance``); what it means is the
+/// app's own. An app can use its themes' names (such as `standard` or `hotPink`); the key is the
+/// one 1.1.0 stored its theme under, so an update keeps the chosen theme. The one
+/// identifier the package knows is ``custom``, the person's own two colors
+/// (``NopeSettings/customColors``), which ``NopeSettings/setCustomColor(_:for:)`` selects.
+///
+/// ```swift
+/// settings.setAppearance("midnight")
+/// let isMidnight = settings.appearance == "midnight"
+/// ```
+public struct AppearanceIdentifier: RawRepresentable, Hashable, Codable, Sendable, ExpressibleByStringLiteral {
+    /// The stored string.
+    public let rawValue: String
+
+    /// Creates an identifier from its stored string.
+    ///
+    /// - Parameter rawValue: The string, such as `standard`.
+    public init(rawValue: String) {
+        self.rawValue = rawValue
+    }
+
+    /// Creates an identifier from a string literal.
+    ///
+    /// - Parameter value: The string.
+    public init(stringLiteral value: String) {
+        self.init(rawValue: value)
+    }
+
+    /// The person's own two colors (``NopeSettings/customColors``), stored as `custom`.
+    public static let custom: AppearanceIdentifier = "custom"
 }

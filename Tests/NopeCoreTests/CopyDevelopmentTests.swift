@@ -26,6 +26,9 @@ struct RecordingDeveloper: PhotoDeveloping {
 
 /// A manual backend that records each photo it returns.
 actor RecordingManualBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -71,7 +74,7 @@ struct CopyDevelopmentTests {
         let backend = RecordingManualBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let developer = RecordingDeveloper()
         let library = FakeLibrary()
-        let saver = PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+        let saver = PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let model = CameraModel(backend: backend, saver: saver, sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         for format in PhotoFormat.allCases {

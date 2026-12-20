@@ -64,7 +64,7 @@ expect fail "plural cases, new state" "Count." "plural:one=%lld Photo|other=%lld
 # A value starting with "device:" is an iPhone variant (the other devices keep the key); one
 # starting with "subst:" is "<value>|<plural case>", the case a substitution named "photos".
 name_case() {
-  local want=$1 name=$2 key=$3 value=${4:-} dir=${5:-Sources/NopeUI/Resources} d got
+  local want=$1 name=$2 key=$3 value=${4:-} dir=${5:-App/NopeUIResources} d got
   d=$(mktemp -d); mkdir -p "$d/$dir"
   python3 -I -c '
 import json, sys

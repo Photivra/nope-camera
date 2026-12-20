@@ -23,7 +23,7 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     case lensMakeAndModel
     /// The exact camera model for RAW editors (DNG `UniqueCameraModel`). The DNG standard
     /// requires the tag, so when this item is off the app writes
-    /// ``MetadataPlan/genericUniqueCameraModel`` instead of removing it.
+    /// the app's ``MetadataTextOptions/genericCameraModel`` instead of removing it.
     case exactCameraModel
     /// The lens correction instructions in a DNG (opcode lists). The pixels are never corrected
     /// either way.
@@ -40,23 +40,6 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     case nameAndCopyright
     /// The app's name and version: the app's ``NopeBrand/softwareName`` and its version number.
     case appNameAndVersion
-
-    /// The item's setting when the person turns "Remove all optional details" off: the
-    /// "Default" column of `docs/PRIVACY.md`. ``standardItemsOnWhenCustomizing`` collects them; an
-    /// app may choose others (``NopeConfiguration/itemsOnWhenCustomizing``).
-    public var isOnWhenCustomizing: Bool {
-        switch self {
-        case .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
-            .exposureSettings, .appNameAndVersion:
-            true
-        case .location, .subSecondTime, .timeZone, .systemVersion, .makerNotes, .nameAndCopyright:
-            false
-        }
-    }
-
-    /// The items that come on when the person turns "Remove all optional details" off, in this
-    /// package's default configuration: every item whose ``isOnWhenCustomizing`` is `true`.
-    public static let standardItemsOnWhenCustomizing = Set(allCases.filter(\.isOnWhenCustomizing))
 }
 
 /// The person's metadata choices: the master switch, one switch per optional item, and the
@@ -70,8 +53,7 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
 ///   every item is off.
 /// - Turning any item on turns the master off; the interface then shows "Custom" (``isCustom``).
 /// - Turning the master back on turns every item off again.
-/// - Turning the master off sets every item to its documented default
-///   (``MetadataItem/isOnWhenCustomizing``), or to the app's own choice of items
+/// - Turning the master off turns on exactly the app's choice of items
 ///   (``NopeConfiguration/itemsOnWhenCustomizing``).
 /// - Signing (``signsPhotos``) is outside the master switch and off by default (issue #80).
 ///
@@ -150,12 +132,9 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
     ///
     /// - Parameters:
     ///   - isOn: `true` turns every item off; `false` turns on exactly `items`.
-    ///   - items: The items that come on when the master is turned off. By default the items
-    ///     whose ``MetadataItem/isOnWhenCustomizing`` is `true`; ``NopeSettings`` passes its
-    ///     configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
-    public mutating func setRemovesAllOptionalDetails(
-        _ isOn: Bool, customizing items: Set<MetadataItem> = MetadataItem.standardItemsOnWhenCustomizing
-    ) {
+    ///   - items: The items that come on when the master is turned off: the app's choice.
+    ///     ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
+    public mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>) {
         removesAllOptionalDetails = isOn
         enabledItems = isOn ? [] : items
     }

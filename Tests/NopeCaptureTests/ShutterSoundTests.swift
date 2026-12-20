@@ -17,9 +17,9 @@ struct ShutterSoundCaptureTests {
     /// A RAW plan, a HEIF plan and a JPEG plan, as the session plans them.
     static func plans() throws -> [PhotoSettingsPlan] {
         [
-            try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"))),
-            try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif))),
-            try #require(CapturePolicy.photoSettings(for: .processedFallback(.jpeg))),
+            try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture)),
+            try #require(CapturePolicy.photoSettings(for: .processedFallback(.heif), options: TestConfiguration.capture)),
+            try #require(CapturePolicy.photoSettings(for: .processedFallback(.jpeg), options: TestConfiguration.capture)),
         ]
     }
 
@@ -46,7 +46,7 @@ struct ShutterSoundCaptureTests {
         for plan in try Self.plans() {
             let settings = PhotoSettingsFactory.makeBracketSettings(
                 for: plan.askingForSilence(silent), frames: Self.frames, maxPhotoDimensions: nil,
-                shutterSoundSuppressionSupported: supported)
+                shutterSoundSuppressionSupported: supported, lensStabilizationSupported: false)
             #expect(settings.isShutterSoundSuppressionEnabled == (silent && supported), "\(plan)")
         }
     }
@@ -54,7 +54,7 @@ struct ShutterSoundCaptureTests {
     @Test(arguments: combinations)
     func theComparisonPhotoFollowsTheRequest(silent: Bool, supported: Bool) {
         for lens in [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"), Lens(id: "front", kind: .front, bayerRAWFormat: nil)] {
-            let plan = CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens, silent: silent))
+            let plan = CapturePolicy.comparisonPlan(for: CaptureRequest(lens: lens, silent: silent, preference: .bayerRAWWhereAvailable))
             #expect(plan.silent == silent)
             let settings = PhotoSettingsFactory.makeSettings(
                 for: plan, maxPhotoDimensions: nil, shutterSoundSuppressionSupported: supported)
@@ -68,13 +68,13 @@ struct ShutterSoundCaptureTests {
             #expect(plan.silent)
             #expect(!PhotoSettingsFactory.makeSettings(for: plan, maxPhotoDimensions: nil).isShutterSoundSuppressionEnabled)
             #expect(
-                !PhotoSettingsFactory.makeBracketSettings(for: plan, frames: Self.frames, maxPhotoDimensions: nil)
+                !PhotoSettingsFactory.makeBracketSettings(for: plan, frames: Self.frames, maxPhotoDimensions: nil, lensStabilizationSupported: false)
                     .isShutterSoundSuppressionEnabled)
         }
     }
 
     @Test func aPlanKeepsItsSilenceThroughTheCameraAndTheFlash() throws {
-        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4")))
+        let plan = try #require(CapturePolicy.photoSettings(for: .bayerRAW(pixelFormat: "bgg4"), options: TestConfiguration.capture))
         #expect(plan.silent, "a plan asks for silence unless told otherwise, as a request does")
         for silent in [true, false] {
             let asked = plan.askingForSilence(silent)
@@ -93,8 +93,8 @@ struct ShutterSoundCaptureTests {
         // A change applies from the next photo: the session's configuration is the same either
         // way, so a capture with either choice matches the running session.
         let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")
-        let silent = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, silent: true)))
-        let sound = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, silent: false)))
+        let silent = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, silent: true, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
+        let sound = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: lens, silent: false, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(silent == sound)
     }
 }
@@ -107,12 +107,12 @@ struct ShutterSoundBackendTests {
         let hardware = FakeHardware(cameras: AVFoundationCaptureBackendTests.cameras)
         let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
-        _ = try await backend.capturePhoto(CaptureRequest(lens: wide, flashMode: .on, silent: silent))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: wide, flashMode: .on, silent: silent, preference: .bayerRAWWhereAvailable))
         let plan = try #require(await hardware.plans.last)
         #expect(plan.silent == silent)
         // Only the silence changes; the flash path is kept.
-        let expected = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide)))
+        let expected = try #require(CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture))
         #expect(plan == CapturePolicy.photoSettings(expected.photoSettings, flashMode: .on).askingForSilence(silent))
     }
 
@@ -121,9 +121,9 @@ struct ShutterSoundBackendTests {
         let hardware = FakeHardware(cameras: [ManualCaptureBackendTests.manualCamera])
         let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
         let wide = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         _ = try await backend.captureBracket(
-            CaptureRequest(lens: wide, silent: silent), frames: ManualCaptureBackendTests.frames)
+            CaptureRequest(lens: wide, silent: silent, preference: .bayerRAWWhereAvailable), frames: ManualCaptureBackendTests.frames)
         let plan = try #require(await hardware.plans.last)
         #expect(plan.silent == silent)
     }

@@ -14,7 +14,7 @@ import Foundation
 /// thread-safe. ``NopeSettings`` calls it from the main actor.
 ///
 /// ```swift
-/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
 /// settings.setNightMode(true)
 /// ```
 public protocol SettingsStoring: AnyObject, Sendable {
@@ -306,7 +306,7 @@ public final class UserDefaultsSettingsStore: SettingsStoring, @unchecked Sendab
 /// building a factory snapshot (``NopeConfiguration/factorySettings``):
 ///
 /// ```swift
-/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+/// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
 /// settings.setFormat(.heif, isSelected: true)
 /// let factory = try settings.makeSnapshot()
 /// ```
@@ -335,6 +335,11 @@ public final class InMemorySettingsStore: SettingsStoring, @unchecked Sendable {
     /// - Returns: The value, or `nil`.
     public func object(forKey key: String) -> Any? {
         lock.withLock { values[key] }
+    }
+
+    /// Every stored value, for a snapshot of the whole store (``NopeSettingsSnapshot/init(factory:)``).
+    var allValues: [String: Any] {
+        lock.withLock { values }
     }
 
     /// Stores a value, then calls every observer on this thread.

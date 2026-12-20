@@ -114,9 +114,11 @@ public struct MetadataComparison: Equatable, Sendable {
     ///   - nope: What the read-back found in the app's saved file.
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells which switch a `Software`
     ///     value belongs to (``PhotoDetails/appName``).
-    public init(phone: MetadataInventory, nope: MetadataInventory, appName: String) {
-        let phoneItems = Self.items(in: phone, appName: appName)
-        let nopeItems = Self.items(in: nope, appName: appName)
+    ///   - genericCameraModel: The generic camera model the app's file was written with, which
+    ///     tells a hidden camera model from the exact one (``PhotoDetails/genericCameraModel``).
+    public init(phone: MetadataInventory, nope: MetadataInventory, appName: String, genericCameraModel: String) {
+        let phoneItems = Self.items(in: phone, appName: appName, genericCameraModel: genericCameraModel)
+        let nopeItems = Self.items(in: nope, appName: appName, genericCameraModel: genericCameraModel)
         var nopeByID: [String: Item] = [:]
         for item in nopeItems { nopeByID[item.id] = item }
         let phoneIDs = Set(phoneItems.map(\.id))
@@ -200,12 +202,13 @@ public struct MetadataComparison: Equatable, Sendable {
     /// - Parameters:
     ///   - inventory: The file's metadata.
     ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The items, in file order.
-    static func items(in inventory: MetadataInventory, appName: String) -> [Item] {
+    static func items(in inventory: MetadataInventory, appName: String, genericCameraModel: String) -> [Item] {
         var seen: Set<String> = []
         var items: [Item] = []
         for tag in inventory.tags {
-            let item = tagItem(tag, appName: appName)
+            let item = tagItem(tag, appName: appName, genericCameraModel: genericCameraModel)
             if seen.insert(item.id).inserted { items.append(item) }
         }
         for block in inventory.blocks where seen.insert("block:\(block)").inserted {
@@ -231,10 +234,13 @@ public struct MetadataComparison: Equatable, Sendable {
     /// - Parameters:
     ///   - tag: The tag.
     ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     /// - Returns: The item.
-    static func tagItem(_ tag: MetadataInventory.Tag, appName: String) -> Item {
+    static func tagItem(_ tag: MetadataInventory.Tag, appName: String, genericCameraModel: String) -> Item {
         let value: Value = tag.text.map(Value.text) ?? (tag.values.isEmpty ? .present : .numbers(tag.values))
-        let item = MetadataItem.allCases.first { PhotoDetails.holds($0, tag, appName: appName) }
+        let item = MetadataItem.allCases.first {
+            PhotoDetails.holds($0, tag, appName: appName, genericCameraModel: genericCameraModel)
+        }
         let key = TagID(tag.directory, tag.tag)
         return Item(
             id: "tag:\(tag.directory.rawValue):\(tag.tag)", name: name(of: tag), kind: .tag(tag.directory), value: value,
@@ -243,7 +249,7 @@ public struct MetadataComparison: Equatable, Sendable {
     }
 
     /// A tag's name: from the allowlist's catalog, from ``otherTagNames``, or its directory and
-    /// number (``PhotoDetails/name(of:)``).
+    /// number (``PhotoDetails/name(of:fields:)``).
     ///
     /// - Parameter tag: The tag.
     /// - Returns: The name.

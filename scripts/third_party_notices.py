@@ -6,13 +6,13 @@ Usage: third_party_notices.py <repo-root> [--c2pa-work <dir> --rust-sysroot <dir
   --c2pa-work <dir>        the folder scripts/build-c2pa-lib.sh used, after a build: the prepared
                            c2pa-rs checkout and its target/<target>/release/libc2pa_c.a. Writes or
                            checks c2pa-lib/CRATES.md and
-                           Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt, and fails if an
+                           App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt, and fails if an
                            object in a built library belongs to no listed crate and to no crate
                            of the Rust standard library.
   --rust-sysroot <dir>     the pinned Rust toolchain (`rustc --print sysroot` in the checkout):
                            its share/doc/rust notice and license files, and its standard library.
   --swift-checkouts <dir>  SwiftPM's checkouts folder at the Package.resolved pins. Writes or
-                           checks Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt, and fails if
+                           checks App/NopeUIResources/THIRD-PARTY-NOTICES.txt, and fails if
                            a checkout has C code outside the targets this file covers.
   --write                  update the files instead of checking them.
 
@@ -30,7 +30,7 @@ import subprocess
 import sys
 
 RULE = "=" * 72
-RESOURCES = "Sources/NopeUI/Resources"
+RESOURCES = "App/NopeUIResources"
 LICENCE_FILE = re.compile(r"(?i)^(licen[cs]e|copying|unlicense|notice|copyright)")
 # Crates of the Rust standard library compiled into libc2pa_c.a beside std, core and alloc
 # (`ar t` on the 1.99.1 build). Named without versions: the toolchain's notice doesn't state
@@ -228,7 +228,7 @@ def crates_md(versions, crates, rust, llvm_licence):
         "`c2pa-lib/deny.toml`. Build scripts and cbindgen aren't linked into the library and aren't",
         "listed; procedural macros run only at build time but are listed with the crates that use them.",
         "The license texts ship in the app",
-        "(`Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt`).",
+        "(`App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt`).",
         "",
         "| Crate | Version | License | Source |",
         "|---|---|---|---|",
