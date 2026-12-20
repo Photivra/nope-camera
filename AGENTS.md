@@ -453,7 +453,10 @@ Code is written for the next one to read it, whether a person or an agent.
   than in the app, fix the test, then run only the fixed tests and the tests the fix changed,
   then only the tests that never ran. Keep every result that already passed, even when a shared
   test helper changed; the branch's notes name the tests that passed only with the old helper,
-  so the next full run covers them.
+  so the next full run covers them. The resumed run completes the final commit's one run of the
+  whole suite; it does not start another. It is not a retry either: each test runs again only
+  because its code changed, and a test that passes only on a second try of unchanged code still
+  counts as a failure.
 - Sign off commits (`git commit -s`).
 - **Versioning:** semantic versioning ([semver.org](https://semver.org)), `MAJOR.MINOR.PATCH`.
   - MAJOR for changes that break what users rely on (formats, metadata defaults, signature
