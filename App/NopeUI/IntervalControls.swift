@@ -303,7 +303,7 @@ struct IntervalOptionsSections: View {
                 if canReadStatus {
                     toggle(
                         \.stopsOnLowBattery, title: IntervalOptionsText.stopOnLowBattery,
-                        explanation: IntervalOptionsText.stopOnLowBatteryExplanation, id: "IntervalStopsOnLowBattery")
+                        explanation: IntervalOptionsText.stopOnLowBatteryExplanation(level: model.timingOptions.seriesStopBatteryLevel), id: "IntervalStopsOnLowBattery")
                     toggle(
                         \.checksStorage, title: IntervalOptionsText.checkStorage,
                         explanation: IntervalOptionsText.checkStorageExplanation, id: "IntervalChecksStorage")
@@ -435,11 +435,14 @@ enum IntervalOptionsText {
         Text("Stop When Battery Is Low", bundle: .module, comment: "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).")
     }
 
-    /// Its explanation (string 311), with the level the series tests, read from the code
-    /// (`AstroModel.stopBatteryLevel`) so the number isn't typed twice.
-    static var stopOnLowBatteryExplanation: Text {
+    /// Its explanation (string 311), with the level the series tests, read from the app's
+    /// configuration (``TimingOptions/seriesStopBatteryLevel``) so the number isn't typed twice.
+    ///
+    /// - Parameter level: The charge a series stops at, from 0 to 1.
+    /// - Returns: The explanation.
+    static func stopOnLowBatteryExplanation(level: Double) -> Text {
         Text(
-            "Stops the series before the next photo when the battery is at \(AstroModel.stopBatteryLevel.formatted(.percent)) or less and not charging.",
+            "Stops the series before the next photo when the battery is at \(level.formatted(.percent)) or less and not charging.",
             tableName: "Honesty", bundle: .module,
             comment: "Explanation of the Stop When Battery Is Low switch in Interval Shooting (issue #213). The placeholder is the battery level formatted as a percentage, such as 10%. Must not claim more than the English.")
     }

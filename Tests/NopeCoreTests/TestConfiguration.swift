@@ -66,6 +66,26 @@ enum TestConfiguration {
         maximumRecords: 3, maximumPreviews: 2, previewMaximumPixelSize: 1024, maximumHeldFileBytes: 1000,
         thumbnailPixelSize: 64, previewQuality: 0.5)
 
+    /// The timings and thresholds of 1.1.0, written out (decision 211, item A18): the idle pause
+    /// after 3 minutes, the viewfinder's lower rate after 10 seconds (3 when hot or in Low Power
+    /// Mode), the storage warning below 25 photos, the battery warning at 3%, a series' stop at
+    /// 10%, the dimmed screen at 0.1, and the Live Activity's 30, 60, 600, 30 and 120 seconds.
+    static let timing = TimingOptions(
+        idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+        lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
+        liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+        liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+        liveActivityEndedDuration: 120)
+
+    /// A second set of timings, every value other than 1.1.0's and inside the bounds, for the
+    /// tests that show the timings are the app's.
+    static let secondTiming = TimingOptions(
+        idlePause: .seconds(60), previewIdleDelay: .seconds(20), constrainedPreviewIdleDelay: .seconds(5),
+        lowStoragePhotoCount: 5, lowBatteryLevel: 0.2, seriesStopBatteryLevel: 0.3, dimmedBrightness: 0.4,
+        liveActivityStaleMarginSeconds: 5, liveActivitySavingStaleSeconds: 10,
+        liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
+        liveActivityEndedDuration: 15)
+
     /// Every setting's first value in 1.1.0, written out (decision 211, question 7 (a)): the
     /// package's built-in values, which a fresh install of 1.1.0 read from an empty store.
     static var values110: FactorySettings {
@@ -96,13 +116,18 @@ enum TestConfiguration {
 extension NopeConfiguration {
     /// The tests' configuration: the documented policy, no factory values (every setting has the
     /// package's built-in value), full auto on the default lens, 1.1.0's details on when
-    /// customizing, and 1.1.0's generic camera model, DNG preview, viewer limits and capture
-    /// options.
+    /// customizing, and 1.1.0's generic camera model, DNG preview, viewer limits, capture
+    /// options and timings.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
         itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
         metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
-        viewer: TestConfiguration.viewer, capture: TestConfiguration.capture)
+        viewer: TestConfiguration.viewer, capture: TestConfiguration.capture, timing: TestConfiguration.timing)
+}
+
+extension TimingOptions {
+    /// The tests' timings: 1.1.0's (``TestConfiguration/timing``).
+    static let test = TestConfiguration.timing
 }
 
 extension NopeSettings {

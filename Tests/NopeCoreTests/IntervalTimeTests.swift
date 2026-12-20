@@ -14,7 +14,7 @@ struct IntervalTimeTests {
     func makeModel(clock: FakeClock) async -> (CameraModel, PausingBackend, Task<Void, Never>) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), clock: clock.clock,
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock,
             deviceStatusReader: FakeStatusReader(bytes: nil))
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
@@ -44,7 +44,7 @@ struct IntervalTimeTests {
     @Test func theDefaultClocksAreTheSystemOnes() async throws {
         let manual = ManualControlsModel(backend: nil)
         #expect(abs(manual.clock.date().timeIntervalSinceNow) < 60)
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(abs(model.clock.date().timeIntervalSinceNow) < 60)
         try await model.clock.sleep(seconds: 0)
     }
@@ -359,7 +359,7 @@ struct IntervalTimeTests {
         }
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), clock: clock, deviceStatusReader: FakeStatusReader(bytes: nil))
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock, deviceStatusReader: FakeStatusReader(bytes: nil))
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
         let events = Task { await model.observeEvents() }

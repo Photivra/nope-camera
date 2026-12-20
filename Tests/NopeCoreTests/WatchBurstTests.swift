@@ -46,7 +46,7 @@ struct WatchBurstTests {
             await MainActor.run { probe.reached = count }
             if count == heldCapture { await gate.hold() }
         }
-        let model = CameraModel(backend: hooked, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
+        let model = CameraModel(timingOptions: .test, backend: hooked, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         return (model, probe)
@@ -116,7 +116,7 @@ struct WatchBurstTests {
         #expect(model.watchStatus == .burstReady)
         // With the astro helper on, the shutter starts an astro run: no Start Burst.
         let astroModel = CameraModel(
-            backend: ScriptedManualBackend(lenses: [AstroTests.wide]), saver: CameraModelTests.saver(), sleep: { _ in },
+            timingOptions: .test, backend: ScriptedManualBackend(lenses: [AstroTests.wide]), saver: CameraModelTests.saver(), sleep: { _ in },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await astroModel.send(.start)
         await astroModel.send(.astro(.setOn(true)))
@@ -143,7 +143,7 @@ struct WatchBurstTests {
     @Test func aBurstResultNamesItsPhotosAndSignatures() async {
         let clock = ManualClock()
         let model = CameraModel(
-            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
+            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
             sleep: { clock.sleep($0) }, now: { clock.now() })
         func photo(_ signature: SignatureStatus) -> SavedPhoto {
             SavedPhoto(formats: [.raw], isProcessedFallback: false, signature: signature, metadata: [:])
@@ -222,7 +222,7 @@ struct WatchBurstTests {
         await model.send(.drive(.setMode(.single)))
         let server = WatchCommandServer(model: model, inbox: ShortcutInbox(), link: FakeWatchLink())
         #expect(update(await server.reply(to: command(.startBurst(delay: .none)))) == PhoneUpdate(status: .ready, result: .notInBurst))
-        let stopped = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
+        let stopped = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await stopped.send(.drive(.setMode(.burst)))
         let stoppedServer = WatchCommandServer(model: stopped, inbox: ShortcutInbox(), link: FakeWatchLink())
         #expect(

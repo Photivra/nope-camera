@@ -21,7 +21,7 @@ struct ShortcutTests {
         _ backend: ScriptedBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens),
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }, start: Bool = true
     ) async -> CameraModel {
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
         if start { await model.send(.start) }
         return model
     }
@@ -516,7 +516,7 @@ struct ShortcutTests {
     /// A started camera with manual controls, on or off, whose interval sleeps never end.
     func makeManualModel(enabled: Bool = true) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut)
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut)
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         return (model, backend)
@@ -568,7 +568,7 @@ struct ShortcutTests {
     @Test func intervalIsRefusedWhileAstroIsOn() async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut,
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut,
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
@@ -615,9 +615,9 @@ struct ShortcutTests {
         // whole wait needs (`ShortcutLimitTests`).
         let model =
             if let clock {
-                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+                CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
             } else {
-                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+                CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
             }
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
@@ -663,7 +663,7 @@ struct ShortcutTests {
 
     @Test func aBracketWaitsForAnExposureReading() async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         // The reading never comes, and the timeout passes at once.
         let outcome = await run(
@@ -726,7 +726,7 @@ struct ShortcutTests {
     func makeFailingModel(enabled: Bool = false) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
         let library = FakeLibrary(error: .saveFailed, failsAfter: 2)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(library: library), sleep: { _ in })
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(library: library), sleep: { _ in })
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         await model.manual.record(ManualFixtures.reading)
@@ -801,7 +801,7 @@ struct ShortcutTests {
 
     @Test func setsTheFocusRange() async {
         let backend = ScriptedManualBackend(lenses: [AutoFixtures.handheld])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         #expect(await run(.setFocusRange(.closeUp), on: model) == .focusRangeSet(.closeUp))
         #expect(model.manual.nearFocusLimit && !model.manual.farFocusLimit)
@@ -832,7 +832,7 @@ struct ShortcutTests {
     ) async -> (CameraModel, NopeSettings) {
         let front = CaptureSettingValueTests.fallbackLens
         let capabilities = DeviceCapabilities(lenses: [CameraModelTests.wideRAW, front])
-        let model = CameraModel(backend: ScriptedBackend(capabilities: capabilities), saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: capabilities), saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
         let store = ScratchDefaults().defaults
         return (model, NopeSettings(defaults: store))

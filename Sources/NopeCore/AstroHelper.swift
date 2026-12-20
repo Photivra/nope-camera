@@ -39,7 +39,7 @@ public enum AstroIntent: Equatable, Sendable {
 ///   once more and the run continues, after storage and battery are checked again. Leaving during
 ///   the start delay starts the run paused.
 /// - **A run stops** when the person stops it (also while paused), when the next frame wouldn't
-///   fit in storage, when the battery is at or below ``stopBatteryLevel`` and not charging, when
+///   fit in storage, when the battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging, when
 ///   the camera stops for good (it failed), or at the first frame that can't be taken or saved
 ///   in the foreground. Every frame taken before that is saved.
 /// - **Turning it off** turns manual controls off again if the helper turned them on, and night
@@ -61,11 +61,6 @@ public final class AstroModel {
 
     /// The frame count a run starts with.
     nonisolated public static let defaultFrameCount = 20
-
-    /// At or below this charge, unplugged, a run stops before the next frame: 10%. An
-    /// assumption to be checked on a device: low enough not to stop a run the person can still
-    /// finish, high enough to leave charge for the frames to save and the phone to be used.
-    public static let stopBatteryLevel = 0.1
 
     /// Whether the helper is on.
     public private(set) var isOn = false

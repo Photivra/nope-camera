@@ -130,7 +130,7 @@ struct DistortionCorrectionSettingTests {
     /// Before the camera starts, or while it is stopped, the value is only kept.
     @Test func aStoppedCameraOnlyKeepsTheValue() async {
         let model = CameraModel(
-            backend: GatedLensBackend(lenses: [Self.switchable]), saver: CameraModelTests.saver(), sleep: { _ in },
+            timingOptions: .test, backend: GatedLensBackend(lenses: [Self.switchable]), saver: CameraModelTests.saver(), sleep: { _ in },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.setDistortionCorrection(true))
         #expect(model.correctsDistortion)

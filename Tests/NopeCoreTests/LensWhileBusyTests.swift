@@ -201,7 +201,7 @@ struct LensWhileBusyTests {
             sleep = { _ in }
         }
         let model = CameraModel(
-            backend: backend, saver: saver, sleep: sleep, deviceStatusReader: FakeStatusReader(bytes: nil))
+            timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         #expect(model.canChangeLens)
         #expect(model.lensChangeBlocker == nil)

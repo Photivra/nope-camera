@@ -296,7 +296,7 @@ struct PhotoSizeWhileBusyTests {
 
     @Test func aChangeWithTheCameraStoppedIsOnlyKept() async {
         let backend = GatedLensBackend(lenses: Self.lenses)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.setPhotoSizes([Self.wide.id: Self.large]))
         #expect(model.photoSizes == [Self.wide.id: Self.large])
         #expect(await backend.startSizes.isEmpty)

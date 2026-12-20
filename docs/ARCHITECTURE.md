@@ -59,10 +59,16 @@ The package has no defaults of its own. An app passes every choice through one v
 - the generic camera model's text (`MetadataTextOptions`);
 - the DNG preview (`DNGPreviewOptions`: its size, byte budget and JPEG qualities);
 - the viewer's limits (`ViewerLimits`);
-- the capture options (`CaptureOptions`).
+- the capture options (`CaptureOptions`);
+- the timings and warning thresholds (`TimingOptions`: the idle pause, the viewfinder's idle
+  delays, the storage and battery warnings, the level a series stops at, the dimmed screen and
+  the Live Activity's times).
 
 The same values go to the adapters that need them: `RAWDeveloper(options:)`, `PhotoSaver`,
-`AVFoundationCaptureBackend` and `SystemCaptureHardware(brand:capture:)`. What stays the same for
+`AVFoundationCaptureBackend`, `SystemCaptureHardware(brand:capture:)`,
+`CameraModel(timingOptions:…)` and `SeriesScreenKeeper(screen:dimmedBrightness:)`. The viewfinder's
+placeholder color and the level's reading interval are arguments of `Viewfinder(source:background:)`
+and `MotionGravitySource(updateInterval:)` rather than fields, so `NopeCore` names no view property. What stays the same for
 every app (the read-back, one checked Bayer frame per RAW, the signed claim's sentences) is in
 AGENTS.md, "The package's guarantees".
 
@@ -111,7 +117,7 @@ and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 
 ### One clock (issue #107)
 
-`CameraModel` takes one `NopeClock` (`CameraModel(backend:saver:clock:)`, `.system` by default)
+`CameraModel` takes one `NopeClock` (`CameraModel(timingOptions:backend:saver:clock:)`, `.system` by default)
 and passes it to `ManualControlsModel`, `DriveModel` and its `Countdown`; the app's
 `LiveActivityCoordinator` uses the same source. The clock has two readings and one wait:
 
@@ -341,7 +347,7 @@ when the camera opens and when the option changes.
   after a pause, and a timed series' time starts at the first photo, after it
   (`ManualControlsModel.beginIntervalTime()`); leaving the app during it pauses the series, and
   Stop cancels it. Before each photo `SeriesGuard` tests the battery (`stopsOnLowBattery`, at
-  `AstroModel.stopBatteryLevel` and not charging) and the storage (`checksStorage`, the upper
+  the app's `TimingOptions.seriesStopBatteryLevel` and not charging) and the storage (`checksStorage`, the upper
   `PhotoSizeEstimate`), and ends the series as `IntervalEnd.batteryLow` or `.storageFull`; an
   unknown status (the Lock Screen camera) never stops it. `IntervalEstimate`
   (`CameraModel.intervalEstimate`) gives the sheet's bounds: the least time, the most photos and
@@ -485,7 +491,7 @@ are saved, a frame cut short is taken again (also when its error arrives before 
 polling, until the app is in the foreground and the camera runs; then `Countdown.run(seconds:)`
 counts the start delay down again so the phone is still, and the loop checks storage and battery
 before the next frame. Leaving during the start delay starts the run paused. A run stops before a
-frame that wouldn't fit in storage, at or below `AstroModel.stopBatteryLevel` unplugged
+frame that wouldn't fit in storage, at or below the app's `TimingOptions.seriesStopBatteryLevel` unplugged
 (`BurstEnd.batteryLow`), when the camera stops for good, or at a failed frame in the foreground. `CameraModel.astroEstimate` gives the total exposure time and an upper estimate of
 the storage. Turning it off turns manual controls off again only if it turned them on. The torch
 can't be turned on while it is on, and a lens it can't use turns it off. It is offered only

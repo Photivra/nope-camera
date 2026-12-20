@@ -14,7 +14,7 @@ struct ManualControlsModelTests {
         bracketError: CaptureError? = nil, sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses, applyErrors: applyErrors, bracketError: bracketError)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         return (model, backend)
@@ -34,7 +34,7 @@ struct ManualControlsModelTests {
     // MARK: - Defaults and the option
 
     @Test func defaultsAreFullAutoAndHidden() {
-        let model = CameraModel(backend: ScriptedManualBackend(lenses: [Fixtures.wide]))
+        let model = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.wide]))
         let manual = model.manual
         #expect(manual.isSupported)
         #expect(!manual.isEnabled)
@@ -57,7 +57,7 @@ struct ManualControlsModelTests {
     }
 
     @Test func aBackendWithoutManualControlsIsNotSupported() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: DeviceCapabilities(lenses: [Fixtures.wide])))
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: DeviceCapabilities(lenses: [Fixtures.wide])))
         #expect(!model.manual.isSupported)
         await model.manual.observeReadings()
         await model.send(.start)
@@ -542,7 +542,7 @@ struct ManualControlsModelTests {
 
     @Test func aBracketWithoutASaverIsNotSaved() async {
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(timingOptions: .test, backend: backend)
         await model.send(.start)
         await send(model, .setEnabled(true), .setValue(.iso, 100), .setValue(.shutter, 0.01))
         await send(model, .setBracket(BracketSettings(frameCount: 3, step: 1)))
@@ -553,7 +553,7 @@ struct ManualControlsModelTests {
     @Test func aBracketStopsAtTheFirstFrameThatIsNotSaved() async {
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(library: FakeLibrary(error: .saveFailed)))
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(library: FakeLibrary(error: .saveFailed)))
         await model.send(.start)
         await send(model, .setEnabled(true), .setValue(.iso, 100), .setValue(.shutter, 0.01))
         await send(model, .setBracket(BracketSettings(frameCount: 3, step: 1)))
@@ -563,7 +563,7 @@ struct ManualControlsModelTests {
 
     @Test func aBackendWithoutBracketsTakesNothing() async {
         let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: [Fixtures.wide]))
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setValue(.iso, 100)))
@@ -630,7 +630,7 @@ struct ManualControlsModelTests {
 
     @Test func theDefaultSleepWaitsBetweenPhotos() async {
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         await send(model, .setEnabled(true), .setInterval(IntervalSettings(interval: 1, count: 2)), .startInterval)
         let start = ContinuousClock.now

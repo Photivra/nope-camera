@@ -103,7 +103,7 @@ struct ComparisonTests {
         renderer: (any PhotoThumbnailing)? = RecordingRenderer(), now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) async -> CameraModel {
         let model = CameraModel(
-            backend: backend, saver: saver ? CameraModelTests.saver(library: library) : nil, now: now)
+            timingOptions: .test, backend: backend, saver: saver ? CameraModelTests.saver(library: library) : nil, now: now)
         model.comparison.renderer = renderer
         await model.send(.start)
         return model

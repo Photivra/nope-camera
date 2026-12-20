@@ -188,7 +188,7 @@ struct LightMeterTests {
         }
         // Through the model: full auto uses the limit; a manual shutter doesn't.
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         backend.emit(atAutoLimit)
@@ -211,7 +211,7 @@ struct LightMeterTests {
         // AE/AF lock at a point holds the exposure too, on a lens that meters a point; a tap
         // that doesn't lock leaves auto exposure running.
         let aidsBackend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
-        let aids = CameraModel(backend: aidsBackend, saver: CameraModelTests.saver())
+        let aids = CameraModel(timingOptions: .test, backend: aidsBackend, saver: CameraModelTests.saver())
         await aids.send(.start)
         await aids.send(.manual(.setEnabled(true)))
         aidsBackend.emit(atAutoLimit)
@@ -420,7 +420,7 @@ struct LightMeterTests {
     @Test("The model's reading, scale and suggestions follow the camera and the settings")
     func throughTheModel() async throws {
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         // Before the lens is known.
         let early = MeterReading(iso: 100, shutter: 0.01, aperture: 2, offset: 1, bias: 0, range: .within)
         #expect(model.manual.meterSuggestions(for: early).isEmpty)
@@ -455,7 +455,7 @@ struct LightMeterTests {
     @Test("The metered area follows the Metering setting, and a tapped point while auto exposure follows it")
     func meteredArea() async throws {
         let backend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         #expect(model.manual.meteredArea == nil)
         await model.send(.start)
         #expect(model.manual.meteredArea == .region(at: .center, isSmallest: false))
@@ -483,7 +483,7 @@ struct LightMeterTests {
         previewSource: (any CameraPreviewSource)? = nil
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses, previewSource: previewSource)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         await model.send(.manual(.setEnabled(true)))
         await model.send(.manual(.setMetering(.spot)))
@@ -672,7 +672,7 @@ struct LightMeterTests {
         #expect(!basic.manual.canMoveMeteringSpot)
         #expect(basic.manual.meteringSpotPoint == nil)
         // Before the lens is known.
-        let early = CameraModel(backend: ScriptedManualBackend(lenses: [AutoFixtures.wide]), saver: CameraModelTests.saver())
+        let early = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [AutoFixtures.wide]), saver: CameraModelTests.saver())
         #expect(early.manual.meteringSpotPoint == nil)
         #expect(!early.manual.canMoveMeteringSpot)
     }
@@ -772,7 +772,7 @@ extension LightMeterTests {
         applyErrors: [CaptureError?] = []
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses, applyErrors: applyErrors)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         if open { await model.send(.setLightMeterOpen(true)) }
         return (model, backend)

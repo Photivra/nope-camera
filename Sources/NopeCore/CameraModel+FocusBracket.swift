@@ -362,7 +362,7 @@ extension CameraModel {
         if bracketing.isStopRequested { return .stopped }
         guard sessionStatus.canCapture else { return .cameraStopped }
         deviceStatus.refresh()
-        if deviceStatus.isBatteryBelow(AstroModel.stopBatteryLevel) { return .batteryLow }
+        if deviceStatus.isBatteryBelow(deviceStatus.timing.seriesStopBatteryLevel) { return .batteryLow }
         return deviceStatus.fits(bytes: bytesPerPhoto) ? nil : .storageFull
     }
 

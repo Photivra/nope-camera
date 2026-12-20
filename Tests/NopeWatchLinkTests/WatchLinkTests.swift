@@ -86,6 +86,14 @@ final class FakeWatchSession: WatchConnectivitySession {
 /// package's messages keep their 1.1.0 bytes, and an app's own messages travel beside them.
 @MainActor
 struct WatchLinkTests {
+    /// The timings of 1.1.0, written out (decision 211, item A18); the package has no default.
+    static let timing = TimingOptions(
+        idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+        lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
+        liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+        liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+        liveActivityEndedDuration: 120)
+
     /// A request of the app's own message family, from the watch.
     struct Zoom: Codable, Sendable, Equatable {
         let factor: Double
@@ -128,7 +136,9 @@ struct WatchLinkTests {
     }
 
     func camera() -> CameraModel {
-        CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        CameraModel(
+            timingOptions: Self.timing,
+            backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
     }
 
     /// Starts serving the watch and waits until the camera screen's server is in place.

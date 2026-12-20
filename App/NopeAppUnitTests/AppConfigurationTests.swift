@@ -1,7 +1,9 @@
 import Foundation
 import NopeCore
-import NopeUI
+import SwiftUI
 import Testing
+
+@testable import NopeUI
 
 /// Photivra Nope Camera's configuration, read from `App/NopeUI/Configs/`, against the values
 /// 1.1.0 had, written out here (decisions 209, 211 and 212; plan section 7). A change to any value
@@ -225,5 +227,48 @@ struct AppConfigurationTests {
         for lens in [withRAW, withoutRAW] {
             #expect(!CaptureFormat(for: lens, preference: preference).isProcessedByChoice(on: lens))
         }
+    }
+
+    // MARK: - Timings and thresholds (decision 211, item A18)
+
+    /// Every timing and threshold is 1.1.0's, and the app passes them as its configuration.
+    @Test func theTimingsAre110s() {
+        let timing = TimingConfig.options
+        #expect(NopeConfiguration.app.timing == timing)
+        #expect(timing.idlePause == .seconds(180))
+        #expect(timing.previewIdleDelay == .seconds(10))
+        #expect(timing.constrainedPreviewIdleDelay == .seconds(3))
+        #expect(timing.lowStoragePhotoCount == 25)
+        #expect(timing.lowBatteryLevel == 0.03)
+        #expect(timing.seriesStopBatteryLevel == 0.1)
+        #expect(timing.dimmedBrightness == 0.1)
+        #expect(timing.liveActivityStaleMarginSeconds == 30)
+        #expect(timing.liveActivitySavingStaleSeconds == 60)
+        #expect(timing.liveActivityUnattendedStaleSeconds == 600)
+        #expect(timing.liveActivityMinimumUpdateInterval == 30)
+        #expect(timing.liveActivityEndedDuration == 120)
+    }
+
+    /// The interface's call sites read the model's timings: the idle pause the camera screen runs
+    /// with ("After 3 minutes without a touch" on the Honesty screen), and the level Interval
+    /// Shooting's Stop When Battery Is Low names (10%).
+    @Test func theInterfaceReadsTheAppsTimings() {
+        let model = CameraModel(
+            timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        #expect(CameraIdlePause.pauseAfter(model.timingOptions) == .seconds(180))
+        #expect(
+            IntervalOptionsText.stopOnLowBatteryExplanation(level: model.timingOptions.seriesStopBatteryLevel)
+                == IntervalOptionsText.stopOnLowBatteryExplanation(level: 0.1))
+        #expect(model.deviceStatus.timing.lowBatteryLevel == 0.03)
+    }
+
+    // MARK: - Viewfinder (decision 211, item A19)
+
+    /// The viewfinder's placeholder is 1.1.0's dark gray, and the level reads motion 20 times a
+    /// second.
+    @Test func theViewfinderAndTheLevelAre110s() {
+        #expect(ViewfinderConfig.background == Color(white: 0.12))
+        #expect(ViewfinderConfig.levelUpdateInterval == 1.0 / 20.0)
     }
 }

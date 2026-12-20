@@ -120,7 +120,7 @@ struct HeldFilesTests {
         let saver = PhotoSaver(
             developer: developer, signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             shareStaging: staging, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
-        return CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
+        return CameraModel(timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
     }
 
     /// Adds a photo to the model's session with its read-back, and holds its files.
@@ -153,7 +153,7 @@ struct HeldFilesTests {
         #expect(noStaging.sessionPhotos.heldFiles(of: other).isEmpty)
         #expect(noStaging.beginShare(of: other) == nil)
 
-        let noSaver = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let noSaver = CameraModel(timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(!noSaver.canShare)
         noSaver.holdSavedFiles(PhotoSaverShareTests.savedFiles([.jpeg]))
         #expect(await noSaver.perform(.makeCopies([])) == .copiesMade(.failed(.couldNotMake)))

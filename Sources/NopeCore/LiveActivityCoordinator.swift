@@ -16,15 +16,15 @@ import Observation
 ///   Live Activities.
 /// - **Updates:** local only, no push and no network. While the app is in the foreground the
 ///   activity isn't on screen, so a change of the counts alone is sent at most every
-///   ``minimumUpdateInterval``, measured on the monotonic clock (issue #125); a change of phase,
+///   the app's ``TimingOptions/liveActivityMinimumUpdateInterval``, measured on the monotonic clock (issue #125); a change of phase,
 ///   the content when the app leaves the foreground, and the dates after a change of the
 ///   device's clock (``clockChanged(_:)``) are sent at once. A countdown is drawn by the system
 ///   from its end time, with no updates (AGENTS.md, "Battery": no timers that keep running).
 /// - **End:** when the run ends, at once if the app is in the foreground, where the camera screen
 ///   says how it went; otherwise its final content stays on the Lock Screen for
-///   ``endedActivityDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
+///   the app's ``TimingOptions/liveActivityEndedDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
 /// - **Out of date:** each start and update carries a stale date a little after the next change
-///   the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``,
+///   the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``,
 ///   issue #150), so an activity left behind when iOS ends the app's process says it may be out
 ///   of date instead of a countdown or a running state. The content is sent once more when the
 ///   app leaves the screen, so a stale date counted from then reaches the system.
@@ -35,16 +35,6 @@ import Observation
 @MainActor
 @Observable
 public final class LiveActivityCoordinator {
-    /// The shortest time between two updates that change only the counts, in seconds, while the
-    /// app is in the foreground and the activity isn't on screen. An assumption to be checked on a
-    /// device: rare enough to cost no noticeable battery, often enough to stay roughly current if
-    /// the system shows the activity.
-    nonisolated public static let minimumUpdateInterval: Double = 30
-
-    /// How long an activity that ended while the app was out of the foreground stays on the Lock
-    /// Screen, in seconds: two minutes, "a short time after saving finishes" (issue #64).
-    public static let endedActivityDuration: Double = 120
-
     /// Whether Live Activities are on: the Settings switch (``NopeSettings/showsLiveActivity``).
     /// Turning it off ends the shown activity at once.
     public var isEnabled = false
@@ -236,7 +226,7 @@ public final class LiveActivityCoordinator {
         let now = clock.date()
         return content.staleDate(
             sentAt: now, nextChange: model.liveActivityNextChange(at: now), changeSeconds: model.liveActivityChangeSeconds,
-            leftScreenAt: leftScreenAt.map(clock.date(of:)))
+            leftScreenAt: leftScreenAt.map(clock.date(of:)), timing: model.timingOptions)
     }
 
     /// Notes that content was just started or updated.
@@ -274,7 +264,7 @@ public final class LiveActivityCoordinator {
         var outcome = model.liveActivityOutcome(after: shown)
         outcome.isNightMode = isNightMode
         let dismissal: LiveActivityDismissal =
-            isInForeground ? .immediate : .after(clock.date().addingTimeInterval(Self.endedActivityDuration))
+            isInForeground ? .immediate : .after(clock.date().addingTimeInterval(model.timingOptions.liveActivityEndedDuration))
         presenter.end(outcome, dismissal: dismissal)
         self.shown = nil
     }
@@ -293,7 +283,7 @@ public final class LiveActivityCoordinator {
         if changesOnlyCounts, !resendsDates, !leftScreenSinceSent {
             guard content.hasOtherCounts(than: shown) else { return }
             let sinceLast = clock.now() - lastSent
-            guard !isInForeground || sinceLast >= .seconds(Self.minimumUpdateInterval) else { return }
+            guard !isInForeground || sinceLast >= .seconds(model.timingOptions.liveActivityMinimumUpdateInterval) else { return }
         }
         presenter.update(content, staleDate: staleDate(of: content, model: model))
         sent(content)

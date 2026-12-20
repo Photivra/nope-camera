@@ -8,7 +8,8 @@ extension NopeConfiguration {
     /// Photivra Nope Camera's configuration: the metadata choices and the generic camera model's
     /// text of `MetadataConfig`, the factory settings and camera of `FactorySettingsConfig`, the
     /// copies' processing of `DevelopmentConfig`, the DNG preview and viewer limits of
-    /// `FilesConfig`, and the capture options of `CaptureConfig`. With these values the app behaves, and writes its files, exactly as 1.1.0
+    /// `FilesConfig`, the capture options of `CaptureConfig`, and the timings and thresholds of
+    /// `TimingConfig`. With these values the app behaves, and writes its files, exactly as 1.1.0
     /// did; AppConfigurationTests pins each against 1.1.0's.
     static let app = NopeConfiguration(
         metadataPolicy: MetadataConfig.policy,
@@ -19,5 +20,6 @@ extension NopeConfiguration {
         metadataText: MetadataConfig.text,
         dngPreview: FilesConfig.dngPreview,
         viewer: FilesConfig.viewer,
-        capture: CaptureConfig.options)
+        capture: CaptureConfig.options,
+        timing: TimingConfig.options)
 }

@@ -63,7 +63,7 @@ actor SilenceRecordingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
 struct ShutterSoundCaptureModelTests {
     func makeModel() async -> (CameraModel, SilenceRecordingBackend) {
         let backend = SilenceRecordingBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
@@ -71,7 +71,7 @@ struct ShutterSoundCaptureModelTests {
     }
 
     @Test func itIsOffUntilTheAppSaysOtherwise() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(!model.shutterSoundIsOn)
     }
 

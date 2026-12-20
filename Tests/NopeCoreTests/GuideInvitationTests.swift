@@ -95,7 +95,7 @@ struct GuideInvitationTests {
     }
 
     @Test func theCameraIsLiveOnceItsFirstStartEndsAndItRuns() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: FirstStartTests.oneLens))
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: FirstStartTests.oneLens))
         let before = GuideCardContext(camera: model, showsOtherCard: false)
         #expect(before == GuideCardContext(isCameraLive: false))
         await model.send(.start)
@@ -104,14 +104,14 @@ struct GuideInvitationTests {
     }
 
     @Test func theCameraReportsCleanView() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: FirstStartTests.oneLens))
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: FirstStartTests.oneLens))
         await model.send(.start)
         await model.send(.setCleanView(true))
         #expect(GuideCardContext(camera: model, showsOtherCard: false) == GuideCardContext(isCameraLive: true, isCleanView: true))
     }
 
     @Test func aCameraThatIsntAllowedIsntLive() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .denied, capabilities: FirstStartTests.oneLens, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(timingOptions: .test, backend: SimulatedCaptureBackend(permission: .denied, capabilities: FirstStartTests.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(!model.isFirstStart)
         #expect(!GuideCardContext(camera: model, showsOtherCard: false).isCameraLive)

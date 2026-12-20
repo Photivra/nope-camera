@@ -252,6 +252,8 @@
 				"Configs/NopeConfiguration+App.swift",
 				Configs/README.md,
 				Configs/RedViewfinderConfig.swift,
+				Configs/TimingConfig.swift,
+				Configs/ViewfinderConfig.swift,
 			);
 			target = E10000000000000000000401 /* NopeUI */;
 		};

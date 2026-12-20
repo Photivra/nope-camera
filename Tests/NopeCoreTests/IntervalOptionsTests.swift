@@ -18,7 +18,7 @@ struct IntervalOptionsTests {
     ) async -> (CameraModel, PausingBackend, Task<Void, Never>) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
         model.pauseAfterErrorSleep = pauseAfterError ?? {}
         await model.send(.start)
         let events = Task { await model.observeEvents() }
@@ -461,7 +461,7 @@ struct IntervalOptionsTests {
         await finish(unknownBackend, unknownEvents)
 
         // The Lock Screen camera can't read the device's status.
-        let lockScreen = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let lockScreen = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(!lockScreen.deviceStatus.canRead)
         #expect(lockScreen.intervalEstimate == nil)
     }
@@ -528,7 +528,7 @@ struct IntervalOptionsTests {
 struct SeriesGuardTests {
     @Test func theBatteryIsTestedFirstThenTheStorage() {
         let reader = FakeStatusReader(bytes: 100, battery: BatteryReading(level: 0.1, isCharging: false, isLowPowerMode: false))
-        let status = DeviceStatus(reader: reader)
+        let status = DeviceStatus(reader: reader, timing: .test)
         #expect(SeriesGuard.stop(status, bytesPerPhoto: 1000, checksBattery: true) == .batteryLow)
         #expect(SeriesGuard.stop(status, bytesPerPhoto: 1000, checksBattery: false) == .storageFull)
         #expect(SeriesGuard.stop(status, bytesPerPhoto: 1000, checksBattery: false, checksStorage: false) == nil)
@@ -543,10 +543,11 @@ struct SeriesGuardTests {
     }
 
     @Test func anUnknownStatusNeverStopsASeries() {
-        let status = DeviceStatus(reader: nil)
+        let status = DeviceStatus(reader: nil, timing: .test)
         #expect(SeriesGuard.stop(status, bytesPerPhoto: .max, checksBattery: true) == nil)
         let unknownBattery = DeviceStatus(
-            reader: FakeStatusReader(bytes: nil, battery: BatteryReading(level: nil, isCharging: false, isLowPowerMode: false)))
+            reader: FakeStatusReader(bytes: nil, battery: BatteryReading(level: nil, isCharging: false, isLowPowerMode: false)),
+            timing: .test)
         #expect(SeriesGuard.stop(unknownBattery, bytesPerPhoto: .max, checksBattery: true) == nil)
     }
 

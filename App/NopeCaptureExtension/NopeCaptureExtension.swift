@@ -88,10 +88,10 @@ struct LockedCameraView: View {
     /// The camera screen, with the hardware shutter buttons.
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
-            Viewfinder(source: source)
+            Viewfinder(source: source, background: ViewfinderConfig.background)
                 .modifier(RedViewfinder())
         }
-        .environment(\.cameraGravitySource, MotionGravitySource())
+        .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
         // The scene phase SwiftUI reports here stays background while the camera is on screen
         // (measured on iOS 27.2.1), which kept the privacy cover over the running camera. The
         // extension is suspended when dismissed, so it counts as active while it runs, and it
@@ -157,7 +157,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
+        let model = CameraModel(timingOptions: TimingConfig.options, backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }

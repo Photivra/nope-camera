@@ -78,3 +78,14 @@ extension ProcessingSwitches {
         processedCompressionQuality: nil
     )
 }
+
+extension TimingOptions {
+    /// The timings of 1.1.0, written out (decision 211, item A18), for the tests that make a
+    /// camera model: the same values as the package's other tests and the app pass.
+    static let test = TimingOptions(
+        idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+        lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
+        liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+        liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+        liveActivityEndedDuration: 120)
+}

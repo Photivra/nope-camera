@@ -163,7 +163,7 @@ struct LevelTapHeldBackTests {
 
     @Test func capturingHoldsTheTapBack() async {
         let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = CameraModel(backend: hooked, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: hooked, saver: CameraModelTests.saver())
         await model.send(.start)
         await hooked.setOnCapture { [model] _ in
             await MainActor.run {
@@ -181,7 +181,7 @@ struct LevelTapHeldBackTests {
     @Test func aCountdownHoldsTheTapBack() async {
         let ticker = Ticker()
         let model = CameraModel(
-            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
+            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
             sleep: { _ in await ticker.sleep() })
         await model.send(.start)
         await model.send(.drive(.setMode(.timer(.threeSeconds))))
@@ -195,7 +195,7 @@ struct LevelTapHeldBackTests {
 
     @Test func aBurstHoldsTheTapBack() async {
         let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = CameraModel(backend: hooked, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: hooked, saver: CameraModelTests.saver())
         await model.send(.start)
         await hooked.setOnCapture { [model] count in
             await MainActor.run {
@@ -215,7 +215,7 @@ struct LevelTapHeldBackTests {
         // The on-screen shutter held in Burst (docs/design/BURST.md): held back from the first
         // photo, which is requested as the shutter goes down.
         let hooked = HookedBackend(ScriptedBackend(capabilities: CameraModelTests.oneLens))
-        let model = CameraModel(backend: hooked, saver: CameraModelTests.saver())
+        let model = CameraModel(timingOptions: .test, backend: hooked, saver: CameraModelTests.saver())
         await model.send(.start)
         await hooked.setOnCapture { [model] count in
             await MainActor.run {
@@ -237,7 +237,7 @@ struct LevelTapHeldBackTests {
         let backend = GatedLensBackend(lenses: [ManualFixtures.wide])
         let ticker = Ticker()
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
@@ -264,7 +264,7 @@ struct LevelTapHeldBackTests {
     @Test func anIntervalSeriesThatStopsAfterATimeHoldsTheTapBack() async {
         let ticker = Ticker()
         let model = CameraModel(
-            backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
+            timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
             sleep: { _ in await ticker.sleep() }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.send(.manual(.setInterval(IntervalSettings(interval: 60, count: 10, stopAfter: .time, duration: 600))))
@@ -282,7 +282,7 @@ struct LevelTapHeldBackTests {
         let ticker = Ticker()
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
@@ -310,7 +310,7 @@ struct LevelTapHeldBackTests {
     @Test func astroHoldsTheTapBack() async {
         let backend = HookedManualBackend(ScriptedManualBackend(lenses: [AstroTests.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
         await model.send(.astro(.setFrameCount(10)))
@@ -332,13 +332,13 @@ struct LevelTapHeldBackTests {
 
     @Test func everySessionStatusButRunningHoldsTheTapBack() async {
         // Stopped: before the camera starts.
-        let stopped = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let stopped = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(stopped.sessionStatus == .stopped)
         #expect(stopped.holdsBackLevelTap)
 
         // Starting.
         let starting = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let startingModel = CameraModel(backend: starting)
+        let startingModel = CameraModel(timingOptions: .test, backend: starting)
         await starting.setOnStart { [startingModel] in
             await MainActor.run {
                 #expect(startingModel.sessionStatus == .starting)
@@ -359,7 +359,7 @@ struct LevelTapHeldBackTests {
 
         // Paused for heat.
         let hot = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let hotModel = CameraModel(backend: hot)
+        let hotModel = CameraModel(timingOptions: .test, backend: hot)
         hot.emit(.heat(.critical))
         hot.finish()
         await hotModel.observeEvents()

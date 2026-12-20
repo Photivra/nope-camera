@@ -246,7 +246,7 @@ struct CaptureQueueTests {
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer, makesPreviews: false, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         model.screenPixelSize = 2556
@@ -290,7 +290,7 @@ struct CaptureQueueTests {
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: viewer)
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         return model
@@ -304,7 +304,7 @@ struct CaptureQueueTests {
 
     func burstModel(_ backend: any CaptureBackend, saver: PhotoSaver? = CameraModelTests.saver()) async -> CameraModel {
         let clock = ManualClock()
-        let model = CameraModel(backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() })
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         return model
@@ -468,7 +468,7 @@ struct CaptureQueueTests {
         let reader = FakeStatusReader(bytes: 0)
         let clock = ManualClock()
         let model = CameraModel(
-            backend: backend, saver: Self.saver(library), sleep: { clock.sleep($0) },
+            timingOptions: .test, backend: backend, saver: Self.saver(library), sleep: { clock.sleep($0) },
             now: { clock.now() }, deviceStatusReader: reader)
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
@@ -507,7 +507,7 @@ struct CaptureQueueTests {
         let saver = PhotoSaver(developer: FakeDeveloper(), signer: signer, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         var settings = SaveSettings.rawPlusHEIFSigned
         settings.setFormat(.heif, isSelected: false)
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
         var run = FrameRun(
             saver: saver, settings: settings, lens: CameraModelTests.wideRAW,
             previewPixelSize: TestConfiguration.viewer.previewMaximumPixelSize)
@@ -542,7 +542,7 @@ struct CaptureQueueTests {
         let library = FakeLibrary()
         let clock = ManualClock()
         let model = CameraModel(
-            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
+            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: PhotoSaver(
                 developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName,
                 previewer: RecordingPreviewer(), metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer),
@@ -608,7 +608,7 @@ struct CaptureQueueTests {
     @Test func aBurstInTheBackgroundMakesNoPreviews() async {
         let previewer = RecordingPreviewer()
         let model = CameraModel(
-            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
+            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: SessionPhotosTests.saver(previewer: previewer), sleep: { _ in })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))

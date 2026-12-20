@@ -123,7 +123,7 @@ struct CaptureStatusTests {
         _ backend: StatusBackend = StatusBackend(), library: any PhotoLibrary = FakeLibrary(), clock: FakeClock = FakeClock()
     ) async -> Camera {
         let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
-        let model = CameraModel(backend: backend, saver: saver, clock: clock.clock)
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver, clock: clock.clock)
         await model.send(.start)
         let events = Task { await model.observeEvents() }
         return Camera(model: model, backend: backend, events: events)
@@ -337,7 +337,7 @@ struct CaptureStatusTests {
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(error: .metadataNotAllowed), library: FakeLibrary(),
             appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
-        let model = CameraModel(backend: backend, saver: saver)
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver)
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.metadataNotAllowed))
@@ -347,7 +347,7 @@ struct CaptureStatusTests {
     }
 
     @Test func withoutASaverThePhotoIsNotSaved() async {
-        let model = CameraModel(backend: StatusBackend())
+        let model = CameraModel(timingOptions: .test, backend: StatusBackend())
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.savingUnavailable))

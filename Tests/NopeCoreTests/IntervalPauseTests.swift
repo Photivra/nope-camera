@@ -15,7 +15,7 @@ struct IntervalPauseTests {
     ) async -> (CameraModel, PausingBackend, Task<Void, Never>) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
+            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in await ticker.sleep() },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         model.pauseAfterErrorSleep = pauseAfterError ?? {}
         await model.send(.start)

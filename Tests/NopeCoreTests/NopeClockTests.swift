@@ -84,7 +84,7 @@ struct NopeClockTests {
     @Test func theCameraModelPassesItsClockToWhatItOwns() async {
         let fake = FakeClock(date: Date(timeIntervalSince1970: 1_234_567))
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), clock: fake.clock)
+        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: fake.clock)
         #expect(model.clock.date() == fake.date)
         #expect(model.manual.clock.date() == fake.date)
         #expect(model.manual.now() == fake.now)
@@ -109,7 +109,7 @@ struct NopeClockTests {
     }
 
     @Test func theModelsWithASecondsSleepKeepTheirOwnClocks() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), sleep: { _ in })
+        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), sleep: { _ in })
         let before = model.clock.now()
         try? await model.clock.sleep(seconds: 10)
         #expect(model.clock.now() == before + .seconds(10))
@@ -128,7 +128,7 @@ struct NopeClockTests {
     @Test func theLiveActivityCoordinatorReadsTheSameClock() async {
         let fake = FakeClock()
         let model = CameraModel(
-            backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
+            timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
             clock: fake.clock)
         await model.send(.start)
         let presenter = FakeLiveActivities()
@@ -141,7 +141,7 @@ struct NopeClockTests {
         coordinator.apply(model)
         #expect(
             presenter.ends.last?.dismissal
-                == .after(fake.date.addingTimeInterval(LiveActivityCoordinator.endedActivityDuration)))
+                == .after(fake.date.addingTimeInterval(TimingOptions.test.liveActivityEndedDuration)))
     }
 }
 

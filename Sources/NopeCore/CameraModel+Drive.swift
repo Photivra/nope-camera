@@ -472,7 +472,7 @@ extension CameraModel {
     ///   - limit: The most frames to take.
     ///   - tracker: What the run reports its progress to.
     ///   - stopsOnLowBattery: Whether the run also stops when the battery is at or below
-    ///     ``AstroModel/stopBatteryLevel`` and not charging.
+    ///     the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging.
     ///   - endAtLimit: What the run reports when it takes all `limit` frames.
     ///   - pausesWithCamera: Whether the run pauses instead of stopping when the app leaves the
     ///     foreground or the camera pauses, and continues afterwards (the astro helper, issue
@@ -720,7 +720,7 @@ extension CameraModel {
         if tracker.isStopRequested { return .stopped }
         guard sessionStatus.canCapture else { return .cameraStopped }
         deviceStatus.refresh()
-        if stopsOnLowBattery, deviceStatus.isBatteryBelow(AstroModel.stopBatteryLevel) { return .batteryLow }
+        if stopsOnLowBattery, deviceStatus.isBatteryBelow(deviceStatus.timing.seriesStopBatteryLevel) { return .batteryLow }
         return deviceStatus.fits(bytes: bytesPerPhoto * Int64(notYetSaved + 1)) ? nil : .storageFull
     }
 

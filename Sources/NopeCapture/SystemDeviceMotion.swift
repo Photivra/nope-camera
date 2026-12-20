@@ -53,7 +53,11 @@ extension MotionGravitySource {
     /// Here, with the Core Motion calls it wires in, rather than in `MotionGravitySource.swift`: it
     /// needs motion sensors, so it is verified on a device and is outside the coverage gate with
     /// this file (scripts/coverage-exclusions.txt).
-    public init() {
-        self.init(makeMotion: SystemDeviceMotion.init)
+    ///
+    /// - Parameter updateInterval: The time between two readings, in seconds (decision 211, item
+    ///   A19). Required: the package has no default. Core Motion takes it as
+    ///   `CMMotionManager.deviceMotionUpdateInterval`.
+    public init(updateInterval: Double) {
+        self.init(updateInterval: updateInterval, makeMotion: SystemDeviceMotion.init)
     }
 }

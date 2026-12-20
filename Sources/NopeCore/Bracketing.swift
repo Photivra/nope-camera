@@ -404,7 +404,7 @@ public struct IntervalSettings: Equatable, Sendable {
     public var startDelay: SelfTimerDelay?
 
     /// Whether the series stops before the next photo when the battery is at or below
-    /// ``AstroModel/stopBatteryLevel`` and not charging (issue #213). Off by default, so a series
+    /// the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging (issue #213). Off by default, so a series
     /// behaves as in 1.0.0 until the person chooses it. Only where the battery can be read
     /// (``DeviceStatus/canRead``): the Lock Screen camera has no reader, and never stops for it.
     public var stopsOnLowBattery: Bool
@@ -748,7 +748,7 @@ public enum IntervalEnd: Equatable, Sendable {
     case stopped
 
     /// It stopped before a photo because the battery was at or below
-    /// ``AstroModel/stopBatteryLevel`` and not charging
+    /// the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging
     /// (``IntervalSettings/stopsOnLowBattery``, issue #213).
     case batteryLow
 

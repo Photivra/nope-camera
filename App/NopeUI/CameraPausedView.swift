@@ -57,7 +57,7 @@ struct CameraIdlePause: ViewModifier {
             .onChange(of: isAssistiveTechnologyRunning, initial: true) { _, isRunning in
                 Task { await model.send(.setAssistiveTechnologyRunning(isRunning)) }
             }
-            .task { await model.runIdleRules(pauseAfter: Self.pauseAfter) }
+            .task { await model.runIdleRules(pauseAfter: Self.pauseAfter(model.timingOptions)) }
     }
 
     /// Resumes the paused camera.
@@ -70,13 +70,22 @@ struct CameraIdlePause: ViewModifier {
     /// pause for the UI tests: shorter for the tests of the pause, which can't wait 3 minutes, and
     /// longer for a test whose audits take longer than that. It changes only the wait; the rule is
     /// the same.
-    static var pauseAfter: Duration {
+    ///
+    /// - Parameter timing: The app's timings, whose idle pause applies otherwise.
+    /// - Returns: The time before the pause.
+    static func pauseAfter(_ timing: TimingOptions) -> Duration {
         let seconds = UserDefaults.standard.double(forKey: "NopeSimulatedIdlePauseSeconds")
-        return seconds > 0 ? .seconds(seconds) : IdlePause.period
+        return seconds > 0 ? .seconds(seconds) : timing.idlePause
     }
     #else
-    /// Release builds: always ``IdlePause/period``.
-    static let pauseAfter = IdlePause.period
+    /// Release builds: always the app's idle pause (``TimingOptions/idlePause``, decision 211,
+    /// item A18).
+    ///
+    /// - Parameter timing: The app's timings.
+    /// - Returns: The idle pause.
+    static func pauseAfter(_ timing: TimingOptions) -> Duration {
+        timing.idlePause
+    }
     #endif
 }
 

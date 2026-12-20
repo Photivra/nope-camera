@@ -43,12 +43,12 @@ final class FakeDeviceMotion: DeviceMotionProviding, @unchecked Sendable {
 
 /// The level's motion source (issue #40), with a fake device motion.
 struct MotionGravitySourceTests {
-    @Test func readingsArriveAtTwentyASecondAndStopWithTheStream() async {
+    @Test func readingsArriveAtTheAppsIntervalAndStopWithTheStream() async {
         let motion = FakeDeviceMotion(isAvailable: true)
-        let source = MotionGravitySource(makeMotion: { motion })
+        let source = MotionGravitySource(updateInterval: 1.0 / 20.0, makeMotion: { motion })
         var iterator: AsyncStream<GravityVector>.Iterator? = source.gravityUpdates().makeAsyncIterator()
         #expect(motion.startedInterval == 1.0 / 20.0)
-        #expect(MotionGravitySource.updateInterval == 0.05)
+        #expect(source.updateInterval == 0.05)
         motion.send(GravityVector(x: 0, y: -1, z: 0))
         #expect(await iterator?.next() == GravityVector(x: 0, y: -1, z: 0))
         #expect(motion.stopCount == 0)
@@ -59,13 +59,23 @@ struct MotionGravitySourceTests {
     @Test func theStreamEndsAtOnceWithoutDeviceMotion() async {
         let motion = FakeDeviceMotion(isAvailable: false)
         var readings = 0
-        for await _ in MotionGravitySource(makeMotion: { motion }).gravityUpdates() { readings += 1 }
+        for await _ in MotionGravitySource(updateInterval: 0.05, makeMotion: { motion }).gravityUpdates() { readings += 1 }
         #expect(readings == 0)
         #expect(motion.startedInterval == nil)
         #expect(motion.stopCount == 0)
     }
 
+    @Test func anotherIntervalReachesTheDeviceMotion() async {
+        let motion = FakeDeviceMotion(isAvailable: true)
+        let source = MotionGravitySource(updateInterval: 0.5, makeMotion: { motion })
+        var iterator: AsyncStream<GravityVector>.Iterator? = source.gravityUpdates().makeAsyncIterator()
+        #expect(motion.startedInterval == 0.5)
+        iterator = nil
+        #expect(motion.stopCount == 1)
+        _ = iterator
+    }
+
     @Test func theSystemSourceCanBeMade() {
-        _ = MotionGravitySource()
+        #expect(MotionGravitySource(updateInterval: 0.25).updateInterval == 0.25)
     }
 }
