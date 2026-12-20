@@ -150,7 +150,7 @@ public struct PictureStyleLibrary: Equatable, Sendable {
                 items.append(.refused(fileName: shownName, reason: PictureStyleRefusal(error)))
                 continue
             }
-            let name = table.title.flatMap(PictureStyleName.cleaned) ?? shownName
+            let name = table.title.flatMap { PictureStyleName.cleaned($0) } ?? shownName
             let style = PictureStyle(id: newID(), name: name, isEnabled: true, table: table)
             styles.append(style)
             items.append(.added(style.id))
