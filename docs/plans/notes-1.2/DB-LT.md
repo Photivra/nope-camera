@@ -183,7 +183,7 @@ The full result is in [LT-S6.md](LT-S6.md).
 - **Issue #358's wiring. Built for the develop step; the DNG part waits.** The checked values are wired into the develop step and the DNG, with the metadata test that uses the largest allowed curve, table and name. `ProfileName` and `DNGLookTableSize` are carried in `CopyLook` but nothing writes them until the DNG profile is built.
 - **The DNG profile. Not built.** It waits for the device spike (section 5).
 - **The example app sets its own table. Not built.** That is groups EX and DG.
-- **The manual. Built.** The Night Mode topic says to turn the screen's brightness down as well (5.11).
+- **The manual. Built.** The Night Mode topic says to turn the screen's brightness down as well (5.11). **Wording approved by the maintainer, 2026-12-20 ("Approve as written"):** the new sentences under "The live picture in red" and the three sentences shortened to keep the topic within 250 words.
 - **Integration. Done on this branch.** `docs/api/` is regenerated with `scripts/check-docs.sh <dd> --write`, and `llms.txt`'s lines for these notes are checked.
 - **Device check 8. Not done.** It also sets the red table's cap and shadow lift, which are placeholders now.
 
@@ -218,7 +218,7 @@ Commits on `db-LT` after the merge of `int-1.2.0` (968bfa7c), each signed off:
 - 215cd950 Mark the red table's entries as table values for the color check (#350)
 - and the commit with these notes, the regenerated `docs/api/` and the coverage fix.
 
-Runs, on the iOS 27.3 Simulator "b9 iPhone 18 Pro", 2026-12-20: the package's unit tests with coverage, the app's unit tests (the `NopeUI` scheme) with coverage, `scripts/check-coverage.sh`, `scripts/check-repo.sh`, `check-architecture.sh`, `check-security.sh`, `check-no-ai.sh`, `check-manual.sh` and `check-docs.sh`. The results are in the group's report. No UI test was run.
+Runs, on the iOS 27.3 Simulator "b9 iPhone 18 Pro", 2026-12-20: the package's unit tests with coverage, the app's unit tests (the `NopeUI` scheme) with coverage, `scripts/check-coverage.sh`, `scripts/check-repo.sh`, `check-architecture.sh`, `check-security.sh`, `check-no-ai.sh`, `check-manual.sh` and `check-docs.sh`. The results are in the group's report. Then the 23 UI tests of `LightAndNightModeUITests.swift` and `AstroUITests.swift`, including the two changed for the dimmer red, passed on the same Simulator.
 
 **What remains:** the DNG camera profile (spike S6, section 5); the example app's own table (groups EX and DG); device check 8, which sets the red table's cap and shadow lift and measures its energy; a device measurement of `CIColorCubeWithColorSpace`'s precision and of the largest cube sizes; the UI tests that expect the dimmed red; and group PS's second copy and Tone Curve with Styles setting, on `CopyRendering`.
 
