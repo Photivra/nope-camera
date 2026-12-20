@@ -2372,6 +2372,10 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Details in Each Photo")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
+        // The switch exists while the page still slides in. In an iPad run (build 50552561171,
+        // ui-tests-ipad 2/7) the tap came 0.8 s after the page opened and left the switch off;
+        // the tap now waits until the page holds still.
+        waitForStillLayout(app, timeout: .seconds(5))
         location.switches.firstMatch.tap()
         XCTAssertTrue(hasValue(location, startingWith: "1"))
         goBack(app)
