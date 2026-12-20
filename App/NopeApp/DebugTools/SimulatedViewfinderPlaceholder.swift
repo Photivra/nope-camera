@@ -1,7 +1,7 @@
 #if DEBUG
 // Debug-only: the simulated backend's picture for the UI tests. Compiled only in the Debug
 // configuration; Release builds and the Lock Screen camera show `ViewfinderPlaceholder`, the
-// same dark gray (`ViewfinderConfig.background`) this view shows without a launch argument.
+// same dark gray (`ViewfinderConfig.backgroundWhite`) this view shows without a launch argument.
 
 import NopeUI
 import NopeViewfinder
@@ -28,7 +28,7 @@ struct SimulatedViewfinderPlaceholder: View {
         } else if let rgb = SimulatedCameraLaunch.viewfinderComponents {
             shown(rgb)
         } else {
-            ViewfinderPlaceholder(background: ViewfinderConfig.background)
+            ViewfinderPlaceholder(background: Color(white: ViewfinderConfig.backgroundWhite))
         }
     }
 

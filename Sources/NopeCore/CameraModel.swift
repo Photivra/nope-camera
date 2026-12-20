@@ -360,6 +360,12 @@ public final class CameraModel {
     /// frame then gets the full size.
     @ObservationIgnored public var screenPixelSize: Int?
 
+    /// The app's lists and limits for the controls (decision 211, item A17), as the model was
+    /// made with: what the brackets, the astro run and Interval Shooting offer, the most frames of
+    /// a burst, the torch's levels and the longest preset name. An interface lists its choices
+    /// from them.
+    public let driveOptions: DriveOptions
+
     /// The app's timings and warning thresholds (decision 211, item A18), as the model was made
     /// with: the idle pause, the viewfinder's idle delays, the storage and battery warnings, the
     /// level a series stops at, the dimmed screen and the Live Activity's times. An interface
@@ -374,6 +380,10 @@ public final class CameraModel {
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls (decision 211, item A17):
+    ///     the brackets', the astro run's and Interval Shooting's choices, the most frames of a
+    ///     burst, the torch's levels and the longest preset name. Required: the package has no
+    ///     default.
     ///   - timingOptions: The app's timings and warning thresholds (decision 211, item A18):
     ///     the idle pause, the viewfinder's idle delays, the storage and battery warnings and the
     ///     level a series stops at. Required: the package has no default.
@@ -388,11 +398,11 @@ public final class CameraModel {
     /// A ``ManualCaptureBackend`` also gets manual controls (``manual``), and a
     /// ``LightCaptureBackend`` a torch (``light``).
     public convenience init(
-        timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system,
         deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
         self.init(
-            timingOptions: timingOptions, backend: backend, saver: saver, clock: clock, measuredBy: clock.now,
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: clock, measuredBy: clock.now,
             deviceStatusReader: deviceStatusReader)
     }
 
@@ -404,6 +414,7 @@ public final class CameraModel {
     /// with `now`.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
     ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
@@ -412,13 +423,13 @@ public final class CameraModel {
     ///     too, and the sleep must move it.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     convenience init(
-        timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
         sleep: @escaping @Sendable (Double) async throws -> Void,
         now: (@Sendable () -> ContinuousClock.Instant)? = nil,
         deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
         self.init(
-            timingOptions: timingOptions, backend: backend, saver: saver, clock: .stepped(by: sleep, now: now), measuredBy: now ?? { .now },
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: .stepped(by: sleep, now: now), measuredBy: now ?? { .now },
             deviceStatusReader: deviceStatusReader)
     }
 
@@ -426,23 +437,25 @@ public final class CameraModel {
     /// wall clock and waits are the system's.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
     ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - now: Reads the monotonic clock.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     convenience init(
-        timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
         now: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
         self.init(
-            timingOptions: timingOptions, backend: backend, saver: saver, clock: NopeClock(now: now),
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: NopeClock(now: now),
             deviceStatusReader: deviceStatusReader)
     }
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
     ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
@@ -451,10 +464,11 @@ public final class CameraModel {
     ///     camera's readings.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     init(
-        timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock,
         measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant,
         deviceStatusReader: (any DeviceStatusReading)?
     ) {
+        self.driveOptions = driveOptions
         self.timingOptions = timingOptions
         self.backend = backend
         self.saver = saver
@@ -462,7 +476,8 @@ public final class CameraModel {
         now = measure
         idlePause = IdlePause(lastActivity: measure(), pauseAfter: timingOptions.idlePause)
         lastActivityInstant = measure()
-        manual = ManualControlsModel(backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
+        manual = ManualControlsModel(
+            driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)

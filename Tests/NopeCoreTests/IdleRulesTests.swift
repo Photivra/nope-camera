@@ -104,7 +104,7 @@ struct IdleRulesTests {
         let clock = FakeClock()
         let reader = FakeStatusReader(bytes: nil, battery: battery)
         let model = CameraModel(
-            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
         await model.send(.start)
         let rules = Task { await model.runIdleRules(pauseAfter: model.timingOptions.idlePause) }
         await waitForSleeps(clock)
@@ -354,7 +354,7 @@ struct IdleRulesTests {
 
     /// A pause asked for while the camera doesn't run stops nothing.
     @Test func aPauseDueWhileTheCameraStopsIsNotApplied() async {
-        let model = CameraModel(timingOptions: .test, backend: IdleBackend(), saver: nil, clock: FakeClock().clock)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: IdleBackend(), saver: nil, clock: FakeClock().clock)
         model.idlePause = IdlePause(lastActivity: model.now() - .seconds(500), pauseAfter: model.timingOptions.idlePause)
         await model.applyIdleRules()
         #expect(model.sessionStatus != .pausedWhileIdle)
@@ -422,7 +422,7 @@ struct IdleRulesTests {
     }
 
     @Test func theRuleKeepsTheFullRateDuringASeriesOrWhileAControlIsInUse() async {
-        let model = CameraModel(timingOptions: .test, backend: IdleBackend(), saver: nil, clock: FakeClock().clock)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: IdleBackend(), saver: nil, clock: FakeClock().clock)
         let later = model.now() + .seconds(60)
         model.lastActivityInstant = model.now()
         #expect(model.previewRateRule(at: later) == .reduced)

@@ -24,7 +24,7 @@ struct NopeApp: App {
 
     /// The camera model shared by the app's single scene.
     @State private var model = CameraModel(
-        timingOptions: TimingConfig.options, backend: Self.backend, saver: Self.makeSaver(), deviceStatusReader: Self.makeDeviceStatusReader())
+        driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: Self.backend, saver: Self.makeSaver(), deviceStatusReader: Self.makeDeviceStatusReader())
 
     /// Keeps the screen awake and dimmed during an interval series and for Keep Screen On.
     @State private var screenKeeper = Self.makeScreenKeeper()
@@ -205,7 +205,7 @@ struct NopeApp: App {
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
                 .modifier(RedViewfinder())
             #else
-            Viewfinder(source: source, background: ViewfinderConfig.background)
+            Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
                 .modifier(RedViewfinder())
             #endif
         }

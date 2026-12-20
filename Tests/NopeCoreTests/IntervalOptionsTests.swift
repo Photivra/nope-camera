@@ -18,7 +18,7 @@ struct IntervalOptionsTests {
     ) async -> (CameraModel, PausingBackend, Task<Void, Never>) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         let model = CameraModel(
-            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock, deviceStatusReader: reader)
         model.pauseAfterErrorSleep = pauseAfterError ?? {}
         await model.send(.start)
         let events = Task { await model.observeEvents() }
@@ -461,7 +461,7 @@ struct IntervalOptionsTests {
         await finish(unknownBackend, unknownEvents)
 
         // The Lock Screen camera can't read the device's status.
-        let lockScreen = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let lockScreen = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(!lockScreen.deviceStatus.canRead)
         #expect(lockScreen.intervalEstimate == nil)
     }

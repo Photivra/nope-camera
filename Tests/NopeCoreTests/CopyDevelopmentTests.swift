@@ -75,7 +75,7 @@ struct CopyDevelopmentTests {
         let developer = RecordingDeveloper()
         let library = FakeLibrary()
         let saver = PhotoSaver(developer: developer, signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver, sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         for format in PhotoFormat.allCases {
             model.saveSettings.setFormat(format, isSelected: true)

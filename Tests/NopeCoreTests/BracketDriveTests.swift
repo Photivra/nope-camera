@@ -12,7 +12,7 @@ struct BracketOrderTests {
             .brightestFirst: [3: [1, 0, -1], 5: [2, 1, 0, -1, -2], 7: [3, 2, 1, 0, -1, -2, -3]],
         ]
         for order in BracketOrder.allCases {
-            for count in BracketSettings.frameCounts {
+            for count in DriveOptions.test.exposureBracketFrameCounts {
                 let settings = BracketSettings(frameCount: count, step: 1, order: order)
                 #expect(settings.offsets == expected[order]?[count], "\(order) \(count)")
             }
@@ -118,7 +118,7 @@ struct CameraModelBracketTests {
         lenses: [Lens] = [Fixtures.wide, Fixtures.basicLens, Fixtures.bare], saver: PhotoSaver? = CameraModelTests.saver()
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver, sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { _ in })
         await model.send(.start)
         await model.manual.record(Fixtures.reading)
         return (model, backend)
@@ -177,7 +177,7 @@ struct CameraModelBracketTests {
         let library = ProgressRecordingLibrary { box.model?.bracketProgress }
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide])
         let recorded = CameraModel(
-            timingOptions: .test, backend: backend,
+            driveOptions: .test, timingOptions: .test, backend: backend,
             saver: PhotoSaver(
                 developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer))
         box.model = recorded
@@ -211,7 +211,7 @@ struct CameraModelBracketTests {
 
     @Test func aFailedRequestSavesNothingAndIsNotAShortfall() async {
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide], bracketError: .captureFailed)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         await model.manual.record(Fixtures.reading)
         await model.send(.manual(.setBracket(.standard)))
@@ -314,7 +314,7 @@ struct CameraModelBracketTests {
         let backend = ScriptedManualBackend(lenses: [Fixtures.wide, Fixtures.basicLens])
         // The wait's timeout never passes in this test; the reading ends the wait.
         let model = CameraModel(
-            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
         await model.send(.start)
         await model.manual.record(Fixtures.reading)
         await model.send(.manual(.setBracket(.standard)))
@@ -398,7 +398,7 @@ struct BracketPresetAndShortcutTests {
 
     @Test func anOldPresetWithABracketAppliesAndShowsBracket() async throws {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         // Saved by an earlier version: no order, and the bracket with an interval series.
         let json = #"{"drive":"interval","bracket":{"frameCount":3,"step":1}}"#
@@ -417,7 +417,7 @@ struct BracketPresetAndShortcutTests {
         let request = BracketShortcut(frameCount: 3, step: 1, order: .brightestFirst, delaySeconds: 0)
         #expect(request.bracket == BracketSettings(frameCount: 3, step: 1, order: .brightestFirst))
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         await model.manual.record(ManualFixtures.reading)
         await model.capture(onceBracket: request.bracket)

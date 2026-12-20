@@ -294,7 +294,7 @@ struct LiveViewModelTests {
 
     @Test func cameraModelHasALiveViewForALiveBackend() async {
         let simulated = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(timingOptions: .test, backend: simulated)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: simulated)
         #expect(model.live.isSupported)
         await model.live.setNeeds([.histogram, .focusPeaking])
         await model.live.setShowsStats(true)
@@ -305,7 +305,7 @@ struct LiveViewModelTests {
         await model.live.observeStats()
         #expect(model.live.analysis == nil)
         #expect(model.live.stats == SimulatedCaptureBackend.placeholderStats)
-        #expect(!CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: .none)).live.isSupported)
+        #expect(!CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: .none)).live.isSupported)
     }
 
     @Test func simulatedBackendSendsAnAnalysisOnlyWhenAsked() async {

@@ -215,7 +215,7 @@ struct CaptureQueueTests {
         let model = await Self.previewModel(previewer)
         model.screenPixelSize = 2556
         await model.send(.drive(.startBurst))
-        let frames = DriveModel.maximumBurstFrames
+        let frames = DriveOptions.test.maximumBurstFrames
         #expect(model.drive.lastBurst?.saved == frames)
         #expect(previewer.sizes == Array(repeating: 2556, count: frames) + [3072])
         let kept = model.sessionPhotos.photos.compactMap(\.preview).map(\.longestSide)
@@ -227,7 +227,7 @@ struct CaptureQueueTests {
         let previewer = SizingPreviewer()
         let model = await Self.previewModel(previewer)
         await model.send(.drive(.startBurst))
-        #expect(previewer.sizes == Array(repeating: 3072, count: DriveModel.maximumBurstFrames))
+        #expect(previewer.sizes == Array(repeating: 3072, count: DriveOptions.test.maximumBurstFrames))
     }
 
     /// When the last frame's full-size preview can't be made, its screen-size one stays.
@@ -246,12 +246,12 @@ struct CaptureQueueTests {
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer, makesPreviews: false, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         model.screenPixelSize = 2556
         await model.send(.drive(.startBurst))
-        #expect(model.drive.lastBurst?.saved == DriveModel.maximumBurstFrames)
+        #expect(model.drive.lastBurst?.saved == DriveOptions.test.maximumBurstFrames)
         #expect(previewer.sizes.isEmpty)
     }
 
@@ -278,7 +278,7 @@ struct CaptureQueueTests {
         let model = await Self.previewModel(previewer, viewer: TestConfiguration.secondViewer)
         model.screenPixelSize = 2556
         await model.send(.drive(.startBurst))
-        let frames = DriveModel.maximumBurstFrames
+        let frames = DriveOptions.test.maximumBurstFrames
         #expect(model.drive.lastBurst?.saved == frames)
         #expect(previewer.sizes == Array(repeating: 1024, count: frames))
         #expect(model.sessionPhotos.photos.count == 3)
@@ -290,7 +290,7 @@ struct CaptureQueueTests {
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0", softwareName: TestBrand.softwareName,
             previewer: previewer, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: viewer)
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver, sleep: { _ in })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         return model
@@ -304,7 +304,7 @@ struct CaptureQueueTests {
 
     func burstModel(_ backend: any CaptureBackend, saver: PhotoSaver? = CameraModelTests.saver()) async -> CameraModel {
         let clock = ManualClock()
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         return model
@@ -426,8 +426,8 @@ struct CaptureQueueTests {
         #expect(model.drive.burstProgress?.saved == 0)
         await library.release()
         await burst.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
-        #expect(await library.adds == DriveModel.maximumBurstFrames)
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveOptions.test.maximumBurstFrames))
+        #expect(await library.adds == DriveOptions.test.maximumBurstFrames)
     }
 
     @Test func aFullBufferWaitsForTheOldestSaveAndDropsNothing() async {
@@ -443,7 +443,7 @@ struct CaptureQueueTests {
         #expect(await backend.captureRequests.count <= 3)
         await library.release()
         await burst.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveOptions.test.maximumBurstFrames))
     }
 
     /// The Lock Screen camera keeps one frame waiting, whatever the device's memory.
@@ -459,7 +459,7 @@ struct CaptureQueueTests {
         #expect(await backend.captureRequests.count <= 3)
         await library.release()
         await burst.value
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveOptions.test.maximumBurstFrames))
     }
 
     @Test func storageCountsTheFramesNotYetSaved() async {
@@ -468,7 +468,7 @@ struct CaptureQueueTests {
         let reader = FakeStatusReader(bytes: 0)
         let clock = ManualClock()
         let model = CameraModel(
-            timingOptions: .test, backend: backend, saver: Self.saver(library), sleep: { clock.sleep($0) },
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: Self.saver(library), sleep: { clock.sleep($0) },
             now: { clock.now() }, deviceStatusReader: reader)
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
@@ -507,7 +507,7 @@ struct CaptureQueueTests {
         let saver = PhotoSaver(developer: FakeDeveloper(), signer: signer, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         var settings = SaveSettings.rawPlusHEIFSigned
         settings.setFormat(.heif, isSelected: false)
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
         var run = FrameRun(
             saver: saver, settings: settings, lens: CameraModelTests.wideRAW,
             previewPixelSize: TestConfiguration.viewer.previewMaximumPixelSize)
@@ -542,7 +542,7 @@ struct CaptureQueueTests {
         let library = FakeLibrary()
         let clock = ManualClock()
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: PhotoSaver(
                 developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName,
                 previewer: RecordingPreviewer(), metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer),
@@ -567,7 +567,7 @@ struct CaptureQueueTests {
         let single = try #require(await savedRAWFiles(burst: nil).first)
         for (speed, inForeground) in [(BurstSpeed.fast, true), (.slow, true), (.fast, false)] {
             let frames = await savedRAWFiles(burst: speed, inForeground: inForeground)
-            #expect(frames.count == DriveModel.maximumBurstFrames)
+            #expect(frames.count == DriveOptions.test.maximumBurstFrames)
             #expect(frames.allSatisfy { $0 == single }, "\(speed), in the foreground: \(inForeground)")
         }
     }
@@ -600,7 +600,7 @@ struct CaptureQueueTests {
         await model.send(.setInForeground(false))
         await library.release()
         await burst.value
-        #expect(model.drive.lastBurst?.saved == DriveModel.maximumBurstFrames)
+        #expect(model.drive.lastBurst?.saved == DriveOptions.test.maximumBurstFrames)
         #expect(previewer.sizes.count == 1, "only frame 1, whose save started in the foreground")
         #expect(model.sessionPhotos.photos.allSatisfy { $0.preview == nil && $0.previewWasReleased })
     }
@@ -608,14 +608,14 @@ struct CaptureQueueTests {
     @Test func aBurstInTheBackgroundMakesNoPreviews() async {
         let previewer = RecordingPreviewer()
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: SessionPhotosTests.saver(previewer: previewer), sleep: { _ in })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         await model.send(.setInForeground(false))
         model.screenPixelSize = 2556
         await model.send(.drive(.startBurst))
-        #expect(model.drive.lastBurst?.saved == DriveModel.maximumBurstFrames)
+        #expect(model.drive.lastBurst?.saved == DriveOptions.test.maximumBurstFrames)
         #expect(previewer.requested.isEmpty, "no frame's preview and no last full-size one")
         #expect(model.sessionPhotos.photos.allSatisfy { $0.preview == nil && $0.previewWasReleased })
     }

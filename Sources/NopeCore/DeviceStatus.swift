@@ -43,7 +43,7 @@ public protocol DeviceStatusReading {
 
 /// A storage warning: few photos fit, or the next one doesn't (issue #44).
 public enum StorageWarning: Equatable, Sendable {
-    /// About this many more photos fit, fewer than ``DeviceStatus/lowStoragePhotoCount``.
+    /// About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
     case low(photosThatFit: Int)
 
     /// The next photo doesn't fit: saving it would fail.

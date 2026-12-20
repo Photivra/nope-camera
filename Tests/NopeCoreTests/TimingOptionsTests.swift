@@ -104,7 +104,7 @@ struct TimingOptionsTests {
     /// The model starts its idle pause with the app's period and gives its status the app's
     /// thresholds.
     @Test func theModelUsesTheAppsIdlePauseAndThresholds() {
-        let model = CameraModel(timingOptions: Self.second, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: Self.second, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(model.timingOptions == Self.second)
         #expect(model.idlePause.pauseAfter == .seconds(60))
         #expect(model.deviceStatus.timing == Self.second)
@@ -174,7 +174,7 @@ struct TimingOptionsTests {
     /// for the app's time.
     @Test func theCoordinatorUsesTheModelsTimes() async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(timingOptions: Self.second, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: Self.second, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         let presenter = FakeLiveActivities()
         let clock = FakeClock()

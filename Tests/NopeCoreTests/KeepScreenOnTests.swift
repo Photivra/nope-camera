@@ -393,7 +393,7 @@ struct KeepScreenOnTests {
     // MARK: - Activity from the model
 
     @Test func theModelCountsThePersonsActionsAndPhotos() async {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await model.send(.start)
         await model.send(.setInForeground(true))
         await model.send(.releasePhotoPreviews)

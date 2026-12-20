@@ -189,7 +189,7 @@ enum StatePills {
         guard case .on(let level) = light.torch else { return nil }
         let settings = context.settings
         let percent = Text(level, format: .percent.precision(.fractionLength(0)))
-        let levels = LightModel.torchLevels.map { choice in
+        let levels = context.model.driveOptions.torchLevels.map { choice in
             StatePill.Action(
                 id: "level-\(choice)",
                 title: Text(

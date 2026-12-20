@@ -246,6 +246,7 @@
 				Configs/BrandConfig.swift,
 				Configs/CaptureConfig.swift,
 				Configs/DevelopmentConfig.swift,
+				Configs/DriveConfig.swift,
 				Configs/FactorySettingsConfig.swift,
 				Configs/FilesConfig.swift,
 				Configs/MetadataConfig.swift,

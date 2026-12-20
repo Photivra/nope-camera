@@ -30,7 +30,8 @@ struct BuildingAnInterfaceExampleTests {
             permissionAfterRequest: .authorized,
             capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]), capturePreference: .bayerRAWWhereAvailable
         )
-        let interface = TextInterface(model: CameraModel(timingOptions: NopeConfiguration.test.timing, backend: backend))
+        let interface = TextInterface(model: CameraModel(
+            driveOptions: NopeConfiguration.test.drive, timingOptions: NopeConfiguration.test.timing, backend: backend))
         #expect(interface.render() == "Starting")
         await interface.appear()
         #expect(interface.render() == "Press Allow to use the camera")

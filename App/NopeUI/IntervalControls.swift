@@ -44,7 +44,7 @@ struct IntervalSection: View {
                 Picker(selection: Binding(get: { settings.interval }, set: { send(.setInterval(settings.with(interval: $0))) })) {
                     // The listed values, plus the one in use when Siri, Shortcuts or a preset set
                     // another, so the picker never shows a blank selection.
-                    ForEach(settings.intervalChoices, id: \.self) { seconds in
+                    ForEach(settings.intervalChoices(model.driveOptions), id: \.self) { seconds in
                         Text(verbatim: Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
                             .tag(seconds)
                     }
@@ -126,7 +126,7 @@ struct IntervalSection: View {
     /// The number of photos, for a series that stops after a number of photos.
     private var countPicker: some View {
         Picker(selection: Binding(get: { settings.count }, set: { send(.setInterval(settings.with(count: $0))) })) {
-            ForEach(settings.countChoices, id: \.self) { count in
+            ForEach(settings.countChoices(model.driveOptions), id: \.self) { count in
                 Text(verbatim: count.formatted()).tag(count)
             }
         } label: {
@@ -436,7 +436,7 @@ enum IntervalOptionsText {
     }
 
     /// Its explanation (string 311), with the level the series tests, read from the app's
-    /// configuration (``TimingOptions/seriesStopBatteryLevel``) so the number isn't typed twice.
+    /// configuration (`TimingOptions.seriesStopBatteryLevel`) so the number isn't typed twice.
     ///
     /// - Parameter level: The charge a series stops at, from 0 to 1.
     /// - Returns: The explanation.

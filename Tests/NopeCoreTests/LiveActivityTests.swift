@@ -64,7 +64,7 @@ struct LiveActivityTests {
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
     ) async -> CameraModel {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
         return model
     }
@@ -712,7 +712,7 @@ struct LiveActivityTests {
     @Test func aChangeOfTheDevicesClockSendsTheTimedSeriesEndAgain() async {
         let clock = FakeClock(date: Date(timeIntervalSince1970: 10_000))
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(), clock: clock.clock)
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(), clock: clock.clock)
         await model.send(.start)
         let presenter = FakeLiveActivities()
         let coordinator = makeCoordinator(presenter: presenter, clock: clock)

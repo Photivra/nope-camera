@@ -452,7 +452,7 @@ struct PhotoViewerTests {
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
-        let model = CameraModel(timingOptions: TimingConfig.options, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
         let large = NopeConfiguration.app.viewer.maximumHeldFileBytes / 2 + 1
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
         let older = try #require(model.sessionPhotos.photos.last?.id)
@@ -483,7 +483,7 @@ struct PhotoViewerTests {
         let saver = PhotoSaver(
             developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
-        let model = CameraModel(timingOptions: TimingConfig.options, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
         model.keepInSession((Self.saved(), Self.preview), lens: Self.wide, takenAt: Date(timeIntervalSince1970: 0))
         model.holdSavedFiles([PhotoFile(format: .raw, data: Data([1]))])
         model.sessionPhotos.releasePreviews()

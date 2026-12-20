@@ -86,6 +86,25 @@ enum TestConfiguration {
         liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
         liveActivityEndedDuration: 15)
 
+    /// The lists and limits of 1.1.0, written out (decision 211, item A17): exposure brackets of
+    /// 3, 5 or 7 frames 1/3, 2/3, 1 or 2 EV apart, focus brackets of 3 to 50 frames, astro runs of
+    /// 5 to 300 frames, Interval Shooting's listed intervals and counts, bursts of up to 50
+    /// frames, the torch's five levels and preset names of up to 40 characters.
+    static let drive = DriveOptions(
+        exposureBracketFrameCounts: [3, 5, 7], exposureBracketSteps: [1.0 / 3.0, 2.0 / 3.0, 1, 2],
+        focusBracketFrameCounts: [3, 5, 7, 10, 12, 15, 20, 30, 40, 50],
+        astroFrameCounts: [5, 10, 20, 30, 50, 100, 200, 300],
+        listedIntervals: [1, 2, 3, 5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600],
+        listedPhotoCounts: [2, 3, 5, 10, 20, 30, 50, 100, 200, 500, 999], maximumBurstFrames: 50,
+        torchLevels: [0.1, 0.25, 0.5, 0.75, 1], maximumPresetNameLength: 40)!
+
+    /// A second set of lists and limits, every value other than 1.1.0's and inside the bounds,
+    /// for the tests that show the lists are the app's.
+    static let secondDrive = DriveOptions(
+        exposureBracketFrameCounts: [2, 5], exposureBracketSteps: [0.5, 1.5], focusBracketFrameCounts: [4, 8, 16],
+        astroFrameCounts: [7, 70], listedIntervals: [4, 40], listedPhotoCounts: [6, 60], maximumBurstFrames: 16,
+        torchLevels: [0.3, 0.9], maximumPresetNameLength: 12)!
+
     /// Every setting's first value in 1.1.0, written out (decision 211, question 7 (a)): the
     /// package's built-in values, which a fresh install of 1.1.0 read from an empty store.
     static var values110: FactorySettings {
@@ -117,12 +136,18 @@ extension NopeConfiguration {
     /// The tests' configuration: the documented policy, no factory values (every setting has the
     /// package's built-in value), full auto on the default lens, 1.1.0's details on when
     /// customizing, and 1.1.0's generic camera model, DNG preview, viewer limits, capture
-    /// options and timings.
+    /// options, timings and lists.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
         itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
         metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
-        viewer: TestConfiguration.viewer, capture: TestConfiguration.capture, timing: TestConfiguration.timing)
+        viewer: TestConfiguration.viewer, capture: TestConfiguration.capture, timing: TestConfiguration.timing,
+        drive: TestConfiguration.drive)
+}
+
+extension DriveOptions {
+    /// The tests' lists and limits: 1.1.0's (``TestConfiguration/drive``).
+    static let test = TestConfiguration.drive
 }
 
 extension TimingOptions {

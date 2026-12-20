@@ -103,9 +103,9 @@ public struct PhotoShortcut: Equatable, Sendable {
     /// The lens to use, or `nil` for the lens already selected.
     public let lens: ShortcutLens?
 
-    /// How many photos, from 1 to ``DriveModel/maximumBurstFrames``. One takes a single photo;
-    /// more takes a burst of exactly that many frames with the burst's own loop, each frame its
-    /// own photo.
+    /// How many photos, at least 1. One takes a single photo; more takes a burst of exactly that
+    /// many frames with the burst's own loop, each frame its own photo. The camera model takes at
+    /// most the app's ``DriveOptions/maximumBurstFrames`` (``limited(by:)``).
     public let count: Int
 
     /// Whether an exposure bracket that is on in the manual controls applies to a single photo,
@@ -131,8 +131,8 @@ public struct PhotoShortcut: Equatable, Sendable {
     ///   - delaySeconds: The delay in seconds. Values below 0 become 0, and values above
     ///     ``maximumDelaySeconds`` become ``maximumDelaySeconds``.
     ///   - lens: The lens, or `nil` for the lens already selected.
-    ///   - count: How many photos. Values below 1 become 1, and values above
-    ///     ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
+    ///   - count: How many photos. Values below 1 become 1; ``limited(by:)`` applies the app's
+    ///     most frames of a burst.
     ///   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
     ///     to a single photo (the Apple Watch), or not (Siri and Shortcuts, the default).
     ///   - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
@@ -143,7 +143,7 @@ public struct PhotoShortcut: Equatable, Sendable {
     ) {
         self.delaySeconds = min(max(delaySeconds, 0), Self.maximumDelaySeconds)
         self.lens = lens
-        self.count = min(max(count, 1), DriveModel.maximumBurstFrames)
+        self.count = max(count, 1)
         self.appliesBracketInApp = appliesBracketInApp
         self.waitsForTheResult = waitsForTheResult
     }
@@ -158,6 +158,19 @@ public struct PhotoShortcut: Equatable, Sendable {
     ///   - count: How many photos, or `nil` for one.
     public init(timer: SelfTimerDelay?, customDelaySeconds: Int?, lens: ShortcutLens? = nil, count: Int? = nil) {
         self.init(delaySeconds: customDelaySeconds ?? timer?.seconds ?? 0, lens: lens, count: count ?? 1)
+    }
+
+    /// This request with its count within the app's limit: a count above
+    /// ``DriveOptions/maximumBurstFrames`` becomes that limit. The camera model applies it to
+    /// every request it serves; an intent applies it before its question, so the question names
+    /// what will be taken.
+    ///
+    /// - Parameter options: The app's options.
+    /// - Returns: The request, otherwise unchanged.
+    public func limited(by options: DriveOptions) -> PhotoShortcut {
+        PhotoShortcut(
+            delaySeconds: delaySeconds, lens: lens, count: min(count, options.maximumBurstFrames),
+            appliesBracketInApp: appliesBracketInApp, waitsForTheResult: waitsForTheResult)
     }
 }
 
@@ -220,11 +233,14 @@ public enum FocusBracketRange: String, CaseIterable, Equatable, Sendable {
 /// the delay and the lens.
 ///
 /// The bracket is taken once, through the same bracket path as the shutter's, whether or not
-/// manual controls are on; the person's own bracket setting doesn't change. Values are moved
-/// to the nearest the app offers (``BracketSettings/frameCounts`` and ``BracketSettings/steps``);
-/// whether the lens can take it is checked when it is taken.
+/// manual controls are on; the person's own bracket setting doesn't change. ``offered(by:)``
+/// moves the values to the nearest the app offers (``DriveOptions/exposureBracketFrameCounts``,
+/// ``DriveOptions/exposureBracketSteps`` and ``DriveOptions/focusBracketFrameCounts``); the
+/// camera model applies it to every request it serves. Whether the lens can take it is checked
+/// when it is taken.
 public struct BracketShortcut: Equatable, Sendable {
-    /// The frames, the step and the order, each one the app offers.
+    /// The frames, the step and the order, each one the app offers once ``offered(by:)`` has
+    /// been applied.
     public let bracket: BracketSettings
 
     /// The delay before the bracket, in seconds, from 0 to ``PhotoShortcut/maximumDelaySeconds``.
@@ -237,7 +253,8 @@ public struct BracketShortcut: Equatable, Sendable {
     /// ``focusFrameCount`` and ``focusRange``; the step and order are an exposure bracket's.
     public let type: BracketType
 
-    /// A focus bracket's frames, one of ``FocusBracketSettings/frameCounts``.
+    /// A focus bracket's frames, one of the app's ``DriveOptions/focusBracketFrameCounts`` once
+    /// ``offered(by:)`` has been applied.
     public let focusFrameCount: Int
 
     /// A focus bracket's range: as set in the app, or the whole range.
@@ -247,12 +264,10 @@ public struct BracketShortcut: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - type: The kind of bracket; ``BracketType/exposure`` by default.
-    ///   - focusFrameCount: A focus bracket's frames, moved to the nearest of
-    ///     ``FocusBracketSettings/frameCounts``; 10 by default.
+    ///   - focusFrameCount: A focus bracket's frames; 10 by default.
     ///   - focusRange: A focus bracket's range; as set in the app by default.
-    ///   - frameCount: The number of frames, moved to the nearest of ``BracketSettings/frameCounts``.
-    ///   - step: The exposure difference between neighboring frames in EV (stops), moved to the
-    ///     nearest of ``BracketSettings/steps``.
+    ///   - frameCount: The number of frames of an exposure bracket.
+    ///   - step: The exposure difference between neighboring frames in EV (stops).
     ///   - order: The order of the frames; ``BracketOrder/darkestFirst`` by default.
     ///   - delaySeconds: The delay in seconds, kept within 0 to ``PhotoShortcut/maximumDelaySeconds``.
     ///   - lens: The lens, or `nil` for the lens already selected.
@@ -262,13 +277,29 @@ public struct BracketShortcut: Equatable, Sendable {
         delaySeconds: Int = 0, lens: ShortcutLens? = nil
     ) {
         self.type = type
-        self.focusFrameCount = FocusBracketSettings.offeredFrameCount(nearestTo: focusFrameCount)
+        self.focusFrameCount = focusFrameCount
         self.focusRange = focusRange
-        bracket = BracketSettings(
-            frameCount: Self.nearest(frameCount, in: BracketSettings.frameCounts),
-            step: Self.nearest(step, in: BracketSettings.steps), order: order)
+        bracket = BracketSettings(frameCount: frameCount, step: step, order: order)
         self.delaySeconds = PhotoShortcut(delaySeconds: delaySeconds).delaySeconds
         self.lens = lens
+    }
+
+    /// This request with each value moved to the nearest the app offers: the exposure bracket's
+    /// frames and step, and the focus bracket's frames. The camera model applies it to every
+    /// request it serves; an intent applies it before its question, so the question names what
+    /// will be taken.
+    ///
+    /// - Parameter options: The app's options.
+    /// - Returns: The request, otherwise unchanged.
+    public func offered(by options: DriveOptions) -> BracketShortcut {
+        BracketShortcut(
+            type: type,
+            focusFrameCount: FocusBracketSettings.offeredFrameCount(
+                nearestTo: focusFrameCount, in: options.focusBracketFrameCounts),
+            focusRange: focusRange,
+            frameCount: Self.nearest(bracket.frameCount, in: options.exposureBracketFrameCounts),
+            step: Self.nearest(bracket.step, in: options.exposureBracketSteps), order: bracket.order,
+            delaySeconds: delaySeconds, lens: lens)
     }
 
     /// The value in a list closest to a value: the first of two equally close ones.

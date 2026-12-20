@@ -210,9 +210,12 @@ public enum PresetNameProblem: Error, Equatable, Sendable {
 @MainActor
 @Observable
 public final class SettingsPresets {
-    /// The longest name a preset may have, in characters: enough for a few words, and short
-    /// enough to read in one line in the lists at large text sizes.
-    nonisolated public static let maximumNameLength = 40
+    /// The longest name a preset may have, in characters: the app's
+    /// ``DriveOptions/maximumPresetNameLength``, from the settings' configuration (decision 211,
+    /// item A17).
+    public var maximumNameLength: Int {
+        settings.configuration.drive.maximumPresetNameLength
+    }
 
     /// The saved presets, sorted by name.
     public private(set) var saved: [SettingsPreset]
@@ -276,7 +279,7 @@ public final class SettingsPresets {
     public func problem(withName name: String, renaming id: UUID? = nil) -> PresetNameProblem? {
         let name = Self.trimmed(name)
         if name.isEmpty { return .empty }
-        if name.count > Self.maximumNameLength { return .tooLong }
+        if name.count > maximumNameLength { return .tooLong }
         let isTaken = saved.contains { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }
         return isTaken ? .duplicate : nil
     }

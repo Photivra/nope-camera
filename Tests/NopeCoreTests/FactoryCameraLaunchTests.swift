@@ -26,7 +26,7 @@ struct FactoryCameraLaunchTests {
     /// A model with the three lenses of ``CameraSetupTests``, not started.
     static func unstartedModel() -> CameraModel {
         CameraModel(
-            timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide, ManualFixtures.basicLens, CameraSetupTests.telephoto]),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide, ManualFixtures.basicLens, CameraSetupTests.telephoto]),
             saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
     }
 

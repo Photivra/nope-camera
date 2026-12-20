@@ -74,7 +74,7 @@ struct ShootingModesTests {
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
     ) async -> CameraModel {
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(), sleep: sleep,
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(), sleep: sleep,
             deviceStatusReader: reader)
         await model.send(.start)
         return model
@@ -97,14 +97,14 @@ struct ShootingModesTests {
         #expect(bracket.deviceOffersBracket)
         // A focus bracket alone is enough too, with manual focus on a manual backend.
         let focusOnly = Lens(id: "focus", kind: .wide, bayerRAWFormat: nil, manualControls: ManualFixtures.full)
-        let focus = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [focusOnly]), saver: CameraModelTests.saver())
+        let focus = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [focusOnly]), saver: CameraModelTests.saver())
         await focus.send(.start)
         #expect(focus.deviceOffersBracket)
-        let noFocus = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.bare]), saver: CameraModelTests.saver())
+        let noFocus = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.bare]), saver: CameraModelTests.saver())
         await noFocus.send(.start)
         #expect(!noFocus.deviceOffersBracket)
         // Before the camera is ready: nothing beyond the basic modes.
-        let starting = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let starting = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(!starting.deviceOffersBracket)
     }
 

@@ -88,7 +88,7 @@ struct LockedCameraView: View {
     /// The camera screen, with the hardware shutter buttons.
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
-            Viewfinder(source: source, background: ViewfinderConfig.background)
+            Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
                 .modifier(RedViewfinder())
         }
         .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
@@ -157,7 +157,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(timingOptions: TimingConfig.options, backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }

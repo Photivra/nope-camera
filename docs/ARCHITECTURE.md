@@ -62,11 +62,14 @@ The package has no defaults of its own. An app passes every choice through one v
 - the capture options (`CaptureOptions`);
 - the timings and warning thresholds (`TimingOptions`: the idle pause, the viewfinder's idle
   delays, the storage and battery warnings, the level a series stops at, the dimmed screen and
-  the Live Activity's times).
+  the Live Activity's times);
+- the lists and limits the controls offer (`DriveOptions`: the brackets', the astro run's and
+  Interval Shooting's choices, the most frames of a burst, the torch's levels and the longest
+  preset name; the lens's own limits still apply at run time).
 
 The same values go to the adapters that need them: `RAWDeveloper(options:)`, `PhotoSaver`,
 `AVFoundationCaptureBackend`, `SystemCaptureHardware(brand:capture:)`,
-`CameraModel(timingOptions:…)` and `SeriesScreenKeeper(screen:dimmedBrightness:)`. The viewfinder's
+`CameraModel(driveOptions:timingOptions:…)` and `SeriesScreenKeeper(screen:dimmedBrightness:)`. The viewfinder's
 placeholder color and the level's reading interval are arguments of `Viewfinder(source:background:)`
 and `MotionGravitySource(updateInterval:)` rather than fields, so `NopeCore` names no view property. What stays the same for
 every app (the read-back, one checked Bayer frame per RAW, the signed claim's sentences) is in
@@ -117,7 +120,7 @@ and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 
 ### One clock (issue #107)
 
-`CameraModel` takes one `NopeClock` (`CameraModel(timingOptions:backend:saver:clock:)`, `.system` by default)
+`CameraModel` takes one `NopeClock` (`CameraModel(driveOptions:timingOptions:backend:saver:clock:)`, `.system` by default)
 and passes it to `ManualControlsModel`, `DriveModel` and its `Countdown`; the app's
 `LiveActivityCoordinator` uses the same source. The clock has two readings and one wait:
 
@@ -465,7 +468,7 @@ setup; a preset from before 1.1.0 holds no delay, and its Timer mode gives it.
 `drive.burstProgress` carries the count, who began the burst, the rate measured over the last
 `DriveModel.rateWindow` photos from the third on (`rate`), and `isSaving` once the last photo is
 taken and only saving is left; `canPressShutter` is false then, so no new burst starts while the
-last one saves. The burst stops when asked, at `DriveModel.maximumBurstFrames`, when the next
+last one saves. The burst stops when asked, at the app's `DriveOptions.maximumBurstFrames`, when the next
 frame wouldn't fit in storage, when the camera stops, or at the first frame that can't be taken
 or saved; frames already taken are still saved. It ends as `CaptureStatus.savedBurst` (or
 `.failed`) and `drive.lastBurst` (`BurstResult`: the end, the photos taken and saved, the time
@@ -614,7 +617,7 @@ in 1.0.0, no longer starts a series).
 `TakeBracketIntent` is a separate action from Take Photo, because a bracket and a burst are
 different captures with different limits: it asks for 3, 5 or 7 frames, a step of 1/3, 2/3,
 1 or 2 stops and an order (Darkest First by default; `BracketShortcut` moves any value to the
-nearest of `BracketSettings.frameCounts` and `BracketSettings.steps`), checks the lens with
+nearest of the app's `DriveOptions.exposureBracketFrameCounts` and `DriveOptions.exposureBracketSteps`, `BracketShortcut.offered(by:)`), checks the lens with
 `ManualControlsModel.canBracket(_:)` (the same limits as the drive strip's bracket), waits up to two seconds for the camera's first exposure
 reading, and takes it once with `capture(onceBracket:)` through the same bracket path
 (`ManualControlsModel.bracketFrames(once:)`, planned around the last reading in full auto or the

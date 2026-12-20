@@ -185,7 +185,7 @@ struct DriveTests {
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in },
         reader: (any DeviceStatusReading)? = nil
     ) async -> CameraModel {
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
         await model.send(.start)
         return model
     }
@@ -327,7 +327,7 @@ struct DriveTests {
     @Test func aCountdownEndsWhereTheLiveActivityDrawsIt() async {
         let clock = FakeClock(date: Date(timeIntervalSince1970: 1000))
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
             clock: clock.clock)
         await model.send(.start)
         await model.send(.drive(.startTimer(seconds: 10)))
@@ -405,7 +405,7 @@ struct DriveTests {
     }
 
     @Test func timerNeedsARunningCamera() async {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await model.send(.drive(.startTimer(seconds: 3)))
         #expect(!model.drive.countdown.isRunning)
         #expect(!model.canPressShutter)
@@ -428,7 +428,7 @@ struct DriveTests {
 
     @Test func hardwareButtonIsIgnoredWhileTheCameraIsntRunning() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.drive(.hardwareButton(.released)))
         #expect(await backend.captureRequests.isEmpty)
     }
@@ -588,10 +588,10 @@ struct DriveTests {
         let model = await makeModel(backend: backend, saver: CameraModelTests.saver(library: library))
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))
-        #expect(savedCount(model) == DriveModel.maximumBurstFrames)
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
-        #expect(await backend.captureRequests.count == DriveModel.maximumBurstFrames)
-        #expect(await library.added.count == DriveModel.maximumBurstFrames)
+        #expect(savedCount(model) == DriveOptions.test.maximumBurstFrames)
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveOptions.test.maximumBurstFrames))
+        #expect(await backend.captureRequests.count == DriveOptions.test.maximumBurstFrames)
+        #expect(await library.added.count == DriveOptions.test.maximumBurstFrames)
     }
 
     @Test func pressingTheShutterAgainStopsTheBurst() async {
@@ -715,13 +715,13 @@ struct DriveTests {
 
     @Test func lastFrameThatCantBeSavedEndsTheBurst() async {
         // The add that fails is the burst's last frame, saved after the loop.
-        let library = FailingLibrary(failingAdd: DriveModel.maximumBurstFrames)
+        let library = FailingLibrary(failingAdd: DriveOptions.test.maximumBurstFrames)
         let saver = PhotoSaver(developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let model = await makeModel(saver: saver)
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))
         #expect(model.captureStatus == .failed(.saveFailed))
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .failed, saved: DriveModel.maximumBurstFrames - 1))
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .failed, saved: DriveOptions.test.maximumBurstFrames - 1))
     }
 
     @Test func aFailedCaptureAndAFailedSaveKeepTheFirstError() async {
@@ -747,7 +747,7 @@ struct DriveTests {
         let library = FakeLibrary()
         let clock = ManualClock()
         let model = CameraModel(
-            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(library: library), sleep: { clock.sleep($0) },
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(library: library), sleep: { clock.sleep($0) },
             now: { clock.now() })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
@@ -783,7 +783,7 @@ struct DriveTests {
 
     @Test func burstNeedsARunningCamera() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.drive(.setMode(.burst)))
         await model.send(.drive(.startBurst))
         await model.send(.capture)
@@ -857,7 +857,7 @@ struct DriveTests {
 
     @Test func modelReadsStatusWhenItStartsAndAfterEachPhoto() async {
         let reader = FakeStatusReader(bytes: 1_000_000_000_000)
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), deviceStatusReader: reader)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), deviceStatusReader: reader)
         #expect(model.storageWarning == nil)
         await model.send(.start)
         #expect(model.deviceStatus.availableStorageBytes == 1_000_000_000_000)
@@ -939,7 +939,7 @@ struct DriveTests {
     @Test func theIntervalModeStartsAndStopsASeriesWithTheShutter() async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
         let model = CameraModel(
-            timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
         await model.send(.start)
         await model.send(.drive(.setMode(.interval)))
         #expect(model.drive.mode == .interval)

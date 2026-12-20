@@ -59,8 +59,8 @@ extension CameraModel {
         _ request: ShortcutRequest, inbox: ShortcutInbox, settings: NopeSettings?, presets: SettingsPresets?
     ) async -> ShortcutOutcome {
         switch request {
-        case .takePhoto(let photo): await takePhoto(photo, inbox: inbox)
-        case .takeBracket(let bracket): await takeBracket(bracket, inbox: inbox)
+        case .takePhoto(let photo): await takePhoto(photo.limited(by: driveOptions), inbox: inbox)
+        case .takeBracket(let bracket): await takeBracket(bracket.offered(by: driveOptions), inbox: inbox)
         case .selectLens(let kind): await selectLens(kind, inbox: inbox)
         case .setLight(let isOn): await setLight(isOn, inbox: inbox)
         case .startInterval(let series): await startInterval(series, inbox: inbox)

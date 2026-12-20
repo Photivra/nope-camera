@@ -153,7 +153,7 @@ struct AutoControlsModelTests {
         previewSource: (any CameraPreviewSource)? = nil, clock: ManualClock = ManualClock()
     ) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses, applyErrors: applyErrors, previewSource: previewSource)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), now: { clock.now() })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), now: { clock.now() })
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         return (model, backend)
@@ -319,7 +319,7 @@ struct AutoControlsModelTests {
 
     @Test func theLimitComesBackWhenTheLightDoes() async {
         let backend = ScriptedManualBackend(lenses: [Fixtures.handheld])
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         backend.emit(
             Fixtures.reading(iso: 6400, duration: 1.0 / 48.0, offset: -2),
@@ -342,7 +342,7 @@ struct AutoControlsModelTests {
     }
 
     @Test func theChoiceIsKeptBeforeTheCameraStarts() async {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.handheld]))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.handheld]))
         await model.send(.auto(.setFastShutter(.freezeFastMotion)))
         #expect(model.manual.fastShutter == .freezeFastMotion)
         await model.send(.start)
@@ -367,14 +367,14 @@ struct AutoControlsModelTests {
     }
 
     @Test func noHintWithoutAReadingOrALens() {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.handheld]))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.handheld]))
         model.manual.updateSteadyHint()
         #expect(!model.manual.showsSteadyHint)
     }
 
     @Test func aReadingBeforeTheCameraStartsIsOnlyKept() async {
         let backend = ScriptedManualBackend(lenses: [Fixtures.handheld])
-        let model = CameraModel(timingOptions: .test, backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await deliver(Fixtures.reading(lensPosition: 0), to: model, from: backend)
         #expect(model.manual.lastReading != nil)
         #expect(!model.manual.suggestsCloseUpLens)
@@ -426,7 +426,7 @@ struct AutoControlsModelTests {
         await locked.send(.auto(.lockFocusAndExposure(at: nil)))
         await recordTooClose(locked, clock: clock)
         #expect(!locked.manual.suggestsCloseUpLens)
-        #expect(CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.wide])).closeUpLens == nil)
+        #expect(CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.wide])).closeUpLens == nil)
     }
 
     @Test func noSuggestionWhileTheAppHoldsTheLens() async {

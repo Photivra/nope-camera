@@ -121,7 +121,7 @@ extension CameraModel {
     public var deviceOffersBracket: Bool {
         let canFocusBracket = backend is any ManualCaptureBackend
         return capabilities?.lenses.contains { lens in
-            !BracketSettings.frameCounts(for: lens).isEmpty || (canFocusBracket && FocusBracketSettings.isAvailable(on: lens))
+            !driveOptions.exposureBracketFrameCounts(for: lens).isEmpty || (canFocusBracket && FocusBracketSettings.isAvailable(on: lens))
         } ?? false
     }
 

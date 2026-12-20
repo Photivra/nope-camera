@@ -291,8 +291,8 @@ struct SettingsPresetsTests {
         let scratch = ScratchDefaults()
         let presets = SettingsPresets(settings: NopeSettings(defaults: scratch.defaults))
         #expect(presets.problem(withName: "  ") == .empty)
-        #expect(presets.problem(withName: String(repeating: "a", count: SettingsPresets.maximumNameLength + 1)) == .tooLong)
-        #expect(presets.problem(withName: String(repeating: "a", count: SettingsPresets.maximumNameLength)) == nil)
+        #expect(presets.problem(withName: String(repeating: "a", count: DriveOptions.test.maximumPresetNameLength + 1)) == .tooLong)
+        #expect(presets.problem(withName: String(repeating: "a", count: DriveOptions.test.maximumPresetNameLength)) == nil)
         #expect(throws: PresetNameProblem.empty) { try presets.saveCurrent(named: "", camera: nil) }
 
         let astro = try presets.saveCurrent(named: "  Astro ", camera: nil)
@@ -562,7 +562,7 @@ struct CameraSetupTests {
     /// astro helper) and instant waits.
     static func makeModel(lenses: [Lens] = [ManualFixtures.wide, ManualFixtures.basicLens, telephoto]) async -> CameraModel {
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in },
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in },
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         return model
@@ -746,7 +746,7 @@ struct CameraSetupTests {
     }
 
     @Test func aCameraThatIsntOnIsReported() async {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]))
         #expect(await model.applyCameraSetup(.factory, manualControlsOn: false) == [.cameraNotReady])
     }
 

@@ -252,15 +252,29 @@ struct AppConfigurationTests {
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs
     /// with ("After 3 minutes without a touch" on the Honesty screen), and the level Interval
     /// Shooting's Stop When Battery Is Low names (10%).
-    @Test func theInterfaceReadsTheAppsTimings() {
+    @Test func theInterfaceReadsTheAppsTimings() throws {
         let model = CameraModel(
-            timingOptions: TimingConfig.options,
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
             backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(CameraIdlePause.pauseAfter(model.timingOptions) == .seconds(180))
-        #expect(
-            IntervalOptionsText.stopOnLowBatteryExplanation(level: model.timingOptions.seriesStopBatteryLevel)
-                == IntervalOptionsText.stopOnLowBatteryExplanation(level: 0.1))
+        // The explanation's placeholder holds the app's level, formatted as a percentage.
+        let explanation = IntervalOptionsText.stopOnLowBatteryExplanation(level: model.timingOptions.seriesStopBatteryLevel)
+        #expect(Self.strings(in: explanation).contains("10%"))
+        #expect(Self.strings(in: IntervalOptionsText.stopOnLowBatteryExplanation(level: 0.3)).contains("30%"))
         #expect(model.deviceStatus.timing.lowBatteryLevel == 0.03)
+    }
+
+    /// Every string stored in a value, searched by reflection: the arguments of a `Text` made
+    /// from a key with placeholders, which SwiftUI has no API to read.
+    ///
+    /// - Parameters:
+    ///   - value: A `Text`, or a value inside one.
+    ///   - depth: How deep the search is, so a cycle can't recurse forever.
+    /// - Returns: The strings found.
+    static func strings(in value: Any, depth: Int = 0) -> [String] {
+        guard depth < 12 else { return [] }
+        if let string = value as? String { return [string] }
+        return Mirror(reflecting: value).children.flatMap { strings(in: $0.value, depth: depth + 1) }
     }
 
     // MARK: - Viewfinder (decision 211, item A19)
@@ -268,7 +282,44 @@ struct AppConfigurationTests {
     /// The viewfinder's placeholder is 1.1.0's dark gray, and the level reads motion 20 times a
     /// second.
     @Test func theViewfinderAndTheLevelAre110s() {
-        #expect(ViewfinderConfig.background == Color(white: 0.12))
+        #expect(ViewfinderConfig.backgroundWhite == 0.12)
         #expect(ViewfinderConfig.levelUpdateInterval == 1.0 / 20.0)
+    }
+
+    // MARK: - Lists and limits (decision 211, item A17)
+
+    /// The controls offer 1.1.0's lists and limits.
+    @Test func theListsAndLimitsAre110s() {
+        let options = DriveConfig.options
+        #expect(options.exposureBracketFrameCounts == [3, 5, 7])
+        #expect(options.exposureBracketSteps == [1.0 / 3.0, 2.0 / 3.0, 1, 2])
+        #expect(options.focusBracketFrameCounts == [3, 5, 7, 10, 12, 15, 20, 30, 40, 50])
+        #expect(options.astroFrameCounts == [5, 10, 20, 30, 50, 100, 200, 300])
+        #expect(options.listedIntervals == [1, 2, 3, 5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600])
+        #expect(options.listedPhotoCounts == [2, 3, 5, 10, 20, 30, 50, 100, 200, 500, 999])
+        #expect(options.maximumBurstFrames == 50)
+        #expect(options.torchLevels == [0.1, 0.25, 0.5, 0.75, 1])
+        #expect(options.maximumPresetNameLength == 40)
+        #expect(NopeConfiguration.app.drive == options)
+    }
+
+    /// The interface reads the lists from the model and the presets, which the app makes with
+    /// its configuration.
+    @Test func theInterfaceReadsTheAppsLists() {
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        #expect(model.driveOptions == DriveConfig.options)
+        #expect(model.manual.driveOptions == DriveConfig.options)
+        #expect(IntervalSettings.standard.intervalChoices(model.driveOptions) == DriveConfig.options.listedIntervals)
+        #expect(IntervalSettings.standard.with(count: 42).countChoices(model.driveOptions) == [2, 3, 5, 10, 20, 30, 42, 50, 100, 200, 500, 999])
+        let presets = SettingsPresets(settings: NopeSettings(store: InMemorySettingsStore(), configuration: .app))
+        #expect(presets.maximumNameLength == 40)
+        #expect(
+            PresetText.problem(.tooLong, maximumNameLength: presets.maximumNameLength)
+                == "Use 40 characters or fewer.")
+        #expect(PresetText.problem(.tooLong, maximumNameLength: 12) == "Use 12 characters or fewer.")
+        #expect(PresetText.problem(.empty, maximumNameLength: 40) == "Enter a name.")
+        #expect(PresetText.problem(.duplicate, maximumNameLength: 40) == "Another preset has this name.")
     }
 }

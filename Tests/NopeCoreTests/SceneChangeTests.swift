@@ -56,7 +56,7 @@ actor GatedLightBackend: LightCaptureBackend {
 struct SceneChangeTests {
     static func running() async -> (CameraModel, GatedLightBackend) {
         let backend = GatedLightBackend(capabilities: LightModelTests.lenses)
-        let model = CameraModel(timingOptions: .test, backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         return (model, backend)
     }

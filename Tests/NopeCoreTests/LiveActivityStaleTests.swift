@@ -267,7 +267,7 @@ struct LiveActivityStaleTests {
         let presenter = FakeLiveActivities()
         let clock = FakeClock()
         let model2 = CameraModel(
-            timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
             clock: clock.clock)
         await model2.send(.start)
         let coordinator = LiveActivityTests().makeCoordinator(presenter: presenter, clock: clock)

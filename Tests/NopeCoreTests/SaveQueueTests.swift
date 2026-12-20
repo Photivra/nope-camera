@@ -616,7 +616,7 @@ struct SaveQueueTests {
     }
 
     @Test func withoutASaverEveryPhotoIsReportedNotSavedInTurn() async {
-        let model = CameraModel(timingOptions: .test, backend: StatusBackend())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: StatusBackend())
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.savingUnavailable))

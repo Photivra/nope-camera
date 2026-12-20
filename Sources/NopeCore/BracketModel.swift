@@ -17,10 +17,6 @@ public enum FocusBracketOrder: String, CaseIterable, Codable, Hashable, Sendable
 /// closest the lens focuses and 1 the farthest. Apple documents that a position "does not
 /// correspond to an exact physical distance", so the app never turns one into a distance.
 public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
-    /// The frame counts the app offers. 50 is the most one burst takes
-    /// (``DriveModel/maximumBurstFrames``; decision 12).
-    public static let frameCounts = [3, 5, 7, 10, 12, 15, 20, 30, 40, 50]
-
     /// The frame count a focus bracket starts with.
     public static let defaultFrameCount = 10
 
@@ -35,7 +31,9 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
     /// The farthest focus position, from 0 to 1, never below ``nearest``.
     public let farthest: Double
 
-    /// The number of frames, one of ``frameCounts``.
+    /// The number of frames, at least ``DriveOptions/minimumBracketFrameCount``. The camera model
+    /// moves a count the app doesn't offer to the nearest it does
+    /// (``DriveOptions/focusBracketFrameCounts``, ``offeredFrameCount(nearestTo:in:)``).
     public let frameCount: Int
 
     /// The order of the frames.
@@ -47,7 +45,9 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
 
     /// Creates focus bracket settings. Each position is moved into 0…1; a nearest position
     /// beyond the farthest swaps the two (docs/design/BRACKETING.md, section 5); a frame count
-    /// that isn't offered becomes the nearest one that is.
+    /// below ``DriveOptions/minimumBracketFrameCount`` becomes that minimum. Which counts are
+    /// offered is the app's (``DriveOptions/focusBracketFrameCounts``): the camera model moves
+    /// another count to the nearest offered one when the settings reach it.
     ///
     /// - Parameters:
     ///   - nearest: The nearest focus position, from 0 to 1.
@@ -63,17 +63,28 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
         let second = farthest.limited(to: 0...1)
         self.nearest = Swift.min(first, second)
         self.farthest = Swift.max(first, second)
-        self.frameCount = Self.offeredFrameCount(nearestTo: frameCount)
+        self.frameCount = Swift.max(frameCount, DriveOptions.minimumBracketFrameCount)
         self.order = order
         self.returnsFocus = returnsFocus
     }
 
     /// The offered frame count nearest to a number; the smaller of two equally near.
     ///
-    /// - Parameter count: Any number of frames.
-    /// - Returns: One of ``frameCounts``.
-    public static func offeredFrameCount(nearestTo count: Int) -> Int {
-        frameCounts.reduce(frameCounts[0]) { best, offered in abs(offered - count) < abs(best - count) ? offered : best }
+    /// - Parameters:
+    ///   - count: Any number of frames.
+    ///   - offered: The counts the app offers (``DriveOptions/focusBracketFrameCounts``); not
+    ///     empty, as ``DriveOptions`` ensures.
+    /// - Returns: One of `offered`.
+    public static func offeredFrameCount(nearestTo count: Int, in offered: [Int]) -> Int {
+        offered.reduce(offered[0]) { best, next in abs(next - count) < abs(best - count) ? next : best }
+    }
+
+    /// These settings with the frame count moved to the nearest the app offers.
+    ///
+    /// - Parameter options: The app's options.
+    /// - Returns: The settings, with a frame count from ``DriveOptions/focusBracketFrameCounts``.
+    public func offered(by options: DriveOptions) -> FocusBracketSettings {
+        with(frameCount: Self.offeredFrameCount(nearestTo: frameCount, in: options.focusBracketFrameCounts))
     }
 
     /// The step between neighboring frames on the lens's scale:

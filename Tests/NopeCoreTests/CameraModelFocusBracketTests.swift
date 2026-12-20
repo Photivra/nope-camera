@@ -143,9 +143,9 @@ struct CameraModelFocusBracketTests {
         let model =
             if let clock {
                 CameraModel(
-                    timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
+                    driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
             } else {
-                CameraModel(timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+                CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
             }
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
@@ -565,13 +565,13 @@ struct CameraModelFocusBracketTests {
 
     @Test func nothingIsOfferedBeforeTheCameraIsReady() async {
         let backend = FocusBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         #expect(!model.canFocusBracket)
         #expect(model.focusBracketStorageBytes == nil)
     }
 
     @Test func noLensBracketsWithoutAManualBackend() async {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: DeviceCapabilities(lenses: [ManualFixtures.bare])), saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: DeviceCapabilities(lenses: [ManualFixtures.bare])), saver: CameraModelTests.saver())
         await model.send(.start)
         #expect(!model.canFocusBracket)
         #expect(!model.offersBracket)
@@ -742,7 +742,7 @@ struct CameraModelFocusBracketTests {
     @Test func aBackendWithoutFocusRefusesEveryMove() async throws {
         let backend = NoFocusBackend()
         await #expect(throws: CaptureError.configurationFailed) { _ = try await backend.setFocus(lensPosition: 0.5) }
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
         await model.send(.bracket(.setType(.focus)))

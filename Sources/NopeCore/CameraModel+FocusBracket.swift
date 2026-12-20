@@ -67,7 +67,7 @@ extension CameraModel {
             guard isIdle else { return }
             await setBracketType(type)
         case .setFocus(let settings):
-            if isIdle { bracketing.setFocus(settings) }
+            if isIdle { bracketing.setFocus(settings.offered(by: driveOptions)) }
         case .setFocusStartDelay(let delay):
             if isIdle { bracketing.setFocusStartDelay(delay) }
         case .useWholeRange:

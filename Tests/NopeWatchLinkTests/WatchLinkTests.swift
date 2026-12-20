@@ -94,6 +94,16 @@ struct WatchLinkTests {
         liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
         liveActivityEndedDuration: 120)
 
+    /// The lists and limits of 1.1.0, written out (decision 211, item A17); the package has no
+    /// default.
+    static let drive = DriveOptions(
+        exposureBracketFrameCounts: [3, 5, 7], exposureBracketSteps: [1.0 / 3.0, 2.0 / 3.0, 1, 2],
+        focusBracketFrameCounts: [3, 5, 7, 10, 12, 15, 20, 30, 40, 50],
+        astroFrameCounts: [5, 10, 20, 30, 50, 100, 200, 300],
+        listedIntervals: [1, 2, 3, 5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600],
+        listedPhotoCounts: [2, 3, 5, 10, 20, 30, 50, 100, 200, 500, 999], maximumBurstFrames: 50,
+        torchLevels: [0.1, 0.25, 0.5, 0.75, 1], maximumPresetNameLength: 40)!
+
     /// A request of the app's own message family, from the watch.
     struct Zoom: Codable, Sendable, Equatable {
         let factor: Double
@@ -137,7 +147,7 @@ struct WatchLinkTests {
 
     func camera() -> CameraModel {
         CameraModel(
-            timingOptions: Self.timing,
+            driveOptions: Self.drive, timingOptions: Self.timing,
             backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
     }
 

@@ -412,7 +412,7 @@ extension CameraModel {
     ///
     /// Each frame is saved while the next is taken, so at most two frames are in memory at once
     /// (issue #46, "memory stays bounded"). The burst stops when the person stops it, at
-    /// ``DriveModel/maximumBurstFrames``, when the next frame wouldn't fit in storage, when the
+    /// the app's ``DriveOptions/maximumBurstFrames``, when the next frame wouldn't fit in storage, when the
     /// camera stops, or at the first frame that can't be taken or saved. Every frame taken
     /// before that is still saved; nothing is dropped.
     ///
@@ -427,14 +427,15 @@ extension CameraModel {
     /// Side effects: may show the add-only Photos prompt; adds each photo to Photos.
     ///
     /// - Parameters:
-    ///   - frames: The most frames to take: ``DriveModel/maximumBurstFrames`` for a held or
-    ///     started burst, 1 for a press that reports no phases, the count a Siri or Shortcuts
-    ///     request asked for (issue #62).
+    ///   - frames: The most frames to take: `nil` for a held or started burst, which takes the
+    ///     app's ``DriveOptions/maximumBurstFrames``; 1 for a press that reports no phases; the
+    ///     count a Siri or Shortcuts request asked for (issue #62).
     ///   - start: Who begins the burst.
     ///   - isPrepared: Whether a shutter press already asked for it (`DriveModel.prepareBurst`),
     ///     so a stop asked for since then still applies.
-    func takeBurst(frames: Int = DriveModel.maximumBurstFrames, start: BurstStart = .counted, isPrepared: Bool = false) async {
-        let end: BurstEnd = frames < DriveModel.maximumBurstFrames ? .countReached : .limitReached
+    func takeBurst(frames: Int? = nil, start: BurstStart = .counted, isPrepared: Bool = false) async {
+        let frames = frames ?? driveOptions.maximumBurstFrames
+        let end: BurstEnd = frames < driveOptions.maximumBurstFrames ? .countReached : .limitReached
         let speed: BurstSpeed = start == .counted ? .fast : burstSpeed
         let lensID = selectedLensID
         if !isPrepared { drive.prepareBurst(start: start) }

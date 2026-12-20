@@ -101,14 +101,14 @@ struct SessionPhotosTests {
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FakeLibrary(), appVersion: "0.2.0",
             softwareName: TestBrand.softwareName, previewer: RecordingPreviewer(), metadataPolicy: .documented,
             metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: second)
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: saver)
         #expect(model.sessionPhotos.countLimit == 3 && model.sessionPhotos.previewLimit == 2)
         #expect(model.sessionPhotos.heldFileLimit == 1000 && model.sessionPhotos.makesPreviews)
     }
 
     /// A model without a save pipeline saves no photo, so its list keeps none.
     @Test func aModelWithoutASaverHasNoLimits() {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(model.sessionPhotos.countLimit == 1 && model.sessionPhotos.previewLimit == 0)
         #expect(model.sessionPhotos.heldFileLimit == 0 && !model.sessionPhotos.makesPreviews)
     }
@@ -223,8 +223,8 @@ struct SessionPhotosTests {
         // The Lock Screen camera's pipeline has no previewer (`NopeCaptureExtension`).
         #expect(!SessionPhotos(decoder: nil, limits: TestConfiguration.viewer).makesPreviews)
         #expect(SessionPhotos(decoder: RecordingPreviewer(), limits: TestConfiguration.viewer).makesPreviews)
-        #expect(!CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver(previewer: nil)).sessionPhotos.makesPreviews)
-        #expect(CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver()).sessionPhotos.makesPreviews)
+        #expect(!CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver(previewer: nil)).sessionPhotos.makesPreviews)
+        #expect(CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver()).sessionPhotos.makesPreviews)
     }
 
     @Test func aPictureIsDecodedOnRequestAndNotKept() async {
@@ -294,7 +294,7 @@ struct SessionPhotosTests {
     static func model(_ backend: any CaptureBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens)) async
         -> CameraModel
     {
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver(), sleep: { _ in })
         model.wallClock = { SessionPhotosTests.noon }
         await model.send(.start)
         return model
@@ -319,7 +319,7 @@ struct SessionPhotosTests {
     }
 
     @Test func aModelWithoutASaverKeepsNothing() async {
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: nil)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: nil)
         await model.send(.start)
         await model.send(.capture)
         #expect(model.captureStatus == .failed(.savingUnavailable))
@@ -356,7 +356,7 @@ struct SessionPhotosTests {
         // No preview was made (here, no previewer), in the foreground or not (third review of
         // 1.0.0, L8): the viewer must not say one was released.
         let model = CameraModel(
-            timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver(previewer: nil), sleep: { _ in })
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: Self.saver(previewer: nil), sleep: { _ in })
         await model.send(.start)
         await model.send(.setInForeground(true))
         await model.send(.capture)

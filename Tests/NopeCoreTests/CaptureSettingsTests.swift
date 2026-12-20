@@ -70,7 +70,7 @@ struct CaptureSettingValueTests {
 struct CaptureSettingModelTests {
     func makeModel(lenses: [Lens] = [AutoFixtures.wide], enabled: Bool = false) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses)
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         return (model, backend)
@@ -143,7 +143,7 @@ struct CaptureSettingModelTests {
     @Test func photoSizesBeforeTheCameraStartsAreUsedWhenItStarts() async {
         let lens = CaptureSettingValueTests.fallbackLens
         let backend = ScriptedManualBackend(lenses: [lens])
-        let model = CameraModel(timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.setPhotoSizes([lens.id: CaptureSettingValueTests.large]))
         #expect(await backend.startRequests.isEmpty)
         await model.send(.start)

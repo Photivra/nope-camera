@@ -58,7 +58,7 @@ struct LightModelTests {
 
     static func running() async -> (CameraModel, ScriptedLightBackend) {
         let backend = ScriptedLightBackend(capabilities: lenses)
-        let model = CameraModel(timingOptions: .test, backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         return (model, backend)
     }
@@ -73,7 +73,7 @@ struct LightModelTests {
         #expect(light.supportedFlashModes.isEmpty)
         #expect(!light.isTorchOn)
         #expect(light.flashModeForCapture == .off)
-        #expect(LightModel.torchLevels.allSatisfy(LightModel.torchLevelRange.contains))
+        #expect(DriveOptions.test.torchLevels.allSatisfy(LightModel.torchLevelRange.contains))
         #expect(LightModel.torchLevelRange.contains(LightModel.defaultTorchLevel))
     }
 
@@ -100,13 +100,13 @@ struct LightModelTests {
 
     @Test func withoutALightBackendThereIsNoTorch() async {
         let backend = SimulatedCaptureBackend(permission: .authorized, capabilities: Self.lenses, capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(timingOptions: .test, backend: ScriptedBackend(capabilities: Self.lenses))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: Self.lenses))
         await model.send(.start)
         #expect(!model.light.supportsTorch)
         await model.send(.light(.setTorch(true)))
         #expect(model.light.torch == .off)
         // The simulated backend has one.
-        let simulated = CameraModel(timingOptions: .test, backend: backend)
+        let simulated = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await simulated.send(.start)
         #expect(simulated.light.supportsTorch)
     }
@@ -144,7 +144,7 @@ struct LightModelTests {
 
     @Test func torchBeforeTheCameraRunsWaitsForTheStart() async {
         let backend = ScriptedLightBackend(capabilities: Self.lenses)
-        let model = CameraModel(timingOptions: .test, backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.light.handle(.setTorch(true))
         #expect(model.light.torch == .off)
         await model.send(.start)
@@ -195,7 +195,7 @@ struct LightModelTests {
 
     @Test func pauseWhileWaitingTurnsTheLightOff() async {
         let backend = ScriptedLightBackend(capabilities: Self.lenses)
-        let model = CameraModel(timingOptions: .test, backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         model.light.lensWillStart(Self.wide)
         await model.light.handle(.setTorch(true))
         #expect(model.light.torch == .pending)
@@ -330,7 +330,7 @@ struct LightModelTests {
             id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...6400, exposureDurationRange: 0.0001...1,
             maxBracketedPhotoCount: 3, flashModes: [.on, .off, .auto])
         let backend = ScriptedLightBackend(capabilities: DeviceCapabilities(lenses: [lens]))
-        let model = CameraModel(timingOptions: .test, backend: backend, sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, sleep: { _ in })
         await model.send(.start)
         await model.send(.light(.setFlashMode(.on)))
         await model.manual.record(ManualFixtures.reading)

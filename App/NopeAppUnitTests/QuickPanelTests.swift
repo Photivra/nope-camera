@@ -238,7 +238,7 @@ struct QuickPanelTests {
 
     /// A camera that reports no exposure readings has no Light Meter, so no tile.
     @Test func lightMeterTileNeedsACameraWithReadings() {
-        let model = CameraModel(timingOptions: TimingConfig.options, backend: NightModeViewfinderTests.CountingBackend())
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: NightModeViewfinderTests.CountingBackend())
         let store = MemoryDefaults(name: "QuickPanelTests.lightMeterNoReadings")
         store.removePersistentDomain(forName: "QuickPanelTests.lightMeterNoReadings")
         var context = CameraControlContext(model: model, settings: NopeSettings(defaults: store))

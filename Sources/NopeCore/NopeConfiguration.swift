@@ -8,7 +8,8 @@ import Foundation
 /// value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
 /// configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,
 /// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, its ``capture`` to the
-/// capture backend, and its ``timing`` to ``CameraModel`` and ``SeriesScreenKeeper``.
+/// capture backend, its ``timing`` to ``CameraModel`` and ``SeriesScreenKeeper``, and its
+/// ``drive`` to ``CameraModel``.
 ///
 /// What stays fixed whatever an app sets: metadata is built from the policy and every file is read
 /// back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
@@ -30,7 +31,11 @@ import Foundation
 ///         lowStoragePhotoCount: 25, lowBatteryLevel: 0.05, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
 ///         liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
 ///         liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
-///         liveActivityEndedDuration: 120))
+///         liveActivityEndedDuration: 120),
+///     drive: DriveOptions(
+///         exposureBracketFrameCounts: [3, 5], exposureBracketSteps: [1, 2], focusBracketFrameCounts: [5, 10],
+///         astroFrameCounts: [10, 20], listedIntervals: [5, 60], listedPhotoCounts: [10, 100],
+///         maximumBurstFrames: 20, torchLevels: [0.5, 1], maximumPresetNameLength: 30)!)
 /// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 /// draft.setFormat(.heif, isSelected: true)
 /// var configuration = blank
@@ -89,6 +94,12 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// ``CameraModel`` and ``SeriesScreenKeeper``; ``LiveActivityCoordinator`` reads the model's.
     public var timing: TimingOptions
 
+    /// The lists and limits the controls offer (decision 211, item A17): the brackets', the
+    /// astro run's and Interval Shooting's choices, the most frames of a burst, the torch's
+    /// levels and the longest preset name. The app passes the same value to ``CameraModel``;
+    /// ``SettingsPresets`` reads it from the settings' configuration.
+    public var drive: DriveOptions
+
     /// Creates a configuration. Every argument is required.
     ///
     /// - Parameters:
@@ -106,6 +117,7 @@ public struct NopeConfiguration: Equatable, Sendable {
     ///   - viewer: The Last Photo viewer's limits.
     ///   - capture: How photos are captured, such as ``CaptureOptions/leastProcessing``.
     ///   - timing: The timings and warning thresholds.
+    ///   - drive: The lists and limits the controls offer.
     public init(
         metadataPolicy: MetadataPolicy,
         factorySettings: NopeSettingsSnapshot,
@@ -116,7 +128,8 @@ public struct NopeConfiguration: Equatable, Sendable {
         dngPreview: DNGPreviewOptions,
         viewer: ViewerLimits,
         capture: CaptureOptions,
-        timing: TimingOptions
+        timing: TimingOptions,
+        drive: DriveOptions
     ) {
         self.metadataPolicy = metadataPolicy
         self.factorySettings = factorySettings
@@ -128,5 +141,6 @@ public struct NopeConfiguration: Equatable, Sendable {
         self.viewer = viewer
         self.capture = capture
         self.timing = timing
+        self.drive = drive
     }
 }
