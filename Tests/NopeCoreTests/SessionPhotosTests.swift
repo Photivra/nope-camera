@@ -107,7 +107,7 @@ struct SessionPhotosTests {
     }
 
     /// A model without a save pipeline saves no photo, so its list keeps none.
-    @Test func aModelWithoutASaverKeepsNothing() {
+    @Test func aModelWithoutASaverHasNoLimits() {
         let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
         #expect(model.sessionPhotos.countLimit == 1 && model.sessionPhotos.previewLimit == 0)
         #expect(model.sessionPhotos.heldFileLimit == 0 && !model.sessionPhotos.makesPreviews)
