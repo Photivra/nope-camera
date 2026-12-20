@@ -448,6 +448,12 @@ Code is written for the next one to read it, whether a person or an agent.
   "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
+- **Resume a failed run; never restart it** (the maintainer's decision of 2026-12-20; faster
+  testing is a project goal). When a run, in CI or on the Mac, stops on a bug in a test rather
+  than in the app, fix the test, then run only the fixed tests and the tests the fix changed,
+  then only the tests that never ran. Keep every result that already passed, even when a shared
+  test helper changed; the branch's notes name the tests that passed only with the old helper,
+  so the next full run covers them.
 - Sign off commits (`git commit -s`).
 - **Versioning:** semantic versioning ([semver.org](https://semver.org)), `MAJOR.MINOR.PATCH`.
   - MAJOR for changes that break what users rely on (formats, metadata defaults, signature
