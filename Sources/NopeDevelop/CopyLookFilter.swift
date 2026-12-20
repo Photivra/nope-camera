@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreImage
 import NopeCore
 
-/// Applies an app's ``NopeCore/CopyLook`` to a developed copy, and renders the copy (decision 208,
+/// Applies an app's `CopyLook` to a developed copy, and renders the copy (decision 208,
 /// issue #358).
 ///
 /// The look comes after the RAW decoder's own processing (``NeutralDevelopment``), on the decoded
@@ -15,7 +15,7 @@ import NopeCore
 ///   (`CIFilterBuiltins.h`). The table is the curve sampled at 4,096 inputs (``ToneCurveTable``),
 ///   the same in red, green and blue, over the domain 0 to 1, in linear Display P3: the DNG gives
 ///   `ProfileToneCurve` in linear gamma, and Display P3 is the copy's own space. A curve that is
-///   the identity (``NopeCore/ToneCurve/isIdentity``) is not run: measured, the filter moves an
+///   the identity (`ToneCurve/isIdentity`) is not run: measured, the filter moves an
 ///   identity table's output by up to about 1/4,096 of full scale, which would change the copy's
 ///   16-bit values for a curve that changes nothing.
 /// - **The color table** goes through `CIColorCubeWithColorSpace` with Display P3, so the
@@ -30,7 +30,7 @@ import NopeCore
 /// keys of `CIColorCurves` and `CIColorCubeWithColorSpace` in `CIFilterBuiltins.h`
 /// (`curvesData` is `inputCurvesData`, and so on).
 ///
-/// With no curve that bends and no table (``NopeCore/CopyLook/changesCopies`` is false), the
+/// With no curve that bends and no table (`CopyLook/changesCopies` is false), the
 /// image is rendered exactly as before the look existed, so the copy is the same byte for byte.
 enum CopyLookFilter {
     /// The look applied to an image: the curve, then the table.

@@ -1,7 +1,7 @@
 import Foundation
 import NopeCore
 
-/// Turns an app's ``NopeCore/ToneCurve`` points into the table Core Image's Color Curves filter
+/// Turns an app's `ToneCurve` points into the table Core Image's Color Curves filter
 /// takes (decision 208; `docs/plans/notes-1.2/DB-LT.md`, section 3.1).
 ///
 /// **The curve between the points: a monotone cubic, not the natural cubic spline.** The DNG

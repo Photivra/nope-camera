@@ -71,7 +71,7 @@ enum NeutralDevelopment {
     }
 
     /// Sets the decoder's options from the app's, and the global tone curve from one copy's
-    /// ``NopeCore/CopyRendering`` (decisions PS23 and PS24): the same decoder processing for every
+    /// `CopyRendering` (decisions PS23 and PS24): the same decoder processing for every
     /// copy, and each copy's own tone curve amount.
     ///
     /// - Parameters:

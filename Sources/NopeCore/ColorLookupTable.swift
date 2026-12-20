@@ -693,7 +693,7 @@ struct CubeReader {
     /// - Parameter field: The field.
     /// - Returns: Whether it is a number.
     static func isNumber(_ field: ArraySlice<UInt8>) -> Bool {
-        var rest = field[...]
+        var rest = field
         if let sign = rest.first, sign == UInt8(ascii: "+") || sign == UInt8(ascii: "-") { rest = rest.dropFirst() }
         let integerDigits = rest.prefix(while: isDigit).count
         rest = rest.dropFirst(integerDigits)
