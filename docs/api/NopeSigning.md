@@ -10,34 +10,27 @@ public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
 struct ClaimGenerator
 ```
 
-The software named in each manifest as the claim generator: Photivra Nope Camera and its version.
+The software named in each manifest as the claim generator: the app's name and version.
 
-The C2PA specification requires `claim_generator_info.name` (C2PA 2.2, §10.2). Privacy rule:
-the name and version are the same for everyone running that version of the app; no device,
+The C2PA specification requires `claim_generator_info.name` (C2PA 2.2, §10.2). The name comes
+from the app's brand (`NopeBrand.signerName`); the library names no app. Privacy rule: the
+name and version are the same for everyone running that version of the app; no device,
 operating system or user detail is added.
 
-## `ClaimGenerator/appName`
+## `ClaimGenerator/init(name:version:)`
 
 public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
 
 ```swift
-static let appName: String
+init(name: String, version: String)
 ```
 
-The name every manifest gives: the full product name, "Photivra Nope Camera".
+Creates the claim generator for a version of an app.
 
-## `ClaimGenerator/init(version:)`
-
-public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
-
-```swift
-init(version: String)
-```
-
-Creates the claim generator for a version of the app.
-
-- Parameter version: The app's marketing version (`CFBundleShortVersionString`), for
-  example `0.1.0`.
+- Parameters:
+  - name: The name every manifest gives: the app's `NopeBrand.signerName`.
+  - version: The app's marketing version (`CFBundleShortVersionString`), for example
+    `0.1.0`.
 
 ## `ClaimGenerator/name`
 
@@ -47,7 +40,7 @@ public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
 let name: String
 ```
 
-The generator's name.
+The generator's name, the app's `NopeBrand.signerName`.
 
 ## `ClaimGenerator/version`
 
@@ -70,10 +63,11 @@ struct ContentCredentialsManifest
 The manifest the app writes for one file, as the JSON manifest definition the C2PA library takes.
 
 It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Signing"):
-- one `c2pa.created` action, with the IPTC digital source type `digitalCapture` (the image
-  was captured from real life by a digital camera) and a plain description of what happened
+- one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
+  `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
+  whose capture let the camera merge several frames; and a plain description of what happened
   to the file;
-- who generated the claim: ``ClaimGenerator`` (Photivra Nope Camera and its version).
+- who generated the claim: ``ClaimGenerator`` (the app's name and version).
 
 Privacy rule: no time (`when`), creator, location, device, title, thumbnail or ingredient is
 written, and the instance ID is a random UUID made for this file alone
@@ -342,7 +336,7 @@ internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 let claimGeneratorInfo: [GeneratorInfo]
 ```
 
-Photivra Nope Camera and its version.
+The app's name and version.
 
 ## `ContentCredentialsManifest/claimVersion`
 
@@ -364,12 +358,12 @@ static let createdAction: String
 
 The `c2pa.created` action (C2PA 2.2, §18.15.4.1).
 
-## `ContentCredentialsManifest/description(of:)`
+## `ContentCredentialsManifest/description(of:by:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-static func description(of file: SignableFile) -> String
+static func description(of file: SignableFile, by app: String) -> String
 ```
 
 The description of what happened to a file, in the manifest's own words.
@@ -379,8 +373,17 @@ It claims no more than the app does: "as little processing as the device allows"
 processing". It says "device", not "phone", because an iPad writes the same text, and a
 signed file can't be corrected later.
 
-- Parameter file: What the file is.
-- Returns: One or two plain sentences.
+The sentences are facts about what the library did, so their wording stays here; only the
+app's name is a value (docs/plans/1.2.0-developer-base.md, section 5.2). The package
+chooses among the four from the file, and no app supplies its own (decision 211, question
+9). The fourth is for a processed photo an app chose on a lens that can save RAW
+(`CapturePreference.processedAlways`): the third's "because this lens can't save RAW"
+would then be false. Its wording was approved by the maintainer on 2026-12-19.
+
+- Parameters:
+  - file: What the file is.
+  - app: The app's name, the claim generator's ``ClaimGenerator/name``.
+- Returns: One plain sentence.
 
 ## `ContentCredentialsManifest/digitalCapture`
 
@@ -390,10 +393,8 @@ internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 static let digitalCapture: String
 ```
 
-The IPTC digital source type for a photo captured from real life by a digital camera.
-
-From the IPTC Digital Source Type vocabulary:
-<https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>.
+The IPTC digital source type for a photo captured from real life by a digital camera
+(``DigitalSourceType/digitalCapture``).
 
 ## `ContentCredentialsManifest/format`
 
@@ -405,19 +406,21 @@ let format: String
 
 The file's media type.
 
-## `ContentCredentialsManifest/init(file:generator:instanceID:)`
+## `ContentCredentialsManifest/init(file:sourceType:generator:instanceID:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-init(file: SignableFile, generator: ClaimGenerator, instanceID: UUID)
+init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID)
 ```
 
 Creates the manifest for one file.
 
 - Parameters:
   - file: What the file is.
-  - generator: Photivra Nope Camera and its version.
+  - sourceType: The IPTC digital source type, from what the capture did
+    (``DigitalSourceType/init(_:)``).
+  - generator: The app's name and version.
   - instanceID: A UUID made for this file alone.
 
 ## `ContentCredentialsManifest/instanceID`
@@ -511,12 +514,12 @@ let manifestStore: Data
 
 The manifest store's bytes, as the C2PA library returned them.
 
-## `ContentCredentialsSigner/embed(_:as:manifest:key:)`
+## `ContentCredentialsSigner/embed(_:as:manifest:key:certificateName:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
 
 ```swift
-static func embed(_ data: Data, as file: SignableFile, manifest: ContentCredentialsManifest, key: any PerPhotoSigningKey) throws -> SignedData
+static func embed(_ data: Data, as file: SignableFile, manifest: ContentCredentialsManifest, key: any PerPhotoSigningKey, certificateName: String) throws -> SignedData
 ```
 
 Embeds and signs a manifest with one key.
@@ -530,6 +533,7 @@ and ImageIO can't open the result (issue #66).
   - file: What the file is.
   - manifest: The manifest to embed.
   - key: The file's one-use key.
+  - certificateName: The certificate's common name.
 - Returns: The signed file and its manifest store.
 - Throws: Any error from the certificate, the key or the C2PA library.
 
@@ -557,19 +561,22 @@ Signs a DNG with the C2PA data-hash workflow, keeping IFD0 in place.
 - Throws: Any error from the library, or a ``DNGManifestSlot/Failure``, for example if
   the signed store isn't the placeholder's size.
 
-## `ContentCredentialsSigner/init(keyProvider:generator:)`
+## `ContentCredentialsSigner/init(keyProvider:generator:certificateName:)`
 
 public, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
 
 ```swift
-init(keyProvider: any SigningKeyProvider, generator: ClaimGenerator)
+init(keyProvider: any SigningKeyProvider, generator: ClaimGenerator, certificateName: String)
 ```
 
 Creates a signer.
 
 - Parameters:
   - keyProvider: Creates one key per file. Pass ``platformKeyProvider()`` in the app.
-  - generator: Photivra Nope Camera and its version, written into every manifest.
+  - generator: The app's name (`NopeBrand.signerName`) and version, written into every
+    manifest.
+  - certificateName: The common name of every file's anonymous certificate, the app's
+    `NopeBrand.certificateName`. It is the same for every file, so it links no two.
 
 ## `ContentCredentialsSigner/sign(_:)`
 
@@ -1045,6 +1052,75 @@ static let undefinedType: UInt16
 
 The UNDEFINED field type (TIFF 6.0, section 2).
 
+## `DigitalSourceType`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+enum DigitalSourceType
+```
+
+The IPTC digital source type a signed file's `c2pa.created` action carries: how the picture was
+made (decision 211, question 9, decided by the maintainer on 2026-12-19).
+
+The package chooses it from what the capture did, never from an app's wish:
+``computationalCapture`` for a file the device's camera processed from a capture that asked for
+a quality prioritization of balanced or quality, at which the camera may merge several frames
+(`PhotoFile.mayMergeFrames`); ``digitalCapture`` for every single-frame capture: every DNG, the
+HEIF and JPEG copies developed from it, and every processed photo asked for at speed.
+
+The terms are from the IPTC Digital Source Type NewsCodes vocabulary (CC BY 4.0, IPTC). Its
+`computationalCapture` covers media whose several frames of a real-life source were merged into
+one, including the HDR processing of smartphone camera apps
+(<https://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture>); its `digitalCapture`
+covers media "captured from a real-life source using a digital camera or digital recording
+device" (<https://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture>). Both pages state the
+identifiers in the `http` form written here.
+
+## `DigitalSourceType/computationalCapture`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+case computationalCapture
+```
+
+Several frames captured from real life and merged into one by the camera.
+
+## `DigitalSourceType/digitalCapture`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+case digitalCapture
+```
+
+A single frame captured from real life by a digital camera.
+
+## `DigitalSourceType/init(_:)`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+init(_ file: PhotoFile)
+```
+
+The source type of a file on its way to be signed.
+
+- Parameter file: The file. Only a file the device's camera processed can be
+  ``computationalCapture``: `PhotoFile.mayMergeFrames` is never `true` for a DNG or a
+  developed copy.
+
+## `DigitalSourceType/uri`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+var uri: String { get }
+```
+
+The term's identifier, as the IPTC vocabulary states it.
+
 ## `InMemoryFile`
 
 internal, declared in `Sources/NopeSigning/InMemoryFile.swift`
@@ -1495,7 +1571,7 @@ the signature proves the file hasn't changed since the app signed it, not who to
 Privacy rule: every field except the key and the random serial number is the same for every
 file and every person, so the certificate identifies no one and links no two files
 (docs/PRIVACY.md, "Content Credentials"):
-- the subject and issuer are only the common name ``commonName``;
+- the subject and issuer are only one common name, the app's `NopeBrand.certificateName`;
 - the validity is a fixed range, ``notValidBefore`` to ``notValidAfter``, so it doesn't
   reveal when the photo was taken;
 - there is no email address, location, organization or device detail.
@@ -1509,16 +1585,6 @@ static let c2paSigningUsage: ASN1ObjectIdentifier
 ```
 
 The C2PA signing extended key usage, `1.3.6.1.4.1.62558.2.1` (C2PA 2.2, §14.5.1).
-
-## `SelfIssuedCertificate/commonName`
-
-internal, declared in `Sources/NopeSigning/SelfIssuedCertificate.swift`
-
-```swift
-static let commonName: String
-```
-
-The certificate's subject and issuer common name, the same for every file.
 
 ## `SelfIssuedCertificate/notValidAfter`
 
@@ -1544,12 +1610,12 @@ A fixed range keeps the capture time out of the certificate. With no timestamp,
 validators check the certificate against the current time (C2PA 2.2, §15.8.2), so the range
 covers any plausible checking date.
 
-## `SelfIssuedCertificate/pem(for:)`
+## `SelfIssuedCertificate/pem(for:commonName:)`
 
 internal, declared in `Sources/NopeSigning/SelfIssuedCertificate.swift`
 
 ```swift
-static func pem(for key: any PerPhotoSigningKey) throws -> String
+static func pem(for key: any PerPhotoSigningKey, commonName: String) throws -> String
 ```
 
 Creates the certificate for one key, in PEM form.
@@ -1559,8 +1625,10 @@ The certificate profile follows C2PA 2.2, §14.5: X.509 v3, not a certificate au
 `emailProtection` for compatibility. It also carries subject and authority key
 identifiers, which the C2PA library requires (c2pa-rs, `certificate_profile.rs`).
 
-- Parameter key: The file's one-use key. It signs the certificate and its public key goes
-  into it.
+- Parameters:
+  - key: The file's one-use key. It signs the certificate and its public key goes into it.
+  - commonName: The subject and issuer common name, the app's `NopeBrand.certificateName`:
+    the same for every file.
 - Returns: The certificate as a PEM string.
 - Throws: An error from swift-certificates if the key can't sign or the certificate can't
   be encoded.
@@ -1575,7 +1643,30 @@ enum SignableFile
 
 The kinds of file the app signs, each with the honest description its manifest carries.
 
-Derived from a `PhotoFile`: its format, and whether the phone's camera processed it.
+Derived from a `PhotoFile`: its format, whether the phone's camera processed it, and whether
+the lens could have saved Bayer RAW instead (decision 211, question 9).
+
+## `SignableFile/chosenProcessedHEIF`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case chosenProcessedHEIF
+```
+
+HEIF processed by the phone's camera on a lens that can save Bayer RAW, because the app
+chose processed capture (`CapturePreference.processedAlways`).
+
+## `SignableFile/chosenProcessedJPEG`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case chosenProcessedJPEG
+```
+
+JPEG processed by the phone's camera on a lens that can save Bayer RAW, because the app
+chose processed capture (`CapturePreference.processedAlways`).
 
 ## `SignableFile/developedHEIF`
 
@@ -1638,6 +1729,17 @@ init(_ file: PhotoFile)
 The kind of a file on its way to Photos.
 
 - Parameter file: The file.
+
+## `SignableFile/isProcessedByChoice`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+var isProcessedByChoice: Bool { get }
+```
+
+Whether the phone's camera processed the file on a lens that can save Bayer RAW, because
+the app chose processed capture.
 
 ## `SignableFile/isProcessedByDevice`
 

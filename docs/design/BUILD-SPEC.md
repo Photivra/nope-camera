@@ -395,7 +395,7 @@ A tap on Last Photo opens the viewer in place of the Photos app. This is the one
 
 Rules that come from `AGENTS.md` (Photos never linger): the viewer shows only what is in memory; it writes nothing to disk, logs nothing, and caches no decoded picture beyond the page shown and its two neighbors. Its contents are hidden while the scene is not active, as in `ComparisonScreen`, so the app switcher's snapshot holds no photo. It closes when the app goes to the background.
 
-Component tree, new file `Sources/NopeUI/PhotoViewer.swift`:
+Component tree, new file `App/NopeUI/PhotoViewer.swift`:
 
 | Component | Maps to | Notes |
 | --- | --- | --- |
@@ -597,7 +597,7 @@ No unit test is added: no code outside `NopeUI` and one intent string changes. B
 
 ## 4. New and changed strings
 
-Add to `Sources/NopeUI/Resources/Localizable.xcstrings` unless marked Honesty. All need a translator comment; 1.0.0 ships in English only (issue #86).
+Add to `App/NopeUIResources/Localizable.xcstrings` unless marked Honesty. All need a translator comment; 1.0.0 ships in English only (issue #86).
 
 | String | Where | Note |
 | --- | --- | --- |
@@ -813,7 +813,7 @@ Chunks are sized to be built in parallel after chunk 0. No two parallel chunks e
 | --- | --- | --- | --- |
 | 0 · Tokens and button styles | – | New `DesignTokens.swift`, `NopeButtonStyles.swift`; `CameraStyle.swift` | Every token; the seven button types; `SelectableCapsuleStyle`, `pillShape()`, `darkBacking()` kept as thin deprecated wrappers so nothing else has to change yet; unit tests for the tokens; a gallery view for the button states behind the existing debug tools |
 | C · Core prerequisites | – | `Sources/NopeCore/**`, `Sources/NopeCapture/**`, `App/Shared/SharedSettings.swift`, `App/NopeApp/Intents/FocusAndSizeIntents.swift`, their tests | Section 6 items 1, 2, 4, 5, 7, and the code of item 9 (the Focus on Faces action rename and its parameter default) |
-| S · Strings | 0 | `Sources/NopeUI/Resources/*.xcstrings`, `App/**/*.xcstrings` | Section 4, added up front so other chunks only reference keys, including the Focus on Faces action strings in `App/Shared/Localizable.xcstrings` (section 6, item 9) and the search keywords; removals at the end, in chunk Z |
+| S · Strings | 0 | `App/NopeUIResources/*.xcstrings`, `App/**/*.xcstrings` | Section 4, added up front so other chunks only reference keys, including the Focus on Faces action strings in `App/Shared/Localizable.xcstrings` (section 6, item 9) and the search keywords; removals at the end, in chunk Z |
 | A · Camera shell | 0 | `CameraReadyView.swift`, `CameraLayout.swift`, `LensRow.swift`, `ShutterButton.swift`, `CameraScreen.swift`, new `ManualControlsButton.swift`, new `DriveStrip.swift` | 3.1, 3.11, 3.12, the button of 3.4, the strip of 3.5. Uses placeholders for the panel and the cards until B and D land |
 | B · Q | 0 | `QuickControls.swift`, new `QuickPanel.swift` | 3.6, with Focus Peaking in the builder order. Item builders that live in other files keep their `QuickControlItem` signature, so B does not edit those files; the Focus Peaking builder is written by chunk G |
 | D · Drive cards | 0 | `DriveControls.swift`, `IntervalControls.swift`, `AstroControls.swift`, `SeriesScreen.swift` | `ModeCard` and the rest of 3.5; removes the Drive and Astro pill builders' sources; takes over `IntervalProgressView` from `ProToolsSheet.swift` if the card still needs it |

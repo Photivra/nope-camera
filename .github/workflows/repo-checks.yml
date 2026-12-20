@@ -30,6 +30,8 @@ jobs:
         run: scripts/check-security.sh
       - name: Test the no-AI check, then check that no AI or machine-learning framework is used
         run: scripts/test-check-no-ai.sh && scripts/check-no-ai.sh
+      - name: Test the brand check, then check that the libraries in Sources/ name no app
+        run: scripts/test-check-brand.sh && scripts/check-brand.sh
       - name: Test the architecture checks
         run: scripts/test-check-architecture.sh
       - name: Architecture checks

@@ -996,7 +996,8 @@ rm -rf "$d"
 # scripts record their calls; xcodebuild takes its outcome for each run from a list, one per line:
 # nodest (no matching destination, no test started), pass, testfail (a test started and failed),
 # builderr (a build error, no test started), unmount (a test started, then the runtime went away),
-# ineligible (the Simulator's OS is lower than the deployment target, no test started).
+# ineligible (the Simulator's OS is lower than the deployment target, no test started). A run with
+# no outcome left passes. Each call records its scheme: NopeKit-Package, then the app's NopeUI.
 case_unit() { # case_unit "name" "want exit" "want calls" "want setup output" "runs" [not ready before: 0|1]
   local name=$1 want=$2 calls=$3 setup=$4 d status=0 got
   d=$(mktemp -d); mkdir -p "$d/scripts" "$d/bin"
@@ -1009,7 +1010,7 @@ case_unit() { # case_unit "name" "want exit" "want calls" "want setup output" "r
   printf '%s\n' "$5" >"$d/runs"
   cat >"$d/bin/xcodebuild" <<STUB
 #!/usr/bin/env bash
-echo "xcodebuild \$(sed -n 's/.*-destination \([^ ]*\).*/\1/p' <<<"\$*")" >>"$d/calls"
+echo "xcodebuild \$(sed -n 's/.*-scheme \([^ ]*\).*/\1/p' <<<"\$*") \$(sed -n 's/.*-destination \([^ ]*\).*/\1/p' <<<"\$*")" >>"$d/calls"
 outcome=\$(head -1 "$d/runs"); sed -i '' 1d "$d/runs" 2>/dev/null || sed -i 1d "$d/runs"
 case \$outcome in
   nodest) echo "xcodebuild: error: Unable to find a destination matching the provided destination specifier:"; exit 70 ;;
@@ -1037,25 +1038,30 @@ STUB
   else echo "FAIL $name (exit $status, calls $seen, output $(cat "$d/output")): $got"; failures=$((failures + 1)); fi
   rm -rf "$d"
 }
-case_unit "iOS 26 unit tests: a pass runs once on the Simulator's identifier" 0 "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;" "" pass
+case_unit "iOS 26 unit tests: a pass runs once on the Simulator's identifier" 0 "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;xcodebuild NopeUI id=OLD-1;" "" pass
 case_unit "iOS 26 unit tests: no destination first, found after the Simulator is added again" 0 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;" "" "$(printf 'nodest\npass')"
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;add;wait;xcodebuild NopeKit-Package id=NEW-2;xcodebuild NopeUI id=NEW-2;" "" "$(printf 'nodest\npass')"
 case_unit "iOS 26 unit tests: no destination twice records setup failed" 1 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;" "setup=failed" "$(printf 'nodest\nnodest')"
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;add;wait;xcodebuild NopeKit-Package id=NEW-2;" "setup=failed" "$(printf 'nodest\nnodest')"
 case_unit "iOS 26 unit tests: a test that started and failed isn't run again and isn't a setup failure" 65 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" testfail
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" testfail
 case_unit "iOS 26 unit tests: a test failure after a missing destination isn't a setup failure" 65 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;add;wait;xcodebuild id=NEW-2;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" "$(printf 'nodest\ntestfail')"
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;add;wait;xcodebuild NopeKit-Package id=NEW-2;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" "$(printf 'nodest\ntestfail')"
 case_unit "iOS 26 unit tests: a build error isn't run again and isn't a setup failure" 65 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" builderr
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" builderr
 case_unit "iOS 26 unit tests: a runtime that goes away after a test started isn't run again and isn't a setup failure" 65 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" unmount
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" unmount
 case_unit "iOS 26 unit tests: a deployment target above the Simulator's OS isn't run again and isn't a setup failure" 70 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" ineligible
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" ineligible
 case_unit "iOS 26 unit tests: a runtime not ready before the tests is added again first" 0 \
-  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;add;xcodebuild id=NEW-2;" "" pass 1
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;add;xcodebuild NopeKit-Package id=NEW-2;xcodebuild NopeUI id=NEW-2;" "" pass 1
 CASE_UNIT_ADD_FAILS=1 case_unit "iOS 26 unit tests: adding the Simulator again failing records setup failed" 1 \
   "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;add;" "setup=failed" pass 1
+
+case_unit "iOS 26 unit tests: an app test that fails after the package passed isn't run again" 65 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;xcodebuild NopeUI id=OLD-1;wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;" "" "$(printf 'pass\ntestfail')"
+case_unit "iOS 26 unit tests: the app's run without a destination is run again, the package's is not" 0 \
+  "wait --not-ready com.apple.CoreSimulator.SimRuntime.iOS-26-5;xcodebuild NopeKit-Package id=OLD-1;xcodebuild NopeUI id=OLD-1;add;wait;xcodebuild NopeUI id=NEW-2;" "" "$(printf 'pass\nnodest\npass')"
 
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all UI test shard tests passed"

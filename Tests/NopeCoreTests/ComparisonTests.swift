@@ -5,6 +5,9 @@ import Testing
 
 /// A scripted backend that can also take the comparison shot's second photo (issue #55).
 actor ScriptedComparisonBackend: ComparisonCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let events: AsyncStream<CaptureEvent>
     nonisolated let previewSource: (any CameraPreviewSource)? = nil
 
@@ -179,7 +182,7 @@ struct ComparisonTests {
         #expect(renderer.rendered.map(\.format).sorted { $0.rawValue < $1.rawValue } == [.heif, .heif])
         #expect(comparison.phoneFormat == .heif)
         #expect(comparison.phoneDimensions == PhotoDimensions(width: 4, height: 3))
-        #expect(comparison.metadata == MetadataComparison(phone: Self.phoneMetadata, nope: saved.metadata[.heif] ?? MetadataInventory(), appName: TestBrand.softwareName))
+        #expect(comparison.metadata == MetadataComparison(phone: Self.phoneMetadata, nope: saved.metadata[.heif] ?? MetadataInventory(), appName: TestBrand.softwareName, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         #expect(comparison.metadata.entries(.onlyInPhoneVersion).contains { $0.name == "ImageUniqueID" })
         // The clock is read for nope.'s start, its capture time, then the second photo's start.
         #expect(comparison.secondPhotoDelay == .seconds(2))
@@ -322,17 +325,17 @@ struct ComparisonTests {
     }
 
     @Test func theSimulatedBackendTakesAPlaceholderSecondPhoto() async throws {
-        let backend = SimulatedCaptureBackend(permission: .authorized)
-        let photo = try await backend.captureComparison(CaptureRequest(lens: Self.wide))
+        let backend = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
+        let photo = try await backend.captureComparison(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         #expect(photo.data == SimulatedCaptureBackend.placeholderComparisonData)
         #expect(photo.format == .heif)
         #expect(photo.dimensions == SimulatedCaptureBackend.placeholderDimensions)
         #expect(photo.metadata == SimulatedCaptureBackend.placeholderComparisonMetadata)
         let jpegLens = Lens(id: "jpeg", kind: .wide, bayerRAWFormat: nil, processedFallback: .jpeg)
-        #expect(try await backend.captureComparison(CaptureRequest(lens: jpegLens)).format == .jpeg)
-        let failing = SimulatedCaptureBackend(permission: .authorized, comparisonError: .notRunning)
+        #expect(try await backend.captureComparison(CaptureRequest(lens: jpegLens, preference: .bayerRAWWhereAvailable)).format == .jpeg)
+        let failing = SimulatedCaptureBackend(permission: .authorized, comparisonError: .notRunning, capturePreference: .bayerRAWWhereAvailable)
         await #expect(throws: CaptureError.notRunning) {
-            try await failing.captureComparison(CaptureRequest(lens: Self.wide))
+            try await failing.captureComparison(CaptureRequest(lens: Self.wide, preference: .bayerRAWWhereAvailable))
         }
     }
 

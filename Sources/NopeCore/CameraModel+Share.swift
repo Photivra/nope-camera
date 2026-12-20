@@ -30,7 +30,7 @@ extension CameraModel {
     /// Holds the files of a frame of a series (a burst, an interval or astro run, an exposure or
     /// focus bracket) as ``holdSavedFiles(_:)`` does for a single photo, by the owner's decision of
     /// 2026-12-09 (item 32: "Hold them"), within the same limit
-    /// (``SessionPhotos/maximumHeldFileBytes``), which releases the oldest held files first.
+    /// (the saver's ``ViewerLimits/maximumHeldFileBytes``), which releases the oldest held files first.
     /// Nothing is held while the system says memory is low (``SaveQueue/isMemoryLow``): a series
     /// keeps fewer frames waiting then, and holding files would take the memory back.
     ///

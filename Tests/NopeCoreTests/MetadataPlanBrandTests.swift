@@ -34,31 +34,31 @@ struct MetadataPlanBrandTests {
     ])
     func anotherAppsNameIsWritten(app: Bool, system: Bool, expected: String) {
         let plan = MetadataPlan(
-            settings: Self.settings(app: app, system: system), appVersion: "2.0.0", softwareName: Self.example)
+            settings: Self.settings(app: app, system: system), appVersion: "2.0.0", softwareName: Self.example, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(Self.software(plan) == [expected, expected, expected])
         #expect(!Self.software(plan).contains { $0?.contains("Photivra") == true })
     }
 
     @Test func anotherAppsNameIsTheAllowlistsRule() {
         let tag = MetadataAllowlist.TagID(.primary, 0x0131)
-        let exactly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0", softwareName: Self.example)
+        let exactly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0", softwareName: Self.example, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(exactly.allowlist(for: .raw, signed: false).textRules[tag] == .exactly("Example Camera 2.0.0"))
-        let prefix = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0", softwareName: Self.example)
+        let prefix = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0", softwareName: Self.example, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(prefix.allowlist(for: .raw, signed: false).textRules[tag] == .prefix("Example Camera 2.0.0"))
-        let noVersion = MetadataPlan(settings: Self.settings(app: true, system: false), softwareName: Self.example)
+        let noVersion = MetadataPlan(settings: Self.settings(app: true, system: false), softwareName: Self.example, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(noVersion.appSoftwareName == "Example Camera")
     }
 
     /// A plan that names no app (the default) has no name to write: the switch writes nothing,
     /// and the system's version is written on its own.
     @Test func aPlanWithNoNameWritesNoAppName() {
-        let appOnly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0")
+        let appOnly = MetadataPlan(settings: Self.settings(app: true, system: false), appVersion: "2.0.0", policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(appOnly.softwareName.isEmpty)
         #expect(appOnly.appSoftwareName == nil)
         #expect(appOnly.softwareRule == .any)
         #expect(appOnly.softwareValue(systemSoftware: "27.2.1") == nil)
         #expect(Self.software(appOnly) == ["", nil, nil])
-        let both = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0")
+        let both = MetadataPlan(settings: Self.settings(app: true, system: true), appVersion: "2.0.0", policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         #expect(both.softwareValue(systemSoftware: "27.2.1") == "27.2.1")
     }
 
@@ -78,11 +78,11 @@ struct MetadataPlanBrandTests {
 
     @Test func detailsTellTheAppsNameFromTheSystemsWithTheBrand() {
         let app = MetadataInventory.Tag(directory: .primary, tag: 0x0131, text: "Example Camera 2.0.0")
-        #expect(PhotoDetails.holds(.appNameAndVersion, app, appName: Self.example))
-        #expect(!PhotoDetails.holds(.systemVersion, app, appName: Self.example))
+        #expect(PhotoDetails.holds(.appNameAndVersion, app, appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
+        #expect(!PhotoDetails.holds(.systemVersion, app, appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         // With no name, a Software value is the system's.
-        #expect(!PhotoDetails.holds(.appNameAndVersion, app, appName: ""))
-        #expect(PhotoDetails.holds(.systemVersion, app, appName: ""))
+        #expect(!PhotoDetails.holds(.appNameAndVersion, app, appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
+        #expect(PhotoDetails.holds(.systemVersion, app, appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         let inventory = MetadataInventory(tags: [
             .init(directory: .primary, tag: 0x0131, text: "Example Camera 2.0.0 (27.2.1)")
         ])
@@ -91,29 +91,29 @@ struct MetadataPlanBrandTests {
         #expect(
             PhotoDetails.state(
                 of: .appNameAndVersion, settings: Self.settings(app: true, system: false), inventories: [inventory],
-                appName: Self.example) == .written)
+                appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel) == .written)
         // Whatever the name, a Software value is an optional detail, so a copy that holds one is
         // never shared.
         for name in [Self.example, "", TestBrand.softwareName] {
-            #expect(ShareWithoutDetails.holdsAnOptionalDetail(inventory, appName: name))
+            #expect(ShareWithoutDetails.holdsAnOptionalDetail(inventory, appName: name, genericCameraModel: TestConfiguration.metadataText.genericCameraModel))
         }
     }
 
     @Test func detailsKeepTheNameTheirFilesWereWrittenWith() {
         let details = PhotoDetails(
-            files: [], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings())
+            files: [], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings(), genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         #expect(details.appName.isEmpty)
         let named = PhotoDetails(
             files: [], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings(),
-            appName: Self.example)
+            appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         #expect(named.appName == Self.example)
     }
 
     @Test func theCompareViewTellsTheAppsNameWithTheBrand() {
         let software = MetadataInventory(tags: [.init(directory: .primary, tag: 0x0131, text: "Example Camera 2.0.0")])
-        let named = MetadataComparison(phone: MetadataInventory(), nope: software, appName: Self.example)
+        let named = MetadataComparison(phone: MetadataInventory(), nope: software, appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         #expect(named.entries.map(\.item) == [.appNameAndVersion])
-        let unnamed = MetadataComparison(phone: MetadataInventory(), nope: software, appName: "")
+        let unnamed = MetadataComparison(phone: MetadataInventory(), nope: software, appName: "", genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         #expect(unnamed.entries.map(\.item) == [.systemVersion])
     }
 
@@ -121,7 +121,7 @@ struct MetadataPlanBrandTests {
         let file = PhotoFile(format: .heif, data: Data([1]))
         let saved = MetadataInventory(tags: [.init(directory: .primary, tag: 0x0131, text: "Example Camera 2.0.0")])
         let copy = ShareWithoutDetails.Copy(
-            saved: file, savedInventory: saved, copy: file, copyInventory: MetadataInventory(), appName: Self.example)
+            saved: file, savedInventory: saved, copy: file, copyInventory: MetadataInventory(), appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         #expect(copy.appName == Self.example)
         let summary = ShareWithoutDetails.summary(
             of: [copy], savedSignature: .signed, name: ExportFileName(base: "IMG", isDated: false))
@@ -137,7 +137,7 @@ struct MetadataPlanBrandTests {
         #expect(ComparisonModel.appName(of: bare).isEmpty)
         let details = PhotoDetails(
             files: [], exposure: nil, items: [], lockedItems: [], signature: .signed, timings: SaveTimings(),
-            appName: Self.example)
+            appName: Self.example, genericCameraModel: TestConfiguration.metadataText.genericCameraModel)
         let named = SavedPhoto(
             formats: [], isProcessedFallback: false, signature: .signed, metadata: [:], details: details)
         #expect(ComparisonModel.appName(of: named) == Self.example)

@@ -12,19 +12,19 @@ struct FirstStartTests {
     static let twoLenses = DeviceCapabilities(lenses: [wide, tele])
 
     @Test func aNewModelIsOnItsFirstStart() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(model.isFirstStart)
     }
 
     @Test(arguments: [CameraPermission.notDetermined, .denied, .restricted])
     func aScreenBeforeTheCameraEndsIt(permission: CameraPermission) async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(!model.isFirstStart)
     }
 
     @Test func noCameraEndsIt() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized))
+        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == .unavailable)
         #expect(!model.isFirstStart)
@@ -108,7 +108,7 @@ struct FirstStartTests {
 
     @Test func noRequestForPermissionYetKeepsItEndedAfterAccessIsAllowed() async {
         let backend = SimulatedCaptureBackend(
-            permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens)
+            permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable)
         let model = CameraModel(backend: backend)
         await model.send(.start)
         #expect(!model.isFirstStart)

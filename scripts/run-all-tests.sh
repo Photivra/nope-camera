@@ -269,14 +269,20 @@ run_repo_checks() { # run_repo_checks <commands, one per line>
 step_unit_tests() {
   local destination derived="$out/DerivedData-unit"
   destination=$(device iPhone 27 destination)
-  rm -rf "$out/unit-tests.xcresult" "$out/compat-fixtures"
+  rm -rf "$out/unit-tests.xcresult" "$out/unit-tests-app.xcresult" "$out/compat-fixtures"
   part "unit-tests: coverage gate tests" - scripts/test-check-coverage.sh || return 1
   part "unit-tests: tag dumper test" - scripts/test-dump-tags.sh || return 1
   part "unit-tests: NopeKit" "$out/unit-tests.xcresult" env TEST_RUNNER_NOPE_COMPAT_FIXTURES="$out/compat-fixtures" \
     xcodebuild test -scheme NopeKit-Package -destination "$destination" -derivedDataPath "$derived" \
     -resultBundlePath "$out/unit-tests.xcresult" -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
     'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all' || return 1
-  part "unit-tests: coverage gate" - scripts/check-coverage.sh "$derived" || return 1
+  # The app's own unit tests (decision 209): NopeUI's tests, unhosted, from the app's project.
+  part "unit-tests: app" "$out/unit-tests-app.xcresult" \
+    xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI -destination "$destination" \
+    -derivedDataPath "$out/DerivedData-unit-app" -resultBundlePath "$out/unit-tests-app.xcresult" \
+    -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
+    'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all' || return 1
+  part "unit-tests: coverage gate" - scripts/check-coverage.sh "$derived" --app "$out/DerivedData-unit-app" || return 1
   part "unit-tests: store page tool" - swift test --package-path Tools/StorePage
 }
 

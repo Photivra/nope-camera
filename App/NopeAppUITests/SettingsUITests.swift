@@ -61,7 +61,8 @@ extension NopeAppUITests {
     @MainActor @discardableResult
     func scrollSettings(_ app: XCUIApplication, to element: XCUIElement) -> XCUIElement {
         let list = settingsList(app)
-        let frame = list?.frame ?? app.windows.firstMatch.frame
+        // Read from a snapshot, which fails without failing the test (``settingsList(_:)``).
+        let frame = (try? list?.snapshot())?.frame ?? app.windows.firstMatch.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
         func point(_ fraction: CGFloat) -> XCUICoordinate {
             origin.withOffset(CGVector(dx: frame.midX, dy: frame.minY + frame.height * fraction))
@@ -70,7 +71,8 @@ extension NopeAppUITests {
             var drags = 0
             var position = settingsListPosition(list)
             // Below the navigation bar, which the iPad popover's list runs under.
-            while !isInSettingsView(element, in: app, list: frame) && drags < Self.maximumSettingsDrags {
+            while !isSettledInSettingsView(element, in: app, list: frame, listElement: list)
+                && drags < Self.maximumSettingsDrags {
                 let visible = visibleSettingsFrame(frame, in: app)
                 let row = element.exists ? element.frame : .null
                 if !row.isNull, row.height < visible.height, row.intersects(visible) {
@@ -92,6 +94,32 @@ extension NopeAppUITests {
             }
         }
         return element
+    }
+
+    /// Whether an element is in view (``isInSettingsView(_:in:list:)``) once the list has stopped
+    /// moving: its position (``settingsListPosition(_:)``) read the same twice, a short pause
+    /// apart, for up to ``settingsListSettleTimeout``. On the Mac (1.2.0 groups UD and A7,
+    /// testSettingsRowsAlignAtTheLargestTextSize, under the load of a full run) the Viewfinder
+    /// Overlays row read as in view after a drag, and its screenshot then showed only its top
+    /// 14 points on screen, so the list had moved between the two reads; our assumption is that
+    /// it was still settling. A list that is still moving is read again.
+    ///
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The app.
+    ///   - list: The list's frame.
+    ///   - listElement: The list, whose position is read.
+    /// - Returns: `false` when the element is not in view after the list stopped, or the list
+    ///   didn't stop in time.
+    @MainActor
+    func isSettledInSettingsView(
+        _ element: XCUIElement, in app: XCUIApplication, list: CGRect, listElement: XCUIElement?
+    ) -> Bool {
+        // Two readings 0.25 s apart, with no fixed wait of its own (issue #334).
+        let stopped = waitUntilUnchanged(timeout: .seconds(Self.settingsListSettleTimeout), interval: .milliseconds(250)) {
+            settingsListPosition(listElement)
+        }
+        return stopped && isInSettingsView(element, in: app, list: list)
     }
 
     /// The most drags ``settingsElement(_:_:)`` makes in one direction: enough for the longest

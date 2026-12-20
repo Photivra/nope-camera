@@ -47,8 +47,8 @@ public protocol PhotoPreviewing: Sendable {
     ///
     /// - Parameters:
     ///   - file: A file that was just saved.
-    ///   - maximumPixelSize: The longest side of the preview, in pixels, at most
-    ///     ``SessionPhotos/previewMaximumPixelSize``.
+    ///   - maximumPixelSize: The longest side of the preview, in pixels, at most the app's
+    ///     ``ViewerLimits/previewMaximumPixelSize``.
     /// - Returns: The preview, upright, or `nil` if the file can't be read. A missing preview
     ///   never fails the save.
     func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
@@ -62,15 +62,4 @@ public protocol PhotoPreviewing: Sendable {
     ///     faster and uses less memory.
     /// - Returns: The pixels, or `nil` if the data can't be decoded.
     func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
-}
-
-extension PhotoPreviewing {
-    /// Makes a compressed preview of a saved file at the full preview size,
-    /// ``SessionPhotos/previewMaximumPixelSize``.
-    ///
-    /// - Parameter file: A file that was just saved.
-    /// - Returns: The preview, or `nil` if the file can't be read.
-    public func preview(of file: PhotoFile) -> PhotoPreview? {
-        preview(of: file, maximumPixelSize: SessionPhotos.previewMaximumPixelSize)
-    }
 }

@@ -161,11 +161,12 @@ struct ExposureBandsTests {
     static let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent()
 
-    @Test(arguments: ["Sources/NopeCore/ExposureBands.swift", "Sources/NopeUI/ExposureAidsOverlay.swift", "Sources/NopeUI/FalseColorLegend.swift"])
+    @Test(arguments: ["Sources/NopeCore/ExposureBands.swift"])
     func noTableIndexedByBrightnessIsBuiltOrUsed(path: String) throws {
         // Design 12.1: each cell is classified by comparing its own value with the thresholds,
         // on every path that draws it. A lookup table would be an array of 256 entries, or an
-        // array subscripted by a cell's brightness.
+        // array subscripted by a cell's brightness. The app's two drawing files are checked by
+        // the same rule in App/NopeAppUnitTests/ExposureAidsTableTests.swift (decision 209).
         let source = try String(contentsOf: Self.repositoryRoot.appending(path: path), encoding: .utf8)
         let code = source.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         for pattern in [#"count:\s*256"#, #"\[\s*Int\(\s*(luma|value|brightness|\$0)"#, #"0\s*\.\.[.<]\s*25[56]"#, #"\[\s*(luma|value|brightness)\s*\]"#] {

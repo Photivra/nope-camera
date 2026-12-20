@@ -6,6 +6,9 @@ import Testing
 /// A manual backend that runs a hook before each photo, which may fail the photo, so a test can
 /// leave the app or pause the camera in the middle of an astro run.
 actor PausingBackend: ManualCaptureBackend {
+    /// The app's capture preference: RAW where the lens has it, as 1.1.0 captures.
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+
     nonisolated let inner: ScriptedManualBackend
     nonisolated var events: AsyncStream<CaptureEvent> { inner.events }
     nonisolated var exposureReadings: AsyncStream<ExposureReading> { inner.exposureReadings }
@@ -314,7 +317,7 @@ struct AstroPauseTests {
         let ticker = Ticker()
         let saver = PhotoSaver(
             developer: FakeDeveloper(), signer: nil, reader: BytesReader(), library: FailingLibrary(failingAdd: 2),
-            appVersion: "0.2.0", softwareName: TestBrand.softwareName)
+            appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
         let (model, backend) = await makeModel(sleep: { _ in await ticker.sleep() }, saver: saver)
         await backend.setOnCapture { number in
             // The app leaves while the second frame is taken; its save, collected before the

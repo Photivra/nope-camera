@@ -22,7 +22,7 @@ import Foundation
 /// let identifier = SharedSettingsStore.groupIdentifier(infoDictionary: Bundle.main.infoDictionary)
 /// if let identifier, let store = SharedSettingsStore.defaults(groupIdentifier: identifier) {
 ///     SharedSettingsStore.prepareAppStore(from: .standard, domainName: Bundle.main.bundleIdentifier ?? "", to: store)
-///     let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .standard)
+///     let settings = NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app)
 /// }
 /// ```
 public enum SharedSettingsStore {

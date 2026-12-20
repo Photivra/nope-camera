@@ -224,6 +224,12 @@ public final class CameraModel {
     /// its release takes no photo.
     @ObservationIgnored var hardwarePressClosedViewer = false
 
+    /// The app's factory camera, waiting for the camera to be ready, with the settings whose
+    /// stored Timer and Burst choices go on top of it (``restoreCamera(from:)``); `nil` once
+    /// applied, or when the factory camera is ``CameraSetup/factory``, where the camera already
+    /// starts.
+    @ObservationIgnored var pendingFactoryCamera: (setup: CameraSetup, settings: NopeSettings)?
+
     /// The clock the model and everything it owns read: dates from its wall clock, and every
     /// deadline, wait and duration from its monotonic clock (``NopeClock``, issue #107). An
     /// interface reads it to count down to a moment the model publishes, such as
@@ -255,6 +261,25 @@ public final class CameraModel {
 
     /// The wait that applies ``pendingPhotoSizes`` once ``canChangePhotoSize`` is true, or `nil`.
     @ObservationIgnored var pendingPhotoSizeWait: Task<Void, Never>?
+
+    /// Whether a processed photo keeps the camera's geometric distortion correction on, on a lens
+    /// that lets apps turn it off (``CameraIntent/setDistortionCorrection(_:)``; decision 211,
+    /// item A7). Off until the app sends its value, as the package did before the setting existed.
+    ///
+    /// It is always the value the camera was last started with: a change that would restart the
+    /// camera while it is busy waits in ``pendingDistortionCorrection`` instead, as a photo size
+    /// does (``photoSizeChangeBlocker``). So a saved photo's details report what its capture
+    /// asked for (``distortionCorrection(of:)``).
+    public internal(set) var correctsDistortion = false
+
+    /// A Distortion Correction value that arrived while the camera was busy and would have
+    /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
+    /// waits. The newest wins.
+    var pendingDistortionCorrection: Bool?
+
+    /// The wait that applies ``pendingDistortionCorrection`` once ``canChangePhotoSize`` is true,
+    /// or `nil`.
+    @ObservationIgnored var pendingDistortionCorrectionWait: Task<Void, Never>?
 
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
@@ -426,7 +451,7 @@ public final class CameraModel {
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
         light = LightModel(backend: backend as? any LightCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
-        sessionPhotos = SessionPhotos(decoder: saver?.previewer)
+        sessionPhotos = SessionPhotos(saver: saver)
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.
@@ -443,10 +468,27 @@ public final class CameraModel {
     /// The distortion correction of the lens a photo was taken with, for its details (issue #80),
     /// or `nil` when the lens isn't known.
     ///
+    /// The camera's correction is a setting of the running camera, which a change of
+    /// ``correctsDistortion`` restarts only once no photo is being taken or saved, so the value
+    /// now is the one the photo was taken with.
+    ///
     /// - Parameter photo: A captured photo.
-    /// - Returns: The lens's ``Lens/distortionCorrection``.
+    /// - Returns: The lens's ``Lens/distortionCorrection`` with ``correctsDistortion`` applied
+    ///   (``DistortionCorrection/applying(correctsDistortion:)``).
     func distortionCorrection(of photo: CapturedPhoto) -> DistortionCorrection? {
-        capabilities?.lens(withID: photo.lensID)?.distortionCorrection
+        capabilities?.lens(withID: photo.lensID)?.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+    }
+
+    /// The selected lens's distortion correction for its next photo, for the processing note
+    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    ///
+    /// When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
+    /// GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
+    /// camera is configured the same either way.
+    public var selectedLensDistortionCorrection: DistortionCorrection? {
+        guard let lens = selectedLens else { return nil }
+        if case .bayerRAW = captureFormat { return lens.distortionCorrection }
+        return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
     }
 
     /// The lens in use, or `nil` before the camera is ready.
@@ -458,7 +500,7 @@ public final class CameraModel {
     /// The format the next photo will have: Bayer RAW, or the labeled processed fallback.
     /// `nil` before the camera is ready.
     public var captureFormat: CaptureFormat? {
-        selectedLens.map(CaptureFormat.init(for:))
+        selectedLens.map { CaptureFormat(for: $0, preference: backend.capturePreference) }
     }
 
     /// Whether any capture can start now: the camera is running, no photo is being taken or
@@ -545,6 +587,8 @@ public final class CameraModel {
             comparison.handle(intent)
         case .setPhotoSizes(let sizes):
             await setPhotoSizes(sizes)
+        case .setDistortionCorrection(let isOn):
+            await setDistortionCorrection(isOn)
         case .setInForeground(let isInForeground):
             setInForeground(isInForeground)
             // Privacy: the previews don't outlast the visit, and the viewer closes
@@ -753,6 +797,7 @@ public final class CameraModel {
             selectedLensID = lens.id
             deviceStatus.refresh()
             await startSession()
+            await applyPendingFactoryCamera()
         }
     }
 
@@ -781,17 +826,17 @@ public final class CameraModel {
     ///
     /// - Parameters:
     ///   - lens: The lens; the selected one.
-    ///   - metadata: The metadata plan. Defaults to the first-launch settings, which starting the
-    ///     camera uses: the session is not configured by it.
+    ///   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
+    ///     the camera uses: the session is not configured by it.
     ///   - flashMode: When the flash fires. Defaults to off.
     /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
     ///   session is not configured by the silence or the flash either; they apply per photo.
-    func captureRequest(for lens: Lens, metadata: MetadataPlan = MetadataPlan(), flashMode: FlashMode = .off)
+    func captureRequest(for lens: Lens, metadata: MetadataPlan = CaptureRequest.unkeptPlan, flashMode: FlashMode = .off)
         -> CaptureRequest
     {
         CaptureRequest(
             lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn)
+            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference)
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
@@ -858,7 +903,12 @@ public final class CameraModel {
         lastPressPhotos = []
         captureStatus = .capturing
         let settings = saveSettings
-        var plan = saver?.plan(for: settings.metadata) ?? MetadataPlan(settings: settings.metadata)
+        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
+        // carries the mirroring and location fields below.
+        var plan = saver?.plan(for: settings.metadata)
+            ?? MetadataPlan(
+                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
+                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
         plan.location = location?.location(isOn: settings.metadata.isOn(.location))
         plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.

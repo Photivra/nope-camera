@@ -301,7 +301,7 @@ struct NopeApp: App {
             // A Timer the person hid since is not where the camera opens, now or once it is
             // shown again (issue #265).
             if !Self.simulatesLockScreenCamera { settings.forgetTimerStartIfHidden() }
-            await model.restoreDrive(from: settings)
+            await model.restoreCamera(from: settings)
         }
         .onChange(of: model.rememberedDrive) { old, choices in
             if !Self.simulatesLockScreenCamera { settings.storeRememberedDrive(choices, changedFrom: old) }
@@ -384,9 +384,10 @@ struct NopeApp: App {
         }
         // The compare view's pictures (issue #55); set once, as for the location below.
         .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
-        // The person's save settings (formats, metadata, signing) apply from the next photo.
+        // The person's save settings (formats, metadata, signing) apply from the next photo, with
+        // the copies' compression always the app's (`FilesConfig.copyQuality`).
         .onChange(of: settings.save, initial: true) { _, save in
-            model.saveSettings = save
+            model.saveSettings = FilesConfig.withCopyQuality(save)
         }
         // Shutter Sound applies from the next photo (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
@@ -416,6 +417,11 @@ struct NopeApp: App {
         // The photo size of each lens that offers a choice (issue #57).
         .task(id: settings.photoSizes) {
             await model.send(.setPhotoSizes(settings.photoSizes))
+        }
+        // Distortion Correction (decision 211, item A7): applied when the camera opens and
+        // whenever it changes; the camera restarts only where it changes the next photo.
+        .task(id: settings.correctsDistortion) {
+            await model.send(.setDistortionCorrection(settings.correctsDistortion))
         }
         // "Start in clean view": applied when the camera opens and whenever the option changes;
         // the camera's own button still toggles clean view at any time.
@@ -559,21 +565,31 @@ struct NopeApp: App {
         #if DEBUG
         // Debug builds time each preview with a signpost, and can make none, to measure what
         // previews cost a burst on a device (issue #104; docs/TESTING.md, "Burst rate").
-        let previewer: any PhotoPreviewing = SignpostedPreviewer(ImageIOPreviewer())
+        let previewer: any PhotoPreviewing = SignpostedPreviewer(Self.makePreviewer())
         let makesPreviews = PreviewCostLaunch.makesPreviews
         #else
-        let previewer: any PhotoPreviewing = ImageIOPreviewer()
+        let previewer: any PhotoPreviewing = Self.makePreviewer()
         let makesPreviews = true
         #endif
         return PhotoSaver(
-            developer: RAWDeveloper(),
+            developer: RAWDeveloper(options: NopeConfiguration.app.development),
             signer: ContentCredentialsSigner(
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
                 certificateName: NopeBrand.app.certificateName),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
-            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
+            appVersion: version, softwareName: NopeBrand.app.softwareName,
+            thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
-            metadataPolicy: NopeConfiguration.app.metadataPolicy)
+            metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+    }
+
+    /// The Last Photo viewer's previewer, at the app's preview size and quality
+    /// (`NopeConfiguration.app.viewer`, `FilesConfig`).
+    private static func makePreviewer() -> ImageIOPreviewer {
+        ImageIOPreviewer(
+            maximumPixelSize: NopeConfiguration.app.viewer.previewMaximumPixelSize,
+            quality: NopeConfiguration.app.viewer.previewQuality)
     }
 
     /// Decodes both photos of the comparison shot for the compare view (issue #55): ImageIO, in
@@ -593,7 +609,7 @@ struct NopeApp: App {
         #if DEBUG
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
-        return AVFoundationCaptureBackend(brand: .app)
+        return AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture)
     }
 }
 

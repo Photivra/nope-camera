@@ -18,8 +18,11 @@ import Foundation
 /// requires (`UniqueCameraModel`, the color filter pattern, the DNG version, the color matrix)
 /// makes every DNG fail the read-back, so no DNG is saved.
 ///
-/// ``standard`` is ``MetadataField/catalog``, the allowlist documented in `docs/PRIVACY.md`. An
-/// app that passes another policy states its own allowlist.
+/// There is no default policy (decision 209, question 1 (a)): an app names one in its
+/// ``NopeConfiguration``. ``documented`` is ``MetadataField/catalog``, the allowlist documented in
+/// `docs/PRIVACY.md` and verified by the device tag check (`docs/TESTING.md`). An app that passes
+/// another policy states its own allowlist, and a privacy statement about metadata is true only
+/// for the policy the app passes.
 public struct MetadataPolicy: Equatable, Sendable {
     /// The fields, in the order they are written. A lookup by tag number finds the first field
     /// with that number.
@@ -32,6 +35,8 @@ public struct MetadataPolicy: Equatable, Sendable {
         self.fields = fields
     }
 
-    /// This package's allowlist: ``MetadataField/catalog``, documented in `docs/PRIVACY.md`.
-    public static let standard = MetadataPolicy(fields: MetadataField.catalog)
+    /// The documented allowlist: ``MetadataField/catalog``, listed in `docs/PRIVACY.md`, with the
+    /// switch of each field. Named by an app; nothing in the package chooses it on an app's behalf,
+    /// except a capture request whose file is not kept (``CaptureRequest``).
+    public static let documented = MetadataPolicy(fields: MetadataField.catalog)
 }

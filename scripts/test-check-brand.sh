@@ -25,26 +25,26 @@ tree() {
 
 # The source mode.
 expect pass "a clean library" "$(tree Sources/NopeCore/A.swift 'let name = brand.fullName\nlet nope = 1\nlet x = nope.description\n')"
-expect pass "the tagline's capital Nope." "$(tree Sources/NopeUI/A.swift 'let tagline = "Processing? Nope."\n')"
-expect pass "a notice file keeps the copyright holder" "$(tree Sources/NopeUI/Resources/NOTICE.txt 'Photivra Nope Camera\n')"
-expect pass "a licence file keeps the copyright holder" "$(tree Sources/NopeUI/Resources/LICENSE-x.txt 'Photivra\n')"
+expect pass "the tagline's capital Nope." "$(tree Sources/NopeCore/A.swift 'let tagline = "Processing? Nope."\n')"
+expect pass "a notice file keeps the copyright holder" "$(tree Sources/NopeCore/Resources/NOTICE.txt 'Photivra Nope Camera\n')"
+expect pass "a licence file keeps the copyright holder" "$(tree Sources/NopeCore/Resources/LICENSE-x.txt 'Photivra\n')"
 expect pass "a DocC article is documentation" "$(tree Sources/NopeCore/NopeCore.docc/NopeCore.md 'Photivra Nope Camera\n')"
-d=$(tree App/Brand/Brand.swift 'let name = "Photivra Nope Camera"\n'); mkdir -p "$d/Sources/NopeCore"
+d=$(tree App/NopeUI/Configs/BrandConfig.swift 'let name = "Photivra Nope Camera"\n'); mkdir -p "$d/Sources/NopeCore"
 expect pass "a name outside Sources" "$d"
 expect fail "the company name" "$(tree Sources/NopeSigning/A.swift 'static let name = "Photivra Nope Camera"\n')"
 expect fail "the product name alone" "$(tree Sources/NopeCore/A.swift 'let n = "nope camera"\n')"
-expect fail "the web address" "$(tree Sources/NopeUI/A.swift 'let u = "https://nope.photivra.com/privacy/"\n')"
+expect fail "the web address" "$(tree Sources/NopeCore/A.swift 'let u = "https://nope.photivra.com/privacy/"\n')"
 expect fail "the subsystem" "$(tree Sources/NopeCapture/A.swift 'Logger(subsystem: "com.photivra.nope", category: "x")\n')"
 expect fail "the feedback address" "$(tree Sources/NopeCore/A.swift 'let a = "hello@photivra.com"\n')"
-expect fail "the short name in a string" "$(tree Sources/NopeUI/A.swift 'Text(verbatim: "nope.")\n')"
-expect fail "the short name in a sentence" "$(tree Sources/NopeUI/Resources/Localizable.xcstrings '"Take a photo with nope. now"\n')"
-expect fail "the short name at the end of a line" "$(tree Sources/NopeUI/A.swift '// drawn as nope.\n')"
-expect fail "a name in a resource" "$(tree Sources/NopeUI/Resources/Manual/en.lproj/manual.json '{"t": "Photivra"}\n')"
+expect fail "the short name in a string" "$(tree Sources/NopeCore/A.swift 'Text(verbatim: "nope.")\n')"
+expect fail "the short name in a sentence" "$(tree Sources/NopeCore/Resources/Localizable.xcstrings '"Take a photo with nope. now"\n')"
+expect fail "the short name at the end of a line" "$(tree Sources/NopeCore/A.swift '// drawn as nope.\n')"
+expect fail "a name in a resource" "$(tree Sources/NopeCore/Resources/Manual/en.lproj/manual.json '{"t": "Photivra"}\n')"
 d=$(mktemp -d); expect fail "no Sources folder" "$d"
 
 # The products mode.
 expect pass "a clean product" "$(tree Example.app/Example 'Example Camera\n')" --products
-expect pass "the product's notice files" "$(tree Example.app/NopeKit_NopeUI.bundle/NOTICE.txt 'Photivra Nope Camera\n')" --products
+expect pass "the product's notice files" "$(tree Example.app/NopeUIResources.bundle/NOTICE.txt 'Photivra Nope Camera\n')" --products
 expect fail "the name in UTF-8" "$(tree Example.app/Example 'xx Photivra Nope Camera xx\n')" --products
 expect fail "the address in an Info.plist" "$(tree Example.app/Frameworks/C2PAC.framework/Info.plist 'com.photivra.nope.C2PAC\n')" --products
 expect fail "the name in UTF-16" "$(tree Example.app/en.lproj/Localizable.strings 'N\0o\0p\0e\0 \0C\0a\0m\0e\0r\0a\0')" --products

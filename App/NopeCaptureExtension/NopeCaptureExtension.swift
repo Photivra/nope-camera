@@ -115,8 +115,9 @@ struct LockedCameraView: View {
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
+        // The copies' compression is always the app's (`FilesConfig.copyQuality`).
         .onChange(of: settings.save, initial: true) { _, save in
-            model.saveSettings = save
+            model.saveSettings = FilesConfig.withCopyQuality(save)
         }
         // Shutter Sound from the settings copy; off without one (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
@@ -132,6 +133,9 @@ struct LockedCameraView: View {
         .task(id: settings.photoSizes) {
             await model.send(.setPhotoSizes(settings.photoSizes))
         }
+        .task(id: settings.correctsDistortion) {
+            await model.send(.setDistortionCorrection(settings.correctsDistortion))
+        }
         .task(id: settings.startsInCleanView) {
             await model.send(.setCleanView(settings.startsInCleanView))
         }
@@ -143,7 +147,7 @@ struct LockedCameraView: View {
         }
         // The app's Timer and Burst choices from the settings copy (issue #265). Nothing is
         // stored here: the extension's container is erased when it closes.
-        .task { await model.restoreDrive(from: settings) }
+        .task { await model.restoreCamera(from: settings) }
     }
 
     /// The camera model. A burst keeps one frame waiting to be saved here, as in 1.0.0, not the
@@ -152,7 +156,7 @@ struct LockedCameraView: View {
     /// ends the extension.
     @MainActor
     private static func makeModel() -> CameraModel {
-        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app), saver: makeSaver())
+        let model = CameraModel(backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
         return model
     }
@@ -163,12 +167,14 @@ struct LockedCameraView: View {
     private static func makeSaver() -> PhotoSaver {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         return PhotoSaver(
-            developer: RAWDeveloper(),
+            developer: RAWDeveloper(options: NopeConfiguration.app.development),
             signer: ContentCredentialsSigner(
                 keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
                 certificateName: NopeBrand.app.certificateName),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
-            appVersion: version, softwareName: NopeBrand.app.softwareName, thumbnailer: ImageIOThumbnailer(),
-            metadataPolicy: NopeConfiguration.app.metadataPolicy)
+            appVersion: version, softwareName: NopeBrand.app.softwareName,
+            thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
+            metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
     }
 }

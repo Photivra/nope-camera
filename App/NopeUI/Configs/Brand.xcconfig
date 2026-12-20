@@ -1,0 +1,27 @@
+// The app's identifiers: what Xcode needs before any Swift runs (issue #206, part 2;
+// docs/plans/1.2.0-developer-base.md, section 5.2, decision 178). Entitlements and Info.plist are
+// filled from these build settings, so they can't live in Swift. The app's names and addresses
+// that the libraries use are in BrandConfig.swift beside this file. Included by
+// Config/Base.xcconfig.
+//
+// An app built on this package changes the values here to its own.
+
+// The bundle identifier of a development build. scripts/archive-app.sh passes the release
+// identifier for an archive.
+NOPE_BUNDLE_IDENTIFIER = com.photivra.nope.dev
+
+// The App Group that the app and its Control Center controls share for the person's settings
+// (issue #42), named after the bundle identifier so each build has its own. The entitlements and
+// the Info.plists read it; automatic signing registers it. No team ID is involved.
+NOPE_APP_GROUP_IDENTIFIER = group.$(NOPE_BUNDLE_IDENTIFIER)
+
+// The name under the app's icon on the Home Screen and in Settings (CFBundleDisplayName), for the
+// app and each of its extensions. The app's sentences that send the person to the Settings app
+// name the app as iOS lists it, so they must use this name too.
+NOPE_DISPLAY_NAME = nope.
+
+// The prefix of the kinds of the app's Control Center and Lock Screen controls, read from the
+// Info.plists of the app and the controls (NopeControlKindPrefix). A literal, not derived from
+// the bundle identifier: a control's kind must stay the same between releases and builds, or a
+// control the person placed stops working.
+NOPE_CONTROL_KIND_PREFIX = com.photivra.nope.controls

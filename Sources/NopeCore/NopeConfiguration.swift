@@ -4,9 +4,11 @@ import Foundation
 /// carry, and what every setting is before the person changes it (issue #206, part 4; decisions
 /// 201 and 202).
 ///
-/// ``standard`` is this package's defaults, written out here: the rules the package has always
-/// had. An app passes its configuration to ``NopeSettings/init(store:configuration:)`` and its
-/// ``metadataPolicy`` to ``PhotoSaver``; nothing else takes it.
+/// There is no default configuration and no default value (decision 209): an app passes every
+/// value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
+/// configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,
+/// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, and its ``capture`` to the
+/// capture backend.
 ///
 /// What stays fixed whatever an app sets: metadata is built from the policy and every file is read
 /// back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
@@ -15,9 +17,18 @@ import Foundation
 ///
 /// ```swift
 /// // A factory snapshot, made with the public API only.
-/// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: .standard)
+/// let blank = NopeConfiguration(
+///     metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
+///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral,
+///     metadataText: MetadataTextOptions(genericCameraModel: "Example camera")!, dngPreview: .none,
+///     viewer: ViewerLimits(
+///         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
+///         maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8),
+///     capture: .leastProcessing)
+/// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 /// draft.setFormat(.heif, isSelected: true)
-/// let configuration = NopeConfiguration(factorySettings: try draft.makeSnapshot())
+/// var configuration = blank
+/// configuration.factorySettings = try draft.makeSnapshot()
 /// let settings = NopeSettings(store: UserDefaultsSettingsStore(.standard), configuration: configuration)
 /// ```
 public struct NopeConfiguration: Equatable, Sendable {
@@ -36,39 +47,71 @@ public struct NopeConfiguration: Equatable, Sendable {
     public var factorySettings: NopeSettingsSnapshot
 
     /// The camera's lens, exposure, drive and astro values that Factory Defaults returns to.
-    /// A fresh install still opens in full auto on the default lens: these values apply on
-    /// Factory Defaults only.
+    /// ``CameraSetup/factory`` is full auto on the default lens.
     public var factoryCamera: CameraSetup
 
     /// The optional details that come on when the person turns off Remove All Optional Details
-    /// (``NopeSettings/setRemovesAllOptionalDetails(_:)``).
+    /// (``NopeSettings/setRemovesAllOptionalDetails(_:)``). The app's choice; the package has
+    /// none of its own.
     public var itemsOnWhenCustomizing: Set<MetadataItem>
 
-    /// Creates a configuration. Each argument left out is the package's default.
+    /// The RAW decoder's processing for the HEIF and JPEG copies (decision 210): the app passes
+    /// the same value to the package's developer (`RAWDeveloper(options:)`).
+    public var development: DevelopmentOptions
+
+    /// The texts the package writes in the app's words: the DNG's camera model when the person
+    /// hides it (decision 211, item A14). The app passes the same value to ``PhotoSaver``.
+    public var metadataText: MetadataTextOptions
+
+    /// Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
+    /// A15). The app passes the same value to ``PhotoSaver``.
+    public var dngPreview: DNGPreviewOptions
+
+    /// What the Last Photo viewer keeps, and at what size (decision 211, item A16). The app
+    /// passes the same value to ``PhotoSaver`` and makes its thumbnailer and previewer with it.
+    public var viewer: ViewerLimits
+
+    /// How photos are captured: the session's and the processed path's switches, the RAW and
+    /// processed formats, and whether a lens with Bayer RAW uses it (decision 211, items A1 to A6
+    /// and A8 to A11). The app passes the same value to the capture backend
+    /// (`AVFoundationCaptureBackend(brand:capture:)`).
+    public var capture: CaptureOptions
+
+    /// Creates a configuration. Every argument is required.
     ///
     /// - Parameters:
-    ///   - metadataPolicy: What a saved file may carry. ``MetadataPolicy/standard`` by default.
+    ///   - metadataPolicy: What a saved file may carry, such as ``MetadataPolicy/documented``.
     ///   - factorySettings: The settings before the person changes them, as a snapshot made with
-    ///     ``NopeSettings/makeSnapshot()``. The empty ``SettingsPreset/factorySettings`` by
-    ///     default: every setting has the package's default.
-    ///   - factoryCamera: The camera's values after Factory Defaults. ``CameraSetup/factory`` by
-    ///     default.
+    ///     ``NopeSettings/makeSnapshot()``, or ``NopeSettingsSnapshot/empty`` for the package's
+    ///     built-in value of every setting.
+    ///   - factoryCamera: The camera's values at first launch and after Factory Defaults, such
+    ///     as ``CameraSetup/factory``.
     ///   - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
-    ///     turned off. ``MetadataItem/standardItemsOnWhenCustomizing`` by default.
+    ///     turned off.
+    ///   - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
+    ///   - metadataText: The generic camera model's text.
+    ///   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
+    ///   - viewer: The Last Photo viewer's limits.
+    ///   - capture: How photos are captured, such as ``CaptureOptions/leastProcessing``.
     public init(
-        metadataPolicy: MetadataPolicy = .standard,
-        factorySettings: NopeSettingsSnapshot = SettingsPreset.factorySettings,
-        factoryCamera: CameraSetup = .factory,
-        itemsOnWhenCustomizing: Set<MetadataItem> = MetadataItem.standardItemsOnWhenCustomizing
+        metadataPolicy: MetadataPolicy,
+        factorySettings: NopeSettingsSnapshot,
+        factoryCamera: CameraSetup,
+        itemsOnWhenCustomizing: Set<MetadataItem>,
+        development: DevelopmentOptions,
+        metadataText: MetadataTextOptions,
+        dngPreview: DNGPreviewOptions,
+        viewer: ViewerLimits,
+        capture: CaptureOptions
     ) {
         self.metadataPolicy = metadataPolicy
         self.factorySettings = factorySettings
         self.factoryCamera = factoryCamera
         self.itemsOnWhenCustomizing = itemsOnWhenCustomizing
+        self.development = development
+        self.metadataText = metadataText
+        self.dngPreview = dngPreview
+        self.viewer = viewer
+        self.capture = capture
     }
-
-    /// This package's defaults: the standard metadata policy, no factory values of its own, the
-    /// factory camera and the standard customizing items. The settings behave exactly as they
-    /// did before configurations existed.
-    public static let standard = NopeConfiguration()
 }

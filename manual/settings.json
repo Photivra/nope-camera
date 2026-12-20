@@ -11,6 +11,10 @@
     "title": "Mirror Front Camera",
     "place": "Photos"
   },
+  "settings.distortionCorrection": {
+    "title": "Distortion Correction",
+    "place": "Photos"
+  },
   "settings.showProcessedMarker": {
     "title": "Show Processed Marker",
     "place": "Screen"
@@ -61,14 +65,6 @@
   },
   "settings.copies.heifBitDepth": {
     "title": "HEIF Bit Depth",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
-  "settings.copies.heifCompression": {
-    "title": "HEIF Compression",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
-  "settings.copies.jpegCompression": {
-    "title": "JPEG Compression",
     "place": "Photos › HEIF and JPEG Copies"
   },
   "settings.copies.look": {

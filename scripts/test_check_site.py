@@ -43,8 +43,8 @@ COPY = [
     "scripts/preview-site.sh",
 ]
 # Mirrored files that cases edit: copied into the test tree as real files.
-EDITED_APP_FILES = ["Sources/NopeUI/AccessibilitySettingsView.swift", "Sources/NopeUI/AboutScreen.swift",
-                    "Sources/NopeUI/Resources/Honesty.xcstrings"]
+EDITED_APP_FILES = ["App/NopeUI/AccessibilitySettingsView.swift", "App/NopeUI/AboutScreen.swift",
+                    "App/NopeUIResources/Honesty.xcstrings"]
 # Read-only inputs of the manual (String Catalogs, identifiers, test names): mirrored into the test
 # tree as real folders of symbolic links, which is quick; `edit` refuses to write through a link.
 MIRROR = ["Sources", "App", "Tests"]
@@ -177,7 +177,7 @@ def add_picture(tree, shot="camera-format-status", site_images=True):
     app_copy = b"heic stand-in"
     (tree / "manual/shots").mkdir(parents=True, exist_ok=True)
     replace_file(tree / "manual/shots" / f"{shot}.png", capture)
-    images = tree / "Sources/NopeUI/Resources/Manual/images"
+    images = tree / "App/NopeUIResources/Manual/images"
     images.mkdir(parents=True, exist_ok=True)
     replace_file(images / f"{shot}.heic", app_copy)
     # Added to the repository's own records, which list the pictures already captured.
@@ -597,7 +597,7 @@ def build_cases(base):
         # The home page's sources (docs/design/marketing-1.1.md, 7.5; plan 3.55, 3.57, 3.73).
         ("pronunciation in the description", "store/metadata/en-US/description.txt", "Photivra (foh-TIV-ruh,", "Photivra (foh-TEEV-ruh,",
          "isn't the site's pronunciation"),
-        ("pronunciation on About", "Sources/NopeUI/AboutScreen.swift", '"Photivra (foh-TIV-ruh,', '"Photivra (foh-TEEV-ruh,',
+        ("pronunciation on About", "App/NopeUI/AboutScreen.swift", '"Photivra (foh-TIV-ruh,', '"Photivra (foh-TEEV-ruh,',
          "the About screen's pronunciation line"),
         ("home: long title", "site/content/support.json", '"md": "Help and support · Photivra Nope Camera"',
          '"md": "Help and support · Photivra Nope Camera · get help, report a problem, devices"', "at most 60"),

@@ -21,7 +21,7 @@ each publication of the website. None of these steps needs a coding agent.
   (seconds, no build). Besides the checks every pull request runs, it fails while a gate in
   `manual/gates.json` is still pending, a topic listed in `manual/manual.json` has no file, a
   picture isn't captured for this version, or the app's manual file
-  (`Sources/NopeUI/Resources/Manual/`) is missing. Fix each item it lists, in a pull request,
+  (`App/NopeUIResources/Manual/`) is missing. Fix each item it lists, in a pull request,
   before the release pull request's last push.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
 - The App Store screenshots are captured from the release commit, after it is final and before
@@ -40,7 +40,7 @@ each publication of the website. None of these steps needs a coding agent.
   the integration branch on purpose, for this step.
 - In the same last push, after setting the release heading's date, set the copyright year:
   `scripts/set-copyright-year.sh`. It takes the year from that date and writes it to `NOTICE`, the
-  app's bundled copy `Sources/NopeUI/Resources/NOTICE.txt`, `store/metadata/en-US/copyright.txt`
+  app's bundled copy `App/NopeUIResources/NOTICE.txt`, `store/metadata/en-US/copyright.txt`
   and `README.md`: "2026" while the release's year is 2026, then "2026-2027" in the notices and
   "2026–2027" in the others (issue #209). Commit the four files with the push.
   `scripts/check-repo.sh` fails while any of them ends in another year than the release's.
@@ -131,7 +131,7 @@ workflow sets the build number by itself, so with it step 3 is only a check that
 `MARKETING_VERSION` is right.
 
 1. **Bundle identifier.** The App Store app is `com.photivra.nope`. It can't be changed after the
-   first upload. `App/Brand/Brand.xcconfig` (included by `Config/Base.xcconfig`) keeps
+   first upload. `App/NopeUI/Configs/Brand.xcconfig` (included by `Config/Base.xcconfig`) keeps
    `com.photivra.nope.dev` for development builds, so a development build and the App Store app
    are separate apps with separate settings on a device.
    For the release build, add this line to your untracked `Config/Local.xcconfig`, beside
@@ -147,7 +147,7 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    the line again for development builds.
 2. **App Store record and App Store ID.** In App Store Connect, create the app with the bundle
    identifier `com.photivra.nope` (Apps, "+", New App). Its Apple ID (App Information, a number)
-   is the App Store ID. Set `AboutScreen.appStoreID` in `Sources/NopeUI/AboutScreen.swift` to that
+   is the App Store ID. Set `AboutScreen.appStoreID` in `App/NopeUI/AboutScreen.swift` to that
    number, in quotes, in a pull request, and run `scripts/check-app-store-id.sh`: it must print
    "app store id set". Without it the About screen has no Rate or Review row.
 3. **Version and build number.** `MARKETING_VERSION` in `Config/Base.xcconfig` is the release

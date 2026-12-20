@@ -10,10 +10,13 @@ signed with Content Credentials when signing is on.
 
 | Path | What it is |
 |---|---|
-| `Package.swift` | The `NopeKit` Swift package: every module and its tests |
+| `Package.swift` | The `NopeKit` Swift package: the logic modules, `NopeViewfinder` and `NopeWatchLink`, and their tests; the interface is not part of it (decision 209) |
 | `Sources/<Module>/` | One folder per module, each with a DocC catalog (`<Module>.docc`) |
 | `Tests/<Module>Tests/` | Swift Testing unit tests for each module |
-| `App/NopeCamera.xcodeproj` | The app project: the `NopeApp` target and the `NopeAppUITests` UI tests, the extensions, and the `NopeWatch` app with its `NopeWatchUITests` (embedded in the iPhone app) |
+| `App/NopeCamera.xcodeproj` | The app project: the `NopeApp` target and the `NopeAppUITests` UI tests, the `NopeUI` framework with its resource bundle and its unit tests, the extensions, and the `NopeWatch` app with its `NopeWatchUITests` (embedded in the iPhone app) |
+| `App/NopeUI/` | The app's interface, the `NopeUI` framework target (a static framework linked into the app and the Lock Screen camera), with its DocC catalog; the shared scheme `NopeUI` builds it and runs its unit tests |
+| `App/NopeUIResources/` | The interface's resources, built as `NopeUIResources.bundle` and copied into the app, the Lock Screen camera and the unit tests: `Localizable.xcstrings`, `Honesty.xcstrings`, the built manual (`Manual/`) and the bundled notice files. `Bundle.module` in `NopeUI` names this bundle (`App/NopeUI/ModuleBundle.swift`) |
+| `App/NopeAppUnitTests/` | Swift Testing unit tests of `NopeUI`, run without a host app |
 | `App/NopeApp/` | App sources, `InfoPlist.xcstrings` and `PrivacyInfo.xcprivacy`; `Intents/` holds the Siri and Shortcuts App Intents and `AppShortcuts.xcstrings` |
 | `App/NopeCaptureExtension/` | The Lock Screen camera (LockedCameraCapture capture extension), with its own privacy manifest |
 | `App/NopeControls/` | The "Open nope." and Night Mode controls and the Live Activity's layouts (WidgetKit extension), with its own privacy manifest; its entitlements are `App/NopeControls.entitlements` |
@@ -33,12 +36,40 @@ signed with Content Credentials when signing is on.
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
 | `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation |
 | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity (decision 199): `PhoneWatchSession` (implements `WatchLink`), `WatchSessionLink` (implements `PhoneLink`), the `WatchConnectivitySession` protocol and `SystemWatchSession` | `NopeCore`, WatchConnectivity |
-| `NopeUI` | SwiftUI views. Now: `CameraScreen` (the 1.0.0 layout of issue #74, direction B: format status and state pills, warning chips, viewfinder, lens row with the Manual Controls button, drive strip and mode cards, manual readouts and dial, shutter row with Q (the quick menu), camera flip, last-photo slot, failure banner, first-run screen) and `SettingsScreen` (search, Presets, Photos, Privacy, Camera, Screen, More: Accessibility, Honesty, About and licenses) | `NopeCore`, SwiftUI |
+| `NopeUI` (the app's framework target in `App/NopeUI/`, not part of the package) | SwiftUI views. Now: `CameraScreen` (the 1.0.0 layout of issue #74, direction B: format status and state pills, warning chips, viewfinder, lens row with the Manual Controls button, drive strip and mode cards, manual readouts and dial, shutter row with Q (the quick menu), camera flip, last-photo slot, failure banner, first-run screen) and `SettingsScreen` (search, Presets, Photos, Privacy, Camera, Screen, More: Accessibility, Honesty, About and licenses) | `NopeCore`, SwiftUI |
 | App (`NopeApp`) | Wires `AVFoundationCaptureBackend` and a `PhotoSaver` (`RAWDeveloper`, `ImageIOReadBack`, `PhotoKitLibrary`, `ContentCredentialsSigner`) into `NopeCore`, supplies the viewfinder (`NopeViewfinder`, with its Debug UI-test pictures) and the hardware shutter, hosts `NopeUI`, holds the App Intents, and activates the Apple Watch link (`PhoneWatchSession` from `NopeWatchLink`) | Everything |
 | Watch app (`NopeWatch`) | The Apple Watch remote shutter: hosts `WatchRemote` from `NopeCore` with the `WatchSessionLink` of `NopeWatchLink` and its own SwiftUI screen; it takes no photos. It can't link `NopeCapture`: watchOS has no PhotoKit | `NopeCore`, `NopeWatchLink`, SwiftUI |
 | Extensions (`NopeCaptureExtension`, `NopeControls`) | The Lock Screen camera, wired like the app; the "Open nope." and Night Mode controls and the Live Activity's layouts | Everything; `NopeControls` uses only `NopeCore` (`NopeSettings`, and `LiveActivityContent` for the Live Activity), ActivityKit, AppIntents, WidgetKit and SwiftUI |
 
 `scripts/check-architecture.sh` enforces the import column on every pull request.
+
+## The app's configuration (decisions 209, 211 and 212)
+
+The package has no defaults of its own. An app passes every choice through one value,
+`NopeConfiguration`:
+
+- the metadata policy and the details that come on when Remove All Optional Details is turned
+  off;
+- the factory settings (a `NopeSettingsSnapshot`, which `FactorySettings` writes out) and the
+  factory camera, applied at first launch by `CameraModel.restoreCamera(from:)`;
+- the copies' development (`DevelopmentOptions`);
+- the generic camera model's text (`MetadataTextOptions`);
+- the DNG preview (`DNGPreviewOptions`: its size, byte budget and JPEG qualities);
+- the viewer's limits (`ViewerLimits`);
+- the capture options (`CaptureOptions`).
+
+The same values go to the adapters that need them: `RAWDeveloper(options:)`, `PhotoSaver`,
+`AVFoundationCaptureBackend` and `SystemCaptureHardware(brand:capture:)`. What stays the same for
+every app (the read-back, one checked Bayer frame per RAW, the signed claim's sentences) is in
+AGENTS.md, "The package's guarantees".
+
+Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
+configuration, and `AppConfigurationTests` pins each one. One value there isn't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`) replaces the
+person's `DevelopedFileOptions` qualities in the save settings the app hands to `CameraModel`
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps the choice for other apps. A developer building another app on the
+package can use that folder and its `README.md` as a guide: copy the files, change the values,
+and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 
 ## Data flow
 
@@ -174,6 +205,18 @@ is the default front lens and `.frontUltraWide` the wider one. Pinch stays rear-
            captureReadiness, captures, and reports interruptions and thermal state and
            whether the photo output can take a photo silently (shutterSoundSuppressionSupported)
 ```
+
+The app's capture options (`CaptureOptions`, set in `App/NopeUI/Configs/CaptureConfig.swift` and
+passed as `NopeConfiguration.capture`) reach the backend through
+`AVFoundationCaptureBackend(hardware:authorization:capture:)`: `LensCatalog` takes the preferred
+Bayer format and the processed container from them, `CapturePolicy` turns them into the processed
+path's and the RAW session's `ProcessingSwitches` (a Bayer RAW photo stays at `.speed` with every
+switch off whatever they say), and `PhotoSettingsFactory` applies those switches, with the
+processed photo's `AVVideoQualityKey` (`ProcessedCaptureOptions.compressionQuality`) in its
+format dictionary. The capture
+preference reaches `CameraModel` as the backend's `capturePreference`, which chooses each lens's
+`CaptureFormat`; a processed photo from a lens with Bayer RAW is marked `isProcessedByChoice`, and
+its Content Credentials claim says so in its own sentence.
 
 ### Manual controls
 
@@ -815,7 +858,7 @@ registers no channel.
 
 ### The viewfinder
 
-`NopeUI` may import only `NopeCore` and SwiftUI, and `NopeCapture` may not import UIKit, so the
+`NopeUI` may import only `NopeCore`, Foundation and SwiftUI, and `NopeCapture` may not import UIKit, so the
 preview crosses the layers as an opaque `CameraPreviewSource`. The AVFoundation backend's source
 is a `CaptureSessionPreviewSource`; `NopeViewfinder`'s `Viewfinder` view turns it into an
 `AVCaptureVideoPreviewLayer`, and the app passes it to `CameraScreen(model:settings:viewfinder:)`.
@@ -1119,7 +1162,7 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 
 - **Only single and self-timer photos** are comparison shots (`CameraModel.comparisonAppliesToNextPhoto`):
   never a burst, a bracket or an interval series.
-- **The app's photo is unchanged.** The session keeps `ProcessingSwitches.leastProcessing`; for the
+- **The app's photo is unchanged.** The session keeps its switches (`ProcessingSwitches.bayerRAWSession(_:)` or `.processed(_:)`); for the
   second photo only, `SystemCaptureHardware` raises the photo output's
   `maxPhotoQualityPrioritization` to `.quality` (a `.quality` photo needs it), then sets it back
   to `.speed` and prepares the session's RAW settings again before returning

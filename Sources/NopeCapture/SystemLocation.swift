@@ -74,3 +74,15 @@ enum SystemLocation {
         }
     }
 }
+
+extension CoreLocationProvider {
+    /// Creates the provider over Core Location. Create it on the main thread, so Core Location
+    /// calls its delegate there.
+    ///
+    /// Here, with the Core Location calls it wires in, rather than in `CoreLocationProvider.swift`:
+    /// it needs a device's location services, so it is verified on a device and is outside the
+    /// coverage gate with this file (scripts/coverage-exclusions.txt).
+    public convenience init() {
+        self.init(authorization: SystemLocationAuthorization(), updates: SystemLocation.liveFixes)
+    }
+}

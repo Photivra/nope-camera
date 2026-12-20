@@ -303,6 +303,10 @@ public struct PhotoDetails: Equatable, Sendable {
     /// The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
     /// part of `Software` from the system's; empty when the plan named no app.
     public let appName: String
+    /// The generic camera model the files were written with
+    /// (``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from the
+    /// exact one.
+    public let genericCameraModel: String
 
     /// Creates details.
     ///
@@ -321,12 +325,14 @@ public struct PhotoDetails: Equatable, Sendable {
     ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
     ///   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
     ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
+    ///     package has no default.
     public init(
         files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
         signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
         distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
         capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true,
-        appName: String = ""
+        appName: String = "", genericCameraModel: String
     ) {
         self.rawClipping = rawClipping
         self.distortionCorrection = distortionCorrection
@@ -341,6 +347,7 @@ public struct PhotoDetails: Equatable, Sendable {
         self.inPhotos = inPhotos
         self.writesStandardFileTags = writesStandardFileTags
         self.appName = appName
+        self.genericCameraModel = genericCameraModel
     }
 
     /// The optional items that were written.
@@ -536,13 +543,15 @@ extension PhotoDetails {
         let formats = Set(files.map(\.file.format))
         return PhotoDetails(
             files: files.map {
-                fileDetails($0, look: look, options: options, appName: plan.softwareName, fields: plan.policy.fields)
+                fileDetails(
+                    $0, look: look, options: options, appName: plan.softwareName,
+                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
             },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
             items: MetadataItem.allCases.map { item in
                 let state = state(
                     of: item, settings: plan.settings, inventories: inventories, appName: plan.softwareName,
-                    fields: plan.policy.fields)
+                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
                 return ItemReceipt(
                     item: item, state: state,
                     value: state == .written ? value(of: item, in: inventories, appName: plan.softwareName) : nil)
@@ -550,7 +559,8 @@ extension PhotoDetails {
             lockedItems: lockedItems(for: formats), signature: signature, timings: timings, rawClipping: rawClipping,
             distortionCorrection: distortionCorrection, lensAndCamera: lensAndCamera(in: inventories),
             capture: capture, inPhotos: PhotosPairing(files: files.map(\.file), pairing: pairing),
-            writesStandardFileTags: plan.settings.writesStandardFileTags, appName: plan.softwareName)
+            writesStandardFileTags: plan.settings.writesStandardFileTags, appName: plan.softwareName,
+            genericCameraModel: plan.metadataText.genericCameraModel)
     }
 
     /// One file's details.
@@ -560,11 +570,12 @@ extension PhotoDetails {
     ///   - look: The developed look.
     ///   - options: The options developed copies were made with.
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
+    ///   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
     ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
     /// - Returns: The details.
     static func fileDetails(
         _ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(),
-        appName: String, fields: [MetadataField]
+        appName: String, genericCameraModel: String, fields: [MetadataField]
     ) -> File {
         let file = checked.file
         let inventory = checked.readBack.file.inventory
@@ -582,7 +593,7 @@ extension PhotoDetails {
             whiteLevels: isRAW ? values(Tag.whiteLevel, in: inventory) : [],
             storesLensCorrections: isRAW && inventory.tags.contains { $0.directory == .primary && Tag.opcodeLists.contains($0.tag) },
             processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory, fields: fields),
-            entries: entries(of: inventory, appName: appName), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
+            entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
             preview: isRAW ? Preview(inventory.previews.first) : nil)
@@ -704,16 +715,18 @@ extension PhotoDetails {
     ///   - settings: The metadata choices the files were written with.
     ///   - inventories: Each file's read-back.
     ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
     ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item
     ///     each tag belongs to. ``MetadataField/catalog`` by default.
     /// - Returns: The state.
     static func state(
         of item: MetadataItem, settings: MetadataSettings, inventories: [MetadataInventory], appName: String,
-        fields: [MetadataField] = MetadataField.catalog
+        genericCameraModel: String, fields: [MetadataField] = MetadataField.catalog
     ) -> ItemReceipt.State {
         guard settings.isOn(item) else { return .removed }
         let tags = inventories.flatMap(\.tags).filter { $0.text?.isEmpty != true }
-        return tags.contains { holds(item, $0, appName: appName, fields: fields) } ? .written : .nothingToWrite
+        return tags.contains { holds(item, $0, appName: appName, genericCameraModel: genericCameraModel, fields: fields) }
+            ? .written : .nothingToWrite
     }
 
     /// Whether a tag carries an item.
@@ -723,11 +736,13 @@ extension PhotoDetails {
     ///   - tag: A tag with a value.
     ///   - appName: The app's ``NopeBrand/softwareName``: a `Software` value that starts with it
     ///     carries the app's name. Empty when the app named none.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``: a
+    ///     `UniqueCameraModel` with any other value carries the exact camera model.
     ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which say which item a
     ///     tag belongs to. ``MetadataField/catalog`` by default.
     /// - Returns: `true` if the tag is one of the item's.
     static func holds(
-        _ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String,
+        _ item: MetadataItem, _ tag: MetadataInventory.Tag, appName: String, genericCameraModel: String,
         fields: [MetadataField] = MetadataField.catalog
     ) -> Bool {
         switch item {
@@ -736,7 +751,7 @@ extension PhotoDetails {
         case .makerNotes:
             return tag.directory == .exif && tag.tag == Tag.makerNote
         case .exactCameraModel:
-            return tag.tag == MetadataField.uniqueCameraModel.tag && tag.text != MetadataPlan.genericUniqueCameraModel
+            return tag.tag == MetadataField.uniqueCameraModel.tag && tag.text != genericCameraModel
         case .appNameAndVersion, .systemVersion:
             guard tag.directory == .primary, tag.tag == MetadataField.software.tag, let text = tag.text else { return false }
             let hasAppName = !appName.isEmpty && text.hasPrefix(appName)

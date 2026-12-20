@@ -18,7 +18,7 @@ holder="Example Holder, LLC"
 new_tree() {
   local d="$work/$1" years_hyphen=2026 years_dash=2026 f
   [[ $3 == 2026 ]] || { years_hyphen="2026-$3"; years_dash="2026–$3"; }
-  mkdir -p "$d/Config" "$d/store/metadata/en-US" "$d/Sources/NopeUI/Resources"
+  mkdir -p "$d/Config" "$d/store/metadata/en-US" "$d/App/NopeUIResources"
   for f in TRADEMARKS.md CONTRIBUTING.md SECURITY.md THIRD_PARTY.md AGENTS.md; do echo "# $f" >"$d/$f"; done
   printf '                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n' >"$d/LICENSE"
   printf '@AGENTS.md\n' >"$d/CLAUDE.md"
@@ -26,14 +26,14 @@ new_tree() {
   printf 'MARKETING_VERSION = 1.1.0\n' >"$d/Config/Base.xcconfig"
   printf '# Changelog\n\n## [Unreleased]\n\n## [1.1.0] - %s\n\n## [1.0.0] - 2026-11-23\n' "$2" >"$d/CHANGELOG.md"
   printf 'Example\nCopyright (C) %s %s\n\nMore text.\nThe brand files are Copyright (C) %s Example\nHolder, LLC, all rights reserved.\n' "$years_hyphen" "$holder" "$years_hyphen" >"$d/NOTICE"
-  cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+  cp "$d/NOTICE" "$d/App/NopeUIResources/NOTICE.txt"
   printf '%s %s\n' "$years_dash" "$holder" >"$d/store/metadata/en-US/copyright.txt"
   printf '# Example\n\n## License\n\n© %s %s\n\nThe source code is licensed.\n' "$years_dash" "$holder" >"$d/README.md"
   mkdir -p "$d/c2pa-lib"
   printf '# Crates\n\n| Crate | Version | License | Source |\n|---|---|---|---|\n| abnf | 0.13.0 | MIT | x |\n| Rust standard library (std) | 1.99.1 | MIT | y |\n' >"$d/c2pa-lib/CRATES.md"
-  printf 'Licenses\n\nabnf 0.13.0: MIT. Texts [1].\n\nRust 1.99.1 (https://www.rust-lang.org): its standard library.\n' >"$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
+  printf 'Licenses\n\nabnf 0.13.0: MIT. Texts [1].\n\nRust 1.99.1 (https://www.rust-lang.org): its standard library.\n' >"$d/App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt"
   printf '{"pins":[{"identity":"swift-crypto","state":{"revision":"da9d","version":"4.5.2"}}],"version":3}\n' >"$d/Package.resolved"
-  printf 'Third-party software\n\nswift-crypto 4.5.2 (https://github.com/apple/swift-crypto). Apache-2.0.\n' >"$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
+  printf 'Third-party software\n\nswift-crypto 4.5.2 (https://github.com/apple/swift-crypto). Apache-2.0.\n' >"$d/App/NopeUIResources/THIRD-PARTY-NOTICES.txt"
   git -C "$d" init -q && git -C "$d" add -A
   echo "$d"
 }
@@ -52,23 +52,23 @@ d=$(new_tree stale 2027-01-15 2026)
 expect fail "every place still ends in 2026 after a 2027 release" "$d" "NOTICE ends the copyright in 2026"
 
 # One failing tree for each file whose year differs.
-d=$(new_tree notice-second 2027-01-15 2027); sed -i.bak 's/are Copyright (C) 2026-2027/are Copyright (C) 2026/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+d=$(new_tree notice-second 2027-01-15 2027); sed -i.bak 's/are Copyright (C) 2026-2027/are Copyright (C) 2026/' "$d/NOTICE" && cp "$d/NOTICE" "$d/App/NopeUIResources/NOTICE.txt"
 expect fail "NOTICE's second mention keeps the old year" "$d" "NOTICE writes different copyright years: 2026, 2026-2027"
-d=$(new_tree notice 2027-01-15 2027); sed -i.bak 's/2026-2027/2026-2028/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+d=$(new_tree notice 2027-01-15 2027); sed -i.bak 's/2026-2027/2026-2028/' "$d/NOTICE" && cp "$d/NOTICE" "$d/App/NopeUIResources/NOTICE.txt"
 expect fail "NOTICE's year differs" "$d" "the copyright lines differ"
 d=$(new_tree store 2027-01-15 2027); printf '2026–2028 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
 expect fail "copyright.txt's year differs" "$d" "copyright.txt ends the copyright in 2028"
 d=$(new_tree readme 2027-01-15 2027); sed -i.bak 's/© 2026–2027/© 2026/' "$d/README.md"
 expect fail "README.md's year differs" "$d" "README.md ends the copyright in 2026"
-d=$(new_tree bundled 2027-01-15 2027); sed -i.bak 's/2026-2027/2026/' "$d/Sources/NopeUI/Resources/NOTICE.txt"
+d=$(new_tree bundled 2027-01-15 2027); sed -i.bak 's/2026-2027/2026/' "$d/App/NopeUIResources/NOTICE.txt"
 expect fail "the bundled NOTICE.txt differs" "$d" "NOTICE.txt is not a copy of NOTICE"
 d=$(new_tree holder 2027-01-15 2027); printf '2026–2027 Other Holder\n' >"$d/store/metadata/en-US/copyright.txt"
 expect fail "copyright.txt names another holder" "$d" "the copyright lines differ"
 
 # Lines in another form.
-d=$(new_tree notice-dash 2027-01-15 2027); sed -i.bak 's/2026-2027/2026–2027/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+d=$(new_tree notice-dash 2027-01-15 2027); sed -i.bak 's/2026-2027/2026–2027/' "$d/NOTICE" && cp "$d/NOTICE" "$d/App/NopeUIResources/NOTICE.txt"
 expect fail "an en dash in NOTICE" "$d" "NOTICE has no copyright line"
-d=$(new_tree notice-spaced 2027-01-15 2027); sed -i.bak 's/2026-2027/2026 - 2027/' "$d/NOTICE" && cp "$d/NOTICE" "$d/Sources/NopeUI/Resources/NOTICE.txt"
+d=$(new_tree notice-spaced 2027-01-15 2027); sed -i.bak 's/2026-2027/2026 - 2027/' "$d/NOTICE" && cp "$d/NOTICE" "$d/App/NopeUIResources/NOTICE.txt"
 expect fail "spaces around NOTICE's hyphen" "$d" "NOTICE has no copyright line"
 d=$(new_tree store-hyphen 2027-01-15 2027); printf '2026-2027 %s\n' "$holder" >"$d/store/metadata/en-US/copyright.txt"
 expect fail "a hyphen in copyright.txt" "$d" "copyright.txt has no copyright line"
@@ -86,14 +86,14 @@ expect fail "no dated release in CHANGELOG.md" "$d" "CHANGELOG.md has no dated r
 # The bundled third-party license texts cover c2pa-lib/CRATES.md and Package.resolved.
 d=$(new_tree crate-missing 2026-12-20 2026); printf '| zip | 9.5.1 | MIT | z |\n' >>"$d/c2pa-lib/CRATES.md"
 expect fail "a crate in CRATES.md without its license entry" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for zip 9.5.1"
-d=$(new_tree std-missing 2026-12-20 2026); sed -i.bak 's/^Rust 1.99.1 /Rust 1.98.0 /' "$d/Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt"
+d=$(new_tree std-missing 2026-12-20 2026); sed -i.bak 's/^Rust 1.99.1 /Rust 1.98.0 /' "$d/App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt"
 expect fail "the Rust standard library at another version" "$d" "has no entry for Rust 1.99.1"
 d=$(new_tree crate-prefix 2026-12-20 2026); sed -i.bak 's/| abnf | 0.13.0 |/| abnf | 0.13 |/' "$d/c2pa-lib/CRATES.md"
 expect fail "a crate whose version is only a prefix of the entry's" "$d" "C2PA-LIBRARY-LICENSES.txt has no entry for abnf 0.13"
 d=$(new_tree pin-version 2026-12-20 2026); sed -i.bak 's/"4.5.2"/"4.6.0"/' "$d/Package.resolved"
 expect fail "a Swift package pinned at a version the notices don't name" "$d" "THIRD-PARTY-NOTICES.txt has no entry for swift-crypto 4.6.0"
-d=$(new_tree notices-gone 2026-12-20 2026); rm "$d/Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
-expect fail "the bundled THIRD-PARTY-NOTICES.txt is missing" "$d" "missing or empty: Sources/NopeUI/Resources/THIRD-PARTY-NOTICES.txt"
+d=$(new_tree notices-gone 2026-12-20 2026); rm "$d/App/NopeUIResources/THIRD-PARTY-NOTICES.txt"
+expect fail "the bundled THIRD-PARTY-NOTICES.txt is missing" "$d" "missing or empty: App/NopeUIResources/THIRD-PARTY-NOTICES.txt"
 
 # Unit tests keep settings in memory: a real UserDefaults store in Tests/ fails, the in-memory
 # store's own file may name one.
@@ -103,9 +103,15 @@ expect pass "the in-memory store's file names a real suite" "$d"
 d=$(new_tree real-suite 2026-12-20 2026); mkdir -p "$d/Tests/NopeCoreTests"
 printf 'let store = UserDefaults(suiteName: "x")!\n' >"$d/Tests/NopeCoreTests/SomeTests.swift"; git -C "$d" add -A
 expect fail "a unit test with a real UserDefaults suite" "$d" "a unit test uses a real UserDefaults store"
-d=$(new_tree standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeUITests"
-printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeUITests/SomeTests.swift"; git -C "$d" add -A
+d=$(new_tree standard-store 2026-12-20 2026); mkdir -p "$d/App/NopeAppUnitTests"
+printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/App/NopeAppUnitTests/SomeTests.swift"; git -C "$d" add -A
 expect fail "a unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
+d=$(new_tree app-memory-store 2026-12-20 2026); mkdir -p "$d/App/NopeAppUnitTests"
+printf 'let store = UserDefaults(suiteName: "x")!\n' >"$d/App/NopeAppUnitTests/MemoryDefaults.swift"; git -C "$d" add -A
+expect pass "the app's in-memory store's file names a real suite" "$d"
+d=$(new_tree package-standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeCoreTests"
+printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeCoreTests/SomeTests.swift"; git -C "$d" add -A
+expect fail "a package unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
 
 # UI test targets hold only tests that launch the app (issue #336).
 d=$(new_tree ui-launch 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
@@ -132,6 +138,9 @@ expect fail "a fixed wait with no reason" "$d" "BUITests.swift:2:"
 d=$(new_tree sleep-reason-below 2026-12-20 2026); mkdir -p "$d/App/NopeAppIntentsUITests"
 printf '    try? await Task.sleep(for: .seconds(2))\n    // Fixed wait: a reason below the line doesn\x27t count.\n' >"$d/App/NopeAppIntentsUITests/CUITests.swift"; git -C "$d" add -A
 expect fail "a reason below the wait doesn't count" "$d" "CUITests.swift:1:"
+d=$(new_tree sleep-unit-test 2026-12-20 2026); mkdir -p "$d/App/NopeAppUnitTests"
+printf '    try await Task.sleep(for: .milliseconds(300))\n' >"$d/App/NopeAppUnitTests/DTests.swift"; git -C "$d" add -A
+expect pass "a unit test target's sleep is not a UI test's fixed wait" "$d"
 
 # scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
 d=$(new_tree set 2027-01-15 2026)

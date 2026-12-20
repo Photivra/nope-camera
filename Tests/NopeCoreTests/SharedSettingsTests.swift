@@ -398,7 +398,7 @@ struct NopeSettingsSnapshotTests {
             RememberedDrive(timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true))
         settings.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background)
         settings.setCustomColor(NopeRGB(hex: 0xFE_DC_BA), for: .foreground)
-        settings.setAppearance(Self.longest(NopeTheme.Identifier.self))
+        settings.setAppearance("purpleAndYellow")  // Photivra Nope Camera's longest identifier
         settings.setShutterSound(true)
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)

@@ -4,7 +4,7 @@ Issue 221. Design: [release-1.1-final.md](release-1.1-final.md), section 3, with
 
 This is the specification of every notice Photivra Nope Camera shows: what a person needs at that moment, the form that answers the need, and the shared parts every form is built from. Keep the inventory current: a pull request that adds, removes or moves a notice changes this file.
 
-**Status (1.1.0's final build, group NF).** The shared parts and the forms are built (`Sources/NopeUI/Notices.swift`, `Sources/NopeUI/NoticeForms.swift`) and audited in the Debug gallery (`-NopeNoticeGallery`, `NoticeGalleryUITests`). The app's own notices use the forms since groups NA (the camera) and NS (Settings and sheets) were merged in wave 1; the mode cards (MC) and the viewer (VW) use them in their own files. The "Built as" column names the view that draws each form.
+**Status (1.1.0's final build, group NF).** The shared parts and the forms are built (`App/NopeUI/Notices.swift`, `App/NopeUI/NoticeForms.swift`) and audited in the Debug gallery (`-NopeNoticeGallery`, `NoticeGalleryUITests`). The app's own notices use the forms since groups NA (the camera) and NS (Settings and sheets) were merged in wave 1; the mode cards (MC) and the viewer (VW) use them in their own files. The "Built as" column names the view that draws each form.
 
 ## Choosing a form for a new notice
 

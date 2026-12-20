@@ -67,13 +67,19 @@ want=$(awk '/^  ui-tests-ipad-shard:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { 
 got=$("$runner" --dry-run --only ui-tests-ipad | sed -n 1p | grep -oE -- '-skip-testing:[A-Za-z0-9_/]+' || true)
 check "the iPad shards skip build.yml's iPad skip" "$got" "$want"
 check "the unit tests use build.yml's Simulator" \
-  "$("$runner" --dry-run --only unit-tests | grep -cF -- "-destination $(printf '%q' "$(sed -nE 's/^  SIMULATOR: (.*)$/\1/p' "$root/.github/workflows/build.yml")")")" 1
+  "$("$runner" --dry-run --only unit-tests | grep -cF -- "-destination $(printf '%q' "$(sed -nE 's/^  SIMULATOR: (.*)$/\1/p' "$root/.github/workflows/build.yml")")")" 2
 check "the unit tests step runs the store page tool's tests" \
   "$("$runner" --dry-run --only unit-tests | grep -c -- 'swift test --package-path Tools/StorePage')" 1
 check "build.yml's unit-tests-run job runs the store page tool's tests" \
   "$(awk '/^  unit-tests-run:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c 'run: swift test --package-path Tools/StorePage$')" 1
 check "the unit tests run with build.yml's coverage flag" \
-  "$("$runner" --dry-run --only unit-tests | grep -c -- '-enableCodeCoverage YES')" 1
+  "$("$runner" --dry-run --only unit-tests | grep -c -- '-enableCodeCoverage YES')" 2
+check "the unit tests step runs the app's unit tests" \
+  "$("$runner" --dry-run --only unit-tests | grep -c -- '-project App/NopeCamera.xcodeproj -scheme NopeUI')" 1
+check "build.yml's unit-tests-run job runs the app's unit tests" \
+  "$(awk '/^  unit-tests-run:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c '^ *-scheme NopeUI$')" 1
+check "the coverage gate reads the app's unit tests, as build.yml's does" \
+  "$("$runner" --dry-run --only unit-tests | grep -c -- 'check-coverage.sh .* --app ')$(grep -c 'run: scripts/check-coverage.sh DerivedData --app DerivedData-app$' "$root/.github/workflows/build.yml")" 11
 check "an unknown step is refused" "$("$runner" --only nonsense >/dev/null 2>&1; echo $?)" 2
 check "--only and --from together are refused" "$("$runner" --only docs --from docs >/dev/null 2>&1; echo $?)" 2
 
@@ -142,7 +148,7 @@ mkdir -p "$d/out/DerivedData-ui/Build/Products"
 run
 check "a full run passes" "$status" 0
 check "a full run runs the steps in CI's order" "$(calls)" \
-  "check-one.sh ;check-two.sh --flag;test-check-coverage.sh ;test-dump-tags.sh ;xcodebuild test;check-coverage.sh $d/out/DerivedData-unit;swift test;xcodebuild build-for-testing;check-launch-screen.sh $d/out/DerivedData-ui/Build/Products/Debug-iphonesimulator/nope.app;ui-test-shards.sh count;run-ui-test-shard.sh 1;run-ui-test-shard.sh 2;ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
+  "check-one.sh ;check-two.sh --flag;test-check-coverage.sh ;test-dump-tags.sh ;xcodebuild test;xcodebuild test;check-coverage.sh $d/out/DerivedData-unit;swift test;xcodebuild build-for-testing;check-launch-screen.sh $d/out/DerivedData-ui/Build/Products/Debug-iphonesimulator/nope.app;ui-test-shards.sh count;run-ui-test-shard.sh 1;run-ui-test-shard.sh 2;ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
 check "the summary table lists each part and a total" "$(sed -n '/^Step /,$p' <<<"$output" | grep -cE '^(repo-checks|ui-tests 2/2|ui-tests-ipad 1/1|ui-tests-watch|docs|total) ')" 6
 check "the file validators are skipped when they aren't installed" "$(grep -c '^file-compat  *skipped' <<<"$output")" 2
 check "a full run says every step passed" "$(tail -1 <<<"$output")" "Every step that ran passed."

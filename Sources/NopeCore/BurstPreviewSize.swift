@@ -6,18 +6,18 @@ import Foundation
 /// Each frame gets a screen-size preview: its longest side is the device screen's long side in
 /// pixels (`UIScreen.nativeBounds`, which the app passes in as
 /// ``CameraModel/screenPixelSize``), never more than the full preview size. The last frame of
-/// the burst then gets a full-size preview, ``lastFrame`` (3072 px), as a single photo does.
-/// Without a screen size, every frame gets the full size.
+/// the burst then gets a full-size preview, the app's ``ViewerLimits/previewMaximumPixelSize``,
+/// as a single photo does. Without a screen size, every frame gets the full size.
 public enum BurstPreviewSize {
-    /// The last frame's preview size: the full size, ``SessionPhotos/previewMaximumPixelSize``.
-    public static let lastFrame = SessionPhotos.previewMaximumPixelSize
-
     /// The longest side of each frame's preview, in pixels.
     ///
-    /// - Parameter screenLongSide: The screen's long side, in pixels, or `nil` when unknown.
-    /// - Returns: The screen's long side, between 1 and ``lastFrame``; ``lastFrame`` when unknown.
-    public static func frame(screenLongSide: Int?) -> Int {
-        min(max(screenLongSide ?? lastFrame, 1), lastFrame)
+    /// - Parameters:
+    ///   - screenLongSide: The screen's long side, in pixels, or `nil` when unknown.
+    ///   - fullSize: The full preview size, the app's ``ViewerLimits/previewMaximumPixelSize``,
+    ///     which the last frame gets.
+    /// - Returns: The screen's long side, between 1 and `fullSize`; `fullSize` when unknown.
+    public static func frame(screenLongSide: Int?, fullSize: Int) -> Int {
+        min(max(screenLongSide ?? fullSize, 1), fullSize)
     }
 
     /// The memory a preview of a size can take while it is made: its decoded pixels, 4 bytes

@@ -38,7 +38,7 @@ struct KeyProviderTests {
 struct ManifestTests {
     @Test func jsonIsExactlyTheManifest() {
         let manifest = ContentCredentialsManifest(
-            file: .singleFrameRAW, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+            file: .singleFrameRAW, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
             instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!)
         #expect(
             manifest.json()
@@ -46,9 +46,20 @@ struct ManifestTests {
         )
     }
 
+    @Test func aComputationalCaptureManifestNamesItsSourceType() {
+        let manifest = ContentCredentialsManifest(
+            file: .chosenProcessedHEIF, sourceType: .computationalCapture,
+            generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+            instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!)
+        #expect(
+            manifest.json()
+                == #"{"assertions":[{"data":{"actions":[{"action":"c2pa.created","description":"Captured by Photivra Nope Camera and processed by the device's camera.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture"}]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/heic","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
+        )
+    }
+
     @Test(arguments: SignableFile.allCases)
     func formatFollowsTheContainer(file: SignableFile) {
-        let manifest = ContentCredentialsManifest(file: file, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID())
+        let manifest = ContentCredentialsManifest(file: file, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID())
         #expect(manifest.format == file.mediaType)
     }
 
@@ -66,9 +77,30 @@ struct ManifestTests {
                 ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
                     == "Captured by Photivra Nope Camera and processed by the device's camera, because this lens can't save RAW.")
         }
+        for file in [SignableFile.chosenProcessedHEIF, .chosenProcessedJPEG] {
+            #expect(
+                ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+                    == "Captured by Photivra Nope Camera and processed by the device's camera.")
+        }
         for file in SignableFile.allCases {
             #expect(!ContentCredentialsManifest.description(of: file, by: TestBrand.signerName).localizedCaseInsensitiveContains("zero processing"))
         }
+    }
+
+    /// Decision 211, question 9: the four cases each give their own sentence, and only a file
+    /// processed by the app's choice on a lens that can save RAW gives the fourth.
+    @Test func eachOfTheFourCasesHasItsOwnSentence() {
+        let raw = ContentCredentialsManifest.description(of: .singleFrameRAW, by: TestBrand.signerName)
+        let developed = ContentCredentialsManifest.description(of: .developedHEIF, by: TestBrand.signerName)
+        let noRAW = ContentCredentialsManifest.description(of: .deviceProcessedHEIF, by: TestBrand.signerName)
+        let chosen = ContentCredentialsManifest.description(of: .chosenProcessedHEIF, by: TestBrand.signerName)
+        #expect(Set([raw, developed, noRAW, chosen]).count == 4)
+        #expect(!chosen.contains("can't save RAW"))
+        for file in SignableFile.allCases {
+            let sentence = ContentCredentialsManifest.description(of: file, by: TestBrand.signerName)
+            #expect((sentence == chosen) == file.isProcessedByChoice)
+        }
+        #expect(ContentCredentialsManifest.description(of: .chosenProcessedJPEG, by: TestBrand.signerName) == chosen)
     }
 
     @Test func claimGeneratorIsTheBrandsSigner() {
@@ -114,7 +146,7 @@ struct OfflineContextTests {
         let builder = try Builder(
             context: OfflineC2PAContext.make(),
             manifestJSON: ContentCredentialsManifest(
-                file: .developedJPEG, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID()
+                file: .developedJPEG, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID()
             ).json())
         try builder.setRemote(url: URL(string: "https://example.invalid/manifest.c2pa")!)
         builder.setNoEmbed()
@@ -140,17 +172,68 @@ struct OfflineContextTests {
 struct SignableFileTests {
     @Test(arguments: SignableFile.allCases)
     func roundTripsThroughPhotoFile(file: SignableFile) {
-        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice)
+        let photoFile = PhotoFile(format: file.format, data: Data(), isProcessedByDevice: file.isProcessedByDevice,
+            isProcessedByChoice: file.isProcessedByChoice)
         #expect(SignableFile(photoFile) == file)
     }
 
     @Test func aDNGIsAlwaysSingleFrameRAW() {
         #expect(SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true)) == .singleFrameRAW)
+        #expect(
+            SignableFile(PhotoFile(format: .raw, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true))
+                == .singleFrameRAW)
+    }
+
+    /// The fourth sentence's kinds come only from a file the camera processed by the app's choice
+    /// (decision 211, question 9); a developed copy never carries the choice.
+    @Test func onlyAFileProcessedByChoiceIsChosenProcessed() {
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true)) == .chosenProcessedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByDevice: true, isProcessedByChoice: true)) == .chosenProcessedJPEG)
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByDevice: true)) == .deviceProcessedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByDevice: true)) == .deviceProcessedJPEG)
+        #expect(SignableFile(PhotoFile(format: .heif, data: Data(), isProcessedByChoice: true)) == .developedHEIF)
+        #expect(SignableFile(PhotoFile(format: .jpeg, data: Data(), isProcessedByChoice: true)) == .developedJPEG)
+        for file in SignableFile.allCases {
+            #expect(!file.isProcessedByChoice || file.isProcessedByDevice)
+        }
+        #expect(SignableFile.chosenProcessedHEIF.mediaType == "image/heic")
+        #expect(SignableFile.chosenProcessedJPEG.mediaType == "image/jpeg")
     }
 
     @Test func mediaTypes() {
         #expect(SignableFile.singleFrameRAW.mediaType == "image/x-adobe-dng")
         #expect(SignableFile.developedHEIF.mediaType == "image/heic")
         #expect(SignableFile.deviceProcessedJPEG.mediaType == "image/jpeg")
+    }
+}
+
+/// The IPTC digital source type of each file (decision 211, question 9, decided by the maintainer
+/// on 2026-12-19): `computationalCapture` only for a file the camera processed from a capture
+/// that let it merge frames; `digitalCapture` for every single-frame capture.
+struct DigitalSourceTypeTests {
+    @Test func theIdentifiersAreIPTCs() {
+        #expect(DigitalSourceType.digitalCapture.uri == "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture")
+        #expect(
+            DigitalSourceType.computationalCapture.uri
+                == "http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture")
+        #expect(ContentCredentialsManifest.digitalCapture == DigitalSourceType.digitalCapture.uri)
+    }
+
+    /// Every DNG and every copy developed from it is a single-frame capture, whatever the flag
+    /// says: a PhotoFile drops it unless the camera processed the file.
+    @Test(arguments: [PhotoFormat.raw, .heif, .jpeg], [false, true])
+    func aFileTheAppMadeFromTheRAWIsADigitalCapture(format: PhotoFormat, mayMergeFrames: Bool) {
+        let file = PhotoFile(format: format, data: Data(), mayMergeFrames: mayMergeFrames)
+        #expect(!file.mayMergeFrames)
+        #expect(DigitalSourceType(file) == .digitalCapture)
+    }
+
+    @Test(arguments: [PhotoFormat.heif, .jpeg], [false, true])
+    func aProcessedFileFollowsWhatItsCaptureAskedFor(format: PhotoFormat, byChoice: Bool) {
+        let single = PhotoFile(format: format, data: Data(), isProcessedByDevice: true, isProcessedByChoice: byChoice)
+        #expect(DigitalSourceType(single) == .digitalCapture)
+        let merged = PhotoFile(
+            format: format, data: Data(), isProcessedByDevice: true, isProcessedByChoice: byChoice, mayMergeFrames: true)
+        #expect(DigitalSourceType(merged) == .computationalCapture)
     }
 }

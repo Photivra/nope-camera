@@ -7,7 +7,7 @@ import Testing
 struct CopyImageDataTIFFTests {
     /// A clean DNG for the first-launch settings, with its preview.
     static func clean(bigEndian: Bool = false) -> [UInt8] {
-        let allowlist = MetadataPlan().allowlist(for: .raw, signed: false)
+        let allowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .raw, signed: false)
         return TIFFBuilder.build(CleanFiles.tiff(for: allowlist), bigEndian: bigEndian)
     }
 

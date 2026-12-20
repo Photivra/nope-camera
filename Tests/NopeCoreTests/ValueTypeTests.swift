@@ -93,7 +93,7 @@ struct PhotoDimensionsAndApertureTests {
 
 struct CaptureFormatTests {
     @Test func bayerLensGivesRAW() {
-        let request = CaptureRequest(lens: Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"))
+        let request = CaptureRequest(lens: Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"), preference: .bayerRAWWhereAvailable)
         #expect(request.format == .bayerRAW(pixelFormat: "bgg4"))
         #expect(request.format.isBayerRAW)
         #expect(request.lens.id == "wide")
@@ -104,12 +104,12 @@ struct CaptureFormatTests {
         let request = CaptureRequest(lens: lens, format: .processedFallback(.heif))
         #expect(request.lens == lens)
         #expect(request.format == .processedFallback(.heif))
-        #expect(request != CaptureRequest(lens: lens))
+        #expect(request != CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
     }
 
     @Test(arguments: ProcessedFallback.allCases)
     func lensWithoutRAWGivesItsFallback(fallback: ProcessedFallback) {
-        let format = CaptureFormat(for: Lens(id: "t", kind: .telephoto, bayerRAWFormat: nil, processedFallback: fallback))
+        let format = CaptureFormat(for: Lens(id: "t", kind: .telephoto, bayerRAWFormat: nil, processedFallback: fallback), preference: .bayerRAWWhereAvailable)
         #expect(format == .processedFallback(fallback))
         #expect(!format.isBayerRAW)
     }
@@ -117,7 +117,7 @@ struct CaptureFormatTests {
     @Test func capturedPhotoKeepsItsValues() {
         let photo = CapturedPhoto(
             data: Data([1, 2]), format: .processedFallback(.heif), lensID: "t",
-            dimensions: PhotoDimensions(width: 2, height: 1), exposureDuration: 0.01, iso: 200)
+            dimensions: PhotoDimensions(width: 2, height: 1), exposureDuration: 0.01, iso: 200, isProcessedByChoice: false, mayMergeFrames: false)
         #expect(photo.data == Data([1, 2]))
         #expect(photo.format == .processedFallback(.heif))
         #expect(photo.lensID == "t")
@@ -136,7 +136,7 @@ struct CaptureFormatTests {
         let file = PhotoFile(format: .raw, data: Data([1]))
         #expect(file.format == .raw && file.data == Data([1]))
         let request = CaptureRequest(lens: Lens(id: "t", kind: .telephoto, bayerRAWFormat: nil), format: .processedFallback(.jpeg))
-        #expect(request.metadata == MetadataPlan())
+        #expect(request.metadata == CaptureRequest.unkeptPlan)
     }
 }
 

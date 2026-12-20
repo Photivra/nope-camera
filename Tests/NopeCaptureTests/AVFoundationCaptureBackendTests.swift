@@ -144,7 +144,7 @@ struct AVFoundationCaptureBackendTests {
 
     static func makeBackend(_ hardware: FakeHardware) -> AVFoundationCaptureBackend {
         AVFoundationCaptureBackend(
-            hardware: hardware, authorization: FakeAuthorization(current: .notDetermined, afterRequest: .authorized))
+            hardware: hardware, authorization: FakeAuthorization(current: .notDetermined, afterRequest: .authorized), capture: TestConfiguration.capture)
     }
 
     static func lens(_ backend: AVFoundationCaptureBackend, _ id: String) async throws -> Lens {
@@ -195,8 +195,8 @@ struct AVFoundationCaptureBackendTests {
         let hardware = FakeHardware(cameras: Self.cameras)
         let backend = Self.makeBackend(hardware)
         let wide = try await Self.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
-        #expect(await hardware.configurations == [CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide))])
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
+        #expect(await hardware.configurations == [CapturePolicy.sessionConfiguration(for: CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable), options: TestConfiguration.capture)])
     }
 
     @Test func startRejectsUnknownLensesAndInvalidFormats() async {
@@ -207,7 +207,7 @@ struct AVFoundationCaptureBackendTests {
         let invalid = Lens(id: "wide", kind: .wide, bayerRAWFormat: "invalid")
         for lens in [unknown, invalid] {
             await #expect(throws: CaptureError.configurationFailed) {
-                try await backend.startSession(CaptureRequest(lens: lens))
+                try await backend.startSession(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
             }
         }
         #expect(await hardware.configurations.isEmpty)
@@ -218,10 +218,10 @@ struct AVFoundationCaptureBackendTests {
         let backend = Self.makeBackend(hardware)
         let wide = try await Self.lens(backend, "wide")
         await #expect(throws: CaptureError.configurationFailed) {
-            try await backend.startSession(CaptureRequest(lens: wide))
+            try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: wide))
+            try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
     }
 
@@ -231,9 +231,9 @@ struct AVFoundationCaptureBackendTests {
         let tele = try await Self.lens(backend, "tele")
         var settings = MetadataSettings()
         settings.set(.location, isOn: true)
-        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName)
-        let request = CaptureRequest(lens: tele, metadata: plan)
-        try await backend.startSession(CaptureRequest(lens: tele))
+        let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+        let request = CaptureRequest(lens: tele, metadata: plan, preference: .bayerRAWWhereAvailable)
+        try await backend.startSession(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable))
         let photo = try await backend.capturePhoto(request)
         #expect(photo.data == Data([0x49, 0x49]))
         #expect(photo.rawImageData == Data([7]))
@@ -244,7 +244,7 @@ struct AVFoundationCaptureBackendTests {
         #expect(photo.exposureDuration == 1.0 / 30.0)
         #expect(photo.iso == 400)
         // The plan names the camera it was made for, which the hardware checks (issue #96).
-        #expect(await hardware.plans == [CapturePolicy.photoSettings(for: .processedFallback(.heif))?.forCamera("tele")])
+        #expect(await hardware.plans == [CapturePolicy.photoSettings(for: .processedFallback(.heif), options: TestConfiguration.capture)?.forCamera("tele")])
     }
 
     @Test func captureNeedsAMatchingRunningSession() async throws {
@@ -253,16 +253,16 @@ struct AVFoundationCaptureBackendTests {
         let wide = try await Self.lens(backend, "wide")
         let tele = try await Self.lens(backend, "tele")
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: wide))
+            try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
-        try await backend.startSession(CaptureRequest(lens: wide))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: tele))
+            try await backend.capturePhoto(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable))
         }
         await backend.stopSession()
         #expect(await hardware.stopCount == 1)
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: wide))
+            try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
         #expect(await hardware.plans.isEmpty)
     }
@@ -276,15 +276,15 @@ struct AVFoundationCaptureBackendTests {
         let tele = try await Self.lens(backend, "tele")
         let large = try #require(tele.photoSizeChoices.last)
         #expect(large != tele.defaultPhotoSize)
-        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large))
+        try await backend.startSession(CaptureRequest(lens: tele, photoSize: large, preference: .bayerRAWWhereAvailable))
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: tele))
+            try await backend.capturePhoto(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable))
         }
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.captureBracket(CaptureRequest(lens: tele), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
+            try await backend.captureBracket(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable), frames: [BracketFrame(iso: 100, exposureDuration: 0.01)])
         }
         #expect(await hardware.plans.isEmpty)
-        _ = try await backend.capturePhoto(CaptureRequest(lens: tele, photoSize: large))
+        _ = try await backend.capturePhoto(CaptureRequest(lens: tele, photoSize: large, preference: .bayerRAWWhereAvailable))
         #expect(await hardware.plans.count == 1)
         #expect(await hardware.configurations.map(\.maxPhotoDimensions) == [large])
     }
@@ -293,9 +293,9 @@ struct AVFoundationCaptureBackendTests {
         let hardware = FakeHardware(cameras: Self.cameras, captureError: .captureFailed)
         let backend = Self.makeBackend(hardware)
         let wide = try await Self.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         await #expect(throws: CaptureError.captureFailed) {
-            try await backend.capturePhoto(CaptureRequest(lens: wide))
+            try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
     }
 
@@ -303,9 +303,9 @@ struct AVFoundationCaptureBackendTests {
         let hardware = FakeHardware(cameras: Self.cameras, pixelSample: Array(repeating: 0, count: 128))
         let backend = Self.makeBackend(hardware)
         let wide = try await Self.lens(backend, "wide")
-        try await backend.startSession(CaptureRequest(lens: wide))
+        try await backend.startSession(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         await #expect(throws: CaptureError.blankPicture) {
-            try await backend.capturePhoto(CaptureRequest(lens: wide))
+            try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
     }
 
@@ -313,8 +313,8 @@ struct AVFoundationCaptureBackendTests {
         let hardware = FakeHardware(cameras: Self.cameras, pixelSample: nil)
         let backend = Self.makeBackend(hardware)
         let tele = try await Self.lens(backend, "tele")
-        try await backend.startSession(CaptureRequest(lens: tele))
-        let photo = try await backend.capturePhoto(CaptureRequest(lens: tele))
+        try await backend.startSession(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable))
+        let photo = try await backend.capturePhoto(CaptureRequest(lens: tele, preference: .bayerRAWWhereAvailable))
         #expect(photo.lensID == "tele")
     }
 
@@ -326,9 +326,9 @@ struct AVFoundationCaptureBackendTests {
         try await backend.startSession(request)
         let photo = try await backend.capturePhoto(request)
         #expect(photo.format == .processedFallback(.heif))
-        #expect(await hardware.plans == [CapturePolicy.photoSettings(for: .processedFallback(.heif))?.forCamera("wide")])
+        #expect(await hardware.plans == [CapturePolicy.photoSettings(for: .processedFallback(.heif), options: TestConfiguration.capture)?.forCamera("wide")])
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.capturePhoto(CaptureRequest(lens: wide))
+            try await backend.capturePhoto(CaptureRequest(lens: wide, preference: .bayerRAWWhereAvailable))
         }
     }
 }
@@ -386,7 +386,7 @@ struct ManualCaptureBackendTests {
     func started(_ hardware: FakeHardware) async throws -> (AVFoundationCaptureBackend, CaptureRequest) {
         let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
         let lens = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
-        let request = CaptureRequest(lens: lens)
+        let request = CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable)
         try await backend.startSession(request)
         return (backend, request)
     }
@@ -444,7 +444,7 @@ struct ManualCaptureBackendTests {
         let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
         let lens = try await AVFoundationCaptureBackendTests.lens(backend, "wide")
         await #expect(throws: CaptureError.notRunning) {
-            try await backend.captureBracket(CaptureRequest(lens: lens), frames: Self.frames)
+            try await backend.captureBracket(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable), frames: Self.frames)
         }
         let (running, request) = try await started(hardware)
         let other = CaptureRequest(lens: lens, format: .processedFallback(.heif))

@@ -6,7 +6,7 @@
 #    compatible), and no network crate is in the graph.
 # 2. c2pa-lib/CRATES.md lists every compiled crate with its version and license, and the Rust
 #    standard library; the check fails if it is out of date. Pass --write to update it.
-# 3. Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt holds their license texts (--write too).
+# 3. App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt holds their license texts (--write too).
 # 4. Every object in the built libraries belongs to a listed crate or the standard library.
 # Run after scripts/build-c2pa-lib.sh. Needs cargo, rustc (rustup) and cargo-deny on PATH.
 set -euo pipefail
@@ -26,7 +26,7 @@ cargo deny --manifest-path c2pa_c_ffi/Cargo.toml --config "$here/c2pa-lib/deny.t
 # 2-4. scripts/third_party_notices.py: the crates compiled into the library (normal dependencies
 # for each Apple target, with the build's features, matched by cargo metadata run with the same
 # features; a name it can't match fails), CRATES.md with the Rust standard library as its last
-# row, the license texts the app ships (Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt), and
+# row, the license texts the app ships (App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt), and
 # every object in each built libc2pa_c.a belonging to a listed crate or the standard library.
 sysroot=$(rustc --print sysroot)
 write=()

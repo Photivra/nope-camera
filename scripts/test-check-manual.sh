@@ -33,16 +33,16 @@ def catalog(strings):
             entry["localizations"] = {"en": {"stringUnit": {"state": "translated", "value": value}}}
         out[key] = entry
     return json.dumps({"sourceLanguage": "en", "version": "1.0", "strings": out})
-write("Sources/NopeUI/Resources/Localizable.xcstrings", catalog({
+write("App/NopeUIResources/Localizable.xcstrings", catalog({
     "Formats": None, "Location": None, "Done": None, "Fixture: Standard": "Standard",
     "%lld photos": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld photo"}}}}},
     "Photo %@": None}))
-write("Sources/NopeUI/Resources/Honesty.xcstrings", catalog({"Nothing in the file can track you.": None}))
+write("App/NopeUIResources/Honesty.xcstrings", catalog({"Nothing in the file can track you.": None}))
 write("App/Shared/Localizable.xcstrings", catalog({"Formats": "Formats"}))
 write("App/Shared/Honesty.xcstrings", catalog({}))
 write("App/NopeApp/AppShortcuts.xcstrings", catalog({"Take a photo": None}))
 write("App/NopeWatch/Localizable.xcstrings", catalog({"Take Photo": None}))
-write("Sources/NopeUI/SettingsSearch.swift", '''enum SettingsID: String {
+write("App/NopeUI/SettingsSearch.swift", '''enum SettingsID: String {
     case formats = "settings.formats"
     case fastShutter = "settings.fastShutter"
 }
@@ -59,15 +59,15 @@ enum SettingsSearch {
     }
 }
 ''')
-write("Sources/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlItem {\n    QuickControlItem(\n        id: "grid", title: Text("Grid"))\n}\n')
-write("Sources/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n    id: "level", title: Text("Level"))\nreturn StatePill(id: "pill", label: Text("Pill"))\n')
-write("Sources/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
-write("Sources/NopeUI/LensRow.swift", 'Text(verbatim: "Q")\n')
-write("Sources/NopeUI/ManualToolsSheet.swift", '.accessibilityIdentifier("manualTools.metering")\n')
-write("Tests/NopeUITests/ManualCoverageTests.swift", 'static let awaitingTopics: Set<String> = [\n    // None.\n]\nstatic let awaitingScreens: Set<String> = []\n')
-write("Sources/NopeUI/DriveStrip.swift", "enum DriveWord: CaseIterable {\n    case single\n    case burst\n}\n")
-write("Sources/NopeUI/CameraWarnings.swift", "static let builders: [Builder] = [\n    signing,\n    storage,\n]\n")
-write("Sources/NopeCore/ManualTopicID.swift", 'public enum HelpScreen: String {\n    case comparison = "screen.comparison"\n}\n')
+write("App/NopeUI/QuickControls.swift", 'static func grid() -> QuickControlItem {\n    QuickControlItem(\n        id: "grid", title: Text("Grid"))\n}\n')
+write("App/NopeUI/OverlaySettingsView.swift", 'return QuickControlItem(\n    id: "level", title: Text("Level"))\nreturn StatePill(id: "pill", label: Text("Pill"))\n')
+write("App/NopeUI/FormatChip.swift", "struct FormatDetailsSheet: View {}\n")
+write("App/NopeUI/LensRow.swift", 'Text(verbatim: "Q")\n')
+write("App/NopeUI/ManualToolsSheet.swift", '.accessibilityIdentifier("manualTools.metering")\n')
+write("App/NopeAppUnitTests/ManualCoverageTests.swift", 'static let awaitingTopics: Set<String> = [\n    // None.\n]\nstatic let awaitingScreens: Set<String> = []\n')
+write("App/NopeUI/DriveStrip.swift", "enum DriveWord: CaseIterable {\n    case single\n    case burst\n}\n")
+write("App/NopeUI/CameraWarnings.swift", "static let builders: [Builder] = [\n    signing,\n    storage,\n]\n")
+write("App/NopeUI/Logic/HelpScreen.swift", 'enum HelpScreen: String {\n    case comparison = "screen.comparison"\n}\n')
 write("App/NopeApp/Intents/TakePhotoIntent.swift", "struct TakePhotoIntent: AppIntent {}\n")
 write("App/Shared/SeriesActivity.swift", "struct StopSeriesIntent: LiveActivityIntent {}\n")
 write("App/NopeWatch/RemoteShutterView.swift", 'Button {}.accessibilityIdentifier("WatchShutter")\n')
@@ -93,7 +93,7 @@ write("manual/settings.json", json.dumps({"settings.formats": {"title": "Formats
 write("manual/released-ids.txt", "# Released identifiers.\nalpha\nalpha#how\n")
 png, heic = b"png bytes", b"heic bytes"
 write("manual/shots/pic.png", png)
-write("Sources/NopeUI/Resources/Manual/images/pic.heic", heic)
+write("App/NopeUIResources/Manual/images/pic.heic", heic)
 write("manual/shots/manifest.json", json.dumps({"appVersion": "1.1.0", "shots": {"pic": {
     "png": hashlib.sha256(png).hexdigest(), "heic": hashlib.sha256(heic).hexdigest(),
     "crop": {"x": 0, "y": 120, "width": 1206, "height": 180}}}}))
@@ -212,18 +212,18 @@ gamma=manual/en-US/gamma.md
 # Passing cases.
 expect pass "the fixture manual" "2 topic(s) in the output" true
 expect pass "a pending topic and a pending part are in no output" "" \
-  "grep -q '\"alpha\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json && ! grep -q '\"id\":\"gamma\"\\|pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+  "grep -q '\"alpha\"' App/NopeUIResources/Manual/en.lproj/manual.json && ! grep -q '\"id\":\"gamma\"\\|pending part' App/NopeUIResources/Manual/en.lproj/manual.json"
 expect pass "a shipped gate puts its part in the output" "" \
-  "json_set manual/gates.json 'd[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && rebuild && grep -q 'in a pending part' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+  "json_set manual/gates.json 'd[\"part\"][\"state\"] = \"shipped\"' && sub $alpha 'A string that does not exist yet' 'Formats' && rebuild && grep -q 'in a pending part' App/NopeUIResources/Manual/en.lproj/manual.json"
 expect pass "a link to a topic that is only planned is plain text before the release" "" \
-  "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild && ! grep -q '\"topic\":\"delta\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+  "sub $beta '[Alpha](topic:alpha)' '[Delta](topic:delta)' && rebuild && ! grep -q '\"topic\":\"delta\"' App/NopeUIResources/Manual/en.lproj/manual.json"
 expect pass "the app's file is compact JSON with one topic on each line" "" \
-  "python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(any(\"text\" in t for t in d[\"topics\"]))' && [[ \$(grep -c '^{\"id\":' Sources/NopeUI/Resources/Manual/en.lproj/manual.json) == 2 ]]"
+  "python3 -I -c 'import json, sys; d = json.load(open(\"App/NopeUIResources/Manual/en.lproj/manual.json\")); sys.exit(any(\"text\" in t for t in d[\"topics\"]))' && [[ \$(grep -c '^{\"id\":' App/NopeUIResources/Manual/en.lproj/manual.json) == 2 ]]"
 expect pass "a group with no topic in the output is left out of the app's file" "" \
-  "json_set manual/manual.json 'd[\"groups\"].append({\"id\": \"later\", \"title\": \"Later\", \"topics\": [\"epsilon\"]})' && rebuild && ! grep -q '\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+  "json_set manual/manual.json 'd[\"groups\"].append({\"id\": \"later\", \"title\": \"Later\", \"topics\": [\"epsilon\"]})' && rebuild && ! grep -q '\"later\"' App/NopeUIResources/Manual/en.lproj/manual.json"
 expect pass "a link to a heading in a pending part is plain text" "" \
-  "sub $beta \$'- {ui:Nothing in the file can track you.}\\n' \$'- {ui:Nothing in the file can track you.}\\n\\n::: gate part\\n## Later {#later}\\n\\nLater text.\\n:::\\n' && sub $alpha '(topic:beta#more)' '(topic:beta#later)' && rebuild && ! grep -q '\"anchor\":\"later\"' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
-expect fail "no app folder: the committed file is missing" "missing: run scripts/build-manual.py" "rm -rf Sources/NopeUI/Resources/Manual manual/shots/manifest.json"
+  "sub $beta \$'- {ui:Nothing in the file can track you.}\\n' \$'- {ui:Nothing in the file can track you.}\\n\\n::: gate part\\n## Later {#later}\\n\\nLater text.\\n:::\\n' && sub $alpha '(topic:beta#more)' '(topic:beta#later)' && rebuild && ! grep -q '\"anchor\":\"later\"' App/NopeUIResources/Manual/en.lproj/manual.json"
+expect fail "no app folder: the committed file is missing" "missing: run scripts/build-manual.py" "rm -rf App/NopeUIResources/Manual manual/shots/manifest.json"
 expect pass "a removed topic that shipped is listed with its replacement" "" \
   "printf 'old-topic\n' >>manual/released-ids.txt && json_set manual/manual.json 'd[\"removed\"] = {\"old-topic\": \"beta\"}'"
 expect pass "load_manual gives the site the removed topics and the settings' places" "" \
@@ -240,9 +240,9 @@ expect pass "build-manual.py runs isolated, ignoring PYTHONPATH" "" \
 
 # The committed file (8.6, step 1).
 expect fail "the committed file differs from what manual/ builds" "run scripts/build-manual.py" "sub $beta 'What beta does' 'What beta now does'"
-expect fail "the committed file with other line ends" "is not what manual/ builds" "python3 -I -c 'p = \"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\"; d = open(p, \"rb\").read(); open(p, \"wb\").write(d.replace(b\"\\n\", b\"\\r\\n\"))'"
-expect fail "a stale file of a language that is no longer built" "no folder of manual/ builds it any more" "mkdir -p Sources/NopeUI/Resources/Manual/es.lproj && cp Sources/NopeUI/Resources/Manual/en.lproj/manual.json Sources/NopeUI/Resources/Manual/es.lproj/"
-expect fail "the committed file is missing" "missing: run scripts/build-manual.py" "rm Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect fail "the committed file with other line ends" "is not what manual/ builds" "python3 -I -c 'p = \"App/NopeUIResources/Manual/en.lproj/manual.json\"; d = open(p, \"rb\").read(); open(p, \"wb\").write(d.replace(b\"\\n\", b\"\\r\\n\"))'"
+expect fail "a stale file of a language that is no longer built" "no folder of manual/ builds it any more" "mkdir -p App/NopeUIResources/Manual/es.lproj && cp App/NopeUIResources/Manual/en.lproj/manual.json App/NopeUIResources/Manual/es.lproj/"
+expect fail "the committed file is missing" "missing: run scripts/build-manual.py" "rm App/NopeUIResources/Manual/en.lproj/manual.json"
 
 # The header (8.2).
 expect fail "an unknown header key" "unknown header line" "sub $beta 'index: Beta' \$'index: Beta\\ncolor: red'"
@@ -269,7 +269,7 @@ expect fail "a test method that doesn't exist" "has no func testGone()" "sub $al
 expect fail "an empty item in a list" "has an empty item" "sub $alpha 'keywords: alpha, first' 'keywords: alpha, , first'"
 
 # Identifiers and their namespaces.
-expect pass "an A to Z entry carries its identifier into the app's file" "" "grep -q '{\"entry\":\"Alpha\",\"topic\":\"alpha\",\"id\":\"q.grid\"}' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "an A to Z entry carries its identifier into the app's file" "" "grep -q '{\"entry\":\"Alpha\",\"topic\":\"alpha\",\"id\":\"q.grid\"}' App/NopeUIResources/Manual/en.lproj/manual.json"
 expect fail "an identifier in no namespace" "is in no namespace" "sub $alpha 'controls: q.grid' 'controls: zoom.burst'"
 expect pass "a drive mode, a camera control, a Siri action, a warning chip and a Help screen" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, drive.burst, camera.selfTimer, intent.takePhoto, warning.storage' && sub $alpha 'screens: settings.formats' 'screens: settings.formats, screen.comparison' && rebuild"
 expect fail "an unknown drive mode" "unknown identifier 'drive.astro'" "sub $alpha 'controls: q.grid' 'controls: drive.astro'"
@@ -286,13 +286,13 @@ expect fail "a former name in a topic" "'Pro Tools' is now 'Manual Tools'" "sub 
 expect fail "a former name in a topic's title" "'Pro Tools' is now 'Manual Tools'" "sub $beta 'title: Beta reference' 'title: Pro Tools reference'"
 expect pass "a former name as a keyword and a (see) entry" "" "sub $beta 'index: Beta' \$'keywords: pro tools\\nindex: Beta; Pro Tools (see)' && rebuild"
 expect fail "a former name as an A to Z entry that isn't (see)" "only as a (see) entry" "sub $beta 'index: Beta' 'index: Beta; Pro Tools'"
-expect fail "code that shows a former name" "shows 'Pro Tools'" "echo 'Text(\"Pro Tools\", bundle: .module)' >Sources/NopeUI/Fixture.swift"
+expect fail "code that shows a former name" "shows 'Pro Tools'" "echo 'Text(\"Pro Tools\", bundle: .module)' >App/NopeUI/Fixture.swift"
 expect fail "code that shows a former name as a default value" "shows 'Pro Tools'" "echo 'String(localized: \"key\", defaultValue: \"Open Pro Tools\")' >App/NopeApp/Fixture.swift"
-expect pass "a marked input label, a translator's comment and a test may name it" "" "printf '// manual-check: former name\\nText(String(localized: \"key\", defaultValue: \"Pro Tools\"))\\nText(\"Done\", comment: \"Closes Pro Tools.\")\\n' >Sources/NopeUI/Fixture.swift && echo 'Text(\"Pro Tools\")' >App/NopeAppUITests/OldUITests.swift"
-expect pass "a name the code draws, {code:Q}" "" "sub $beta 'The default.' 'The default, in {code:Q}.' && rebuild && grep -q 'in Q\.' Sources/NopeUI/Resources/Manual/en.lproj/manual.json"
+expect pass "a marked input label, a translator's comment and a test may name it" "" "printf '// manual-check: former name\\nText(String(localized: \"key\", defaultValue: \"Pro Tools\"))\\nText(\"Done\", comment: \"Closes Pro Tools.\")\\n' >App/NopeUI/Fixture.swift && echo 'Text(\"Pro Tools\")' >App/NopeAppUITests/OldUITests.swift"
+expect pass "a name the code draws, {code:Q}" "" "sub $beta 'The default.' 'The default, in {code:Q}.' && rebuild && grep -q 'in Q\.' App/NopeUIResources/Manual/en.lproj/manual.json"
 expect fail "an unknown code name" "is not a name of CODE_NAMES" "sub $beta 'The default.' 'The default, in {code:Zoom}.'"
-expect fail "a code name the code no longer draws" "no longer draws" "sub $beta 'The default.' 'The default, in {code:Q}.' && echo 'Text(\"Quick\")' >Sources/NopeUI/LensRow.swift"
-expect fail "the release check while a topic is awaited" "awaitingTopics still lists 1 identifier" "sub Tests/NopeUITests/ManualCoverageTests.swift '// None.' '\"settings.formats\",'" --release
+expect fail "a code name the code no longer draws" "no longer draws" "sub $beta 'The default.' 'The default, in {code:Q}.' && echo 'Text(\"Quick\")' >App/NopeUI/LensRow.swift"
+expect fail "the release check while a topic is awaited" "awaitingTopics still lists 1 identifier" "sub App/NopeAppUnitTests/ManualCoverageTests.swift '// None.' '\"settings.formats\",'" --release
 expect fail "an unknown Help screen" "unknown identifier 'screen.share'" "sub $alpha 'screens: settings.formats' 'screens: settings.formats, screen.share'"
 expect fail "an unknown Q tile" "unknown identifier 'q.zoom'" "sub $alpha 'controls: q.grid' 'controls: q.zoom'"
 expect pass "a Q tile made outside QuickControls.swift" "" "sub $alpha 'controls: q.grid' 'controls: q.grid, q.level' && rebuild"
@@ -311,7 +311,7 @@ expect fail "an entry with an empty place" "needs its title and its place" "json
 expect fail "an entry without its place" "needs its title and its place" "json_set manual/settings.json 'del d[\"settings.formats\"][\"place\"]'"
 
 # Related topics.
-expect pass "related: adds to the topics the body links to" "" "sub $beta 'Back to [Alpha](topic:alpha).' 'Back to Alpha.' && sub $beta 'index: Beta' \$'index: Beta\\nrelated: alpha, gamma, delta' && rebuild && python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(next(t for t in d[\"topics\"] if t[\"id\"] == \"beta\")[\"related\"] != [\"alpha\"])'"
+expect pass "related: adds to the topics the body links to" "" "sub $beta 'Back to [Alpha](topic:alpha).' 'Back to Alpha.' && sub $beta 'index: Beta' \$'index: Beta\\nrelated: alpha, gamma, delta' && rebuild && python3 -I -c 'import json, sys; d = json.load(open(\"App/NopeUIResources/Manual/en.lproj/manual.json\")); sys.exit(next(t for t in d[\"topics\"] if t[\"id\"] == \"beta\")[\"related\"] != [\"alpha\"])'"
 expect fail "related: an unknown topic" "related: unknown topic 'nowhere'" "sub $beta 'index: Beta' \$'index: Beta\\nrelated: nowhere'"
 expect fail "related: the topic itself" "names the topic itself" "sub $beta 'index: Beta' \$'index: Beta\\nrelated: beta'"
 expect fail "related: a topic in no output, at the release" "related: 'delta' is in no output" "sub $beta 'index: Beta' \$'index: Beta\\nrelated: delta'" --release
@@ -363,7 +363,7 @@ expect pass "a Siri phrase in quotation marks keeps nope." "" "sub $beta 'Nothin
 # as a former name, not as the app's name.
 expect fail "the guide's former name in prose" "'How to Use nope.' is now 'Quick Start'" "sub $beta 'Nothing is tracked here, says claim C1.' 'How to Use nope. is a tour. Nothing is tracked here, says claim C1.'"
 expect pass "the guide's former name as a (see) entry" "" "sub $beta 'index: Beta' 'index: Beta; How to Use nope. (see)' && rebuild"
-expect fail "code that shows the guide's former name" "shows 'How to Use nope.'" "echo 'Text(\"How to Use nope.\", bundle: .module)' >Sources/NopeUI/Fixture.swift"
+expect fail "code that shows the guide's former name" "shows 'How to Use nope.'" "echo 'Text(\"How to Use nope.\", bundle: .module)' >App/NopeUI/Fixture.swift"
 expect fail "a note without its bold label" "a note starts with its label in bold" "sub $alpha '> **Good to know.** It is' '> It is'"
 expect fail "a lone bold mark" "is not in the subset" "sub $beta 'Nothing is tracked' '**Nothing is tracked'"
 expect fail "a token in a title" "is plain text, with no tokens or marks" "sub $beta 'title: Beta reference' 'title: Beta {ui:Done}'"
@@ -373,7 +373,7 @@ expect fail "a claim word with no claim and no Honesty string" "marks a statemen
 expect fail "a claim word in typed text beside a Honesty string" "'track' marks a statement" "sub $alpha 'A short opening paragraph that says what the task is for.' 'With **{ui:Location}** on, the app never tracks you. {ui:Nothing in the file can track you.}'"
 expect fail "a claim word in a title" "'Sign' marks a statement" "sub $alpha 'title: Alpha task' 'title: Signing alpha'"
 expect fail "a claim word in an A to Z entry" "'Track' marks a statement" "sub $alpha 'index: Alpha = q.grid;' 'index: Alpha = q.grid; Tracking, none;'"
-expect pass "an entry's identifier is not read as words" "" "sub $alpha 'controls: q.grid, watch.shutter' 'controls: watch.shutter' && sub $alpha 'index: Alpha = q.grid;' 'index: Alpha = settings.signEachPhoto;' && sub Sources/NopeUI/SettingsSearch.swift '    case formats' \$'    case signEachPhoto = \"settings.signEachPhoto\"\\n    case formats' && rebuild"
+expect pass "an entry's identifier is not read as words" "" "sub $alpha 'controls: q.grid, watch.shutter' 'controls: watch.shutter' && sub $alpha 'index: Alpha = q.grid;' 'index: Alpha = settings.signEachPhoto;' && sub App/NopeUI/SettingsSearch.swift '    case formats' \$'    case signEachPhoto = \"settings.signEachPhoto\"\\n    case formats' && rebuild"
 expect fail "a claim word in a summary" "'location' marks a statement" "sub $alpha 'summary: Do the alpha task' 'summary: Keep the location in the alpha task'"
 expect pass "a claim word inside a Honesty sentence needs no claim" "" "sub $alpha 'A short opening paragraph that says what the task is for.' '{ui:Nothing in the file can track you.}' && rebuild"
 
@@ -429,10 +429,10 @@ expect fail "a picture without its device" "needs a device of" "json_set manual/
 expect fail "a manifest entry without its crop" "needs its crop" "json_set manual/shots/manifest.json 'del d[\"shots\"][\"pic\"][\"crop\"]'"
 expect fail "a crop that is not whole pixels" "needs its crop" "json_set manual/shots/manifest.json 'd[\"shots\"][\"pic\"][\"crop\"][\"width\"] = 10.5'"
 expect fail "a captured file that differs from the manifest" "is not the manifest's" "printf 'changed' >manual/shots/pic.png"
-expect fail "an app picture not in the manifest" "is not in manual/shots/manifest.json" "printf 'x' >Sources/NopeUI/Resources/Manual/images/extra.heic"
-expect fail "an app picture over 60 KB" "a picture is at most" "head -c 70000 /dev/zero >Sources/NopeUI/Resources/Manual/images/pic.heic && python3 -I -c 'import hashlib, json; p=\"manual/shots/manifest.json\"; d=json.load(open(p)); d[\"shots\"][\"pic\"][\"heic\"]=hashlib.sha256(open(\"Sources/NopeUI/Resources/Manual/images/pic.heic\",\"rb\").read()).hexdigest(); json.dump(d, open(p,\"w\"))'"
+expect fail "an app picture not in the manifest" "is not in manual/shots/manifest.json" "printf 'x' >App/NopeUIResources/Manual/images/extra.heic"
+expect fail "an app picture over 60 KB" "a picture is at most" "head -c 70000 /dev/zero >App/NopeUIResources/Manual/images/pic.heic && python3 -I -c 'import hashlib, json; p=\"manual/shots/manifest.json\"; d=json.load(open(p)); d[\"shots\"][\"pic\"][\"heic\"]=hashlib.sha256(open(\"App/NopeUIResources/Manual/images/pic.heic\",\"rb\").read()).hexdigest(); json.dump(d, open(p,\"w\"))'"
 expect fail "the release check with pictures of another version" "captured for 1.0.0" "json_set manual/shots/manifest.json 'd[\"appVersion\"] = \"1.0.0\"'" --release
-expect fail "the release check with a picture not captured" "is not captured" "rm manual/shots/manifest.json manual/shots/pic.png Sources/NopeUI/Resources/Manual/images/pic.heic && rebuild" --release
+expect fail "the release check with a picture not captured" "is not captured" "rm manual/shots/manifest.json manual/shots/pic.png App/NopeUIResources/Manual/images/pic.heic && rebuild" --release
 
 # Languages (8.4).
 expect fail "a language folder that isn't built yet" "only en-US is built in 1.1.0" "mkdir manual/es-ES && cp manual/en-US/beta.md manual/es-ES/"
@@ -443,7 +443,7 @@ site_page() { # site_page DIR TOPIC HASH
 }
 # A topic's hash, from the same parse the site builds from (the app's file, format 2, leaves it out).
 hash_of() { python3 -I -c 'import importlib.util, sys; spec = importlib.util.spec_from_file_location("m", sys.argv[2]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); documents, _, _ = m.load_manual("."); print(next(t["hash"] for t in documents["en-US"]["topics"] if t["id"] == sys.argv[1]))' "$1" "$scripts/manual_tool.py"; }
-expect pass "the app's file leaves out what the reader doesn't read" "" "python3 -I -c 'import json, sys; d = json.load(open(\"Sources/NopeUI/Resources/Manual/en.lproj/manual.json\")); sys.exit(d[\"format\"] != 2 or any(k in t for t in d[\"topics\"] for k in (\"hash\", \"kind\", \"platforms\", \"since\")))'"
+expect pass "the app's file leaves out what the reader doesn't read" "" "python3 -I -c 'import json, sys; d = json.load(open(\"App/NopeUIResources/Manual/en.lproj/manual.json\")); sys.exit(d[\"format\"] != 2 or any(k in t for t in d[\"topics\"] for k in (\"hash\", \"kind\", \"platforms\", \"since\")))'"
 expect pass "a site whose pages match the app's file" "" "site_page site alpha \$(hash_of alpha) && site_page site beta \$(hash_of beta)" --site "$work/case$((count + 1))/site"
 expect fail "a site page with another text hash" "its text hash is not the app's" "site_page site alpha \$(hash_of beta) && site_page site beta \$(hash_of beta)" --site "$work/case$((count + 1))/site"
 expect fail "a topic with no site page" "no page with a manual-hash" "site_page site alpha \$(hash_of alpha)" --site "$work/case$((count + 1))/site"
@@ -451,14 +451,14 @@ expect fail "a site page for a topic the app doesn't have" "a topic page the app
 
 # --touched (14.2) lists and never fails.
 expect pass "--touched lists the topic whose string changed" "alpha: string 'Done'" \
-  "git init -q . && git -c user.name=t -c user.email=t@example.com add -A && git -c user.name=t -c user.email=t@example.com commit -qm base && sub Sources/NopeUI/Resources/Localizable.xcstrings '\"Done\": {\"comment\": \"Fixture.\"}' '\"Done\": {\"comment\": \"Fixture, changed.\"}' && git -c user.name=t -c user.email=t@example.com commit -qam change" --touched HEAD~1
+  "git init -q . && git -c user.name=t -c user.email=t@example.com add -A && git -c user.name=t -c user.email=t@example.com commit -qm base && sub App/NopeUIResources/Localizable.xcstrings '\"Done\": {\"comment\": \"Fixture.\"}' '\"Done\": {\"comment\": \"Fixture, changed.\"}' && git -c user.name=t -c user.email=t@example.com commit -qam change" --touched HEAD~1
 
 gitc() { git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
 pretty_watch() { python3 -I -c 'import json, sys; p = "App/NopeWatch/Localizable.xcstrings"; d = json.load(open(p)); d["strings"]["Take Photo"]["localizations"] = {"en": {"stringUnit": {"state": "translated", "value": sys.argv[1]}}}; json.dump(d, open(p, "w"), indent=2)' "$1"; }
 expect pass "--touched lists a watch string whose English value changed under the same key" "alpha: string 'Take Photo' (its English value changed)" \
   "pretty_watch 'Take Photo' && rebuild && git init -q . && gitc add -A && gitc commit -qm base && pretty_watch 'Take a Photo' && rebuild && gitc commit -qam change" --touched HEAD~1
 expect pass "--touched lists a control whose code changed" "control q.grid" \
-  "git init -q . && gitc add -A && gitc commit -qm base && sub Sources/NopeUI/QuickControls.swift 'Text(\"Grid\")' 'Text(\"Grid Lines\")' && gitc commit -qam change" --touched HEAD~1
+  "git init -q . && gitc add -A && gitc commit -qm base && sub App/NopeUI/QuickControls.swift 'Text(\"Grid\")' 'Text(\"Grid Lines\")' && gitc commit -qam change" --touched HEAD~1
 
 if [[ $failures -ne 0 ]]; then echo "$failures of $count case(s) failed"; exit 1; fi
 echo "all $count manual check tests passed"

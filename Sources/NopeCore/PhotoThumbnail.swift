@@ -58,7 +58,7 @@ public protocol PhotoThumbnailing: Sendable {
 /// returned (``PhotoFile/contentCredentials``). Privacy: it holds nothing about the person or
 /// the device; the manifest itself doesn't (docs/PRIVACY.md, "Content Credentials").
 public struct ContentCredentialsSummary: Equatable, Sendable {
-    /// The claim generator's name, "Photivra Nope Camera".
+    /// The claim generator's name: the signer name of the app's brand (``NopeBrand/signerName``).
     public let generatorName: String
     /// The claim generator's version, such as `0.2.0`.
     public let generatorVersion: String

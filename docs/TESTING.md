@@ -26,7 +26,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | Step | What it runs | CI job |
 |---|---|---|
 | `repo-checks` | Every command of `repo-checks.yml`, in its order (the quick checks below) | `repo-checks` |
-| `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage"), and the store page tool's tests (`swift test --package-path Tools/StorePage`) | `unit-tests-run`, `unit-tests` |
+| `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests and the app's unit tests (the `NopeUI` scheme) with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage"), and the store page tool's tests (`swift test --package-path Tools/StorePage`) | `unit-tests-run`, `unit-tests` |
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/9` … `9/9`, `ui-tests` |
@@ -168,7 +168,7 @@ that rule, and the policy's version and dates while it is unfinished (`docs/RELE
 
 The `site build and checks` job is path-filtered, so it isn't a required status check: a pull
 request that touches none of its paths never runs it and would wait for it forever. A change to a
-string of `Sources/NopeUI/AccessibilitySettingsView.swift` runs it too, and fails it when a
+string of `App/NopeUI/AccessibilitySettingsView.swift` runs it too, and fails it when a
 sentence of the accessibility page is no longer one of that screen's strings, until
 `site/content/accessibility.json` is updated to match.
 
@@ -210,7 +210,7 @@ scripts/test-check-manual.sh     # each rule of the check, with a passing and a 
 scripts/check-manual.sh          # the committed file and every rule; seconds, no build
 ```
 
-`scripts/build-manual.py` writes `Sources/NopeUI/Resources/Manual/en.lproj/manual.json`. Run it
+`scripts/build-manual.py` writes `App/NopeUIResources/Manual/en.lproj/manual.json`. Run it
 after changing `manual/` or a string a topic quotes, and commit the file with the change: the
 check fails while the committed file is not what the source builds, and when it is missing. Both
 scripts run in `repo-checks`.
@@ -222,17 +222,17 @@ a topic covers. Each identifier is in one namespace, read from the code that the
 
 | Namespace | Identifier | Read from |
 | --- | --- | --- |
-| `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `Sources/NopeUI/SettingsSearch.swift` |
-| `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `Sources/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
-| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet`, or a `sheet.` id passed to `.sheetHelpButton(_:)`, such as `sheet.astro` for the Interval sheet in Astro mode | `Sources/NopeUI/*.swift` |
+| `settings` | A `SettingsID` raw value, such as `settings.fastShutter` | `App/NopeUI/SettingsSearch.swift` |
+| `q` | `q.` and the id of a Q tile, such as `q.fastShutter`: an id passed to `QuickControlItem(id: ...)` | `App/NopeUI/*.swift` (`QuickControls.swift`, and the tiles made in `OverlaySettingsView.swift`, `ComparisonScreen.swift` and `PresetsScreen.swift`) |
+| `sheet` | `sheet.` and the name of a view `<Name>Sheet`, such as `sheet.formatDetails` for `FormatDetailsSheet`, or a `sheet.` id passed to `.sheetHelpButton(_:)`, such as `sheet.astro` for the Interval sheet in Astro mode | `App/NopeUI/*.swift` |
 | `watch` | `watch.` and a watch accessibility identifier without its `Watch`, such as `watch.delay` for `WatchDelay` | `App/NopeWatch/*.swift` |
-| `camera` | `camera.` and the id of a camera control Settings search points to, such as `camera.selfTimer` | `CameraPointer.all` in `Sources/NopeUI/SettingsSearch.swift` |
-| `drive` | `drive.` and a mode of the drive strip, such as `drive.burst` | the cases of `DriveWord` in `Sources/NopeUI/DriveStrip.swift` |
+| `camera` | `camera.` and the id of a camera control Settings search points to, such as `camera.selfTimer` | `CameraPointer.all` in `App/NopeUI/SettingsSearch.swift` |
+| `drive` | `drive.` and a mode of the drive strip, such as `drive.burst` | the cases of `DriveWord` in `App/NopeUI/DriveStrip.swift` |
 | `intent` | `intent.` and a Siri and Shortcuts action, a struct `<Name>Intent` that is an `AppIntent`, such as `intent.takePhoto` | `App/**/*.swift` (not the controls' or the Live Activity's intents) |
-| `warning` | `warning.` and the builder of a warning chip, such as `warning.storage` | `CameraWarnings.builders` in `Sources/NopeUI/CameraWarnings.swift` |
-| `screen` | A screen that is neither a Settings page nor a sheet, such as `screen.comparison` | the cases of `HelpScreen` in `Sources/NopeCore/ManualTopicID.swift` |
+| `warning` | `warning.` and the builder of a warning chip, such as `warning.storage` | `CameraWarnings.builders` in `App/NopeUI/CameraWarnings.swift` |
+| `screen` | A screen that is neither a Settings page nor a sheet, such as `screen.comparison` | the cases of `HelpScreen` in `App/NopeUI/Logic/HelpScreen.swift` |
 
-| `manualTools` | `manualTools.` and a Manual Tools row's accessibility identifier `"manualTools.<row>"`, such as `manualTools.setAllAuto` (Pro Tools before 1.1.0) | `Sources/NopeUI/ManualToolsSheet.swift` |
+| `manualTools` | `manualTools.` and a Manual Tools row's accessibility identifier `"manualTools.<row>"`, such as `manualTools.setAllAuto` (Pro Tools before 1.1.0) | `App/NopeUI/ManualToolsSheet.swift` |
 
 A new namespace is added to `NAMESPACES` in `scripts/manual_tool.py`, to this table and to
 `ManualCoverageTests`.
@@ -347,7 +347,7 @@ settings of `shots.json` (the dark appearance, the default text size, the status
 with a full battery), runs the picture tests, exports the attachments from the result bundle,
 crops each picture, removes its metadata (only the image and its color profile are kept), and
 writes the lossless PNG to `manual/shots/`, the app's HEIC (with `sips`, 780 pixels wide for a
-full-width iPhone crop, never enlarged) to `Sources/NopeUI/Resources/Manual/images/`, their
+full-width iPhone crop, never enlarged) to `App/NopeUIResources/Manual/images/`, their
 SHA-256, crop and HEIC quality to `manual/shots/manifest.json`, and `review.html` (each picture at the size the
 reader draws it, with its step's crop, state and topic, for the look of 20.5, rule 4) beside its
 work files, not in the repository. `--out DIR` writes the same folders under `DIR` instead, for a
@@ -366,7 +366,7 @@ its text and controls must stay sharp.
 
 ### Help in the app
 
-The reader draws the committed file (`Sources/NopeUI/Resources/Manual/en.lproj/manual.json`),
+The reader draws the committed file (`App/NopeUIResources/Manual/en.lproj/manual.json`),
 decoded by `Manual` in `NopeCore` and searched by `ManualSearch`, a scan in memory that stores
 nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
 
@@ -379,7 +379,7 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   13,000-word manual within 250 ms on the Simulator, a check that the scan isn't grossly slow.
   The design's limit, 50 ms on the oldest supported iPhone, is a device check: open Help on that
   iPhone in Airplane Mode and type a search; each result list follows the keystroke at once.
-- `Tests/NopeUITests/ManualCoverageTests.swift`: every setting Settings search lists, every
+- `App/NopeAppUnitTests/ManualCoverageTests.swift`: every setting Settings search lists, every
   camera control it points to, every drive mode, Q tile, Siri and Shortcuts action, warning chip
   and watch status is named by exactly one topic and has an A to Z entry; every identifier a topic
   names still exists; every Settings page, sheet the camera presents and Help screen has a topic
@@ -389,12 +389,12 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   identifier to the awaiting list in the same merge; group MW removes it when a topic names it.
   `scripts/check-manual.sh --release` fails while either list holds an identifier, so the release
   ships with every one covered.
-- `Tests/NopeUITests/ManualFactsTests.swift`: one case for each fact of `manual/facts.json`,
+- `App/NopeAppUnitTests/ManualFactsTests.swift`: one case for each fact of `manual/facts.json`,
   comparing its text with the value in the code (14.3); a fact with no case, or a case with no
   fact, fails; a fact behind a pending gate is skipped until the gate ships.
-- `Tests/NopeUITests/ManualSettingsPlacesTests.swift`: each entry of `manual/settings.json` has
+- `App/NopeAppUnitTests/ManualSettingsPlacesTests.swift`: each entry of `manual/settings.json` has
   the title Settings shows and the place Settings search shows.
-- `Tests/NopeUITests/ManualViewsTests.swift`: the bundled file is the committed one; every block
+- `App/NopeAppUnitTests/ManualViewsTests.swift`: the bundled file is the committed one; every block
   of every topic draws; links, the A to Z's sections, the setting buttons, the marked matches and
   the device's capabilities.
 - `App/NopeAppUITests/ManualUITests.swift`: each page and state of the reader (20.1), with
@@ -425,15 +425,27 @@ open it (`App/NopeApp/DebugTools/SimulatedHelp.swift`):
 
 ## Unit tests and coverage
 
-The logic modules are tested with Swift Testing, against fakes of the hardware protocols:
+The logic modules are tested with Swift Testing, against fakes of the hardware protocols. The
+package's scheme runs the package's tests only; the app's interface, `NopeUI`, is not part of the
+package (decision 209), and its unit tests (`App/NopeAppUnitTests`, run without a host app) run
+from the app's project with the `NopeUI` scheme. A developer who builds a different interface on
+the package needs only the first command; a developer who keeps this app's interface runs both:
 
 ```sh
 xcodebuild test -scheme NopeKit-Package \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' \
   -derivedDataPath DerivedData -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
   'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
-scripts/check-coverage.sh DerivedData
+xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' \
+  -derivedDataPath DerivedData-app -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
+  'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all'
+scripts/check-coverage.sh DerivedData --app DerivedData-app
 ```
+
+Without the app's tests, `scripts/check-coverage.sh DerivedData` gates the package alone; it asks
+for `--app` only once `App/NopeUI/Logic/` holds a Swift file, which it then holds to the same
+100%.
 
 Keep the `OTHER_SWIFT_FLAGS` line (CI passes it too). Swift Testing runs tests in parallel, and
 coverage counters are plain, non-atomic increments by default, so two threads running the same
@@ -475,9 +487,10 @@ decisions are in `PhotoKitMapping` (resource types and access), and `RAWDevelope
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
 each test a fresh `MemoryDefaults`, a `UserDefaults` subclass that holds its values in a
-dictionary (`Tests/NopeCoreTests/MemoryDefaults.swift`, and a copy in `Tests/NopeUITests`;
+dictionary (`Tests/NopeCoreTests/MemoryDefaults.swift`, and a copy in `App/NopeAppUnitTests`;
 `makeSecondHandle()` stands in for another process or a relaunch). `scripts/check-repo.sh`
-fails on `UserDefaults(suiteName:` or `UserDefaults.standard` anywhere else under `Tests/`.
+fails on `UserDefaults(suiteName:` or `UserDefaults.standard` anywhere else under `Tests/` or
+`App/NopeAppUnitTests/`.
 
 Why (item 48 of the 1.1.0 release bugs): `SettingsPresetsTests.undoRestoresTheSettingsAndCamera`
 failed once and passed on the rerun (`Expectation failed: !settings.isNightModeOn` after Factory
@@ -521,8 +534,9 @@ would fail those checks with its notice. A lost write fails only the settings ch
   damaged files; `DNGPreviewSigningTests` (`NopeSigning`) checks that a signed DNG with its
   preview verifies and that one changed bit in the preview fails the signature.
 - `ImageIOReadBackTests` and `RAWDeveloperTests` (`NopeDevelop`) encode real HEIF and JPEG files
-  in the Simulator and read them back clean for the first-launch and all-on settings. `NopeUI` is not part of
-the coverage gate: it is covered by UI tests and accessibility audits instead.
+  in the Simulator and read them back clean for the first-launch and all-on settings. `NopeUI`'s views are not part of
+the coverage gate: they are covered by the app's unit tests, UI tests and accessibility audits
+instead. Logic placed in `App/NopeUI/Logic/` is gated at 100% from the app's unit tests.
 
 ### RAW not saved without four TIFF fields (issue #65)
 
@@ -5629,7 +5643,7 @@ nothing else running:
 3. Launch again with `-- -NopeNoSavePreviews` and repeat step 1 on the same lenses.
 4. Compare the median rates. If previews cost less than about 10% of the rate, the plan changes
    only two cheap things (no preview while the app is not active; none for a frame beyond the
-   newest 20 of a counted burst, which `SessionPhotos.maximumPreviews` would drop at once). If
+   newest 20 of a counted burst, which the app's `ViewerLimits.maximumPreviews` would drop at once). If
    they cost more, the options are, in order: smaller previews for burst frames, previews made
    after the burst from data still in memory, or no preview for burst frames but the last; the
    last changes what the viewer shows and is the owner's call (decision 12).
@@ -6956,7 +6970,7 @@ The read-back fails closed for a tag a new iOS version adds, but nothing fails c
 processing switch. On each iOS and iPadOS beta and major release, as well as the tag check below,
 read the new SDK's `AVCapturePhotoSettings.h`, `AVCapturePhotoOutput.h`, `AVCaptureDevice.h` and
 `CIRAWFilter.h` for any new processing, fusion, distortion correction or RAW decoder setting, and
-check that `ProcessingSwitches.leastProcessing` and `NeutralDevelopment` set each one to its
+check that `ProcessingSwitches.bayerRAWPhoto(_:)` and `NeutralDevelopment` set each one to its
 least-processing value.
 
 ### What the capture mode does

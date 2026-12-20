@@ -74,7 +74,7 @@ crates above are banned from the graph. `CRATES.md` lists every compiled crate w
 and license, with the Rust standard library as its last row, and CI fails if it is out of date or
 names a crate it can't match, or if an object in the built library belongs to no listed crate.
 The license texts ship in the app, after the notice on Notices and Trademarks: the script writes
-them to `Sources/NopeUI/Resources/C2PA-LIBRARY-LICENSES.txt` with `scripts/third_party_notices.py`
+them to `App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt` with `scripts/third_party_notices.py`
 (`--write` updates both files).
 
 ## Advisories

@@ -1,6 +1,10 @@
 // swift-tools-version: 6.2
-// NopeKit: the modules behind nope. See AGENTS.md, "Architecture: interface separate from logic",
-// and docs/ARCHITECTURE.md. Import boundaries are checked by scripts/check-architecture.sh.
+// NopeKit: the modules behind Photivra Nope Camera, and behind any app built on them: logic
+// (NopeCore, NopeCapture, NopeDevelop, NopeSigning), the live viewfinder (NopeViewfinder) and the
+// Apple Watch link (NopeWatchLink). The app's interface, strings and manual are not part of the
+// package: they are the app's own, in App/NopeUI and App/NopeUIResources (decision 209). See
+// AGENTS.md, "Architecture: interface separate from logic", and docs/ARCHITECTURE.md. Import
+// boundaries are checked by scripts/check-architecture.sh.
 
 import PackageDescription
 
@@ -32,7 +36,6 @@ let package = Package(
         .library(name: "NopeCapture", targets: ["NopeCapture"]),
         .library(name: "NopeDevelop", targets: ["NopeDevelop"]),
         .library(name: "NopeSigning", targets: ["NopeSigning"]),
-        .library(name: "NopeUI", targets: ["NopeUI"]),
         .library(name: "NopeViewfinder", targets: ["NopeViewfinder"]),
         .library(name: "NopeWatchLink", targets: ["NopeWatchLink"]),
     ],
@@ -74,9 +77,6 @@ let package = Package(
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
             swiftSettings: strictSettings),
-        .target(
-            name: "NopeUI", dependencies: ["NopeCore"], resources: [.process("Resources")],
-            swiftSettings: strictSettings),
         // The live viewfinder (decision 183): the one module that imports SwiftUI, UIKit and
         // AVFoundation together.
         .target(name: "NopeViewfinder", dependencies: ["NopeCore", "NopeCapture"], swiftSettings: strictSettings),
@@ -96,7 +96,6 @@ let package = Package(
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
             swiftSettings: strictSettings),
-        .testTarget(name: "NopeUITests", dependencies: ["NopeUI", "NopeCore"], swiftSettings: strictSettings),
         // The contrast measurement the UI tests' accessibility audits use, unit-tested without
         // the app (issue #336); App/NopeCamera.xcodeproj builds its MeasuredContrast.swift into
         // the UI test target too.

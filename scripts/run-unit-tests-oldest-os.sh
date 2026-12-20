@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the NopeKit unit tests on the oldest supported iOS, on a Simulator that
+# Runs the NopeKit unit tests and the app's unit tests on the oldest supported iOS, on a Simulator that
 # scripts/add-simulator-runtime.sh added (the `unit-tests-ios26` step of scripts/run-all-tests.sh, the
 # release's iOS 26 run; build.yml's iOS 26 jobs were removed in issue #280):
 #
@@ -11,8 +11,10 @@
 # 1. Before the tests, checks that the iOS runtime is ready (scripts/wait-for-simulator-runtimes.sh
 #    --not-ready) and that the Simulator is listed as available. When not, adds the runtime and the
 #    Simulator again (scripts/add-simulator-runtime.sh) and uses the identifier it prints.
-# 2. Runs `xcodebuild test -scheme NopeKit-Package` on the Simulator by its identifier, never by
-#    name and OS ("iOS Simulator (null) doesn't match" was reported for a name and OS, issue #211).
+# 2. Runs `xcodebuild test -scheme NopeKit-Package`, then the app's unit tests (`xcodebuild test
+#    -project App/NopeCamera.xcodeproj -scheme NopeUI`, into <derived data dir>-app and
+#    <result bundle>-app.xcresult), on the Simulator by its identifier, never by name and OS
+#    ("iOS Simulator (null) doesn't match" was reported for a name and OS, issue #211).
 # 3. When that run fails before any test started, with xcodebuild reporting that it found no
 #    matching destination or that the Simulator or its runtime isn't available, the Simulator is
 #    a runner problem: its runtimes and devices are logged, the runtime and Simulator are added
@@ -92,11 +94,24 @@ fi
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
+# The package's tests, then the app's own unit tests (the NopeUI scheme of the app's project,
+# decision 209) on the same Simulator. A part that passed is not run again on the second attempt:
+# a test runs once.
+app_result="${result%.xcresult}-app.xcresult"
+package_passed=no
 run() {
-  rm -rf "$result"
   set +e
-  xcodebuild test -scheme NopeKit-Package -destination "id=$udid" -derivedDataPath "$derived" \
-    -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log"
+  if [[ $package_passed == no ]]; then
+    rm -rf "$result"
+    xcodebuild test -scheme NopeKit-Package -destination "id=$udid" -derivedDataPath "$derived" \
+      -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log"
+    status=${PIPESTATUS[0]}
+    if (( status != 0 )); then set -e; return; fi
+    package_passed=yes
+  fi
+  rm -rf "$app_result"
+  xcodebuild test -project App/NopeCamera.xcodeproj -scheme NopeUI -destination "id=$udid" \
+    -derivedDataPath "$derived-app" -resultBundlePath "$app_result" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log"
   status=${PIPESTATUS[0]}
   set -e
 }

@@ -1,30 +1,28 @@
 ---
 id: copy-file-options
 title: File options for HEIF and JPEG copies
-summary: Compression, HEIF bit depth, color space and size of the copies, and Restore Defaults.
+summary: Quality, HEIF bit depth, color space and size of the copies, and Restore Defaults.
 kind: reference
-keywords: quality, compression, bit depth, 10-bit, 8-bit, color space, color profile, p3, srgb, resize, resolution, smaller files
-index: HEIF and JPEG Copies = settings.copies; HEIF Compression > #compression = settings.copies.heifCompression; JPEG Compression > #compression = settings.copies.jpegCompression; HEIF Bit Depth > #bit-depth = settings.copies.heifBitDepth; Color Space > #color-space = settings.copies.colorSpace; Display P3 > #color-space; sRGB > #color-space; Copy Size > #copy-size = settings.copies.copySize; Restore Defaults, for copies > #restore = settings.copies.restoreDefaults; Quality, of copies (see)
-settings: settings.copies, settings.copies.heifCompression, settings.copies.heifBitDepth, settings.copies.jpegCompression, settings.copies.colorSpace, settings.copies.copySize, settings.copies.restoreDefaults
+keywords: quality, compression, maximum quality, bit depth, 10-bit, 8-bit, color space, color profile, p3, srgb, resize, resolution, smaller files
+index: HEIF and JPEG Copies = settings.copies; Compression, of copies (see); Maximum quality, of copies > #compression; HEIF Bit Depth > #bit-depth = settings.copies.heifBitDepth; Color Space > #color-space = settings.copies.colorSpace; Display P3 > #color-space; sRGB > #color-space; Copy Size > #copy-size = settings.copies.copySize; Restore Defaults, for copies > #restore = settings.copies.restoreDefaults; Quality, of copies (see)
+settings: settings.copies, settings.copies.heifBitDepth, settings.copies.colorSpace, settings.copies.copySize, settings.copies.restoreDefaults
 screens: settings.copies
 since: 1.0.0
 related: save-copies, look
-tests: FileOptionsTests, EncodingSettingsTests, QualityMenuOrderTests, SettingsUITests/testCopiesPageWithRAWOnly, SettingsMenuOpenUITests/testFilesRowsStayDrawnWhileTheirMenusAreOpen
+tests: FileOptionsTests, EncodingSettingsTests, QualityMenuOrderTests, CopyQualityTests, SettingsUITests/testCopiesPageWithRAWOnly, SettingsMenuOpenUITests/testFilesRowsStayDrawnWhileTheirMenusAreOpen
 ---
 
 These options change only the HEIF and JPEG copies. They are in
 [HEIF and JPEG Copies](settings:settings.copies), with the [look](topic:look). While only
 RAW is saved, the page starts with
 {ui:No HEIF or JPEG copy is saved now. Turn one on in Formats.}
-The compression, bit depth and size menus list the highest quality first.
+The bit depth and size menus list the highest quality first.
 
-## Compression {#compression}
+## Quality {#compression}
 
-**{ui:HEIF Compression}** and **{ui:JPEG Compression}**: **{ui:Maximum Quality}**,
-**{ui:High Quality}** or **{ui:Medium Quality}**, then, set apart at the end,
-**{ui:System Default}**, where the system's encoder chooses a quality Apple doesn't publish.
-{ui:Lower quality makes smaller files, with visible compression in fine detail.}
-HEIF starts at {fact:copies.heifCompressionDefault}, JPEG at {fact:copies.jpegCompressionDefault}.
+HEIF and JPEG copies are always saved at maximum quality. The app asks the system's encoder for
+quality {fact:copies.quality}, the highest it takes, so there's no compression setting. A lower
+quality chosen in an earlier version, or saved in a preset, is no longer used.
 
 ## HEIF Bit Depth {#bit-depth}
 

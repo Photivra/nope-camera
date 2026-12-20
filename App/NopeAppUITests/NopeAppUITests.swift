@@ -1339,6 +1339,13 @@ final class NopeAppUITests: XCTestCase {
     /// failing the test, and the choice waits, up to ``settingsListSettleTimeout``, until the
     /// lists can all be read and at most one sits under the bar (none on a page without a list,
     /// as before). After that it takes the first one under the bar, as before.
+    ///
+    /// It also waits for every other list to go: the element is found by its index among the
+    /// screen's lists, so an outgoing list that is still there (beside the bar, not under it)
+    /// shifts the new page's list to index 1 until it is removed, and the index then names no
+    /// list. On the Mac (1.2.0 group UM, About and Licenses) a frame read right after the push
+    /// failed with "No matches found for Element at index 1". A list that never goes, if a
+    /// screen has one, only costs ``settingsListSettleTimeout``, as before.
     @MainActor
     func settingsList(_ app: XCUIApplication) -> XCUIElement? {
         let bar = app.navigationBars.firstMatch
@@ -1359,7 +1366,7 @@ final class NopeAppUITests: XCTestCase {
                 else { return nil }
                 return list
             }
-            return candidates.count <= 1 && !frames.contains(where: { $0 == nil })
+            return candidates.count <= 1 && !frames.contains(where: { $0 == nil }) && lists.count == candidates.count
         }
         return barIsGone ? nil : candidates.first
     }
@@ -2275,8 +2282,9 @@ final class NopeAppUITests: XCTestCase {
         goBack(app)
         open(app, row: "HEIF and JPEG Copies")
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "HEIF Compression").exists)
-        XCTAssertTrue(element(app, containing: "JPEG Compression").exists)
+        // No compression rows: the copies are always at maximum quality (2026-12-19).
+        XCTAssertFalse(element(app, containing: "HEIF Compression").exists)
+        XCTAssertFalse(element(app, containing: "JPEG Compression").exists)
         XCTAssertTrue(element(app, containing: "HEIF Bit Depth").exists)
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
         chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")

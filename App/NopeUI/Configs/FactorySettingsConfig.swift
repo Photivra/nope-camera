@@ -1,0 +1,76 @@
+import NopeCore
+
+// Every setting's first value, and the camera the app opens on (decision 202, as changed by
+// decision 209; decision 211, question 7 (a); decision 212). Each value is 1.1.0's, so a fresh
+// install and Factory Defaults behave as in 1.1.0; AppConfigurationTests pins every one.
+
+/// Photivra Nope Camera's factory settings and factory camera.
+enum FactorySettingsConfig {
+    /// Every setting before the person changes it, and what Factory Defaults returns to. Each
+    /// field must be written: `FactorySettings` has no default. For another app: any value of
+    /// each, such as night mode on or JPEG added to the formats.
+    static var values: FactorySettings {
+        FactorySettings(
+            // RAW only, every optional detail removed, signing off, the Standard look; the RAW
+            // pairing, front-camera mirroring and the copies' file options unset, so each reads as
+            // its built-in value and is stored only once the person changes it, as in 1.1.0.
+            save: SaveSettings(),
+            showsManualControls: false,
+            startsInCleanView: false,
+            lastPhotoOpens: .photos,
+            overlays: overlays,
+            fastShutter: .handheld,
+            flashMode: .off,
+            torchLevel: 0.25,
+            isNightModeOn: false,
+            tintsViewfinderInNightMode: false,
+            keepsScreenOn: false,
+            dimAfter: .twoMinutes,
+            keepsNightModeAfterAstro: false,
+            showsLiveActivity: false,
+            followsFaces: false,
+            pinch: .switchLenses,
+            hiddenDriveModes: [],
+            timerDelay: .threeSeconds,
+            burstSpeed: .fast,
+            startsOnTimer: false,
+            showsSteadyHint: true,
+            appearance: "standard",
+            customColors: customColors,
+            shutterSound: true,
+            whenSharing: .asSaved,
+            neutralFileNames: false,
+            showsProcessedMarker: true,
+            photoSizes: [:],
+            assistantAccess: false,
+            assistantAsk: .everyAction,
+            // Distortion Correction (decision 211, item A7, as changed by the maintainer on
+            // 2026-12-19): off, so the camera's geometric correction stays off on every lens that
+            // lets apps turn it off, as in 1.1.0. It never changes a DNG.
+            correctsDistortion: false)
+    }
+
+    /// Every viewfinder overlay off, with the thirds grid and the clipping zebras as the styles
+    /// they start with.
+    static var overlays: OverlayOptions {
+        var overlays = OverlayOptions()
+        overlays.showsGrid = false
+        overlays.gridStyle = .thirds
+        overlays.showsLevel = false
+        overlays.showsFocusPeaking = false
+        overlays.showsHistogram = false
+        overlays.showsLiveReadout = false
+        overlays.pinsLiveReadout = false
+        overlays.showsZebras = false
+        overlays.zebraLevel = .clipping
+        overlays.showsFalseColor = false
+        return overlays
+    }
+
+    /// The Custom appearance's colors before the person picks any: black and white.
+    static let customColors = ThemeCustomColors(background: NopeRGB.black, foreground: NopeRGB.white)
+
+    /// The camera at launch and after Factory Defaults: full auto on the default lens, in
+    /// Single. For another app: any `CameraSetup`, such as a lens or a drive mode.
+    static let camera = CameraSetup.factory
+}

@@ -4,7 +4,7 @@ Status: accepted 2026-11-18 for release 1.0.0 (issue 97), with all twelve decisi
 
 The request: a setting, off by default, that keeps the screen awake while the camera is open, for tripod work with long gaps between photos.
 
-Sources: issue 97, issues 48 and 60; the code on branch `fix-review-100` (`Sources/NopeCore/SeriesScreenKeeper.swift`, `DeviceStatus.swift`, `HeatLevel.swift`, `SettingsPresets.swift`, `Sources/NopeUI/SeriesScreen.swift`, `SettingsScreen.swift`, `SettingsSearch.swift`, `ResourceWarnings.swift`, `AccessibilitySettingsView.swift`, `App/NopeApp/NopeApp.swift`, `App/NopeApp/Camera/DeviceStatusReader.swift`, `App/NopeCaptureExtension`); AGENTS.md, "Battery"; [SETTINGS-PLAN.md](SETTINGS-PLAN.md); [SETTING-SCOPE.md](SETTING-SCOPE.md); [level-haptic.md](level-haptic.md), section 4.
+Sources: issue 97, issues 48 and 60; the code on branch `fix-review-100` (`Sources/NopeCore/SeriesScreenKeeper.swift`, `DeviceStatus.swift`, `HeatLevel.swift`, `SettingsPresets.swift`, `App/NopeUI/SeriesScreen.swift`, `SettingsScreen.swift`, `SettingsSearch.swift`, `ResourceWarnings.swift`, `AccessibilitySettingsView.swift`, `App/NopeApp/NopeApp.swift`, `App/NopeApp/Camera/DeviceStatusReader.swift`, `App/NopeCaptureExtension`); AGENTS.md, "Battery"; [SETTINGS-PLAN.md](SETTINGS-PLAN.md); [SETTING-SCOPE.md](SETTING-SCOPE.md); [level-haptic.md](level-haptic.md), section 4.
 
 Evidence note: everything about the code was read from the code. Nothing here was measured or looked at on a device: not the battery cost, not what iOS does with the idle timer and the brightness in each state. Each such statement is a device check in section 11. The times (2 minutes, 30 seconds, 30 minutes) are proposals, not measurements.
 

@@ -18,7 +18,7 @@ struct DNGPreviewSigningTests {
     /// The synthetic DNG with a 512 × 384 preview placed by the app's writer.
     static func previewedDNG() throws -> Data {
         let writer = DNGPreviewWriter(picture: { _, _ in CompatibilityRun.previewPicture(side: 512) })
-        return try #require(writer.addingPreview(to: PhotoFile(format: .raw, data: SyntheticPhotos.dng()))).data
+        return try #require(writer.addingPreview(to: PhotoFile(format: .raw, data: SyntheticPhotos.dng()), jpeg: TestConfiguration.previewJPEG)).data
     }
 
     @Test func aSignedDNGWithItsPreviewVerifies() async throws {
@@ -33,7 +33,7 @@ struct DNGPreviewSigningTests {
         let readBack = MetadataFileReader.read(signed, format: .raw)
         #expect(readBack.inventory.problems.isEmpty)
         let preview = try #require(readBack.inventory.previews.first)
-        #expect(DNGPreviewRules.problems(in: preview).isEmpty, "\(DNGPreviewRules.problems(in: preview))")
+        #expect(DNGPreviewRules.problems(in: preview, jpeg: TestConfiguration.previewJPEG).isEmpty, "\(DNGPreviewRules.problems(in: preview, jpeg: TestConfiguration.previewJPEG))")
         #expect(readBack.rawImageData == MetadataFileReader.rawImageData(ofDNG: SyntheticPhotos.dng()))
         #expect(readBack.inventory.tags.contains { $0.directory == .primary && $0.tag == 0xCD41 })
     }

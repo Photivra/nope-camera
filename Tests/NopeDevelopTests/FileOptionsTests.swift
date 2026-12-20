@@ -54,7 +54,7 @@ extension ImageIOTests {
         /// image of its format, passes the read-back, and has the chosen depth and color space.
         @Test(arguments: [PhotoFormat.heif, .jpeg])
         func everyCombinationOpensAndPassesTheReadBack(format: PhotoFormat) throws {
-            let plan = MetadataPlan()
+            let plan = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             var seen: Set<String> = []
             for options in Self.allOptions {
                 let settings = try #require(EncodingSettings(format: format, options: options))
@@ -106,7 +106,7 @@ extension ImageIOTests {
         func everyCopySizeOpensAtItsSize(format: PhotoFormat) throws {
             var settings = MetadataSettings()
             settings.set(.exposureSettings, isOn: true)
-            let plan = MetadataPlan(settings: settings)
+            let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             let source: [String: Any] = ["{Exif}": ["PixelXDimension": 32, "PixelYDimension": 24, "ISOSpeedRatings": [100]]]
             for size in OutputSize.allCases {
                 var options = DevelopedFileOptions()
@@ -148,14 +148,14 @@ extension ImageIOTests {
             options.colorSpace = .sRGB
             let developer = RAWDeveloper(renderer: FakeRenderer(image: try testImage(), properties: [:]))
             let file = try await developer.develop(
-                RAWDeveloperTests.raw, to: .heif, look: .standard, options: options, metadata: MetadataPlan())
+                RAWDeveloperTests.raw, to: .heif, look: .standard, options: options, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             let source = try #require(CGImageSourceCreateWithData(file.data as CFData, nil))
             let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
             #expect(properties["Depth"] as? Int == 8)
             #expect(CGImageSourceCreateImageAtIndex(source, 0, nil)?.colorSpace?.name == CGColorSpace.sRGB)
             await #expect(throws: CaptureError.developmentFailed) {
                 try await developer.develop(
-                    RAWDeveloperTests.raw, to: .raw, look: .standard, options: options, metadata: MetadataPlan())
+                    RAWDeveloperTests.raw, to: .raw, look: .standard, options: options, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             }
         }
     }
@@ -167,7 +167,7 @@ extension ImageIOTests {
         func aLocationIsWrittenAsTheAllowlistedTagsOnly(format: PhotoFormat) throws {
             var settings = MetadataSettings()
             settings.set(.location, isOn: true)
-            var plan = MetadataPlan(settings: settings)
+            var plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             plan.location = PhotoLocation(latitude: -33.5, longitude: 151.25, altitude: -4)
             let encoding = try #require(EncodingSettings(format: format))
             let data = try PhotoEncoder.encode(
@@ -191,7 +191,7 @@ extension ImageIOTests {
             #expect(abs((gps["Altitude"] as? Double ?? 0) - 4) < 0.000_1)
 
             // With the switch off, no GPS directory at all, even with a location in the plan.
-            var off = MetadataPlan()
+            var off = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
             off.location = plan.location
             let plain = try PhotoEncoder.encode(
                 try testImage(), settings: encoding, properties: off.properties(for: format, from: [:], orientation: 1))

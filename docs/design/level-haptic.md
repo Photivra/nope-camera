@@ -4,7 +4,7 @@ Status: accepted 2026-11-18, all ten decisions in section 11 as recommended; bui
 
 The request: a tap you can feel when the level becomes level.
 
-Sources: issue 40 (grid and level), the code as of release branch 1.0.0 (`Sources/NopeCore/Level.swift`, `Sources/NopeUI/ViewfinderOverlays.swift`, `Sources/NopeUI/DesignTokens.swift`, `App/NopeApp/Camera/MotionGravitySource.swift`, `App/NopeWatch/RemoteShutterView.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [SETTINGS-PLAN.md](SETTINGS-PLAN.md), Apple's SwiftUI documentation for `SensoryFeedback`, and Apple's Human Interface Guidelines (Playing haptics).
+Sources: issue 40 (grid and level), the code as of release branch 1.0.0 (`Sources/NopeCore/Level.swift`, `App/NopeUI/ViewfinderOverlays.swift`, `App/NopeUI/DesignTokens.swift`, `App/NopeApp/Camera/MotionGravitySource.swift`, `App/NopeWatch/RemoteShutterView.swift`), [tokens.md](tokens.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [SETTINGS-PLAN.md](SETTINGS-PLAN.md), Apple's SwiftUI documentation for `SensoryFeedback`, and Apple's Human Interface Guidelines (Playing haptics).
 
 Evidence note: everything below about the code was read from the code. Nothing here was felt on a device. Each statement about how a haptic feels, or whether it plays in a given state, is marked as a device check in section 10.
 

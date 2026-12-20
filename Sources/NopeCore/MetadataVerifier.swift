@@ -68,7 +68,7 @@ public enum MetadataVerifier {
                 violations.append(.unexpectedXMPValue(name))
             }
         }
-        violations += previewViolations(inventory.previews, format: allowlist.format)
+        violations += previewViolations(inventory.previews, format: allowlist.format, dngPreview: allowlist.dngPreview)
         violations += readBack.imageIOKeys.filter { !allowlist.allows($0) }.map(MetadataViolation.unexpectedImageIOKey)
         if allowlist.format == .raw {
             if let saved = readBack.file.rawImageData, let expectedRawImageData {
@@ -87,13 +87,18 @@ public enum MetadataVerifier {
     /// - Parameters:
     ///   - previews: The pictures the read-back found.
     ///   - format: The file's format; only a DNG may hold a preview.
+    ///   - dngPreview: The app's preview options: with ``DNGPreviewOptions/none`` a DNG may hold
+    ///     none either.
     /// - Returns: The violations; empty with no picture, or with exactly one that follows the
-    ///   rules.
-    static func previewViolations(_ previews: [MetadataInventory.EmbeddedPreview], format: PhotoFormat) -> [MetadataViolation] {
+    ///   rules within the options' size.
+    static func previewViolations(
+        _ previews: [MetadataInventory.EmbeddedPreview], format: PhotoFormat, dngPreview: DNGPreviewOptions
+    ) -> [MetadataViolation] {
         guard !previews.isEmpty else { return [] }
         guard format == .raw else { return [.unexpectedPreview("a preview in a file that may hold none")] }
+        guard let jpeg = dngPreview.jpeg else { return [.unexpectedPreview("a preview the app's options turn off")] }
         guard previews.count == 1 else { return [.unexpectedPreview("more than one embedded picture")] }
-        return DNGPreviewRules.problems(in: previews[0]).map(MetadataViolation.unexpectedPreview)
+        return DNGPreviewRules.problems(in: previews[0], jpeg: jpeg).map(MetadataViolation.unexpectedPreview)
     }
 
     /// Whether an allowed XMP property's value is allowed: a property that mirrors a tag follows

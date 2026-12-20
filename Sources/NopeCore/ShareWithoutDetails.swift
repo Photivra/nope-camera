@@ -54,6 +54,10 @@ extension ShareWithoutDetails {
         /// The app's ``NopeBrand/softwareName``, which tells the app's part of the saved file's
         /// `Software` from the system's in the summary.
         public let appName: String
+        /// The generic camera model the saved file was written with
+        /// (``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from
+        /// the exact one in the summary.
+        public let genericCameraModel: String
 
         /// Creates a record.
         ///
@@ -63,15 +67,17 @@ extension ShareWithoutDetails {
         ///   - copy: The copy.
         ///   - copyInventory: The copy's read-back.
         ///   - appName: The app's ``NopeBrand/softwareName``.
+        ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
         public init(
             saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory,
-            appName: String
+            appName: String, genericCameraModel: String
         ) {
             self.saved = saved
             self.savedInventory = savedInventory
             self.copy = copy
             self.copyInventory = copyInventory
             self.appName = appName
+            self.genericCameraModel = genericCameraModel
         }
     }
 
@@ -110,15 +116,21 @@ extension ShareWithoutDetails {
     }
 
     /// Whether a read-back holds an optional detail (a ``MetadataItem``): a tag with a value that
-    /// carries it (``held(_:in:)``). A copy that holds one is never shared, whatever the
-    /// allowlist says.
+    /// carries it (``held(_:in:appName:genericCameraModel:)``). A copy that holds one is never
+    /// shared, whatever the allowlist says.
     ///
     /// - Parameters:
     ///   - inventory: A read-back.
     ///   - appName: The app's ``NopeBrand/softwareName``.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``: a
+    ///     `UniqueCameraModel` with any other value holds the exact camera model.
     /// - Returns: `true` when any optional detail is in it.
-    public static func holdsAnOptionalDetail(_ inventory: MetadataInventory, appName: String) -> Bool {
-        MetadataItem.allCases.contains { held($0, in: [inventory], appName: appName) }
+    public static func holdsAnOptionalDetail(
+        _ inventory: MetadataInventory, appName: String, genericCameraModel: String
+    ) -> Bool {
+        MetadataItem.allCases.contains {
+            held($0, in: [inventory], appName: appName, genericCameraModel: genericCameraModel)
+        }
     }
 
     /// Whether any of some read-backs holds an optional detail.
@@ -134,11 +146,15 @@ extension ShareWithoutDetails {
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of
     ///     `Software` from the system's. Whatever it is, a `Software` value is held by one of the
     ///     two items, so whether a read-back holds any detail doesn't depend on it.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``, which tells a
+    ///     hidden camera model from the exact one.
     /// - Returns: `true` when a tag with a value carries it.
-    static func held(_ item: MetadataItem, in inventories: [MetadataInventory], appName: String) -> Bool {
+    static func held(
+        _ item: MetadataItem, in inventories: [MetadataInventory], appName: String, genericCameraModel: String
+    ) -> Bool {
         inventories.flatMap(\.tags).contains { tag in
             tag.text.map { !$0.allSatisfy { $0 == " " || $0 == ":" } } != false
-                && PhotoDetails.holds(item, tag, appName: appName)
+                && PhotoDetails.holds(item, tag, appName: appName, genericCameraModel: genericCameraModel)
         }
     }
 
@@ -201,9 +217,11 @@ extension ShareWithoutDetails {
     ) -> Summary {
         let saved = copies.map(\.savedInventory)
         let appName = copies.first?.appName ?? ""
+        let genericCameraModel = copies.first?.genericCameraModel ?? ""
         return Summary(
             rows: MetadataItem.allCases.map {
-                Summary.Row(item: $0, wasInSavedFile: held($0, in: saved, appName: appName))
+                Summary.Row(
+                    item: $0, wasInSavedFile: held($0, in: saved, appName: appName, genericCameraModel: genericCameraModel))
             },
             savedWasSigned: savedSignature == .signed, name: name, formats: copies.map(\.copy.format))
     }
