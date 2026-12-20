@@ -4,8 +4,9 @@ import Foundation
 /// colors, the output color (issue #350, decision 203).
 ///
 /// An app gives one to the viewfinder to change how the live picture looks, for example a red
-/// view for night use. The table changes only what is drawn on the screen: captures, RAW files
-/// and developed copies are not affected by it.
+/// view for night use; there it changes only what is drawn on the screen, and captures, RAW files
+/// and developed copies are not affected by it. An app may also give one to the developer as
+/// part of its ``CopyLook``, which applies it to the HEIF and JPEG copies only (decision 208).
 ///
 /// Make a table in code with ``init(size:entries:domainMinimum:domainMaximum:title:)``, or read
 /// one from a `.cube` file with ``init(cubeFile:)``. Either way the table is checked: the size is
@@ -262,6 +263,63 @@ public struct ColorLookupTable: Sendable, Equatable {
         }
         let a = corner(0, 1, 0), b = corner(1, 1, 0)
         return origin + green * (a - origin) + red * (b - a) + blue * (far - b)
+    }
+}
+
+/// The table in the layout Core Image's color cube filters take, for every module that draws
+/// through it (the viewfinder's table mode and the developer's copies).
+extension ColorLookupTable {
+    /// The table's outputs at its own sample count, over inputs from 0 to 1, red changing
+    /// fastest, then green, then blue.
+    ///
+    /// For a table with the default domain these are its entries. A table with another domain is
+    /// sampled over 0 to 1 at its own size (``color(for:)``, which clamps an input outside the
+    /// domain to it), because Core Image's cube reads inputs from 0 to 1.
+    public var unitDomainEntries: [Color] {
+        guard !hasDefaultDomain else { return entries }
+        let last = Float(size - 1)
+        var colors: [Color] = []
+        colors.reserveCapacity(entries.count)
+        for blue in 0..<size {
+            for green in 0..<size {
+                for red in 0..<size {
+                    colors.append(color(for: Color(red: Float(red) / last, green: Float(green) / last, blue: Float(blue) / last)))
+                }
+            }
+        }
+        return colors
+    }
+
+    /// ``unitDomainEntries`` as 32-bit float RGBA texels with alpha 1, red changing fastest:
+    /// `size³ × 16` bytes.
+    ///
+    /// This is the `cubeData` of Core Image's `CIColorCube` and `CIColorCubeWithColorSpace`
+    /// ("an array of texel values in 32-bit floating-point RGBA linear premultiplied format",
+    /// "the R component varies fastest, followed by G, then B"; `CIFilterBuiltins.h`), which is
+    /// the `.cube` order, so the entries are copied in order. The floats are little-endian, the
+    /// byte order of every device that runs iOS 26.
+    public var cubeData: Data {
+        let colors = unitDomainEntries
+        var data = Data()
+        data.reserveCapacity(colors.count * Self.texelByteCount)
+        for color in colors {
+            for component in [color.red, color.green, color.blue, 1] {
+                data.append(contentsOf: Self.littleEndianBytes(of: component.bitPattern))
+            }
+        }
+        return data
+    }
+
+    /// The bytes of one texel of ``cubeData``: four 32-bit floats.
+    public static let texelByteCount = 16
+
+    /// The four bytes of a 32-bit value, low byte first.
+    ///
+    /// - Parameter value: The value.
+    /// - Returns: The bytes, low byte first.
+    static func littleEndianBytes(of value: UInt32) -> [UInt8] {
+        [UInt8(truncatingIfNeeded: value), UInt8(truncatingIfNeeded: value >> 8),
+         UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 24)]
     }
 }
 

@@ -1,0 +1,73 @@
+import Foundation
+
+/// An app's own look for the HEIF and JPEG copies it develops from the single-frame Bayer RAW: a
+/// tone curve, a color table, both, or neither (decision 208, issue #358).
+///
+/// There is no default (decision 209): an app passes its look in its ``DevelopmentOptions``, and
+/// ``none`` is the look of an app that gives neither. The package's developer (`RAWDeveloper` in
+/// NopeDevelop) applies the look after the RAW decoder's own processing, at full resolution, in
+/// this order: first the ``toneCurve``, then the ``colorTable``. The RAW file (DNG) is never
+/// changed by it.
+///
+/// Every value is checked when it is made (``ToneCurve``, ``ColorLookupTable``, ``ProfileName``,
+/// ``DNGLookTableSize``), so a look that exists is within the package's limits.
+///
+/// Honesty: a copy made with a curve or a table is not "as little processing as the camera
+/// allows". Such a statement is the app's own (decision 209, question 2 (a)); the package checks
+/// none.
+///
+/// ```swift
+/// let look = CopyLook(
+///     toneCurve: try ToneCurve(points: [
+///         .init(input: 0, output: 0), .init(input: 0.5, output: 0.6), .init(input: 1, output: 1),
+///     ]),
+///     colorTable: nil, profileName: nil, dngLookTableSize: nil)
+/// ```
+public struct CopyLook: Equatable, Sendable {
+    /// The tone curve applied to the copies in linear light, or `nil` for none.
+    public var toneCurve: ToneCurve?
+
+    /// The color table applied to the copies after the curve, or `nil` for none. Its input and
+    /// output are Display P3 colors with the sRGB transfer function, each component from 0 to 1,
+    /// the encoding of the copies' pixels.
+    public var colorTable: ColorLookupTable?
+
+    /// The name of the DNG camera profile the look would be written as, or `nil`.
+    ///
+    /// Not used yet: writing the look into the DNG as a camera profile waits for a device check
+    /// (spike S6, `docs/plans/notes-1.2/LT-S6.md`), so no file carries this name today.
+    public var profileName: ProfileName?
+
+    /// The size of the DNG look table the color table would be converted to, or `nil`.
+    ///
+    /// Not used yet, for the same reason as ``profileName``: no file carries a DNG look table
+    /// today.
+    public var dngLookTableSize: DNGLookTableSize?
+
+    /// Creates a look. Every argument is required: the package chooses none.
+    ///
+    /// - Parameters:
+    ///   - toneCurve: The tone curve, or `nil`.
+    ///   - colorTable: The color table, or `nil`.
+    ///   - profileName: The DNG camera profile's name, or `nil`; not written yet.
+    ///   - dngLookTableSize: The DNG look table's size, or `nil`; not written yet.
+    public init(
+        toneCurve: ToneCurve?, colorTable: ColorLookupTable?, profileName: ProfileName?,
+        dngLookTableSize: DNGLookTableSize?
+    ) {
+        self.toneCurve = toneCurve
+        self.colorTable = colorTable
+        self.profileName = profileName
+        self.dngLookTableSize = dngLookTableSize
+    }
+
+    /// No curve, no table and no profile: the copies are developed as the RAW decoder leaves
+    /// them.
+    public static let none = CopyLook(toneCurve: nil, colorTable: nil, profileName: nil, dngLookTableSize: nil)
+
+    /// Whether the look changes a copy's pixels: it has a curve that isn't the identity
+    /// (``ToneCurve/isIdentity``), or a table.
+    public var changesCopies: Bool {
+        colorTable != nil || toneCurve.map { !$0.isIdentity } == true
+    }
+}

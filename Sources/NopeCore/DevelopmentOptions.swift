@@ -1,12 +1,13 @@
 import Foundation
 
-/// The RAW decoder's processing for the HEIF and JPEG copies an app develops from the
-/// single-frame Bayer RAW (decision 210; decision 211, item A12): noise reduction, sharpening, lens
-/// correction, detail, moiré reduction, local contrast and local tone mapping.
+/// The processing of the HEIF and JPEG copies an app develops from the single-frame Bayer RAW:
+/// the RAW decoder's noise reduction, sharpening, lens correction, detail, moiré reduction, local
+/// contrast and local tone mapping (decision 210; decision 211, item A12), and the app's own
+/// ``look``, a tone curve and a color table applied after them (decision 208).
 ///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 /// the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
-/// off. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
+/// off and gives no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
 /// under the person's Lens Corrections detail.
 ///
 /// Honesty: a copy made with any step on is not "as little processing as the camera allows". Such
@@ -52,6 +53,9 @@ public struct DevelopmentOptions: Equatable, Sendable {
     public var localToneMapping: Double {
         didSet { localToneMapping = Self.unit(localToneMapping) }
     }
+    /// The app's own tone curve and color table, applied after the decoder's processing, or
+    /// ``CopyLook/none``.
+    public var look: CopyLook
 
     /// Creates the options. Every argument is required: the package chooses none.
     ///
@@ -64,9 +68,10 @@ public struct DevelopmentOptions: Equatable, Sendable {
     ///   - moireReduction: 0 to 1.
     ///   - localContrast: 0 to 1.
     ///   - localToneMapping: 0 to 1.
+    ///   - look: The app's tone curve and color table, or ``CopyLook/none``.
     public init(
         luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool,
-        detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double
+        detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook
     ) {
         self.luminanceNoiseReduction = Self.unit(luminanceNoiseReduction)
         self.colorNoiseReduction = Self.unit(colorNoiseReduction)
@@ -76,14 +81,15 @@ public struct DevelopmentOptions: Equatable, Sendable {
         self.moireReduction = Self.unit(moireReduction)
         self.localContrast = Self.unit(localContrast)
         self.localToneMapping = Self.unit(localToneMapping)
+        self.look = look
     }
 
-    /// Every step off: the development the package has always done for its copies.
+    /// Every step off and no look: the development the package has always done for its copies.
     public static let neutral = DevelopmentOptions(
         luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false, detail: 0,
-        moireReduction: 0, localContrast: 0, localToneMapping: 0)
+        moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none)
 
-    /// Whether every step is off, as in ``neutral``.
+    /// Whether every step is off and there is no look, as in ``neutral``.
     public var isNeutral: Bool {
         self == .neutral
     }

@@ -43,7 +43,7 @@ struct NeutralDevelopmentTests {
     /// Every step on, at amounts no decoder has by default.
     static let everyStepOn = DevelopmentOptions(
         luminanceNoiseReduction: 0.25, colorNoiseReduction: 0.75, sharpness: 1, lensCorrection: true, detail: 0.5,
-        moireReduction: 0.125, localContrast: 0.375, localToneMapping: 0.625)
+        moireReduction: 0.125, localContrast: 0.375, localToneMapping: 0.625, look: .none)
 
     @Test(arguments: [DevelopedLook.standard, .flat])
     func everyProcessingStepIsOffWhereTheDecoderOffersIt(look: DevelopedLook) {

@@ -130,6 +130,9 @@ struct AppConfigurationTests {
         #expect(options.sharpness == 0 && !options.lensCorrection)
         #expect(options.detail == 0 && options.moireReduction == 0)
         #expect(options.localContrast == 0 && options.localToneMapping == 0)
+        // No look of the app's own (decision 208): no tone curve, no color table, no DNG profile.
+        #expect(options.look == .none)
+        #expect(!options.look.changesCopies)
     }
 
     // MARK: - Generic camera model (A14)

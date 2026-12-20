@@ -21,21 +21,21 @@ struct DevelopmentOptionsTests {
     @Test func eachAmountIsKeptInItsRangeWhenMade() {
         let low = DevelopmentOptions(
             luminanceNoiseReduction: -1, colorNoiseReduction: -1, sharpness: -1, lensCorrection: false, detail: -1,
-            moireReduction: -1, localContrast: -1, localToneMapping: -1)
+            moireReduction: -1, localContrast: -1, localToneMapping: -1, look: .none)
         #expect(low == .neutral)
         let high = DevelopmentOptions(
             luminanceNoiseReduction: 2, colorNoiseReduction: 2, sharpness: 2, lensCorrection: true, detail: 5,
-            moireReduction: 2, localContrast: 2, localToneMapping: 2)
+            moireReduction: 2, localContrast: 2, localToneMapping: 2, look: .none)
         #expect(high.luminanceNoiseReduction == 1 && high.colorNoiseReduction == 1 && high.sharpness == 1)
         #expect(high.detail == DevelopmentOptions.maximumDetail)
         #expect(high.moireReduction == 1 && high.localContrast == 1 && high.localToneMapping == 1)
         let middle = DevelopmentOptions(
             luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
-            moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5)
+            moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5, look: .none)
         #expect(middle.sharpness == 0.5 && middle.detail == 0.5 && middle.lensCorrection)
         let notANumber = DevelopmentOptions(
             luminanceNoiseReduction: .nan, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false, detail: .nan,
-            moireReduction: 0, localContrast: 0, localToneMapping: 0)
+            moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none)
         #expect(notANumber == .neutral)
     }
 

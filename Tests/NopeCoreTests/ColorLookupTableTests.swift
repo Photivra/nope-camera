@@ -110,6 +110,40 @@ struct ColorLookupTableTests {
         #expect(table.entry(red: 0, green: 0, blue: 1) == entries[4])
     }
 
+    // MARK: - Core Image's cube layout
+
+    @Test func theCubeDataIsTheEntriesAsLittleEndianFloatTexels() throws {
+        let entries = (0..<8).map { Color(red: Float($0), green: 0.5, blue: -2) }
+        let table = try ColorLookupTable(size: 2, entries: entries)
+        #expect(table.unitDomainEntries == entries)
+        let data = table.cubeData
+        #expect(data.count == 8 * ColorLookupTable.texelByteCount)
+        let floats = stride(from: 0, to: data.count, by: 4).map { offset in
+            Float(bitPattern: data[offset..<offset + 4].reversed().reduce(0) { $0 << 8 | UInt32($1) })
+        }
+        #expect(Array(floats[0..<8]) == [0, 0.5, -2, 1, 1, 0.5, -2, 1])
+        #expect(floats[28] == 7)
+        #expect(ColorLookupTable.littleEndianBytes(of: 0x0403_0201) == [1, 2, 3, 4])
+    }
+
+    @Test func aTableWithAnotherDomainIsSampledOverZeroToOneForTheCube() throws {
+        // The domain is -1 to 1 and the outputs equal the inputs, so over 0 to 1 the samples are
+        // 0, 0.5 and 1.
+        var entries: [Color] = []
+        for blue in 0..<3 { for green in 0..<3 { for red in 0..<3 {
+            entries.append(Color(red: Float(red - 1), green: Float(green - 1), blue: Float(blue - 1)))
+        } } }
+        let table = try ColorLookupTable(
+            size: 3, entries: entries, domainMinimum: Color(red: -1, green: -1, blue: -1),
+            domainMaximum: Color(red: 1, green: 1, blue: 1))
+        let colors = table.unitDomainEntries
+        #expect(colors.count == 27)
+        #expect(colors[0] == Color(red: 0, green: 0, blue: 0))
+        #expect(colors[1] == Color(red: 0.5, green: 0, blue: 0))
+        #expect(colors[26] == Color(red: 1, green: 1, blue: 1))
+        #expect(table.cubeData.count == 27 * 16)
+    }
+
     @Test func theDefaultsAreTheSpecificationsOwn() throws {
         let table = try ColorLookupTable(size: 2, entries: Array(repeating: Color(red: 0, green: 0, blue: 0), count: 8))
         #expect(table.domainMinimum == Color(red: 0, green: 0, blue: 0))

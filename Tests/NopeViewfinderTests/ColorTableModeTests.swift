@@ -152,18 +152,12 @@ struct ColorTableModeTests {
         // The domain is -1 to 1 and the outputs equal the inputs, so over 0 to 1 the samples
         // are 0, 0.5 and 1.
         let table = try identityTable(size: 3, minimum: -1, maximum: 1)
-        let colors = TableCubeData.resampled(table)
+        let colors = table.unitDomainEntries
         #expect(colors.count == 27)
         #expect(colors[0] == .init(red: 0, green: 0, blue: 0))
         #expect(colors[1] == .init(red: 0.5, green: 0, blue: 0))
         #expect(colors[26] == .init(red: 1, green: 1, blue: 1))
         #expect(TableCubeData.make(from: table).data.count == 27 * 16)
-    }
-
-    @Test func theBytesOfAValueAreLowFirst() {
-        var bytes: [UInt8] = []
-        TableCubeData.withBytes(of: 0x0403_0201) { bytes = $0 }
-        #expect(bytes == [1, 2, 3, 4])
     }
 
     @Test func framesTurnAsTheViewfinderDoes() {

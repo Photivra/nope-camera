@@ -42,7 +42,7 @@ struct FactorySettingsTests {
             itemsOnWhenCustomizing: [.dateAndTime],
             development: DevelopmentOptions(
                 luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
-                moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5),
+                moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5, look: .none),
             metadataText: TestConfiguration.secondMetadataText, dngPreview: .none, viewer: TestConfiguration.secondViewer,
             capture: TestConfiguration.secondCapture)
     }

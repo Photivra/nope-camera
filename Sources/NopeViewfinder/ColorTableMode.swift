@@ -162,61 +162,13 @@ enum TableFrameRate {
 
 /// The table as Core Image's color cube data.
 enum TableCubeData {
-    /// The cube's size and its data: 32-bit float RGBA texels, red changing fastest, then green,
-    /// then blue, alpha 1 (`CIColorCube.cubeData`: "an array of texel values in 32-bit
-    /// floating-point RGBA linear premultiplied format", "the R component varies fastest,
-    /// followed by G, then B"). That is the `.cube` order, so the entries are copied in order.
-    ///
-    /// Core Image's cube reads inputs from 0 to 1. A table with another input domain is sampled
-    /// at the same size over 0 to 1 instead (`ColorLookupTable.color(for:)`, which clamps an
-    /// input outside the domain to it).
+    /// The cube's size and its data: `ColorLookupTable.cubeData`, 32-bit float RGBA texels over
+    /// inputs from 0 to 1, red changing fastest, then green, then blue, alpha 1.
     ///
     /// - Parameter table: The table.
     /// - Returns: The size along each axis and the texel data, `size³ × 16` bytes.
     static func make(from table: ColorLookupTable) -> (size: Int, data: Data) {
-        let colors = table.hasDefaultDomain ? table.entries : resampled(table)
-        var data = Data()
-        data.reserveCapacity(colors.count * texelBytes)
-        for color in colors {
-            for component in [color.red, color.green, color.blue, 1] {
-                // Little-endian, the byte order of every device that runs iOS 26.
-                withBytes(of: component.bitPattern.littleEndian) { data.append(contentsOf: $0) }
-            }
-        }
-        return (table.size, data)
-    }
-
-    /// The bytes of one texel: four 32-bit floats.
-    static let texelBytes = 16
-
-    /// The table's outputs at its own sample count, over inputs from 0 to 1.
-    ///
-    /// - Parameter table: The table.
-    /// - Returns: `size³` colors, red changing fastest.
-    static func resampled(_ table: ColorLookupTable) -> [ColorLookupTable.Color] {
-        let last = Float(table.size - 1)
-        var colors: [ColorLookupTable.Color] = []
-        colors.reserveCapacity(table.entries.count)
-        for blue in 0..<table.size {
-            for green in 0..<table.size {
-                for red in 0..<table.size {
-                    let input = ColorLookupTable.Color(
-                        red: Float(red) / last, green: Float(green) / last, blue: Float(blue) / last)
-                    colors.append(table.color(for: input))
-                }
-            }
-        }
-        return colors
-    }
-
-    /// The four bytes of a 32-bit value, low byte first.
-    ///
-    /// - Parameters:
-    ///   - value: The value, already in little-endian order.
-    ///   - body: Receives the bytes.
-    static func withBytes(of value: UInt32, _ body: ([UInt8]) -> Void) {
-        body([UInt8(truncatingIfNeeded: value), UInt8(truncatingIfNeeded: value >> 8),
-              UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 24)])
+        (table.size, table.cubeData)
     }
 }
 
