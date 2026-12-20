@@ -3269,8 +3269,8 @@ struct MotionGravitySource
 The level's gravity readings from Core Motion's device motion, for the level (issue #40).
 
 Device motion needs no permission prompt. Updates run only while a stream from
-``gravityUpdates()`` is read, that is while the level is shown, at ``updateInterval``, and stop
-when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in
+``gravityUpdates()`` is read, that is while the level is shown, at the app's ``updateInterval``,
+and stop when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in
 `SystemDeviceMotion.swift`, verified on a device.
 
 Privacy rule: the readings are used on screen only; never written to a photo, stored or logged.
@@ -3287,12 +3287,12 @@ Starts device motion updates and returns their gravity vectors.
 
 - Returns: The readings; the stream ends at once on a device without device motion.
 
-## `MotionGravitySource/init()`
+## `MotionGravitySource/init(updateInterval:)`
 
 public, declared in `Sources/NopeCapture/SystemDeviceMotion.swift`
 
 ```swift
-init()
+init(updateInterval: Double)
 ```
 
 Creates the source over Core Motion.
@@ -3301,28 +3301,34 @@ Here, with the Core Motion calls it wires in, rather than in `MotionGravitySourc
 needs motion sensors, so it is verified on a device and is outside the coverage gate with
 this file (scripts/coverage-exclusions.txt).
 
-## `MotionGravitySource/init(makeMotion:)`
+- Parameter updateInterval: The time between two readings, in seconds (decision 211, item
+  A19). Required: the package has no default. Core Motion takes it as
+  `CMMotionManager.deviceMotionUpdateInterval`.
+
+## `MotionGravitySource/init(updateInterval:makeMotion:)`
 
 internal, declared in `Sources/NopeCapture/MotionGravitySource.swift`
 
 ```swift
-init(makeMotion: @escaping @Sendable () -> any DeviceMotionProviding)
+init(updateInterval: Double, makeMotion: @escaping @Sendable () -> any DeviceMotionProviding)
 ```
 
 Creates the source over a device motion; tests pass a fake.
 
-- Parameter makeMotion: Makes the device motion of one stream.
+- Parameters:
+  - updateInterval: The time between two readings, in seconds.
+  - makeMotion: Makes the device motion of one stream.
 
 ## `MotionGravitySource/updateInterval`
 
 public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
 
 ```swift
-static let updateInterval: Double
+let updateInterval: Double
 ```
 
-The time between two readings, in seconds: 20 a second, smooth enough for a level that
-follows the hand without drawing more often than the screen needs.
+The time between two readings, in seconds: the app's (decision 211, item A19). The
+package has no default.
 
 ## `OlderSystemFallbacks`
 
