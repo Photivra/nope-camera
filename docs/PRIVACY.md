@@ -863,7 +863,7 @@ details of its own. Its directory holds only the tags above, with those values
 (`DNGPreviewRules`), and its JPEG may hold only `APP0` (JFIF), `APP1` (EXIF) with just the EXIF
 pointer and the picture's own `ColorSpace`, `PixelXDimension` and `PixelYDimension`, `APP2` (ICC
 profile), the empty IPTC record in `APP13`, and the image's structure segments: no date, device,
-exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 300,000 bytes,
+exposure, location or XMP. It is at most 1024 pixels on its longest side (768 when 1024 doesn't fit) and 1,048,576 bytes (300,000 before 1.2.0),
 at JPEG quality 1.0 where that fits, otherwise 0.8, 0.6 or 0.4. These sizes and qualities are
 Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
 the read-back both take them from the app, and an app that turns the preview off saves every DNG

@@ -151,14 +151,14 @@ struct AppConfigurationTests {
 
     // MARK: - DNG preview (A15)
 
-    /// One JPEG preview per DNG, at most 1024 pixels and 300,000 bytes, as in 1.1.0 (decision 211,
-    /// item A15), at quality 1.0 where that fits and then 1.1.0's qualities (the maintainer's
-    /// decision of 2026-12-19).
-    @Test func theDNGPreviewIs110sAtMaximumQualityWhereItFits() {
+    /// One JPEG preview per DNG, at most 1024 pixels (decision 211, item A15) and 1,048,576 bytes,
+    /// at quality 1.0 where that fits and then 1.1.0's qualities (the maintainer's decisions of
+    /// 2026-12-19: maximum quality, and the budget raised from 300,000 bytes to about 1 MB).
+    @Test func theDNGPreviewIsAtMaximumQualityWithinOneMebibyte() {
         #expect(NopeConfiguration.app.dngPreview == FilesConfig.dngPreview)
         let jpeg = NopeConfiguration.app.dngPreview.jpeg
         #expect(jpeg?.longestSide == 1024)
-        #expect(jpeg?.maximumByteCount == 300_000)
+        #expect(jpeg?.maximumByteCount == 1_048_576)
         #expect(jpeg?.qualities == [1.0, 0.8, 0.6, 0.4])
         #expect(NopeConfiguration.app.dngPreview != .none)
     }

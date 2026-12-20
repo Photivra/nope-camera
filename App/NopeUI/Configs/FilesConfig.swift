@@ -10,19 +10,19 @@ import NopeCore
 /// Photivra Nope Camera's file and viewer configuration.
 enum FilesConfig {
     /// One JPEG preview per DNG, at most 1024 pixels on its longest side (768 when no quality fits
-    /// at 1024) and 300,000 bytes, as in 1.1.0: the design's size for file browsers and its budget
-    /// of about 300 KB (docs/design/release-1.1.md, sections 19 and 40; provisional until device
-    /// check 19). For another app: `.none` for no preview, or another size within
+    /// at 1024), the design's size for file browsers (docs/design/release-1.1.md, sections 19 and
+    /// 40), and 1,048,576 bytes (1 MiB). The budget was 300,000 bytes in 1.1.0; the maintainer
+    /// raised it to about 1 MB on 2026-12-19 so the preview is saved at quality 1.0 (provisional
+    /// until device check 19 measures previews from real RAWs). For another app: `.none` for no preview, or another size within
     /// `DNGPreviewOptions`'s bounds.
     ///
-    /// Its JPEG is encoded at quality 1.0 where that fits the 300,000 bytes (the maintainer's
-    /// decision of 2026-12-19, "Yes max everywhere in app"), then at 0.8, 0.6 and 0.4, 1.1.0's
-    /// qualities, so the budget still holds. 1.0 often doesn't fit: a 1024-pixel JPEG of a
-    /// detailed picture at 1.0 measured from about 320,000 to 930,000 bytes on a Mac
-    /// (docs/plans/notes-1.2/DB-UD.md, "Maximum quality"). Raising the budget is the maintainer's
-    /// decision.
+    /// Its JPEG is encoded at quality 1.0 (the maintainer's decision of 2026-12-19, "Yes max
+    /// everywhere in app"). A 1024-pixel JPEG of a detailed picture at 1.0 measured from about
+    /// 320,000 to 930,000 bytes on a Mac (docs/plans/notes-1.2/DB-UD.md, "Maximum quality"), within
+    /// the budget. 0.8, 0.6 and 0.4, 1.1.0's qualities, follow only for a picture that still
+    /// doesn't fit, so the budget always holds.
     static let dngPreview = DNGPreviewOptions.jpeg(
-        longestSide: 1024, maximumByteCount: 300_000, qualities: [1.0, 0.8, 0.6, 0.4])
+        longestSide: 1024, maximumByteCount: 1_048_576, qualities: [1.0, 0.8, 0.6, 0.4])
 
     /// The compression of every HEIF and JPEG copy developed from the RAW: maximum quality, 1.0
     /// (the maintainer's decision of 2026-12-19, "Remove the compression choices. Always max

@@ -238,7 +238,7 @@ Each check was run on the final commit of `db-UD`.
    - only `CaptureConfig.swift` is named in rule 3;
    - part two describes the values decisions 210 and 211 set, so it is worth a read.
 
-8. **Maximum quality** (above): the DNG preview's budget. On the pictures measured, a 1024-pixel preview at 1.0 never fits 300,000 bytes; about 1 MiB would let it. Also review the draft wording below.
+8. **Maximum quality** (above): the DNG preview's budget. On the pictures measured, a 1024-pixel preview at 1.0 never fits 300,000 bytes. **Decided 2026-12-19 by the maintainer (card: raise to about 1 MB):** the budget is 1,048,576 bytes, so the preview is saved at 1.0; each DNG grows by up to about 0.7 MB. Device check 19 measures previews from real RAWs. The viewer's in-memory previews stay at 0.9 (the maintainer, the same day). Also review the draft wording below.
    - New or changed strings, drafts for review: the search keywords of HEIF and JPEG Copies are now "resize, look, JPG"; the translator comments of the four quality names and of the details line changed.
    - The manual: the Quality section of `copy-file-options`, and one sentence in `processed-marker`, `look` and `save-copies`.
 
