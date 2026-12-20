@@ -203,8 +203,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
+                .modifier(RedViewfinder())
             #else
             Viewfinder(source: source)
+                .modifier(RedViewfinder())
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)

@@ -379,8 +379,8 @@ extension NopeAppUITests {
     // MARK: - Magnifier in night mode
 
     /// The color class a quarter of the way across the viewfinder, at its middle height: black
-    /// (`other`) on the target viewfinder, and the target's white (or red) once the 3× magnifier
-    /// enlarges the middle third.
+    /// (`other`) on the target viewfinder, and the target's white (or Red Viewfinder's dimmed red)
+    /// once the 3× magnifier enlarges the middle third.
     @MainActor
     private func quarterColor(_ app: XCUIApplication) -> PixelColor {
         settle()
@@ -390,7 +390,7 @@ extension NopeAppUITests {
 
     @MainActor
     func testMagnifierEnlargesTheNaturalAndTheRedNightViewfinder() throws {
-        for (arguments, color) in [(Self.nightModeOn, PixelColor.white), (Self.redViewfinder, .red)] {
+        for (arguments, color) in [(Self.nightModeOn, PixelColor.white), (Self.redViewfinder, .dimRed)] {
             let app = launch("aids", extraArguments: arguments + ["-NopeSimulatedViewfinder", "target"])
             XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             XCTAssertEqual(quarterColor(app), .other, "the target is black a quarter of the way across")

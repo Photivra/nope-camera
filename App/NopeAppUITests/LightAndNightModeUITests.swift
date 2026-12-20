@@ -126,7 +126,8 @@ extension NopeAppUITests {
         let app = launch("photosDenied", extraArguments: Self.redViewfinder + ["-NopeSimulatedViewfinder", "white"])
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         settle()
-        XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .red)
+        // White through Red Viewfinder's table: its capped red.
+        XCTAssertEqual(centerColor(app, of: app.otherElements["Viewfinder"].frame), .dimRed)
     }
 
     /// The viewfinder is drawn behind the camera interface in every mode, so it stays the same
@@ -281,8 +282,12 @@ extension NopeAppUITests {
 
     /// A color class of a sampled pixel.
     enum PixelColor: Equatable {
-        /// Red only: green and blue near zero.
+        /// Red only, bright: green and blue near zero.
         case red
+        /// Red only, dimmed: green and blue near zero, red neither dark nor bright. Red
+        /// Viewfinder's table caps its brightest red below full red (decision 204 (a); its cap
+        /// is a placeholder until device check 8, half of full red now).
+        case dimRed
         /// All three channels high.
         case white
         /// Anything else.
@@ -540,6 +545,7 @@ extension NopeAppUITests {
         let (red, green, blue) = pixels.color(x: Int(frame.midX * image.scale), y: Int(frame.midY * image.scale))
         if min(red, green, blue) > 230 { return .white }
         if red > 230 && max(green, blue) < 24 { return .red }
+        if red > 60 && max(green, blue) < 24 { return .dimRed }
         return .other
     }
 }

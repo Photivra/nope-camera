@@ -71,6 +71,13 @@ struct WindowUprightRotation: ViewModifier {
 }
 
 extension EnvironmentValues {
+    /// Whether the live viewfinder is drawn in Red Viewfinder's red: `true` while Night Mode and
+    /// Red Viewfinder are both on (decision 204 (a)). ``CameraScreen`` sets it on the viewfinder
+    /// it gets from the app target, which then draws the picture through its brightness-to-red
+    /// color table; `NopeUI` can't, because the table mode is in the viewfinder module. `false`
+    /// by default: the picture as the camera sees it.
+    @Entry public var drawsViewfinderInRed = false
+
     /// Which way up the person holds the iPhone, for the camera layout's upright icons and text.
     /// ``UprightRotation/portrait`` by default.
     @Entry public var cameraUprightRotation: UprightRotation = .portrait

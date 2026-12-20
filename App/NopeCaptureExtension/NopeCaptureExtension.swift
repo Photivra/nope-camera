@@ -89,6 +89,7 @@ struct LockedCameraView: View {
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
             Viewfinder(source: source)
+                .modifier(RedViewfinder())
         }
         .environment(\.cameraGravitySource, MotionGravitySource())
         // The scene phase SwiftUI reports here stays background while the camera is on screen

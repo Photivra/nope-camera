@@ -187,6 +187,7 @@
 		A10000000000000000000E01 /* Exceptions for "NopeApp" folder in "NopeCaptureExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Camera/RedViewfinder.swift,
 				Camera/SystemAppearance.swift,
 				InfoPlist.xcstrings,
 			);
