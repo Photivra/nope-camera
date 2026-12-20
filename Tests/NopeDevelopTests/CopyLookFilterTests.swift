@@ -357,6 +357,10 @@ extension ImageIOTests {
         /// which is about (0.917, 0.200, 0.139) in Display P3. Applied in Display P3, it comes
         /// back unchanged. A color inside sRGB comes back unchanged either way.
         @Test func aTableInSRGBClipsColorsOutsideSRGB() throws {
+            func largestDifference(_ first: SIMD3<Float>, _ second: SIMD3<Float>) -> Float {
+                let difference = first - second
+                return max(abs(difference.x), abs(difference.y), abs(difference.z))
+            }
             let identity = try ColorLookupTable(
                 size: 2,
                 entries: (0..<8).map { .init(red: Float($0 & 1), green: Float(($0 >> 1) & 1), blue: Float(($0 >> 2) & 1)) })
@@ -370,10 +374,10 @@ extension ImageIOTests {
             }
             let clipped = output(.sRGB)
             let sRGBRedInDisplayP3 = SIMD3<Float>(0.917, 0.200, 0.139)
-            #expect(abs(clipped[0] - sRGBRedInDisplayP3).max() <= 0.01, "\(clipped[0])")
-            #expect(abs(clipped[1] - inputs[1]).max() <= Self.tableTolerance)
+            #expect(largestDifference(clipped[0], sRGBRedInDisplayP3) <= 0.01, "\(clipped[0])")
+            #expect(largestDifference(clipped[1], inputs[1]) <= Self.tableTolerance)
             let kept = output(.displayP3)
-            #expect(abs(kept[0] - inputs[0]).max() <= Self.tableTolerance, "\(kept[0])")
+            #expect(largestDifference(kept[0], inputs[0]) <= Self.tableTolerance, "\(kept[0])")
             #expect(CopyLookFilter.colorSpace(for: .sRGB)?.name == CGColorSpace.sRGB)
             #expect(CopyLookFilter.colorSpace(for: .displayP3)?.name == CGColorSpace.displayP3)
         }
