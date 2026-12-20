@@ -1290,6 +1290,13 @@ final class NopeAppUITests: XCTestCase {
     /// failing the test, and the choice waits, up to ``settingsListSettleTimeout``, until the
     /// lists can all be read and at most one sits under the bar (none on a page without a list,
     /// as before). After that it takes the first one under the bar, as before.
+    ///
+    /// It also waits for every other list to go: the element is found by its index among the
+    /// screen's lists, so an outgoing list that is still there (beside the bar, not under it)
+    /// shifts the new page's list to index 1 until it is removed, and the index then names no
+    /// list. On the Mac (1.2.0 group UM, About and Licenses) a frame read right after the push
+    /// failed with "No matches found for Element at index 1". A list that never goes, if a
+    /// screen has one, only costs ``settingsListSettleTimeout``, as before.
     @MainActor
     func settingsList(_ app: XCUIApplication) -> XCUIElement? {
         let bar = app.navigationBars.firstMatch
@@ -1306,7 +1313,9 @@ final class NopeAppUITests: XCTestCase {
                 else { return nil }
                 return list
             }
-            if candidates.count <= 1, !frames.contains(where: { $0 == nil }) { return candidates.first }
+            if candidates.count <= 1, !frames.contains(where: { $0 == nil }), lists.count == candidates.count {
+                return candidates.first
+            }
             Thread.sleep(forTimeInterval: 0.25)
         } while Date() < deadline
         return candidates.first
