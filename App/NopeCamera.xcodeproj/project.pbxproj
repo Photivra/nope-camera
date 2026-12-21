@@ -251,6 +251,7 @@
 				Configs/MetadataConfig.swift,
 				"Configs/NopeConfiguration+App.swift",
 				Configs/README.md,
+				Configs/PictureStylesConfig.swift,
 				Configs/RedViewfinderConfig.swift,
 			);
 			target = E10000000000000000000401 /* NopeUI */;
