@@ -172,3 +172,10 @@ value outside the lists is never taken.
 - The maintainer decides on the unclear items above: gravity, Interval Shooting's ranges, the
   starting values and `KeepScreenOnRule.standard`.
 - UI tests that exercise the changed call sites run with the release's full suite.
+
+## The Mac's UI test runs, 2026-12-20
+
+- **The affected UI tests:** 162 tests of the files that use the moved values (idle pause, Interval Shooting, Astro, brackets, burst, presets, light, level, Live Activity, screen dimming, status line, viewfinder placeholder, Siri and Shortcuts), on the iOS 27.3 Simulators "iPhone 18 Pro" and "b9 iPhone 18 Pro". 158 passed, 3 were skipped by their own conditions and 1 failed: `testUpLevelIsRedInNightMode`.
+- **The failure came from group LT, not UL.** The same test failed on group LT's build alone. Red Viewfinder had moved from the red multiply to the table, and the Debug placeholder's plain gray, shown without a launch argument, wasn't drawn through the table. Fixed in `SimulatedViewfinderPlaceholder.swift`; Release builds never show that placeholder in the camera screen.
+- **After the fix:** the fixed test and the 32 other UI tests that use Night Mode or Red Viewfinder (`LevelUpUITests`, `LightAndNightModeUITests`, `AstroNightModeUITests`, and the Night Mode tests of `AstroUITests`, `KeepScreenOnUITests` and `SettingsUITests`) passed, with 1 skipped by its own condition. The six `NopeAppIntentsUITests`, with the Simulator's signing, passed.
+- The whole UI suite runs once, on the release's final commit.
