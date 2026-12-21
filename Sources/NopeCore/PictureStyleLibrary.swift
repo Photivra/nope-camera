@@ -57,6 +57,13 @@ public enum PictureStyleImportItem: Equatable, Sendable {
     /// The file was refused. `fileName` is the file's name cleaned by ``PictureStyleName``
     /// (an empty string when nothing readable is left), for the summary.
     case refused(fileName: String, reason: PictureStyleRefusal)
+    /// A backup's settings file was read, and its names, order and enabled states applied to
+    /// the styles imported with it (plan section 4.6).
+    case restoredSettings
+    /// A backup's settings file was refused: it is too large, doesn't decode, is of a later
+    /// version, names a file that wasn't imported with it, or is a second settings file. The
+    /// `.cube` files imported anyway.
+    case refusedSettings
 }
 
 /// The outcome of importing a selection of files (plan section 4.2).
@@ -134,7 +141,13 @@ public struct PictureStyleLibrary: Equatable, Sendable {
         let cubeCount = files.filter { PictureStyleName.isCubeFileName($0.fileName) }.count
         guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
         var items: [PictureStyleImportItem] = []
+        var addedByFileName: [String: PictureStyleID] = [:]
+        var settingsFiles: [Data] = []
         for file in files {
+            if PictureStyleBackup.isSettingsFile(file.fileName) {
+                settingsFiles.append(file.data)
+                continue
+            }
             let shownName = PictureStyleName.cleaned(fileName: file.fileName) ?? ""
             guard PictureStyleName.isCubeFileName(file.fileName) else {
                 items.append(.refused(fileName: shownName, reason: .notCubeFile))
@@ -154,8 +167,39 @@ public struct PictureStyleLibrary: Equatable, Sendable {
             let style = PictureStyle(id: newID(), name: name, isEnabled: true, table: table)
             styles.append(style)
             items.append(.added(style.id))
+            addedByFileName[file.fileName.lowercased()] = style.id
+        }
+        for (index, data) in settingsFiles.enumerated() {
+            let restored = index == 0 && restore(PictureStyleBackup.settings(from: data), to: addedByFileName)
+            items.append(restored ? .restoredSettings : .refusedSettings)
         }
         return .finished(items)
+    }
+
+    /// Applies a backup's settings to the styles imported with it: their names, enabled states
+    /// and order (plan section 4.6). Nothing is applied unless every entry names a file that was
+    /// imported. An entry's name is cleaned as an imported name is; one that cleans to nothing
+    /// keeps the imported name.
+    ///
+    /// - Parameters:
+    ///   - settings: The settings, or `nil` when the file couldn't be read.
+    ///   - addedByFileName: The styles just imported, by their file names, lowercased.
+    /// - Returns: Whether the settings were applied.
+    private mutating func restore(
+        _ settings: PictureStyleBackup.Settings?, to addedByFileName: [String: PictureStyleID]
+    ) -> Bool {
+        guard let settings else { return false }
+        let ids = settings.styles.compactMap { addedByFileName[$0.file.lowercased()] }
+        guard ids.count == settings.styles.count, Set(ids).count == ids.count else { return false }
+        for (entry, id) in zip(settings.styles, ids) {
+            rename(id, to: entry.name)
+            setEnabled(id, entry.enabled)
+        }
+        // The restored styles take the settings' order, in the places the import gave them.
+        let places = styles.indices.filter { ids.contains(styles[$0].id) }
+        let ordered = ids.compactMap { style($0) }
+        for (place, style) in zip(places, ordered) { styles[place] = style }
+        return true
     }
 
     /// Renames a style.
