@@ -20,7 +20,8 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 ## Code and documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, import rules and data flow
-- [docs/BUILDING-AN-INTERFACE.md](docs/BUILDING-AN-INTERFACE.md): how to replace the SwiftUI interface
+- [docs/BUILDING-YOUR-OWN-CAMERA.md](docs/BUILDING-YOUR-OWN-CAMERA.md): the guide to building a camera app of your own on the package: what you get, adding the package, the brand and the configuration (Photivra Nope Camera's App/NopeUI/Configs/ file by file), wiring the camera, the interface, the extension points, an app's own statements and the repository's checks, the app-only parts, Photivra Nope Camera's interface as a reference, the test commands and the version rules; samples from the example app
+- [docs/BUILDING-AN-INTERFACE.md](docs/BUILDING-AN-INTERFACE.md): how to write an interface on the package: the states to render, the intents to send, the manual controls, the drive modes, and how Photivra Nope Camera's own interface is hosted
 - [docs/PACKAGE.md](docs/PACKAGE.md): the package's products, its stable and not-promised tiers, the version and deprecation rules, the API check and the outside-consumer project, and each setting's built-in value
 - [docs/TESTING.md](docs/TESTING.md): how to run the checks, unit tests, UI tests and documentation build; CI jobs
 - [docs/PRIVACY.md](docs/PRIVACY.md): what the app writes and removes, and the metadata plan
