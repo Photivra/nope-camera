@@ -50,7 +50,11 @@ struct NopeApp: App {
 
     /// The person's picture styles (issue #362): their own .cube tables, kept in a folder of the
     /// app's own container that the Lock Screen camera never reads (plan decision PS22).
-    @State private var pictureStyles = Self.makePictureStyles()
+    @State private var pictureStyles = Self.sharedPictureStyles
+
+    /// The picture style library, created once so Choose Picture Style lists and checks the same
+    /// styles Settings shows (``ChoosePictureStyleIntent``).
+    private static let sharedPictureStyles = makePictureStyles()
 
     /// The saved settings presets (issue #72), stored with the settings on the device.
     @State private var presets = Self.sharedPresets
@@ -109,6 +113,8 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: shortcuts)
         let presets = Self.sharedPresets
         AppDependencyManager.shared.add(dependency: presets)
+        let pictureStyles = Self.sharedPictureStyles
+        AppDependencyManager.shared.add(dependency: pictureStyles)
         let assistantGate = Self.assistantGate
         AppDependencyManager.shared.add(dependency: assistantGate)
         _ = Self.settingsSync

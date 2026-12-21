@@ -60,8 +60,9 @@ struct AssistantAccessTests {
             #expect(action.kind == expected, "\(action)")
             #expect(action.isGated == (expected == .takesPhotos || expected == .changes))
         }
-        // Thirteen gated actions: the fourteen of 1.0.0 except Open the Camera.
-        #expect(Self.gated.count == 13)
+        // Fourteen gated actions: the fourteen of 1.0.0 except Open the Camera, and Choose
+        // Picture Style (issue #362).
+        #expect(Self.gated.count == 14)
         // Every Action has no exceptions: stopping and turning off ask too.
         let everyAction = AssistantAccess(isOn: true, ask: .everyAction)
         for action in Self.gated { #expect(everyAction.decision(for: action) == .ask, "\(action)") }
@@ -78,6 +79,21 @@ struct AssistantAccessTests {
         let on = AssistantAccess(isOn: true, ask: .everyAction)
         #expect(on.offersPresetNames)
         #expect(on.offeredPresets([preset]) == [preset])
+    }
+
+    @Test func onlyEnabledStylesAreOfferedAndOnlyWhileOn() {
+        var library = PictureStyleLibrary(capacity: 25)
+        let cube = Data(
+            (["LUT_3D_SIZE 2"] + ["0 0 0", "1 0 0", "0 1 0", "1 1 0", "0 0 1", "1 0 1", "0 1 1", "1 1 1"])
+                .joined(separator: "\n").utf8)
+        let ids = [PictureStyleID(rawValue: UUID()), PictureStyleID(rawValue: UUID())]
+        var next = ids.makeIterator()
+        _ = library.importFiles([PictureStyleFile(fileName: "A.cube", data: cube), PictureStyleFile(fileName: "B.cube", data: cube)]) {
+            next.next()!
+        }
+        library.setEnabled(ids[1], false)
+        #expect(AssistantAccess(isOn: false, ask: .never).offeredPictureStyles(library).isEmpty)
+        #expect(AssistantAccess(isOn: true, ask: .everyAction).offeredPictureStyles(library).map(\.id) == [ids[0]])
     }
 
     // MARK: The settings

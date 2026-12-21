@@ -140,6 +140,18 @@
       "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
       "extractionState" : "manual"
     },
+    "Assistant action: Choose Picture Style" : {
+      "comment" : "The name of the app's Choose Picture Style action, in the This Session list on the Assistant Access page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Picture Style"
+          }
+        }
+      }
+    },
     "Astro can be turned off when the frames end." : {
       "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"

@@ -456,6 +456,7 @@ enum AssistantAccessText {
         case .setFastShutter: LocalizedStringResource("Assistant action: Set Fast Shutter", defaultValue: "Set Fast Shutter", bundle: bundle, comment: "The name of the app's Set Fast Shutter action, in the This Session list on the Assistant Access page.")
         case .setFocusOnFaces: LocalizedStringResource("Assistant action: Set Focus on Faces", defaultValue: "Set Focus on Faces", bundle: bundle, comment: "The name of the app's Set Focus on Faces action, in the This Session list on the Assistant Access page.")
         case .applyPreset: LocalizedStringResource("Assistant action: Apply Preset", defaultValue: "Apply Preset", bundle: bundle, comment: "The name of the app's Apply Preset action, in the This Session list on the Assistant Access page.")
+        case .choosePictureStyle: LocalizedStringResource("Assistant action: Choose Picture Style", defaultValue: "Choose Picture Style", bundle: bundle, comment: "The name of the app's Choose Picture Style action, in the This Session list on the Assistant Access page.")
         case .openCamera: LocalizedStringResource("Assistant action: Open the Camera", defaultValue: "Open the Camera", bundle: bundle, comment: "The name of the app's Open the Camera action.")
         case .openAssistantAccess: LocalizedStringResource("Assistant action: Open Assistant Access", defaultValue: "Open Assistant Access", bundle: bundle, comment: "The name of the app's Open Assistant Access action.")
         case .nightModeControl: SettingsText.nightMode

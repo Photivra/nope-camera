@@ -73,6 +73,8 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case setFocusOnFaces
     /// Apply Preset.
     case applyPreset
+    /// Choose Picture Style (issue #362).
+    case choosePictureStyle
     /// Open the Camera, also the Open Camera control.
     case openCamera
     /// Open Assistant Access: opens Settings at the page.
@@ -87,7 +89,7 @@ public enum AssistantAction: String, CaseIterable, Sendable {
         switch self {
         case .takePhoto, .takeBracket, .startInterval: .takesPhotos
         case .stopInterval, .switchLens, .turnOnLight, .turnOffLight, .setNightMode, .setFocusRange, .setPhotoSize,
-            .setFastShutter, .setFocusOnFaces, .applyPreset:
+            .setFastShutter, .setFocusOnFaces, .applyPreset, .choosePictureStyle:
             .changes
         case .openCamera, .openAssistantAccess: .opensScreen
         case .nightModeControl, .liveActivityStop: .pressedByPerson
@@ -181,6 +183,15 @@ public struct AssistantAccess: Equatable, Sendable {
     /// - Returns: All of them while access is on; none while it is off.
     public func offeredPresets(_ saved: [SettingsPreset]) -> [SettingsPreset] {
         offersPresetNames ? saved : []
+    }
+
+    /// The picture styles an assistant may see (issue #362): a style's name is the person's own
+    /// text, like a preset's, so only the enabled styles, and only while access is on.
+    ///
+    /// - Parameter library: The person's styles.
+    /// - Returns: The enabled styles while access is on; none while it is off.
+    public func offeredPictureStyles(_ library: PictureStyleLibrary) -> [PictureStyle] {
+        offersPresetNames ? library.enabledStyles : []
     }
 }
 
