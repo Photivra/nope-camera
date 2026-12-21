@@ -865,9 +865,9 @@ struct CloseUpSuggestion: View {
                 let model = model
                 Task { await model.send(.auto(.dismissCloseUpSuggestion)) }
             }
-            // Switch is dimmed with the lens controls while they can't be used (issue #96).
+            // Switch is disabled with the lens controls while they can't be used (issue #96), and
+            // keeps its look as they do (issue #303).
             .environment(\.drawsDisabledDimmed, busy.isDrawnDimmed)
-            .animation(NopeMotion.fade, value: busy)
             aboutButton
         }
     }
