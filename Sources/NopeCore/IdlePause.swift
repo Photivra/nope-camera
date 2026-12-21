@@ -75,7 +75,7 @@ public struct IdlePause: Equatable, Sendable {
         case assistiveTechnology
     }
 
-    /// What ``update(at:blockers:)`` asks the model to do.
+    /// What ``update(at:blockers:pausesNow:)`` asks the model to do.
     public enum Action: Equatable, Sendable {
         /// Nothing changes.
         case none

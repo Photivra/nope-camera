@@ -64,7 +64,7 @@ extension CameraModel {
     /// session stops (``SessionStatus/pausedWhileIdle``), the light turns off, and the camera
     /// starts again as ``IdlePause`` says: a touch (``CameraIntent/resumeCamera``), a watch, Siri
     /// or Shortcuts request, or VoiceOver or Switch Control turned on. A block that ends lets the
-    /// idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
+    /// idle time count again from that moment (``IdlePause/update(at:blockers:pausesNow:)`` is called at
     /// each change, also when a blocker ends).
     ///
     /// - Parameter pauseAfter: The time without activity before the camera pauses: the app's
