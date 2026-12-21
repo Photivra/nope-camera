@@ -190,9 +190,19 @@ and the site's Content-Security-Policy (`default-src 'none'`) blocks that fetch,
 reports a CSP violation rather than anything about the file. `site_checks.py` checks the file's
 lines instead.
 
+The browser checks also judge the WCAG 2.2 AA rules axe doesn't (#322): every focusable element
+shows its focus outline and isn't hidden while focused, targets are 24 px or spaced as 2.5.8 allows,
+the current page's bar is whole (#215), nothing moves, and nothing scrolls sideways at 640 px or with
+the reader's text spacing at 320 px. The rules are in `site/checks/page-rules.mjs`;
+`scripts/test-check-site.sh` runs their unit tests (`page-rules.test.mjs`) at 100% line and branch
+coverage.
+
 **Manual pass of the site** (design, section 9: VoiceOver in Safari on iPhone and on a Mac,
 keyboard only, 200% and 400% zoom, 320 px wide, both themes, print preview at Letter and A4):
-not yet done. Record the date, devices and result here.
+keyboard, zoom, reflow, text spacing, target size, motion, forced colors and print were checked
+in a browser on 2026-12-21, with a result per criterion and template in
+[`docs/research/site-wcag-pass.md`](research/site-wcag-pass.md). VoiceOver on an iPhone and a Mac
+is not yet done; record its date, devices and result there.
 
 ## The manual
 

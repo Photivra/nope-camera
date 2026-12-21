@@ -100,12 +100,19 @@
   }
   body {
     @apply bg-ground text-ink font-sans text-body antialiased;
+    /* A long address breaks rather than push the page sideways when a reader widens letter and
+       word spacing (WCAG 2.2, 1.4.12; #322): the privacy page's GitHub address did at 320 px. */
+    overflow-wrap: break-word;
   }
   a {
     @apply underline decoration-1 underline-offset-[0.2em] hover:decoration-2;
   }
+  /* The current page's bar is one unbroken line (#215): with the default skip-ink the browser cut
+     it wherever a letter drops below the line ("Support", "Accessibility"). The larger offset keeps
+     the bar clear of those letters instead. */
   a[aria-current="page"] {
-    @apply decoration-[0.1875em];
+    @apply decoration-[0.1875em] underline-offset-[0.3em];
+    text-decoration-skip-ink: none;
   }
   :focus-visible {
     @apply outline-3 outline-offset-3 outline-focus rounded-[0.25rem];
