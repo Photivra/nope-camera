@@ -4,6 +4,8 @@ import Observation
 /// Ends a burst the Apple Watch started when the watch stays out of reach (issue #181;
 /// docs/design/release-1.1.md, 26.5).
 ///
+/// Stability: stable since 1.2.
+///
 /// A burst started from the watch runs until Stop. If the watch stops being reachable (it is
 /// taken out of range, or its app closes), the phone keeps the burst running for
 /// ``gracePeriod`` and then ends it as Stop does, so a lost link can't leave a burst running

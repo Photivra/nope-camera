@@ -6,6 +6,8 @@ import ImageIO
 /// docs/design/release-1.1.md, 7.4): the same picture, byte for byte, with only the details of
 /// the copy's plan.
 ///
+/// Stability: stable since 1.2.
+///
 /// - A HEIF or JPEG goes through ImageIO's lossless metadata copy,
 ///   `CGImageDestinationCopyImageSource`, which writes new metadata around the unchanged coded
 ///   picture ("CGImageDestinationCopyImageSource(_:_:_:_:)": "without recompressing the image

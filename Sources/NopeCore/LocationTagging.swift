@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 /// Whether the app may use the device's location.
+///
+/// Stability: stable since 1.2.
 public enum LocationAccess: Equatable, Sendable {
     /// The person hasn't been asked yet.
     case notDetermined
@@ -20,6 +22,8 @@ public enum LocationAccess: Equatable, Sendable {
 
 /// The device's location service, behind a protocol so ``LocationTagging`` is tested with a
 /// fake. The app implements it with Core Location.
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy rule (issue #43; AGENTS.md, "No network"): the location is read on the device and
 /// written only into the person's own photos. Nothing is sent anywhere, and only "while using
@@ -42,6 +46,8 @@ public protocol LocationProviding: Sendable {
 
 /// Location tagging for photos (issue #43): asks for access when the person turns Location on,
 /// follows the location only while the camera is running, and gives each photo the latest one.
+///
+/// Stability: stable since 1.2.
 ///
 /// The rules live here, so any interface only calls these methods:
 ///

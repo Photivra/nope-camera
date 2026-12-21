@@ -3,6 +3,8 @@ import Observation
 
 /// The iPhone side's link to the watch app: sends a message to it while it is reachable.
 ///
+/// Stability: stable since 1.2.
+///
 /// The app implements it with WatchConnectivity (`WCSession.sendMessageData`); tests pass a
 /// fake. Only the bytes of ``PhoneUpdate`` values cross it.
 @MainActor

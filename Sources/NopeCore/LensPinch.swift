@@ -4,6 +4,8 @@ import Observation
 /// What a pinch on the viewfinder does (issue #95; docs/design/pinch-lens.md, section 7): the
 /// Pinch setting in Settings › Camera, stored in ``NopeSettings/pinch`` and in presets.
 ///
+/// Stability: stable since 1.2.
+///
 /// A pinch never enlarges or crops the picture: the app has no digital zoom (issue #1). It only
 /// chooses between the device's rear cameras, as the lens buttons do.
 public enum PinchAction: String, CaseIterable, Codable, Sendable {
@@ -17,6 +19,8 @@ public enum PinchAction: String, CaseIterable, Codable, Sendable {
 
 /// The step logic of a pinch that switches lenses (docs/design/pinch-lens.md, section 3): which
 /// lens a pinch has reached, given how far the fingers have moved apart or together.
+///
+/// Stability: stable since 1.2.
 ///
 /// A lens is a separate camera, not a point on a scale, so the steps are equal and don't follow
 /// the lenses' magnifications. Spreading past ``firstSpreadStep`` moves one lens longer, and each
@@ -167,6 +171,8 @@ public struct LensPinch: Equatable, Sendable {
 
 /// Sends the lens a pinch settles on to the camera, one switch at a time
 /// (docs/design/pinch-lens.md, 3.3).
+///
+/// Stability: stable since 1.2.
 ///
 /// Restarting the camera for a lens takes time, so a long pinch doesn't restart it for every lens
 /// it passes. The interface calls ``settle(on:)`` when the fingers lift, or when the target hasn't

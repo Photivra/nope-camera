@@ -3,6 +3,8 @@ import Foundation
 /// Writes a copy of a saved file that holds only the details of a metadata plan: the copy
 /// without optional details of When Sharing (issue #132; docs/design/release-1.1.md, 7.4).
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeDevelop`'s `RAWDeveloper` writes one (`DetailFreeCopyWriter`): HEIF and JPEG through
 /// ImageIO's lossless metadata copy (`CGImageDestinationCopyImageSource`), DNG by rewriting the
 /// file's directories around its unchanged image data. ``PhotoSaver`` asks its developer for one
@@ -25,6 +27,8 @@ public protocol DetailFreeCopying: Sendable {
 
 /// The copy without optional details: what it holds, and its summary
 /// (docs/design/release-1.1.md, 7.4 and 7.7).
+///
+/// Stability: stable since 1.2.
 public enum ShareWithoutDetails {
     /// The metadata choices of a copy without optional details: exactly those of "Remove All
     /// Optional Details", with the person's Standard File Tags choice, and no signature (a

@@ -6,6 +6,8 @@ import UIKit
 
 /// Shows an `AVCaptureSession` with `AVCaptureVideoPreviewLayer`, upright in every orientation.
 ///
+/// Stability: stable since 1.2.
+///
 /// The whole frame is shown (`resizeAspect`), so what is framed is what the 4:3 photo
 /// contains. The layer mirrors the front camera's preview by default
 /// (`AVCaptureConnection.automaticallyAdjustsVideoMirroring`); saved photos aren't mirrored.

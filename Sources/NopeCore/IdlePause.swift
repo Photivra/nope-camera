@@ -4,6 +4,8 @@ import Foundation
 /// touch, photo, hardware press or watch request, the camera stops to save battery, and the
 /// picture's place says so. Any touch, a watch request or a Siri or Shortcuts request resumes it.
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule only; ``CameraModel`` owns one, tells it about activity and about what blocks a pause,
 /// stops and starts the session when it says so, and waits for ``deadline`` with its clock
 /// instead of polling (AGENTS.md, "no timers that keep running").

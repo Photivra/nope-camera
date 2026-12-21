@@ -5,6 +5,8 @@ import Observation
 /// (`CMDeviceMotion.gravity`): x toward the right edge of the screen, y toward its top edge, and
 /// z out of the screen toward the person. A device held upright in portrait reads about
 /// (0, −1, 0); lying flat, screen up, about (0, 0, −1).
+///
+/// Stability: stable since 1.2.
 public struct GravityVector: Equatable, Sendable {
     /// Toward the right edge of the screen.
     public let x: Double
@@ -29,6 +31,8 @@ public struct GravityVector: Equatable, Sendable {
 }
 
 /// What the level shows (issues #40 and #152).
+///
+/// Stability: stable since 1.2.
 public enum LevelState: Equatable, Sendable {
     /// The device is held up, facing the scene.
     ///
@@ -193,6 +197,8 @@ public enum LevelState: Equatable, Sendable {
 /// Decides when the level gives its tap: the moment it becomes level, as the person moves the
 /// device (docs/design/level-haptic.md, sections 2 and 4).
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule is kept here, out of the interface, so it is tested to full coverage; an interface
 /// only plays the tap (and says "Level" to VoiceOver) when ``update(_:at:isHeldBack:)`` answers
 /// `true`.
@@ -270,6 +276,8 @@ extension CameraModel {
 /// Where the level's gravity readings come from: Core Motion on a device, a fixed reading in UI
 /// tests. The app target supplies it; `NopeCore` doesn't import Core Motion.
 ///
+/// Stability: stable since 1.2.
+///
 /// Battery rule (AGENTS.md, "Battery"): motion updates run only while a stream from
 /// ``gravityUpdates()`` is being read, that is while the level is shown, and stop when it ends.
 public protocol GravitySource: Sendable {
@@ -283,6 +291,8 @@ public protocol GravitySource: Sendable {
 
 /// The level shown over the viewfinder: reads a ``GravitySource`` while the level is shown and
 /// publishes ``state``.
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy rule: the device's attitude is used on screen only. It is never written to a photo,
 /// stored or logged (issue #40).

@@ -3,6 +3,8 @@ import Observation
 
 /// The camera's state machine: the single object an interface talks to.
 ///
+/// Stability: stable since 1.2.
+///
 /// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
 /// ``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
 /// and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for

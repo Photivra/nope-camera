@@ -3,6 +3,8 @@ import NopeCore
 
 /// Reads and requests camera permission from the system.
 ///
+/// Stability: stable since 1.2.
+///
 /// This is a hardware adapter: requesting access shows a system prompt that a unit test can't
 /// answer, so the file is listed in `scripts/coverage-exclusions.txt` and verified on a device.
 /// Its status conversion lives in `CameraPermission+AVFoundation.swift`, which is fully tested.

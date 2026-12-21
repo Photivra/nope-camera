@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 /// The battery's state, as the system reports it.
+///
+/// Stability: stable since 1.2.
 public struct BatteryReading: Equatable, Sendable {
     /// The charge from 0 to 1, or `nil` when the system doesn't know it (as in the Simulator).
     public let level: Double?
@@ -28,6 +30,8 @@ public struct BatteryReading: Equatable, Sendable {
 /// Reads the device's free storage and battery state. The app implements it with the system
 /// APIs; tests and the UI tests pass fakes.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule (AGENTS.md, "Nothing tracks you"): the values are read on the device, used only
 /// for the camera's warnings and never stored or sent. The free storage API is a required-reason
 /// API, declared in the app's privacy manifest.
@@ -42,6 +46,8 @@ public protocol DeviceStatusReading {
 }
 
 /// A storage warning: few photos fit, or the next one doesn't (issue #44).
+///
+/// Stability: stable since 1.2.
 public enum StorageWarning: Equatable, Sendable {
     /// About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
     case low(photosThatFit: Int)
@@ -51,6 +57,8 @@ public enum StorageWarning: Equatable, Sendable {
 }
 
 /// A battery warning: the battery is low and the device isn't plugged in (issue #44).
+///
+/// Stability: stable since 1.2.
 public struct BatteryWarning: Equatable, Sendable {
     /// The charge, in percent.
     public let percent: Int
@@ -132,6 +140,8 @@ extension ProcessedFallback {
 
 /// The device's free storage and battery, for the camera's warnings and to stop a burst before
 /// storage runs out (issue #44).
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel`` owns one as ``CameraModel/deviceStatus``. Nothing polls: the model reads it
 /// when the camera starts, before each photo and after each save, and the app calls

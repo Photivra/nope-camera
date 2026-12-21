@@ -4,6 +4,8 @@ import Observation
 /// Hands requests from Siri and Shortcuts (issue #62) to the camera screen, and their outcomes
 /// back.
 ///
+/// Stability: stable since 1.2.
+///
 /// The app owns one inbox for its lifetime. An App Intent calls ``submit(_:)`` and waits for the
 /// outcome; the camera screen runs ``CameraModel/serveShortcuts(from:settings:presets:)`` while it is shown, which
 /// takes each request in turn and performs it.

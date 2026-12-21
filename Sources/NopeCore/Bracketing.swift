@@ -2,6 +2,8 @@ import Foundation
 
 /// Exposure bracketing: several photos at different exposures from one press of the shutter.
 ///
+/// Stability: stable since 1.2.
+///
 /// Every frame is a separate single-frame photo; nothing is merged (AGENTS.md, "Honesty"). The
 /// frames are taken with the system's manual exposure bracket
 /// (`AVCapturePhotoBracketSettings` with `AVCaptureManualExposureBracketedStillImageSettings`),
@@ -59,6 +61,8 @@ public struct BracketSettings: Equatable, Hashable, Sendable {
 /// The order in which a bracket's frames are taken and saved (docs/design/BRACKETING.md,
 /// section 4). The system takes the frames in the order of the request's array
 /// (`AVCapturePhotoBracketSettings`), so an order is only the order of the frames asked for.
+///
+/// Stability: stable since 1.2.
 public enum BracketOrder: String, CaseIterable, Codable, Hashable, Sendable {
     /// From the darkest frame to the brightest: −1, 0, +1. The order of every earlier version.
     case darkestFirst
@@ -90,6 +94,8 @@ public enum BracketOrder: String, CaseIterable, Codable, Hashable, Sendable {
 
 /// The kind of a bracket (docs/design/BRACKETING.md, sections 4 and 5). The type is named on
 /// the card and in a photo's details.
+///
+/// Stability: stable since 1.2.
 public enum BracketType: String, CaseIterable, Codable, Equatable, Hashable, Sendable {
     /// Frames at different exposures.
     case exposure
@@ -99,6 +105,8 @@ public enum BracketType: String, CaseIterable, Codable, Equatable, Hashable, Sen
 }
 
 /// One frame of a bracket, with the exact exposure the camera is asked for.
+///
+/// Stability: stable since 1.2.
 public struct BracketFrame: Equatable, Sendable {
     /// The ISO.
     public let iso: Double
@@ -152,6 +160,8 @@ public struct BracketFrame: Equatable, Sendable {
 /// One frame of a planned bracket as an interface lists it (docs/design/BRACKETING.md,
 /// section 4, "The Frames"): its number, the offset asked for, the offset the lens can really
 /// give, and the exposure the camera is asked for.
+///
+/// Stability: stable since 1.2.
 ///
 /// A frame beyond the lens's ISO and shutter ranges gets the nearest exposure the lens can give
 /// (``BracketFrame/plan(offsets:base:shutterFirst:isoRange:durationRange:)``); ``isLimited`` marks
@@ -248,6 +258,8 @@ public struct BracketFramePlan: Equatable, Sendable {
 
 /// How far an exposure bracket has got while it is taken and saved
 /// (``CameraModel/bracketProgress``).
+///
+/// Stability: stable since 1.2.
 public struct BracketProgress: Equatable, Sendable {
     /// The frames the camera has returned. The system takes all frames in one request, so this is
     /// 0 while the request runs and ``total`` once it returns.
@@ -279,6 +291,8 @@ public struct BracketProgress: Equatable, Sendable {
 
 /// A saved photo's place in its bracket (``SavedPhoto/bracket``), for the Last Photo viewer and
 /// "What's in This Photo" (docs/design/BRACKETING.md, sections 4 and 5, "The result").
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy: these are the session's values, held in memory with the saved photo until the app
 /// closes. They are never written to a file, so the metadata allowlist doesn't change.
@@ -343,6 +357,8 @@ public struct BracketPlace: Equatable, Sendable {
 
 /// Interval shooting: a series of separate photos at a fixed interval, until a number of photos
 /// is taken or a time is up (``StopAfter``).
+///
+/// Stability: stable since 1.2.
 ///
 /// Each photo is an ordinary single capture; nothing is combined into a video or merged. The
 /// timer runs only while a series is running and the app is open (AGENTS.md, "Battery").
@@ -573,6 +589,8 @@ public struct IntervalSettings: Equatable, Sendable {
 }
 
 /// How far a running interval series has got.
+///
+/// Stability: stable since 1.2.
 public struct IntervalProgress: Equatable, Sendable {
     /// The photos taken so far. A photo is counted only once it is taken and saved; while the
     /// series is paused, nothing is taken or counted.
@@ -727,6 +745,8 @@ public struct IntervalProgress: Equatable, Sendable {
 }
 
 /// How the last interval series ended (``ManualControlsModel/lastIntervalEnd``).
+///
+/// Stability: stable since 1.2.
 public enum IntervalEnd: Equatable, Sendable {
     /// It took its number of photos, or its time was up.
     case finished
@@ -748,6 +768,8 @@ public enum IntervalEnd: Equatable, Sendable {
 /// How the last interval series ended, with its counts (``ManualControlsModel/lastIntervalResult``,
 /// issue #213): an interface announces a series that finished with photos missed, or stopped for
 /// the battery or the storage, and the card, the Live Activity and the watch can show the counts.
+///
+/// Stability: stable since 1.2.
 public struct IntervalResult: Equatable, Sendable {
     /// Why it ended.
     public let end: IntervalEnd

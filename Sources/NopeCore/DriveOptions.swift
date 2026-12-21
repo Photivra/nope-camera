@@ -5,6 +5,8 @@ import Foundation
 /// photo counts Interval Shooting lists, the most frames one burst takes, the torch's brightness
 /// levels and the longest preset name.
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 /// ``CameraModel``; ``SettingsPresets`` reads them from the settings' configuration. The model
 /// applies them wherever a value reaches it, from an interface, a preset, Siri, Shortcuts or the

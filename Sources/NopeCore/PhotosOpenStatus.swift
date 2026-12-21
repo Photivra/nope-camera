@@ -4,6 +4,8 @@ import Observation
 /// Whether Photos could be opened from Open in Photos or Open Photos (issue #148;
 /// `docs/design/release-1.1.md`, section 21).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app opens Photos through an address Apple does not document, so iOS can answer that it did
 /// not open. "Did not open" is that answer and nothing else: the open call's completion with
 /// `false`. The place that asked then says "Photos couldn't be opened." until one of these:

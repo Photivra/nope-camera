@@ -2,6 +2,8 @@ import Foundation
 
 /// The copyright years and holder (issue #209; `docs/design/release-1.1.md`, section 43).
 ///
+/// Stability: stable since 1.2.
+///
 /// `NOTICE` and its bundled copy hold one line in plain text, with a plain hyphen:
 /// "Copyright (C) 2026 <holder>" while the last year is the first, and
 /// "Copyright (C) 2026-2027 <holder>" after it. That last year is the year of the release, a

@@ -3,6 +3,8 @@ import Foundation
 /// Where the person's settings are kept: property-list values by key, on this device (issue #206,
 /// part 4).
 ///
+/// Stability: stable since 1.2.
+///
 /// ``NopeSettings`` reads and writes every setting through a store. ``UserDefaultsSettingsStore``
 /// keeps them in a `UserDefaults`, the store every app built on the package used before; tests and
 /// a factory snapshot (``NopeConfiguration/factorySettings``) use ``InMemorySettingsStore``.
@@ -155,6 +157,8 @@ extension SettingsStoring {
 
 /// Keeps a store's observation (``SettingsStoring/observeChanges(_:)``) alive: releasing it ends
 /// the observation.
+///
+/// Stability: stable since 1.2.
 public final class SettingsStoreObservation: Sendable {
     /// Ends the observation; called once, when this object is released.
     private let cancel: @Sendable () -> Void
@@ -174,6 +178,8 @@ public final class SettingsStoreObservation: Sendable {
 
 /// The settings store in a `UserDefaults`: `UserDefaults.standard`, an App Group's suite, or a
 /// test's own.
+///
+/// Stability: stable since 1.2.
 ///
 /// Every method calls the `UserDefaults` method the settings used before this type existed, so
 /// every key, stored type and conversion is unchanged, and an update keeps every setting.
@@ -304,6 +310,8 @@ public final class UserDefaultsSettingsStore: SettingsStoring, @unchecked Sendab
 
 /// A settings store in this process's memory: nothing is written to disk. For tests, and for
 /// building a factory snapshot (``NopeConfiguration/factorySettings``):
+///
+/// Stability: stable since 1.2.
 ///
 /// ```swift
 /// let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)

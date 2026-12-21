@@ -2,6 +2,8 @@ import Foundation
 
 /// Where a photo was taken: the only location values the app ever writes (issue #43).
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule (`docs/PRIVACY.md`, "Location"): a photo carries a location only when the person
 /// turned the Location switch on and allowed location access. Then it carries exactly the
 /// latitude, the longitude and, when the system knows it, the altitude, each with its EXIF

@@ -2,6 +2,8 @@ import Foundation
 
 /// When the privacy cover hides a screen (issue #136; `docs/design/release-1.1.md`, section 10).
 ///
+/// Stability: stable since 1.2.
+///
 /// When the app stops being the active app, iOS keeps a picture of its last screen for the app
 /// switcher. Every screen that can show a photo, the live picture or a photo's details is covered
 /// for as long as its scene is not active, so that picture shows the cover instead: in the app

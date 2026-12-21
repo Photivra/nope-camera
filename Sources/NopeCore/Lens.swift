@@ -2,6 +2,8 @@ import Foundation
 
 /// One physical camera on the device, described as plain data.
 ///
+/// Stability: stable since 1.2.
+///
 /// Lenses are discovered at run time by a ``CaptureBackend``; an interface renders them without
 /// knowing the hardware (AGENTS.md, "Capabilities are data"). Every range is what the camera
 /// reported for the format the app uses, so it can differ between devices and iOS versions.

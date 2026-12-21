@@ -3,6 +3,8 @@ import Foundation
 /// Everything one file may carry: the exact tags, container blocks, XMP properties and ImageIO
 /// keys, for one format and one set of switches.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``MetadataPlan/allowlist(for:signed:)`` builds it; ``MetadataVerifier`` checks a read-back
 /// file against it. Anything not listed fails the check (AGENTS.md, "Metadata is allowlisted
 /// and verified, never blocklisted").

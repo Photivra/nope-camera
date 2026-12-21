@@ -3,6 +3,8 @@ import Observation
 
 /// The screen's brightness and idle timer. The app implements it with UIKit
 /// (`UIScreen.brightness`, `UIApplication.isIdleTimerDisabled`); tests pass a fake.
+///
+/// Stability: stable since 1.2.
 @MainActor
 public protocol ScreenControlling: AnyObject {
     /// The screen's brightness, from 0 to 1.
@@ -14,6 +16,8 @@ public protocol ScreenControlling: AnyObject {
 
 /// Keeps the screen awake, and dims it, while an interval series runs (issue #48) or while Keep
 /// Screen On is used (issue #97), and puts both back when that ends.
+///
+/// Stability: stable since 1.2.
 ///
 /// This is the only place the app turns the idle timer off or changes the brightness. It has two
 /// reasons to keep the screen awake, and a running series wins:

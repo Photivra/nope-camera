@@ -2,6 +2,8 @@ import Foundation
 
 /// Why the lens can't be changed now (issue #96; docs/design/lens-while-busy.md).
 ///
+/// Stability: stable since 1.2.
+///
 /// Changing the lens restarts the camera. During a photo that would reconfigure the session
 /// under it; during a series it would end the series part-way or mix lenses in it. An interface
 /// disables its lens controls while ``CameraModel/lensChangeBlocker`` is not `nil`, and may draw

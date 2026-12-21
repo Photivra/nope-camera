@@ -4,6 +4,8 @@ import Foundation
 /// Last Photo spot shows between the capture and the result (issue #129; design release-1.1.md,
 /// 3.2 to 3.4).
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule it serves: feedback at capture says a photo was taken; only a confirmed save says it
 /// was saved. A pending photo is never in ``SessionPhotos``, so it can't be paged to in the
 /// viewer or opened in Photo Details, and nothing about it says "saved". ``CameraModel`` sets it

@@ -3,6 +3,8 @@ import Foundation
 /// The camera's own state in a settings preset (issue #72): the lens, the manual exposure values,
 /// Close-Up, the drive mode, bracketing, the interval series and the astro helper.
 ///
+/// Stability: stable since 1.2.
+///
 /// These values belong to ``CameraModel``, not to ``NopeSettings``: the app doesn't remember them
 /// between launches (AGENTS.md, "Cognitive": no surprise modes), so a preset keeps them itself.
 /// ``CameraModel/cameraSetup`` reads them and ``CameraModel/applyCameraSetup(_:manualControlsOn:)``

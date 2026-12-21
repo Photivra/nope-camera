@@ -5,6 +5,8 @@ import os
 /// One live video frame for a viewfinder that draws the picture itself, such as the viewfinder's
 /// color table mode (issue #350, decision 203).
 ///
+/// Stability: stable since 1.2.
+///
 /// The frame is in the sensor's orientation and not mirrored: the viewfinder turns it clockwise
 /// by ``rotationAngle`` and then mirrors it left to right when ``isMirrored`` is `true`, as the
 /// live frame analysis does with its sampled grid (`LumaFrame.oriented(quarterTurns:mirrored:)`).
@@ -43,6 +45,8 @@ public struct PreviewFrame: @unchecked Sendable {
 /// the camera delivers while it is set. It must return quickly: a frame that arrives while it
 /// is still busy is dropped (`AVCaptureVideoDataOutput.alwaysDiscardsLateVideoFrames`), and the
 /// live analysis waits for it.
+///
+/// Stability: stable since 1.2.
 public typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
 
 /// Passes live video frames from the capture session to a viewfinder's handler, and tells the

@@ -3,6 +3,8 @@ import Foundation
 /// Where the person's settings are kept so that the app and its extensions read the same values:
 /// the `UserDefaults` of the app's App Group (issue #42).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app, the Control Center controls and any later extension of the app (a Live Activity, a
 /// Watch app's own extensions on the watch) open the same store with ``defaults(groupIdentifier:)``
 /// and wrap it in ``UserDefaultsSettingsStore`` and ``NopeSettings``. These helpers take
@@ -171,6 +173,8 @@ public enum SharedSettingsStore {
 /// Tells other processes of the app (the app, its controls) that the shared settings changed,
 /// and hears when they did.
 ///
+/// Stability: stable since 1.2.
+///
 /// The signal carries nothing: whoever hears it reads the store again (``NopeSettings/reload()``).
 /// ``DarwinSettingsChangeSignal`` is the system's; tests use a fake.
 public protocol SettingsChangeSignaling: Sendable {
@@ -186,6 +190,8 @@ public protocol SettingsChangeSignaling: Sendable {
 /// The settings change signal as a Darwin notification (Core Foundation,
 /// `CFNotificationCenterGetDarwinNotifyCenter`), which the system delivers to every process that
 /// listens for the name, without polling (AGENTS.md, "Battery").
+///
+/// Stability: stable since 1.2.
 ///
 /// The notification carries no data and never leaves the device.
 public struct DarwinSettingsChangeSignal: SettingsChangeSignaling {
@@ -270,6 +276,8 @@ final class DarwinNotificationListeners: @unchecked Sendable {
 }
 
 /// Keeps one process's ``NopeSettings`` in step with the other processes of the app.
+///
+/// Stability: stable since 1.2.
 ///
 /// When this process changes the settings, it posts the signal, so the app's controls and the
 /// app's open screens update. When another process signals, it reloads the settings from the

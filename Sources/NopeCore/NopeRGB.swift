@@ -6,6 +6,8 @@ import Foundation
 
 /// An 8-bit sRGB color with no transparency: the person's custom colors, and an app's theme colors
 /// and the colors worked out from them.
+///
+/// Stability: stable since 1.2.
 public struct NopeRGB: Hashable, Sendable, Codable, CustomStringConvertible {
     /// The red component, 0 to 255.
     public var red: UInt8

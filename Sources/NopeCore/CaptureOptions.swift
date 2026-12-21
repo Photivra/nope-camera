@@ -4,6 +4,8 @@ import Foundation
 /// Bayer RAW session and on the processed path, which RAW and processed formats a lens uses, and
 /// whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11).
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 /// the package's backend (`AVFoundationCaptureBackend(brand:capture:)` in NopeCapture).
 /// ``leastProcessing`` is the one named value: as little processing as the camera allows.
@@ -91,6 +93,8 @@ public struct CaptureOptions: Equatable, Sendable {
 
 /// The switches of a capture session on a lens's Bayer RAW (decision 211, items A2 and A3).
 ///
+/// Stability: stable since 1.2.
+///
 /// They change when the next photo can start, never what a photo is: every photo still asks for
 /// one Bayer RAW frame at `.speed`, and is checked to be one unmerged Bayer frame before it is
 /// accepted. Fast capture prioritization, constant color and content-aware distortion correction
@@ -126,6 +130,8 @@ public struct RAWSessionOptions: Equatable, Sendable {
 
 /// The switches of the processed path: the photo of a lens without Bayer RAW, or of every lens
 /// with ``CapturePreference/processedAlways`` (decision 211, items A1 to A6).
+///
+/// Stability: stable since 1.2.
 public struct ProcessedCaptureOptions: Equatable, Sendable {
     /// The photo output's maximum and every processed photo's prioritization
     /// (`AVCapturePhotoOutput.maxPhotoQualityPrioritization`,
@@ -212,6 +218,8 @@ extension CaptureOptions {
 /// How much processing time the camera may spend on a processed photo
 /// (`AVCapturePhotoOutput.QualityPrioritization`; decision 211, item A1).
 ///
+/// Stability: stable since 1.2.
+///
 /// The package maps it to AVFoundation in NopeCapture. Which system processing each level lets
 /// the camera use is Apple's to decide; `.speed` asks for the least.
 public enum CaptureQuality: Equatable, Sendable, CaseIterable {
@@ -225,6 +233,8 @@ public enum CaptureQuality: Equatable, Sendable, CaseIterable {
 }
 
 /// The file a processed photo is saved in (decision 211, item A10).
+///
+/// Stability: stable since 1.2.
 public enum ProcessedContainerPreference: Equatable, Sendable, CaseIterable {
     /// HEIF where the lens offers HEVC, otherwise JPEG.
     case heifWhereAvailable
@@ -233,6 +243,8 @@ public enum ProcessedContainerPreference: Equatable, Sendable, CaseIterable {
 }
 
 /// Whether a lens that has Bayer RAW captures it (decision 211, item A11).
+///
+/// Stability: stable since 1.2.
 public enum CapturePreference: Equatable, Sendable, CaseIterable {
     /// A lens with Bayer RAW captures single-frame Bayer RAW; a lens without it captures its
     /// processed photo.

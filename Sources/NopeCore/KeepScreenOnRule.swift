@@ -3,6 +3,8 @@ import Foundation
 /// How long Keep Screen On waits without a touch or photo before it dims the screen: the person's
 /// Dim After choice (issue #119, `docs/design/finish-1.0.md`, section 4), under Settings › Screen.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``standard`` (2 minutes) is the time Keep Screen On used before the choice existed, so
 /// nothing changes for anyone who doesn't open the menu. With ``never`` the screen keeps its
 /// brightness, except in Low Power Mode and when the phone is hot, where it still dims after
@@ -28,6 +30,8 @@ public enum DimAfter: String, CaseIterable, Codable, Sendable {
 
 /// What Keep Screen On needs to know about the camera screen and the device
 /// (`docs/design/keep-screen-on.md`, section 3).
+///
+/// Stability: stable since 1.2.
 ///
 /// An interface fills it in and passes it to ``SeriesScreenKeeper/update(isSeriesRunning:isInForeground:keepScreenOn:)``
 /// whenever a value changes. Every value is a fact the interface or the model already has; none
@@ -111,6 +115,8 @@ public struct KeepScreenOnConditions: Equatable, Sendable {
 }
 
 /// What Keep Screen On asks of the screen at one moment.
+///
+/// Stability: stable since 1.2.
 public struct KeepScreenOnDecision: Equatable, Sendable {
     /// Whether the setting is used at all (``KeepScreenOnConditions/isUsed``). When `false`, the
     /// idle timer is on and the brightness is the person's.
@@ -149,6 +155,8 @@ public struct KeepScreenOnDecision: Equatable, Sendable {
 /// person's Dim After choice without one (issue #119, ``dimDelays``), or after
 /// ``lowPowerDimDelay`` in Low Power Mode and when the phone is hot
 /// (``KeepScreenOnConditions/dimsSooner``). With Dim After set to Never it doesn't dim otherwise.
+///
+/// Stability: stable since 1.2.
 ///
 /// A pure value: it reads no clock and changes nothing. ``SeriesScreenKeeper`` gives it the
 /// conditions, the time of the last activity and the time now, applies its answer to the screen

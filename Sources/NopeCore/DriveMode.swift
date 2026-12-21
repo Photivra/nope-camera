@@ -3,6 +3,8 @@ import Observation
 
 /// What one press of the shutter does: take one photo, start the self-timer, take a burst, or
 /// start an interval series (issue #68, "Drive"). Single is the default.
+///
+/// Stability: stable since 1.2.
 public enum DriveMode: Hashable, Sendable {
     /// One photo per press.
     case single
@@ -25,6 +27,8 @@ public enum DriveMode: Hashable, Sendable {
 /// How a shutter moved: a hardware shutter button (the volume buttons or the Camera Control,
 /// issue #37), or the on-screen shutter in burst mode (docs/design/BURST.md, 3.1).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app maps the system's capture event phases to these values (AVKit, `AVCaptureEvent`);
 /// an interface maps the on-screen shutter's touch to them.
 public enum ShutterPhase: Equatable, Sendable {
@@ -45,6 +49,8 @@ public enum ShutterPhase: Equatable, Sendable {
 /// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed chosen is stored
 /// (``NopeSettings/burstSpeed``, issue #265): a new install, and a device that ran 1.0.0, start at
 /// ``fast``.
+///
+/// Stability: stable since 1.2.
 ///
 /// The raw values are stored in the settings, presets and the Lock Screen camera's snapshot:
 /// never rename one.
@@ -77,6 +83,8 @@ public enum BurstSpeed: String, CaseIterable, Hashable, Sendable {
 
 /// Who began a burst, so an interface knows how it ends: "Release to stop" for a held shutter,
 /// Stop Burst for the others (docs/design/BURST.md, 4.1).
+///
+/// Stability: stable since 1.2.
 public enum BurstStart: Hashable, Sendable {
     /// A shutter held down: the on-screen shutter or a hardware button. It ends when the
     /// shutter comes up.
@@ -92,6 +100,8 @@ public enum BurstStart: Hashable, Sendable {
 }
 
 /// A request about the drive mode, the self-timer or a burst, sent as ``CameraIntent/drive(_:)``.
+///
+/// Stability: stable since 1.2.
 public enum DriveIntent: Equatable, Sendable {
     /// Choose what the shutter does. Ignored while a countdown or burst runs.
     case setMode(DriveMode)
@@ -143,6 +153,8 @@ public enum DriveIntent: Equatable, Sendable {
 /// #265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
 /// and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
 /// stored ones are ``NopeSettings/rememberedDrive``.
+///
+/// Stability: stable since 1.2.
 public struct RememberedDrive: Equatable, Sendable {
     /// The self-timer's delay.
     public var timerDelay: SelfTimerDelay
@@ -168,6 +180,8 @@ public struct RememberedDrive: Equatable, Sendable {
 }
 
 /// The progress of a running burst, or of an astro run.
+///
+/// Stability: stable since 1.2.
 public struct BurstProgress: Equatable, Sendable {
     /// The frames taken so far.
     public let taken: Int
@@ -218,6 +232,8 @@ public struct BurstProgress: Equatable, Sendable {
 }
 
 /// Why a burst ended.
+///
+/// Stability: stable since 1.2.
 public enum BurstEnd: Equatable, Sendable {
     /// The person let go of the button, or pressed Stop.
     case stopped
@@ -245,6 +261,8 @@ public enum BurstEnd: Equatable, Sendable {
 }
 
 /// How the last burst went: why it ended, how many frames were saved, and how fast it ran.
+///
+/// Stability: stable since 1.2.
 public struct BurstResult: Equatable, Sendable {
     /// Why it ended.
     public let end: BurstEnd
@@ -298,6 +316,8 @@ public struct BurstResult: Equatable, Sendable {
 }
 
 /// The drive mode and the state of the self-timer and of a burst.
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel`` owns one as ``CameraModel/drive``. An interface reads it and sends
 /// ``DriveIntent`` values as ``CameraIntent/drive(_:)``; the shutter itself sends

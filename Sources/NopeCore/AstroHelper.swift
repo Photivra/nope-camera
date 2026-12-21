@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 /// A request about the astro helper, sent as ``CameraIntent/astro(_:)`` (issue #60).
+///
+/// Stability: stable since 1.2.
 public enum AstroIntent: Equatable, Sendable {
     /// Turn the helper on or off. Turning it on is ignored on a lens it can't use
     /// (``AstroModel/isAvailable(on:)``) and while a photo, countdown or series runs.
@@ -20,6 +22,8 @@ public enum AstroIntent: Equatable, Sendable {
 
 /// The astro helper: a consistent series of single Bayer RAW frames of the night sky, to be
 /// stacked in other software (issue #60).
+///
+/// Stability: stable since 1.2.
 ///
 /// The app never stacks, merges or processes the frames: each one is an ordinary single-frame
 /// photo that goes through the metadata allowlist, read-back and signing like any other
@@ -196,6 +200,8 @@ extension AstroModel: FrameRunTracking {
 }
 
 /// The exposure the astro helper starts from on a lens (``AstroModel/startingExposure(for:)``).
+///
+/// Stability: stable since 1.2.
 public struct AstroExposure: Equatable, Sendable {
     /// The shutter, in seconds.
     public let shutter: Double
@@ -221,6 +227,8 @@ public struct AstroExposure: Equatable, Sendable {
 
 /// What the next astro run will take, for an interface to show before the shutter is pressed
 /// (``CameraModel/astroEstimate``).
+///
+/// Stability: stable since 1.2.
 public struct AstroEstimate: Equatable, Sendable {
     /// The frames the run takes.
     public let frameCount: Int

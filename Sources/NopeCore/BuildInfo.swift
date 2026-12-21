@@ -3,6 +3,8 @@ import Foundation
 /// What a build of the app says about itself: its version, its build number, and the source
 /// commit recorded when it was made (issue #203; `docs/design/release-1.1.md`, section 42).
 ///
+/// Stability: stable since 1.2.
+///
 /// The values come from a bundle's Info.plist. The commit is in two keys, ``commitKey`` and
 /// ``modifiedKey``, filled from the build settings `NOPE_SOURCE_COMMIT` and
 /// `NOPE_SOURCE_MODIFIED` (`Config/Base.xcconfig`). `scripts/archive-app.sh` passes them from

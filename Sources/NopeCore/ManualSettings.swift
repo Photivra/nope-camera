@@ -2,6 +2,8 @@ import Foundation
 
 /// What the camera is using right now, as the hardware reports it.
 ///
+/// Stability: stable since 1.2.
+///
 /// A ``ManualCaptureBackend`` sends readings while manual controls are on, at a reduced rate.
 /// Interfaces show them in every slot set to Auto, so the person sees what the meter chose.
 public struct ExposureReading: Equatable, Sendable {
@@ -61,6 +63,8 @@ public struct ExposureReading: Equatable, Sendable {
 }
 
 /// The manual settings the person chose. A `nil` value means Auto: the camera sets it.
+///
+/// Stability: stable since 1.2.
 ///
 /// ``automatic`` is full auto, the default. ``ManualControlsModel`` changes the settings in
 /// response to intents and keeps them consistent with the selected lens; interfaces only read

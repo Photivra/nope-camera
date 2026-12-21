@@ -25,6 +25,8 @@ extension SecureEnclave.P256.Signing.PrivateKey: PerPhotoSigningKey {
 
 /// Creates a new Secure Enclave key for each file.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule: the key is created without access control or a keychain entry, and its
 /// `dataRepresentation` is never read or stored, so it can't be used again once the signer
 /// releases it (AGENTS.md, "Honesty"; issue #1, "Signing"). No App Attest and no network: the key

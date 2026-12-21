@@ -4,6 +4,8 @@ import Foundation
 /// The iPhone app's link to the Apple Watch app (issue #63). It implements `NopeCore`'s
 /// `WatchLink`.
 ///
+/// Stability: stable since 1.2.
+///
 /// It only carries bytes: the watch's commands arrive over the session, and the replies and
 /// status updates go back the same way, on the system's connection between the paired devices.
 /// Only commands and short status cross it, never image data or metadata. What the commands do

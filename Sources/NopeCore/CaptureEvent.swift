@@ -3,6 +3,8 @@ import Foundation
 /// Something that happened to the camera outside the app's control, reported by a
 /// ``CaptureBackend`` through ``CaptureBackend/events``.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` turns events into ``SessionStatus`` values and, for an exposure that starts,
 /// the capture feedback of ``CameraModel/exposureDimmings``; interfaces never read events.
 public enum CaptureEvent: Equatable, Sendable {

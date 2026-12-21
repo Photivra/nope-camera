@@ -5,6 +5,8 @@ import Observation
 /// scene's exposure value from the camera's own exposure reading, the suggestions that bring the
 /// meter to 0, and the settings for another camera.
 ///
+/// Stability: stable since 1.2.
+///
 /// It adds no measurement of its own. The camera already reports the exposure it uses and how far
 /// that is from its meter (``ExposureReading/exposureOffset``, `AVCaptureDevice.exposureTargetOffset`);
 /// the rest is the exposure equation photographers use for exposure values. No calibration
@@ -273,6 +275,8 @@ public enum LightMeter {
 /// Where the camera meters, for the outline over the Light Meter page's live picture (issue
 /// #184; `docs/design/release-1.1.md`, 36.3).
 ///
+/// Stability: stable since 1.2.
+///
 /// It says where, not how large: iOS does not report the size of its default metering region,
 /// and the spot is the smallest region the lens allows, not a one-degree spot (36.1).
 public enum MeteredArea: Equatable, Sendable {
@@ -286,6 +290,8 @@ public enum MeteredArea: Equatable, Sendable {
 
 /// The Light Meter's reading (issue #184): the exposure the camera used, its offset from the
 /// meter, and the scene's exposure value worked out from them (``LightMeter``).
+///
+/// Stability: stable since 1.2.
 public struct MeterReading: Equatable, Sendable {
     /// Whether the reading is within the camera's range.
     public enum Range: Equatable, Sendable {
@@ -343,6 +349,8 @@ public struct MeterReading: Equatable, Sendable {
 }
 
 /// A value that brings the meter to 0 when only it changes (section 36.3, For This Photo).
+///
+/// Stability: stable since 1.2.
 public struct MeterSuggestion: Equatable, Sendable, Identifiable {
     /// The control it changes: ``ManualControl/shutter``, ``ManualControl/iso`` or
     /// ``ManualControl/aperture``.
@@ -372,6 +380,8 @@ public struct MeterSuggestion: Equatable, Sendable, Identifiable {
 }
 
 /// The value For Another Camera works out (section 36.5).
+///
+/// Stability: stable since 1.2.
 public struct OtherCameraResult: Equatable, Sendable {
     /// The exact value: seconds or an f-number.
     public let exact: Double
@@ -399,6 +409,8 @@ public struct OtherCameraResult: Equatable, Sendable {
 /// The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
 /// which value is worked out. Kept for the session only, as the design asks: never stored, so a
 /// new launch starts again at ISO 100, f/8 and Shutter worked out.
+///
+/// Stability: stable since 1.2.
 @MainActor
 @Observable
 public final class LightMeterCalculator {
@@ -536,6 +548,8 @@ extension ManualControlsModel {
 /// Switch Control and a keyboard move it through on the Light Meter's picture (issue #243;
 /// design 20, "Accessibility"): the middles of the picture's thirds, in reading order. They are
 /// positions in the picture, left to right in every language, not reading directions.
+///
+/// Stability: stable since 1.2.
 public enum MeteringSpotPlace: Int, CaseIterable, Equatable, Sendable {
     /// The top-left third.
     case topLeft

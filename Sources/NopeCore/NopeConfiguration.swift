@@ -4,6 +4,8 @@ import Foundation
 /// carry, and what every setting is before the person changes it (issue #206, part 4; decisions
 /// 201 and 202).
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default configuration and no default value (decision 209): an app passes every
 /// value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
 /// configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,

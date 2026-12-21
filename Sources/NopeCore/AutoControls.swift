@@ -5,6 +5,8 @@ import Foundation
 /// compensation, the Close-Up and Far Focus limits, face detection, the fast shutter rule, the
 /// close-up suggestion and the focus magnifier.
 ///
+/// Stability: stable since 1.2.
+///
 /// None of them changes a manual setting: while a control is set manually, the camera keeps the
 /// person's value, and a tap only aims what is still automatic (issue #56, "Manual controls: up
 /// to the person").
@@ -74,6 +76,8 @@ public enum AutoControlIntent: Equatable, Sendable {
 /// the shutter and ISO; the app only sets the longest shutter it may use
 /// (`AVCaptureDevice.activeMaxExposureDuration`), so it raises ISO instead of slowing the
 /// shutter. Manual controls are never changed by it.
+///
+/// Stability: stable since 1.2.
 public enum FastShutter: String, CaseIterable, Codable, Sendable {
     /// At least 1/(2 × the lens's 35 mm-equivalent focal length), a common rule for a sharp
     /// handheld photo. The default.
@@ -97,6 +101,8 @@ public enum FastShutter: String, CaseIterable, Codable, Sendable {
 }
 
 /// Where autofocus and auto exposure are aimed after a tap, and whether they are locked there.
+///
+/// Stability: stable since 1.2.
 public struct FocusTarget: Equatable, Sendable {
     /// The tapped point in the viewfinder, as drawn: where an interface draws the focus square.
     public let viewfinderPoint: FramePoint
@@ -130,6 +136,8 @@ public struct FocusTarget: Equatable, Sendable {
 /// The automatic aids ``DeviceControls/init(settings:lens:assist:)`` adds to the person's
 /// settings: the tapped point, the near or far focus limit, face detection and the longest auto
 /// exposure.
+///
+/// Stability: stable since 1.2.
 public struct AssistSettings: Equatable, Sendable {
     /// Where autofocus and auto exposure are aimed, or `nil` for the center.
     public var focusTarget: FocusTarget?

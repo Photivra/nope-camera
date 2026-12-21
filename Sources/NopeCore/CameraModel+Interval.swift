@@ -1,6 +1,8 @@
 import Foundation
 
 /// Why an interval series can't start now (``CameraModel/intervalBlocker``).
+///
+/// Stability: stable since 1.2.
 public enum IntervalBlocker: Equatable, Sendable {
     /// The astro helper is on. Its frames and an interval series both take the camera for a long
     /// time, and the helper sets the exposure for the night sky, so one runs at a time: turn the

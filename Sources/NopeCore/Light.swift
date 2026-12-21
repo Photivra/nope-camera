@@ -2,6 +2,8 @@ import Foundation
 
 /// When the flash fires for a photo (issue #38).
 ///
+/// Stability: stable since 1.2.
+///
 /// The flash only adds light; the app turns on no processing with it. Each lens lists the modes
 /// it supports in ``Lens/flashModes``; an interface offers a flash control only when that list
 /// has a mode other than ``off``.
@@ -17,6 +19,8 @@ public enum FlashMode: String, Codable, CaseIterable, Equatable, Sendable {
 
 /// The state of the torch, the light that stays on while framing and taking photos
 /// (issue #38): for close subjects in the dark, such as an insect at night.
+///
+/// Stability: stable since 1.2.
 public enum TorchStatus: Equatable, Sendable {
     /// The light is off.
     case off
@@ -39,6 +43,8 @@ public enum TorchStatus: Equatable, Sendable {
 
 /// A request an interface sends to change the flash or the torch, wrapped in
 /// ``CameraIntent/light(_:)``.
+///
+/// Stability: stable since 1.2.
 public enum LightIntent: Equatable, Sendable {
     /// Choose when the flash fires. A mode the lens doesn't support means no flash on that lens.
     case setFlashMode(FlashMode)
@@ -52,6 +58,8 @@ public enum LightIntent: Equatable, Sendable {
 }
 
 /// A ``CaptureBackend`` that can also switch the torch of the running lens.
+///
+/// Stability: stable since 1.2.
 ///
 /// `NopeCapture`'s AVFoundation backend and ``SimulatedCaptureBackend`` implement it. With a
 /// backend that doesn't, ``LightModel`` offers no torch.
@@ -74,6 +82,8 @@ public protocol LightCaptureBackend: CaptureBackend {
 }
 
 /// The flash and the torch: what the person chose, and what the light is doing (issue #38).
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel`` owns one as ``CameraModel/light`` and sends it ``CameraIntent/light(_:)``
 /// intents. The rules:

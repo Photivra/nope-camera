@@ -3,6 +3,8 @@ import Foundation
 /// What the app saves for each photo: the file formats, the developed look and the metadata
 /// choices.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel/saveSettings`` holds the current value. The format rule from issue #1,
 /// "Formats", lives here: RAW only by default (issue #80), any combination of RAW, HEIF and JPEG, and
 /// never none. A lens without Bayer RAW always saves its labeled processed fallback instead.
