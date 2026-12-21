@@ -55,6 +55,10 @@ pictures are the bare screen and have no caption.
        --out store/screenshots/en-US/IPAD_13_PROFILE
    ```
 
+   The iPhone Duo sets, `duo-outer` (1398 × 2034) and `duo-inner` (2007 × 2853), use the iPad
+   layout with the iPhone pictures (#289). App Store Connect has no Duo placement group yet, so
+   they have no folder here until it does.
+
    An alternate capture named `<id>@<variant>.png` is composed into `alternates/` under `--out`, for
    comparison; don't commit that folder.
    The script needs Pillow. Its layout reproduces the 1.1.0 pictures to within a few pixels.

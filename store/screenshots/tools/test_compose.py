@@ -94,6 +94,16 @@ class ComposeTests(unittest.TestCase):
             self.assertEqual(image.size, layout["size"], name)
             self.assertEqual(image.mode, "RGB")
 
+    def test_the_duo_sets_are_the_ipad_layout_scaled_with_the_iphone_pictures(self):
+        ipad = compose.SETS["ipad-13"]
+        for name in ("duo-outer", "duo-inner"):
+            duo = compose.SETS[name]
+            ratio = duo["size"][0] / ipad["size"][0]
+            self.assertEqual(duo["family"], "iphone", name)
+            self.assertEqual(duo["band"], ipad["band"], name)
+            for key in ("top", "gap", "first_gap", "bottom", "wordmark_top", "wordmark_after"):
+                self.assertEqual(duo[key], round(ipad[key] * ratio), f"{name} {key}")
+
     def test_the_screen_fills_the_height_under_the_caption(self):
         layout = compose.SETS["iphone-large"]
         image = compose.compose(self.entry(), layout, capture(), FONTS, WORDMARK)

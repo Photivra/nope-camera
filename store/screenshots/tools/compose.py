@@ -45,6 +45,13 @@ SETS = {
                          wordmark_top=12, wordmark_after=11, outline=3, caption_em_limit=True, family="iphone"),
     "ipad-13": dict(size=(2064, 2752), band=0.03, top=133, gap=100, first_gap=100, bottom=76,
                     wordmark_top=9, wordmark_after=3, outline=4, caption_em_limit=False, family="ipad"),
+    # iPhone Duo (#289; Apple's sizes: outer display 1398 x 2034, inner 2007 x 2853). Both displays
+    # are close to the iPad's shape, so they use the iPad layout, its pixel values scaled by the
+    # width ratio (the maintainer's decision of 2026-12-21), with the iPhone set's pictures.
+    "duo-outer": dict(size=(1398, 2034), band=0.03, top=90, gap=68, first_gap=68, bottom=51,
+                      wordmark_top=6, wordmark_after=2, outline=3, caption_em_limit=False, family="iphone"),
+    "duo-inner": dict(size=(2007, 2853), band=0.03, top=129, gap=97, first_gap=97, bottom=74,
+                      wordmark_top=9, wordmark_after=3, outline=4, caption_em_limit=False, family="iphone"),
 }
 
 WHITE = (255, 255, 255)
