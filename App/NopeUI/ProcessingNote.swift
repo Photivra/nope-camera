@@ -94,7 +94,7 @@ struct ProcessingNote: View {
         Text(
             "A picture style is in use, so those copies also get it. A file from this lens never does.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Draft wording for the Honesty review. Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// Whether a lens lets the app turn off distortion correction, and whether the app does, in

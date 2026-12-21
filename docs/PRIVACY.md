@@ -367,7 +367,8 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   launch.
 - **What a styled copy carries.** The same metadata as any copy: the style adds no EXIF, XMP or
   other tag. With Sign Each Photo on, the Content Credentials add a `c2pa.color_adjustments`
-  action after `c2pa.created`: "A picture style the person chose was applied to this copy." With
+  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
+  style the person chose was applied to this copy." With
   Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
   sentence names the style: "A picture style the person chose, "<name>", was applied to this
   copy." The name is the person's own text, so it is off by default. The RAW and an unmodified
