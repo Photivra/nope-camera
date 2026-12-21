@@ -41,4 +41,4 @@ See [When a lens says Processed](topic:processed-marker).
   decides how it looks.
 - To get a picture you can send right away, also
   [save a HEIF or JPEG copy](topic:save-copies).
-- The RAW file is never ProRAW, and frames are never merged into it.
+- The RAW file is one frame, never several frames merged into one.
