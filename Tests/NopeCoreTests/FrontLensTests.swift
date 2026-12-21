@@ -260,7 +260,7 @@ struct FrontLensTests {
         #expect(await backend.startRequests.count == starts)
         // 'Front' from the front ultra wide lens switches to the 1× front lens.
         #expect(await run(.selectLens(.front), on: model) == .lensSelected(.front))
-        #expect(model.selectedLensID == "front-ultra")
+        #expect(model.selectedLensID == "front")
     }
 
     @Test func aPhotoWithTheFrontUltraWideLensUsesIt() async {

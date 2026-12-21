@@ -46,6 +46,7 @@ struct CaptureOptionsTests {
         #expect(options.preferredBayerFormats == ["bgg4"])
         #expect(options.processedContainer == .jpeg)
         #expect(options.preference == .processedAlways)
+        #expect(options.frontLenses == .uncroppedOnly)
         #expect(options != .leastProcessing)
         var changed = options
         changed.raw = CaptureOptions.leastProcessing.raw
@@ -54,6 +55,7 @@ struct CaptureOptionsTests {
         changed.preferredBayerFormats = []
         changed.processedContainer = .heifWhereAvailable
         changed.preference = .bayerRAWWhereAvailable
+        changed.frontLenses = .everyChoice
         #expect(changed == .leastProcessing)
     }
 
