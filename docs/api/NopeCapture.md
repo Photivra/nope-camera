@@ -2444,7 +2444,10 @@ Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
   (by magnification);
 - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
   display it sits beside;
-- the front camera gets no flash modes: the app uses no screen flash (issue #38).
+- the front camera gets no flash modes: the app uses no screen flash (issue #38);
+- where the front camera offers more than one view, the app's `CaptureOptions/frontLenses`
+  decides whether all are offered or only the uncropped one (`Lens/offered(_:front:)`,
+  issue #297).
 
 ## `LensCatalog/bayerFormat(of:preferred:)`
 
@@ -2544,7 +2547,7 @@ Builds the lens list.
   - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
     Defaults to none.
   - options: The app's capture options: its preferred Bayer formats and processed file
-    (decision 211, items A9 and A10).
+    (decision 211, items A9 and A10), and which front lenses it offers (issue #297).
 - Returns: The usable lenses, in display order.
 
 ## `LensCatalog/magnification(fieldOfView:reference:)`

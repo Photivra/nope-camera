@@ -9832,7 +9832,8 @@ struct CaptureOptions
 
 How the package's capture backend takes photos: the switches it asks the camera for on a
 Bayer RAW session and on the processed path, which RAW and processed formats a lens uses, and
-whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11).
+whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11), and
+which front lenses the camera offers (issue #297).
 
 Stability: stable since 1.2.
 
@@ -9870,12 +9871,24 @@ requires ("Responsive capture is only supported when zero shutter lag is enabled
   - zeroShutterLag: Whether zero shutter lag is asked for.
 - Returns: `false` only for responsive capture without zero shutter lag.
 
-## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:)`
+## `CaptureOptions/frontLenses`
 
 public, declared in `Sources/NopeCore/CaptureOptions.swift`
 
 ```swift
-init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference)
+var frontLenses: FrontLensOffer
+```
+
+Which front lenses the backend reports where the front camera offers more than one view,
+such as 0.5× and 1× on the iPad Air (5th generation) (issue #297;
+``Lens/offered(_:front:)``).
+
+## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:frontLenses:)`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference, frontLenses: FrontLensOffer)
 ```
 
 Creates the options. Every argument is required: the package chooses none.
@@ -9888,6 +9901,8 @@ Creates the options. Every argument is required: the package chooses none.
     or none for each lens's first Bayer format.
   - processedContainer: The processed photo's file.
   - preference: Whether a lens with Bayer RAW captures it.
+  - frontLenses: Which front lenses are offered where the front camera offers more than
+    one view.
 
 ## `CaptureOptions/leastProcessing`
 
@@ -9907,6 +9922,8 @@ As little processing as the camera allows: the capture the package has always ma
   the camera's own compression (``CompressionQuality/systemDefault``).
 - Brackets keep lens stabilization at the system's default, off.
 - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
+- Every front lens the system reports is offered (``FrontLensOffer/everyChoice``), as the
+  package always did.
 
 ## `CaptureOptions/preference`
 
@@ -16999,12 +17016,12 @@ built-in values this way).
 
 - Parameter settings: The settings to read.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -17037,6 +17054,7 @@ Creates the values. Every argument is required: the package chooses none.
   - whenSharing: See ``whenSharing``.
   - neutralFileNames: See ``neutralFileNames``.
   - showsProcessedMarker: See ``showsProcessedMarker``.
+  - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
   - photoSizes: See ``photoSizes``.
   - assistantAccess: See ``assistantAccess``.
   - assistantAsk: See ``assistantAsk``.
@@ -17155,6 +17173,16 @@ var showsManualControls: Bool
 ```
 
 Whether the manual controls are shown (``NopeSettings/showsManualControls``).
+
+## `FactorySettings/showsNoRAWOnLensButtons`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsNoRAWOnLensButtons: Bool
+```
+
+Whether the lens buttons say "No RAW" (``NopeSettings/showsNoRAWOnLensButtons``).
 
 ## `FactorySettings/showsProcessedMarker`
 
@@ -19420,6 +19448,44 @@ typealias FrameSaveResult = Result<(saved: SavedPhoto, preview: PhotoPreview?, f
 ```
 
 A frame's save: the saved photo, its preview and its saved files, or the error.
+
+## `FrontLensOffer`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum FrontLensOffer
+```
+
+Which front lenses the camera offers where the front camera offers more than one view, such as
+0.5× and 1× on the iPad Air (5th generation) (issue #297).
+
+Stability: stable since 1.2.
+
+## `FrontLensOffer/everyChoice`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case everyChoice
+```
+
+Every front lens the system reports.
+
+## `FrontLensOffer/uncroppedOnly`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case uncroppedOnly
+```
+
+One front lens where the front lenses are views of one front camera
+(``Lens/frontChoices(in:)``): the widest, which is not a crop of another
+(``Lens/offered(_:front:)``), offered as the device's only front camera. Front cameras beside different displays, such as the iPhone
+Duo's, are separate cameras, and each is kept.
 
 ## `GravitySource`
 
@@ -24378,6 +24444,34 @@ The closest distance the lens can focus at, in millimeters, as the camera report
 (−1). Used only to compare lenses for the close-up hint (``CameraModel/closeUpLens``); it
 is never shown: no device check has confirmed a value yet (docs/design/BRACKETING.md,
 check D5).
+
+## `Lens/offered(_:front:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens]
+```
+
+The lenses a device offers under a front lens choice (issue #297): all of them, or, with
+``FrontLensOffer/uncroppedOnly`` on a device whose front camera offers more than one view
+(``frontChoices(in:)`` of the front lenses not beside a display), only the view that is not
+a crop of another: the widest, the one with the lowest ``magnification``. It keeps its
+magnification, so it is still the front ultra wide lens (``isFrontUltraWide``) where it is
+one, and it is the device's only front lens, so Switch Camera goes to it. Rear lenses and
+front lenses beside a display are always kept.
+
+Why the widest: a crop of a camera's picture always sees less of the scene than the
+picture it is cut from. On the iPad Air (5th generation) both front views report a 1.65 mm
+focal length, and 1× is 28 mm and 0.5× 19 mm in 35 mm terms, with 1× at most 3088 and
+0.5× 4032 pixels wide, so 1× is a crop of the 0.5× view (measured on the device on
+2026-12-11; docs/TESTING.md, "Two front cameras on a device"). That both are one camera
+rests on Apple's technical specifications, which list one front camera.
+
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - offer: Which front lenses are offered.
+- Returns: The lenses offered, in display order.
 
 ## `Lens/photoDimensions`
 
@@ -37185,6 +37279,16 @@ static let showsManualControls: String
 
 Whether the manual controls are shown, a Boolean.
 
+## `NopeSettings/Key/showsNoRAWOnLensButtons`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let showsNoRAWOnLensButtons: String
+```
+
+Whether the lens buttons say "No RAW", a Boolean (issue #267).
+
 ## `NopeSettings/Key/showsProcessedMarker`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38482,6 +38586,18 @@ Shows or hides the manual controls on the camera screen, and saves the change.
 
 - Parameter isOn: Whether the manual controls are shown.
 
+## `NopeSettings/setShowsNoRAWOnLensButtons(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
+```
+
+Shows or hides "No RAW" on the lens buttons, and saves the change (issue #267).
+
+- Parameter isOn: Whether a lens button says "No RAW" on a lens without Bayer RAW.
+
 ## `NopeSettings/setShowsProcessedMarker(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38638,6 +38754,19 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Whether the camera screen shows the manual controls. Off by default, so the camera stays
 simple unless the person asks (AGENTS.md, "Cognitive").
+
+## `NopeSettings/showsNoRAWOnLensButtons`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var showsNoRAWOnLensButtons: Bool { get set }
+```
+
+Whether the lens buttons say "No RAW" (or show the struck "RAW") on a lens without Bayer
+RAW (issue #267). On by default. Off draws such a lens like the others, and changes only
+what is drawn: the format status still says the photo won't be RAW, and VoiceOver still
+reads "No RAW" with the lens.
 
 ## `NopeSettings/showsProcessedMarker`
 
