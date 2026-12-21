@@ -5,7 +5,7 @@ import NopeCore
 import Testing
 import X509
 
-@testable import NopeSigning
+@_spi(NopeInternals) @testable import NopeSigning
 
 // A hang fails the test with its name instead of stalling the whole run.
 @Suite(.timeLimit(.minutes(1)))

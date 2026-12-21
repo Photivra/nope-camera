@@ -7,7 +7,7 @@ import X509
 
 import class C2PA.Stream
 
-@testable import NopeSigning
+@_spi(NopeInternals) @testable import NopeSigning
 
 /// Reads and validates a signed file with the C2PA library's reader, offline, checking trust the
 /// way a validator with no trust list does.

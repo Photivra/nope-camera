@@ -3,7 +3,7 @@ import NopeCore
 import Testing
 import os
 
-@testable import NopeCapture
+@_spi(NopeInternals) @testable import NopeCapture
 
 /// Makes a small pixel buffer for a frame.
 func testPixelBuffer(width: Int = 4, height: Int = 2) -> CVPixelBuffer? {

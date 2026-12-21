@@ -80,9 +80,9 @@ enum SignableFile: Equatable, Hashable, Sendable, CaseIterable {
 /// Stability: stable since 1.2.
 public enum PhotoSigningError: Error, Equatable, Sendable {
     /// A new key couldn't be created, for example because the Secure Enclave is unavailable.
-    case keyCreationFailed
+    @_spi(NopeInternals) case keyCreationFailed
 
     /// The key, the certificate or the C2PA library couldn't produce a signed file, for example
     /// because the file isn't a valid DNG, HEIF or JPEG.
-    case signingFailed
+    @_spi(NopeInternals) case signingFailed
 }
