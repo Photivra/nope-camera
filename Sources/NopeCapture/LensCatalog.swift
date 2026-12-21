@@ -19,7 +19,10 @@ import NopeCore
 ///   (by magnification);
 /// - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
 ///   display it sits beside;
-/// - the front camera gets no flash modes: the app uses no screen flash (issue #38).
+/// - the front camera gets no flash modes: the app uses no screen flash (issue #38);
+/// - where the front camera offers more than one view, the app's ``CaptureOptions/frontLenses``
+///   decides whether all are offered or only the uncropped one (``Lens/offered(_:front:)``,
+///   issue #297).
 enum LensCatalog {
     /// Builds the lens list.
     ///
@@ -28,7 +31,7 @@ enum LensCatalog {
     ///   - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
     ///     Defaults to none.
     ///   - options: The app's capture options: its preferred Bayer formats and processed file
-    ///     (decision 211, items A9 and A10).
+    ///     (decision 211, items A9 and A10), and which front lenses it offers (issue #297).
     /// - Returns: The usable lenses, in display order.
     static func lenses(
         from devices: [CameraDeviceDescription], virtualCameras: [VirtualCameraDescription] = [], options: CaptureOptions
@@ -43,11 +46,12 @@ enum LensCatalog {
                 // A rear virtual camera never names a front lens; only its own multiplier does.
                 systemName: kind(of: $0) == .front ? frontNames[$0.uniqueID] : systemNames[$0.uniqueID])
         }
-        return lenses.enumerated().sorted { left, right in
+        let sorted = lenses.enumerated().sorted { left, right in
             let leftKey = sortKey(left.element)
             let rightKey = sortKey(right.element)
             return leftKey == rightKey ? left.offset < right.offset : leftKey < rightKey
         }.map(\.element)
+        return Lens.offered(sorted, front: options.frontLenses)
     }
 
     /// The names of the front lenses on a device with more than one: each camera's

@@ -213,6 +213,7 @@ struct AppConfigurationTests {
         #expect(capture.preferredBayerFormats == [])
         #expect(capture.processedContainer == .heifWhereAvailable)
         #expect(capture.preference == .bayerRAWWhereAvailable)
+        #expect(capture.frontLenses == .uncroppedOnly)
     }
 
     /// With the app's preference a lens with Bayer RAW always captures it, so no photo is ever

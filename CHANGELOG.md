@@ -18,12 +18,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
+- While a photo, countdown, burst or series is under way, the other lens buttons, the lens rows, Switch Camera and the close-up hint's switch button keep their normal look; they still can't be chosen, and VoiceOver still reads them as dimmed. Only the shutter shows that photos are being taken (issue #303).
+- On a device whose front camera offers two views, such as 0.5× and 1× on iPad Air (5th generation), the camera uses only the wider one, Front Ultra Wide, because 1× is a crop of its picture; there is no setting. While it is in use the lens buttons show the rear lenses, none selected. In Siri and Shortcuts, Front and Front Ultra Wide both use it (issue #297).
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 
 ### For developers
 - The code behind the app is a Swift package, NopeKit, with a documented stable interface (`docs/PACKAGE.md`), a guide (`docs/BUILDING-YOUR-OWN-CAMERA.md`) and an example app (`Examples/ExampleCamera/`). `scripts/check-package-api.sh` fails when the stable interface changes without a recorded baseline.
 - The package has six modules and no interface of its own: capture, development, signing, the viewfinder and the Apple Watch link. Photivra Nope Camera's interface is in the repository as an example of one built on the package.
 - The name recorded in each photo and in each signature, the metadata policy, the factory settings, the processing of copies, the option lists and ranges, the timings and warning levels, and the viewfinder's look are values the app passes; the package has no default for them.
+- `CaptureOptions.frontLenses` (`FrontLensOffer`) chooses whether every front view the system reports is offered, or only the uncropped one (`Lens.offered(_:front:)`); Photivra Nope Camera offers only the uncropped one (#297).
 - A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
 
 ### Fixed

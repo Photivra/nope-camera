@@ -243,6 +243,32 @@ public struct Lens: Identifiable, Equatable, Sendable {
         return fronts
     }
 
+    /// The lenses a device offers under a front lens choice (issue #297): all of them, or, with
+    /// ``FrontLensOffer/uncroppedOnly`` on a device whose front camera offers more than one view
+    /// (``frontChoices(in:)`` of the front lenses not beside a display), only the view that is not
+    /// a crop of another: the widest, the one with the lowest ``magnification``. It keeps its
+    /// magnification, so it is still the front ultra wide lens (``isFrontUltraWide``) where it is
+    /// one, and it is the device's only front lens, so Switch Camera goes to it. Rear lenses and
+    /// front lenses beside a display are always kept.
+    ///
+    /// Why the widest: a crop of a camera's picture always sees less of the scene than the
+    /// picture it is cut from. On the iPad Air (5th generation) both front views report a 1.65 mm
+    /// focal length, and 1× is 28 mm and 0.5× 19 mm in 35 mm terms, with 1× at most 3088 and
+    /// 0.5× 4032 pixels wide, so 1× is a crop of the 0.5× view (measured on the device on
+    /// 2026-12-11; docs/TESTING.md, "Two front cameras on a device"). That both are one camera
+    /// rests on Apple's technical specifications, which list one front camera.
+    ///
+    /// - Parameters:
+    ///   - lenses: The device's lenses, in display order.
+    ///   - offer: Which front lenses are offered.
+    /// - Returns: The lenses offered, in display order.
+    public static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens] {
+        guard offer == .uncroppedOnly else { return lenses }
+        let views = frontChoices(in: lenses.filter { $0.display == nil })
+        guard let widest = views.min(by: { ($0.magnification ?? 1) < ($1.magnification ?? 1) }) else { return lenses }
+        return lenses.filter { lens in lens.id == widest.id || !views.contains { $0.id == lens.id } }
+    }
+
     /// The front lens the camera uses unless the person chose another: on a device with two
     /// displays, the front camera beside the display the camera is shown on
     /// (``frontBeside(_:in:)``); otherwise the front lens named 1× (docs/plans/notes-1.1/FL.md:

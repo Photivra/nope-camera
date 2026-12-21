@@ -833,11 +833,10 @@
 2 1 NopeAppUITests/testABurstThatFailsUnderTheFingerTakesNoPhotoOnTheLift 29 25
 2 7 NopeAppUITests/testShareIsAvailableOnTheNewestBracketFrame 19 19
 9 1 NopeAppUITests/testHelpMarksAreNightRedInNightMode 21 20
-5 5 NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera 33 35
-8 4 NopeAppUITests/testFrontLensesSayNoRAW 29 26
-4 1 NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize 22 20
-4 4 NopeAppUITests/testShortcutsSwitchBetweenTheFrontLenses 24 24
-9 1 NopeAppUITests/testQuickStartNamesTheTwoFrontCameras 32 18
+5 5 NopeAppUITests/testTwoFrontDeviceOffersOneFrontView 33e 35e
+4 1 NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize 22e 20e
+4 4 NopeAppUITests/testShortcutsReachTheOneFrontViewOnTwoFront 24e 24e
+9 1 NopeAppUITests/testQuickStartOffersNoFrontChoiceOnTwoFront 32e 18e
 5 5 NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons 32 21
 3 1 NopeAppUITests/testSwitchCameraSelectedInNightMode 19 22
 6 7 NopeAppUITests/testNightBarsInSettings 429 531
