@@ -562,6 +562,16 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets whether a styled photo names its picture style (plan decision PS8, the switch on
+    /// Details in Each Photo), and saves the change.
+    ///
+    /// - Parameter isOn: Whether a styled photo names its style. See
+    ///   ``MetadataSettings/namesPictureStyle``.
+    public func setNamesPictureStyle(_ isOn: Bool) {
+        save.metadata.namesPictureStyle = isOn
+        storeSave()
+    }
+
     /// How the HEIF and JPEG copies are encoded. ``DevelopedFileOptions/init()`` by default.
     public var fileOptions: DevelopedFileOptions {
         save.fileOptions

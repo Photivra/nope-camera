@@ -213,7 +213,9 @@ struct PictureStyleStoreTests {
         settings.setChosenPictureStyle(id)
         settings.setToneCurveWithStyles(true)
         settings.setAlsoSaveUnmodified(true)
+        settings.setNamesPictureStyle(true)
         #expect(settings.save.chosenPictureStyle == id)
+        #expect(settings.save.metadata.namesPictureStyle)
         #expect(settings.save.toneCurveWithStyles)
         #expect(settings.save.alsoSaveUnmodified)
     }

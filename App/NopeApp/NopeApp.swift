@@ -280,6 +280,13 @@ struct NopeApp: App {
                     }
                 })
         .environment(\.photosOpenStatus, Self.simulatesLockScreenCamera ? nil : Self.photosOpenStatus)
+        // Picture styles (issue #362): none in the Lock Screen camera (plan decision PS22). The
+        // backup ZIP is made in the share folder, which the launch sweep empties
+        // (`TemporaryFiles.sweep()`), so an export the app was closed during leaves nothing.
+        .environment(\.pictureStyles, Self.simulatesLockScreenCamera ? nil : pictureStyles)
+        .environment(
+            \.pictureStyleStaging,
+            TemporaryFiles.app.url(of: .share).appending(path: "PictureStyleBackup", directoryHint: .isDirectory))
         .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
             let phase: ShutterPhase =
                 switch event.phase {
