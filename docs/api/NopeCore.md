@@ -425,6 +425,20 @@ var isOn: Bool
 
 Whether Assistant Access is on (``NopeSettings/assistantAccess``).
 
+## `AssistantAccess/offeredPictureStyles(_:)`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+func offeredPictureStyles(_ library: PictureStyleLibrary) -> [PictureStyle]
+```
+
+The picture styles an assistant may see (issue #362): a style's name is the person's own
+text, like a preset's, so only the enabled styles, and only while access is on.
+
+- Parameter library: The person's styles.
+- Returns: The enabled styles while access is on; none while it is off.
+
 ## `AssistantAccess/offeredPresets(_:)`
 
 public, declared in `Sources/NopeCore/AssistantAccess.swift`
@@ -471,6 +485,16 @@ case applyPreset
 ```
 
 Apply Preset.
+
+## `AssistantAction/choosePictureStyle`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+case choosePictureStyle
+```
+
+Choose Picture Style (issue #362).
 
 ## `AssistantAction/isGated`
 
