@@ -36,6 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
+- Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 
 ## [1.1.0] - 2026-12-14
 

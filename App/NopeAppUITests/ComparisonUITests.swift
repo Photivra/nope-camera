@@ -55,9 +55,15 @@ extension NopeAppUITests {
         allowCamera(app)
         takeComparisonShot(app)
         _ = waitForPictures(app)
+        // What each side is, is on Details: under the pictures the lower edge of a 402-point and a
+        // 375-point iPhone cut it (issue #290).
+        let rawDisplay = element(app, containing: "Shown in Compare as iOS displays RAW files.")
+        XCTAssertFalse(rawDisplay.exists, "text under the saved status row")
         try audit(app)
         app.buttons["Details"].tap()
         XCTAssertTrue(app.staticTexts[deviceText("Only in Phone Version", iPad: "Only in iPad Version")].appears(timeout: 5))
+        XCTAssertTrue(rawDisplay.exists, "Details doesn't say what the app's side is")
+        XCTAssertTrue(element(app, containing: "A second photo, started").exists, "Details doesn't say what the phone's side is")
         try audit(app)
         closeComparison(app)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
@@ -214,8 +220,8 @@ extension NopeAppUITests {
                     XCTAssertGreaterThanOrEqual(element.frame.height, 43.5, "\(what) is under 44 points high, \(name): \(element.frame)")
                     XCTAssertLessThanOrEqual(element.frame.maxY, safeBottom, "\(what) is below the safe bottom, \(name): \(element.frame)")
                 }
-                // Nothing above the description is cut by the window's bottom edge: the
-                // controls and the row end above it, and the picture is whole.
+                // Nothing is cut by the window's bottom edge: the controls and the row end above
+                // it, and the picture is whole.
                 XCTAssertTrue(window.contains(picture.frame), "the picture isn't whole, \(name): \(picture.frame)")
             }
             app.terminate()

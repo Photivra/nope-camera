@@ -1404,8 +1404,8 @@
       "comment" : "Honesty heading: what is sent when a photo is shared from the Photos app. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Shown here as iOS displays RAW files." : {
-      "comment" : "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by the app RAW is a file format name; iOS is a product name.",
+    "Shown in Compare as iOS displays RAW files." : {
+      "comment" : "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name.",
       "extractionState" : "manual"
     },
     "Shown under Exposure" : {
