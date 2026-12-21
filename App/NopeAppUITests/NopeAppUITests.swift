@@ -2364,6 +2364,10 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Details in Each Photo")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
+        // The page's navigation still settles after the switch exists; a tap then can be lost, as
+        // in testLocationStatesAtTheLargestTextSize (build 50742325904, ui-tests-ipad 3/7). The
+        // tap waits until the page holds still.
+        waitForStillLayout(app, timeout: .seconds(5))
         location.switches.firstMatch.tap()
         XCTAssertTrue(element(app, containing: "Location access is off for nope.").appears(timeout: 5))
         XCTAssertEqual(location.value as? String, "0")
@@ -2377,6 +2381,11 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Details in Each Photo")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
+        // In an iPad run (build 50742325904, ui-tests-ipad 3/7) the tap landed on the switch while
+        // the navigation bar was still settling, about 1.4 s after the page opened: the switch
+        // stayed off and the access note never appeared. The tap now waits until the page holds
+        // still.
+        waitForStillLayout(app, timeout: .seconds(5))
         location.switches.firstMatch.tap()
         XCTAssertTrue(element(app, containing: "Location access is off for nope.").appears(timeout: 5))
         try audit(app, checksContrast: !isPad)
