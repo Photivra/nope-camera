@@ -484,6 +484,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
         session.addInput(input)
         currentInput = input
+        #if DEBUG
+        probeObserve(device)
+        #endif
         observeReadings()
         live.cameraDidChange(device)
         if !session.outputs.contains(photoOutput) {
@@ -614,6 +617,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         // (AVCaptureDevice.subjectAreaDidChangeNotification).
         device.isSubjectAreaChangeMonitoringEnabled = point.map { !$0.locks } ?? false
         applyWhiteBalance(controls.whiteBalance, to: device)
+        #if DEBUG
+        probeExposure("D5 after controls", device)
+        #endif
         return .success(())
     }
 
@@ -1003,6 +1009,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         device.unlockForConfiguration()
 
         if !session.isRunning { session.startRunning() }
+        #if DEBUG
+        probeExposure("D5 after configuration", device)
+        #endif
         guard session.isRunning || session.isInterrupted else {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
@@ -1672,3 +1681,35 @@ extension SystemCaptureHardware: PreviewRateHardware {
         }
     }
 }
+
+#if DEBUG
+// Device check D5 (issue #307): a probe, never merged. Logs, after each change, what the camera
+// reports for its metering region. Every value is marked private; Xcode's console shows them while
+// the app runs under the debugger.
+nonisolated(unsafe) private var probeObservations: [NSKeyValueObservation] = []
+
+extension SystemCaptureHardware {
+    /// Logs the camera's metering state for device check D5.
+    fileprivate func probeExposure(_ event: StaticString, _ device: AVCaptureDevice) {
+        let rect = device.exposureRectOfInterest
+        let point = device.exposurePointOfInterest
+        logger.debug(
+            "\(event, privacy: .private) lens=\(device.deviceType.rawValue, privacy: .private) position=\(device.position.rawValue, privacy: .private) mode=\(device.exposureMode.rawValue, privacy: .private) faceAE=\(device.isFaceDrivenAutoExposureEnabled, privacy: .private) faceAEauto=\(device.automaticallyAdjustsFaceDrivenAutoExposureEnabled, privacy: .private) rect=\(rect.origin.x, privacy: .private),\(rect.origin.y, privacy: .private),\(rect.size.width, privacy: .private),\(rect.size.height, privacy: .private) point=\(point.x, privacy: .private),\(point.y, privacy: .private) rectSupported=\(device.isExposureRectOfInterestSupported, privacy: .private)"
+        )
+    }
+
+    /// Logs the metering state whenever the system changes it, as for a face (device check D5).
+    fileprivate func probeObserve(_ device: AVCaptureDevice) {
+        probeObservations.forEach { $0.invalidate() }
+        let log: @Sendable (StaticString, AVCaptureDevice) -> Void = { [weak self] event, device in
+            self?.probeExposure(event, device)
+        }
+        probeObservations = [
+            device.observe(\.exposureRectOfInterest, options: [.initial]) { device, _ in log("D5 KVO rect", device) },
+            device.observe(\.exposurePointOfInterest) { device, _ in log("D5 KVO point", device) },
+            device.observe(\.exposureMode) { device, _ in log("D5 KVO mode", device) },
+            device.observe(\.isFaceDrivenAutoExposureEnabled) { device, _ in log("D5 KVO faceAE", device) },
+        ]
+    }
+}
+#endif
