@@ -52,6 +52,10 @@ their own way; neither app opens a network connection.
   options) and any presets you save are stored on your device in the app's own storage. The app
   doesn't sync or send them. Like other app data, they are included in your device backups. A
   preset name you type goes through the keyboard you use, as any typing does.
+- **Your picture styles.** The .cube files you import in Picture Styles are read only when you
+  pick them in the Files app, checked, and kept in the app's own storage with their names and
+  switches. The app doesn't sync or send them; like other app data, they are included in your
+  device backups. A backup you export is saved where you choose.
 - **Logs.** The app writes no photo data or photo details to the system log.
 
 ## Permissions
@@ -91,6 +95,8 @@ signature; to keep it, share the original file.
   file, a description of the photo as a camera capture, and a certificate whose details are the
   same for every user (no name, email, device or location). The signature holds no date or
   time.
+- A copy saved with a picture style also says that a style you chose was applied. It names the
+  style only if you turn on Picture Style Name.
 - You can turn signing off in Settings.
 
 ## What your device may still do outside the app's control
