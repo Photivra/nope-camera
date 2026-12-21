@@ -202,6 +202,53 @@ New:
   recording starts. When the recording ends, the result reads "Video saved to <drive name>"
   (VT31) in place of "Video saved".
 
+## 4a. Standard video tools (the maintainer, 2026-12-21)
+
+The maintainer asked which features standard for a video app the plan lacked, and chose to add
+all of them except anamorphic desqueeze ("Add all but 7"). Pre-record stays out (it would keep the
+camera recording all the time; AGENTS.md, Battery) and wind noise removal stays out (V3). Each tool
+below is shown only where the device supports it, and none changes the recorded picture or sound
+unless its row says so. Open questions V15 to V18 are in the plan, section 4, asked one at a time.
+
+- **Frame guides** (group VG): Settings › Video › Frame Guides: Off (default), 2.39:1, 1.85:1,
+  16:9, 9:16, 4:5, 1:1. Thin lines with shaded outside on the viewfinder, drawn by the app (an
+  overlay, like the grid), never recorded; the format line names the ratio ("Guide 2.39:1",
+  VT57). VoiceOver reads the guide in the format line.
+- **False colour** (group VG): a viewfinder tool beside zebras, off by default. It colours the
+  picture by brightness in bands, with a legend of the bands and their levels on a solid backing,
+  so it is not colour alone. It is a viewfinder lookup table through 1.2.0's live LUT path (#350,
+  group LT), never recorded. On Log and ProRes RAW the levels are read through the curve's
+  published conversion; the legend says "Approximate" there (VT58). The band colours are the
+  app's own scale, documented in Help; no other product's scale is copied.
+- **Microphone and input gain** (group VI): Settings › Video › Microphone lists the inputs iOS
+  offers (built-in, USB-C, Bluetooth, each by its name), with Automatic as the default (the input
+  iOS picks, as today); the choice is made with `AVAudioSession.setPreferredInput`. Input Gain is
+  a slider shown only where `AVAudioSession.isInputGainSettable` is true for that input; elsewhere
+  the row says "This microphone sets its own level" (VT59). Bluetooth inputs are labelled with
+  their lower quality unless iOS 26's high-quality Bluetooth recording is in use (WWDC25 session
+  251). VS7 settles what the default path applies; gain changes the sound recorded and is labelled
+  so.
+- **Slow motion** (group VR): the frame rate row offers 120 and 240 fps where the format has them
+  (usually HEVC, not Log or ProRes RAW; VD1 lists them). How the file plays back is V16.
+- **Time-lapse** (group VR): a Time-lapse switch in Settings › Video with an Interval picker
+  (0.5, 1, 2, 5, 10, 30, 60 seconds), off by default. Frames are taken at the interval and the file
+  plays at 30 fps; the format line says "Time-lapse, 1 frame every 2 s" (VT60). The method is V17.
+  Exposure follows the person's manual settings, so a fixed exposure gives no flicker; auto
+  exposure is allowed and the Help topic explains the flicker it can cause.
+- **Timecode** (group VN): every recording carries a timecode track, generated with
+  `AVCaptureTimecodeGenerator` (iOS 26). The source is V15. The elapsed time on screen can show
+  timecode instead (Settings › Video › Show Timecode, off). **Assumption:** the movie output writes
+  the generator's timecode track for every format; VS10 checks.
+- **Clip names** (group VN): for recordings saved to a drive only (Photos names its own files):
+  Settings › Video › Clip Names with Scene (text) and Take (number, rises by one after each
+  recording, reset when the scene changes). Files are named "<scene>_T<take>.mov", with a number
+  added if the name exists. Off by default: files are then named by the date and time, as now. The
+  names stay out of the file's metadata (the privacy allowlist, 3.2). VoiceOver announces the
+  name with "Video saved to <drive>".
+- **Photo while recording** (group VQ): a small shutter button beside the record button while
+  recording, where the device allows a photo output beside the movie output; hidden with Apple Log
+  2 (Apple: the photo output is inactive then). What the photo is saved as is V18.
+
 ## 5. Video settings
 
 A new page, Settings › Video, after Shooting Modes:
@@ -319,3 +366,7 @@ timing").
 | VT54 | Video settings | Monitor Volume |
 | VT55 | Headphone Monitoring explanation | Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late. |
 | VT56 | Headphone Monitoring, Bluetooth | Wireless headphones play the sound late. |
+| VT57 | Format line | Guide %@ |
+| VT58 | False colour legend | Approximate |
+| VT59 | Input Gain, not settable | This microphone sets its own level. |
+| VT60 | Format line | Time-lapse, 1 frame every %@ |
