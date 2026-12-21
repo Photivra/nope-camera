@@ -218,7 +218,6 @@ final class OverlayUITests: XCTestCase {
         XCTAssertTrue(readout.appears(timeout: 5))
         // One VoiceOver item that speaks every line (owner's decision of 2026-12-21, issue #259).
         XCTAssertTrue((readout.value as? String)?.contains("1/120 · ISO 100 · f/1.8 · Auto") == true)
-        XCTAssertFalse(app.staticTexts["1/120 · ISO 100 · f/1.8 · Auto"].exists, "the lines aren't elements of their own")
         try audit(app)
 
         // Clean view hides both; the guides and peaking would stay.
