@@ -20,8 +20,8 @@ import NopeCore
 /// - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
 ///   display it sits beside;
 /// - the front camera gets no flash modes: the app uses no screen flash (issue #38);
-/// - where the front camera offers more than one view, the app's ``CaptureOptions/frontLenses``
-///   decides whether all are offered or only the uncropped one (``Lens/offered(_:front:)``,
+/// - where the front camera offers more than one view, the app's `CaptureOptions/frontLenses`
+///   decides whether all are offered or only the uncropped one (`Lens/offered(_:front:)`,
 ///   issue #297).
 enum LensCatalog {
     /// Builds the lens list.

@@ -426,6 +426,9 @@ struct NoRAWStruckText: View {
 
 /// The line of ``NoRAWStruckText``, in the text's frame (``NoRAWStrike/ends(in:)``).
 struct NoRAWStrikeShape: Shape {
+    /// Creates the shape. It holds nothing: the line follows the frame it is drawn in.
+    init() {}
+
     /// The line.
     ///
     /// - Parameter rect: The text's frame.
