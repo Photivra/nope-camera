@@ -67,6 +67,38 @@
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
+    "Open Help" : {
+      "comment" : "The name of nope.'s action that opens nope.'s Help, its guide to every feature and setting, in Siri and the Shortcuts app. Help is the name of the screen.",
+      "extractionState" : "manual"
+    },
+    "Open Quick Start" : {
+      "comment" : "The name of nope.'s action that opens Quick Start, nope.'s short introduction to the camera, in Siri and the Shortcuts app. Quick Start is the name of the guide.",
+      "extractionState" : "manual"
+    },
+    "Opens nope.'s Help, the guide to every feature and setting. It changes nothing." : {
+      "comment" : "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope. Draft for the review of new wording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Help, the guide to every feature and setting. It changes nothing."
+          }
+        }
+      }
+    },
+    "Opens nope.'s Quick Start, a short introduction to the camera. It changes nothing." : {
+      "comment" : "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope. Draft for the review of new wording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Quick Start, a short introduction to the camera. It changes nothing."
+          }
+        }
+      }
+    },
     "Order" : {
       "comment" : "A setting of nope.'s Take Bracket action: the order in which the photos are taken.",
       "extractionState" : "manual"
