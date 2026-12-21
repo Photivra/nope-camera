@@ -433,6 +433,11 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
     }
 
+    // In build 50777708348 (ui-tests-ipad 7/7) this test's third audit didn't finish in XCTest's
+    // 15 seconds, nor did element detection alone, on a runner that was failing outside the tests
+    // (a 2.5-minute boot, `simctl spawn` past 60 seconds). On a Mac every audit of these screens
+    // takes about 2.2 seconds, element detection 0.4 to 0.8. By the maintainer's decision of
+    // 2026-12-21 the test was not changed, and its pass in the targeted rerun counts, this once.
     @MainActor
     func testDetailsRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.rightToLeft + Self.detailsKept)
