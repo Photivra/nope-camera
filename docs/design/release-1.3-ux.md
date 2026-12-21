@@ -551,7 +551,8 @@ video is added inside them. Every sentence below is shown only when its gate is 
 
 The audience and the lead promise are fixed ("mainly RAW photographers"; "Unprocessed RAW. One
 frame."), and `marketing-1.1.md` says what is new is never a headline. Video is more than a new
-feature, so it gets a place of its own, after the three reasons and before control. Decision V24.
+feature, so it gets a place of its own, after the three reasons and before control (the maintainer,
+2026-12-21, V24).
 
 | Order | Message | Headline | The one sentence under it |
 | --- | --- | --- | --- |
@@ -696,7 +697,7 @@ Each is asked one at a time. Until answered, the design is written to the recomm
 | V21 | Are Viewfinder Look and Frame Guides also in Pro Tools › Live Aids, beside False Color? | **Decided 2026-12-21, as recommended:** yes; they change only the screen and are needed while framing | No: Settings › Video only, as V5 |
 | V22 | Is Time-lapse a setting (part 1) or a word on the camera? | **Decided 2026-12-21, as recommended:** a setting, with the markers of F3 | A row in Video with "Video" and "Time-lapse", as Photo has its modes |
 | V23 | Does video get one of the ten Siri phrases? | **Decided 2026-12-21:** yes; "Start recording with nope." takes Open Quick Start's slot. Open Quick Start stays an action in Shortcuts, and Open Help keeps its phrase | Take Bracket's slot; or no phrase in 1.3.0 |
-| V24 | Where does video sit on the store page and the site? | Its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
+| V24 | Where does video sit on the store page and the site? | **Decided 2026-12-21, as recommended:** its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
 | V25 | The four names of F12 | As proposed | Keep part 1's names |
 | V26 | Are the lens buttons and pills dimmed during a recording (F14)? | Yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
 
