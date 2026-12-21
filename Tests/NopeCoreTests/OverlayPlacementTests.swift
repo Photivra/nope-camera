@@ -286,7 +286,8 @@ struct OverlayPlacementTests {
     @Test @MainActor func factoryDefaultsReturnEveryOverlayToItsPlace() async throws {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         let presets = SettingsPresets(settings: settings)
-        settings.setOverlayPlace(try #require(OverlayPlace(x: 0.9, y: 0.1)), for: .histogram, in: .stackedSideways)
+        let place = try #require(OverlayPlace(x: 0.9, y: 0.1))
+        settings.setOverlayPlace(place, for: .histogram, in: .stackedSideways)
         await presets.apply(.factoryDefaults, camera: nil, location: nil)
         #expect(settings.overlays.places.isEmpty)
     }

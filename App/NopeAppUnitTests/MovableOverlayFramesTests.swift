@@ -36,7 +36,8 @@ struct MovableOverlayFramesTests {
     /// Places with one overlay moved, in the column layout.
     static func places(_ overlay: MovableOverlay, x: Double, y: Double) throws -> OverlayPlaces {
         var places = OverlayPlaces()
-        places[overlay, .column] = try #require(OverlayPlace(x: x, y: y))
+        let place = try #require(OverlayPlace(x: x, y: y))
+        places[overlay, .column] = place
         return places
     }
 
