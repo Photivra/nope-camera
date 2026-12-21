@@ -190,7 +190,7 @@ raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials
 • Apple Watch: start and stop a burst from the watch, and one clear status at a time. ⟨#181, #171⟩
 • When you leave the app, its picture in the app switcher is covered. ⟨#136, R10⟩
 • A name the app gives a shared copy has no date unless the file holds one. ⟨#133, #132, R9⟩
-• Shooting Modes: choose which modes show in the camera's row. The Burst Limit setting is gone; Start Burst stays. ⟨#172, #180⟩
+• Shooting Modes: choose which modes show in the camera's row. The setting that capped a burst is gone (#180); Start Burst stays. ⟨#172, #180⟩
 • Half-press: a light press on the Camera Control can lock focus, or focus and exposure. Off by default. ⟨#130, R6⟩
 • Level: a two-axis level when the camera points straight up. ⟨#152⟩
 • Clean view hides the status bar and the Home indicator. Night Mode shows the app's own red time and battery. ⟨#175, #176⟩
@@ -200,7 +200,7 @@ raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials
 
 - No "bug fixes and improvements" line. Fixes that a person would notice are named in the CHANGELOG's own words when the list is final.
 - The line about taking the next photo during a save is included only if step 3 of #129 is built (R3 decides). No line says "faster" or "quicker": a speed sentence needs R3's or R15's recorded numbers, and then states what was measured.
-- A line with two sentences or two halves loses only the part whose item is open. The watch line is "Apple Watch: start and stop a burst from the watch." with #181 alone and "Apple Watch: one clear status at a time." with #171 alone; the clean view and Night Mode sentences (#175, #176) and the Shooting Modes and Burst Limit sentences (#172, #180) each stand alone. The file-name line needs Share… (#132), because a shared copy is the only file the app names; names in Photos (R7) are not claimed.
+- A line with two sentences or two halves loses only the part whose item is open. The watch line is "Apple Watch: start and stop a burst from the watch." with #181 alone and "Apple Watch: one clear status at a time." with #171 alone; the clean view and Night Mode sentences (#175, #176) and the Shooting Modes and burst-cap sentences (#172, #180) each stand alone. The file-name line needs Share… (#132), because a shared copy is the only file the app names; names in Photos (R7) are not claimed.
 - The Help line is the release's manual (plan 3.62). It is included only if Help is in the build with its entry points (#190, #192) and device check 38 is recorded.
 - The capture speed and battery work (#179, #104) has no line drafted. If any part ships, its line is written from `docs/design/BURST.md`'s recorded numbers.
 
@@ -461,7 +461,7 @@ C1 to C12 are the claims of `docs/store/README.md` and keep their checks there. 
 | --- | --- | --- | --- | --- | --- |
 | M1 | No digital zoom; pinch switches lenses | RAW group, bullet 4 | `docs/design/pinch-lens.md`; `docs/TESTING.md`, "Pinch to switch lenses on a device" | None | The bullet is removed |
 | M2 | Manual Controls: focus, shutter, ISO and white balance | Control group, bullet 1; caption 6; keyword `manual`; site section | `docs/TESTING.md`, "Manual controls on a device"; the list must match the readout row of the release build | None | The bullet, caption 6 and the keyword are removed. If M3 is also open, the whole group and its site section go |
-| M3 | Timer, Burst, Interval, Astro, Bracket; every frame its own photo; never merged | Control group, bullet 2; keywords `astro`, `burst` | The tag check on series frames; `docs/TESTING.md`, "Bracketing on a device" and "Astro helper on a device" | #172 (Shooting Modes) lets a mode be hidden; the sentence stays true. #180 removes Burst Limit; the sentence doesn't name it | The bullet and both keywords are removed |
+| M3 | Timer, Burst, Interval, Astro, Bracket; every frame its own photo; never merged | Control group, bullet 2; keywords `astro`, `burst` | The tag check on series frames; `docs/TESTING.md`, "Bracketing on a device" and "Astro helper on a device" | #172 (Shooting Modes) lets a mode be hidden; the sentence stays true. #180 removes the burst cap setting; the sentence doesn't name it | The bullet and both keywords are removed |
 | M4 | Night Mode: the app's own screens red on black | Control group, bullet 4 | The all-red pixel check | #176 changes what the status bar shows in Night Mode; the all-red check is rerun on the 1.1.0 build either way | The bullet is removed |
 | M5 | Opens from the Lock Screen, Control Center or the Action button | Devices group, bullet 1 | `docs/TESTING.md`, "Lock Screen, Control Center, Siri and Shortcuts on a device" | None (#134 changes the settings copy, not the claim) | The bullet is removed |
 | M6 | iPad: both orientations, and in a window beside other apps | Devices group, bullet 2 | The iPad pass on the test iPad | None | The bullet is removed |
