@@ -147,6 +147,56 @@ struct MovableOverlayFramesTests {
         #expect(MovableOverlayFrames.liftDelay == 0.4)
     }
 
+    @Test func everyOrderIsTriedWithTheGivenOneFirst() {
+        let orders = MovableOverlayFrames.orders(of: MovableOverlayFrames.order)
+        #expect(orders.first == MovableOverlayFrames.order)
+        #expect(orders.count == 6)
+        #expect(Set(orders.map { $0.map(\.rawValue).joined(separator: ",") }).count == 6)
+        #expect(MovableOverlayFrames.orders(of: [Int]()) == [[]])
+    }
+
+    /// When no order shows them all, the first order that shows the most is used: in a picture
+    /// with room for one, the legend, first in ``MovableOverlayFrames/order``, keeps its place.
+    @Test func withRoomForOneTheFirstInTheOrderStays() throws {
+        var places = OverlayPlaces()
+        let center = try #require(OverlayPlace(x: 0.5, y: 0.5))
+        for overlay in MovableOverlay.allCases {
+            places[overlay, .column] = center
+        }
+        let frames = MovableOverlayFrames.frames(Self.inputs(
+            sizes: [.falseColorLegend: CGSize(width: 300, height: 200), .histogram: CGSize(width: 300, height: 200),
+                    .liveReadout: CGSize(width: 300, height: 200)],
+            places: places))
+        #expect(Array(frames.keys) == [.falseColorLegend])
+    }
+
+    /// The upright iPhone 18 Pro as measured: its picture, rows and the three overlays' sizes.
+    /// All three stored at the middle of the leading edge all show. Placed in
+    /// ``MovableOverlayFrames/order``, the histogram took the room above the legend and left the
+    /// readout none; the next order, legend, readout, histogram, fits all three: the readout above
+    /// the legend and the histogram below it.
+    @Test func anotherOrderFitsAllThreeUpright() throws {
+        var places = OverlayPlaces()
+        let middleOfTheLeadingEdge = try #require(OverlayPlace(x: 0, y: 0.5))
+        for overlay in MovableOverlay.allCases {
+            places[overlay, .stackedUpright] = middleOfTheLeadingEdge
+        }
+        let inputs = MovableOverlayFrames.Inputs(
+            bounds: CGRect(x: 0, y: 0, width: 386, height: 520), padding: 8, shown: Set(MovableOverlay.allCases),
+            sizes: [
+                .liveReadout: CGSize(width: 294, height: 129.7), .falseColorLegend: CGSize(width: 165, height: 137.3),
+                .histogram: CGSize(width: 144, height: 117.7),
+            ],
+            slots: [:], blocks: [CGRect(x: 0, y: 228, width: 386, height: 0), CGRect(x: 0, y: 464, width: 386, height: 56)],
+            places: places, layout: .stackedUpright)
+        let frames = MovableOverlayFrames.frames(inputs)
+        #expect(Set(frames.keys) == Set(MovableOverlay.allCases))
+        let readout = try #require(frames[.liveReadout])
+        let legend = try #require(frames[.falseColorLegend])
+        let histogram = try #require(frames[.histogram])
+        #expect(readout.maxY <= legend.minY && legend.maxY <= histogram.minY)
+    }
+
     // MARK: - Words
 
     @Test func eachActionHasItsName() {

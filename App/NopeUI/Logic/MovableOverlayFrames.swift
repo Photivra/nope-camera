@@ -117,19 +117,80 @@ enum MovableOverlayFrames {
     /// slot; a moved one at its stored place, made to keep the rules; one with no slot, no size
     /// yet, or no free place is left out, as the aids are when there is no room.
     ///
+    /// Moved overlays are placed one at a time: an earlier one keeps its place, and a later one
+    /// moves aside from it. ``order`` is tried first; when it leaves one out, the other orders
+    /// are tried, and the first that shows the most is used. With the three stored at the
+    /// middle of the upright iPhone's leading edge, ``order`` put the histogram above the legend
+    /// and left the readout no room; legend, readout, histogram fits all three
+    /// (`MoveOverlaysUITests`).
+    ///
     /// - Parameter inputs: The inputs.
     /// - Returns: The frames, in points, by overlay.
     static func frames(_ inputs: Inputs) -> [MovableOverlay: CGRect] {
-        var frames: [MovableOverlay: CGRect] = [:]
+        var slotted: [MovableOverlay: CGRect] = [:]
         for overlay in order where inputs.shown.contains(overlay) && !isMoved(overlay, inputs) {
-            frames[overlay] = inputs.slots[overlay]
+            slotted[overlay] = inputs.slots[overlay]
         }
-        for overlay in order where inputs.shown.contains(overlay) {
-            guard let place = inputs.places[overlay, inputs.layout], let size = inputs.sizes[overlay] else { continue }
+        let moved = order.compactMap { overlay -> Moved? in
+            guard inputs.shown.contains(overlay), let place = inputs.places[overlay, inputs.layout],
+                let size = inputs.sizes[overlay]
+            else { return nil }
+            return Moved(overlay: overlay, place: place, size: size)
+        }
+        var best = placed(moved, onto: slotted, inputs)
+        for candidate in orders(of: moved).dropFirst() where best.count < slotted.count + moved.count {
+            let frames = placed(candidate, onto: slotted, inputs)
+            if frames.count > best.count {
+                best = frames
+            }
+        }
+        return best
+    }
+
+    /// A moved overlay with a size: what placing it needs.
+    struct Moved {
+        /// The overlay.
+        let overlay: MovableOverlay
+        /// Its stored place in the current layout.
+        let place: OverlayPlace
+        /// Its own size, in points.
+        let size: CGSize
+    }
+
+    /// Every order of some items, the given one first.
+    ///
+    /// - Parameter items: The items.
+    /// - Returns: The orders.
+    static func orders<Item>(of items: [Item]) -> [[Item]] {
+        guard let first = items.first else { return [[]] }
+        let rest = orders(of: Array(items.dropFirst()))
+        return (0...rest[0].count).flatMap { index in
+            rest.map { order in
+                var order = order
+                order.insert(first, at: index)
+                return order
+            }
+        }
+    }
+
+    /// The frames with moved overlays placed one at a time, each at its stored place made to
+    /// keep the rules, or left out when there is no free place.
+    ///
+    /// - Parameters:
+    ///   - moved: The moved overlays with a size, in the order they are placed.
+    ///   - slotted: The frames of the overlays on their slots.
+    ///   - inputs: The inputs.
+    /// - Returns: The frames, in points, by overlay.
+    private static func placed(
+        _ moved: [Moved], onto slotted: [MovableOverlay: CGRect], _ inputs: Inputs
+    ) -> [MovableOverlay: CGRect] {
+        var frames = slotted
+        for item in moved {
             let wanted = OverlayPlacement.frame(
-                width: Double(size.width), height: Double(size.height), at: place, in: picture(inputs))
-            let others = inputs.blocks + frames.values
-            frames[overlay] = OverlayPlacement.resolved(
+                width: Double(item.size.width), height: Double(item.size.height), at: item.place, in: picture(inputs))
+            // In ``order``, not the dictionary's order, so the same inputs give the same frames.
+            let others = inputs.blocks + order.compactMap { frames[$0] }
+            frames[item.overlay] = OverlayPlacement.resolved(
                 wanted, in: area(inputs), avoiding: others.map(overlayFrame), gap: Double(gap)
             ).map(cgRect)
         }
