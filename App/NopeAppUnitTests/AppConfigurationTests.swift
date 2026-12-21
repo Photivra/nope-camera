@@ -226,4 +226,25 @@ struct AppConfigurationTests {
             #expect(!CaptureFormat(for: lens, preference: preference).isProcessedByChoice(on: lens))
         }
     }
+
+    // MARK: - Picture styles (#362)
+
+    /// A library of 25 styles, tables applied in sRGB, the no-style hint shown, and the styles'
+    /// own folder (plan decisions PS5, PS19, PS22 and PS25).
+    @Test func thePictureStyleOptionsAreThePlans() {
+        #expect(PictureStylesConfig.capacity == 25)
+        #expect(PictureStylesConfig.rendering == PictureStyleRenderingOptions(tableSpace: .sRGB))
+        #expect(PictureStylesConfig.showsNoStyleHint)
+        #expect(PictureStylesConfig.folderName == "Picture Styles")
+    }
+
+    /// No style is chosen, no copy gets the tone curve under a style, no unmodified copy is added
+    /// and no file names a style until the person turns each on (decisions PS4, PS8, PS23, PS24).
+    @Test func everyPictureStyleSettingStartsOff() {
+        let save = FactorySettingsConfig.values.save
+        #expect(save.chosenPictureStyle == nil)
+        #expect(!save.toneCurveWithStyles)
+        #expect(!save.alsoSaveUnmodified)
+        #expect(!save.metadata.namesPictureStyle)
+    }
 }

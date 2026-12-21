@@ -48,6 +48,10 @@ struct NopeApp: App {
     /// and for the Live Activity.
     @Environment(\.scenePhase) private var scenePhase
 
+    /// The person's picture styles (issue #362): their own .cube tables, kept in a folder of the
+    /// app's own container that the Lock Screen camera never reads (plan decision PS22).
+    @State private var pictureStyles = Self.makePictureStyles()
+
     /// The saved settings presets (issue #72), stored with the settings on the device.
     @State private var presets = Self.sharedPresets
 
@@ -391,6 +395,9 @@ struct NopeApp: App {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = FilesConfig.withCopyQuality(save)
         }
+        // The picture style library the camera steps through and saves with (issue #362): the
+        // chosen style applies from the next photo, and only while it is enabled.
+        .onChange(of: pictureStyles.library, initial: true) { _, library in model.pictureStyles = library }
         // Shutter Sound applies from the next photo (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         // Location runs only while the Location switch is on and the camera is running
@@ -583,7 +590,24 @@ struct NopeApp: App {
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
-            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer,
+            pictureStyleOptions: PictureStylesConfig.rendering)
+    }
+
+    /// The picture style library for this launch, in Application Support's
+    /// `PictureStylesConfig.folderName` folder; in Debug builds launched by the UI tests, an
+    /// empty folder of this launch's own in the temporary directory, so each test starts with
+    /// no styles.
+    private static func makePictureStyles() -> PictureStyles {
+        var folder = URL.applicationSupportDirectory.appending(
+            path: PictureStylesConfig.folderName, directoryHint: .isDirectory)
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil {
+            folder = FileManager.default.temporaryDirectory.appending(
+                path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
+        }
+        #endif
+        return PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: PictureStylesConfig.capacity)
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality
