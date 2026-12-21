@@ -262,6 +262,12 @@ public struct SettingsScreen: View {
         }
         .lockScreenCopyAnnouncements()
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
+        // Open Quick Start from Siri and Shortcuts (issue #195): the guide, as its row opens it.
+        .onChange(of: navigation.opensGuide, initial: true) { _, opens in
+            guard opens else { return }
+            navigation.guideOpened()
+            showsGuide = true
+        }
         .environment(navigation)
         // Help inside Settings is pushed (`docs/design/manual-1.1.md`, 5.2), and a topic's Open in
         // Settings moves to the setting in this stack. The availability is this screen's, so

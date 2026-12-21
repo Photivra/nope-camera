@@ -258,11 +258,18 @@ public struct CameraScreen<Viewfinder: View>: View {
                 settingsNavigation.open(id)
                 showsSettings = true
             })
-        // The Help menu's command (``CameraCommands``): opens Settings at Help's home page,
-        // where Help is offered (not in the Lock Screen camera).
-        .onChange(of: HelpMenuRequest.shared.count) {
+        // The Help menu's command (``CameraCommands``) and Open Help from Siri and Shortcuts
+        // (issue #195): open Settings at Help's home page, where Help is offered (not in the
+        // Lock Screen camera).
+        .onChange(of: ScreenRequest.shared.helpCount) {
             guard offersHelp, ManualLibrary.bundled != nil else { return }
             settingsNavigation.open(.help)
+            showsSettings = true
+        }
+        // Open Quick Start from Siri and Shortcuts (issue #195): Settings at More, with the guide
+        // open over it, as its Quick Start row opens it. The actions run in the app only.
+        .onChange(of: ScreenRequest.shared.quickStartCount) {
+            settingsNavigation.openQuickStart()
             showsSettings = true
         }
         .modifier(OpensSettingsAtLaunch(navigation: settingsNavigation, isShown: $showsSettings))  // UI tests: `-NopeSimulatedSettingsPage` (issue #157)

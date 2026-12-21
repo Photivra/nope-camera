@@ -26,6 +26,8 @@ SetFaceDetectionIntent changes
 ApplyPresetIntent changes
 OpenCameraIntent opens-screen
 OpenAssistantAccessIntent opens-screen
+OpenHelpIntent opens-screen
+OpenQuickStartIntent opens-screen
 SetNightModeControlIntent pressed-by-person
 StopSeriesIntent pressed-by-person
 PresetEntity entity

@@ -59,28 +59,10 @@ public struct CameraCommands: Commands {
         }
         CommandGroup(replacing: .help) {
             Button {
-                HelpMenuRequest.shared.request()
+                ScreenRequest.shared.requestHelp()
             } label: {
                 Text("Photivra Nope Camera Help", bundle: .module, comment: "Command in the iPad menu bar's Help menu, which Command-? opens: opens the app's Help, its manual (string R30). Photivra Nope Camera is the app's full name.")
             }
         }
-    }
-}
-
-/// The Help menu's request to open Help, which the camera screen follows (``CameraCommands``).
-@MainActor @Observable
-final class HelpMenuRequest {
-    /// The one request of the app's one scene.
-    static let shared = HelpMenuRequest()
-
-    /// How many times Help was asked for: the camera screen opens Help each time it grows.
-    private(set) var count = 0
-
-    /// Creates a request; the app uses ``shared``.
-    init() {}
-
-    /// Asks the camera screen to open Help's home page.
-    func request() {
-        count += 1
     }
 }

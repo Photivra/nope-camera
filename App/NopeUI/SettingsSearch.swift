@@ -477,6 +477,22 @@ final class SettingsNavigation {
         scrollTarget = id.scrollTarget
     }
 
+    /// Whether Settings should open Quick Start over the list once it shows: set by
+    /// ``openQuickStart()``, and cleared by the Settings screen as it opens the guide.
+    private(set) var opensGuide = false
+
+    /// Shows the Settings list at the Quick Start row, with the guide open over it, as Open
+    /// Quick Start from Siri and Shortcuts asks (issue #195). Ends a search.
+    func openQuickStart() {
+        open(.howToUse)
+        opensGuide = true
+    }
+
+    /// Records that the Settings screen opened the guide.
+    func guideOpened() {
+        opensGuide = false
+    }
+
     /// Returns to the Settings list, with no search.
     func reset() {
         path = []
