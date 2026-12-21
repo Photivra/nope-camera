@@ -424,7 +424,7 @@ final class NopeAppUITests: XCTestCase {
     static func isLiveActivityRowText(_ label: String) -> Bool {
         let label = String(label.unicodeScalars.filter { $0.properties.generalCategory != .format })
         return label == "Live Activity"
-            || label.hasPrefix("Shows a series' progress on the Lock Screen and in the Dynamic Island")
+            || label.hasPrefix("Shows a series' progress on the Lock Screen, and in the Dynamic Island")
     }
 
     /// Whether an issue is a contrast issue of an element that isn't wholly on screen, or of no

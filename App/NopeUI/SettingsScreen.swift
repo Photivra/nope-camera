@@ -548,10 +548,7 @@ public struct SettingsScreen: View {
                 ExplainedToggle(
                     isOn: Binding(get: { settings.showsLiveActivity }, set: { settings.setShowsLiveActivity($0) }),
                     title: Text(SettingsText.liveActivity),
-                    explanation: Text(
-                        "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
-                        tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
+                    explanation: Text(SettingsText.liveActivityExplanation))
                 .settingsRow(.liveActivity)
             }
         } header: {

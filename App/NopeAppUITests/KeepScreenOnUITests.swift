@@ -298,7 +298,7 @@ extension NopeAppUITests {
     func testTheClippedTextExceptionMatchesOnlyTheRowsTexts() {
         let rowTexts = [
             "Live Activity", "\u{200E}Live Activity\u{200E}",
-            "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
+            "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
         ]
         for text in rowTexts {
             XCTAssertTrue(Self.isLiveActivityRowText(text), text)
