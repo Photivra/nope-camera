@@ -208,7 +208,7 @@ The maintainer asked which features standard for a video app the plan lacked, an
 all of them except anamorphic desqueeze ("Add all but 7"). Pre-record stays out (it would keep the
 camera recording all the time; AGENTS.md, Battery) and wind noise removal stays out (V3). Each tool
 below is shown only where the device supports it, and none changes the recorded picture or sound
-unless its row says so. Open questions V15 to V18 are in the plan, section 4, asked one at a time.
+unless its row says so. Questions V15 to V18 were decided on 2026-12-21 (plan, section 4).
 
 - **Frame guides** (group VG): Settings › Video › Frame Guides: Off (default), 2.39:1, 1.85:1,
   16:9, 9:16, 4:5, 1:1. Thin lines with shaded outside on the viewfinder, drawn by the app (an
@@ -247,7 +247,7 @@ unless its row says so. Open questions V15 to V18 are in the plan, section 4, as
   name with "Video saved to <drive>".
 - **Photo while recording** (group VQ): a small shutter button beside the record button while
   recording, where the device allows a photo output beside the movie output; hidden with Apple Log
-  2 (Apple: the photo output is inactive then). What the photo is saved as is V18.
+  2 (Apple: the photo output is inactive then). The photo is the least processed one the device allows while recording: Bayer RAW where VS11 shows it is possible, else HEIF, and the result and format line say which (V18, decided 2026-12-21). It follows the photo privacy rules and signing like any other photo.
 
 ## 5. Video settings
 
