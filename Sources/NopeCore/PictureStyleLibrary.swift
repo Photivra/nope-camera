@@ -98,7 +98,7 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     /// The styles, in the person's order.
     public private(set) var styles: [PictureStyle]
     /// The most styles the library holds. App configuration with no package default (plan
-    /// decision 211); Photivra Nope Camera's value is in `App/NopeUI/Configs/`.
+    /// decision 211); the repository's app sets its value in `App/NopeUI/Configs/`.
     public let capacity: Int
 
     /// Creates a library.

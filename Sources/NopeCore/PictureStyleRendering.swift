@@ -1,7 +1,7 @@
 import Foundation
 
 /// How an app applies picture styles to its copies: its configuration, with no package default
-/// (decision 211). Photivra Nope Camera's values are in `App/NopeUI/Configs/`.
+/// (decision 211). The repository's app sets its values in `App/NopeUI/Configs/`.
 public struct PictureStyleRenderingOptions: Equatable, Sendable {
     /// The color space a style's table is applied in (plan decision PS25). Colors outside it
     /// are clipped in the styled copy.

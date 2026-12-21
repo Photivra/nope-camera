@@ -491,10 +491,13 @@ while IFS= read -r h; do
   fi
 done < <(matches "$import_banned" "$app_list")
 
-# 18. No picture style ships (issue #362, decision PS11): no .cube file outside the tests.
+# 18. No picture style ships (issue #362, decision PS11): no .cube file outside the tests. The
+# developer example apps under Examples/ are other apps built on the package, which may supply
+# their own tables (decision 203), so they are left out.
 cube_files() {
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
-    grep -iE '\.cube$' | grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|docs|scripts|security|\.github)/' | scoped || true
+    grep -iE '\.cube$' | grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|docs|scripts|security|\.github)/' |
+    grep -vE '^Examples/' | scoped || true
 }
 while IFS= read -r f; do
   [[ -n "$f" ]] && report "a .cube file would ship: $f; the app bundles no picture style"
