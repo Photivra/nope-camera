@@ -11,6 +11,16 @@ struct PictureOverlayAnchors: PreferenceKey {
     /// The rows and controls a moved overlay keeps clear of.
     var blocks: [Anchor<CGRect>] = []
 
+    /// Creates a set of frames.
+    ///
+    /// - Parameters:
+    ///   - slots: The slots in the aids row, by overlay.
+    ///   - blocks: The rows and controls a moved overlay keeps clear of.
+    init(slots: [MovableOverlay: Anchor<CGRect>] = [:], blocks: [Anchor<CGRect>] = []) {
+        self.slots = slots
+        self.blocks = blocks
+    }
+
     /// None.
     static let defaultValue = PictureOverlayAnchors()
 
@@ -130,6 +140,18 @@ struct MovableOverlayAction: Identifiable {
 
     /// A stable identity: the name's key.
     let id: String
+
+    /// Creates an action.
+    ///
+    /// - Parameters:
+    ///   - name: The action's name, such as "Move Up".
+    ///   - perform: What it does.
+    ///   - id: A stable identity: the name's key.
+    init(name: Text, perform: @escaping @MainActor () -> Void, id: String) {
+        self.name = name
+        self.perform = perform
+        self.id = id
+    }
 }
 
 extension View {
@@ -207,6 +229,16 @@ struct MovableOverlaysLayer: View {
 
         /// How far it has moved, in points.
         var translation: CGSize
+
+        /// Creates a drag.
+        ///
+        /// - Parameters:
+        ///   - overlay: The overlay.
+        ///   - translation: How far it has moved, in points.
+        init(overlay: MovableOverlay, translation: CGSize) {
+            self.overlay = overlay
+            self.translation = translation
+        }
     }
 
     /// Creates the layer.

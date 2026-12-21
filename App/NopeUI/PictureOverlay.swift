@@ -36,7 +36,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     let settings: NopeSettings
 
     /// Whether this is the column layout, whose moved overlays keep places of their own
-    /// (``NopeCore/OverlayLayout``).
+    /// (`OverlayLayout`).
     let isColumn: Bool
 
     /// What covers the picture's edges, in points, in the layout's direction: the lens row and

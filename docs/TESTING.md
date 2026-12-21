@@ -2216,6 +2216,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | guide invitation card | default | left to right | dark | both | all | `NopeAppUITests/testGuideCardShowsOnTheCameraWithoutBlockingTheShutter` |
 | Camera | guide invitation card | default | right to left | dark | both | all | `NopeAppUITests/testGuideRightToLeft` |
 | Camera | guide invitation card | largest | left to right | dark | both | all | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Camera | histogram, readout and false color on, the histogram moved by touch and hold, then drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram` |
+| Camera | histogram, readout and false color on, the histogram at a stored place near the leading edge (issue #259) | default | right to left | dark | both | all | `MoveOverlaysUITests/testPlacesMirrorRightToLeft` |
 | Camera | interrupted by another app or a call | default | left to right | dark | both | all | `NopeAppUITests/testInterruptionIsExplained` |
 | Camera | interrupted by another app or a call | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLargestTextSize` |
 | Camera | interrupted by another app or a call | largest | left to right | dark | iPhone | all | `NopeAppUITests/testLargestTextSize` |

@@ -56,6 +56,32 @@ enum MovableOverlayFrames {
 
         /// The current layout.
         let layout: OverlayLayout
+
+        /// Creates the inputs.
+        ///
+        /// - Parameters:
+        ///   - bounds: The picture's space the overlays share, in points.
+        ///   - padding: How far inside `bounds` the picture's edge lies, in points.
+        ///   - shown: The overlays that are on and have something to show now.
+        ///   - sizes: Each shown overlay's own size, in points, where measured.
+        ///   - slots: The places in the aids row of the overlays left where the app puts them, in
+        ///     points.
+        ///   - blocks: The frames a moved overlay may not cover, in points.
+        ///   - places: The stored places, in the current layout.
+        ///   - layout: The current layout.
+        init(
+            bounds: CGRect, padding: CGFloat, shown: Set<MovableOverlay>, sizes: [MovableOverlay: CGSize],
+            slots: [MovableOverlay: CGRect], blocks: [CGRect], places: OverlayPlaces, layout: OverlayLayout
+        ) {
+            self.bounds = bounds
+            self.padding = padding
+            self.shown = shown
+            self.sizes = sizes
+            self.slots = slots
+            self.blocks = blocks
+            self.places = places
+            self.layout = layout
+        }
     }
 
     /// The picture as `OverlayPlacement` sees it: the bounds the overlays share.
