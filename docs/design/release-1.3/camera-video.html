@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Release 1.3.0 designs: the camera screen in Video</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #111; color: #fff; font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin: 28px 0 6px; }
+  p.note { color: #bbb; max-width: 820px; margin: 4px 0 12px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { background: #000; border: 1px solid #333; border-radius: 28px; padding: 14px 12px; width: 300px; }
+  .cap { color: #bbb; font-size: 13px; margin-top: 8px; width: 324px; }
+  .status { display: flex; gap: 6px; align-items: center; min-height: 30px; flex-wrap: wrap; font-size: 12px; font-weight: 600; }
+  .pill { background: #262626; border-radius: 12px; padding: 4px 9px; }
+  .pill.dim { color: #8a8a8a; }
+  .rec { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .dot { width: 9px; height: 9px; border-radius: 5px; background: #ff3b30; display: inline-block; }
+  .pic { position: relative; height: 330px; margin: 8px 0; background: linear-gradient(160deg,#42566b,#7a6a48 60%,#2c3a2c); border-radius: 4px; overflow: hidden; }
+  .pic.log { background: linear-gradient(160deg,#6b6f73,#84807a 60%,#666b66); }
+  .pic.tally { outline: 4px solid #ff3b30; outline-offset: 0; }
+  .meter { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.78); border-radius: 6px; padding: 6px 7px; display: flex; flex-direction: column; gap: 3px; width: 96px; }
+  .bar { height: 4px; background: #3a3a3a; border-radius: 2px; position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; border-radius: 2px; }
+  .bar b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+  .tag { position: absolute; background: rgba(0,0,0,.78); border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .guide { position: absolute; left: 0; right: 0; top: 22%; bottom: 22%; border-top: 1px solid #fff; border-bottom: 1px solid #fff; box-shadow: 0 0 0 200px rgba(0,0,0,.45); }
+  .lenses { display: flex; justify-content: center; gap: 4px; }
+  .lens { min-width: 36px; height: 36px; border-radius: 18px; background: #262626; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+  .lens.sel { background: #fff; color: #000; } .lens.dim { color: #8a8a8a; }
+  .switch { display: flex; margin: 10px auto 0; width: 170px; background: #262626; border-radius: 9px; padding: 2px; font-size: 13px; font-weight: 600; }
+  .switch span { flex: 1; text-align: center; padding: 6px 0; border-radius: 7px; }
+  .switch .on { background: #636366; }
+  .switch.locked { color: #8a8a8a; }
+  .format { text-align: center; font-size: 13px; margin: 10px 0 0; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 0 14px; }
+  .thumb { width: 48px; height: 48px; border-radius: 8px; background: #333; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .q { width: 48px; height: 48px; border-radius: 24px; background: #262626; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .record { width: 68px; height: 68px; border-radius: 34px; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; }
+  .record i { width: 52px; height: 52px; border-radius: 26px; background: #ff3b30; display: block; }
+  .record.going i { width: 28px; height: 28px; border-radius: 7px; }
+  .photo { width: 48px; height: 48px; border-radius: 24px; border: 3px solid #fff; }
+  .night, .night .pill, .night .lens, .night .switch, .night .q, .night .thumb { color: #ff2a1a; }
+  .night .pill, .night .lens, .night .switch, .night .q, .night .thumb { background: #1a0000; }
+  .night .lens.sel, .night .switch .on { background: #ff2a1a; color: #000; }
+  .night .record { border-color: #ff2a1a; } .night .record i { background: transparent; border: 3px solid #ff2a1a; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 700 9px sans-serif; font-style: normal; color: #ff2a1a; width: 40px; height: 40px; border-radius: 8px; }
+  .night .pic { background: linear-gradient(160deg,#3a0500,#5a0c00 60%,#200); outline-color: #ff2a1a; }
+  .night .dot { background: #ff2a1a; } .night .bar i, .night .bar b { background: #ff2a1a; } .night .tag, .night .meter { color: #ff2a1a; }
+  .big { font-size: 22px; line-height: 1.25; }
+</style>
+</head>
+<body>
+<h1>Release 1.3.0: the camera screen in Video</h1>
+<p class="note">Sketches at point sizes of the stacked layout (iPhone, upright), from docs/design/release-1.3-ux.md section 4 and docs/design/release-1.3.md sections 1 to 4b. Colors are Standard's; nothing is measured. The picture is a drawn placeholder. The record button, meter, guides and red frame are the app's own drawing; the switch is the system's segmented control.</p>
+
+<h2>A. Ready, Apple Log (the default where the lens has it)</h2>
+<div class="row">
+<div><div class="phone">
+  <div class="status"><span class="pill">Apple Log</span></div>
+  <div class="pic log">
+    <div class="meter"><div class="bar"><i style="width:48%"></i><b style="left:62%"></b></div><div class="bar"><i style="width:41%"></i><b style="left:58%"></b></div></div>
+  </div>
+  <div class="lenses"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div></div>
+  <div class="switch"><span>Photo</span><span class="on">Video</span></div>
+  <div class="format">Apple Log · ProRes · 4K · 30 fps · 40 min left</div>
+  <div class="bottom"><div class="thumb">Last</div><div class="record"><i></i></div><div class="q">Q</div></div>
+</div><div class="cap">The format line is where the shooting modes row is in Photo. A tap on it opens Settings › Video at Format. The picture is flat and gray, as recorded (V6). The meter shows before recording.</div></div>
+
+<div><div class="phone">
+  <div class="status"><span class="rec"><span class="dot"></span>REC 00:12:04</span><span class="pill">Apple Log</span><span class="pill dim">60 fps</span><span class="pill">Guide 2.39:1</span></div>
+  <div class="pic log tally">
+    <div class="guide"></div>
+    <div class="meter"><div class="bar"><i style="width:70%"></i><b style="left:86%"></b></div><div class="bar"><i style="width:64%"></i><b style="left:80%"></b></div></div>
+    <div class="tag" style="bottom:8px;left:8px">Preview: normal contrast. Not recorded.</div>
+  </div>
+  <div class="lenses"><div class="lens dim">0.5×</div><div class="lens sel">1×</div><div class="lens dim">5×</div></div>
+  <div class="switch locked"><span>Photo</span><span class="on">Video</span></div>
+  <div class="format">Apple Log · ProRes · 4K · 60 fps · 19 min left</div>
+  <div class="bottom"><div class="photo" title="Photo while recording, 48 points"></div><div class="record going"><i></i></div><div class="q">Q</div></div>
+</div><div class="cap"><b>B. Recording.</b> "REC" and the time lead the status line. The red frame is 4 points, drawn at the picture's edge. Pills that can't change now are dimmed; the guide's pill is not (it changes only the screen). The other lenses and the switch are dimmed (finding F14, decision V26). The photo button takes Last Photo's place.</div></div>
+
+<div><div class="phone">
+  <div class="status"><span class="rec"><span class="dot"></span>REC 00:00:41</span><span class="pill">HEVC</span><span class="pill dim">Time-lapse 2 s</span></div>
+  <div class="pic tally">
+    <div class="tag" style="top:8px;left:8px">No sound</div>
+  </div>
+  <div class="lenses"><div class="lens dim">0.5×</div><div class="lens sel">1×</div><div class="lens dim">5×</div></div>
+  <div class="switch locked"><span>Photo</span><span class="on">Video</span></div>
+  <div class="format">Time-lapse, 1 frame every 2 s · Recording to T7 · HEVC · Processed · 4K · 6 h left</div>
+  <div class="bottom"><div class="thumb" style="visibility:hidden"></div><div class="record going"><i></i></div><div class="q">Q</div></div>
+</div><div class="cap"><b>C. Time-lapse to a drive.</b> "Time-lapse" leads the format line (finding F3), then the drive. The line wraps; the time left stays whole. A time-lapse has no sound (finding F19, proposed), so the meter's place says so.</div></div>
+</div>
+
+<h2>D. Night Mode, and the largest text size</h2>
+<div class="row">
+<div><div class="phone night">
+  <div class="status"><span class="rec"><span class="dot"></span>REC 00:03:10</span><span class="pill">Apple Log</span></div>
+  <div class="pic tally">
+    <div class="meter"><div class="bar"><i style="width:35%"></i><b style="left:50%"></b></div><div class="bar"><i style="width:30%"></i><b style="left:44%"></b></div></div>
+  </div>
+  <div class="lenses"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div></div>
+  <div class="switch"><span>Photo</span><span class="on">Video</span></div>
+  <div class="format">Apple Log · ProRes · 4K · 30 fps · 37 min left</div>
+  <div class="bottom"><div class="thumb" style="visibility:hidden"></div><div class="record going"><i>REC</i></div><div class="q">Q</div></div>
+</div><div class="cap">Everything the app draws is red on black, so recording is told by shape and text: the square with "REC", "REC" in the status line, and the frame.</div></div>
+
+<div><div class="phone">
+  <div class="status big"><span class="rec"><span class="dot"></span>REC 00:12:04</span></div>
+  <div class="pic log tally" style="height:210px"></div>
+  <div class="format big" style="text-align:left;justify-content:flex-start">Apple Log · ProRes · 4K · 30 fps · 40 min left</div>
+  <div class="bottom"><div class="thumb" style="visibility:hidden"></div><div class="record going"><i></i></div><div class="q">Q</div></div>
+</div><div class="cap">Largest text size: "REC" and the time never clip; the format line and the switch are in the scrolling panel the controls already use; the Large Content Viewer covers the pills.</div></div>
+</div>
+</body>
+</html>

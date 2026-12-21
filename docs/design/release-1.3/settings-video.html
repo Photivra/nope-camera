@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Release 1.3.0 designs: Settings › Video in groups</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #111; color: #fff; font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin: 28px 0 6px; }
+  p.note { color: #bbb; max-width: 820px; margin: 4px 0 12px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .sheet { background: #000; border: 1px solid #333; border-radius: 18px; padding: 14px; width: 330px; }
+  .title { font-size: 28px; font-weight: 700; margin: 2px 4px 10px; }
+  .lead { background: #1c1c1e; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; }
+  .gh { color: #a0a0a5; font-size: 12px; text-transform: uppercase; margin: 14px 12px 5px; letter-spacing: .02em; }
+  .group { background: #1c1c1e; border-radius: 10px; }
+  .r { display: flex; justify-content: space-between; gap: 10px; padding: 11px 12px; border-top: 1px solid #2c2c2e; min-height: 22px; }
+  .r:first-child { border-top: 0; }
+  .r span:last-child { color: #a0a0a5; text-align: right; }
+  .foot { color: #a0a0a5; font-size: 12px; margin: 5px 12px 0; }
+  .link { color: #64d2ff; }
+  .cap { color: #bbb; font-size: 13px; margin-top: 8px; width: 358px; }
+  .sw { width: 40px; height: 24px; border-radius: 12px; background: #39393d; position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 10px; background: #fff; }
+  .sw.on { background: #30d158; } .sw.on::after { left: 18px; }
+  .sub { color: #a0a0a5; font-size: 12px; padding: 0 12px 10px; margin-top: -6px; }
+</style>
+</head>
+<body>
+<h1>Release 1.3.0: Settings › Video in groups</h1>
+<p class="note">A sketch of docs/design/release-1.3-ux.md section 6: part 1's 25 rows in six groups, each setting in one place, nothing deeper than one page below Video. Values and defaults are part 1's. Names follow the proposals of decision V25. A "›" row opens its own page. Rows the device doesn't offer are hidden.</p>
+<div class="row">
+<div><div class="sheet">
+  <div class="title">Video</div>
+  <div class="lead">Apple Log · ProRes · 4K · 30 fps · 40 min left</div>
+  <div class="gh">What is recorded</div>
+  <div class="group">
+    <div class="r"><span>Format</span><span>Apple Log · ProRes ›</span></div>
+    <div class="r"><span>Resolution</span><span>4K</span></div>
+    <div class="r"><span>Frame Rate</span><span>30 fps</span></div>
+    <div class="r"><span>Stabilization</span><span class="sw"></span></div>
+    <div class="sub">Crops and steadies each frame. This is processing.</div>
+    <div class="r"><span>Timecode</span><span>Time of Day</span></div>
+  </div>
+  <div class="gh">Sound</div>
+  <div class="group">
+    <div class="r"><span>Sound</span><span>On, Stereo</span></div>
+    <div class="r"><span>Microphone</span><span>Automatic ›</span></div>
+    <div class="r"><span>Headphone Monitoring</span><span>Off ›</span></div>
+  </div>
+  <div class="gh">Where it is saved</div>
+  <div class="group">
+    <div class="r"><span>Record To</span><span>This iPhone</span></div>
+    <div class="r"><span>Clip Names</span><span>Off ›</span></div>
+  </div>
+</div><div class="cap">The first line is the format line as the camera shows it. Also Save Unmodified joins "What is recorded" when the format is HEVC with a picture style.</div></div>
+
+<div><div class="sheet">
+  <div class="gh" style="margin-top:2px">Other ways to record</div>
+  <div class="group">
+    <div class="r"><span>Time-lapse</span><span>Off ›</span></div>
+    <div class="r"><span>Photo While Recording</span><span>Least Processed</span></div>
+  </div>
+  <div class="gh">On the screen only</div>
+  <div class="group">
+    <div class="r"><span>Viewfinder Look</span><span>As Recorded</span></div>
+    <div class="r"><span>Frame Guides</span><span>Off</span></div>
+    <div class="r"><span>False Color</span><span class="sw"></span></div>
+    <div class="r"><span>Show Timecode</span><span class="sw"></span></div>
+    <div class="r"><span>Red Frame While Recording</span><span class="sw on"></span></div>
+  </div>
+  <div class="foot">These change what you see. They are never recorded.</div>
+  <div class="gh">Apple Watch</div>
+  <div class="group">
+    <div class="r"><span>Watch Haptics</span><span>On ›</span></div>
+  </div>
+  <div class="gh">&nbsp;</div>
+  <div class="group">
+    <div class="r"><span class="link">Details in Each File</span><span>›</span></div>
+    <div class="r"><span class="link">What video formats still process</span><span>›</span></div>
+  </div>
+</div><div class="cap">The page continues. The last two rows are links to Settings › Privacy and to the Honesty screen's Video section, so Lens Correction Instructions and the processing statements keep one home each.</div></div>
+
+<div><div class="sheet">
+  <div class="title" style="font-size:20px">Format</div>
+  <div class="group">
+    <div class="r"><span>ProRes RAW</span><span></span></div>
+    <div class="sub">Keeps the sensor's data for an editor to develop. As little processing as the camera allows.</div>
+    <div class="r"><span>Apple Log 2 · ProRes</span><span></span></div>
+    <div class="r"><span>Apple Log 2 · HEVC</span><span></span></div>
+    <div class="r"><span>Apple Log · ProRes</span><span>✓</span></div>
+    <div class="sub">Keeps more light and color than standard video. The camera still reduces noise and develops each frame.</div>
+    <div class="r"><span>Apple Log · HEVC</span><span></span></div>
+    <div class="r"><span>HEVC · Processed</span><span></span></div>
+    <div class="sub">The least processed standard video this device records.</div>
+  </div>
+  <div class="foot">For the 1× lens. A lens without this format uses its least processed one.</div>
+</div><div class="cap">The Format page: least processed first, one label per format (finding F12). The lines are part 1's Honesty drafts, shortened here.</div></div>
+</div>
+</body>
+</html>

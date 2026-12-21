@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Release 1.3.0 designs: Apple Watch in Video</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #111; color: #fff; font: 15px/1.4 -apple-system, system-ui, sans-serif; }
+  h1 { font-size: 20px; }
+  p.note { color: #bbb; max-width: 820px; margin: 4px 0 16px; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+  .w { width: 184px; height: 224px; border-radius: 34px; background: #000; border: 1px solid #333; padding: 16px 12px 12px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+  .w.red { background: #c1121f; }
+  .w.dimmed { background: #000; color: #8a8a8a; }
+  .st { font-size: 13px; font-weight: 600; }
+  .btn { background: #fff; color: #000; border-radius: 22px; padding: 11px 6px; font-weight: 700; font-size: 15px; }
+  .btn.out { background: transparent; color: #8a8a8a; border: 1.5px solid #555; }
+  .btn.stop { background: #fff; color: #c1121f; }
+  .recw { font-size: 30px; font-weight: 800; letter-spacing: .04em; }
+  .time { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mark { font-size: 12px; color: #bbb; }
+  .cap { color: #bbb; font-size: 13px; margin-top: 8px; width: 184px; }
+</style>
+</head>
+<body>
+<h1>Release 1.3.0: Apple Watch in Video</h1>
+<p class="note">Sketches of docs/design/release-1.3-ux.md section 9 at the 46 mm case's proportions. One status at a time, as in 1.1.0. The watch follows the phone's mode and has no switch or settings. "▲" stands for the warning triangle symbol and "●" for the result mark, both drawn by the system in the app.</p>
+<div class="row">
+  <div><div class="w"><div class="st">Camera ready · Video</div><div class="btn">Start Recording</div><div class="mark">● Saved, not signed · 2 min</div></div><div class="cap">Ready. The delay picker is one swipe away, as in Photo.</div></div>
+  <div><div class="w red"><div class="recw">REC</div><div class="time">00:12:04</div><div class="btn stop">Stop</div></div><div class="cap">Recording: red, "REC" in text, the time counted on the watch. Stop is full width.</div></div>
+  <div><div class="w red"><div class="recw">REC</div><div><div class="time">00:00:41</div><div class="st">Drive</div></div><div class="btn stop">Stop</div></div><div class="cap">Recording to a drive.</div></div>
+  <div><div class="w dimmed"><div class="recw">REC</div><div class="time">12 min</div><div class="st">&nbsp;</div></div><div class="cap">Wrist down (Always On): dimmed, minutes only. No haptic plays here (part 1, the watchOS limit).</div></div>
+  <div><div class="w"><div class="st">Saving video…</div><div class="btn out">Start Recording</div><div class="mark">&nbsp;</div></div><div class="cap">Saving: the button is an outline until the phone is ready.</div></div>
+  <div><div class="w"><div class="st">▲ Recording stopped. Check your iPhone.</div><div class="btn">Start Recording</div><div class="mark">▲ 1 min</div></div><div class="cap">Failed, or the drive was removed. Stays until seen; read by VoiceOver.</div></div>
+  <div><div class="w"><div class="st">Camera ready · Time-lapse</div><div class="btn">Start Time-lapse</div><div class="mark">● Saved and signed · 9 min</div></div><div class="cap">Time-lapse on: the button says so (finding F3).</div></div>
+</div>
+</body>
+</html>
