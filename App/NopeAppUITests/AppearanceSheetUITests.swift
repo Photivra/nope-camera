@@ -146,7 +146,9 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.themeTile(app, "custom").isSelected })
         XCTAssertFalse(themeTile(app, "standard").isSelected)
         attachQuickScreenshot("Appearance, Custom")
-        try audit(app, checksDynamicType: false)
+        // After the scroll to the rows the audit reads stale frames (a row's name reported at the
+        // row above it), so its contrast check waits for the sheet to open again at its top.
+        try audit(app, afterScrolling: true, checksDynamicType: false)
         // A swipe down closes the sheet, keeping the choice.
         let bar = app.navigationBars["Appearance"]
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -156,6 +158,9 @@ extension NopeAppUITests {
         XCTAssertEqual(quickTile(app, "appearance").value as? String, "Custom")
         quickTile(app, "appearance").tap()
         XCTAssertTrue(app.navigationBars["Appearance"].appears(timeout: 5))
+        // Custom chosen, at the sheet's top, with every check.
+        settle()
+        try audit(app, checksDynamicType: false)
         chooseTheme(app, "standard")
         closeAppearance(app)
     }
