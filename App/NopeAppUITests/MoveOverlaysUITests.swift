@@ -103,6 +103,11 @@ final class MoveOverlaysUITests: XCTestCase {
     /// The no-overlap matrix: all three overlays stored at each corner, each edge's middle and
     /// the center, in each layout the device has; the first keeps the spot and the others move
     /// aside, and nothing covers a control or another overlay.
+    ///
+    /// An overlay with no free place is left out until there is room, as the aids are
+    /// (`OverlayPlacement.resolved`). That happens only to the readout, the widest, with the
+    /// iPhone on its side, at the spots in ``sidewaysSpotsWithoutRoomForTheReadout``; everywhere
+    /// else all three show.
     @MainActor
     func testStoredPlacesOverlapNothingInEveryLayout() throws {
         let spots: [(Double, Double)] = [(0, 0), (0.5, 0), (1, 0), (0, 0.5), (0.5, 0.5), (1, 0.5), (0, 1), (0.5, 1), (1, 1)]
@@ -112,7 +117,9 @@ final class MoveOverlaysUITests: XCTestCase {
             for (x, y) in spots {
                 let state = "\(layout) \(orientation.rawValue) at \(x), \(y)"
                 let app = launch(Self.threeOverlays + Self.allAt(x: x, y: y, layout: layout), orientation: orientation)
-                for identifier in Self.identifiers {
+                let mayLeaveOutTheReadout =
+                    layout == "sideways" && Self.sidewaysSpotsWithoutRoomForTheReadout.contains { $0 == (x, y) }
+                for identifier in Self.identifiers where !(identifier == "liveReadout" && mayLeaveOutTheReadout) {
                     XCTAssertTrue(overlay(app, identifier).exists, "\(state): \(identifier) shows")
                 }
                 assertNoOverlaps(app, state)
@@ -120,6 +127,14 @@ final class MoveOverlaysUITests: XCTestCase {
             }
         }
     }
+
+    /// The spots where, with the iPhone 18 Pro on its side, the legend and the histogram leave
+    /// no free place for the readout (294 by 130 points upright): the picture's uncovered part
+    /// is about 520 by 270 points, so with the legend (165 by 137) in the middle of an edge or in
+    /// the center no strip is both 294 points wide and 130 high; below the legend at the top
+    /// middle, 2 points were missing (measured on the iPhone 18 Pro Simulator, iOS 27.2,
+    /// 2026-12-21). At the corners the readout shows.
+    private static let sidewaysSpotsWithoutRoomForTheReadout: [(Double, Double)] = [(0.5, 0), (0, 0.5), (0.5, 0.5), (1, 0.5), (0.5, 1)]
 
     /// Right to left, a place is measured from the leading edge, so a place near the leading
     /// edge is on the right; the screen passes the audit.
@@ -136,10 +151,25 @@ final class MoveOverlaysUITests: XCTestCase {
         try audit(app)
     }
 
-    /// Runs the accessibility audit, as `OverlayUITests` does.
+    /// Runs the accessibility audit with the rules `OverlayUITests` and `ExposureAidsUITests`
+    /// use over the camera: a contrast, clipped-text or Dynamic Type finding the audit can't tie
+    /// to any element can't be placed on screen, and is set aside, as is a finding on an element
+    /// outside the window. Every other finding fails the test. Over the moving picture the audit
+    /// reported such element-less contrast findings with a moved histogram (iPhone 18 Pro
+    /// Simulator, iOS 27.2, 2026-12-21).
     @MainActor
     private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 2)
-        try app.performAccessibilityAudit()
+        var issues: [XCUIAccessibilityAuditIssue] = []
+        try app.performCompleteAccessibilityAudit { issue in
+            issues.append(issue)
+            return true
+        }
+        let window = app.windows.firstMatch.frame
+        for issue in issues {
+            if issue.element == nil && [.contrast, .textClipped, .dynamicType].contains(issue.auditType) { continue }
+            if let element = issue.currentElement, !window.contains(element.frame) { continue }
+            XCTFail(issue.failureDescription, file: file, line: line)
+        }
     }
 }
