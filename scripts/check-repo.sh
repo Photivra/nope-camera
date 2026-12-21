@@ -205,5 +205,17 @@ if [[ -n $hits ]]; then
   echo "a fixed wait in a UI test with no \"Fixed wait:\" comment above it saying why; wait for a condition instead (issue #334):"; echo "$hits"; fail=1
 fi
 
+# The signing tests that run the real save pipeline run one at a time (issue #379): a test that
+# encodes HEIF blocks its thread of the cooperative pool, and when every thread of it is blocked
+# the system's HEVC encoder never gets one for its own work, so every encode waits forever. A file
+# in Tests/NopeSigningTests with tests that use the save pipeline (PhotoSaver, RAWDeveloper or
+# PhotoEncoder) declares them inside `extension SavePipelineTests {`, the serialized suite.
+while IFS= read -r file; do
+  [[ -n $file ]] || continue
+  if grep -q '@Test' "$file" && ! grep -q '^extension SavePipelineTests {' "$file"; then
+    echo "$file: tests that run the save pipeline go inside \`extension SavePipelineTests {\`, so they run one at a time (issue #379)"; fail=1
+  fi
+done < <(git grep -l -E '\b(PhotoSaver|RAWDeveloper|PhotoEncoder)\b' -- 'Tests/NopeSigningTests/*.swift' 2>/dev/null || true)
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"

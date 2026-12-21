@@ -490,8 +490,7 @@ printing during the NopeSigning suites, about 25 seconds into the package's test
 job's 30-minute limit. The last line both times was `xctest … [mobileasset]
 GetMobileAssetCatalog_block_invoke Failed to query metadata (Err: 1)`. In run 50687346966, with the
 same package code, the job passed. On a Mac (Xcode 27.3, an iPhone 17 Pro Simulator on iOS 27.2) the
-same command passed 5 times in 5, with no stretch over 30 seconds without output. The cause is not
-known yet.
+same command passed 5 times in 5, with no stretch over 30 seconds without output.
 
 The two `xcodebuild test` steps of `unit-tests-run` now run under `scripts/run-with-watchdog.sh 300`.
 When a run prints nothing for 5 minutes, the script prints a `sample` of every `xctest` process and
@@ -500,6 +499,26 @@ the code that waits, instead of ending at the job's limit with nothing. The long
 of a passing run is about 2.5 minutes, while the tests are launched. `scripts/test-run-with-watchdog.sh`
 (in repo-checks) checks that output and exit status pass through, that a command that goes quiet is
 stopped with the diagnostics, and that one that keeps printing is not.
+
+The watchdog caught the next hang, in build run 50724275346. Three threads of the test process's
+cooperative pool were waiting, for 5 minutes, inside the system's HEIF encoder:
+`PhotoEncoder.encode` → `CGImageDestinationFinalize` → `HEIFWritePlugin` → `VTTileCompressionSessionCompleteTiles`
+→ `VCPHEVC` → `dispatch_semaphore_wait`. No thread was doing encode work. The three were
+`FileCompatibilityTests`, `CopyLookSaveTests` and `ShareCopyHonestyTests`. Each suite was serialized
+on its own, but the three ran beside each other. On the Mac the same stack came back with more encodes
+than CPUs: 32 concurrent encodes hung every time (3 of 3, and at 512 × 384 as well as 4032 × 3024),
+and 16 passed (18 CPUs). GitHub's runner has 3. A lock that let one encode run at a time still hung
+(9 of 9), and so did encoding on a dedicated thread (2 of 2), because the waiting callers block the
+pool's threads too. Our reading of these measurements: the HEVC tile encoder hands its work to Grand
+Central Dispatch and waits for it, and that work gets no thread while every thread of the pool is
+blocked.
+
+So the tests that run the real save pipeline in `Tests/NopeSigningTests` are now one serialized suite,
+`SavePipelineTests` (`SavePipelineTests.swift`). A test waiting for its turn hasn't started and holds
+no thread. `NopeDevelopTests` already runs its ImageIO tests this way (`ImageIOTests`).
+`scripts/check-repo.sh` fails on a file there whose tests use `PhotoSaver`, `RAWDeveloper` or
+`PhotoEncoder` outside `extension SavePipelineTests {`. The app is not affected the same way: `SaveQueue` runs saves one at a time, in the order the
+photos were taken.
 
 ### Settings in the unit tests
 
@@ -1094,7 +1113,7 @@ with a `manifest.tsv` (name, format, signed, device-processed), then:
 ```sh
 TEST_RUNNER_NOPE_COMPAT_FIXTURES=$PWD/compat-fixtures xcodebuild test -scheme NopeKit-Package \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' \
-  -only-testing:NopeSigningTests/FileCompatibilityTests
+  -only-testing:NopeSigningTests/SavePipelineTests/FileCompatibilityTests
 scripts/check-file-compat.sh compat-fixtures          # every validator that is installed
 # The pinned, checksum-verified validators CI uses, in a directory of your choice:
 PATH="$(scripts/install-file-validators.sh "$PWD/build/file-validators"):$PATH" \
