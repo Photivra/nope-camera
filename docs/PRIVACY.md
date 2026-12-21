@@ -288,7 +288,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **What is stored:** the preset's name as typed, a random identifier, an encoding version, the
   same settings values as above and the camera values (lens identifier, kind and magnification,
   ISO, shutter, aperture, focus position, white balance, exposure compensation, metering, Close-Up,
-  drive mode, bracket (frames, step and order), interval and astro choices). No photo, location, date, counter or
+  drive mode, bracket (frames, step and order), interval and astro choices), and the random
+  identifiers of the picture styles turned on, never their tables or names. No photo, location, date, counter or
   device identifier. The lens identifier is the app's own name for the lens on this device and is
   never written to a photo.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key

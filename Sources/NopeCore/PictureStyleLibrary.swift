@@ -228,6 +228,21 @@ public struct PictureStyleLibrary: Equatable, Sendable {
         styles[index].isEnabled = isEnabled
     }
 
+    /// Turns on exactly the styles in a set and turns off every other one, as a settings preset
+    /// saved them (plan section 4.6). An identifier of a style that was deleted is ignored.
+    ///
+    /// - Parameter ids: The styles to turn on.
+    /// - Returns: Whether any style's switch changed.
+    @discardableResult
+    public mutating func setEnabledStyles(_ ids: Set<PictureStyleID>) -> Bool {
+        var changed = false
+        for index in styles.indices where styles[index].isEnabled != ids.contains(styles[index].id) {
+            styles[index].isEnabled.toggle()
+            changed = true
+        }
+        return changed
+    }
+
     /// Deletes a style. Nothing happens when the library has no such style.
     ///
     /// - Parameter id: The style's identifier.

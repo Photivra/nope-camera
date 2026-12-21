@@ -61,7 +61,7 @@ struct NopeApp: App {
 
     /// The presets object, created once so the Apply Preset action lists and applies the same
     /// presets the camera screen shows (``ApplyPresetIntent``).
-    private static let sharedPresets = SettingsPresets(settings: sharedSettings)
+    private static let sharedPresets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
 
     /// Requests from Siri and Shortcuts (issue #62), which the camera screen serves.
     private static let shortcuts = ShortcutInbox()

@@ -76,6 +76,14 @@ public final class PictureStyles {
         save()
     }
 
+    /// Turns on exactly the styles in a set, as a settings preset saved them, and saves the
+    /// change when any switch changed (``PictureStyleLibrary/setEnabledStyles(_:)``).
+    ///
+    /// - Parameter ids: The styles to turn on.
+    public func setEnabledStyles(_ ids: Set<PictureStyleID>) {
+        if library.setEnabledStyles(ids) { save() }
+    }
+
     /// Deletes a style and saves the change. A preset or setting that chose it then saves no
     /// style (``CameraModel/pictureStyles``).
     ///

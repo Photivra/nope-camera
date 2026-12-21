@@ -43,6 +43,11 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     /// The camera's lens, exposure, drive and astro values.
     public let camera: CameraSetup
 
+    /// The picture styles that were turned on, by identifier, never their tables (plan decision
+    /// PS13), or `nil` for a preset saved without them (before picture styles, or by an app with
+    /// no style library), which leaves the switches as they are.
+    public let enabledPictureStyles: [PictureStyleID]?
+
     /// Creates a preset.
     ///
     /// - Parameters:
@@ -50,16 +55,21 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     ///   - name: The preset's name.
     ///   - settings: Every stored setting.
     ///   - camera: The camera's state.
-    public init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup) {
+    ///   - enabledPictureStyles: The picture styles that were turned on, or `nil`.
+    public init(
+        id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup,
+        enabledPictureStyles: [PictureStyleID]? = nil
+    ) {
         self.id = id
         self.name = name
         version = Self.encodingVersion
         self.settings = settings
         self.camera = camera
+        self.enabledPictureStyles = enabledPictureStyles
     }
 
     /// Reads a preset. Only the identifier, the name and the settings are required; the version
-    /// defaults to 1 and the camera to ``CameraSetup/factory``.
+    /// defaults to 1, the camera to ``CameraSetup/factory`` and the picture styles to `nil`.
     ///
     /// - Parameter decoder: The decoder.
     /// - Throws: A `DecodingError` when a required value is missing or unreadable.
@@ -70,6 +80,7 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
         version = (try? container.decodeIfPresent(Int.self, forKey: .version)) ?? 1
         settings = try container.decode(NopeSettingsSnapshot.self, forKey: .settings)
         camera = (try? container.decodeIfPresent(CameraSetup.self, forKey: .camera)) ?? .factory
+        enabledPictureStyles = try? container.decodeIfPresent([PictureStyleID].self, forKey: .enabledPictureStyles)
     }
 
     /// The stored names of the values.
@@ -84,6 +95,8 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
         case settings
         /// ``SettingsPreset/camera``.
         case camera
+        /// ``SettingsPreset/enabledPictureStyles``.
+        case enabledPictureStyles
     }
 
     /// The settings of a fresh install, which Factory Defaults applies: no stored setting
@@ -128,6 +141,10 @@ public enum PresetNotice: Equatable, Hashable, Sendable {
 
     /// The preset can't be read, so nothing changed.
     case unreadable
+
+    /// The preset's picture style was deleted, or is turned off, so no style is chosen (plan
+    /// section 4.6).
+    case pictureStyleUnavailable
 }
 
 /// What happened when a preset was applied.
@@ -249,12 +266,24 @@ public final class SettingsPresets {
     /// The settings the presets snapshot and replace.
     private let settings: NopeSettings
 
+    /// The person's picture styles, whose switches presets save and apply, or `nil` for an app
+    /// without them.
+    private let pictureStyles: PictureStyles?
+
     /// Loads the saved presets from the settings' store.
     ///
-    /// - Parameter settings: The person's settings. Presets are stored in the same store.
-    public init(settings: NopeSettings) {
+    /// - Parameters:
+    ///   - settings: The person's settings. Presets are stored in the same store.
+    ///   - pictureStyles: The person's picture styles, or `nil` for an app without them.
+    public init(settings: NopeSettings, pictureStyles: PictureStyles? = nil) {
         self.settings = settings
+        self.pictureStyles = pictureStyles
         saved = Self.load(from: settings.store)
+    }
+
+    /// The identifiers of the picture styles turned on now, or `nil` without a style library.
+    private var enabledPictureStyleIDs: [PictureStyleID]? {
+        pictureStyles?.library.enabledStyles.map(\.id)
     }
 
     /// Whether ``undo(camera:location:)`` would restore anything.
@@ -305,7 +334,8 @@ public final class SettingsPresets {
         if let camera { settings.storeRememberedDrive(camera.rememberedDrive) }
         settings.storeTimerDelay()
         let preset = SettingsPreset(
-            name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory)
+            name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory,
+            enabledPictureStyles: enabledPictureStyleIDs)
         saved.append(preset)
         store()
         return preset
@@ -404,7 +434,8 @@ public final class SettingsPresets {
         if let camera { settings.storeRememberedDrive(camera.rememberedDrive) }
         settings.storeTimerDelay()
         let before = try? SettingsPreset(
-            name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory)
+            name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory,
+            enabledPictureStyles: enabledPictureStyleIDs)
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
         let keepsShutterSound = choice != .factoryDefaults
         let keepsWhenSharing = keepsAssistantAccess
@@ -518,7 +549,7 @@ public final class SettingsPresets {
         if !keepsAssistantAccess { settings.store.removeValue(forKey: AssistantSession.tipCounterKey) }
         // Set before the first wait, so an interface that follows the option sees it at once.
         if camera != nil { manualControlsSetUp = settings.showsManualControls }
-        var notices: [PresetNotice] = []
+        var notices = applyPictureStyles(of: preset)
         // Kept privacy settings include Location as it already was, with its permission.
         if !keepsPrivacySettings, settings.metadata.isOn(.location) {
             settings.setMetadataItem(.location, isIncluded: false)
@@ -532,6 +563,21 @@ public final class SettingsPresets {
         await camera.applyRememberedDrive(of: preset, remembered: remembered)
         settings.storeRememberedDrive(camera.rememberedDrive)
         return notices + cameraNotices
+    }
+
+    /// Turns on the preset's picture styles, when it saved them, then checks its chosen style: a
+    /// style that was deleted or is turned off is no longer chosen, and the person is told (plan
+    /// section 4.6). Factory Defaults saves no switches, so it leaves them as they are.
+    ///
+    /// - Parameter preset: The preset just applied to the settings.
+    /// - Returns: ``PresetNotice/pictureStyleUnavailable`` when its style couldn't be chosen.
+    private func applyPictureStyles(of preset: SettingsPreset) -> [PresetNotice] {
+        guard let pictureStyles else { return [] }
+        if let ids = preset.enabledPictureStyles { pictureStyles.setEnabledStyles(Set(ids)) }
+        guard let chosen = settings.save.chosenPictureStyle, CameraModel.pictureStyle(chosen, in: pictureStyles.library) == nil
+        else { return [] }
+        settings.setChosenPictureStyle(nil)
+        return [.pictureStyleUnavailable]
     }
 
     /// Keeps a result as ``lastResult`` and returns it.

@@ -1212,6 +1212,10 @@
       "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
       "extractionState" : "manual"
     },
+    "This preset's picture style was deleted or is turned off, so no style is in use." : {
+      "comment" : "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.",
+      "extractionState" : "manual"
+    },
     "Timer Settings" : {
       "comment" : "Name of the Timer card's button, which opens the Self-Timer sheet.",
       "extractionState" : "manual"

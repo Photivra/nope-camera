@@ -4,10 +4,10 @@ title: What a picture style changes
 summary: Which files get the style, sRGB clipping, Tone Curve with Styles, Also Save Unmodified and the style's name.
 kind: reference
 keywords: LUT, style, sRGB, clipping, tone curve, contrast, unmodified, original, content credentials
-index: Tone Curve with Styles > #tone-curve = settings.pictureStyles.toneCurve; Also Save Unmodified > #unmodified = settings.pictureStyles.alsoSaveUnmodified; Picture Style Name > #name = settings.details.pictureStyleName; sRGB, picture styles > #changes
+index: Presets, picture styles > #presets; Tone Curve with Styles > #tone-curve = settings.pictureStyles.toneCurve; Also Save Unmodified > #unmodified = settings.pictureStyles.alsoSaveUnmodified; Picture Style Name > #name = settings.details.pictureStyleName; sRGB, picture styles > #changes
 settings: settings.pictureStyles.toneCurve, settings.pictureStyles.alsoSaveUnmodified, settings.details.pictureStyleName
 since: 1.2.0
-related: picture-styles, copy-file-options, details-in-each-photo
+related: picture-styles, copy-file-options, details-in-each-photo, presets
 tests: PhotoSaverStyleTests, PictureStyleStoreTests, CopyLookFilterTests, AppConfigurationTests
 ---
 
@@ -32,3 +32,9 @@ It is off by default.
 
 **{ui:Picture Style Name}** is in [Details in Each Photo](settings:settings.details).
 {ui:With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied.}
+
+## Presets {#presets}
+
+[Presets](topic:presets) save the style in use, which styles are turned on, and these options,
+never the styles themselves. If a preset's style was deleted, applying it leaves no style in use,
+and Presets says so.
