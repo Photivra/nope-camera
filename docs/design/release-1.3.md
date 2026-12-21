@@ -159,6 +159,37 @@ New:
   the bar's end into a filled block with a "!" mark (not colour alone). VoiceOver value: "Sound
   level, normal / loud / clipping". With Sound off, the meter is replaced by "No sound" with a
   struck-through microphone symbol.
+  Monitoring (the maintainer, 2026-12-21: "Add audio monitoring suggestions to 1.3"): the meter
+  shows before and during recording, so levels can be checked first. A thin peak-hold line stays
+  at the loudest level for two seconds; a clip stays marked, with "Clipped" text (VT51), until the
+  recording stops or the meter is tapped, so a short clip is not missed (nothing important
+  disappears on a timer). The levels are measured from the same sound the file gets, through an
+  `AVCaptureAudioDataOutput` beside the movie output (allowed together from iOS 26, WWDC25 session
+  251), with Accelerate; they are not taken from `AVCaptureAudioChannel`'s power levels, which
+  read a constant -120 dB on iOS 26.4 (Apple forum 820658, FB22272504, fixed in iOS 27). The
+  meter never changes the sound recorded.
+- **Headphone monitoring** (same request): Settings › Video › Headphone Monitoring (VT52), off by
+  default, plays the incoming sound to connected headphones while the camera is in Video, before
+  and during recording, so the person hears what is recorded. iOS has no built-in monitor feed
+  for capture (`AVCaptureAudioPreviewOutput` is macOS only), so the app plays the
+  `AVCaptureAudioDataOutput` samples itself. Rules:
+  - Headphones only (wired, USB-C or Bluetooth); never the speaker, which would feed back into the
+    microphones. With no headphones connected, the row says "Connect headphones to listen"
+    (VT53) and nothing plays.
+  - A Monitor Volume slider (VT54) under the switch; it changes only what is heard, never the
+    file.
+  - Wireless delay: Bluetooth headphones, AirPods included, play the sound late, so it does not
+    match the lips or the picture. The row's explanation (VT55), the Help topic and the manual say
+    so in plain words and recommend wired or USB-C headphones for monitoring. While Bluetooth
+    headphones are the output, the row shows a note "Wireless headphones play the sound late"
+    (VT56). The delay is measured on devices in VD6, and no number is stated until then.
+  - **Assumption:** playing to Bluetooth headphones does not move the recording input to the
+    headset's microphone (the audio session keeps the built-in microphones as input, with
+    Bluetooth used only for output). VD6 checks; if iOS moves the input, monitoring on Bluetooth
+    is not offered and the row says why.
+  - The monitor is the person's own listening; nothing is announced by sound alone (AGENTS.md,
+    Hearing). VoiceOver speech and the monitored sound share the headphones; VoiceOver keeps
+    priority.
 - **Storage:** the time left (section 3).
 - **Recording to a drive** (the maintainer, 2026-12-21: "when video is being saved to external
   drive, display an indicator to the user confirming that is happening"): while Record To is set
@@ -182,6 +213,7 @@ A new page, Settings › Video, after Shooting Modes:
 | Frame Rate | The format's rates (24, 25, 30, 60, ...) | 30 | V5 |
 | Sound | On / Off; when on, Stereo / Mono where both exist | On, stereo where offered | V3 |
 | Stabilization | Off / On (the device's standard mode); the row shows only where the format supports it; its line says "Crops and steadies each frame. This is processing." | Off | V4, decided |
+| Headphone Monitoring | On / Off, with Monitor Volume; plays only to headphones | Off | Section 4 |
 | Record To | This iPhone / the drive's name | This iPhone | V7 |
 | Also Save Unmodified | On / Off, HEVC only | Off | V11 |
 
@@ -281,3 +313,9 @@ timing").
 | VT48 | Watch Haptics button | Try on Apple Watch |
 | VT49 | Watch Haptics, watch app closed | Open nope. on your Apple Watch to feel it. |
 | VT50 | Watch Haptics button | Reset Watch Haptics |
+| VT51 | Audio meter | Clipped |
+| VT52 | Video settings | Headphone Monitoring |
+| VT53 | Headphone Monitoring, none connected | Connect headphones to listen. |
+| VT54 | Video settings | Monitor Volume |
+| VT55 | Headphone Monitoring explanation | Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late. |
+| VT56 | Headphone Monitoring, Bluetooth | Wireless headphones play the sound late. |
