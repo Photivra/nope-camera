@@ -8,7 +8,7 @@ index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Sty
 settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
-related: picture-style-copies, look
+related: picture-style-copies, look, siri-and-shortcuts
 tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests, PictureStyleBackupTests
 ---
 
@@ -37,6 +37,7 @@ Swipe left on the picture for the next style, and right for the previous one. No
 the steps, and the swipe goes round. With VoiceOver, use the viewfinder's **{ui:Next Style}**
 and **{ui:Previous Style}** actions. With no style turned on, a swipe shows a hint with a
 button to Picture Styles.
+[Siri and Shortcuts](topic:siri-and-shortcuts) can choose a turned-on style, and see their names.
 
 ## Back up your styles {#backup}
 
