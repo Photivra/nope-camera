@@ -15,6 +15,7 @@ signed with Content Credentials when signing is on.
 | `Tests/<Module>Tests/` | Swift Testing unit tests for each module |
 | `App/NopeCamera.xcodeproj` | The app project: the `NopeApp` target and the `NopeAppUITests` UI tests, the `NopeUI` framework with its resource bundle and its unit tests, the extensions, and the `NopeWatch` app with its `NopeWatchUITests` (embedded in the iPhone app) |
 | `App/NopeUI/` | The app's interface, the `NopeUI` framework target (a static framework linked into the app and the Lock Screen camera), with its DocC catalog; the shared scheme `NopeUI` builds it and runs its unit tests |
+| `App/NopeUI/Configs/` | Every value Photivra Nope Camera passes to the package, one Swift file per configuration, with a `README.md` (decision 212; "The app's configuration" below). Compiled by the app, the Lock Screen camera, the controls and the unit tests, not by the `NopeUI` framework |
 | `App/NopeUIResources/` | The interface's resources, built as `NopeUIResources.bundle` and copied into the app, the Lock Screen camera and the unit tests: `Localizable.xcstrings`, `Honesty.xcstrings`, the built manual (`Manual/`) and the bundled notice files. `Bundle.module` in `NopeUI` names this bundle (`App/NopeUI/ModuleBundle.swift`) |
 | `App/NopeAppUnitTests/` | Swift Testing unit tests of `NopeUI`, run without a host app |
 | `App/NopeApp/` | App sources, `InfoPlist.xcstrings` and `PrivacyInfo.xcprivacy`; `Intents/` holds the Siri and Shortcuts App Intents and `AppShortcuts.xcstrings` |
@@ -24,6 +25,8 @@ signed with Content Credentials when signing is on.
 | `App/Shared/` | Code and strings in the app and both extensions: `OpenCameraIntent`, `SharedSettings` (the App Group store and change signal), `Localizable.xcstrings` and `Honesty.xcstrings`; the Live Activity's attributes, Stop intent and views (`SeriesActivity.swift`, app and `NopeControls` only) |
 | `Config/Base.xcconfig` | Shared build settings; includes the untracked `Config/Local.xcconfig` |
 | `Config/BuildPaths.xcconfig` | Release archives only, passed with `-xcconfig`: maps the build machine's paths out of every target's binary, the SwiftPM packages' included (issue #311) |
+| `Examples/ExampleCamera/` | The example app, Example Camera: a small app with its own brand and three screens, built on the package's stable tier with plain imports only; the code samples of [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) come from it |
+| `Tools/PackageConsumer/` | An outside project that depends on the package by its path and imports the six products plainly; it fails to build when the stable tier loses something it uses ([PACKAGE.md](PACKAGE.md)) |
 | `docs/api/` | The API exported as Markdown from the DocC comments (generated) |
 
 ## Modules
@@ -82,6 +85,9 @@ person's `DevelopedFileOptions` qualities in the save settings the app hands to 
 (`FilesConfig.withCopyQuality(_:)`), so the package keeps the choice for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
+[BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) walks through the folder file by file,
+and the example app writes the same values out in one file
+(`Examples/ExampleCamera/ExampleCamera/ExampleConfiguration.swift`).
 
 ## Data flow
 
