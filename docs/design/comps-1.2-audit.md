@@ -36,14 +36,18 @@ Left, and why:
 
 No figure was added. The Appearance figure belongs to issue 257 (seven very dark themes) and the Light Meter figure to issue 256 (the meter works out ISO); neither is built on this branch (`NopeTheme.provided` has nine themes; `LightMeter` works out shutter and aperture only), so both figures wait for those issues. The shipped Appearance, Light Meter, Help, Shooting Modes and When Sharing screens have no figure today.
 
+## The figures left: out of date until screenshots exist
+
+**Decided by the maintainer, 2026-12-21: leave them for later.** Release 1.2.0 ships with the 145 redrawn figures. The 342 figures left (223 that differ and 119 not compared, marked "left" in the table below) are out of date: they are redrawn once UI tests take screenshots of those states (iPad, iPhone Duo, sideways, the smallest iPhone, Pro Max, the largest text, Settings and its sheets, the viewer, What's in This Photo, the site, the App Store, the launch screen).
+
 ## For the maintainer
 
 1. `drive-timer`: the screenshots (`Timer card, …`) show a card, "Photo after 3 seconds / Press the shutter to start.", with a chevron; the figure shows no card and a 3 in the shutter. Not redrawn: no screenshot shows the whole camera in that state.
 2. `q-menu`: the app shows the system's menu; the figure draws its own. Content is the same.
-3. `camera-pills`, `q-states`: the Fast Shutter pill's symbol in the app is a hare; the figure's differs.
+3. `camera-pills`, `q-states`: the Fast Shutter pill's symbol in the app is a hare; the figure's differs. **Checked 2026-12-21: not a bug.** The app has used `hare` since 0.2.0, 1.1.0 included (`StatePills.swift`), and no design document names another symbol. The mockups draw every icon by hand instead of using SF Symbols, and Fast Shutter's stand-in is a circle with speed lines.
 4. `rtl-camera`: the figure's "Saved" text is drawn with English order; check the count's place against a device in a right-to-left language.
 5. `camera-night-redvf`: drawn from the table's rule; the cap (0.5) and shadow lift (0.8) wait for device check 8.
-6. Quick Start in Night Mode: the Close button lost the circle behind it between 1.1.0 and 1.2.0. If that was not meant, it is the screen that is wrong, not the figure.
+6. Quick Start in Night Mode: the Close button has no circle behind it. **Checked 2026-12-21: not a bug, and not new in 1.2.0.** `GuideView.swift` is unchanged since 1.1.0 apart from its move into the app. Commit b3d9446f (2026-12-10, "Night Mode: red back button and '?' in every top bar", 1.1 bug list items 30 and 35) hides the bar's glass in Night Mode, because the system drew it gray outside Night Mode's red (1,424 to 1,452 non-red pixels measured in the bar), and draws the X in Night Mode red, the app's measured text color of at least 4.5:1 on black. The earlier figure dated from 1.0.0.
 7. `watch-always-on`: the screenshot shows the ready state with Take Photo as an outline; the earlier figure showed a countdown. A countdown with the wrist down has no screenshot.
 8. `lock-camera`: its note names the "Open nope." control; the control's shipped name was not checked.
 9. Some test runs show no Bracket word in the strip (the simulated lens doesn't offer it); the figures keep Bracket, as on a lens that offers it.
