@@ -7,7 +7,7 @@ extension CameraModel {
     /// What keeps the camera from pausing for being idle now (``IdlePause/Blockers``): a
     /// countdown; a burst, bracket, focus bracket, interval or astro series; a photo being taken
     /// or saved; the watch app in use; Compare or the Light Meter page open; VoiceOver or Switch
-    /// Control running.
+    /// Control running; Keep Screen On holding the camera live (issue #260).
     var idlePauseBlockers: IdlePause.Blockers {
         var blockers: IdlePause.Blockers = []
         if drive.countdown.isRunning { blockers.insert(.countdown) }
@@ -19,6 +19,7 @@ extension CameraModel {
         if comparison.isPresented { blockers.insert(.compare) }
         if isLightMeterOpen { blockers.insert(.lightMeter) }
         if isAssistiveTechnologyRunning { blockers.insert(.assistiveTechnology) }
+        if keepScreenOnHold == .holdsLive { blockers.insert(.keepScreenOn) }
         return blockers
     }
 
@@ -86,6 +87,9 @@ extension CameraModel {
                 waiter.watch { [self] in readIdleRuleInputs() }
                 if activityCount != seenActivity {
                     seenActivity = activityCount
+                    // Activity after the screen dimmed (a photo from a button) keeps the camera
+                    // live; Keep Screen On holds it again from there.
+                    pausesForKeepScreenOn = false
                     lastActivityInstant = now()
                     idlePause.noteActivity(at: lastActivityInstant)
                 }
@@ -112,8 +116,9 @@ extension CameraModel {
         let isHeld = !idlePause.isPaused && (sessionStatus != .running || !blockers.isEmpty)
         if isHeld || idleWasHeld { idlePause.noteActivity(at: instant) }
         idleWasHeld = isHeld
-        switch idlePause.update(at: instant, blockers: blockers) {
+        switch idlePause.update(at: instant, blockers: blockers, pausesNow: pausesForKeepScreenOn) {
         case .pause:
+            pausesForKeepScreenOn = false
             await pauseForIdle()
         case .resume:
             if sessionStatus == .pausedWhileIdle { await startSession() }
@@ -161,6 +166,7 @@ extension CameraModel {
     private func readIdleRuleInputs() {
         _ = activityCount
         _ = idlePauseBlockers
+        _ = keepScreenOnHold
         _ = sessionStatus
         _ = heatLevel
         _ = deviceStatus.battery
@@ -210,6 +216,7 @@ extension CameraModel {
     ///   the camera, which then does nothing else.
     @discardableResult
     func resumeFromIdlePause(by cause: IdlePause.ResumeCause) async -> Bool {
+        pausesForKeepScreenOn = false
         let outcome = idlePause.resume(at: now(), by: cause)
         guard outcome.startsCamera, sessionStatus == .pausedWhileIdle else { return false }
         await startSession()

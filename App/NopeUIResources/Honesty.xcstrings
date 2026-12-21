@@ -213,8 +213,8 @@
         }
       }
     },
-    "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
-      "comment" : "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review.",
+    "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
+      "comment" : "Issues #179 and #260; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Always kept" : {
@@ -618,7 +618,7 @@
       "comment" : "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it." : {
+    "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 1 hour without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it." : {
       "comment" : "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of the app's own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Draft wording for the Honesty review.",
       "extractionState" : "manual",
       "localizations" : {
@@ -628,19 +628,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the iPad; it still dims after 30 seconds in Low Power Mode and when the iPad is hot. After 30 minutes without a touch or a photo, the iPad's Auto-Lock applies again. While the screen is on, the iPad is unlocked. The top button always locks it."
+                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the iPad; it still dims after 30 seconds in Low Power Mode and when the iPad is hot. After 1 hour without a touch or a photo, the iPad's Auto-Lock applies again. While the screen is on, the iPad is unlocked. The top button always locks it."
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it."
+                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 1 hour without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the device; it still dims after 30 seconds in Low Power Mode and when the device is hot. After 30 minutes without a touch or a photo, the device's Auto-Lock applies again. While the screen is on, the device is unlocked. Its lock button always locks it."
+                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the device; it still dims after 30 seconds in Low Power Mode and when the device is hot. After 1 hour without a touch or a photo, the device's Auto-Lock applies again. While the screen is on, the device is unlocked. Its lock button always locks it."
                 }
               }
             }
@@ -1828,8 +1828,8 @@
       "comment" : "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "While the camera is showing, the screen stays on for 30 minutes after your last touch or photo. Uses more battery. Not used while Battery Low shows." : {
-      "comment" : "Explains the Keep Screen On switch. Battery Low is the camera's warning; use its translation. Must not claim more than the English: after 30 minutes the phone's Auto-Lock applies again; when the screen dims is the Dim After menu below it. Draft wording for the Honesty review (issues #97 and #119).",
+    "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." : {
+      "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {

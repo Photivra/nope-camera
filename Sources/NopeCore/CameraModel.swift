@@ -325,6 +325,17 @@ public final class CameraModel {
     /// pauses for being idle (plan 1.1.0, decision 73).
     public internal(set) var isAssistiveTechnologyRunning = false
 
+    /// What Keep Screen On asks of the idle pause, as the interface last said
+    /// (``CameraIntent/setKeepScreenOnHold(_:)``, issue #260): while it holds the camera live
+    /// the idle pause waits, and once it releases it the camera pauses with the dimmed screen.
+    public internal(set) var keepScreenOnHold = KeepScreenOnIdleHold.none
+
+    /// Whether Keep Screen On released the camera after holding it live and the camera hasn't
+    /// paused yet (``applyIdleRules()``): the moment the screen dims. Cleared by the pause, by
+    /// any activity and by a new hold, so a release left over from before a resume never pauses
+    /// the camera again.
+    @ObservationIgnored var pausesForKeepScreenOn = false
+
     /// Whether the Light Meter page is open, as the interface last said
     /// (``CameraIntent/setLightMeterOpen(_:)``). The camera never pauses for being idle then.
     public internal(set) var isLightMeterOpen = false
@@ -647,6 +658,10 @@ public final class CameraModel {
             await resumeFromIdlePause(by: .touch)
         case .setAssistiveTechnologyRunning(let isRunning):
             isAssistiveTechnologyRunning = isRunning
+        case .setKeepScreenOnHold(let hold):
+            // Only the change from holding to released is the screen dimming now.
+            pausesForKeepScreenOn = keepScreenOnHold == .holdsLive && hold == .released
+            keepScreenOnHold = hold
         case .setLightMeterOpen(let isOpen):
             isLightMeterOpen = isOpen
             await manual.setLightMeterOpen(isOpen)

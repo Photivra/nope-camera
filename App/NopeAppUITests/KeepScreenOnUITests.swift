@@ -51,7 +51,7 @@ extension NopeAppUITests {
             let row = settingsElement(app, "settings.keepScreenOn")
             XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
             XCTAssertTrue(row.label.hasPrefix("Keep Screen On"), row.label)
-            XCTAssertTrue(row.label.contains("While the camera is showing, the screen stays on for 30 minutes"), row.label)
+            XCTAssertTrue(row.label.contains("While the camera is showing, the screen stays on, and the camera stays live until the screen dims."), row.label)
             XCTAssertTrue(row.label.contains("Not used while Battery Low shows."), row.label)
             // The dimming moved to Dim After (issue #119).
             XCTAssertFalse(row.label.contains("dims after"), row.label)
@@ -256,7 +256,7 @@ extension NopeAppUITests {
             XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
             try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
             // Usable with Keep Screen On off; each choice shows, and Never adds its cost.
-            for choice in ["1 Minute", "5 Minutes", "Never", "2 Minutes"] {
+            for choice in ["1 Minute", "5 Minutes", "1 Hour", "Never", "2 Minutes"] {
                 chooseCopiesOption(app, choice, inRow: "settings.dimAfter")
                 let chosen = settingsElement(app, "settings.dimAfter")
                 XCTAssertTrue(self.row(chosen, shows: choice), "\(choice): \(chosen.debugDescription)")

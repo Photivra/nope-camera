@@ -60,6 +60,30 @@
       "comment" : "Focus bracket card while the start delay counts down, second line: the number of frames and the focus positions, on the lens's own scale from 0 to 1.",
       "extractionState" : "manual"
     },
+    "%lld Hours" : {
+      "comment" : "Dim After menu choice: the screen dims after this many hours without a touch or photo (1 Hour, issue #260). The number is a count of hours, with plural variants.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Minutes" : {
       "comment" : "Dim After menu choice: the screen dims after this many minutes without a touch or photo. The number is a count of minutes, with plural variants.",
       "extractionState" : "manual",

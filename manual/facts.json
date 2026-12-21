@@ -220,8 +220,8 @@
     "compare": "A new NopeSettings()'s keepsScreenOn (false), Sources/NopeCore/NopeSettings.swift"
   },
   "dimAfter.choices": {
-    "text": "1, 2 or 5 minutes",
-    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120 and 300 seconds), Sources/NopeCore/KeepScreenOnRule.swift"
+    "text": "1, 2, 5, 15, 30 or 45 minutes, or 1 hour",
+    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120, 300, 900, 1800 and 2700 seconds, and 3600 seconds as 1 hour), Sources/NopeCore/KeepScreenOnRule.swift"
   },
   "dimAfter.default": {
     "text": "2 minutes",
@@ -232,8 +232,8 @@
     "compare": "KeepScreenOnRule.standard.lowPowerDimDelay (.seconds(30)), used while KeepScreenOnConditions.dimsSooner"
   },
   "keepScreenOn.limit": {
-    "text": "30 minutes",
-    "compare": "KeepScreenOnRule.standard.limit (.seconds(1800))"
+    "text": "1 hour",
+    "compare": "KeepScreenOnRule.standard.limit (.seconds(3600))"
   },
   "presets.nameLength": {
     "text": "40",
