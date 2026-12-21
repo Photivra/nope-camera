@@ -65,6 +65,7 @@ struct ViewfinderTableChoiceTests {
 }
 
 /// The format status names the style in use only while a copy is saved (issue #362, PS4).
+@MainActor
 struct FormatChipStyleNameTests {
     @Test func theNameShowsWithACopyFromTheRAW() {
         let raw = CaptureFormat.bayerRAW(pixelFormat: "bgg4")
