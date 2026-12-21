@@ -64,6 +64,60 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 - **Elapsed time** shows above the picture on its solid backing, in hours, minutes and seconds
   (`Duration.formatted(.time(pattern: .hourMinuteSecond))`), with a red dot and "REC" text beside
   it. VoiceOver reads it on request, not every second.
+- **Tally** (the maintainer, 2026-12-21: "Do the on screen and Apple Watch option"): iPhones
+  have no small light an app can control (the only light on the back is the flash, which would
+  light the scene), so the tally is shown on screens:
+  - **On screen:** while recording, a solid red frame around the picture's edge, drawn by the app
+    (custom drawing is allowed for viewfinder overlays), thick enough to see from a distance, plus
+    the red dot and "REC" text (so it is not colour alone). It is never part of the recording. It
+    does not blink (Reduce Motion, and nothing important on a timer). In Night Mode it stays red
+    on black. Settings › Video has a Tally Frame switch, on by default, for people who find it in
+    the way; the dot and "REC" always show.
+  - **Apple Watch:** while the phone records, the watch app shows a red recording screen with
+    "REC" and the elapsed time, readable at a glance by someone off camera, and its stop button.
+    It extends the package's Watch link (decisions 199, 200): a recording state message the phone
+    sends at start and stop, not every second (the watch counts the time itself). VoiceOver on the
+    watch reads "Recording, <time>".
+  - **Watch haptics** (the maintainer, 2026-12-21: "Can we use watch haptics to inform the user of
+    the state of recording?"): the watch plays a distinct haptic for each change of recording
+    state, sent with the same Watch link message, so the person knows without looking:
+    - recording started: `.start`;
+    - recording stopped and saved: `.stop`;
+    - recording failed, or the drive was disconnected: `.error`, with the failure text on screen
+      (VT36) until it is seen and read by VoiceOver.
+
+    The watch app has no settings of its own, so the settings are on the phone, in Settings ›
+    Video › Watch Haptics (VT35), and are sent to the watch over the Watch link (the maintainer,
+    2026-12-21: "Ok add settings that can be configured for haptics"):
+    - **Watch Haptics** (VT35): the main switch, on by default. Off hides the rows below.
+    - One row per event, each with its own switch (on by default) and a **Pattern** picker:
+      **Recording Started** (VT38, default Start), **Recording Saved** (VT39, default Stop),
+      **Recording Failed** (VT40, default Error; covers a disconnected drive).
+    - The patterns are the system's own watch haptics only, never custom ones (`SensoryFeedback`):
+      Start, Stop, Success, Warning, Error, Increase, Decrease (VT41 to VT47). The pickers allow the
+      same pattern for two events; the row's footer says the events then feel the same.
+    - **Try on Apple Watch** (VT48) under each picker plays that pattern on the watch, through the
+      Watch link. It works only while the watch app is open; otherwise the row says "Open nope. on
+      your Apple Watch to feel it" (VT49).
+    - **Reset Watch Haptics** (VT50) returns these rows to their defaults. Factory Defaults resets
+      them too, and presets save them like other Video settings.
+    - These are configs Nope passes to the package's Watch link (principles 211, 212): the
+      package carries an event and a pattern; Nope's defaults live in `App/NopeUI/Configs/`.
+
+    No repeating or "still recording" tap is offered: it would need a timer running on the watch
+    (AGENTS.md, Battery) and would play only with the wrist raised. The haptics are never the only
+    signal: the watch screen and the phone show the same state in text. They follow the watch's own
+    haptic settings (Settings › Sounds & Haptics on the watch), as the existing remote shutter's do.
+
+    **Limit (Apple's documentation):** `WKInterfaceDevice.play(_:)` "has no effect" while the watch
+    app is in the background or inactive; only an active workout session can play haptics in the
+    background. Extended runtime sessions are limited to self care, mindfulness, physical therapy
+    and smart alarm uses, and must match the app's real use, so a camera remote can't use one. So
+    the haptics play only while the watch app is open and active (wrist raised, Nope on screen). A
+    change that happens while the wrist is down is shown on the watch the next time it is raised,
+    without a haptic. Whether the `sensoryFeedback` haptics play with the wrist down and the
+    always-on display showing the app is an **Assumption** (no, per the documentation) until device
+    check VD5. The watch's help text says this in plain words (VT37).
 - **Lenses** can be switched before recording; while recording, the lens buttons are dimmed and
   say why (VT4). **Assumption:** switching lenses mid-recording on a single-lens device input is
   not seamless; the plan does not offer it.
@@ -105,7 +159,95 @@ New:
   the bar's end into a filled block with a "!" mark (not colour alone). VoiceOver value: "Sound
   level, normal / loud / clipping". With Sound off, the meter is replaced by "No sound" with a
   struck-through microphone symbol.
-- **Storage:** the time left (section 3); a drive symbol when recording to a drive.
+  Monitoring (the maintainer, 2026-12-21: "Add audio monitoring suggestions to 1.3"): the meter
+  shows before and during recording, so levels can be checked first. A thin peak-hold line stays
+  at the loudest level for two seconds; a clip stays marked, with "Clipped" text (VT51), until the
+  recording stops or the meter is tapped, so a short clip is not missed (nothing important
+  disappears on a timer). The levels are measured from the same sound the file gets, through an
+  `AVCaptureAudioDataOutput` beside the movie output (allowed together from iOS 26, WWDC25 session
+  251), with Accelerate; they are not taken from `AVCaptureAudioChannel`'s power levels, which
+  read a constant -120 dB on iOS 26.4 (Apple forum 820658, FB22272504, fixed in iOS 27). The
+  meter never changes the sound recorded.
+- **Headphone monitoring** (same request): Settings › Video › Headphone Monitoring (VT52), off by
+  default, plays the incoming sound to connected headphones while the camera is in Video, before
+  and during recording, so the person hears what is recorded. iOS has no built-in monitor feed
+  for capture (`AVCaptureAudioPreviewOutput` is macOS only), so the app plays the
+  `AVCaptureAudioDataOutput` samples itself. Rules:
+  - Headphones only (wired, USB-C or Bluetooth); never the speaker, which would feed back into the
+    microphones. With no headphones connected, the row says "Connect headphones to listen"
+    (VT53) and nothing plays.
+  - A Monitor Volume slider (VT54) under the switch; it changes only what is heard, never the
+    file.
+  - Wireless delay: Bluetooth headphones, AirPods included, play the sound late, so it does not
+    match the lips or the picture. The row's explanation (VT55), the Help topic and the manual say
+    so in plain words and recommend wired or USB-C headphones for monitoring. While Bluetooth
+    headphones are the output, the row shows a note "Wireless headphones play the sound late"
+    (VT56). The delay is measured on devices in VD6, and no number is stated until then.
+  - **Assumption:** playing to Bluetooth headphones does not move the recording input to the
+    headset's microphone (the audio session keeps the built-in microphones as input, with
+    Bluetooth used only for output). VD6 checks; if iOS moves the input, monitoring on Bluetooth
+    is not offered and the row says why.
+  - The monitor is the person's own listening; nothing is announced by sound alone (AGENTS.md,
+    Hearing). VoiceOver speech and the monitored sound share the headphones; VoiceOver keeps
+    priority.
+- **Storage:** the time left (section 3).
+- **Recording to a drive** (the maintainer, 2026-12-21: "when video is being saved to external
+  drive, display an indicator to the user confirming that is happening"): while Record To is set
+  to a drive and the camera is in Video, a drive indicator sits beside the time left: an external
+  drive symbol with the text "Drive" (VT28), so it is not a symbol or colour alone. While
+  recording, the indicator reads "Recording to <drive name>" (VT29) and the time left is the
+  drive's. If the drive is missing or not writable, it reads "Drive not connected" (VT30), the
+  record button explains why it cannot start, and nothing records to the iPhone instead. VoiceOver
+  reads the indicator as part of the format line, and announces "Recording to <drive name>" when a
+  recording starts. When the recording ends, the result reads "Video saved to <drive name>"
+  (VT31) in place of "Video saved".
+
+## 4a. Standard video tools (the maintainer, 2026-12-21)
+
+The maintainer asked which features standard for a video app the plan lacked, and chose to add
+all of them except anamorphic desqueeze ("Add all but 7"). Pre-record stays out (it would keep the
+camera recording all the time; AGENTS.md, Battery) and wind noise removal stays out (V3). Each tool
+below is shown only where the device supports it, and none changes the recorded picture or sound
+unless its row says so. Questions V15 to V18 were decided on 2026-12-21 (plan, section 4).
+
+- **Frame guides** (group VG): Settings › Video › Frame Guides: Off (default), 2.39:1, 1.85:1,
+  16:9, 9:16, 4:5, 1:1. Thin lines with shaded outside on the viewfinder, drawn by the app (an
+  overlay, like the grid), never recorded; the format line names the ratio ("Guide 2.39:1",
+  VT57). VoiceOver reads the guide in the format line.
+- **False colour** (group VG): a viewfinder tool beside zebras, off by default. It colours the
+  picture by brightness in bands, with a legend of the bands and their levels on a solid backing,
+  so it is not colour alone. It is a viewfinder lookup table through 1.2.0's live LUT path (#350,
+  group LT), never recorded. On Log and ProRes RAW the levels are read through the curve's
+  published conversion; the legend says "Approximate" there (VT58). The band colours are the
+  app's own scale, documented in Help; no other product's scale is copied.
+- **Microphone and input gain** (group VI): Settings › Video › Microphone lists the inputs iOS
+  offers (built-in, USB-C, Bluetooth, each by its name), with Automatic as the default (the input
+  iOS picks, as today); the choice is made with `AVAudioSession.setPreferredInput`. Input Gain is
+  a slider shown only where `AVAudioSession.isInputGainSettable` is true for that input; elsewhere
+  the row says "This microphone sets its own level" (VT59). Bluetooth inputs are labelled with
+  their lower quality unless iOS 26's high-quality Bluetooth recording is in use (WWDC25 session
+  251). VS7 settles what the default path applies; gain changes the sound recorded and is labelled
+  so.
+- **Slow motion** (group VR): the frame rate row offers 120 and 240 fps where the format has them
+  (usually HEVC, not Log or ProRes RAW; VD1 lists them). The file keeps every frame at the rate recorded, with no slowing written into it (V16, decided 2026-12-21); editors slow it down, and Photos may play it at normal speed. Help says so.
+- **Time-lapse** (group VR): a Time-lapse switch in Settings › Video with an Interval picker
+  (0.5, 1, 2, 5, 10, 30, 60 seconds), off by default. Frames are taken at the interval and the file
+  plays at 30 fps; the format line says "Time-lapse, 1 frame every 2 s" (VT60). Each frame is taken as is at the chosen interval and written to the file in the chosen format, Log allowed; nothing is merged (V17, decided 2026-12-21).
+  Exposure follows the person's manual settings, so a fixed exposure gives no flicker; auto
+  exposure is allowed and the Help topic explains the flicker it can cause.
+- **Timecode** (group VN): every recording carries a timecode track, generated with
+  `AVCaptureTimecodeGenerator` (iOS 26). The source is the time of day by default (V15, decided 2026-12-21); Settings › Video › Timecode offers Time of Day or From Zero (each clip starts at 00:00:00:00), and MIDI timecode where the device offers it. The elapsed time on screen can show
+  timecode instead (Settings › Video › Show Timecode, off). **Assumption:** the movie output writes
+  the generator's timecode track for every format; VS10 checks.
+- **Clip names** (group VN): for recordings saved to a drive only (Photos names its own files):
+  Settings › Video › Clip Names with Scene (text) and Take (number, rises by one after each
+  recording, reset when the scene changes). Files are named "<scene>_T<take>.mov", with a number
+  added if the name exists. Off by default: files are then named by the date and time, as now. The
+  names stay out of the file's metadata (the privacy allowlist, 3.2). VoiceOver announces the
+  name with "Video saved to <drive>".
+- **Photo while recording** (group VQ): a small shutter button beside the record button while
+  recording, where the device allows a photo output beside the movie output; hidden with Apple Log
+  2 (Apple: the photo output is inactive then). The photo is the least processed one the device allows while recording: Bayer RAW where VS11 shows it is possible, else HEIF, and the result and format line say which (V18, decided 2026-12-21). It follows the photo privacy rules and signing like any other photo.
 
 ## 5. Video settings
 
@@ -118,8 +260,32 @@ A new page, Settings › Video, after Shooting Modes:
 | Frame Rate | The format's rates (24, 25, 30, 60, ...) | 30 | V5 |
 | Sound | On / Off; when on, Stereo / Mono where both exist | On, stereo where offered | V3 |
 | Stabilization | Off / On (the device's standard mode); the row shows only where the format supports it; its line says "Crops and steadies each frame. This is processing." | Off | V4, decided |
+| Headphone Monitoring | On / Off, with Monitor Volume; plays only to headphones | Off | Section 4 |
 | Record To | This iPhone / the drive's name | This iPhone | V7 |
 | Also Save Unmodified | On / Off, HEVC only | Off | V11 |
+| Microphone | Automatic / each input iOS offers, by name | Automatic | Section 4a |
+| Input Gain | Slider, only where the input allows it | The input's current level | Section 4a |
+| Monitor Volume | Slider, under Headphone Monitoring | The system volume | Section 4 |
+| Timecode | Time of Day / From Zero / MIDI timecode (where offered) | Time of Day | V15 |
+| Show Timecode | On / Off (timecode in place of the elapsed time) | Off | Section 4a |
+| Slow Motion Playback | At the Rate Recorded / Marked as Slow Motion (shown only if VS12 shows an app can mark it) | At the Rate Recorded | V16 |
+| Time-lapse | On / Off | Off | V17 |
+| Time-lapse Interval | 0.5, 1, 2, 5, 10, 30, 60 s, or Automatic (the app spaces frames by the recording length) | 2 s | V17 |
+| Time-lapse Playback | 24 / 25 / 30 fps | 30 fps | V17 |
+| Photo While Recording | Least Processed / HEIF / Off | Least Processed | V18 |
+| Frame Guides | Off / 2.39:1 / 1.85:1 / 16:9 / 9:16 / 4:5 / 1:1 | Off | Section 4a |
+| False Colour | On / Off (also a viewfinder tool) | Off | Section 4a |
+| Clip Names | Off / On, with Scene and Take (drive recordings only) | Off | Section 4a |
+| Tally Frame | On / Off | On | Section 2 |
+| Watch Haptics | Main switch, per-event switch and pattern, Try, Reset | On; Start, Stop, Error | Section 2 |
+| Lens Correction Instructions | On / Off (ProRes RAW correction data), in Details in Each File | On, also while "Remove all optional details" is on (the maintainer, 2026-12-21; plan 3.2) | V14 |
+| Viewfinder Look | Unmodified / real-time LUT | Unmodified | V6 |
+
+Every choice the maintainer decided for video is a default the person can change here, not fixed
+behaviour (the maintainer, 2026-12-21: "Make video settings configurable"). Where a choice
+depends on a device check (Marked as Slow Motion, MIDI timecode, RAW photo while recording), the
+value is shown only where the check shows the device allows it. Every row is saved in presets,
+returned by Factory Defaults and searchable in Settings, as photo settings are.
 
 The format is chosen per lens, as photos choose RAW or processed per lens: a lens without the chosen
 format uses its least processed one, and the format line says which. Each row explains itself in one line underneath, as Settings does today. Rows hide what the
@@ -200,3 +366,30 @@ timing").
 | VT16 H | Honesty | Sound is recorded as the microphones give it, with no noise or wind removal. |
 | VT17 H | Honesty | Video HDR and frame merging are off. |
 | VT18 to VT27 | Warnings and results | As section 8 |
+| VT28 | Drive indicator | Drive |
+| VT29 | Drive indicator, recording | Recording to %@ |
+| VT30 | Drive indicator, missing | Drive not connected |
+| VT31 | Result | Video saved to %@ |
+| VT32 | Video settings | Tally Frame |
+| VT33 | Tally Frame explanation | Shows a red frame around the picture while recording, so you can see it from a distance. |
+| VT34 | Watch, recording | REC |
+| VT35 | Video settings | Watch Haptics |
+| VT36 | Watch, recording failed | Recording stopped. Check your iPhone. |
+| VT37 | Watch Haptics explanation | Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while nope. is open on it and your wrist is raised. |
+| VT38 | Watch Haptics row | Recording Started |
+| VT39 | Watch Haptics row | Recording Saved |
+| VT40 | Watch Haptics row | Recording Failed |
+| VT41 to VT47 | Pattern names | Start, Stop, Success, Warning, Error, Increase, Decrease |
+| VT48 | Watch Haptics button | Try on Apple Watch |
+| VT49 | Watch Haptics, watch app closed | Open nope. on your Apple Watch to feel it. |
+| VT50 | Watch Haptics button | Reset Watch Haptics |
+| VT51 | Audio meter | Clipped |
+| VT52 | Video settings | Headphone Monitoring |
+| VT53 | Headphone Monitoring, none connected | Connect headphones to listen. |
+| VT54 | Video settings | Monitor Volume |
+| VT55 | Headphone Monitoring explanation | Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late. |
+| VT56 | Headphone Monitoring, Bluetooth | Wireless headphones play the sound late. |
+| VT57 | Format line | Guide %@ |
+| VT58 | False colour legend | Approximate |
+| VT59 | Input Gain, not settable | This microphone sets its own level. |
+| VT60 | Format line | Time-lapse, 1 frame every %@ |
