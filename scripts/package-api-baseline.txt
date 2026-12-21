@@ -2237,6 +2237,7 @@ NopeCore	LightMeter	enum LightMeter
 NopeCore	LightMeter/aperture(forExposureValue:iso:shutter:)	static func aperture(forExposureValue exposureValue: Double, iso: Double, shutter: Double) -> Double
 NopeCore	LightMeter/exposureValue(iso:shutter:aperture:offset:bias:)	static func exposureValue(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double = 0) -> Double
 NopeCore	LightMeter/isBeyondScale(_:)	static func isBeyondScale(_ offset: Double) -> Bool
+NopeCore	LightMeter/iso(forExposureValue:aperture:shutter:)	static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double
 NopeCore	LightMeter/matchTolerance	static let matchTolerance: Double
 NopeCore	LightMeter/matches(_:)	static func matches(_ offset: Double) -> Bool
 NopeCore	LightMeter/nearest(to:in:)	static func nearest(to value: Double, in series: [Double]) -> Double
@@ -2263,6 +2264,7 @@ NopeCore	LightMeterCalculator/Calculated	: Sendable
 NopeCore	LightMeterCalculator/Calculated	: SendableMetatype
 NopeCore	LightMeterCalculator/Calculated	enum Calculated
 NopeCore	LightMeterCalculator/Calculated/aperture	case aperture
+NopeCore	LightMeterCalculator/Calculated/iso	case iso
 NopeCore	LightMeterCalculator/Calculated/shutter	case shutter
 NopeCore	LightMeterCalculator/Choices	: Equatable
 NopeCore	LightMeterCalculator/Choices	: Sendable

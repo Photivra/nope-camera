@@ -58,6 +58,9 @@ struct LightMeterSheet: View {
     /// Whether night mode is on, for the privacy cover's mark.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// The text size, for Calculate's form at the accessibility sizes (issue #256).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Makes the live picture from the camera's preview source, or `nil` outside the camera
     /// screen (previews and tests).
     @Environment(\.livePicture) private var livePicture
@@ -433,29 +436,22 @@ struct LightMeterSheet: View {
 
     // MARK: - For another camera
 
-    /// Film or Sensor ISO, Calculate, the value given and the value worked out. No heading
+    /// Film or Sensor ISO, Calculate, the values given and the value worked out. No heading
     /// (issue #244): the first row says what the group is for, and the standard space between
     /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
+    ///
+    /// The two given values are menus in the fixed order ISO, aperture, shutter, and the worked-out
+    /// one is the large result under them (`docs/plans/1.2.0-developer-base.md`, 5.9). With ISO
+    /// worked out there is no ISO to give, so Film or Sensor ISO is hidden and the group begins
+    /// with Calculate (decision 190 (a)).
     ///
     /// - Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
     private func anotherCameraSection(_ exposureValue: Double) -> some View {
         Section {
-            Picker(selection: $calculator.choices.iso) {
-                ForEach(LightMeter.otherCameraISOValues, id: \.self) { iso in
-                    Text(verbatim: ControlText.value(iso, of: .iso)).tag(iso)
-                }
-            } label: {
-                Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.")
+            if calculator.choices.calculates != .iso {
+                isoMenu
             }
-            .accessibilityIdentifier("lightMeterISO")
-            Picker(selection: $calculator.choices.calculates) {
-                Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
-                Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
-            } label: {
-                Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.")
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("lightMeterCalculate")
+            calculatePicker
             switch calculator.choices.calculates {
             case .shutter:
                 apertureMenu
@@ -463,11 +459,50 @@ struct LightMeterSheet: View {
             case .aperture:
                 shutterMenu
                 result(calculator.result(for: exposureValue), of: .aperture)
+            case .iso:
+                apertureMenu
+                shutterMenu
+                result(calculator.result(for: exposureValue), of: .iso)
             }
         }
     }
 
-    /// The aperture given, when the shutter is worked out.
+    /// The film or sensor ISO given, when the shutter or the aperture is worked out.
+    private var isoMenu: some View {
+        Picker(selection: $calculator.choices.iso) {
+            ForEach(LightMeter.otherCameraISOValues, id: \.self) { iso in
+                Text(verbatim: ControlText.value(iso, of: .iso)).tag(iso)
+            }
+        } label: {
+            Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.")
+        }
+        .accessibilityIdentifier("lightMeterISO")
+    }
+
+    /// Which value is worked out: Shutter, Aperture or ISO. Three segments, except at the
+    /// accessibility text sizes, where three segments clip "Aperture" on a 375-point screen and
+    /// the choice becomes a menu row, the fallback Settings uses for choice rows (5.9).
+    @ViewBuilder
+    private var calculatePicker: some View {
+        let picker = Picker(selection: $calculator.choices.calculates) {
+            Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
+            Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
+            Text(verbatim: ControlText.name(.iso)).tag(LightMeterCalculator.Calculated.iso)
+        } label: {
+            Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.")
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            picker
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("lightMeterCalculate")
+        } else {
+            picker
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("lightMeterCalculate")
+        }
+    }
+
+    /// The aperture given, when the shutter or the ISO is worked out.
     private var apertureMenu: some View {
         Picker(selection: $calculator.choices.aperture) {
             ForEach(LightMeter.otherCameraApertureValues, id: \.self) { fNumber in
@@ -479,7 +514,7 @@ struct LightMeterSheet: View {
         .accessibilityIdentifier("lightMeterAperture")
     }
 
-    /// The shutter given, when the aperture is worked out.
+    /// The shutter given, when the aperture or the ISO is worked out.
     private var shutterMenu: some View {
         Picker(selection: $calculator.choices.shutter) {
             ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
@@ -496,23 +531,43 @@ struct LightMeterSheet: View {
     ///
     /// - Parameters:
     ///   - result: The result.
-    ///   - control: ``ManualControl/shutter`` or ``ManualControl/aperture``.
+    ///   - control: ``ManualControl/shutter``, ``ManualControl/aperture`` or ``ManualControl/iso``.
     private func result(_ result: OtherCameraResult, of control: ManualControl) -> some View {
-        let exact = control == .shutter ? MeterText.exactShutter(result.exact) : MeterText.exactAperture(result.exact)
+        let text = LightMeterText.result(result, of: control)
         return VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             Text(verbatim: ControlText.name(control))
                 .font(.subheadline)
                 .foregroundStyle(SecondaryText())
-            Text(verbatim: result.nearestThird.map { MeterText.value($0, of: control) } ?? exact)
+            Text(verbatim: text.value)
                 .font(.title.weight(.semibold).monospacedDigit())
-            if result.nearestThird != nil {
-                Text("Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.")
+            if let exact = text.exact {
+                Text("Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s, f/5.53 or ISO 387.")
                     .font(.footnote)
                     .foregroundStyle(SecondaryText())
             }
         }
         .accessibilityElement(children: .combine)
+        .modifier(SpokenISOResult(text: text, control: control))
         .accessibilityIdentifier("lightMeterResult")
+    }
+}
+
+/// The ISO result's VoiceOver reading (string 568): "ISO, 400. Nearest third of a stop. Exact:
+/// ISO 387." The shown name and value would read "ISO, ISO 400", so the ISO result gets a label
+/// of its own; the shutter and aperture results keep the combined reading of 1.1.0.
+private struct SpokenISOResult: ViewModifier {
+    /// The result's texts.
+    let text: LightMeterText.Result
+    /// The control worked out.
+    let control: ManualControl
+
+    /// Adds the label for the ISO result only.
+    func body(content: Content) -> some View {
+        if control == .iso {
+            content.accessibilityLabel(Text(verbatim: LightMeterText.spokenISOResult(text)))
+        } else {
+            content
+        }
     }
 }
 
@@ -633,6 +688,61 @@ enum LightMeterText {
         let iso = ControlText.value(reading.iso, of: .iso)
         let offset = MeterText.number(reading.offset)
         return String(localized: "\(shutter) · ISO \(iso) · \(offset)", bundle: .module, comment: "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.")
+    }
+
+    /// The texts of a worked-out value for another camera.
+    struct Result: Equatable {
+        /// The value in large type: the nearest third, or the exact value outside the series, such
+        /// as "1/30 s", "f/16", "ISO 400" or "ISO 12".
+        let value: String
+        /// The exact value shown under the nearest third, such as "1/29.9 s", "f/5.53" or
+        /// "ISO 387", or `nil` outside the series, where the value is the exact one.
+        let exact: String?
+        /// The value's number alone, for the ISO result's spoken form ("400").
+        let number: String
+    }
+
+    /// The texts of a worked-out value (`docs/plans/1.2.0-developer-base.md`, 5.9): the nearest
+    /// third with the exact value under it, or outside the marked series the exact value alone
+    /// (decision 191 (a)).
+    ///
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - control: ``ManualControl/shutter``, ``ManualControl/aperture`` or ``ManualControl/iso``.
+    /// - Returns: The texts.
+    static func result(_ result: OtherCameraResult, of control: ManualControl) -> Result {
+        let exact: String
+        let exactNumber: String
+        switch control {
+        case .shutter:
+            exact = MeterText.exactShutter(result.exact)
+            exactNumber = exact
+        case .aperture:
+            exact = MeterText.exactAperture(result.exact)
+            exactNumber = exact
+        default:
+            exactNumber = MeterText.exactISONumber(result.exact)
+            exact = MeterText.iso(exactNumber)
+        }
+        guard let nearest = result.nearestThird else {
+            return Result(value: exact, exact: nil, number: exactNumber)
+        }
+        let number = ControlText.value(nearest, of: control)
+        let value = control == .iso ? MeterText.iso(number) : MeterText.value(nearest, of: control)
+        return Result(value: value, exact: exact, number: number)
+    }
+
+    /// The ISO result as VoiceOver reads it (string 568): "ISO, 400. Nearest third of a stop.
+    /// Exact: ISO 387.", or outside 25 to 6400 "ISO, 12.".
+    ///
+    /// - Parameter result: The ISO result's texts.
+    /// - Returns: The reading.
+    static func spokenISOResult(_ result: Result) -> String {
+        let number = result.number
+        guard let exact = result.exact else {
+            return String(localized: "ISO, \(number).", bundle: .module, comment: "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, outside the marked ISO 25 to 6400, so the exact value alone, such as ISO, 12. Keep ISO as it is.")
+        }
+        return String(localized: "ISO, \(number). Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, rounded to the nearest third of a stop, then the exact value, such as ISO, 400. Nearest third of a stop. Exact: ISO 387. Keep ISO as it is.")
     }
 
     /// A suggestion's line: the changed value first, with the value kept, such as "1/640 s at

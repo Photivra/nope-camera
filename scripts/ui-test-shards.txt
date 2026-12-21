@@ -103,6 +103,8 @@
 4 1 NopeAppUITests/testBurstVoiceOverValueHintAndAction 16 16
 2 5 NopeAppUITests/testButtonTypesPassAccessibilityAudits 109 127
 8 4 NopeAppUITests/testCalculateAndAResultOutsideTheRange 35 27
+2 2 NopeAppUITests/testCalculateTheISO 70e 70e
+3 3 NopeAppUITests/testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft 160e 160e
 6 4 NopeAppUITests/testCameraColumnGivesTheShutterRoom 1 107
 5 6 NopeAppUITests/testCameraRightToLeftWithAPhotoAndWarnings 18 13
 8 7 NopeAppUITests/testCameraRowsKeepTheirGapsAndInsets 120 189
