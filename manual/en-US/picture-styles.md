@@ -8,7 +8,7 @@ index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Sty
 settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
-related: picture-style-copies, look, siri-and-shortcuts
+related: picture-style-copies, get-cube-files, look, siri-and-shortcuts
 tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests, PictureStyleBackupTests
 ---
 
@@ -19,7 +19,7 @@ uses none until you choose one.
 ## Add styles {#import}
 
 1. In [Picture Styles](settings:settings.pictureStyles), tap **{ui:Import .cube Files}**.
-2. Pick one or more .cube files in Files.
+2. Pick one or more .cube files in Files ([get them](topic:get-cube-files)).
 
 Each file is checked before it is kept. The app says how many files it left out and why. The
 library holds up to {fact:pictureStyles.capacity} styles.
