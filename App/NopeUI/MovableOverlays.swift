@@ -331,7 +331,7 @@ struct MovableOverlaysLayer: View {
                 // The frame's size: a moved overlay's own size, or the slot's, which the aids row
                 // may have made narrower than the overlay's own size, as the panel drew it before.
                 .frame(width: shown.width, height: shown.height)
-                // The readout is a list of lines, each an element: its actions go on each line.
+                // The readout puts its actions on its own element (`LiveReadoutView`).
                 .environment(\.movableOverlayActions, overlay == .liveReadout ? actions : [])
                 .accessibilityActions {
                     if overlay != .liveReadout {

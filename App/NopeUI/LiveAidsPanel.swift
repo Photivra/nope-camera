@@ -242,8 +242,11 @@ enum HistogramText {
 /// The live camera readout ("stats for nerds", issue #52): one name and value per line, in small
 /// type with tabular digits, on a dark backing.
 ///
-/// VoiceOver reads it as a list on request (each line is one element, name then value); changes
-/// aren't announced.
+/// VoiceOver reads it as one element, as the histogram and the legend: its name, then every line,
+/// name then value (``LiveReadoutText/spokenValue(of:)``); changes aren't announced. That element
+/// carries the Move actions (``MovableOverlaysLayer``), so it is one touch target the size of the
+/// readout; with the actions on each line, each small line counted as a control too small to
+/// touch (owner's decision of 2026-12-21, issue #259). 1.1.0 read it line by line.
 struct LiveReadoutView: View {
     /// The lines.
     let rows: [LiveReadoutText.Row]
@@ -270,23 +273,33 @@ struct LiveReadoutView: View {
                         .foregroundStyle(NopeColor.label)
                         .monospacedDigit()
                 }
-                .accessibilityElement(children: .combine)
-                // The readout's Move actions, on each line (``MovableOverlaysLayer``).
-                .movableOverlayActionsFromEnvironment()
             }
         }
         .font(.caption2)
         .padding(NopeSpace.xs)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(LiveReadoutText.title)
+        .accessibilityValue(LiveReadoutText.spokenValue(of: rows))
         .accessibilityIdentifier("liveReadout")
+        // The readout's Move actions, on the one element (``MovableOverlaysLayer``).
+        .movableOverlayActionsFromEnvironment()
     }
 }
 
 /// The live readout's lines: names and values in words, from what the hardware reports.
 @MainActor
 enum LiveReadoutText {
+    /// What VoiceOver reads as the readout's value: every line, name then value, in order, as a
+    /// list in the person's language, such as "Exposure, 1/120 · ISO 100, Focus, 0.50".
+    ///
+    /// - Parameter rows: The lines.
+    /// - Returns: The words.
+    static func spokenValue(of rows: [Row]) -> String {
+        rows.map { [$0.name, $0.value].formatted(.list(type: .and, width: .narrow)) }
+            .formatted(.list(type: .and, width: .narrow))
+    }
+
     /// One line of the readout.
     struct Row: Identifiable, Equatable {
         /// A stable identifier, such as "iso".

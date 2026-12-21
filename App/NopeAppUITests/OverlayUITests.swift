@@ -214,8 +214,11 @@ final class OverlayUITests: XCTestCase {
         let histogram = app.otherElements["Histogram"]
         XCTAssertTrue(histogram.appears(timeout: 10))
         XCTAssertEqual(histogram.value as? String, "Highlights and shadows clipped")
-        XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 5))
-        XCTAssertTrue(app.staticTexts["1/120 · ISO 100 · f/1.8 · Auto"].exists)
+        let readout = app.otherElements["Live Camera Readout"]
+        XCTAssertTrue(readout.appears(timeout: 5))
+        // One VoiceOver item that speaks every line (owner's decision of 2026-12-21, issue #259).
+        XCTAssertTrue((readout.value as? String)?.contains("1/120 · ISO 100 · f/1.8 · Auto") == true)
+        XCTAssertFalse(app.staticTexts["1/120 · ISO 100 · f/1.8 · Auto"].exists, "the lines aren't elements of their own")
         try audit(app)
 
         // Clean view hides both; the guides and peaking would stay.
