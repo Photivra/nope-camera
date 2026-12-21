@@ -1,5 +1,29 @@
 # UA: the longest UI tests that can be unit tests (#273)
 
+## Decision and what moved
+
+The maintainer's decision of 2026-12-21: move only `testSettingsRootRowsDoNotChange`; the eight
+shorter tests below stay UI tests.
+
+- **The model.** `App/NopeUI/Logic/SettingsRootRows.swift` holds the groups and rows of the
+  Settings list in order. A row is shown when `SettingsSearch.Availability.offers(_:)` offers it,
+  the answer search already used, and the Assistant Access row is always shown (read only in the
+  Lock Screen camera). `SettingsScreen` draws each group with `ForEach` over these rows; each row's
+  view is unchanged.
+- **The unit tests,** `App/NopeAppUnitTests/SettingsRootRowsTests.swift`, cover every check of the
+  UI test: the rows it checked on the Simulator are shown in its order; the rows depend only on the
+  availability, which holds no setting, so Night Mode, Sign Each Photo or any other switch can't
+  make a row appear or disappear; no row belongs to a page (Remove All Optional Details is on
+  Details in Each Photo) and no Manual Controls identifier exists. They also check every row's
+  order with everything and nothing offered, and that each row that comes and goes follows only
+  its own availability.
+- **What a unit test doesn't hold:** that the running app on the Simulator computes the
+  availability the "denied" scenario expects. The Settings audits and the clipped-text sweeps
+  still open every row of the list on both devices.
+- **Spot check:** swapping two rows in `SettingsRootRows.all` fails
+  `everyRowInOrder` and `theSimulatorsRowsInOrder`; result recorded below once run on the Mac.
+- **Saving:** 332 s on iPhone and 396 s on iPad in the listed times.
+
 Reading of 2026-12-21, for the maintainer's approval before any test changes (issue #273, scope 2;
 `docs/plans/1.2.0.md`, 3.17). No test code has changed. Nothing here ran on a Simulator; the
 reading is of the code on the head of pull request #368 (`6c119390`).
