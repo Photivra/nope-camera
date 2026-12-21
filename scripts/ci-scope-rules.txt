@@ -45,11 +45,13 @@ app manual/*
 site scripts/preview-site.sh
 site scripts/build-site.py
 site scripts/check-site.sh
+site scripts/site_api.py
 site scripts/site_checks.py
 site scripts/site_manual.py
 site scripts/site_release_guard.py
 site scripts/test-check-site.sh
 site scripts/test_check_site.py
+site scripts/test_site_api.py
 store scripts/check-store.sh
 store scripts/test-check-store.sh
 

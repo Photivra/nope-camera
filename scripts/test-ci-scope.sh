@@ -78,7 +78,7 @@ change scripts/preview-site.sh; scope "the site's preview script alone" false "$
 summary_has "the preview script is in the site group" "site  scripts/preview-site.sh"
 change scripts/preview-site.sh scripts/check-repo.sh; scope "the site's preview script and another script" true "$start" "$tip"
 # The scripts that only the website or the store text use (issue #280).
-for f in build-site.py check-site.sh site_checks.py site_manual.py site_release_guard.py test-check-site.sh test_check_site.py; do
+for f in build-site.py check-site.sh site_api.py site_checks.py site_manual.py site_release_guard.py test-check-site.sh test_check_site.py test_site_api.py; do
   change "scripts/$f"; scope "the site script $f alone" false "$start" "$tip"
   summary_has "$f is in the site group" "site  scripts/$f"
 done

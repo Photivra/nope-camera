@@ -15,7 +15,10 @@ import { lighthouseTopic, serve } from "./serve.mjs";
 const root = path.resolve(process.argv[2] || "_site");
 // The help pages share three templates, so three of them run (docs/design/manual-1.1.md, 10.4):
 // /help/, one task topic (with a picture once one is captured) and /help/a-z/.
-const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/help/", lighthouseTopic(root), "/help/a-z/", "/404.html"];
+// The API reference (decision 197) has one template: the guide with pictures and the largest
+// declaration run.
+const pages = ["/", "/privacy/", "/support/", "/accessibility/", "/help/", lighthouseTopic(root), "/help/a-z/",
+  "/developers/api/building-your-own-camera/", "/developers/api/nopecore/cameramodel/", "/404.html"];
 
 const floors = { performance: 95, accessibility: 100, "best-practices": 95, seo: 100 };
 const runs = Number(process.argv[3] || 3);

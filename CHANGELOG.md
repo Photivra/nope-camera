@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### For developers
 - The code behind the app is a Swift package, NopeKit, with a documented stable interface (`docs/PACKAGE.md`), a guide (`docs/BUILDING-YOUR-OWN-CAMERA.md`) and an example app (`Examples/ExampleCamera/`). `scripts/check-package-api.sh` fails when the stable interface changes without a recorded baseline.
+- Website: the package's reference and both guides are at https://nope.photivra.com/developers/api/, with a page for each stable declaration, built from the committed `docs/api/` files.
 - The package has six modules and no interface of its own: capture, development, signing, the viewfinder and the Apple Watch link. Photivra Nope Camera's interface is in the repository as an example of one built on the package.
 - The name recorded in each photo and in each signature, the metadata policy, the factory settings, the processing of copies, the option lists and ranges, the timings and warning levels, and the viewfinder's look are values the app passes; the package has no default for them.
 - A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
