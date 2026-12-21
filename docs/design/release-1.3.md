@@ -86,10 +86,28 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
     - recording failed, or the drive was disconnected: `.error`, with the failure text on screen
       (VT36) until it is seen and read by VoiceOver.
 
-    The watch app has no settings of its own, so the switch is on the phone: Settings › Video ›
-    Watch Haptics (VT35), on by default, sent to the watch over the Watch link. The haptics are
-    never the only signal: the watch screen and the phone show the same state in text. They follow
-    the watch's own haptic settings, as the existing remote shutter's do.
+    The watch app has no settings of its own, so the settings are on the phone, in Settings ›
+    Video › Watch Haptics (VT35), and are sent to the watch over the Watch link (the maintainer,
+    2026-12-21: "Ok add settings that can be configured for haptics"):
+    - **Watch Haptics** (VT35): the main switch, on by default. Off hides the rows below.
+    - One row per event, each with its own switch (on by default) and a **Pattern** picker:
+      **Recording Started** (VT38, default Start), **Recording Saved** (VT39, default Stop),
+      **Recording Failed** (VT40, default Error; covers a disconnected drive).
+    - The patterns are the system's own watch haptics only, never custom ones (`SensoryFeedback`):
+      Start, Stop, Success, Warning, Error, Increase, Decrease (VT41 to VT47). The pickers allow the
+      same pattern for two events; the row's footer says the events then feel the same.
+    - **Try on Apple Watch** (VT48) under each picker plays that pattern on the watch, through the
+      Watch link. It works only while the watch app is open; otherwise the row says "Open nope. on
+      your Apple Watch to feel it" (VT49).
+    - **Reset Watch Haptics** (VT50) returns these rows to their defaults. Factory Defaults resets
+      them too, and presets save them like other Video settings.
+    - These are configs Nope passes to the package's Watch link (principles 211, 212): the
+      package carries an event and a pattern; Nope's defaults live in `App/NopeUI/Configs/`.
+
+    No repeating or "still recording" tap is offered: it would need a timer running on the watch
+    (AGENTS.md, Battery) and would play only with the wrist raised. The haptics are never the only
+    signal: the watch screen and the phone show the same state in text. They follow the watch's own
+    haptic settings (Settings › Sounds & Haptics on the watch), as the existing remote shutter's do.
 
     **Limit (Apple's documentation):** `WKInterfaceDevice.play(_:)` "has no effect" while the watch
     app is in the background or inactive; only an active workout session can play haptics in the
@@ -256,3 +274,10 @@ timing").
 | VT35 | Video settings | Watch Haptics |
 | VT36 | Watch, recording failed | Recording stopped. Check your iPhone. |
 | VT37 | Watch Haptics explanation | Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while nope. is open on it and your wrist is raised. |
+| VT38 | Watch Haptics row | Recording Started |
+| VT39 | Watch Haptics row | Recording Saved |
+| VT40 | Watch Haptics row | Recording Failed |
+| VT41 to VT47 | Pattern names | Start, Stop, Success, Warning, Error, Increase, Decrease |
+| VT48 | Watch Haptics button | Try on Apple Watch |
+| VT49 | Watch Haptics, watch app closed | Open nope. on your Apple Watch to feel it. |
+| VT50 | Watch Haptics button | Reset Watch Haptics |
