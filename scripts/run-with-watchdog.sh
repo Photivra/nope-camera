@@ -10,8 +10,9 @@
 # process with `sample` and prints the Simulator's recent log of it, so the next hang names the
 # waiting code, and the job ends with that record instead of at its limit with none.
 # WATCHDOG_DIAGNOSE replaces those diagnostics with another command (the tests use it).
-# Uses only what macOS's bash 3.2 has: a named pipe instead of `$!` after process substitution,
-# and `read -t` with whole seconds.
+# Uses only what macOS's bash 3.2 has (CI's `bash` is /bin/bash): the command writes to a file,
+# and the script copies each new part of it to its own output once a second, so no `read -t`
+# status is involved (bash 3.2's timeout status is 1, the same as the end of the input).
 set -uo pipefail
 
 if [[ $# -lt 2 || ! $1 =~ ^[1-9][0-9]*$ ]]; then
@@ -20,10 +21,6 @@ if [[ $# -lt 2 || ! $1 =~ ^[1-9][0-9]*$ ]]; then
 fi
 quiet_limit=$1
 shift
-
-# How often the reader wakes while the command is quiet: every 5 seconds, or sooner for a short limit.
-check_every=5
-(( quiet_limit < check_every )) && check_every=$quiet_limit
 
 diagnose() {
   if [[ -n ${WATCHDOG_DIAGNOSE:-} ]]; then
@@ -40,49 +37,63 @@ diagnose() {
 }
 
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-mkfifo "$work/output"
+log="$work/output"
+: >"$log"
+printed=0
+killer_pid=
 
-"$@" >"$work/output" 2>&1 &
+# Prints what the command has written since the last call.
+print_new_output() {
+  local size
+  size=$(wc -c <"$log" | tr -d ' ')
+  if (( size > printed )); then
+    tail -c "+$((printed + 1))" "$log" | head -c "$((size - printed))"
+    printed=$size
+  fi
+}
+
+"$@" >"$log" 2>&1 &
 command_pid=$!
+# On the way out, end the command if it still runs, and the stand-by killer with its `sleep`.
+end_all() {
+  kill "$command_pid" 2>/dev/null
+  if [[ -n $killer_pid ]]; then
+    local sleeper
+    sleeper=$(pgrep -P "$killer_pid")
+    kill "$killer_pid" $sleeper 2>/dev/null
+  fi
+  rm -rf "$work"
+}
+trap end_all EXIT
 
 quiet_since=$SECONDS
 stopped=0
-while true; do
-  line=
-  read_status=0
-  IFS= read -r -t "$check_every" line || read_status=$?
-  if (( read_status == 0 )); then
-    printf '%s\n' "$line"
+while kill -0 "$command_pid" 2>/dev/null; do
+  sleep 1
+  before=$printed
+  print_new_output
+  if (( printed > before )); then
     quiet_since=$SECONDS
-    continue
-  fi
-  if (( read_status <= 128 )); then
-    # The end of the output; print a last line that has no newline.
-    [[ -n $line ]] && printf '%s\n' "$line"
-    break
-  fi
-  # The read timed out. Keep any part of a line it got.
-  if [[ -n $line ]]; then
-    printf '%s' "$line"
-    quiet_since=$SECONDS
-  fi
-  if (( SECONDS - quiet_since >= quiet_limit )); then
+  elif (( SECONDS - quiet_since >= quiet_limit )); then
     echo
     echo "### The command printed nothing for $quiet_limit seconds; recording what the tests are doing (issue #379)."
     diagnose
     stopped=1
+    # Its direct children too (a shell's command, xcodebuild's helpers), so none keeps running;
+    # the command first, so it can't go on once a child has ended.
+    children=$(pgrep -P "$command_pid")
     kill "$command_pid" 2>/dev/null
+    [[ -n $children ]] && kill $children 2>/dev/null
     # A command that ignores the stop is ended 30 seconds later.
     ( sleep 30; kill -9 "$command_pid" 2>/dev/null ) >/dev/null 2>&1 &
     killer_pid=$!
     break
   fi
-done <"$work/output"
+done
 
 wait "$command_pid"
 command_status=$?
-[[ -n ${killer_pid:-} ]] && kill "$killer_pid" 2>/dev/null
+print_new_output
 if (( stopped )); then
   echo "### Stopped after $quiet_limit seconds with no output."
   exit 124

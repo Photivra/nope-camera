@@ -34,6 +34,8 @@ contains "the output before the stop is kept" "$out" started
 contains "the diagnostics run" "$out" DIAGNOSED
 contains "the stop is explained" "$out" "printed nothing for 2 seconds"
 lacks "the command doesn't go on after the stop" "$out" never
+sleep 1
+check "the stopped command's children are ended too" "$(pgrep -f 'sleep 30; echo never' | wc -l | tr -d ' ')$(pgrep -fx 'sleep 30' | wc -l | tr -d ' ')" 00
 check "it stops soon after the quiet limit" "$(( SECONDS - start < 10 ))" 1
 
 out=$("$watchdog" 2 bash -c 'for i in 1 2 3 4; do echo "tick $i"; sleep 1; done'); status=$?
