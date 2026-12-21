@@ -438,7 +438,8 @@ and need no build.
   - imports files anywhere but Picture Styles' Files picker
     (`App/NopeUI/PictureStylesSettingsView.swift`), or declares a document type, an opened URL
     or a drop target;
-  - holds a `.cube` file outside the tests (the app bundles no picture style).
+  - holds a `.cube` file outside the tests and the developer example apps (`Examples/`): the app
+    bundles no picture style.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`

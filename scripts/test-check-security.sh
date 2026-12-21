@@ -418,6 +418,9 @@ expect fail "a .cube file in the package" "$d"
 d=$(new_tree); mkdir -p "$d/Tests/NopeCoreTests"; printf 'LUT_3D_SIZE 2\n' >"$d/Tests/NopeCoreTests/Identity.cube"
 expect pass "a .cube file in the tests" "$d"
 
+d=$(new_tree); mkdir -p "$d/Examples/ExampleCamera/ExampleCamera"; printf 'LUT_3D_SIZE 2\n' >"$d/Examples/ExampleCamera/ExampleCamera/Warm.cube"
+expect pass "a .cube file in a developer example app" "$d"
+
 # Review of group J (2026-11-29): the rules' gaps, each closed with its cases.
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "Seconds")\n    var seconds = 5\n}\n' >"$d/App/P.swift"
 expect fail "an intent parameter without a type annotation" "$d"
