@@ -199,6 +199,39 @@ let rawValue: String
 
 The stored string.
 
+## `AppliedPictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+struct AppliedPictureStyle
+```
+
+A picture style applied to a copy, as the file's signature records it (plan decision PS9).
+
+## `AppliedPictureStyle/init(name:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+init(name: String?)
+```
+
+Creates an applied style.
+
+- Parameter name: The style's name, or `nil` to leave it out.
+
+## `AppliedPictureStyle/name`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let name: String?
+```
+
+The style's name, or `nil` when the person's Picture Style Name switch is off
+(``MetadataSettings/namesPictureStyle``, PS8).
+
 ## `AssistSettings`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -34028,6 +34061,20 @@ Whether an optional item is on.
 - Parameter item: The item.
 - Returns: `true` when the item will be written.
 
+## `MetadataSettings/namesPictureStyle`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var namesPictureStyle: Bool { get set }
+```
+
+Whether a photo saved with a picture style names the style (plan decision PS8): off by
+default, and outside the master switch, like ``signsPhotos``. Off, a signed photo's
+Content Credentials record only that a picture style was applied (PS9); on, they name
+it too. A style's name is the person's own text, so it stays out of files unless they
+turn this on.
+
 ## `MetadataSettings/ownerName`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -42154,6 +42201,19 @@ One file of a photo, on its way to Photos: a DNG, or a HEIF or JPEG.
 Privacy: files live in memory only. They go from memory to Photos and are never written to
 disk by `NopeCore` (AGENTS.md, "Photos never linger").
 
+## `PhotoFile/applying(_:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+func applying(_ style: AppliedPictureStyle) -> PhotoFile
+```
+
+The same file, marked with the picture style applied to it.
+
+- Parameter style: The applied style.
+- Returns: The marked file.
+
 ## `PhotoFile/contentCredentials`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
@@ -42185,12 +42245,12 @@ let format: PhotoFormat
 
 The file's format.
 
-## `PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:)`
+## `PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:pictureStyle:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil)
+init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil, pictureStyle: AppliedPictureStyle? = nil)
 ```
 
 Creates a file.
@@ -42207,6 +42267,7 @@ Creates a file.
     with `isProcessedByDevice`. Defaults to `false`, a single-frame capture.
   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     `nil`.
+  - pictureStyle: The picture style applied to the copy. Defaults to `nil`, none.
 
 ## `PhotoFile/isProcessedByChoice`
 
@@ -42248,6 +42309,17 @@ capture asked for a quality prioritization of balanced or quality
 is one checked frame, and a copy the app developed comes from that frame. The signer
 writes the IPTC digital source type `computationalCapture` for such a file, and
 `digitalCapture` for every other (decision 211, question 9).
+
+## `PhotoFile/pictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let pictureStyle: AppliedPictureStyle?
+```
+
+The picture style applied to this copy, or `nil` for a file without one (plan decision
+PS9). The signer records it in the Content Credentials as a color adjustment.
 
 ## `PhotoFormat`
 
@@ -43024,7 +43096,7 @@ app's ``NopeBrand/softwareName``.
 internal, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-func styledDevelopment(_ settings: SaveSettings) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering)?
+func styledDevelopment(_ settings: SaveSettings) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering, name: String)?
 ```
 
 The developer and rendering for a styled copy, or `nil` when the copies aren't styled: no
@@ -43032,7 +43104,7 @@ style is chosen, the app has no picture styles, or its developer can't render a 
 its own (``PerCopyPhotoDeveloping``).
 
 - Parameter settings: The save settings, with the chosen style resolved.
-- Returns: The developer and the styled copy's rendering.
+- Returns: The developer, the styled copy's rendering and the style's name.
 
 ## `PhotoSaver/viewer`
 
