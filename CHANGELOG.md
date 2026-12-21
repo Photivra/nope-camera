@@ -24,6 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Tests: the long Settings sweeps audit only what no other test audits in their setting and size, and the Shutter Sound row's growth at each text size is a unit test (issue #331).
 - CI: `scripts/shard_times.py` writes the runner's measured times from one full run into the UI test shard list and balances the shards on them (issue #335).
 - CI: 97 UI tests that neither audit nor depend on the device run on the iPhone Simulator only, and the repository checks keep any test that audits or depends on the device on iPad (issue #332).
+- Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
+
+### For developers
+- The code behind the app is a Swift package, NopeKit, with a documented stable interface (`docs/PACKAGE.md`), a guide (`docs/BUILDING-YOUR-OWN-CAMERA.md`) and an example app (`Examples/ExampleCamera/`). `scripts/check-package-api.sh` fails when the stable interface changes without a recorded baseline.
+- The package has six modules and no interface of its own: capture, development, signing, the viewfinder and the Apple Watch link. Photivra Nope Camera's interface is in the repository as an example of one built on the package.
+- The name recorded in each photo and in each signature, the metadata policy, the factory settings, the processing of copies, the option lists and ranges, the timings and warning levels, and the viewfinder's look are values the app passes; the package has no default for them.
+- A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
 
 ### Fixed
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).

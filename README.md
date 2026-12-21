@@ -20,6 +20,17 @@ These are the devices that run iOS, iPadOS and watchOS 26, as Apple lists them. 
 
 Version 1.1.0 is in English only. Spanish is in the backlog (#87). The interface is built for translation (every string is in a String Catalog, and layouts are tested with long text and right to left), so other languages can be added in later releases.
 
+## The package
+
+The code behind the app is a Swift package, NopeKit, that any camera app can be built on. It has six library products: `NopeCore` (the camera model, settings, metadata allowlist and save pipeline), `NopeCapture` (the AVFoundation camera and add-only Photos), `NopeDevelop` (RAW development to HEIF and JPEG), `NopeSigning` (offline Content Credentials), `NopeViewfinder` (the live viewfinder) and `NopeWatchLink` (the Apple Watch link). It has no interface of its own, and no default name or configuration: an app passes its own. Photivra Nope Camera is built on it like any other app, and its interface (`App/NopeUI/`) and configuration (`App/NopeUI/Configs/`) are in this repository as a reference to read.
+
+- [`docs/BUILDING-YOUR-OWN-CAMERA.md`](docs/BUILDING-YOUR-OWN-CAMERA.md): the guide to building your own camera app on the package.
+- [`docs/BUILDING-AN-INTERFACE.md`](docs/BUILDING-AN-INTERFACE.md): writing an interface on `NopeCore`.
+- [`docs/PACKAGE.md`](docs/PACKAGE.md): what is stable and what is not promised, the version rules, and each setting's built-in value.
+- [`Examples/ExampleCamera/`](Examples/ExampleCamera/): a small example app with its own brand, built on the stable tier.
+
+License and permissions: to be written; awaiting legal review (decision 186).
+
 ## Website
 
 The public site, [nope.photivra.com](https://nope.photivra.com/), holds the privacy policy, support and accessibility pages for people who use the app. It is built from `site/` with no JavaScript, cookies or analytics, and its words come from the files in this repository: the policy from [`docs/store/privacy-policy-draft.md`](docs/store/privacy-policy-draft.md), the statements from the App Store description, and the device list from "Requirements" above. To change it, edit those files or `site/`, then run `scripts/check-site.sh --preview` (it needs `npm ci --ignore-scripts` in `site/` once). To look at it in a browser, run `scripts/preview-site.sh`, which builds the site and serves it on `127.0.0.1` only. The design is [`docs/design/nope-site.md`](docs/design/nope-site.md); publishing is the maintainer's and is described in [`docs/RELEASING.md`](docs/RELEASING.md).

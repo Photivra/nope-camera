@@ -5,7 +5,8 @@ on, and what any other camera app can be built on (issues #202 and #206). This p
 parts of it are promised to stay the same, how versions and breaking changes work, how the promise
 is checked, and the value each setting has when an app sets nothing.
 
-The guide to building an app on the package is [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md).
+The guide to building an app on the package is [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md),
+and writing its interface is in [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md).
 The generated API reference is in [api/](api/), one file per module.
 
 ## Products and platforms

@@ -5,8 +5,10 @@ The standard SwiftUI interface for Photivra Nope Camera.
 ## Overview
 
 `NopeUI` renders a `NopeCore` camera model with native SwiftUI views and sends it intents. It
-holds no business rules, so it can be replaced: see `docs/BUILDING-AN-INTERFACE.md` in the
-repository and the "Building an interface" article in `NopeCore`.
+holds no business rules. It is a static framework of the app's project, not part of the package:
+an app built on the package writes its own interface, and may read this one's set-up as a
+reference (`docs/BUILDING-YOUR-OWN-CAMERA.md` and `docs/BUILDING-AN-INTERFACE.md` in the
+repository, and the "Building an interface" article in `NopeCore`).
 
 Every string is in the module's `Localizable.xcstrings` (English only in version 1.0.0), except
 honesty claims (the RAW badge, the no-RAW fallback wording, the privacy and signing settings and
