@@ -18,7 +18,7 @@ final class SignpostRecorder: SaveSignposting {
 
     func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval {
         recorded.withLock { $0.append(.begin(stage)) }
-        return SaveSignpostInterval { [recorded] in recorded.withLock { $0.append(.end(stage)) } }
+        return SaveSignpostInterval { [self] in recorded.withLock { $0.append(.end(stage)) } }
     }
 }
 
