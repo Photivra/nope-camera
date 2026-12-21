@@ -136,8 +136,7 @@ struct PhotoDetailsSheet: View {
                     withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.openInPhotosRow, anchor: .bottom) }
                 }
             }
-            .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed."))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed."))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }

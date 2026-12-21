@@ -76,7 +76,7 @@ struct FormatsSettingsView: View {
                 footer
             }
         }
-        .navigationTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
         .settingsChoicePage(
             isPresented: $showsPairing, title: Self.pairingTitle, selection: pairing, choices: [RAWPairing.allCases],
             name: Self.name(of:), notes: [Self.pairingExplanation])

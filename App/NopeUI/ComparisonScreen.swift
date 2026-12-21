@@ -141,8 +141,7 @@ struct ComparisonNavigation<Content: View>: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(ComparisonText.title)
-                .navigationBarTitleDisplayMode(.inline)
+                .sheetTitle(ComparisonText.title)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         DoneButton(action: close)

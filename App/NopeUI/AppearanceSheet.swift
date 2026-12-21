@@ -103,8 +103,7 @@ struct AppearanceScreen: View {
                 .accessibilityIdentifier("appearance.footer")
             }
         }
-        .navigationTitle(AppearanceText.titleString)
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetTitle(AppearanceText.titleString)
     }
 
     /// A custom color row: the system's color picker with no opacity; in night mode an

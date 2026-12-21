@@ -76,8 +76,7 @@ struct ManualToolsSheet: View {
                     }
                 }
             }
-            .navigationTitle(ManualToolsText.title)
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(ManualToolsText.title)
             .modifier(ZebraLevelPage(isPresented: $showsZebraLevel, settings: settings))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

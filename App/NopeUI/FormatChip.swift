@@ -447,7 +447,7 @@ struct FormatDetailsSheet: View {
                 }
             }
         }
-        .navigationTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
     }
 
     /// A row that closes the sheet and then opens Settings at a page, drawn like a navigation

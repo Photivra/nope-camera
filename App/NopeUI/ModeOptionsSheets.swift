@@ -38,8 +38,7 @@ struct SelfTimerSheet: View {
                     ModeOptionsText.delay
                 }
             }
-            .navigationTitle(ModeOptionsText.selfTimerTitle)
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(ModeOptionsText.selfTimerTitle)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
@@ -101,8 +100,7 @@ struct BurstSheet: View {
                     ModeOptionsText.speed
                 }
             }
-            .navigationTitle(ModeOptionsText.burstTitle)
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(ModeOptionsText.burstTitle)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
