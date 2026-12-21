@@ -1,5 +1,4 @@
 import NopeCore
-import OSLog
 import SwiftUI
 
 /// The watch app's only screen (issue #63; one status at a time, issue #171): the phone camera's
@@ -339,19 +338,13 @@ struct RemoteShutterView: View {
                     Image(systemName: style.symbol)
                     if let burst = presentation.burst {
                         // The count beside the age, or the age alone where it doesn't fit (26.7).
-                        ViewThatFits(in: .horizontal) {
-                            ChipText(WatchText.burstChip(count: burst.saved, age: age))
-                            ChipText(WatchText.age(age))
-                        }
+                        ChipWords([WatchText.burstChip(count: burst.saved, age: age), WatchText.age(age)])
                     } else if age == .justNow {
                         // "Just now", or "now" where it doesn't fit beside Delay (the owner,
                         // 2026-11-30); VoiceOver still says "just now".
-                        ViewThatFits(in: .horizontal) {
-                            ChipText(WatchText.age(age))
-                            ChipText(WatchText.nowAlone)
-                        }
+                        ChipWords([WatchText.age(age), WatchText.nowAlone])
                     } else {
-                        ChipText(WatchText.age(age))
+                        ChipWords([WatchText.age(age)])
                     }
                 }
                 .font(.footnote.weight(.semibold))
@@ -619,75 +612,68 @@ struct ColumnFit: Equatable {
     }
 }
 
-/// The chip's words, on one line. In Debug builds it reports whether its words are cut short
-/// (``ChipFitKey``), so the UI tests can check the chip (issue #171).
-struct ChipText: View {
-    /// The words.
-    let text: String
+/// The chip's words, on one line: the first of the options that fits the width given, or the
+/// last, cut short, where none does. In Debug builds it reports whether the words drawn are cut
+/// short (``ChipFitKey``), so the UI tests can check the chip (issue #171).
+///
+/// The fit is measured here, where the choice is known, and not in each option: a
+/// `ViewThatFits` also lays out the options it doesn't draw, at a few points wide, so an option
+/// measured on its own reported "cut" for words never drawn (CI run 50742325904; measured on
+/// a Series 12 Simulator: "now" given 1.5 to 4 points while "Just now" was drawn whole).
+struct ChipWords: View {
+    /// The words to choose from, most preferred first.
+    let options: [String]
 
     #if DEBUG
-    /// The width the words need on one line, and the words it was measured for.
-    @State private var needed: ChipWidth?
+    /// The width each option needs on one line, by its words.
+    @State private var needed: [String: CGFloat] = [:]
 
-    /// The width they were given, and the words it was measured for.
-    @State private var given: ChipWidth?
+    /// The width the chosen words take, and the options it was measured for.
+    @State private var given: ChipSpace?
     #endif
 
-    /// The words, on one line.
+    /// The chip's words.
     ///
-    /// - Parameter text: The words.
-    init(_ text: String) {
-        self.text = text
+    /// - Parameter options: The words to choose from, most preferred first.
+    init(_ options: [String]) {
+        self.options = options
     }
 
-    /// The words.
+    /// The first option that fits, on one line.
     var body: some View {
-        Text(verbatim: text)
-            .lineLimit(1)
-            #if DEBUG
-            // Each width is stored with the words it was measured for, and the two are compared
-            // only when both belong to the words shown. The two geometry actions don't run
-            // together: before (issue #316) a new chip, or new words in it, could be compared
-            // with the needed width already measured and the given width still 0 or the old
-            // words', and reported "cut" for words drawn whole.
-            .onGeometryChange(for: ChipWidth.self) { ChipWidth(text: text, width: $0.size.width) } action: {
-                given = $0
-                logFit()
+        ViewThatFits(in: .horizontal) {
+            ForEach(options, id: \.self) { words in
+                Text(verbatim: words)
+                    .lineLimit(1)
             }
-            .background {
-                Text(verbatim: text)
-                    .fixedSize()
-                    .hidden()
-                    .onGeometryChange(for: ChipWidth.self) { ChipWidth(text: text, width: $0.size.width) } action: {
-                        needed = $0
-                        logFit()
-                    }
+        }
+        #if DEBUG
+        // The width the chosen words take: an option's own width when it fits, or the width
+        // given when none does and the last is cut short.
+        .onGeometryChange(for: ChipSpace.self) { ChipSpace(options: options, width: $0.size.width) } action: {
+            given = $0
+        }
+        .background {
+            ZStack {
+                ForEach(options, id: \.self) { words in
+                    Text(verbatim: words)
+                        .fixedSize()
+                        .hidden()
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                            needed[words] = $0
+                        }
+                }
             }
-            .preference(key: ChipFitKey.self, value: ChipFit(text: text, needed: needed, given: given))
-            #endif
+        }
+        .preference(key: ChipFitKey.self, value: ChipFit(options: options, needed: needed, given: given))
+        #endif
     }
-
-    #if DEBUG
-    /// Debug builds only: the log of the chip's measurements, so a failed UI test shows each
-    /// width measured and the fit it gave (issue #316).
-    private static let logger = Logger(subsystem: "com.photivra.nope", category: "ChipFit")
-
-    /// Logs the fit after a width was measured, with both widths and the words they were
-    /// measured for; every value is private (the logs rule). -1 stands for a width not yet
-    /// measured.
-    private func logFit() {
-        let fit = ChipFit(text: text, needed: needed, given: given)
-        Self.logger.debug(
-            "chip \(fit.rawValue, privacy: .private) shown \(text, privacy: .private) needed \(Double(needed?.width ?? -1), privacy: .private) for \(needed?.text ?? "", privacy: .private) given \(Double(given?.width ?? -1), privacy: .private) for \(given?.text ?? "", privacy: .private)")
-    }
-    #endif
 }
 
 #if DEBUG
 /// Debug builds only: the chip's fit as its accessibility value, which the watch UI tests read.
-/// The fit is kept by this modifier, so each copy of the chip has its own: before, it was one
-/// value of the whole screen, and a copy the system lays out only to size the bottom bar could
-/// write "cut" over the drawn chip's "whole" (CI run 50742325904).
+/// The fit is kept by this modifier, so each copy of the chip has its own, not one value for the
+/// whole screen that any copy could write.
 struct ChipFitValue: ViewModifier {
     /// Whether this chip's words are whole, cut short, or not measured yet.
     @State private var fit = ChipFit.whole
@@ -705,12 +691,12 @@ struct ChipFitValue: ViewModifier {
 #endif
 
 #if DEBUG
-/// Debug builds only: a width measured for some words.
-struct ChipWidth: Equatable {
-    /// The words measured.
-    let text: String
+/// Debug builds only: the width a chip's words take, and the options it was measured for.
+struct ChipSpace: Equatable {
+    /// The options the chip chose from.
+    let options: [String]
 
-    /// Their width, in points.
+    /// The width of the words drawn, in points.
     let width: CGFloat
 }
 
@@ -720,25 +706,28 @@ enum ChipFit: String {
     /// Every part is measured and its words fit.
     case whole
 
-    /// A part's words aren't measured yet: a width is missing or was measured for other words.
+    /// A part isn't measured yet: a width is missing or was measured for other words.
     case measuring
 
     /// A part's words need more width than they were given.
     case cut
 
-    /// The fit of one part: measuring until both widths are of the words shown, then cut when the
-    /// words need more than half a point beyond the width given.
+    /// The fit of a chip's words: measuring until every option's width and the width taken are
+    /// measured for these options; then whole when some option needs no more than half a point
+    /// beyond the width taken (the one `ViewThatFits` draws), and cut when none does (the last
+    /// option, drawn cut short).
     ///
     /// - Parameters:
-    ///   - text: The words shown.
-    ///   - needed: The width the words need on one line, and the words it was measured for.
-    ///   - given: The width the words were given, and the words it was measured for.
-    init(text: String, needed: ChipWidth?, given: ChipWidth?) {
-        guard let needed, let given, needed.text == text, given.text == text else {
+    ///   - options: The words the chip chooses from, most preferred first.
+    ///   - needed: The width each option's words need on one line, in points, by their words.
+    ///   - given: The width the drawn words take, and the options it was measured for.
+    init(options: [String], needed: [String: CGFloat], given: ChipSpace?) {
+        let widths = options.compactMap { needed[$0] }
+        guard let given, given.options == options, widths.count == options.count else {
             self = .measuring
             return
         }
-        self = needed.width > given.width + 0.5 ? .cut : .whole
+        self = widths.contains { $0 <= given.width + 0.5 } ? .whole : .cut
     }
 
     /// How bad the fit is: cut over measuring over whole.
