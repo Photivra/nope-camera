@@ -263,6 +263,29 @@ A new page, Settings › Video, after Shooting Modes:
 | Headphone Monitoring | On / Off, with Monitor Volume; plays only to headphones | Off | Section 4 |
 | Record To | This iPhone / the drive's name | This iPhone | V7 |
 | Also Save Unmodified | On / Off, HEVC only | Off | V11 |
+| Microphone | Automatic / each input iOS offers, by name | Automatic | Section 4a |
+| Input Gain | Slider, only where the input allows it | The input's current level | Section 4a |
+| Monitor Volume | Slider, under Headphone Monitoring | The system volume | Section 4 |
+| Timecode | Time of Day / From Zero / MIDI timecode (where offered) | Time of Day | V15 |
+| Show Timecode | On / Off (timecode in place of the elapsed time) | Off | Section 4a |
+| Slow Motion Playback | At the Rate Recorded / Marked as Slow Motion (shown only if VS12 shows an app can mark it) | At the Rate Recorded | V16 |
+| Time-lapse | On / Off | Off | V17 |
+| Time-lapse Interval | 0.5, 1, 2, 5, 10, 30, 60 s, or Automatic (the app spaces frames by the recording length) | 2 s | V17 |
+| Time-lapse Playback | 24 / 25 / 30 fps | 30 fps | V17 |
+| Photo While Recording | Least Processed / HEIF / Off | Least Processed | V18 |
+| Frame Guides | Off / 2.39:1 / 1.85:1 / 16:9 / 9:16 / 4:5 / 1:1 | Off | Section 4a |
+| False Colour | On / Off (also a viewfinder tool) | Off | Section 4a |
+| Clip Names | Off / On, with Scene and Take (drive recordings only) | Off | Section 4a |
+| Tally Frame | On / Off | On | Section 2 |
+| Watch Haptics | Main switch, per-event switch and pattern, Try, Reset | On; Start, Stop, Error | Section 2 |
+| Lens Correction Instructions | On / Off (ProRes RAW correction data) | On | V14 |
+| Viewfinder Look | Unmodified / real-time LUT | Unmodified | V6 |
+
+Every choice the maintainer decided for video is a default the person can change here, not fixed
+behaviour (the maintainer, 2026-12-21: "Make video settings configurable"). Where a choice
+depends on a device check (Marked as Slow Motion, MIDI timecode, RAW photo while recording), the
+value is shown only where the check shows the device allows it. Every row is saved in presets,
+returned by Factory Defaults and searchable in Settings, as photo settings are.
 
 The format is chosen per lens, as photos choose RAW or processed per lens: a lens without the chosen
 format uses its least processed one, and the format line says which. Each row explains itself in one line underneath, as Settings does today. Rows hide what the
