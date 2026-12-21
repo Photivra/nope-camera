@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A camera whose photos return only when the test lets them, and which says when each
 /// exposure starts, as the real camera's "will capture" moment does.

@@ -2,6 +2,8 @@ import Foundation
 
 /// The f-numbers a lens supports.
 ///
+/// Stability: stable since 1.2.
+///
 /// Most iPhone lenses have a fixed aperture, where ``minimumFNumber`` equals ``maximumFNumber``
 /// and ``recommendedStops`` has one value. Lenses with a variable aperture (iOS 27 and later)
 /// report a range (capability survey, item 5).

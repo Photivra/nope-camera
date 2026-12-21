@@ -2,6 +2,8 @@ import Foundation
 
 /// How often the viewfinder's picture is refreshed (plan 3.56, part 6; issue #179).
 ///
+/// Stability: stable since 1.2.
+///
 /// The rate changes only what the screen shows between photos, never a photo: the camera goes
 /// back to ``full`` before every photo it takes (`SystemCaptureHardware`), and a series always
 /// runs at ``full``.
@@ -22,7 +24,7 @@ public enum PreviewRate: Equatable, Sendable {
 /// (`PreviewFrameRate.applied(_:isAdjusting:zeroShutterLagOn:)` in `NopeCapture`), which also keeps
 /// the full rate while zero shutter lag is on, until device check 28 shows that the lower rate
 /// doesn't change a photo's exposure.
-public enum PreviewRateRule {
+@_spi(NopeInternals) public enum PreviewRateRule {
     /// The rate the viewfinder should run at.
     ///
     /// Always ``PreviewRate/full`` while a series (a burst, a bracket, an interval, a timer, an
@@ -83,6 +85,8 @@ public enum PreviewRateRule {
 }
 
 /// A backend whose viewfinder rate can be lowered (plan 3.56, part 6).
+///
+/// Stability: stable since 1.2.
 public protocol PreviewRateBackend: CaptureBackend {
     /// Asks for a viewfinder rate. The backend goes back to the full rate by itself before every
     /// photo and when the camera starts.

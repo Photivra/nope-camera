@@ -4,6 +4,8 @@ import Foundation
 /// `docs/design/release-1.1.md`, section 14): the app's address, a subject and two lines,
 /// the app's version and build and the system's version, and nothing else.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: the draft holds no device model, identifier, setting, log, photo or attachment
 /// (AGENTS.md, "Nothing in the app or its files can track the user"). The two lines are shown in
 /// the draft, where the person can edit or delete them, and the person decides whether to send.

@@ -2,6 +2,8 @@ import Foundation
 
 /// One optional metadata item a person can switch on or off.
 ///
+/// Stability: stable since 1.2.
+///
 /// Each case is a row of the "Switches" table in `docs/PRIVACY.md` ("Metadata plan"). Removing
 /// any of them never breaks the photo. Items the photo can't work without are locked and have no
 /// case here (``MetadataField/Group/locked(_:)``). The Content Credentials signature has its own
@@ -44,6 +46,8 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
 
 /// The person's metadata choices: the master switch, one switch per optional item, and the
 /// signature switch.
+///
+/// Stability: stable since 1.2.
 ///
 /// This is the settings model the Settings screens are built on, and the only input the
 /// metadata allowlist takes (``MetadataPlan``). It holds the rules of `docs/PRIVACY.md`,

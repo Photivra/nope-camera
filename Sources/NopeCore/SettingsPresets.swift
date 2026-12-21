@@ -6,6 +6,8 @@ import Observation
 /// setting added later) and the camera's own state (``CameraSetup``: lens, manual exposure, drive
 /// and timer, bracketing, the interval series and the astro helper).
 ///
+/// Stability: stable since 1.2.
+///
 /// The settings part is a ``NopeSettingsSnapshot``: every key ``NopeSettings`` stores, copied
 /// as it is. A setting added in a later version is therefore part of every preset saved after it
 /// exists, without changing this type, and a preset saved before it existed sets it to its
@@ -112,6 +114,8 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
 }
 
 /// A preset to apply: the built-in Factory Defaults or one the person saved.
+///
+/// Stability: stable since 1.2.
 public enum PresetChoice: Hashable, Sendable {
     /// Every setting as a fresh install has it. Always available, and can't be changed or
     /// deleted.
@@ -122,6 +126,8 @@ public enum PresetChoice: Hashable, Sendable {
 }
 
 /// Something about applying a preset that the person should be told.
+///
+/// Stability: stable since 1.2.
 public enum PresetNotice: Equatable, Hashable, Sendable {
     /// The preset includes Location, but location access isn't allowed, so Location stays off.
     case locationNotAllowed
@@ -148,6 +154,8 @@ public enum PresetNotice: Equatable, Hashable, Sendable {
 }
 
 /// What happened when a preset was applied.
+///
+/// Stability: stable since 1.2.
 public struct PresetApplyResult: Equatable, Sendable {
     /// The preset that was applied.
     public let choice: PresetChoice
@@ -188,6 +196,8 @@ public struct PresetApplyResult: Equatable, Sendable {
 }
 
 /// Why a preset name can't be used.
+///
+/// Stability: stable since 1.2.
 public enum PresetNameProblem: Error, Equatable, Sendable {
     /// The name is empty or only spaces.
     case empty
@@ -200,6 +210,8 @@ public enum PresetNameProblem: Error, Equatable, Sendable {
 }
 
 /// The person's saved settings presets, and the built-in Factory Defaults (issue #72).
+///
+/// Stability: stable since 1.2.
 ///
 /// Every interface uses the same object: it lists ``saved``, saves the current settings with
 /// ``saveCurrent(named:camera:)``, renames and deletes with ``rename(_:to:)`` and

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that runs a hook before each photo, which may fail the photo, so a test can
 /// leave the app or pause the camera in the middle of an astro run.

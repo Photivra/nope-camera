@@ -5,6 +5,8 @@ import NopeCore
 /// `AVCaptureVideoPreviewLayer` in the app target, and the rotation that keeps the viewfinder
 /// and photos upright.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture` can't import UIKit, so the app creates the preview view and passes its layer to
 /// ``connect(_:)`` on the main thread, as Apple's AVCam sample does.
 ///

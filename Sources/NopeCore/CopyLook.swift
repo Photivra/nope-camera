@@ -3,6 +3,8 @@ import Foundation
 /// An app's own look for the HEIF and JPEG copies it develops from the single-frame Bayer RAW: a
 /// tone curve, a color table, both, or neither (decision 208, issue #358).
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its look in its ``DevelopmentOptions``, and
 /// ``none`` is the look of an app that gives neither. The package's developer (`RAWDeveloper` in
 /// NopeDevelop) applies the look after the RAW decoder's own processing, at full resolution, in

@@ -3,6 +3,8 @@ import Foundation
 /// The texts the package writes into a file in an app's words rather than the camera's
 /// (decision 211, question 8 (a); item A14).
 ///
+/// Stability: stable since 1.2.
+///
 /// Today that is one text: the DNG's `UniqueCameraModel` when the person hides the exact camera
 /// model (``MetadataItem/exactCameraModel`` off). The DNG standard requires the tag (DNG 1.7,
 /// "UniqueCameraModel"), so a value that names no device stands in for the camera's.

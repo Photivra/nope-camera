@@ -3,6 +3,8 @@ import Foundation
 /// The metadata a saved file may carry: the fields, and for each one whether it is always written
 /// (locked) or which of the person's switches allow it (issue #206, part 4; decision 201).
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): the policy is the allowlist.
 /// ``MetadataPlan`` builds a file's metadata from it and reads the file back against it; a tag
 /// outside it is removed, or the photo is not saved. That method is fixed whatever the policy

@@ -2,7 +2,7 @@ import Foundation
 
 /// Why a series of photos stops before its next photo by itself, for the battery or the storage
 /// (``SeriesGuard``).
-public enum SeriesStop: Equatable, Sendable {
+@_spi(NopeInternals) public enum SeriesStop: Equatable, Sendable {
     /// The battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging.
     case batteryLow
 
@@ -36,7 +36,7 @@ public enum SeriesStop: Equatable, Sendable {
 /// fits every photo and the battery is never low (``DeviceStatus/fits(bytes:)``,
 /// ``DeviceStatus/isBatteryBelow(_:)``).
 @MainActor
-public enum SeriesGuard {
+@_spi(NopeInternals) public enum SeriesGuard {
     /// Why the series should stop before its next photo, or `nil` to take it.
     ///
     /// - Parameters:

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Holds a capture until the test opens it, so a burst can be looked at while it runs.
 actor CaptureGate {

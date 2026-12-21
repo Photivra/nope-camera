@@ -2,7 +2,7 @@ import CoreGraphics
 import CoreImage
 import Foundation
 import ImageIO
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 import Testing
 
 @testable import NopeDevelop

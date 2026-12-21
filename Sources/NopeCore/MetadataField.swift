@@ -2,6 +2,8 @@ import Foundation
 
 /// A metadata group the photo can't work without, so it has no switch.
 ///
+/// Stability: stable since 1.2.
+///
 /// Each case is a row of the "Locked" table in `docs/PRIVACY.md`. None of them identifies the
 /// person or links their photos.
 public enum LockedMetadata: String, CaseIterable, Codable, Hashable, Sendable {
@@ -27,6 +29,8 @@ public enum LockedMetadata: String, CaseIterable, Codable, Hashable, Sendable {
 
 /// Where ImageIO puts a value in a property dictionary: a sub-dictionary such as `{Exif}` and a
 /// key such as `ExposureTime`, or a top-level key.
+///
+/// Stability: stable since 1.2.
 ///
 /// The strings are the values of ImageIO's `kCGImageProperty…` constants
 /// (`ImageIO/CGImageProperties.h`); `NopeDevelopTests` checks each one against the constant.
@@ -54,6 +58,8 @@ public struct ImageIOKey: Hashable, Sendable, CustomStringConvertible {
 
 /// One tag on the allowlist: where it lives in the file, its ImageIO names, which switch (or
 /// lock) controls it, and which formats may carry it.
+///
+/// Stability: stable since 1.2.
 ///
 /// ``MetadataField/catalog`` lists every one of the documented policy (``MetadataPolicy/documented``);
 /// nothing outside an app's policy is ever written or accepted.

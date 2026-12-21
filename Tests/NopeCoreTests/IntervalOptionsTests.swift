@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The options of an interval series (issue #213): a start delay before the first photo and
 /// after a pause, a stop when the battery is low, a storage check before each photo, retaking or

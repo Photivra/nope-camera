@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 struct FrameAnalysisTests {
     /// A 3 × 2 frame numbered 0 to 5, row by row.

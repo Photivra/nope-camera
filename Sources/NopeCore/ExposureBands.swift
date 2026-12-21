@@ -2,6 +2,8 @@ import Foundation
 
 /// A brightness band of the false-color map (issue #207; docs/design/release-1.1-final.md, 12.3).
 ///
+/// Stability: stable since 1.2.
+///
 /// The bands are ranges of the live preview's brightness, 0 (black) to 255 (white), as the
 /// histogram measures it (``LumaFrame``), so the two clipped bands are exactly the histogram's
 /// clipped cells. Brightness outside every band has no band and is drawn in gray.
@@ -84,6 +86,8 @@ public enum ExposureBand: String, CaseIterable, Sendable {
 /// The brightness at or above which zebra stripes are drawn (issue #207; design 12.2): Clipping,
 /// the default, or a share of the preview's full brightness.
 ///
+/// Stability: stable since 1.2.
+///
 /// The raw values are stored in the settings and in presets; never rename them.
 public enum ZebraLevel: String, CaseIterable, Sendable {
     /// The histogram's clipped highlights: 252 of 255 (``Histogram/highlightThreshold``), so the
@@ -136,6 +140,8 @@ public enum ZebraLevel: String, CaseIterable, Sendable {
 
 /// The cells of one live frame for zebra stripes (issue #207).
 ///
+/// Stability: stable since 1.2.
+///
 /// It keeps the frame's brightness, so the stripes follow a change of ``ZebraLevel`` at once,
 /// without waiting for the next frame. Privacy rule: like ``LumaFrame``, it stays in memory for
 /// one update and is never stored, logged or written to a photo.
@@ -178,6 +184,8 @@ public struct ZebraMap: Equatable, Sendable {
 
 /// The false-color map of one live frame: each cell's brightness and band (issue #207; design
 /// 12.3).
+///
+/// Stability: stable since 1.2.
 ///
 /// Interfaces draw a cell in its band's color, or in gray at its brightness outside the bands.
 /// Privacy rule: like ``LumaFrame``, it stays in memory for one update and is never stored,

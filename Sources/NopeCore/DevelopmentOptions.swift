@@ -5,6 +5,8 @@ import Foundation
 /// contrast and local tone mapping (decision 210; decision 211, item A12), and the app's own
 /// ``look``, a tone curve and a color table applied after them (decision 208).
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 /// the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
 /// off and gives no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay

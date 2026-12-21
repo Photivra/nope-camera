@@ -472,7 +472,8 @@ privacy, signing or development code.
   | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI, UniformTypeIdentifiers (the Files picker's types) |
   | `NopeViewfinder` | The live viewfinder view, and its color table mode | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
   | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity | `NopeCore`, WatchConnectivity |
-  | App targets | Wire the adapters into `NopeCore` and host `NopeUI` | Everything |
+  | App targets | Wire the adapters into `NopeCore` and host `NopeUI`; the app, the Lock Screen camera and the controls read every value they pass to the package from `App/NopeUI/Configs/` | Everything, with plain imports of the package's modules: the stable tier only, no `@_spi(` or `@testable import` (test bundles and `App/NopeApp/DebugTools/` excepted) |
+  | Example app (`Examples/ExampleCamera/`, not part of the package) | A small app with its own brand on the package; the guide's code samples | Everything, with plain imports of the package's modules: the stable tier only (its tests may use `@testable import` of the example itself) |
 
 - **One direction of flow.**
   - The interface reads state from `NopeCore` (observable models) and sends it intents, such as
@@ -538,8 +539,10 @@ Code is written for the next one to read it, whether a person or an agent.
   - `docs/ARCHITECTURE.md`: modules and data flow from capture to Photos.
   - `docs/PRIVACY.md`: every metadata item and how it's handled.
   - `docs/TESTING.md`: how to run the tests, and the on-device checks.
-  - `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to replacing `NopeUI`, linking the
-    DocC article.
+  - `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to writing an interface on the
+    package, linking the DocC article.
+  - `docs/BUILDING-YOUR-OWN-CAMERA.md`: the guide to building a camera app on the package, with
+    the example app's sources as its samples.
 
   Write in plain English for a developer new to the project.
 - **The user manual changes with the app.** `manual/` is the one source of Help in the app and of

@@ -113,6 +113,24 @@ d=$(new_tree package-standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeCor
 printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeCoreTests/SomeTests.swift"; git -C "$d" add -A
 expect fail "a package unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
 
+# The example app (Examples/ExampleCamera) bundles the notices with its own name: the two bundled
+# files name the app once, in their opening.
+named_notices() { # named_notices <tree>: the two bundled files name the app once, in their opening
+  sed -i.bak '1s/.*/Third-party software in Photivra Nope Camera/' "$1/App/NopeUIResources/THIRD-PARTY-NOTICES.txt"
+  sed -i.bak '1s/.*/Photivra Nope Camera signs photos with the C2PA library./' "$1/App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt"
+  mkdir -p "$1/Examples/ExampleCamera"
+}
+d=$(new_tree example-standard-store 2026-12-20 2026); named_notices "$d"; mkdir -p "$d/Examples/ExampleCamera/ExampleCameraTests"
+printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Examples/ExampleCamera/ExampleCameraTests/SomeTests.swift"; git -C "$d" add -A
+expect fail "the example app's unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
+
+# The example app's notices are made from the bundled ones, with its own name in their opening.
+d=$(new_tree example-notices 2026-12-20 2026); named_notices "$d"
+expect pass "the example app's notices can be made" "$d"
+d=$(new_tree example-notices-twice 2026-12-20 2026); named_notices "$d"
+printf 'Photivra Nope Camera again.\n' >>"$d/App/NopeUIResources/THIRD-PARTY-NOTICES.txt"
+expect fail "a notice file that names the app twice" "$d" "the example app's notices can't be made"
+
 # scripts/set-copyright-year.sh writes all four places, from CHANGELOG.md or a year given.
 d=$(new_tree set 2027-01-15 2026)
 "$set_year" --root "$d" >"$work/set.out" 2>&1 || { echo "FAIL set-copyright-year.sh failed"; cat "$work/set.out"; failures=$((failures + 1)); }

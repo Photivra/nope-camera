@@ -142,7 +142,7 @@ extension CameraModel {
     /// Whether Timer is the chosen mode: a timer mode that is the self-timer's own, not a
     /// bracket's start delay, with the astro helper off. The app stores it, so the camera opens on
     /// Timer again after a relaunch (``NopeSettings/startsOnTimer``, issue #265).
-    public var isOnTimer: Bool {
+    @_spi(NopeInternals) public var isOnTimer: Bool {
         currentShootingMode == .timer
     }
 

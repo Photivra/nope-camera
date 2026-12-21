@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that records the order of focus moves, control changes and photos, reports
 /// each position a set amount short, and can fail a move or a photo.

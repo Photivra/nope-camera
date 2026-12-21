@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Interval series that stop after a time instead of a number of photos: the end is fixed on the
 /// wall clock when the series starts, the time keeps running while the series is paused, and a

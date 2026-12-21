@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import Testing
 
 @testable import NopeDevelop

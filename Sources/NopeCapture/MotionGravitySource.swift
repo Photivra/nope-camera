@@ -2,6 +2,8 @@ import NopeCore
 
 /// The level's gravity readings from Core Motion's device motion, for the level (issue #40).
 ///
+/// Stability: stable since 1.2.
+///
 /// Device motion needs no permission prompt. Updates run only while a stream from
 /// ``gravityUpdates()`` is read, that is while the level is shown, at the app's ``updateInterval``,
 /// and stop when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in

@@ -1,11 +1,11 @@
 # Building an interface
 
-Write a minimal interface for Photivra Nope Camera that renders the camera state and sends intents.
+Write a minimal interface for an app built on the package: it renders the camera state and sends intents.
 
 ## Overview
 
-Any interface (minimal, accessibility-first, iPad-specific or experimental) talks to the app the
-same way: it observes a ``CameraModel`` and sends it ``CameraIntent`` values. It needs nothing
+The package has no interface of its own. Any interface (minimal, accessibility-first,
+iPad-specific or experimental) talks to the camera the same way: it observes a ``CameraModel`` and sends it ``CameraIntent`` values. It needs nothing
 from `NopeCapture`, `NopeDevelop` or `NopeSigning`.
 
 ### Render every state
@@ -40,8 +40,8 @@ Send ``CameraIntent/start`` once when the interface appears, and
 ``CameraIntent/requestPermission`` only when the person presses a button. Send
 ``CameraIntent/selectLens(_:)`` when the person picks a lens and ``CameraIntent/capture`` from
 the shutter. The model decides what happens next. Disable the lens controls while
-``CameraModel/canChangeLens`` is false (``CameraModel/lensChangeBlocker`` says why); the model
-ignores a lens change then anyway.
+``CameraModel/lensChangeBlocker`` is not `nil` (its value says why); the model ignores a lens
+change then anyway.
 
 While the interface is visible, run ``CameraModel/observeEvents()`` (in SwiftUI, a second
 `.task`), so interruptions and heat reach ``CameraModel/sessionStatus``.
@@ -135,3 +135,17 @@ no default for either.
 
 In a SwiftUI interface, pass the model to your root view and read ``CameraModel/state`` in
 `body`; observation updates the view when the state changes.
+
+### Read a full interface
+
+Photivra Nope Camera's own interface, `NopeUI`, is built on this contract with the package's
+stable tier only. It is app code, not part of the package: its views in `App/NopeUI/`, its
+resources in `App/NopeUIResources/` (built as `NopeUIResources.bundle`), the values the app
+passes to the package in `App/NopeUI/Configs/`, its unit tests in `App/NopeAppUnitTests/` (a test
+target with no host app), and the wiring in `App/NopeApp/NopeApp.swift`. You can read how it is
+set up as a reference for your own app; it is not part of the stable tier and changes with the
+app in any release. <doc:BuildingYourOwnCamera> covers the rest of an app, and
+`docs/BUILDING-AN-INTERFACE.md` in the repository lists what Photivra Nope Camera's app target
+gives its interface.
+
+License and permissions: to be written; awaiting legal review (decision 186).

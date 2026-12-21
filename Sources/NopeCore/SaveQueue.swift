@@ -4,6 +4,8 @@ import Observation
 /// How many of the photos that were waiting together were not saved, for the one message that
 /// reports a failure while other photos were still saving (issue #129, step 3; design
 /// release-1.1.md, 3.4): "2 of 3 photos were not saved: …".
+///
+/// Stability: stable since 1.2.
 public struct SaveFailureCount: Equatable, Sendable {
     /// How many of the photos were not saved, at least 1.
     public let notSaved: Int
@@ -26,6 +28,8 @@ public struct SaveFailureCount: Equatable, Sendable {
 /// The single photos the camera has returned whose results haven't been reported yet: the queue
 /// that lets the next photo be taken while earlier ones save (issue #129, step 3; design
 /// release-1.1.md, 3.2 and 3.4).
+///
+/// Stability: stable since 1.2.
 ///
 /// The rules it keeps:
 /// - **Capture order.** Saves run one at a time, in the order the photos were taken, so Photos
@@ -352,7 +356,7 @@ public final class SaveQueue {
 /// isn't measured yet. An astro run is not a burst: it keeps ``fewestFrames`` waiting (part 5,
 /// only saving and signing overlap its frames), so a stop leaves at most one save to finish
 /// besides the last frame's own.
-public enum SaveBufferPolicy {
+@_spi(NopeInternals) public enum SaveBufferPolicy {
     /// The share of the device's memory that frames waiting to be saved may hold: one sixteenth.
     /// A provisional tool setting, chosen low because zero shutter lag and responsive capture also
     /// use "additional memory" (Apple, `AVCapturePhotoOutput.h`); device check 28 records a

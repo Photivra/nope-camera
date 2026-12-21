@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The lists and limits are the app's (decision 211, item A17): each list is checked when the
 /// options are made, and the model offers and accepts what the app passes, not 1.1.0's values.

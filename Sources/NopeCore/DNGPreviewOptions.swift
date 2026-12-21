@@ -3,6 +3,8 @@ import Foundation
 /// Whether a saved DNG gets a small JPEG preview for file browsers, and how large it may be
 /// (issue #131; decision 211, item A15).
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 /// ``PhotoSaver``, which gives them to every ``MetadataPlan`` it makes. The writer
 /// (``DNGPreviewing``) makes the preview at the size the options give, and the read-back

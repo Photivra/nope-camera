@@ -2,6 +2,8 @@ import Foundation
 import Observation
 
 /// The order in which a focus bracket's frames are taken (docs/design/BRACKETING.md, section 5).
+///
+/// Stability: stable since 1.2.
 public enum FocusBracketOrder: String, CaseIterable, Codable, Hashable, Sendable {
     /// From the nearest focus position to the farthest. The default.
     case nearestFirst
@@ -12,6 +14,8 @@ public enum FocusBracketOrder: String, CaseIterable, Codable, Hashable, Sendable
 
 /// The settings of a focus bracket: a series of separate single-frame photos, each at the next
 /// focus position, for stacking in other software (docs/design/BRACKETING.md, section 5).
+///
+/// Stability: stable since 1.2.
 ///
 /// Positions are on the lens's own relative scale (`AVCaptureDevice.lensPosition`): 0 is the
 /// closest the lens focuses and 1 the farthest. Apple documents that a position "does not
@@ -139,6 +143,8 @@ public struct FocusBracketSettings: Codable, Equatable, Hashable, Sendable {
 /// A saved photo's place in a focus bracket (``BracketPlace/focus``): the position planned for
 /// it and the one the lens reported when the photo was taken.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: session values, in memory only; no file holds them.
 public struct FocusFramePlace: Equatable, Sendable {
     /// How far, on the lens's 0 to 1 scale, the reported position may differ from the planned
@@ -187,6 +193,8 @@ public struct FocusFramePlace: Equatable, Sendable {
 }
 
 /// How far a focus bracket has got (``BracketModel/progress``).
+///
+/// Stability: stable since 1.2.
 public struct FocusBracketProgress: Equatable, Sendable {
     /// The frames taken so far.
     public let taken: Int
@@ -234,6 +242,8 @@ public struct FocusBracketProgress: Equatable, Sendable {
 }
 
 /// Where the focus is after a focus bracket.
+///
+/// Stability: stable since 1.2.
 public enum FocusAfterBracket: Equatable, Sendable {
     /// Back to automatic focus.
     case automatic
@@ -246,6 +256,8 @@ public enum FocusAfterBracket: Equatable, Sendable {
 }
 
 /// How the last focus bracket ended (``BracketModel/lastRun``).
+///
+/// Stability: stable since 1.2.
 public struct FocusBracketResult: Equatable, Sendable {
     /// Why it ended: ``BurstEnd/limitReached`` when every frame was taken.
     public let end: BurstEnd
@@ -286,6 +298,8 @@ public struct FocusBracketResult: Equatable, Sendable {
 
 /// An end of the focus range (docs/design/BRACKETING.md, section 5, "Setting the range on the
 /// picture").
+///
+/// Stability: stable since 1.2.
 public enum FocusRangeEnd: Equatable, Sendable {
     /// Nearest Focus.
     case nearest
@@ -295,6 +309,8 @@ public enum FocusRangeEnd: Equatable, Sendable {
 }
 
 /// An end of the focus range being set on the picture (``BracketModel/rangeEditing``).
+///
+/// Stability: stable since 1.2.
 public struct FocusRangeEditing: Equatable, Sendable {
     /// Which end is being set.
     public let end: FocusRangeEnd
@@ -320,6 +336,8 @@ public struct FocusRangeEditing: Equatable, Sendable {
 }
 
 /// A request about bracketing, sent as ``CameraIntent/bracket(_:)``.
+///
+/// Stability: stable since 1.2.
 public enum BracketIntent: Equatable, Sendable {
     /// Turn Bracket on with the session's type (``BracketModel/type``), or off. On a lens that
     /// can take only one type, that type is turned on.
@@ -361,6 +379,8 @@ public enum BracketIntent: Equatable, Sendable {
 
 /// Bracketing beyond the exposure bracket that ``ManualControlsModel/bracket`` holds: the chosen
 /// type, the focus bracket's settings and its progress (docs/design/BRACKETING.md, section 8).
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel`` owns one as ``CameraModel/bracketing``; an interface reads it and sends
 /// ``BracketIntent`` values. Nothing here is stored between launches, except through a preset.

@@ -3,6 +3,8 @@ import NopeCore
 
 /// Develops HEIF and JPEG files from a RAW photo, with metadata built from the allowlist.
 ///
+/// Stability: stable since 1.2.
+///
 /// The RAW is rendered with the app's `DevelopmentOptions` (``CoreImageRAWRenderer``; with
 /// `DevelopmentOptions/neutral`, noise reduction, sharpening and local tone mapping turned off;
 /// issue #1, "Formats"), then given the app's own look, if any (``CopyLookFilter``: a tone curve,

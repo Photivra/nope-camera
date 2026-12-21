@@ -4,6 +4,8 @@ import Foundation
 /// Last Photo spot shows between the capture and the result (issue #129; design release-1.1.md,
 /// 3.2 to 3.4).
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule it serves: feedback at capture says a photo was taken; only a confirmed save says it
 /// was saved. A pending photo is never in ``SessionPhotos``, so it can't be paged to in the
 /// viewer or opened in Photo Details, and nothing about it says "saved". ``CameraModel`` sets it
@@ -100,7 +102,7 @@ public struct PendingPhoto: Equatable, Sendable {
 /// flashes a second (WCAG 2.2, success criterion 2.3.1); and nothing dims while a burst runs, at
 /// any speed (decision 71), because `docs/design/BURST.md` says nothing blinks for each photo of
 /// a burst. Single photos, brackets and series (interval, astro) follow the spacing rule.
-public struct CaptureDimming: Equatable, Sendable {
+@_spi(NopeInternals) public struct CaptureDimming: Equatable, Sendable {
     /// The least time from the start of one dimming to the start of the next: 0.5 seconds
     /// (design 3.2, "never twice within 0.5 s").
     public static let minimumSpacing: Duration = .milliseconds(500)

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A clock that moves only when told: by a sleep, or by a photo taking its time.
 final class ManualClock: @unchecked Sendable {

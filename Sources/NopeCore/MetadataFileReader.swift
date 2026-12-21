@@ -3,6 +3,8 @@ import Foundation
 /// The project's own tag reader: reads a saved file's bytes back and lists everything
 /// metadata-like in it (AGENTS.md, "Fail closed").
 ///
+/// Stability: stable since 1.2.
+///
 /// It dispatches on the file's format: the TIFF structure of a DNG (``TIFFReader``), the
 /// segments of a JPEG (``JPEGReader``) or the boxes and items of a HEIF (``HEIFReader``). Each
 /// reader lists every tag, block and property it meets, known or not, so a tag a future iOS adds

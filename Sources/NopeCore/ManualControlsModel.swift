@@ -31,6 +31,8 @@ enum IntervalPhotoOutcome: Equatable, Sendable {
 /// The manual and pro controls: the state behind the control grid, the exposure modes, the
 /// locks, bracketing and interval shooting.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` owns one as ``CameraModel/manual``. An interface reads its properties and
 /// sends ``ManualControlIntent`` values through ``CameraModel/send(_:)`` as
 /// ``CameraIntent/manual(_:)``. Every rule lives here: which controls a lens offers

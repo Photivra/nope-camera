@@ -3,6 +3,8 @@ import Foundation
 /// One mode of the camera's row of shooting modes, the drive strip above the shutter: what a
 /// press of the shutter does (docs/design/BUILD-SPEC.md, 3.5; Shooting Modes, issue #172).
 ///
+/// Stability: stable since 1.2.
+///
 /// Four modes are ``DriveMode`` values; Bracket is an exposure or focus bracket with the mode
 /// Single or Timer as its start delay. Astro is not a mode of the row: it is a switch in Interval
 /// Shooting (issue #214), so the row shows Interval while the astro helper is on.
@@ -54,6 +56,8 @@ public enum ShootingMode: String, CaseIterable, Codable, Identifiable, Sendable 
 
 /// Which modes the camera's row shows (Shooting Modes, issue #172; docs/design/release-1.1.md,
 /// section 27).
+///
+/// Stability: stable since 1.2.
 ///
 /// The person chooses the modes in Settings (``NopeSettings/hiddenDriveModes``). A hidden mode
 /// leaves the row and nothing else: its settings are kept, and Siri, Shortcuts, the Apple Watch,
@@ -118,7 +122,7 @@ extension CameraModel {
     /// Whether the device offers Bracket at all: one of its lenses can take an exposure or a
     /// focus bracket. `false` before the camera is ready. Settings lists Bracket in Shooting
     /// Modes only then (AGENTS.md, "Progressive enhancement").
-    public var deviceOffersBracket: Bool {
+    @_spi(NopeInternals) public var deviceOffersBracket: Bool {
         let canFocusBracket = backend is any ManualCaptureBackend
         return capabilities?.lenses.contains { lens in
             !driveOptions.exposureBracketFrameCounts(for: lens).isEmpty || (canFocusBracket && FocusBracketSettings.isAvailable(on: lens))

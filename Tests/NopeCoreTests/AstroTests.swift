@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that runs a hook before each photo and records each capture request, so a
 /// test can act in the middle of an astro run.

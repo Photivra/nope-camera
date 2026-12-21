@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The app-supplied timings and warning thresholds (decision 211, item A18): their bounds, and that
 /// another app's values reach each rule that reads them.

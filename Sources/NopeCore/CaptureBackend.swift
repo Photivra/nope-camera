@@ -2,6 +2,8 @@ import Foundation
 
 /// The hardware side of the camera, as seen by ``CameraModel``.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture` implements it with AVFoundation on a device. Tests, previews and the
 /// development build use ``SimulatedCaptureBackend``. Keeping the hardware behind this protocol
 /// lets every rule in `NopeCore` be tested without a camera (AGENTS.md, "Full test coverage").

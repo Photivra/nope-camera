@@ -4,6 +4,8 @@ import Foundation
 /// its saving runs (issue #64): counts and status only, never image data, location or metadata
 /// (docs/PRIVACY.md, "Live Activity").
 ///
+/// Stability: stable since 1.2.
+///
 /// ``LiveActivityCoordinator`` makes one from the camera model and hands it to the app's
 /// ``LiveActivityPresenting``, which shows it with ActivityKit. The app and its widget extension
 /// use it as the activity's content state, so it is `Codable`. An interface renders
@@ -413,6 +415,8 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
 
 /// The main line of a Live Activity's text (``LiveActivityContent/statusLine``). Each case says
 /// what an interface shows; counts are numbers of photos.
+///
+/// Stability: stable since 1.2.
 public enum LiveActivityStatusLine: Equatable, Sendable {
     /// "Photo in" followed by the system's countdown to ``LiveActivityContent/countdownEnd``.
     case photoIn
@@ -488,6 +492,8 @@ public enum LiveActivityStatusLine: Equatable, Sendable {
 /// The last count of an out-of-date Live Activity (``LiveActivityContent/staleCountLine``, issue
 /// #150), under "May be out of date". Each case says what an interface shows; Honesty wording:
 /// it says only what the activity last knew.
+///
+/// Stability: stable since 1.2.
 public enum LiveActivityStaleCountLine: Equatable, Sendable {
     /// "12 of 120 photos taken when last updated": an interval series with a set number of photos
     /// (string 195).
@@ -506,6 +512,8 @@ public enum LiveActivityStaleCountLine: Equatable, Sendable {
 
 /// The line about signatures (``LiveActivityContent/signingLine``). Honesty wording: it never
 /// implies a photo is signed when it isn't.
+///
+/// Stability: stable since 1.2.
 public enum LiveActivitySigningLine: Equatable, Sendable, CaseIterable {
     /// "Signed.": every saved photo is signed.
     case signed
@@ -519,6 +527,8 @@ public enum LiveActivitySigningLine: Equatable, Sendable, CaseIterable {
 }
 
 /// How long an ended Live Activity stays on the Lock Screen.
+///
+/// Stability: stable since 1.2.
 public enum LiveActivityDismissal: Equatable, Sendable {
     /// It goes away now.
     case immediate
@@ -529,6 +539,8 @@ public enum LiveActivityDismissal: Equatable, Sendable {
 /// Shows the Live Activity. The app implements it with ActivityKit, updated from the device only:
 /// no push token is ever requested and nothing is sent anywhere (AGENTS.md, "No network");
 /// tests pass a fake.
+///
+/// Stability: stable since 1.2.
 ///
 /// One activity is shown at a time; ``LiveActivityCoordinator`` decides when it starts, changes
 /// and ends.
@@ -567,6 +579,8 @@ public protocol LiveActivityPresenting: AnyObject {
 /// implements it with `UIApplication.beginBackgroundTask(withName:expirationHandler:)`, which is
 /// a limited extension of the app's run time, not a background mode (AGENTS.md, "Battery"); tests
 /// pass a fake.
+///
+/// Stability: stable since 1.2.
 @MainActor
 public protocol BackgroundTimeRequesting: AnyObject {
     /// Asks for time to finish. At most one request is open at a time.

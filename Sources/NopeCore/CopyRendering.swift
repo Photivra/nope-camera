@@ -4,6 +4,8 @@ import Foundation
 /// the look applied after it, chosen for each copy rather than once for the app (picture styles,
 /// decisions PS23 and PS24).
 ///
+/// Stability: stable since 1.2.
+///
 /// The save path can develop two copies of one RAW with different values: for example a styled
 /// copy with ``toneCurveAmount`` 1 and a table, and an unmodified copy with ``neutral``. The RAW
 /// decoder's other processing (noise reduction, sharpening, lens correction and the rest of
@@ -51,6 +53,8 @@ public struct CopyRendering: Equatable, Sendable {
 
 /// A developer that renders each copy with its own ``CopyRendering``, so one RAW can give a styled
 /// and an unmodified copy (decisions PS23 and PS24). The package's `RAWDeveloper` is one.
+///
+/// Stability: stable since 1.2.
 public protocol PerCopyPhotoDeveloping: PhotoDeveloping {
     /// Develops a file from the RAW with the given rendering and encoding options.
     ///

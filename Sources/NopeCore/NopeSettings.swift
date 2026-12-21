@@ -4,6 +4,8 @@ import Observation
 /// The person's settings, stored on the device: what each photo saves (``SaveSettings``: formats,
 /// metadata and signing) and the camera screen options.
 ///
+/// Stability: stable since 1.2.
+///
 /// Every interface reads the same object and changes it only through its methods, which apply
 /// the rules of ``SaveSettings`` and ``MetadataSettings`` (at least one format, the metadata
 /// master switch). Each change is saved at once. The app passes ``save`` to
@@ -1334,6 +1336,8 @@ struct SettingsReader {
 /// What a tap on Last Photo, the picture beside the shutter, opens (Last Photo Opens, issue #263;
 /// docs/design/release-1.1-final.md, section 35).
 ///
+/// Stability: stable since 1.2.
+///
 /// The raw values are stored in the settings and the Lock Screen camera's snapshot: never rename
 /// one.
 public enum LastPhotoOpens: String, CaseIterable, Sendable {
@@ -1345,6 +1349,8 @@ public enum LastPhotoOpens: String, CaseIterable, Sendable {
 }
 
 /// What Share… in the app shares (When Sharing, issue #132; docs/design/release-1.1.md, 7.2).
+///
+/// Stability: stable since 1.2.
 ///
 /// The raw values are stored in the settings and the Lock Screen camera's snapshot: never
 /// rename one.
@@ -1360,6 +1366,8 @@ public enum WhenSharing: String, CaseIterable, Sendable {
 
 /// Which of a custom theme's two colors (Appearance, issue #138; docs/design/release-1.1.md,
 /// 13.10, "The Custom Colors rows").
+///
+/// Stability: stable since 1.2.
 public enum ThemeColorRole: CaseIterable, Sendable {
     /// The background: the camera's rows, the viewer and pages.
     case background
@@ -1368,6 +1376,8 @@ public enum ThemeColorRole: CaseIterable, Sendable {
 }
 
 /// The person's two custom colors (``NopeSettings/customColors``), stored as `#RRGGBB`.
+///
+/// Stability: stable since 1.2.
 public struct ThemeCustomColors: Hashable, Sendable {
     /// The background.
     public var background: NopeRGB
@@ -1413,6 +1423,8 @@ public struct ThemeCustomColors: Hashable, Sendable {
 }
 
 /// The identifier of the appearance the person chose (Appearance, issue #138; decision 209).
+///
+/// Stability: stable since 1.2.
 ///
 /// The package stores it and gives it back (``NopeSettings/appearance``); what it means is the
 /// app's own. An app can use its themes' names (such as `standard` or `hotPink`); the key is the

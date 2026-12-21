@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A photo library whose adds, counted from 1, can each be held until released, or fail, so a
 /// test can see the order of the saves.

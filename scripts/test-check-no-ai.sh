@@ -103,6 +103,8 @@ expect fail "app scope: an import in App/" "$(tree App/NopeUI/A.swift 'import Vi
 expect fail "app scope: a linker flag in Config/" "$(tree Config/Base.xcconfig 'OTHER_LDFLAGS = -framework CoreML\n')" --scope app
 expect fail "app scope: a model file outside the package" "$(tree docs/Faces.mlmodel 'x')" --scope app
 expect pass "app scope: does not read Sources/" "$(tree Sources/NopeCore/A.swift 'import Vision\n')" --scope app
+expect pass "app scope: a clean example app" "$(tree Examples/ExampleCamera/ExampleCamera/A.swift 'import SwiftUI\nimport NopeCore\n')" --scope app
+expect fail "app scope: an import in an example app" "$(tree Examples/ExampleCamera/ExampleCamera/A.swift 'import Vision\n')" --scope app
 expect fail "no scope: fails when only the package fails" "$(tree Sources/NopeCore/A.swift 'import Vision\n')"
 expect fail "no scope: fails when only the app fails" "$(tree App/NopeUI/A.swift 'import Vision\n')"
 expect pass "--scope=app is read like --scope app" "$(tree Sources/NopeCore/A.swift 'import Vision\n')" --scope=app

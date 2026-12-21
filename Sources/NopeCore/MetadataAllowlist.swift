@@ -3,6 +3,8 @@ import Foundation
 /// Everything one file may carry: the exact tags, container blocks, XMP properties and ImageIO
 /// keys, for one format and one set of switches.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``MetadataPlan/allowlist(for:signed:)`` builds it; ``MetadataVerifier`` checks a read-back
 /// file against it. Anything not listed fails the check (AGENTS.md, "Metadata is allowlisted
 /// and verified, never blocklisted").
@@ -178,7 +180,7 @@ public struct MetadataAllowlist: Equatable, Sendable {
 /// `NopeDevelop`'s `DNGPreviewWriter` writes exactly this; ``MetadataVerifier`` rejects anything
 /// else (AGENTS.md, "Fail closed"), and the save then keeps the file without its preview
 /// (``PhotoSaver``). Only a DNG may hold one.
-public enum DNGPreviewRules {
+@_spi(NopeInternals) public enum DNGPreviewRules {
     /// `NewSubFileType` 1: a reduced-resolution image (DNG 1.7, chapter 4, `NewSubFileType`).
     public static let newSubFileType = 1
     /// `Compression` 7: JPEG, each strip a complete JPEG stream (TIFF Technical Note 2).

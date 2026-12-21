@@ -3,6 +3,8 @@ import NopeCore
 
 /// The real `CaptureBackend`: the device's cameras through AVFoundation.
 ///
+/// Stability: stable since 1.2.
+///
 /// It discovers physical cameras only, publishes their capabilities as plain values, and
 /// captures single-frame Bayer RAW, or the labeled processed fallback on a lens without Bayer
 /// RAW. Each photo's file is written with metadata built from the request's allowlist plan and

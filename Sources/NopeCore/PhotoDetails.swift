@@ -3,6 +3,8 @@ import Foundation
 /// "What's in this photo": the facts about one photo the app just saved, read back from the
 /// saved files (issue #53).
 ///
+/// Stability: stable since 1.2.
+///
 /// ``PhotoSaver`` builds it from each file's read-back (the project's own tag reader and
 /// ImageIO), the metadata plan, the signer's manifest summary and the measured timings, and keeps
 /// it in ``SavedPhoto/details``. Every value is what the file holds or what was measured; a

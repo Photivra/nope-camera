@@ -3,6 +3,8 @@ import Foundation
 /// A copy of every stored ``NopeSettings`` value, for a process that can't read the shared store:
 /// the Lock Screen camera (issue #42).
 ///
+/// Stability: stable since 1.2.
+///
 /// Apple's LockedCameraCapture documentation says a capture extension "can't read from or write to
 /// the App Group's shared container", and offers the `appContext` of its `CameraCaptureIntent`
 /// instead: "up to four KB" that the app writes and the extension reads when it opens. The app

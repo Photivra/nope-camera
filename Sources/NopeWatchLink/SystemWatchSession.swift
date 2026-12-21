@@ -4,6 +4,8 @@ import os
 
 /// `WCSession.default` and its delegate, for ``PhoneWatchSession`` and ``WatchSessionLink``.
 ///
+/// Stability: stable since 1.2.
+///
 /// On iPhone it activates the session again after a switch to another paired watch. Where
 /// WatchConnectivity isn't supported (iPad), it does nothing: it isn't activated or reachable, and
 /// every message fails.

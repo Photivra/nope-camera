@@ -3,6 +3,8 @@ import Foundation
 /// A white balance as a color temperature and a tint, the device-independent values
 /// AVFoundation converts to and from the camera's gains
 /// (`AVCaptureDevice.WhiteBalanceTemperatureAndTintValues`).
+///
+/// Stability: stable since 1.2.
 public struct WhiteBalance: Equatable, Sendable {
     /// The temperatures the app offers, in kelvin: 2500 K to 10,000 K, the range in the manual
     /// controls design. AVFoundation converts any temperature; values the camera's gains can't
@@ -37,6 +39,8 @@ public struct WhiteBalance: Equatable, Sendable {
 }
 
 /// Common white balance starting points.
+///
+/// Stability: stable since 1.2.
 ///
 /// The temperatures are the conventional photographic values for each light, not measurements
 /// of a scene; the person can adjust them.

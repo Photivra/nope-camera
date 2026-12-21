@@ -500,6 +500,16 @@ d=$(new_tree); allow_networking "$d" Tools/Missing.swift
 expect fail "app scope: an allowed networking entry naming a missing file" "$d" --scope app
 d=$(new_tree); allow_networking "$d" Tools/Missing.swift
 expect pass "package scope: does not read the allowed networking entries" "$d" --scope package
+# The example apps under Examples/ (issue #206, part 5) are read by the app's scope and hold its rules.
+ex=Examples/ExampleCamera/ExampleCamera
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'import SwiftUI\nstruct A {}\n' >"$d/$ex/A.swift"
+expect pass "app scope: a clean example app" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'let s = URLSession.shared\n' >"$d/$ex/A.swift"
+expect fail "app scope: networking in an example app" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'Text(error.localizedDescription)\n' >"$d/$ex/A.swift"
+expect fail "app scope: system error text in an example app" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$ex"; printf 'let s = URLSession.shared\n' >"$d/$ex/A.swift"
+expect pass "package scope: does not read an example app" "$d" --scope package
 d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'print("x")\n' >"$d/Sources/NopeCore/A.swift"
 expect fail "no scope: fails when only the package fails" "$d"
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'print("x")\n' >"$d/App/NopeUI/A.swift"

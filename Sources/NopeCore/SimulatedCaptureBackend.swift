@@ -3,6 +3,8 @@ import os
 
 /// A ``CaptureBackend`` that returns fixed answers instead of talking to hardware.
 ///
+/// Stability: stable since 1.2.
+///
 /// Use it in tests, SwiftUI previews and UI tests. It never shows a system prompt, has no
 /// video, and returns a small placeholder instead of a real photo. As a
 /// ``ManualCaptureBackend`` it accepts every control without changing anything, reports its
@@ -384,6 +386,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
 /// The requests a ``SimulatedCaptureBackend`` was asked to take, as far as Shutter Sound goes
 /// (issue #128): each photo or bracket request's ``CaptureRequest/silent``, in order.
+///
+/// Stability: stable since 1.2.
 public final class SimulatedRequestLog: Sendable {
     /// The recorded values.
     private let values = OSAllocatedUnfairLock<[Bool]>(initialState: [])

@@ -5,6 +5,8 @@ import Observation
 /// Screen and in the Dynamic Island (issue #64), and asks for time to finish saving when the app
 /// leaves the foreground.
 ///
+/// Stability: stable since 1.2.
+///
 /// The app owns one for its lifetime, runs ``observe(_:notifications:)`` while the camera screen is shown, and
 /// keeps ``isEnabled`` (the Settings switch, off by default), ``isInForeground``, ``isActive``
 /// and ``isNightMode`` current. The coordinator follows the camera model; it holds no camera

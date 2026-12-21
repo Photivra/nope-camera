@@ -126,6 +126,17 @@ if failures:
 PY
 then fail=1; fi
 
+# The example app (Examples/ExampleCamera; issue #206, part 5) bundles the same two notice files
+# with its own name, written at build time by scripts/third_party_notices.py --output. They must
+# still be made: the app's name is in each file's opening sentence once, and nowhere else.
+if [[ -d Examples/ExampleCamera ]]; then
+  notices_out=$(mktemp -d)
+  if ! python3 -I "$(dirname "$0")/third_party_notices.py" . --output "$notices_out" --app-name "Example Camera" >/dev/null; then
+    echo "the example app's notices can't be made from App/NopeUIResources (scripts/third_party_notices.py --output)"; fail=1
+  fi
+  rm -rf "$notices_out"
+fi
+
 # Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
   while read -r sha; do
@@ -150,7 +161,7 @@ fi
 # Unit tests keep settings in memory (Tests/*/MemoryDefaults.swift and the app's unit tests'
 # App/NopeAppUnitTests/MemoryDefaults.swift; docs/TESTING.md, "Settings in the unit tests"): hundreds of real suites run in parallel made the Simulator's preferences
 # daemon drop writes, and a test failed by chance (item 48 of the 1.1.0 release bugs).
-if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 'Tests/' 'App/NopeAppUnitTests/' \
+if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 'Tests/' 'App/NopeAppUnitTests/' ':(glob)Examples/**/*Tests/**' \
     ':!Tests/*/MemoryDefaults.swift' ':!App/NopeAppUnitTests/MemoryDefaults.swift' 2>/dev/null) && [[ -n "$hits" ]]; then
   echo "a unit test uses a real UserDefaults store; use ScratchDefaults or MemoryDefaults:"; echo "$hits"; fail=1
 fi

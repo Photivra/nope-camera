@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Settings presets (issue #72): what a preset covers, its encoding, the saved list, applying,
 /// permissions and undo.

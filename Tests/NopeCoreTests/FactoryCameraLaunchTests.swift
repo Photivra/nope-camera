@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The app's factory camera at launch (decision 202, as answered on 2026-12-19): an app's own
 /// factory camera is what the camera opens on, the tests' configuration (Photivra Nope Camera's

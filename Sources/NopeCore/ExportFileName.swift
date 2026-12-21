@@ -4,6 +4,8 @@ import Foundation
 /// saved to Photos (`PHAssetResourceCreationOptions.originalFilename`; docs/plans/1.1.0.md, 3.10
 /// and 4.5, row R7).
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule (docs/design/release-1.1.md, section 8): a name carries the date and time only when
 /// the Date and Time detail is in the file, and Neutral File Names is off. Otherwise the name is
 /// random (``NeutralFileName``) and new every time. The two files of a RAW pair share one base

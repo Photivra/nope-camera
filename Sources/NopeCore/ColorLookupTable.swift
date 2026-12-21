@@ -3,6 +3,8 @@ import Foundation
 /// A three-dimensional color lookup table: for each of `size × size × size` evenly spaced input
 /// colors, the output color (issue #350, decision 203).
 ///
+/// Stability: stable since 1.2.
+///
 /// An app gives one to the viewfinder to change how the live picture looks, for example a red
 /// view for night use; there it changes only what is drawn on the screen, and captures, RAW files
 /// and developed copies are not affected by it. An app may also give one to the developer as
@@ -326,6 +328,8 @@ extension ColorLookupTable {
 /// A one-dimensional color lookup table read from a `.cube` file: three curves, one each for
 /// red, green and blue, of `size` samples each (Cube LUT Specification 1.0, section 6).
 ///
+/// Stability: stable since 1.2.
+///
 /// The viewfinder doesn't take this kind; ``ColorLookupTable`` is the one it uses. It is read
 /// and checked here so that a later version can convert it, and so that a file of this kind is
 /// told apart from a malformed one.
@@ -373,6 +377,8 @@ public struct OneDimensionalColorLookupTable: Sendable, Equatable {
 }
 
 /// Why a color lookup table or a `.cube` file was refused.
+///
+/// Stability: stable since 1.2.
 ///
 /// Each case says what was wrong, and for a file, on which line (counted from 1), for a
 /// developer's log. An interface shows one plain message for all of them, such as "This file
@@ -424,6 +430,8 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
 }
 
 /// A `.cube` file, read and checked: a three-dimensional or a one-dimensional table.
+///
+/// Stability: stable since 1.2.
 ///
 /// The reader follows the Cube LUT Specification 1.0 (Adobe, 2013) and fails closed: anything
 /// the specification doesn't allow is refused with a ``ColorLookupTableError``, and nothing is

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The metadata policy (issue #206, part 4; decision 201): the documented policy is the 1.1.0
 /// catalog, and a second policy changes what is written, what the read-back accepts and what a

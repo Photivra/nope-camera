@@ -12,6 +12,8 @@ import Foundation
 
 /// Why a look input was refused. No case carries any of the supplied text or values.
 ///
+/// Stability: stable since 1.2.
+///
 /// An interface shows one plain message, such as "This look can't be used.", without the case.
 public enum LookInputError: Error, Equatable, Sendable {
     /// A tone curve has fewer than ``ToneCurve/pointCountRange``'s lower bound of points.
@@ -41,6 +43,8 @@ public enum LookInputError: Error, Equatable, Sendable {
 
 /// A tone curve an app gives for its look: points from input to output, each coordinate from 0
 /// to 1, with inputs strictly increasing, from (0, 0) to (1, 1) (decision 208).
+///
+/// Stability: stable since 1.2.
 ///
 /// A value of this type is always valid. The package's developer applies it to the HEIF and JPEG
 /// copies in linear light when it is part of ``CopyLook``; the RAW file is never changed. Writing
@@ -133,6 +137,8 @@ public struct ToneCurve: Sendable, Equatable {
 
 /// The name an app gives to the camera profile it writes into a DNG (decision 208).
 ///
+/// Stability: stable since 1.2.
+///
 /// The DNG specification makes `ProfileName` (tag 50936) "A UTF-8 encoded string", of type
 /// ASCII or BYTE, stored as a "Null-terminated string" (DNG Specification 1.6.0.0, ProfileName).
 /// So the name is written as its UTF-8 bytes and a terminating NUL, and a NUL inside it would
@@ -191,6 +197,8 @@ public struct ProfileName: Sendable, Equatable {
 
 /// The dimensions of the look table written into a DNG camera profile, checked before any
 /// conversion (decision 208, issue #358).
+///
+/// Stability: stable since 1.2.
 ///
 /// The table is `ProfileLookTableDims` and `ProfileLookTableData` (DNG Specification 1.6.0.0,
 /// tags 50981 and 50982): hue, saturation and value divisions, with "HueDivisions >= 1",

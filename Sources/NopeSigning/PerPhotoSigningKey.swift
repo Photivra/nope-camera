@@ -3,6 +3,8 @@ import X509
 
 /// A P-256 private key that signs one file and is then discarded.
 ///
+/// Stability: stable since 1.2.
+///
 /// On a device it is a Secure Enclave key (`SecureEnclaveSigningKey.swift`); in the Simulator,
 /// which has no Secure Enclave, it is a software key (`SimulatorSoftwareSigningKey.swift`, compiled
 /// for the Simulator only). The key signs twice: once for the file's self-issued certificate, and
@@ -27,6 +29,8 @@ public protocol PerPhotoSigningKey: Sendable {
 }
 
 /// Creates a new ``PerPhotoSigningKey`` for each file.
+///
+/// Stability: stable since 1.2.
 ///
 /// The app uses ``SecureEnclaveKeyProvider`` on a device. Use ``platformKeyProvider()`` to get the
 /// right provider for the build: the Secure Enclave on a device, and a software key only in the

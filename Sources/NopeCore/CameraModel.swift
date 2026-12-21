@@ -3,6 +3,8 @@ import Observation
 
 /// The camera's state machine: the single object an interface talks to.
 ///
+/// Stability: stable since 1.2.
+///
 /// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
 /// ``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
 /// and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for
@@ -384,7 +386,7 @@ public final class CameraModel {
     /// Makes a share's random file name (``ShareCopy/start(files:photo:setting:neutralFileNames:random:)``):
     /// ``NeutralFileName/make()`` unless a test sets another, as the UI tests do to show one name
     /// whole in the share step (`-NopeSimulatedShareName`, Debug only).
-    @ObservationIgnored public var makesShareName: () -> String = NeutralFileName.make
+    @ObservationIgnored @_spi(NopeInternals) public var makesShareName: () -> String = NeutralFileName.make
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
@@ -567,7 +569,7 @@ public final class CameraModel {
     ///
     /// An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
     /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
-    public var canTakeNextPhoto: Bool {
+    @_spi(NopeInternals) public var canTakeNextPhoto: Bool {
         if saveQueue.isEmpty { return canCapture }
         guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
             ownResultCaptures == 0
@@ -988,7 +990,7 @@ public final class CameraModel {
     /// seconds (docs/design/BRACKETING.md, section 4). An assumption, to be confirmed on a
     /// device: the camera reports readings several times a second once it runs, so a reading
     /// normally arrives well within it.
-    public static let bracketReadingWaitSeconds: Double = 1
+    @_spi(NopeInternals) public static let bracketReadingWaitSeconds: Double = 1
 
     /// The bracket's frames, planned around the camera's exposure, waiting up to
     /// ``bracketReadingWaitSeconds`` for the first reading when there is none yet.
@@ -1231,7 +1233,7 @@ public final class CameraModel {
     /// closed the failure's message, by Dismiss or any other way, so nothing of it is left once
     /// the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
     /// kept. Call it when the message closes.
-    public func dropNotSavedPhoto() {
+    @_spi(NopeInternals) public func dropNotSavedPhoto() {
         guard pendingPhoto?.phase == .notSaved else { return }
         pendingPhoto = nil
     }

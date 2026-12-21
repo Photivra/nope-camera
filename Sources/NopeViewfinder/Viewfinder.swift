@@ -6,6 +6,8 @@ import SwiftUI
 /// for the AVFoundation backend (``CameraPreviewView``), and a placeholder for any other source,
 /// such as the simulated backend.
 ///
+/// Stability: stable since 1.2.
+///
 /// Pass it to `CameraScreen` as the viewfinder:
 ///
 /// ```swift
@@ -70,6 +72,8 @@ extension Viewfinder where Placeholder == ViewfinderPlaceholder {
 }
 
 /// The standard placeholder for a source without video: a plain area of the app's color.
+///
+/// Stability: stable since 1.2.
 public struct ViewfinderPlaceholder: View {
     /// The color of the area.
     let background: Color

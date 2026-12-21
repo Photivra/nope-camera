@@ -5,6 +5,8 @@ import Foundation
 /// at which a series stops, how dim the screen goes during a series, and the Live Activity's
 /// times.
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
 /// ``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``.
 ///

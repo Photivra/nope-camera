@@ -5,6 +5,8 @@ import os
 
 /// Adds photos to the photo library with add-only access (PhotoKit).
 ///
+/// Stability: stable since 1.2.
+///
 /// Thin adapter: asking for access shows a system prompt and adding changes the person's
 /// library, so a unit test can't run it. It is excluded from the coverage gate and verified on a
 /// device (docs/TESTING.md); its decisions are in ``PhotoKitMapping``.

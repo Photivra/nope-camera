@@ -3,6 +3,8 @@ import NopeCore
 
 /// What the Watch link needs from WatchConnectivity. ``SystemWatchSession`` is the system's
 /// `WCSession.default`; tests pass a fake.
+///
+/// Stability: stable since 1.2.
 @MainActor
 public protocol WatchConnectivitySession: AnyObject {
     /// Whether this device supports WatchConnectivity (`WCSession.isSupported()`): `false` on iPad.
@@ -34,6 +36,8 @@ public protocol WatchConnectivitySession: AnyObject {
 }
 
 /// The session's callbacks, delivered on the main actor.
+///
+/// Stability: stable since 1.2.
 @MainActor
 public protocol WatchSessionEvents: AnyObject, Sendable {
     /// Whether the package's messages that arrive are confirmed with an empty reply at once, on

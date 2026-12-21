@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// When the level gives its tap (docs/design/level-haptic.md, section 10, unit tests 1 to 10).
 struct LevelTapRuleTests {

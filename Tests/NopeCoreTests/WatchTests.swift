@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A fake of the iPhone app's WatchConnectivity link: records what it sends, and can be made
 /// unreachable or failing.

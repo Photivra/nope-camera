@@ -19,7 +19,8 @@
 #                    are Photivra Nope Camera's own; this scope still runs them over the package's
 #                    code, as before the split.
 #   --scope app      everything else: App/, Config/, Tools/, the Xcode project and its
-#                    Package.resolved: Photivra Nope Camera's own rules, with the package's
+#                    Package.resolved, and the example apps under Examples/ with their projects,
+#                    which hold the same rules: Photivra Nope Camera's own rules, with the package's
 #                    guarantees held over the app's code too. The entries of
 #                    security/allowed-networking.txt (files under Tools/) are checked here.
 # With no --scope, both run, one labeled pass after the other, and the check fails if either does.
@@ -42,7 +43,7 @@ case "$scope" in
     "$BASH" "$0" --scope app "$@" || status=1
     exit "$status" ;;
   package) label="security [package: Sources/, Vendor/, Package.swift]" ;;
-  app) label="security [app: App/, Config/, Tools/, the Xcode project]" ;;
+  app) label="security [app: App/, Examples/, Config/, Tools/, the Xcode projects]" ;;
   *) echo "security: unknown scope '$scope'; use --scope package or --scope app" >&2; exit 2 ;;
 esac
 

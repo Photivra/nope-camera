@@ -76,6 +76,8 @@ enum SignableFile: Equatable, Hashable, Sendable, CaseIterable {
 
 /// Why a file couldn't be signed. `PhotoSaver` then saves the file unsigned and the status says
 /// signing failed.
+///
+/// Stability: stable since 1.2.
 public enum PhotoSigningError: Error, Equatable, Sendable {
     /// A new key couldn't be created, for example because the Secure Enclave is unavailable.
     case keyCreationFailed

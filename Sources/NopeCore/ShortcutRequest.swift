@@ -3,6 +3,8 @@ import Foundation
 /// A request from outside the camera screen: Siri, the Shortcuts app, or another system entry
 /// point that runs one of the app's App Intents (issue #62).
 ///
+/// Stability: stable since 1.2.
+///
 /// The app's intents hold no rules of their own (AGENTS.md, "Siri and Shortcuts"): an intent
 /// turns its parameters into a request, hands it to a ``ShortcutInbox`` and reports the
 /// ``ShortcutOutcome``. ``CameraModel/serveShortcuts(from:settings:presets:)`` performs it with the same intents
@@ -65,6 +67,8 @@ public enum ShortcutRequest: Equatable, Sendable {
 
 /// The parameters of a "Take Photo" request: the delay before the shot, the lens and how many
 /// photos.
+///
+/// Stability: stable since 1.2.
 ///
 /// Every value is checked here, so an intent can pass what the person typed in Shortcuts as it
 /// is.
@@ -177,6 +181,8 @@ public struct PhotoShortcut: Equatable, Sendable {
 /// A lens a Siri or Shortcuts request asks for, as the Shortcuts app lists them: the rear lenses
 /// by kind, the default front lens, and the front ultra wide lens of a device with two front
 /// cameras (docs/plans/notes-1.1/FL.md).
+///
+/// Stability: stable since 1.2.
 public enum ShortcutLens: Equatable, Sendable, CaseIterable {
     /// The rear ultra wide camera.
     case ultraWide
@@ -221,6 +227,8 @@ public enum ShortcutLens: Equatable, Sendable, CaseIterable {
 }
 
 /// The range of a focus bracket asked for from Siri or Shortcuts.
+///
+/// Stability: stable since 1.2.
 public enum FocusBracketRange: String, CaseIterable, Equatable, Sendable {
     /// The range set in the app (``BracketModel/focus``).
     case asSet
@@ -231,6 +239,8 @@ public enum FocusBracketRange: String, CaseIterable, Equatable, Sendable {
 
 /// The parameters of a "Take Bracket" request: the frames, the step between them, their order,
 /// the delay and the lens.
+///
+/// Stability: stable since 1.2.
 ///
 /// The bracket is taken once, through the same bracket path as the shutter's, whether or not
 /// manual controls are on; the person's own bracket setting doesn't change. ``offered(by:)``
@@ -323,6 +333,8 @@ public struct BracketShortcut: Equatable, Sendable {
 /// The autofocus range a "Set Focus Range" request asks for. The camera has one range
 /// restriction (`AVCaptureDevice.autoFocusRangeRestriction`), so Close-Up and Far Focus exclude
 /// each other.
+///
+/// Stability: stable since 1.2.
 public enum FocusRangeChoice: Equatable, Sendable {
     /// No limit: autofocus searches the whole range, the default.
     case unlimited
@@ -335,6 +347,8 @@ public enum FocusRangeChoice: Equatable, Sendable {
 }
 
 /// The parameters of a "Set Photo Size" request: the lens and the size.
+///
+/// Stability: stable since 1.2.
 public struct PhotoSizeShortcut: Equatable, Sendable {
     /// The size, of those the lens offers (``Lens/photoSizeChoices``).
     public enum Size: Equatable, Sendable {
@@ -378,6 +392,8 @@ public struct PhotoSizeShortcut: Equatable, Sendable {
 /// photos or for how long, each `nil` to keep the value chosen in Interval Settings
 /// (``ManualControlsModel/interval``).
 ///
+/// Stability: stable since 1.2.
+///
 /// Values are moved into the ranges ``IntervalSettings`` allows. A time makes the series stop
 /// after that time, and a count without a time makes it stop after that number of photos; when
 /// a request has both, the time decides and the count is kept as the chosen number.
@@ -418,6 +434,8 @@ public struct IntervalShortcut: Equatable, Sendable {
 }
 
 /// How a ``ShortcutRequest`` ended, for Siri or Shortcuts to say.
+///
+/// Stability: stable since 1.2.
 ///
 /// It reports only whether photos were saved and signed, never image data or metadata
 /// (issue #62, "Privacy"). Each case says what an intent should say.
@@ -557,6 +575,8 @@ public enum ShortcutOutcome: Equatable, Sendable {
 }
 
 /// Why the camera couldn't take a photo for a ``ShortcutRequest``.
+///
+/// Stability: stable since 1.2.
 public enum CameraUnavailability: Equatable, Sendable {
     /// The person hasn't been asked for camera access yet. Say to open the app to allow it.
     case needsPermission

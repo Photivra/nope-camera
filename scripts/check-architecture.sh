@@ -2,7 +2,9 @@
 # Module import boundaries (AGENTS.md, "Architecture: interface separate from logic").
 # Each module under Sources/ may import only the modules and frameworks in its allowlist. The
 # app's interface, App/NopeUI (a framework target of the app's project, not part of the package;
-# decision 209), is checked the same way as the module NopeUI.
+# decision 209), is checked the same way as the module NopeUI. An attribute on an import, such as
+# `@_spi(NopeInternals)`, doesn't hide the module from this check. Every non-test target of App/
+# uses only the package's stable tier (decision 196).
 # Optional first argument: a directory to check instead of the repository root.
 set -euo pipefail
 
@@ -25,19 +27,51 @@ allowed_for() {
 }
 always="Swift Observation os"
 
-[[ -d Sources || -d App/NopeUI ]] || { echo "architecture checks passed (no Sources yet)"; exit 0; }
+[[ -d Sources || -d App || -d Examples ]] || { echo "architecture checks passed (no Sources, App or Examples yet)"; exit 0; }
 
 while IFS= read -r f; do
   if [[ "$f" == App/NopeUI/* ]]; then module=NopeUI; else module=$(echo "$f" | cut -d/ -f2); fi
   allowed=$(allowed_for "$module")
   [[ "$allowed" == "*" ]] && continue
   while IFS= read -r imp; do
-    name=$(echo "$imp" | sed -E 's/^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+(struct|class|enum|protocol|func|var|let|typealias)?[[:space:]]*([A-Za-z0-9_]+).*/\3/')
+    name=$(echo "$imp" | sed -E 's/^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+)*import[[:space:]]+(struct|class|enum|protocol|func|var|let|typealias)?[[:space:]]*([A-Za-z0-9_]+).*/\4/')
     if ! grep -qw -- "$name" <<<"$allowed $always"; then
       echo "architecture: $f imports $name, which $module may not import"; fail=1
     fi
-  done < <(grep -E '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]' "$f" || true)
+  done < <(grep -E '^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+)*import[[:space:]]' "$f" || true)
 done < <(find Sources App/NopeUI -name '*.swift' -type f 2>/dev/null | sort)
+
+# The app uses only the package's stable tier (decision 196, as changed by decision 209). Every
+# non-test target of App/ (the app, the Lock Screen camera, the controls, the watch app and the
+# NopeUI framework) imports the package's modules with a plain import: a line with `@_spi(` or
+# `@testable import` fails, so the not-promised tier (`@_spi(NopeInternals)`, docs/PACKAGE.md)
+# and internal declarations stay out of reach. Allowed only in the test bundles and in
+# App/NopeApp/DebugTools/, which is compiled only in Debug builds and drives the simulated
+# backend. Comment lines are not read.
+app_exempt='^App/(NopeAppUnitTests|NopeAppUITests|NopeAppIntentsUITests|NopeWatchUITests|NopeApp/DebugTools)/'
+while IFS= read -r f; do
+  [[ "$f" =~ $app_exempt ]] && continue
+  while IFS= read -r hit; do
+    echo "architecture: $f:${hit%%:*} reaches past the package's stable tier (@_spi or @testable import); App/ uses only the stable tier (docs/PACKAGE.md)"
+    fail=1
+  done < <(sed -E 's#//.*##' "$f" | grep -nE '@_spi[[:space:]]*\(|@testable[[:space:]]+import' || true)
+done < <(find App -name '*.swift' -type f 2>/dev/null | sort)
+
+# The example apps (Examples/; issue #206, part 5) are the measure of the stable tier: they use the
+# package as an outside project would, so no file of theirs, tests included, reaches the
+# not-promised tier (`@_spi(`) or the package's internal declarations (`@testable import` of a
+# Nope module). A test target (a folder whose name ends in Tests) may use `@testable import` of
+# the example's own app module. Comment lines are not read.
+while IFS= read -r f; do
+  while IFS= read -r hit; do
+    line=${hit%%:*}; text=${hit#*:}
+    if [[ "$text" =~ @_spi[[:space:]]*\( ]] || [[ "$text" =~ @testable[[:space:]]+import[[:space:]]+Nope ]] ||
+       ! [[ "$f" =~ ^Examples/([^/]+/)*[A-Za-z0-9_]*Tests/ ]]; then
+      echo "architecture: $f:$line reaches past the package's stable tier (@_spi or @testable import); an example uses only the stable tier (docs/PACKAGE.md)"
+      fail=1
+    fi
+  done < <(sed -E 's#//.*##' "$f" | grep -nE '@_spi[[:space:]]*\(|@testable[[:space:]]+import' || true)
+done < <(find Examples -name '*.swift' -type f 2>/dev/null | sort)
 
 # One clock source (issue #107): NopeCore reads the wall clock only through NopeClock, so a
 # deadline or a duration can't be measured on a clock the person's time setting moves.
