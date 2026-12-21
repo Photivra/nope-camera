@@ -60,12 +60,20 @@
     "Front Ultra Wide" : {
       "comment" : "The front ultra wide camera, as a lens choice. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front."
     },
+    "Light" : {
+      "comment" : "The setting of nope.'s Turn the Light On or Off action: on or off.",
+      "extractionState" : "manual"
+    },
     "Metered First" : {
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the photo at the metered exposure first, then darker and brighter ones.",
       "extractionState" : "manual"
     },
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
+    },
+    "On or Off" : {
+      "comment" : "The choice of nope.'s light and night mode actions: on or off.",
+      "extractionState" : "manual"
     },
     "Open Help" : {
       "comment" : "The name of nope.'s action that opens nope.'s Help, its guide to every feature and setting, in Siri and the Shortcuts app. Help is the name of the screen.",
@@ -107,6 +115,34 @@
       "comment" : "A setting of nope.'s Take Bracket action with the type Focus: which focus positions the bracket covers.",
       "extractionState" : "manual"
     },
+    "Set night mode to ${state}" : {
+      "comment" : "How nope.'s Set Night Mode action reads in the Shortcuts editor. ${state} is \"On\" or \"Off\". Keep ${state} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Switch state: Off" : {
+      "comment" : "A choice of nope.'s light and night mode actions, also said to Siri, as in \"Turn off the light\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Switch state: On" : {
+      "comment" : "A choice of nope.'s light and night mode actions, also said to Siri, as in \"Turn on the light\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "Take a ${type} bracket of ${focusFrames} photos" : {
       "comment" : "How nope.'s Take Bracket action reads in the Shortcuts editor with the type Focus. ${type} is the type, \"Focus\"; ${focusFrames} is a number of photos. Keep both placeholders unchanged.",
       "extractionState" : "manual"
@@ -130,6 +166,26 @@
     "The focus bracket stopped: %lld of %lld photos saved." : {
       "comment" : "Siri's answer when a focus bracket ended before its last frame. The first number is the photos saved, the second the frames asked for.",
       "extractionState" : "manual"
+    },
+    "Turn the Light On or Off" : {
+      "comment" : "The name of nope.'s action that turns the camera's steady light (the torch) on or off, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Turn the light ${state}" : {
+      "comment" : "How nope.'s Turn the Light On or Off action reads in the Shortcuts editor. ${state} is \"On\" or \"Off\". Keep ${state} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Turns nope.'s steady light on or off. On opens nope.; the light turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the review of new wording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns Photivra Nope Camera's steady light on or off. On opens the app; the light turns off when the app closes. Needs Assistant Access, in Photivra Nope Camera › Settings › Privacy."
+          }
+        }
+      }
     },
     "the front ultra wide camera" : {
       "comment" : "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front ultra wide camera?\". Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
@@ -347,12 +403,6 @@
     },
     "Night mode is on." : {
       "comment" : "Siri's answer after nope.'s night mode was turned on."
-    },
-    "Night Mode Off" : {
-      "comment" : "The name of the shortcut that turns nope.'s night mode off, in the Shortcuts app."
-    },
-    "Night Mode On" : {
-      "comment" : "The name of the shortcut that turns nope.'s night mode on, in the Shortcuts app."
     },
     "No Delay" : {
       "comment" : "A choice of the Delay setting of nope.'s Take Photo action: take the photo at once."
