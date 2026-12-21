@@ -313,7 +313,7 @@ struct LensInfoLabel: View {
         guard !lens.supportsBayerRAW else { return magnification ?? Text(verbatim: "") }
         let noRAW = Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
         guard let magnification else { return noRAW }
-        return magnification + Text(verbatim: ", ") + noRAW
+        return Text("\(magnification), \(noRAW)", bundle: .module, comment: "VoiceOver value of a lens without RAW: its magnification, then No RAW, such as 2×, No RAW.")
     }
 }
 
