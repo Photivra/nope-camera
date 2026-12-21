@@ -464,6 +464,13 @@ public final class NopeSettings {
         return changed
     }
 
+    /// The details with a switch of their own, outside the metadata master switch: the
+    /// configuration's ``NopeConfiguration/itemsOutsideRemoveAll``. An interface shows them apart
+    /// from the details the master switch turns off.
+    public var itemsOutsideRemoveAll: Set<MetadataItem> {
+        configuration.itemsOutsideRemoveAll
+    }
+
     /// Turns the metadata master switch on or off, and saves the change.
     ///
     /// Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.

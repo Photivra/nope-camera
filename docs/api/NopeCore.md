@@ -35472,7 +35472,8 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 var enabledItems: Set<MetadataItem> { get }
 ```
 
-The optional items that are on. Always empty while ``removesAllOptionalDetails`` is on.
+The optional items that are on. While ``removesAllOptionalDetails`` is on, only details
+the app keeps outside the master switch.
 
 ## `MetadataSettings/init()`
 
@@ -35541,36 +35542,44 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 var removesAllOptionalDetails: Bool { get }
 ```
 
-Whether "Remove all optional details" is on. When it is, ``enabledItems`` is empty.
+Whether "Remove all optional details" is on. When it is, ``enabledItems`` holds only
+details the app keeps outside the master switch (``NopeConfiguration/itemsOutsideRemoveAll``).
 
-## `MetadataSettings/set(_:isOn:)`
+## `MetadataSettings/set(_:isOn:outsideRemoveAll:)`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
 
 ```swift
-mutating func set(_ item: MetadataItem, isOn: Bool)
+mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
 ```
 
-Turns one optional item on or off. Turning an item on turns the master switch off.
+Turns one optional item on or off. Turning an item on turns the master switch off, unless
+the item is outside it.
 
 - Parameters:
   - item: The item.
   - isOn: Whether it is written.
+  - outsideRemoveAll: The items outside the master switch
+    (``NopeConfiguration/itemsOutsideRemoveAll``). Defaults to none.
 
-## `MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)`
+## `MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
 
 ```swift
-mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>)
+mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 ```
 
-Turns "Remove all optional details" on or off.
+Turns "Remove all optional details" on or off. Details outside the master switch keep
+their setting.
 
 - Parameters:
   - isOn: `true` turns every item off; `false` turns on exactly `items`.
   - items: The items that come on when the master is turned off: the app's choice.
     ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
+  - outside: The items outside the master switch, which keep their setting.
+    ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOutsideRemoveAll``.
+    Defaults to none.
 
 ## `MetadataSettings/signsPhotos`
 
@@ -37080,12 +37089,12 @@ The privacy switches' starting values are part of it, under the save settings' k
 that wants other starting values for Details in Each Photo, Location or Sign Each Photo
 puts them here.
 
-## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:timing:drive:)`
+## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:itemsOutsideRemoveAll:development:metadataText:dngPreview:viewer:capture:timing:drive:)`
 
 public, declared in `Sources/NopeCore/NopeConfiguration.swift`
 
 ```swift
-init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
+init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, itemsOutsideRemoveAll: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
 ```
 
 Creates a configuration. Every argument is required.
@@ -37099,6 +37108,8 @@ Creates a configuration. Every argument is required.
     as ``CameraSetup/factory``.
   - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
     turned off.
+  - itemsOutsideRemoveAll: The details with a switch of their own, outside Remove All
+    Optional Details.
   - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
   - metadataText: The generic camera model's text.
   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
@@ -37118,6 +37129,19 @@ var itemsOnWhenCustomizing: Set<MetadataItem>
 The optional details that come on when the person turns off Remove All Optional Details
 (``NopeSettings/setRemovesAllOptionalDetails(_:)``). The app's choice; the package has
 none of its own.
+
+## `NopeConfiguration/itemsOutsideRemoveAll`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var itemsOutsideRemoveAll: Set<MetadataItem>
+```
+
+The optional details that have a switch of their own, outside Remove All Optional
+Details: turning one on leaves the master switch as it is, and the master switch leaves
+it as it is (``MetadataSettings/set(_:isOn:outsideRemoveAll:)``). Whether one starts on is
+in ``factorySettings``. The app's choice; the package has none of its own.
 
 ## `NopeConfiguration/metadataPolicy`
 
@@ -38218,6 +38242,18 @@ brightness control.
 Other features read it to work in the dark. The astro helper turns it on, and turns it off
 again when the helper ends if it turned it on (``CameraModel/setAstro(_:settings:)``).
 
+## `NopeSettings/itemsOutsideRemoveAll`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var itemsOutsideRemoveAll: Set<MetadataItem> { get }
+```
+
+The details with a switch of their own, outside the metadata master switch: the
+configuration's ``NopeConfiguration/itemsOutsideRemoveAll``. An interface shows them apart
+from the details the master switch turns off.
+
 ## `NopeSettings/keepsNightModeAfterAstro`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38770,7 +38806,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Turns one metadata item on or off, and saves the change.
 
 - Parameters:
-  - item: The item. See ``MetadataSettings/set(_:isOn:)``.
+  - item: The item. See ``MetadataSettings/set(_:isOn:outsideRemoveAll:)``.
   - isIncluded: Whether files should carry the item.
 
 ## `NopeSettings/setMirrorsFrontCamera(_:)`
@@ -38916,7 +38952,7 @@ Turns the metadata master switch on or off, and saves the change.
 
 Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
 
-- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
+- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)``.
 
 ## `NopeSettings/setShootingMode(_:isShown:)`
 

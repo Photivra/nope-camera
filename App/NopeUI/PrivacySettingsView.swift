@@ -62,22 +62,13 @@ struct PrivacySettingsView: View {
     /// The items under Other Details: every offered item but Location, which has its own
     /// section.
     private var otherItems: [MetadataItem] {
-        MetadataItem.offeredInSettings.filter { $0 != .location && !Self.isOutsideRemoveAll($0) }
+        MetadataItem.offeredInSettings.filter { $0 != .location && !settings.itemsOutsideRemoveAll.contains($0) }
     }
 
     /// The details with a switch of their own, outside Remove All Optional Details
-    /// (`MetadataConfig.itemsOutsideRemoveAll`, which the app passes as
-    /// `NopeConfiguration.itemsOutsideRemoveAll`).
+    /// (`NopeSettings.itemsOutsideRemoveAll`, which the app sets in its configuration).
     private var outsideItems: [MetadataItem] {
-        MetadataItem.offeredInSettings.filter(Self.isOutsideRemoveAll)
-    }
-
-    /// Whether a detail has a switch of its own, outside the master switch.
-    ///
-    /// - Parameter item: The detail.
-    /// - Returns: `true` for an item in `MetadataConfig.itemsOutsideRemoveAll`.
-    static func isOutsideRemoveAll(_ item: MetadataItem) -> Bool {
-        MetadataConfig.itemsOutsideRemoveAll.contains(item)
+        MetadataItem.offeredInSettings.filter(settings.itemsOutsideRemoveAll.contains)
     }
 
     /// One section per detail outside the master switch, such as Lens Correction Instructions:

@@ -50,6 +50,21 @@ struct FactorySettingsTests {
 
     // MARK: - The empty snapshot and the built-in values
 
+    /// The settings give an interface the configuration's outside details, and keep them on when
+    /// the master switch is turned on.
+    @Test func theSettingsKeepTheConfigurationsOutsideDetails() {
+        var configuration = NopeConfiguration.test
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: configuration).itemsOutsideRemoveAll.isEmpty)
+        configuration.itemsOutsideRemoveAll = [.lensCorrections]
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: configuration)
+        #expect(settings.itemsOutsideRemoveAll == [.lensCorrections])
+        settings.setMetadataItem(.lensCorrections, isIncluded: true)
+        #expect(settings.metadata.removesAllOptionalDetails)
+        settings.setRemovesAllOptionalDetails(false)
+        settings.setRemovesAllOptionalDetails(true)
+        #expect(settings.metadata.enabledItems == [.lensCorrections])
+    }
+
     /// The configuration keeps the values it is given; the package adds none.
     @Test func theConfigurationKeepsTheValuesItIsGiven() {
         let configuration = NopeConfiguration(

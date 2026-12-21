@@ -6,9 +6,6 @@ import NopeCore
 
 /// Photivra Nope Camera's factory settings and factory camera.
 enum FactorySettingsConfig {
-    /// Every setting before the person changes it, and what Factory Defaults returns to. Each
-    /// field must be written: `FactorySettings` has no default. For another app: any value of
-    /// each, such as night mode on or JPEG added to the formats.
     /// The save settings: the package's built-in ones, with Lens Correction Instructions on
     /// outside Remove All Optional Details (`MetadataConfig.itemsOutsideRemoveAll`).
     static var save: SaveSettings {
@@ -17,6 +14,9 @@ enum FactorySettingsConfig {
         return save
     }
 
+    /// Every setting before the person changes it, and what Factory Defaults returns to. Each
+    /// field must be written: `FactorySettings` has no default. For another app: any value of
+    /// each, such as night mode on or JPEG added to the formats.
     static var values: FactorySettings {
         FactorySettings(
             // RAW only, every optional detail removed but Lens Correction Instructions, which has

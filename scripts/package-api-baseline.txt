@@ -3433,6 +3433,7 @@ NopeCore	NopeSettings/interval	@MainActor var interval: IntervalSettings? { get 
 NopeCore	NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)	@MainActor static func isAvailable(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/isNightModeFromAstro	@MainActor var isNightModeFromAstro: Bool { get set }
 NopeCore	NopeSettings/isNightModeOn	@MainActor var isNightModeOn: Bool { get set }
+NopeCore	NopeSettings/itemsOutsideRemoveAll	@MainActor var itemsOutsideRemoveAll: Set<MetadataItem> { get }
 NopeCore	NopeSettings/keepsNightModeAfterAstro	@MainActor var keepsNightModeAfterAstro: Bool { get set }
 NopeCore	NopeSettings/keepsScreenOn	@MainActor var keepsScreenOn: Bool { get set }
 NopeCore	NopeSettings/lastPhotoOpens	@MainActor var lastPhotoOpens: LastPhotoOpens { get set }

@@ -43,17 +43,18 @@ struct AppConfigurationTests {
         #expect(settings.metadata.removesAllOptionalDetails && !settings.metadata.isOn(.lensCorrections))
         settings.setMetadataItem(.lensCorrections, isIncluded: true)
         #expect(settings.metadata.removesAllOptionalDetails)
-        #expect(PrivacySettingsView.isOutsideRemoveAll(.lensCorrections) && !PrivacySettingsView.isOutsideRemoveAll(.location))
+        #expect(settings.itemsOutsideRemoveAll == [.lensCorrections])
     }
 
     /// No detail comes on when the master is turned off: the person turns on each one
-    /// (the maintainer's decision of 2026-12-21).
+    /// (the maintainer's decision of 2026-12-21). Only Lens Correction Instructions, which has a
+    /// switch of its own, is on, as it was before.
     @Test func noDetailComesOnWhenCustomizing() {
         #expect(NopeConfiguration.app.itemsOnWhenCustomizing.isEmpty)
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.setRemovesAllOptionalDetails(false)
         #expect(settings.metadata.isCustom)
-        #expect(settings.metadata.enabledItems.isEmpty)
+        #expect(settings.metadata.enabledItems == [.lensCorrections])
     }
 
     // MARK: - Factory settings
@@ -67,7 +68,7 @@ struct AppConfigurationTests {
         #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
         #expect(values.save.formats == [.raw])
         #expect(values.save.metadata.removesAllOptionalDetails)
-        #expect(values.save.metadata.enabledItems.isEmpty)
+        #expect(values.save.metadata.enabledItems == [.lensCorrections])
         #expect(!values.save.metadata.signsPhotos)
         #expect(values.save.metadata.ownerName.isEmpty && values.save.metadata.copyrightNotice.isEmpty)
         #expect(!values.showsManualControls)
@@ -109,7 +110,8 @@ struct AppConfigurationTests {
     }
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
-    /// appearance as 1.1.0's Standard; nothing is written to the store.
+    /// appearance as 1.1.0's Standard, but Lens Correction Instructions is on (the maintainer's
+    /// decision of 2026-12-21); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -118,6 +120,7 @@ struct AppConfigurationTests {
         let builtIn = NopeSettings(store: InMemorySettingsStore(), configuration: builtInConfiguration)
         var expected = FactorySettings(builtIn)
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
+        expected.save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
         #expect(app.theme == .standard)
