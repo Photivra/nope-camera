@@ -71,7 +71,7 @@ struct CopiesSettingsView: View {
     static let developmentText = Text(
         "Copies have no tone curve: closest to the sensor, so they look flat and low in contrast. Edit them to taste.",
         tableName: "Honesty", bundle: .module,
-        comment: "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Draft wording for the Honesty review.")
+        comment: "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
 
     /// The three file options.
     private var filesSection: some View {

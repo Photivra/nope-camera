@@ -1149,7 +1149,8 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
   `PictureStyleRenderingOptions`; the RAW is unchanged, and Also Save Unmodified adds the plain
   copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
-  into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles").
+  into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
+  `hasToneCurve` lets the photo's details say when the copy got the tone curve.
 - **Color space.** The table is applied in the space the app passes (`ColorTableSpace`). The
   developer converts the copy's pixels into it before the lookup and back after it
   (`CIColorCubeWithColorSpace`), so a color the space can't hold is clipped. Photivra Nope Camera

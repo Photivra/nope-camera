@@ -145,7 +145,8 @@ NopeCore	AppliedPictureStyle	: Equatable
 NopeCore	AppliedPictureStyle	: Sendable
 NopeCore	AppliedPictureStyle	: SendableMetatype
 NopeCore	AppliedPictureStyle	struct AppliedPictureStyle
-NopeCore	AppliedPictureStyle/init(name:)	init(name: String?)
+NopeCore	AppliedPictureStyle/hasToneCurve	let hasToneCurve: Bool
+NopeCore	AppliedPictureStyle/init(name:hasToneCurve:)	init(name: String?, hasToneCurve: Bool = false)
 NopeCore	AppliedPictureStyle/name	let name: String?
 NopeCore	AssistSettings	: Equatable
 NopeCore	AssistSettings	: Sendable
@@ -3789,6 +3790,7 @@ NopeCore	PhotoDetails/Processing	: SendableMetatype
 NopeCore	PhotoDetails/Processing	enum Processing
 NopeCore	PhotoDetails/Processing/byDevice	case byDevice
 NopeCore	PhotoDetails/Processing/developed	case developed
+NopeCore	PhotoDetails/Processing/developedWithToneCurve	case developedWithToneCurve
 NopeCore	PhotoDetails/Processing/none	case none
 NopeCore	PhotoDetails/RAWCompression	: Equatable
 NopeCore	PhotoDetails/RAWCompression	: Sendable

@@ -85,6 +85,10 @@ struct PhotoSaverStyleTests {
         #expect(await developer.base.developments.formats.isEmpty)
         #expect(saved.formats == [.raw, .heif, .jpeg])
         #expect(await library.added.first?.count == 2)
+        // The photo's details must not say "no tone curve" for a copy that got one (#353).
+        let files = (await library.added.first ?? []).flatMap { [$0.primary] + ($0.alternate.map { [$0] } ?? []) }
+        let styled = files.compactMap(\.pictureStyle)
+        #expect(styled.count == 2 && styled.allSatisfy { $0.hasToneCurve == toneCurve })
     }
 
     @Test func noStyleDevelopsAsBefore() async throws {

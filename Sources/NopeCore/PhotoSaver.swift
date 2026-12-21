@@ -518,7 +518,10 @@ public struct PhotoSaver: Sendable {
                     // on (plan decision PS8).
                     developed = try await styled.developer.develop(
                         raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan
-                    ).applying(AppliedPictureStyle(name: settings.metadata.namesPictureStyle ? styled.name : nil))
+                    ).applying(
+                        AppliedPictureStyle(
+                            name: settings.metadata.namesPictureStyle ? styled.name : nil,
+                            hasToneCurve: styled.rendering.toneCurveAmount > 0))
                 } else {
                     developed = try await developer.develop(
                         raw, to: format, options: settings.fileOptions, metadata: plan)

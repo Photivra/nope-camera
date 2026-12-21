@@ -242,7 +242,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "processes this file before Photivra Nope Camera receives it").exists)
         XCTAssertTrue(element(app, containing: "this lens lets apps turn it off, and Photivra Nope Camera does").exists)
         XCTAssertTrue(element(app, containing: "What the App Does").exists)
-        XCTAssertTrue(element(app, containing: "get no tone curve").exists)
+        XCTAssertTrue(element(app, containing: "get no tone curve, noise reduction").exists)
         try auditFormatSheet(app)
         let marker = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
         let swipes = scrollSheet(app, to: marker)

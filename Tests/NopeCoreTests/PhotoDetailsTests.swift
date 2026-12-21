@@ -89,6 +89,20 @@ struct PhotoDetailsTests {
         #expect(details.lockedItems == LockedMetadataItem.allCases)
     }
 
+    @Test(arguments: [false, true])
+    func aStyledCopySaysWhetherItGotTheToneCurve(hasToneCurve: Bool) {
+        let checked = Self.checked(.heif, Self.heifInventory)
+        let styled = PhotoDetails.CheckedFile(
+            file: checked.file.applying(AppliedPictureStyle(name: nil, hasToneCurve: hasToneCurve)),
+            readBack: checked.readBack)
+        let details = Self.build([styled])
+        #expect(details.files[0].processing == (hasToneCurve ? .developedWithToneCurve : .developed))
+    }
+
+    @Test func aStyleIsWithoutAToneCurveUnlessSaid() {
+        #expect(!AppliedPictureStyle(name: "A").hasToneCurve)
+    }
+
     @Test func developedFilesFallBackToTheEXIFSize() {
         let details = Self.build([Self.checked(.jpeg, Self.heifInventory)])
         #expect(details.files[0].pixelWidth == 4000 && details.files[0].pixelHeight == 3000)

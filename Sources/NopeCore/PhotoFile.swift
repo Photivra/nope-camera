@@ -81,12 +81,20 @@ public struct AppliedPictureStyle: Equatable, Sendable {
     /// The style's name, or `nil` when the person's Picture Style Name switch is off
     /// (``MetadataSettings/namesPictureStyle``, PS8).
     public let name: String?
+    /// Whether the styled copy also got the decoder's global tone curve, because the app's
+    /// Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+    /// details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
+    /// curve is never described as having none (issue #353).
+    public let hasToneCurve: Bool
 
     /// Creates an applied style.
     ///
-    /// - Parameter name: The style's name, or `nil` to leave it out.
-    public init(name: String?) {
+    /// - Parameters:
+    ///   - name: The style's name, or `nil` to leave it out.
+    ///   - hasToneCurve: Whether the copy also got the global tone curve. Defaults to `false`.
+    public init(name: String?, hasToneCurve: Bool = false) {
         self.name = name
+        self.hasToneCurve = hasToneCurve
     }
 }
 

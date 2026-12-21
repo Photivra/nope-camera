@@ -72,9 +72,9 @@ struct ProcessingNote: View {
     /// What the app does to this lens's file and to the copies it develops from a RAW.
     private var byTheApp: Text {
         Text(
-            "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get no tone curve, and the app turns off noise reduction, sharpening and local tone mapping for them.",
+            "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). HEIF, JPEG and RAW are file format names. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// The sentence shown while a picture style is in use: the lens's own file is never styled.

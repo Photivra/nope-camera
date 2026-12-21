@@ -595,7 +595,9 @@ struct ProcessingSection: View {
     @ViewBuilder static func look(of processing: PhotoDetails.Processing) -> some View {
         switch processing {
         case .developed:
-            Text("No tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Draft wording for the Honesty review.")
+            Text("No tone curve, noise reduction, sharpening or local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Approved by the maintainer, 2026-12-21.")
+        case .developedWithToneCurve:
+            Text("Apple's standard tone curve, because Tone Curve with Styles is on. No noise reduction, sharpening or local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a styled copy that also got the decoder's global tone curve because the person's Tone Curve with Styles setting was on (issues #353, #362). \"Tone Curve with Styles\" is the setting's name. Approved by the maintainer, 2026-12-21.")
         case .none, .byDevice:
             EmptyView()
         }

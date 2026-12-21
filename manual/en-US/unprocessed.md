@@ -16,7 +16,7 @@ tests: NeutralDevelopmentTests, ProcessedMarkerUITests, CapturePolicyTests
 With RAW on, as it is from the start, each photo from a lens that can save RAW is one frame
 from the sensor, saved as a RAW file (DNG). It is never ProRAW, and frames are never merged. You can also save HEIF
 or JPEG, or save them in place of the RAW: the app develops each copy from the same single
-frame, with no frames merged, no tone curve, and with noise reduction, sharpening and local
+frame, with no frames merged and, by default, no tone curve, and with noise reduction, sharpening and local
 tone mapping turned off.
 See [Shoot RAW](topic:shoot-raw) and [How HEIF and JPEG copies are developed](topic:neutral-copies).
 

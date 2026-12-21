@@ -139,6 +139,10 @@ public struct PhotoDetails: Equatable, Sendable {
         case none
         /// Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
         case developed
+        /// Developed by the app from the RAW with a picture style and the global tone curve,
+        /// because the app's Tone Curve with Styles setting was on
+        /// (``AppliedPictureStyle/hasToneCurve``).
+        case developedWithToneCurve
         /// Processed by the phone's camera, because the lens can't save RAW.
         case byDevice
     }
@@ -583,7 +587,8 @@ extension PhotoDetails {
         let isRAW = file.format == .raw
         let width = isRAW ? integer(Tag.imageWidth, in: inventory) : image?.pixelWidth ?? integer(Tag.pixelXDimension, in: inventory, directory: .exif)
         let height = isRAW ? integer(Tag.imageLength, in: inventory) : image?.pixelHeight ?? integer(Tag.pixelYDimension, in: inventory, directory: .exif)
-        let processing: Processing = isRAW ? .none : file.isProcessedByDevice ? .byDevice : .developed
+        let processing: Processing = isRAW ? .none : file.isProcessedByDevice ? .byDevice
+            : file.pictureStyle?.hasToneCurve == true ? .developedWithToneCurve : .developed
         let isDeveloped = !isRAW && !file.isProcessedByDevice
         return File(
             format: file.format, byteCount: file.data.count, pixelWidth: width, pixelHeight: height,
