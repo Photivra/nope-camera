@@ -2,6 +2,7 @@
 
 Usage: third_party_notices.py <repo-root> [--c2pa-work <dir> --rust-sysroot <dir>]
                               [--swift-checkouts <dir>] [--write]
+       third_party_notices.py <repo-root> --output <folder> --app-name <name>
 
   --c2pa-work <dir>        the folder scripts/build-c2pa-lib.sh used, after a build: the prepared
                            c2pa-rs checkout and its target/<target>/release/libc2pa_c.a. Writes or
@@ -15,6 +16,13 @@ Usage: third_party_notices.py <repo-root> [--c2pa-work <dir> --rust-sysroot <dir
                            checks App/NopeUIResources/THIRD-PARTY-NOTICES.txt, and fails if
                            a checkout has C code outside the targets this file covers.
   --write                  update the files instead of checking them.
+  --output <folder>        for another app built on the package, such as Examples/ExampleCamera:
+                           writes THIRD-PARTY-NOTICES.txt and C2PA-LIBRARY-LICENSES.txt into
+                           <folder>, made from the checked copies in App/NopeUIResources/ with
+                           --app-name in place of Photivra Nope Camera's name in their opening
+                           sentence. Every license text and notice is kept as it is. Reads those
+                           two files only; fails if the name isn't where it is expected or if
+                           Photivra Nope Camera's name is left anywhere. Used alone.
 
 scripts/check-c2pa-lib-licenses.sh runs the C2PA part; the build workflow's c2pa-lib job runs
 the Swift part. Reads only, apart from --write; makes no network requests itself (cargo may,
@@ -425,6 +433,31 @@ def swift_side(checkouts):
     return lines + ["", "License texts", "-------------", ""] + texts.render()
 
 
+OUTPUT_FILES = ["THIRD-PARTY-NOTICES.txt", "C2PA-LIBRARY-LICENSES.txt"]
+APP_NAME = "Photivra Nope Camera"
+
+
+def output_for_app(folder, app_name):
+    """Writes the two notice files into folder for another app, with its name in their opening."""
+    if not app_name.strip() or re.search(r"(?i)photivra|nope camera", app_name):
+        sys.exit("notices: --app-name must be the other app's own name")
+    texts = {}
+    for name in OUTPUT_FILES:
+        text = read(os.path.join(ROOT, RESOURCES, name))
+        opening = "\n".join(text.split("\n")[:3])
+        if text.count(APP_NAME) != 1 or APP_NAME not in opening:
+            sys.exit(f"notices: {RESOURCES}/{name} doesn't name the app once, in its first three lines")
+        texts[name] = text.replace(APP_NAME, app_name)
+        if re.search(r"(?i)photivra|nope camera", texts[name]):
+            sys.exit(f"notices: {RESOURCES}/{name} still names Photivra Nope Camera after the name is replaced")
+    os.makedirs(folder, exist_ok=True)
+    for name, text in texts.items():
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as handle:
+            handle.write(text)
+        print(f"notices: wrote {name} for {app_name}")
+    return 0
+
+
 def main():
     global ROOT
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -433,8 +466,14 @@ def main():
     parser.add_argument("--rust-sysroot")
     parser.add_argument("--swift-checkouts")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--output")
+    parser.add_argument("--app-name")
     args = parser.parse_args()
     ROOT = os.path.abspath(args.root)
+    if args.output or args.app_name:
+        if not (args.output and args.app_name) or args.c2pa_work or args.swift_checkouts or args.write:
+            parser.error("--output needs --app-name, and is used alone")
+        return output_for_app(os.path.abspath(args.output), args.app_name)
     status = 0
     if args.c2pa_work:
         if not args.rust_sysroot:
