@@ -178,7 +178,10 @@ On iPad the words are "iPad" and "This iPad".
 warnings, and Night Mode is red on black. Part 1 uses red for the record disc, the "REC" dot and
 the tally frame. **Fix:** a token `recording` (the system red), used only for the state "this
 camera is recording now", always with a shape or the text "REC". An error stays amber with its
-symbol and words, never red. In Night Mode, where everything is red, recording is told apart by
+symbol and words, never red. **The record button is red in Video in every theme** (the
+maintainer, 2026-12-21: "make the record button red in video mode"): the disc before recording
+and the square while recording use `recording`, never the theme's own colors or the tint, and the
+ring keeps the shutter's color. In Photo the shutter is unchanged. In Night Mode, where everything is red, recording is told apart by
 shape and text alone: the square in the button, "REC", and the frame (part 1 already says so).
 False color uses several colors by its nature; its legend carries the level of each band as text,
 and zebras stay as the tool that doesn't depend on color. The band colors are chosen and checked
@@ -241,8 +244,8 @@ maintainer, 2026-12-15); `lens-while-busy.md` records it as an exception "for th
 capture". Part 1 dims the lens buttons and the pills while recording. A recording lasts minutes,
 not a moment, and a control that looks ready but ignores a tap for minutes hides the system's
 state (Nielsen Norman, 1). **Proposed:** keep part 1's dimming for recordings, and say in
-`lens-while-busy.md` that the 1.2.0 exception covers captures and series, not recordings. Decision
-V26.
+`lens-while-busy.md` that the 1.2.0 exception covers captures and series, not recordings. The
+maintainer agreed on 2026-12-21 (V26).
 
 **F15. A stray press.** Stopping needs no confirmation (it loses nothing, and every camera works
 so). Starting from a control outside the app is the risk: section 10 has the Lock Screen control
@@ -690,7 +693,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. Until answered, the design is written to the recommended option.
+Each is asked one at a time. All seven were answered on 2026-12-21.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -700,11 +703,12 @@ Each is asked one at a time. Until answered, the design is written to the recomm
 | V23 | Does video get one of the ten Siri phrases? | **Decided 2026-12-21:** yes; "Start recording with nope." takes Open Quick Start's slot. Open Quick Start stays an action in Shortcuts, and Open Help keeps its phrase | Take Bracket's slot; or no phrase in 1.3.0 |
 | V24 | Where does video sit on the store page and the site? | **Decided 2026-12-21, as recommended:** its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
 | V25 | The names of F12 | **Decided 2026-12-21:** Viewfinder Look (As Recorded, Normal Contrast), Red Frame While Recording and "False Color", as proposed. The one label for HEVC was not part of the question and stays a proposal for the Honesty review | Keep part 1's names |
-| V26 | Are the lens buttons and pills dimmed during a recording (F14)? | Yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
+| V26 | Are the lens buttons and pills dimmed during a recording (F14)? | **Decided 2026-12-21, as recommended:** yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
 
-**Changes to part 1 that follow from this page,** made in part 1 only after the maintainer's
-answers: the names of V25; "color"; the messages of F4; section 5's table replaced by the groups
-of section 6; the Live Aids line of V21.
+**Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
+plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to
+the groups of section 6. **Still proposals of this page,** not yet in part 1: the messages of F4,
+the battery banner of F10, the single HEVC label of F12 and the time-lapse sound rule of F19.
 
 **Added to the plan's groups if accepted** (sizes as the plan's): VU gains the saving state and
 the layout rules (S); a new group **VV**, the viewer page and What's in This Video (M); VW gains
