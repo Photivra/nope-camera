@@ -221,17 +221,32 @@ struct AppliedPictureStyle
 
 A picture style applied to a copy, as the file's signature records it (plan decision PS9).
 
-## `AppliedPictureStyle/init(name:)`
+## `AppliedPictureStyle/hasToneCurve`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-init(name: String?)
+let hasToneCurve: Bool
+```
+
+Whether the styled copy also got the decoder's global tone curve, because the app's
+Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
+curve is never described as having none (issue #353).
+
+## `AppliedPictureStyle/init(name:hasToneCurve:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+init(name: String?, hasToneCurve: Bool = false)
 ```
 
 Creates an applied style.
 
-- Parameter name: The style's name, or `nil` to leave it out.
+- Parameters:
+  - name: The style's name, or `nil` to leave it out.
+  - hasToneCurve: Whether the copy also got the global tone curve. Defaults to `false`.
 
 ## `AppliedPictureStyle/name`
 
@@ -42086,6 +42101,18 @@ case developed
 ```
 
 Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
+
+## `PhotoDetails/Processing/developedWithToneCurve`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+case developedWithToneCurve
+```
+
+Developed by the app from the RAW with a picture style and the global tone curve,
+because the app's Tone Curve with Styles setting was on
+(``AppliedPictureStyle/hasToneCurve``).
 
 ## `PhotoDetails/Processing/none`
 
