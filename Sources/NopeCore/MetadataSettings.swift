@@ -108,6 +108,20 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         set { storedWritesStandardFileTags = newValue ? nil : false }
     }
 
+    /// Whether a styled photo names its picture style. Stored as an optional so settings saved
+    /// before it existed still decode; read ``namesPictureStyle``.
+    private var storedNamesPictureStyle: Bool?
+
+    /// Whether a photo saved with a picture style names the style (plan decision PS8): off by
+    /// default, and outside the master switch, like ``signsPhotos``. Off, a signed photo's
+    /// Content Credentials record only that a picture style was applied (PS9); on, they name
+    /// it too. A style's name is the person's own text, so it stays out of files unless they
+    /// turn this on.
+    public var namesPictureStyle: Bool {
+        get { storedNamesPictureStyle ?? false }
+        set { storedNamesPictureStyle = newValue ? true : nil }
+    }
+
     /// The settings on first launch: every optional detail removed, photos not signed, and no
     /// name or copyright entered.
     public init() {
@@ -117,6 +131,7 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         ownerName = ""
         copyrightNotice = ""
         storedWritesStandardFileTags = nil
+        storedNamesPictureStyle = nil
     }
 
     /// Whether the interface should show "Custom": the master switch is off.

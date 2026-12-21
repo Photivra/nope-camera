@@ -52,6 +52,10 @@ struct FormatChip: View {
     /// Whether the "Processed" marker shows on a lens without RAW.
     let showsProcessedMarker: Bool
 
+    /// The chosen picture style's name, or `nil` for None (issue #362, PS4: the camera names the
+    /// style in use).
+    let styleName: String?
+
     /// Opens the explanation and the formats.
     let action: () -> Void
 
@@ -65,12 +69,35 @@ struct FormatChip: View {
     ///   - savedFormats: The formats each photo is saved in, in display order.
     ///   - showsProcessedMarker: Whether the "Processed" marker shows on a lens without RAW
     ///     (`NopeSettings/showsProcessedMarker`).
+    ///   - styleName: The chosen picture style's name, or `nil`.
     ///   - action: Opens the explanation and the formats.
-    init(format: CaptureFormat, savedFormats: [PhotoFormat], showsProcessedMarker: Bool = true, action: @escaping () -> Void) {
+    init(
+        format: CaptureFormat, savedFormats: [PhotoFormat], showsProcessedMarker: Bool = true, styleName: String? = nil,
+        action: @escaping () -> Void
+    ) {
         self.format = format
         self.savedFormats = savedFormats
         self.showsProcessedMarker = showsProcessedMarker
+        self.styleName = styleName
         self.action = action
+    }
+
+    /// The style name the status shows: only while a copy developed from the RAW is saved,
+    /// the only file a style changes (PS2). The RAW alone, and a lens without RAW, show none.
+    ///
+    /// - Parameters:
+    ///   - styleName: The chosen style's name, or `nil`.
+    ///   - format: The format of the next photo.
+    ///   - savedFormats: The formats each photo is saved in.
+    /// - Returns: The name, or `nil`.
+    static func shownStyleName(_ styleName: String?, format: CaptureFormat, savedFormats: [PhotoFormat]) -> String? {
+        guard format.isBayerRAW, savedFormats.contains(where: { $0 != .raw }) else { return nil }
+        return styleName
+    }
+
+    /// The style name this status shows, or `nil`.
+    private var shownStyleName: String? {
+        Self.shownStyleName(styleName, format: format, savedFormats: savedFormats)
     }
 
     /// Whether the format status is shown. With the controls shown it always is. In clean view
@@ -109,13 +136,21 @@ struct FormatChip: View {
             HStack(spacing: NopeSpace.xs) {
                 symbol
                 title
+                if let shownStyleName {
+                    // The person's own name for the style, after the formats.
+                    Text(verbatim: "· " + shownStyleName)
+                        .lineLimit(1)
+                }
             }
         }
         .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture, isWarning: presentation == .processedMarker))
         // For tests: what the status shows, which its label and value don't say.
         .accessibilityIdentifier(presentation.identifier)
         .accessibilityLabel(Self.accessibilityName)
-        .accessibilityValue(Text(verbatim: Self.spokenValue(for: format, savedFormats: savedFormats)))
+        .accessibilityValue(
+            Text(
+                verbatim: Self.spokenValue(for: format, savedFormats: savedFormats)
+                    + (shownStyleName.map { ", " + PictureStyleText.announcement(name: $0) } ?? "")))
         .accessibilityInputLabels([Self.accessibilityName, title])
         .accessibilityShowsLargeContentViewer()
     }
@@ -332,11 +367,17 @@ struct FormatDetailsSheet: View {
     /// Whether any camera on the device gives Bayer RAW.
     let deviceSupportsBayerRAW: Bool
 
+    /// Whether a picture style is in use for the copies developed from a RAW (issue #362).
+    let appliesPictureStyle: Bool
+
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
     /// Opens Settings at a page, or `nil` where Settings can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// The person's picture styles, or `nil` where there are none (the Lock Screen camera).
+    @Environment(\.pictureStyles) private var pictureStyles
 
     /// The Settings page to open once the sheet has gone, or `nil`.
     @State private var settingsToOpen: SettingsID?
@@ -349,14 +390,17 @@ struct FormatDetailsSheet: View {
     ///   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
     ///   - distortionCorrection: The selected lens's distortion correction
     ///     with the app's setting applied (`CameraModel/selectedLensDistortionCorrection`). Defaults to the value that claims least.
+    ///   - appliesPictureStyle: Whether a picture style is in use for the copies developed from a
+    ///     RAW, which the processing note then says.
     init(
         settings: NopeSettings, format: CaptureFormat, deviceSupportsBayerRAW: Bool,
-        distortionCorrection: DistortionCorrection = .notSwitchable
+        distortionCorrection: DistortionCorrection = .notSwitchable, appliesPictureStyle: Bool = false
     ) {
         self.settings = settings
         self.format = format
         self.distortionCorrection = distortionCorrection
         self.deviceSupportsBayerRAW = deviceSupportsBayerRAW
+        self.appliesPictureStyle = appliesPictureStyle
     }
 
     /// The explanation, the formats and the links, with a Done button.
@@ -384,9 +428,20 @@ struct FormatDetailsSheet: View {
         if format.isBayerRAW {
             FormatsSettingsView(
                 settings: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW,
-                explanation: AnyView(Section { summary }), footer: AnyView(rawLensLinks))
+                explanation: AnyView(Section { summary }), footer: AnyView(Group { styleSection; rawLensLinks }))
         } else {
             processedLensForm
+        }
+    }
+
+    /// The style in use, while a HEIF or JPEG copy is saved and the app has picture styles
+    /// (plan section 4.4: the format menu lists None and the enabled styles).
+    @ViewBuilder private var styleSection: some View {
+        if settings.savesDevelopedFormat, let pictureStyles {
+            Section {
+                PictureStylePicker(settings: settings, styles: pictureStyles)
+                    .accessibilityIdentifier("formatSheet.pictureStyle")
+            }
         }
     }
 
@@ -413,7 +468,9 @@ struct FormatDetailsSheet: View {
             Section {
                 summary
             }
-            ProcessingNote(distortionCorrection: distortionCorrection, look: settings.developedLook)
+            ProcessingNote(
+                distortionCorrection: distortionCorrection, look: settings.developedLook,
+                appliesPictureStyle: appliesPictureStyle)
             Section {
                 Text(verbatim: FormatChip.names(of: FormatChip.files(for: format, savedFormats: [])))
                     .accessibilityIdentifier("formatSheet.lensFile")

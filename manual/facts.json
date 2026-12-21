@@ -31,6 +31,10 @@
     "text": "1.0",
     "compare": "FilesConfig.copyQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/FilesConfig.swift)"
   },
+  "pictureStyles.capacity": {
+    "text": "25",
+    "compare": "PictureStylesConfig.capacity (App/NopeUI/Configs/PictureStylesConfig.swift)"
+  },
   "copies.heifBitDepthDefault": {
     "text": "10-bit",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifBitDepth, HEIFBitDepth.ten"

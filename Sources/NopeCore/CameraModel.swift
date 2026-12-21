@@ -138,7 +138,16 @@ public final class CameraModel {
 
     /// The formats and metadata choices used for the next photo. A Settings screen changes them
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
-    public var saveSettings = SaveSettings()
+    public var saveSettings = SaveSettings() {
+        didSet { resolvePictureStyle() }
+    }
+
+    /// The person's picture styles (plan group PS). The interface sets it from its
+    /// ``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
+    /// next photo through ``SaveSettings/pictureStyle``. Empty, with no room, until it is set.
+    public var pictureStyles = PictureStyleLibrary(capacity: 0) {
+        didSet { resolvePictureStyle() }
+    }
 
     /// Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
     /// requested, so a change applies from the next photo (issue #128).

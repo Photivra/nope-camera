@@ -57,6 +57,30 @@ struct ManifestTests {
         )
     }
 
+    /// Plan decisions PS8 and PS9: a styled copy's manifest records a color adjustment after the
+    /// creation, with no source type, naming the style only when the file carries its name.
+    @Test func aStyledCopyRecordsAColorAdjustment() {
+        func json(_ style: AppliedPictureStyle) -> String {
+            ContentCredentialsManifest(
+                file: .developedHEIF, sourceType: .digitalCapture,
+                generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+                instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, pictureStyle: style
+            ).json()
+        }
+        let created = #"{"action":"c2pa.created","description":"Developed by Photivra Nope Camera on the device from a single frame of RAW sensor data.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}"#
+        let tail = #"]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/heic","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
+        #expect(
+            json(AppliedPictureStyle(name: nil))
+                == #"{"assertions":[{"data":{"actions":["# + created
+                + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose was applied to this copy."}"#
+                + tail)
+        #expect(
+            json(AppliedPictureStyle(name: "Warm Film"))
+                == #"{"assertions":[{"data":{"actions":["# + created
+                + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose, \"Warm Film\", was applied to this copy."}"#
+                + tail)
+    }
+
     @Test(arguments: SignableFile.allCases)
     func formatFollowsTheContainer(file: SignableFile) {
         let manifest = ContentCredentialsManifest(file: file, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1"), instanceID: UUID())

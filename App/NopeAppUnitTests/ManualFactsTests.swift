@@ -83,6 +83,7 @@ struct ManualFactsTests {
         "look.default": .compare { try FactWords.english(CopiesSettingsView.title(of: FactWords.newSettings().developedLook)) },
         "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },
+        "pictureStyles.capacity": .compare { String(PictureStylesConfig.capacity) },
         "copies.heifBitDepthDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifBitDepth)) },
         "copies.colorSpaces": .compare {
             FactWords.list(OutputColorSpace.allCases.map { CopiesSettingsView.name(of: $0) }, "or")

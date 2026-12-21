@@ -560,6 +560,8 @@ enum PresetText {
             String(localized: "The camera is taking photos. Try again when it's done.", bundle: .module, comment: "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.")
         case .unreadable:
             String(localized: "This preset can't be read.", bundle: .module, comment: "Shown when a saved settings preset is damaged and can't be applied.")
+        case .pictureStyleUnavailable:
+            String(localized: "This preset's picture style was deleted or is turned off, so no style is in use.", bundle: .module, comment: "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.")
         }
     }
 

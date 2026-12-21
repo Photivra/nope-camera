@@ -445,7 +445,8 @@ done < <(calls "$crash_call" "$app_swift" | awk -F '\t' '
 allowed_try='Sources/NopeCore/SettingsPresets.swift|try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
 Sources/NopeCore/FactorySettings.swift|try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0)
 Sources/NopeCore/WatchMessages.swift|try! JSONEncoder().encode(envelope)
-Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)'
+Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)
+Sources/NopeCore/PictureStyleBackup.swift|try! encoder.encode(Settings(version: encodingVersion, styles: entries))'
 while IFS= read -r h; do
   [[ -z "$h" ]] && continue
   file=${h%%:*}; text=${h#*:*:}; ok=0
@@ -477,6 +478,27 @@ mail_builder=Sources/NopeCore/FeedbackMessage.swift
 while IFS= read -r h; do
   if [[ -n "$h" && "${h%%:*}" != "$mail_builder" ]]; then report "a mailto: address outside $mail_builder in $h"; fi
 done < <(matches 'mailto:' "$app_list")
+
+# 17. File import (issue #362; AGENTS.md, "Prevention first"): the person picks picture style
+#     files with the system Files picker in Settings > Picture Styles, and nowhere else. No other
+#     file importer, document picker, opened URL, document type, drop target or document browser.
+import_screen=App/NopeUI/PictureStylesSettingsView.swift
+import_banned='\.fileImporter\b|UIDocumentPickerViewController|UIDocumentBrowserViewController|\.onOpenURL\b|DocumentGroup\b|\.dropDestination\b|\.onDrop\b|UIDropInteraction|CFBundleDocumentTypes|LSSupportsOpeningDocumentsInPlace|UTImportedTypeDeclarations'
+while IFS= read -r h; do
+  [[ -z "$h" ]] && continue
+  if [[ "${h%%:*}" != "$import_screen" || "$h" != *".fileImporter"* ]]; then
+    report "file import outside Picture Styles' Files picker in $h"
+  fi
+done < <(matches "$import_banned" "$app_list")
+
+# 18. No picture style ships (issue #362, decision PS11): no .cube file outside the tests.
+cube_files() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
+    grep -iE '\.cube$' | grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|docs|scripts|security|\.github)/' | scoped || true
+}
+while IFS= read -r f; do
+  [[ -n "$f" ]] && report "a .cube file would ship: $f; the app bundles no picture style"
+done < <(cube_files)
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "$label: security checks passed"

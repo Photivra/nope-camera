@@ -37,6 +37,22 @@
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the brightest photo first.",
       "extractionState" : "manual"
     },
+    "Choose Picture Style" : {
+      "comment" : "The name of nope.'s action that chooses a picture style (a color look the person added) for the HEIF and JPEG copies, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Chooses one of your picture styles for nope.'s HEIF and JPEG copies, or none. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chooses one of your picture styles for Photivra Nope Camera's HEIF and JPEG copies, or none. Needs Assistant Access, in the app's Settings › Privacy."
+          }
+        }
+      }
+    },
     "Darkest First" : {
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the darkest photo first.",
       "extractionState" : "manual"
@@ -64,6 +80,10 @@
       "comment" : "A choice of the Order setting of nope.'s Take Bracket action: the photo at the metered exposure first, then darker and brighter ones.",
       "extractionState" : "manual"
     },
+    "No picture style is used now." : {
+      "comment" : "Siri's answer after nope. chose no picture style.",
+      "extractionState" : "manual"
+    },
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
@@ -71,8 +91,16 @@
       "comment" : "A setting of nope.'s Take Bracket action: the order in which the photos are taken.",
       "extractionState" : "manual"
     },
+    "Picture Style" : {
+      "comment" : "A setting of nope.'s Choose Picture Style action: which picture style to use. Empty means none.",
+      "extractionState" : "manual"
+    },
     "Range" : {
       "comment" : "A setting of nope.'s Take Bracket action with the type Focus: which focus positions the bracket covers.",
+      "extractionState" : "manual"
+    },
+    "Stop using a picture style?" : {
+      "comment" : "Question Siri asks before nope. chooses no picture style, so copies are saved without one.",
       "extractionState" : "manual"
     },
     "Take a ${type} bracket of ${focusFrames} photos" : {
@@ -95,6 +123,10 @@
       "comment" : "Question Siri asks before nope. takes a focus bracket: photos at different focus positions. The number is how many photos, from 3 to 50.",
       "extractionState" : "manual"
     },
+    "That picture style was deleted or turned off." : {
+      "comment" : "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings.",
+      "extractionState" : "manual"
+    },
     "The focus bracket stopped: %lld of %lld photos saved." : {
       "comment" : "Siri's answer when a focus bracket ended before its last frame. The first number is the photos saved, the second the frames asked for.",
       "extractionState" : "manual"
@@ -102,12 +134,24 @@
     "the front ultra wide camera" : {
       "comment" : "Fills the camera placeholder of the questions Siri asks before nope.'s actions, as in \"Take a photo with the front ultra wide camera?\". Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
+    "The picture style is set." : {
+      "comment" : "Siri's answer after nope. chose a picture style.",
+      "extractionState" : "manual"
+    },
     "This lens's focus can't be set, so it can't take a focus bracket." : {
       "comment" : "Siri's answer when the lens in use can't take a focus bracket: the app can't set its focus.",
       "extractionState" : "manual"
     },
     "Type" : {
       "comment" : "A setting of nope.'s Take Bracket action: the kind of bracket, exposure or focus.",
+      "extractionState" : "manual"
+    },
+    "Use ${style}" : {
+      "comment" : "How nope.'s Choose Picture Style action reads in the Shortcuts editor. The placeholder is the chosen picture style.",
+      "extractionState" : "manual"
+    },
+    "Use the picture style %@?" : {
+      "comment" : "Question Siri asks before nope. chooses a picture style for the HEIF and JPEG copies. The placeholder is the style's name, which the person gave.",
       "extractionState" : "manual"
     },
     "Whole Range" : {

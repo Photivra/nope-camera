@@ -112,6 +112,10 @@
       "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the Quick Start guide, between Back and Next, such as 2 of 9 (issue #117).",
       "extractionState" : "manual"
     },
+    "%lld of %lld styles. Turned-off styles are skipped when you swipe." : {
+      "comment" : "Footer under the picture style list: how many styles there are, of the most allowed, and what turning one off does.",
+      "extractionState" : "manual"
+    },
     "%lld photos saved" : {
       "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
       "extractionState" : "manual"
@@ -159,6 +163,18 @@
     "Ask Each Time" : {
       "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
       "extractionState" : "manual"
+    },
+    "Assistant action: Choose Picture Style" : {
+      "comment" : "The name of the app's Choose Picture Style action, in the This Session list on the Assistant Access page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Picture Style"
+          }
+        }
+      }
     },
     "Astro can be turned off when the frames end." : {
       "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
@@ -400,6 +416,10 @@
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
       "extractionState" : "manual"
     },
+    "Couldn't be read as a .cube table: %lld." : {
+      "comment" : "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
     "Counts down before the first photo, and again when a paused series continues." : {
       "comment" : "Explanation under the Start Delay picker of Interval Shooting (issue #213).",
       "extractionState" : "manual"
@@ -460,6 +480,10 @@
       "comment" : "Section header in Interval Shooting: the options a series checks while it runs (issue #213).",
       "extractionState" : "manual"
     },
+    "Export Backup" : {
+      "comment" : "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.",
+      "extractionState" : "manual"
+    },
     "Front Ultra Wide" : {
       "comment" : "Name of the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.",
       "extractionState" : "manual"
@@ -482,6 +506,18 @@
     },
     "Help: %@" : {
       "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Import .cube Files" : {
+      "comment" : "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Import Finished" : {
+      "comment" : "Title of the alert after the person imports picture style files.",
+      "extractionState" : "manual"
+    },
+    "Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your styles and their names, order and switches." : {
+      "comment" : "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.",
       "extractionState" : "manual"
     },
     "In This Sheet" : {
@@ -604,12 +640,40 @@
         }
       }
     },
+    "Next Style" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the next picture style, as a swipe to the left does.",
+      "extractionState" : "manual"
+    },
     "Night Mode is on. The theme you choose shows when Night Mode is off." : {
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
       "extractionState" : "manual"
     },
+    "No picture style" : {
+      "comment" : "VoiceOver announcement after a swipe chooses no picture style: the copies are saved without one.",
+      "extractionState" : "manual"
+    },
+    "No picture style is turned on. Add or turn on styles in Picture Styles." : {
+      "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
+      "extractionState" : "manual"
+    },
+    "No picture styles yet. Import .cube files to add some." : {
+      "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "No Style on the Lock Screen" : {
+      "comment" : "Shown in the camera's format status on the Lock Screen camera, after the format (for example RAW + HEIF ·), while a picture style is chosen in the app: the Lock Screen camera saves its copies without a style.",
+      "extractionState" : "manual"
+    },
+    "Not .cube files: %lld." : {
+      "comment" : "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
     "Not recorded" : {
       "comment" : "Value of the Built from Commit row on the About screen when the build recorded no source commit, as for a build made in Xcode.",
+      "extractionState" : "manual"
+    },
+    "OK" : {
+      "comment" : "Closes the import alert.",
       "extractionState" : "manual"
     },
     "On the camera, in Interval Shooting above the shutter" : {
@@ -658,6 +722,26 @@
     },
     "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
       "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Picture style: %@" : {
+      "comment" : "VoiceOver announcement after a swipe chooses a picture style. The placeholder is the style's name, which the person chose.",
+      "extractionState" : "manual"
+    },
+    "Picture style: none" : {
+      "comment" : "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Picture Styles" : {
+      "comment" : "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.",
       "extractionState" : "manual"
     },
     "Presets tile, spoken: %lld saved" : {
@@ -712,8 +796,16 @@
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
     },
+    "Previous Style" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the previous picture style, as a swipe to the right does.",
+      "extractionState" : "manual"
+    },
     "Quick Start" : {
       "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
+      "extractionState" : "manual"
+    },
+    "Rename Style" : {
+      "comment" : "Title of the alert that renames a picture style.",
       "extractionState" : "manual"
     },
     "Retake Interrupted Photos" : {
@@ -800,6 +892,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
+    "Search keywords: Picture Styles" : {
+      "comment" : "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LUT, cube, look, filter, color grading, preset, style"
           }
         }
       }
@@ -956,12 +1060,28 @@
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
       "extractionState" : "manual"
     },
+    "Style in Use" : {
+      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
+      "extractionState" : "manual"
+    },
+    "Styles" : {
+      "comment" : "Section header above the person's picture styles.",
+      "extractionState" : "manual"
+    },
+    "Styles added: %lld." : {
+      "comment" : "Import alert: how many picture styles were added.",
+      "extractionState" : "manual"
+    },
     "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
       "comment" : "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
       "extractionState" : "manual"
     },
     "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
       "comment" : "Page 4 of the Quick Start guide, on a device with one rear lens and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Table size not supported: %lld." : {
+      "comment" : "Import alert: how many picked .cube files had a table size the app doesn't accept.",
       "extractionState" : "manual"
     },
     "Takes photos at a set interval, as a series. Includes Astro." : {
@@ -978,6 +1098,22 @@
     },
     "Text and Buttons" : {
       "comment" : "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons.",
+      "extractionState" : "manual"
+    },
+    "The Backup Couldn't Be Made" : {
+      "comment" : "Title of the alert when the picture style backup ZIP couldn't be made.",
+      "extractionState" : "manual"
+    },
+    "The backup's names, order and switches were restored." : {
+      "comment" : "Import alert: the picture style settings file of a backup was read and applied.",
+      "extractionState" : "manual"
+    },
+    "The backup's settings file didn't match the picked styles, so it wasn't used." : {
+      "comment" : "Import alert: a picture style settings file was picked but couldn't be applied.",
+      "extractionState" : "manual"
+    },
+    "The last change couldn't be saved on this device. It applies until the app closes." : {
+      "comment" : "Shown in Picture Styles when a change to the styles couldn't be written to the device.",
       "extractionState" : "manual"
     },
     "Theme: Blue" : {
@@ -1104,8 +1240,20 @@
       "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
       "extractionState" : "manual"
     },
+    "This preset's picture style was deleted or is turned off, so no style is in use." : {
+      "comment" : "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.",
+      "extractionState" : "manual"
+    },
     "Timer Settings" : {
       "comment" : "Name of the Timer card's button, which opens the Self-Timer sheet.",
+      "extractionState" : "manual"
+    },
+    "Too large: %lld." : {
+      "comment" : "Import alert: how many picked files were over the size limit.",
+      "extractionState" : "manual"
+    },
+    "Try again. If there isn't enough free space on this device, free some first." : {
+      "comment" : "Message of the alert when the picture style backup couldn't be made.",
       "extractionState" : "manual"
     },
     "Turn off Night Mode to choose custom colors." : {
@@ -2090,6 +2238,10 @@
     },
     "Without Optional Details" : {
       "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
+      "extractionState" : "manual"
+    },
+    "You picked %lld files, but there is room for %lld more styles. Nothing was imported." : {
+      "comment" : "Import alert: the person picked more picture style files than the library has room for. The first number is how many files, the second how many more styles fit.",
       "extractionState" : "manual"
     },
     "Zoomed in." : {

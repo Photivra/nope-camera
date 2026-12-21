@@ -27,6 +27,10 @@ struct PrivacySettingsView: View {
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
+    /// The person's picture styles, or `nil` in the Lock Screen camera, which applies no style
+    /// (plan decision PS22): the Picture Style Name switch is then not shown.
+    @Environment(\.pictureStyles) private var pictureStyles
+
     /// Creates the privacy settings.
     ///
     /// - Parameters:
@@ -46,6 +50,7 @@ struct PrivacySettingsView: View {
             }
             itemsSection
             standardTagsSection
+            if pictureStyles != nil { pictureStyleNameSection }
             lockedSection
         }
         .navigationTitle(Self.title)
@@ -216,6 +221,27 @@ struct PrivacySettingsView: View {
                         comment: "Explains the Standard File Tags switch. Must not claim more than the English."))
             }
             .settingsRow(.detailsStandardFileTags, learnMore: nil)
+        }
+    }
+
+    /// The Picture Style Name switch (plan decision PS8): off by default and outside the master
+    /// switch, like Sign Each Photo. A style's name is the person's own text, so it goes into a
+    /// file's Content Credentials only while this is on.
+    private var pictureStyleNameSection: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { settings.metadata.namesPictureStyle },
+                    set: { settings.setNamesPictureStyle($0) })
+            ) {
+                SettingLabel(
+                    title: Text(SettingsText.pictureStyleName),
+                    explanation: Text(
+                        "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English."))
+            }
+            .settingsRow(.detailsPictureStyleName, learnMore: nil)
         }
     }
 

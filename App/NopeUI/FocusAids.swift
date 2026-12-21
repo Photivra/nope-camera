@@ -355,7 +355,8 @@ enum FocusText {
 }
 
 /// The touches on the viewfinder: tap to focus and expose, press and hold to lock, a long
-/// vertical swipe for clean view, and a pinch to switch lenses (issue #95). One gesture tells the
+/// vertical swipe for clean view, a long sideways swipe for the next or previous picture style
+/// (issue #362), and a pinch to switch lenses (issue #95). One gesture tells the
 /// first three apart, so a tap never also counts as a swipe; the pinch runs beside it, and a touch
 /// that pinched is never also a tap, a lock or a swipe. Every one of them also has a button: the
 /// lock button, Hide Controls in the quick menu and Show Controls, and the lens buttons (issue
@@ -407,6 +408,10 @@ struct ViewfinderTouches: ViewModifier {
     /// Called when the fingers of a pinch lift.
     let pinchEnded: () -> Void
 
+    /// Called with the direction of a long sideways swipe, which steps through the picture
+    /// styles (issue #362; ``PictureStyleSwipe/step(width:height:minimumDistance:)``).
+    let styleSwipe: (PictureStyleStep) -> Void
+
     /// The pending hold, cancelled when the finger moves or lifts.
     @State private var holdTask: Task<Void, Never>?
 
@@ -438,10 +443,11 @@ struct ViewfinderTouches: ViewModifier {
     ///   - allowsPinch: Whether a pinch switches lenses now. Only with `allowsDrags`.
     ///   - pinchChanged: Called with a pinch's scale as the fingers move.
     ///   - pinchEnded: Called when a pinch's fingers lift.
+    ///   - styleSwipe: Called with a sideways swipe's direction.
     init(
         allowsDrags: Bool, tap: @escaping (CGPoint) -> Void, hold: @escaping (CGPoint) -> Void,
         swipe: @escaping (CGFloat) -> Void, allowsPinch: Bool = false, pinchChanged: @escaping (Double) -> Void = { _ in },
-        pinchEnded: @escaping () -> Void = {}
+        pinchEnded: @escaping () -> Void = {}, styleSwipe: @escaping (PictureStyleStep) -> Void = { _ in }
     ) {
         self.allowsDrags = allowsDrags
         self.tap = tap
@@ -450,6 +456,7 @@ struct ViewfinderTouches: ViewModifier {
         self.allowsPinch = allowsPinch
         self.pinchChanged = pinchChanged
         self.pinchEnded = pinchEnded
+        self.styleSwipe = styleSwipe
     }
 
     /// The content with its gestures.
@@ -497,6 +504,10 @@ struct ViewfinderTouches: ViewModifier {
                 let translation = value.translation
                 if let height = Self.cleanViewSwipe(translation) {
                     swipe(height)
+                } else if let step = PictureStyleSwipe.step(
+                    width: translation.width, height: translation.height, minimumDistance: Self.swipeDistance)
+                {
+                    styleSwipe(step)
                 } else if distance(translation) <= Self.tapSlop {
                     tap(value.location)
                 }

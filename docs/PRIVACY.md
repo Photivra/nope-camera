@@ -288,7 +288,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **What is stored:** the preset's name as typed, a random identifier, an encoding version, the
   same settings values as above and the camera values (lens identifier, kind and magnification,
   ISO, shutter, aperture, focus position, white balance, exposure compensation, metering, Close-Up,
-  drive mode, bracket (frames, step and order), interval and astro choices). No photo, location, date, counter or
+  drive mode, bracket (frames, step and order), interval and astro choices), and the random
+  identifiers of the picture styles turned on, never their tables or names. No photo, location, date, counter or
   device identifier. The lens identifier is the app's own name for the lens on this device and is
   never written to a photo.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
@@ -336,6 +337,46 @@ Shortcuts app and other assistants that run App Intents may use the app's action
   number that stops at six, outside the settings snapshot and presets.
 - **Outside the app's control:** photos saved to Photos, what a person lets an assistant see on
   the screen, and opening the app are the system's.
+
+## Picture styles (issue #362)
+
+Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
+color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
+
+- **File import, the one exception.** Settings › Picture Styles › Import is the only place the
+  app reads a file the person picks, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/PictureStylesSettingsView.swift`; enforced by `scripts/check-security.sh`). There is
+  no "Open in", share extension, document type or drop target. The app gets access to the picked
+  files only, for as long as it reads them.
+- **Every file is validated before anything is kept.** Each file is read as data, at most the
+  `.cube` reader's size limit plus one byte, and checked by the package's reader (issue #357):
+  size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,
+  and values in range. A file that fails is refused, and the import summary counts it; no text from
+  a file is shown except a cleaned style name. A style's name is cleaned of control, bidirectional and
+  zero-width characters and capped in length.
+- **What is stored.** In the app's own container (Application Support › Picture Styles), with
+  complete file protection: each style's table, re-written by the app from the checked values (so
+  no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
+  name and switch. At most 25 styles. Read back through the same checks at every launch. No
+  photo, location, date or device identifier. Device backups include the folder as they include
+  the app's other data; the app never syncs or sends it. The app bundles no style.
+- **The Lock Screen camera** never reads the folder and applies no style.
+- **Export Backup** writes one ZIP of the stored tables and a settings file (names, order,
+  switches) to a temporary file with complete file protection, which the system Files mover
+  saves where the person chooses; the temporary file is deleted afterwards and at the next
+  launch.
+- **What a styled copy carries.** The same metadata as any copy: the style adds no EXIF, XMP or
+  other tag. With Sign Each Photo on, the Content Credentials add a `c2pa.color_adjustments`
+  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
+  style the person chose was applied to this copy." With
+  Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
+  sentence names the style: "A picture style the person chose, "<name>", was applied to this
+  copy." The name is the person's own text, so it is off by default. The RAW and an unmodified
+  copy (Also Save Unmodified) carry no style action.
+- **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
+  Assistant Access is on, like preset names, and is a gated action.
+- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
+  only (decision PS25).
 
 ## The Quick Start guide (issues #117, #237)
 

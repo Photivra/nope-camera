@@ -50,7 +50,7 @@ extension ImageIOTests {
             let styled = CopyRendering(
                 toneCurveAmount: 1,
                 look: CopyLook(
-                    toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), profileName: nil,
+                    toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .displayP3, profileName: nil,
                     dngLookTableSize: nil))
             let styledFile = try await developer.develop(
                 raw, to: format, rendering: styled, options: DevelopedFileOptions(), metadata: Self.plan)
@@ -75,7 +75,7 @@ extension ImageIOTests {
         /// and give the copies the app's own look.
         @Test func theDevelopedLookMethodsUseTheAppsLook() async throws {
             let table = try CopyLookReference.halvingTable()
-            let look = CopyLook(toneCurve: nil, colorTable: table, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
             let withLook = RAWDeveloper(renderer: ToneCurveFixtureRenderer(options: .neutral), appLook: look)
             let raw = RAWDeveloperTests.raw
             let options = DevelopedFileOptions()

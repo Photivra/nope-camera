@@ -4,10 +4,10 @@ title: Siri and Shortcuts
 summary: The actions Siri and the Shortcuts app can run in the app, and what they need first.
 kind: reference
 keywords: siri, shortcuts, automation, voice, hey siri, action, intent, take a photo with nope
-index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action > #actions = intent.takePhoto; Take Bracket, Siri action > #actions = intent.takeBracket; Apply Preset, Siri action > #actions = intent.applyPreset; Automation (see); Switch Lens, Siri action > #actions = intent.switchLens; Turn On the Light, Siri action > #actions = intent.turnOnLight; Turn Off the Light, Siri action > #actions = intent.turnOffLight; Start Interval Shooting, Siri action > #actions = intent.startInterval; Stop Interval Shooting, Siri action > #actions = intent.stopInterval; Set Night Mode, Siri action > #actions = intent.setNightMode; Set Focus Range, Siri action > #actions = intent.setFocusRange; Set Photo Size, Siri action > #actions = intent.setPhotoSize; Set Fast Shutter, Siri action > #actions = intent.setFastShutter; Set Focus on Faces, Siri action > #actions = intent.setFaceDetection; Open Assistant Access, Siri action > #actions = intent.openAssistantAccess
-controls: intent.takePhoto, intent.takeBracket, intent.switchLens, intent.turnOnLight, intent.turnOffLight, intent.startInterval, intent.stopInterval, intent.setNightMode, intent.setFocusRange, intent.setPhotoSize, intent.setFastShutter, intent.setFaceDetection, intent.applyPreset, intent.openAssistantAccess
+index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action > #actions = intent.takePhoto; Take Bracket, Siri action > #actions = intent.takeBracket; Apply Preset, Siri action > #actions = intent.applyPreset; Choose Picture Style, Siri action > #actions = intent.choosePictureStyle; Automation (see); Switch Lens, Siri action > #actions = intent.switchLens; Turn On the Light, Siri action > #actions = intent.turnOnLight; Turn Off the Light, Siri action > #actions = intent.turnOffLight; Start Interval Shooting, Siri action > #actions = intent.startInterval; Stop Interval Shooting, Siri action > #actions = intent.stopInterval; Set Night Mode, Siri action > #actions = intent.setNightMode; Set Focus Range, Siri action > #actions = intent.setFocusRange; Set Photo Size, Siri action > #actions = intent.setPhotoSize; Set Fast Shutter, Siri action > #actions = intent.setFastShutter; Set Focus on Faces, Siri action > #actions = intent.setFaceDetection; Open Assistant Access, Siri action > #actions = intent.openAssistantAccess
+controls: intent.takePhoto, intent.takeBracket, intent.switchLens, intent.turnOnLight, intent.turnOffLight, intent.startInterval, intent.stopInterval, intent.setNightMode, intent.setFocusRange, intent.setPhotoSize, intent.setFastShutter, intent.setFaceDetection, intent.applyPreset, intent.choosePictureStyle, intent.openAssistantAccess
 since: 1.0.0
-related: assistant-access, open-the-camera, presets
+related: assistant-access, open-the-camera, presets, picture-styles
 tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, AssistantAccessTests, ShortcutLimitTests
 ---
 
@@ -16,7 +16,7 @@ An action that takes a photo or changes something works only after you turn on
 
 ## The actions {#actions}
 
-- **{ui:Assistant action: Take Photo}**, with a delay if you ask for one.
+- **{ui:Assistant action: Take Photo}**, with an optional delay.
 - **{ui:Assistant action: Take Bracket}**.
 - **{ui:Assistant action: Switch Lens}**.
 - **{ui:Assistant action: Turn On the Light}** and **{ui:Assistant action: Turn Off the Light}**.
@@ -24,7 +24,7 @@ An action that takes a photo or changes something works only after you turn on
 - **{ui:Assistant action: Set Night Mode}**.
 - **{ui:Assistant action: Set Focus Range}**, **{ui:Assistant action: Set Photo Size}**,
   **{ui:Assistant action: Set Fast Shutter}** and **{ui:Assistant action: Set Focus on Faces}**.
-- **{ui:Assistant action: Apply Preset}**.
+- **{ui:Assistant action: Apply Preset}** and **{ui:Assistant action: Choose Picture Style}**.
 - **{ui:Assistant action: Open the Camera}** and **{ui:Assistant action: Open Assistant Access}**.
   These two change nothing, so they work while Assistant Access is off.
 
