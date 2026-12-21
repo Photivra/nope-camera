@@ -56,7 +56,8 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 ## 2. The record button and recording state
 
 - The shutter's ring, with a red disc inside (the system's convention for record). The disc and
-  the square are red in every theme, never the theme's colors (the maintainer, 2026-12-21). While
+  the square are red by default; a theme may match them to its own colors (the maintainer,
+  2026-12-21; [release-1.3-ux.md](release-1.3-ux.md), F5). While
   recording, the disc becomes a rounded square; with Reduce Motion it changes without animating.
   Differentiate Without Color: the shape changes, not only the color. Night Mode draws it red on
   black like the rest (the disc becomes a filled red ring with a "REC" glyph, so it is not color

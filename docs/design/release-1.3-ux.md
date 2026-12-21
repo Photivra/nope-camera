@@ -178,10 +178,14 @@ On iPad the words are "iPad" and "This iPad".
 warnings, and Night Mode is red on black. Part 1 uses red for the record disc, the "REC" dot and
 the tally frame. **Fix:** a token `recording` (the system red), used only for the state "this
 camera is recording now", always with a shape or the text "REC". An error stays amber with its
-symbol and words, never red. **The record button is red in Video in every theme** (the
-maintainer, 2026-12-21: "make the record button red in video mode"): the disc before recording
-and the square while recording use `recording`, never the theme's own colors or the tint, and the
-ring keeps the shutter's color. In Photo the shutter is unchanged. In Night Mode, where everything is red, recording is told apart by
+symbol and words, never red. **The record button is red in Video by default, and a theme may match it to its own colors**
+(the maintainer, 2026-12-21: "make the record button red in video mode", then "it can match theme
+colors, but default them yes red"). In the default theme the disc before recording and the square
+while recording use `recording`. A theme, or Custom Colors, may give `recording` its own color;
+the dot beside "REC", the red frame and the watch's recording screen follow the same token, so
+one recording state has one color in a theme. Because the color can change, recording is never
+told by color: the square, the text "REC" and the frame carry it in every theme, and each theme's
+`recording` color is measured for 3:1 against what is behind it like any other control. In Photo the shutter is unchanged. In Night Mode, where everything is red, recording is told apart by
 shape and text alone: the square in the button, "REC", and the frame (part 1 already says so).
 False color uses several colors by its nature; its legend carries the level of each band as text,
 and zebras stay as the tool that doesn't depend on color. The band colors are chosen and checked
