@@ -27,8 +27,10 @@ struct PresetPictureStylesTests {
         #expect(styles.library.enabledStyles.map(\.id) == [b])
         #expect(store.saves == 1)
         var library = styles.library
-        #expect(library.setEnabledStyles([a]))
-        #expect(!library.setEnabledStyles([a]))
+        let changed = library.setEnabledStyles([a])
+        #expect(changed)
+        let changedAgain = library.setEnabledStyles([a])
+        #expect(!changedAgain)
     }
 
     @Test func aPresetSavesAndAppliesWhichStylesAreOnAndUndoPutsThemBack() async throws {

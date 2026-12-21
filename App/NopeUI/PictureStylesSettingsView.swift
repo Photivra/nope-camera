@@ -312,6 +312,16 @@ struct PictureStylePicker: View {
     /// The person's styles.
     let styles: PictureStyles
 
+    /// Creates the picker.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's settings, which keep the choice.
+    ///   - styles: The person's styles.
+    init(settings: NopeSettings, styles: PictureStyles) {
+        self.settings = settings
+        self.styles = styles
+    }
+
     /// The picker.
     var body: some View {
         Picker(selection: Binding(get: { chosenEnabledStyle }, set: { settings.setChosenPictureStyle($0) })) {
