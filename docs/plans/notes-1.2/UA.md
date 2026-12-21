@@ -20,8 +20,13 @@ shorter tests below stay UI tests.
 - **What a unit test doesn't hold:** that the running app on the Simulator computes the
   availability the "denied" scenario expects. The Settings audits and the clipped-text sweeps
   still open every row of the list on both devices.
-- **Spot check:** swapping two rows in `SettingsRootRows.all` fails
-  `everyRowInOrder` and `theSimulatorsRowsInOrder`; result recorded below once run on the Mac.
+- **Spot check** (on the Mac, 2026-12-21, Xcode 27.3, iOS 27.2 Simulator): with `.formats` and
+  `.copies` swapped in `SettingsRootRows.all`, 3 of the 8 tests fail: `everyRowInOrder`,
+  `theSimulatorsRowsInOrder` and `theRowsEveryDeviceHas`.
+- **Runs on the Mac at `ff18a035`:** the app's unit tests, 709 in 92 suites, pass, with
+  `SettingsRootRows.swift` at 100% (lines 17/17, regions 9/9). The 108 UI tests of the 13 files
+  that use Settings pass on the iPhone 18 Pro and the iPad Air 11-inch (M4) Simulators: 105
+  passed and 3 skipped by design on each device, none failed, no retries.
 - **Saving:** 332 s on iPhone and 396 s on iPad in the listed times.
 
 Reading of 2026-12-21, for the maintainer's approval before any test changes (issue #273, scope 2;
