@@ -17,6 +17,16 @@ struct ChipSpace: Equatable {
 
     /// The width of the drawn words, in points.
     let width: Double
+
+    /// A measured width.
+    ///
+    /// - Parameters:
+    ///   - options: The words the chip chose from, most preferred first.
+    ///   - width: The width of the drawn words, in points.
+    init(options: [String], width: Double) {
+        self.options = options
+        self.width = width
+    }
 }
 
 /// Whether a chip's words are whole, cut short, or not measured yet. The raw value is the chip's
