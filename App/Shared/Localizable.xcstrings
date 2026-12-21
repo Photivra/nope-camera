@@ -84,7 +84,7 @@
       "extractionState" : "manual"
     },
     "Opens nope.'s Help, the guide to every feature and setting. It changes nothing." : {
-      "comment" : "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope. Draft for the review of new wording.",
+      "comment" : "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -96,7 +96,7 @@
       }
     },
     "Opens nope.'s Quick Start, a short introduction to the camera. It changes nothing." : {
-      "comment" : "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope. Draft for the review of new wording.",
+      "comment" : "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -176,7 +176,7 @@
       "extractionState" : "manual"
     },
     "Turns nope.'s steady light on or off. On opens nope.; the light turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the review of new wording.",
+      "comment" : "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

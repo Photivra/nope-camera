@@ -107,7 +107,7 @@ struct SetLightIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Turns nope.'s steady light on or off. On opens nope.; the light turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the review of new wording."))
+            comment: "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// As ``TurnOnLightIntent``: in the background first, and the app opens only for On, once
     /// the request is allowed.

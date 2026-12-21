@@ -16,7 +16,7 @@ struct OpenHelpIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope.'s Help, the guide to every feature and setting. It changes nothing.",
-            comment: "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope. Draft for the review of new wording."))
+            comment: "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope."))
 
     /// Help is in the app, so the app opens.
     static let supportedModes: IntentModes = .foreground(.immediate)
@@ -44,7 +44,7 @@ struct OpenQuickStartIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Opens nope.'s Quick Start, a short introduction to the camera. It changes nothing.",
-            comment: "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope. Draft for the review of new wording."))
+            comment: "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope."))
 
     /// Quick Start is in the app, so the app opens.
     static let supportedModes: IntentModes = .foreground(.immediate)
