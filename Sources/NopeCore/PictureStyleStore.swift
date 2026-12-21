@@ -53,6 +53,18 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         var name: String
         /// Whether the style is enabled.
         var isEnabled: Bool
+
+        /// Creates an entry.
+        ///
+        /// - Parameters:
+        ///   - id: The style's identifier.
+        ///   - name: The style's name.
+        ///   - isEnabled: Whether the style is enabled.
+        init(id: PictureStyleID, name: String, isEnabled: Bool) {
+            self.id = id
+            self.name = name
+            self.isEnabled = isEnabled
+        }
     }
 
     /// Creates a store.
@@ -70,6 +82,11 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         folder.appendingPathComponent(id.rawValue.uuidString + "." + PictureStyleName.cubeExtension)
     }
 
+    /// Reads the index and each style's table. An index larger than ``maximumIndexSize`` or
+    /// that doesn't decode reads as no styles; an entry whose name cleans to nothing, or whose
+    /// table is missing or fails the `.cube` reader's checks, is left out.
+    ///
+    /// - Returns: The styles, in order.
     public func load() -> [PictureStyle] {
         let indexURL = folder.appendingPathComponent(Self.indexName)
         guard let index = try? Data(contentsOf: indexURL), index.count <= Self.maximumIndexSize,
@@ -83,6 +100,13 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         }
     }
 
+    /// Writes each style's table that isn't stored yet (a table never changes under its
+    /// identifier), then the index, then removes the tables of styles no longer in the list.
+    /// Every file is written atomically with complete file protection.
+    ///
+    /// - Parameter styles: The styles, in order.
+    /// - Throws: ``PictureStyleStoreError/writeFailed`` when the folder, a table or the index
+    ///   couldn't be written, or an old table couldn't be removed.
     public func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError) {
         let files = FileManager.default
         do {

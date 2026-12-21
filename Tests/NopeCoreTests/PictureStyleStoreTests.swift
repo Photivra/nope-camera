@@ -163,6 +163,15 @@ struct PictureStyleStoreTests {
         #expect(!styles.lastSaveFailed)
     }
 
+    @Test func importedStylesGetRandomIdentifiersByDefault() {
+        let styles = PictureStyles(store: FakeStore(), capacity: 2)
+        let file = PictureStyleFile(fileName: "A.cube", data: CubeText.data(CubeText.threeDimensional(size: 2)))
+        _ = styles.importFiles([file, file])
+        let ids = styles.library.styles.map(\.id)
+        #expect(ids.count == 2)
+        #expect(ids[0] != ids[1])
+    }
+
     @Test func aFailedSaveIsReportedAndClearedByTheNextGoodOne() throws {
         let existing = Self.style(try Self.table(), name: "Existing", number: 1)
         let store = FakeStore([existing])
