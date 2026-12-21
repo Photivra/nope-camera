@@ -155,6 +155,18 @@ enum MovableOverlayFrames {
         let place: OverlayPlace
         /// Its own size, in points.
         let size: CGSize
+
+        /// Creates a moved overlay with what placing it needs.
+        ///
+        /// - Parameters:
+        ///   - overlay: The overlay.
+        ///   - place: Its stored place in the current layout.
+        ///   - size: Its own size, in points.
+        init(overlay: MovableOverlay, place: OverlayPlace, size: CGSize) {
+            self.overlay = overlay
+            self.place = place
+            self.size = size
+        }
     }
 
     /// Every order of some items, the given one first.
