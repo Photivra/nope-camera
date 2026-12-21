@@ -216,6 +216,9 @@ struct MovableOverlaysLayer: View {
     /// Whether Reduce Motion is on: the overlay doesn't grow as it lifts.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The layout direction: places are measured from the leading edge.
+    @Environment(\.layoutDirection) private var layoutDirection
+
     /// The name of the layer's own space, in which drags are measured.
     private static let space = "MovableOverlaysLayer"
 
@@ -279,10 +282,22 @@ struct MovableOverlaysLayer: View {
     /// - Parameter proxy: The layer's geometry.
     /// - Returns: The inputs.
     private func readInputs(_ proxy: GeometryProxy) -> MovableOverlayFrames.Inputs {
-        MovableOverlayFrames.Inputs(
+        // Anchors resolve from the left even right to left, and `position` places from the
+        // leading edge, so the frames go to leading space here (MovableOverlayFrames).
+        let isRightToLeft = layoutDirection == .rightToLeft
+        let leading = { (rect: CGRect) in MovableOverlayFrames.leading(rect, width: proxy.size.width, isRightToLeft: isRightToLeft) }
+        return MovableOverlayFrames.Inputs(
             bounds: CGRect(origin: .zero, size: proxy.size), padding: padding, shown: MovableOverlayContent.shown(model),
-            sizes: sizes, slots: anchors.slots.mapValues { proxy[$0] }, blocks: anchors.blocks.map { proxy[$0] },
+            sizes: sizes, slots: anchors.slots.mapValues { leading(proxy[$0]) }, blocks: anchors.blocks.map { leading(proxy[$0]) },
             places: settings.overlays.places, layout: layout)
+    }
+
+    /// A drag's translation in leading space.
+    ///
+    /// - Parameter translation: The translation, measured from the left.
+    /// - Returns: The translation in leading space.
+    private func leading(_ translation: CGSize) -> CGSize {
+        MovableOverlayFrames.leading(translation, isRightToLeft: layoutDirection == .rightToLeft)
     }
 
     /// One overlay at its frame, measured, with its gesture and Move actions. Without a frame it
@@ -299,30 +314,36 @@ struct MovableOverlaysLayer: View {
     ) -> some View {
         let isDragged = drag?.overlay == overlay
         let shown = frame.map { frame in
-            isDragged ? MovableOverlayFrames.dragged(frame, by: drag?.translation ?? .zero, inputs) : frame
+            isDragged ? MovableOverlayFrames.dragged(frame, by: leading(drag?.translation ?? .zero), inputs) : frame
         }
-        let actions = moveActions(overlay, frames: frames, inputs: inputs)
-        MovableOverlayContent(overlay, model: model, settings: settings)
+        let measured = MovableOverlayContent(overlay, model: model, settings: settings)
             .fixedSize()
             .onGeometryChange(for: CGSize.self) { $0.size } action: { sizes[overlay] = $0 }
-            // The readout is a list of lines, each an element: its actions go on each line.
-            .environment(\.movableOverlayActions, overlay == .liveReadout ? actions : [])
-            .accessibilityActions {
-                if overlay != .liveReadout {
-                    ForEach(actions) { action in
-                        Button(action: action.perform) { action.name }
+        if let shown {
+            let actions = moveActions(overlay, frames: frames, inputs: inputs)
+            measured
+                // The readout is a list of lines, each an element: its actions go on each line.
+                .environment(\.movableOverlayActions, overlay == .liveReadout ? actions : [])
+                .accessibilityActions {
+                    if overlay != .liveReadout {
+                        ForEach(actions) { action in
+                            Button(action: action.perform) { action.name }
+                        }
                     }
                 }
-            }
-            // On the overlay itself, before it is positioned, so only its own shape takes the
-            // touch and the picture around it keeps its taps.
-            .gesture(moveGesture(overlay, frame: frame, frames: frames, inputs: inputs))
-            .scaleEffect(isDragged && !reduceMotion ? Self.liftScale : 1)
-            .animation(reduceMotion ? nil : .default, value: isDragged)
-            .opacity(shown == nil ? 0 : 1)
-            .accessibilityHidden(shown == nil)
-            .allowsHitTesting(shown != nil)
-            .position(x: shown?.midX ?? 0, y: shown?.midY ?? 0)
+                // On the overlay itself, before it is positioned, so only its own shape takes the
+                // touch and the picture around it keeps its taps.
+                .gesture(moveGesture(overlay, frame: frame, frames: frames, inputs: inputs))
+                .scaleEffect(isDragged && !reduceMotion ? Self.liftScale : 1)
+                .animation(reduceMotion ? nil : .default, value: isDragged)
+                .position(x: shown.midX, y: shown.midY)
+        } else {
+            // Laid out only to be measured. `hidden()`, not opacity with accessibilityHidden:
+            // the readout's lines stayed in the accessibility tree that way, off the window.
+            measured
+                .hidden()
+                .allowsHitTesting(false)
+        }
     }
 
     /// Touch and hold, then drag: the overlay follows and stays where it is released.
@@ -344,7 +365,7 @@ struct MovableOverlaysLayer: View {
             }
             .onEnded { value in
                 guard case .second(true, let dragValue?) = value, let frame else { return }
-                let released = MovableOverlayFrames.dragged(frame, by: dragValue.translation, inputs)
+                let released = MovableOverlayFrames.dragged(frame, by: leading(dragValue.translation), inputs)
                 guard let place = MovableOverlayFrames.dropped(overlay, at: released, frames: frames, inputs) else { return }
                 settings.setOverlayPlace(place, for: overlay, in: layout)
             }

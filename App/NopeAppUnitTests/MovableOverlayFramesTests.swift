@@ -41,6 +41,18 @@ struct MovableOverlayFramesTests {
         return places
     }
 
+    @Test func aFrameFromTheLeftIsMirroredIntoLeadingSpaceRightToLeft() {
+        let rect = CGRect(x: 300, y: 20, width: 60, height: 40)
+        #expect(MovableOverlayFrames.leading(rect, width: 400, isRightToLeft: false) == rect)
+        #expect(MovableOverlayFrames.leading(rect, width: 400, isRightToLeft: true) == CGRect(x: 40, y: 20, width: 60, height: 40))
+    }
+
+    @Test func aDragTowardTheLeftIsTowardTheTrailingEdgeRightToLeft() {
+        let translation = CGSize(width: -30, height: 12)
+        #expect(MovableOverlayFrames.leading(translation, isRightToLeft: false) == translation)
+        #expect(MovableOverlayFrames.leading(translation, isRightToLeft: true) == CGSize(width: 30, height: 12))
+    }
+
     @Test func theMarginCountsTheRowsPadding() {
         #expect(MovableOverlayFrames.area(Self.inputs()) == OverlayFrame(x: 4, y: 4, width: 392, height: 292))
         #expect(MovableOverlayFrames.area(Self.inputs(padding: 20)) == OverlayFrame(x: 0, y: 0, width: 400, height: 300))

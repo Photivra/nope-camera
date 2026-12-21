@@ -6,7 +6,10 @@ import NopeCore
 /// are drawn on their places in the aids row, and each moved one at its stored place, kept off
 /// the camera's rows, the other overlays and the picture's edges by `OverlayPlacement`.
 ///
-/// Points here are measured from the leading edge, as SwiftUI lays out in right-to-left.
+/// Points here are measured from the leading edge. The frames SwiftUI resolves from anchors and
+/// the drags it measures are measured from the left in right-to-left too, while `position`
+/// is measured from the leading edge, so ``leading(_:width:isRightToLeft:)`` and
+/// ``leading(_:isRightToLeft:)`` turn the first two into leading space.
 enum MovableOverlayFrames {
     /// The order in which moved overlays are placed: an earlier one keeps its place, and a later
     /// one moves aside from it. The legend first, as it is the largest; then the histogram and
@@ -194,6 +197,29 @@ enum MovableOverlayFrames {
         -> [OverlayFrame]
     {
         (inputs.blocks + frames.filter { $0.key != overlay }.map(\.value)).map(overlayFrame)
+    }
+
+    /// A frame measured from the left, in leading space: the same frame in a left-to-right
+    /// layout, mirrored across the width in a right-to-left one.
+    ///
+    /// - Parameters:
+    ///   - rect: The frame, measured from the left, in points.
+    ///   - width: The width of the space, in points.
+    ///   - isRightToLeft: Whether the layout is right to left.
+    /// - Returns: The frame, measured from the leading edge.
+    static func leading(_ rect: CGRect, width: CGFloat, isRightToLeft: Bool) -> CGRect {
+        guard isRightToLeft else { return rect }
+        return CGRect(x: width - rect.maxX, y: rect.minY, width: rect.width, height: rect.height)
+    }
+
+    /// A drag measured from the left, in leading space: toward the leading edge is negative.
+    ///
+    /// - Parameters:
+    ///   - translation: How far the drag moved, measured from the left, in points.
+    ///   - isRightToLeft: Whether the layout is right to left.
+    /// - Returns: How far it moved in leading space.
+    static func leading(_ translation: CGSize, isRightToLeft: Bool) -> CGSize {
+        isRightToLeft ? CGSize(width: -translation.width, height: translation.height) : translation
     }
 
     /// A Core Graphics rectangle as an `OverlayFrame`.
