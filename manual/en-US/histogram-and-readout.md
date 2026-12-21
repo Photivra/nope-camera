@@ -8,7 +8,7 @@ index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram;
 settings: settings.overlays.histogram, settings.overlays.liveReadout, settings.overlays.keepReadout
 controls: q.liveReadout
 since: 1.0.0
-related: viewfinder-overlays, manual-controls, manual-tools
+related: viewfinder-overlays, manual-controls, manual-tools, move-overlays
 tests: OverlayUITests, OverlayTextTests, LiveViewTests
 ---
 

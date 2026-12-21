@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Distortion Correction is a new setting in Settings › Photos, off by default, offered on a device with a lens that can't save RAW and lets apps turn the camera's distortion correction off. On, that lens's processed photos are corrected by the camera, and the processing note and the photo's details say so. RAW files are never corrected and keep their lens correction instructions, under Lens Correction Instructions, so editors can correct them; no file records the setting (#206).
+- The histogram, the false-color legend and the live camera readout can each be moved: touch and hold one until it lifts, drag it, and it stays where you let go, inside the picture and off every control and the other overlays. VoiceOver, Voice Control and Switch Control have Move Up, Move Down, Move Leading, Move Trailing and Move to Original Place. The iPhone upright, the iPhone on its side and iPad each keep their own places; presets save them, and Factory Defaults puts them back. A preset saved before 1.2.0 leaves them as they are (#259).
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
@@ -17,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen and Look topics link to it, and the support page answers it among its common questions (#351).
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
+- iPad: the shooting mode switch's capsule fits its words and is centered under the mode card, instead of taking the card's full width (#293).
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 

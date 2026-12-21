@@ -1169,7 +1169,7 @@ struct CameraReadyView: View {
             }
             .overlay {
                 PictureOverlay(
-                    model: model, settings: settings, insets: pictureInsets(isColumn: isColumn),
+                    model: model, settings: settings, isColumn: isColumn, insets: pictureInsets(isColumn: isColumn),
                     middleFrameChanged: { pictureMiddleFrame = $0 }
                 ) {
                     if isColumn || rotation.isSideways { pictureStatus }

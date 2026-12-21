@@ -1,0 +1,410 @@
+import NopeCore
+import SwiftUI
+
+/// The frames ``PictureOverlay``'s rows report for the overlays a person can move (issue #259):
+/// the slot of each overlay left in the aids row, and the rows and controls a moved overlay may
+/// not cover. Anchors, so the layer that draws the overlays reads them in its own space.
+struct PictureOverlayAnchors: PreferenceKey {
+    /// The slots in the aids row, by overlay.
+    var slots: [MovableOverlay: Anchor<CGRect>] = [:]
+
+    /// The rows and controls a moved overlay keeps clear of.
+    var blocks: [Anchor<CGRect>] = []
+
+    /// None.
+    static let defaultValue = PictureOverlayAnchors()
+
+    /// Gathers every row's frames.
+    ///
+    /// - Parameters:
+    ///   - value: The frames so far.
+    ///   - nextValue: The next row's frames.
+    static func reduce(value: inout PictureOverlayAnchors, nextValue: () -> PictureOverlayAnchors) {
+        let next = nextValue()
+        value.slots.merge(next.slots) { _, new in new }
+        value.blocks += next.blocks
+    }
+}
+
+extension View {
+    /// Marks a view as the place in the aids row of an overlay left where the app puts it: it
+    /// keeps its room in the row, unseen and out of the accessibility tree, and
+    /// ``MovableOverlaysLayer`` draws the overlay itself on it.
+    ///
+    /// - Parameter overlay: The overlay.
+    /// - Returns: The slot.
+    func movableOverlaySlot(_ overlay: MovableOverlay) -> some View {
+        hidden()
+            .accessibilityHidden(true)
+            .anchorPreference(key: PictureOverlayAnchors.self, value: .bounds) {
+                PictureOverlayAnchors(slots: [overlay: $0])
+            }
+    }
+
+    /// Marks a row or control over the picture that a moved overlay may not cover.
+    ///
+    /// - Returns: The view, reporting its frame.
+    func blocksMovedOverlays() -> some View {
+        anchorPreference(key: PictureOverlayAnchors.self, value: .bounds) { PictureOverlayAnchors(blocks: [$0]) }
+    }
+
+    /// Keeps a view's frames out of ``PictureOverlayAnchors``: for copies laid out only to be
+    /// measured.
+    ///
+    /// - Returns: The view, reporting no frames.
+    func reportsNoOverlayAnchors() -> some View {
+        transformPreference(PictureOverlayAnchors.self) { $0 = PictureOverlayAnchors() }
+    }
+}
+
+/// One overlay a person can move, drawn as the aids panel draws it: the histogram, the live
+/// camera readout or the false-color legend.
+struct MovableOverlayContent: View {
+    /// The overlay.
+    let overlay: MovableOverlay
+
+    /// The camera model.
+    let model: CameraModel
+
+    /// The person's settings, for the readout's formats.
+    let settings: NopeSettings
+
+    /// Creates the content.
+    ///
+    /// - Parameters:
+    ///   - overlay: The overlay.
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    init(_ overlay: MovableOverlay, model: CameraModel, settings: NopeSettings) {
+        self.overlay = overlay
+        self.model = model
+        self.settings = settings
+    }
+
+    /// The overlays that are on and have something to show now.
+    ///
+    /// - Parameter model: The camera model.
+    /// - Returns: The overlays.
+    static func shown(_ model: CameraModel) -> Set<MovableOverlay> {
+        var shown: Set<MovableOverlay> = []
+        let parts = LiveAidsPanel.shownParts(model)
+        if parts.contains(.histogram) { shown.insert(.histogram) }
+        if parts.contains(.readout) { shown.insert(.liveReadout) }
+        if LiveAidsPanel.showsLegend(model) { shown.insert(.falseColorLegend) }
+        return shown
+    }
+
+    /// The overlay, or nothing while it has nothing to show.
+    var body: some View {
+        switch overlay {
+        case .histogram:
+            if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
+                HistogramView(histogram: histogram)
+            }
+        case .liveReadout:
+            if model.live.showsStats, let stats = model.live.stats {
+                LiveReadoutView(rows: LiveReadoutText.rows(
+                    for: stats, lens: model.selectedLens, format: model.captureFormat,
+                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+            }
+        case .falseColorLegend:
+            FalseColorLegend(map: model.live.analysis?.falseColor)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The Move actions of the overlay a view is part of, for views that are lists of elements
+    /// (the readout's lines), which put them on each element: VoiceOver reaches no action on a
+    /// container (``MovableOverlaysLayer``). Empty outside a movable overlay.
+    @Entry var movableOverlayActions: [MovableOverlayAction] = []
+}
+
+/// One of the Move actions of a movable overlay, for VoiceOver, Voice Control and Switch Control.
+struct MovableOverlayAction: Identifiable {
+    /// The action's name, such as "Move Up".
+    let name: Text
+
+    /// What it does.
+    let perform: @MainActor () -> Void
+
+    /// A stable identity: the name's key.
+    let id: String
+}
+
+extension View {
+    /// Adds the Move actions in the environment (``EnvironmentValues/movableOverlayActions``) to
+    /// this element.
+    ///
+    /// - Returns: The view with the actions.
+    func movableOverlayActionsFromEnvironment() -> some View {
+        modifier(MovableOverlayActionsFromEnvironment())
+    }
+}
+
+/// Puts the environment's Move actions on an element.
+private struct MovableOverlayActionsFromEnvironment: ViewModifier {
+    /// The actions.
+    @Environment(\.movableOverlayActions) private var actions
+
+    /// The element with the actions.
+    func body(content: Content) -> some View {
+        content.accessibilityActions {
+            ForEach(actions) { action in
+                Button(action: action.perform) { action.name }
+            }
+        }
+    }
+}
+
+/// The overlays a person can move, drawn over the picture's rows in their upright space (issue
+/// #259; docs/design/release-1.2.md, section 13). Each is on its slot in the aids row until it
+/// is moved, then at its stored place.
+///
+/// Touch and hold an overlay for 0.4 s and it lifts; drag, and it stays where it is released.
+/// It never leaves the picture while dragged; released over a control or another overlay, it
+/// goes to the nearest free place. A tap on the overlay does nothing, and every touch elsewhere
+/// reaches the picture as before. With Reduce Motion it doesn't grow as it lifts.
+///
+/// The Move actions (Move Up, Move Down, Move Leading, Move Trailing, and Move to Original Place
+/// once it was moved) do the same without dragging, a tenth of the picture at a time, and
+/// VoiceOver says where it ended, such as "Moved to top leading".
+struct MovableOverlaysLayer: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The person's settings, which hold the places.
+    let settings: NopeSettings
+
+    /// The rows' frames, in the rows' space.
+    let anchors: PictureOverlayAnchors
+
+    /// The current layout.
+    let layout: OverlayLayout
+
+    /// The padding the rows have inside the picture's uncovered part, in points.
+    let padding: CGFloat
+
+    /// Each overlay's own size, measured.
+    @State private var sizes: [MovableOverlay: CGSize] = [:]
+
+    /// The overlay being dragged and how far, or `nil`.
+    @GestureState private var drag: Drag?
+
+    /// Whether Reduce Motion is on: the overlay doesn't grow as it lifts.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The name of the layer's own space, in which drags are measured.
+    private static let space = "MovableOverlaysLayer"
+
+    /// How much a lifted overlay grows.
+    private static let liftScale: CGFloat = 1.05
+
+    /// A drag under way.
+    struct Drag: Equatable {
+        /// The overlay.
+        let overlay: MovableOverlay
+
+        /// How far it has moved, in points.
+        var translation: CGSize
+    }
+
+    /// Creates the layer.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    ///   - anchors: The rows' frames.
+    ///   - layout: The current layout.
+    ///   - padding: The rows' padding, in points.
+    init(model: CameraModel, settings: NopeSettings, anchors: PictureOverlayAnchors, layout: OverlayLayout, padding: CGFloat) {
+        self.model = model
+        self.settings = settings
+        self.anchors = anchors
+        self.layout = layout
+        self.padding = padding
+    }
+
+    /// The overlays at their frames.
+    var body: some View {
+        GeometryReader { proxy in
+            let inputs = readInputs(proxy)
+            let frames = MovableOverlayFrames.frames(inputs)
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                ForEach(MovableOverlayFrames.order, id: \.self) { overlay in
+                    if inputs.shown.contains(overlay) {
+                        overlayView(overlay, frame: frames[overlay], frames: frames, inputs: inputs)
+                    }
+                }
+            }
+            .coordinateSpace(.named(Self.space))
+        }
+    }
+
+    /// What the layer knows now, read in its own space.
+    ///
+    /// - Parameter proxy: The layer's geometry.
+    /// - Returns: The inputs.
+    private func readInputs(_ proxy: GeometryProxy) -> MovableOverlayFrames.Inputs {
+        MovableOverlayFrames.Inputs(
+            bounds: CGRect(origin: .zero, size: proxy.size), padding: padding, shown: MovableOverlayContent.shown(model),
+            sizes: sizes, slots: anchors.slots.mapValues { proxy[$0] }, blocks: anchors.blocks.map { proxy[$0] },
+            places: settings.overlays.places, layout: layout)
+    }
+
+    /// One overlay at its frame, measured, with its gesture and Move actions. Without a frame it
+    /// is laid out unseen, so its size is known, and is out of the accessibility tree.
+    ///
+    /// - Parameters:
+    ///   - overlay: The overlay.
+    ///   - frame: Where it is drawn, or `nil`.
+    ///   - frames: Where every overlay is drawn.
+    ///   - inputs: The inputs.
+    @ViewBuilder
+    private func overlayView(
+        _ overlay: MovableOverlay, frame: CGRect?, frames: [MovableOverlay: CGRect], inputs: MovableOverlayFrames.Inputs
+    ) -> some View {
+        let isDragged = drag?.overlay == overlay
+        let shown = frame.map { frame in
+            isDragged ? MovableOverlayFrames.dragged(frame, by: drag?.translation ?? .zero, inputs) : frame
+        }
+        let actions = moveActions(overlay, frames: frames, inputs: inputs)
+        MovableOverlayContent(overlay, model: model, settings: settings)
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { sizes[overlay] = $0 }
+            // The readout is a list of lines, each an element: its actions go on each line.
+            .environment(\.movableOverlayActions, overlay == .liveReadout ? actions : [])
+            .accessibilityActions {
+                if overlay != .liveReadout {
+                    ForEach(actions) { action in
+                        Button(action: action.perform) { action.name }
+                    }
+                }
+            }
+            // On the overlay itself, before it is positioned, so only its own shape takes the
+            // touch and the picture around it keeps its taps.
+            .gesture(moveGesture(overlay, frame: frame, frames: frames, inputs: inputs))
+            .scaleEffect(isDragged && !reduceMotion ? Self.liftScale : 1)
+            .animation(reduceMotion ? nil : .default, value: isDragged)
+            .opacity(shown == nil ? 0 : 1)
+            .accessibilityHidden(shown == nil)
+            .allowsHitTesting(shown != nil)
+            .position(x: shown?.midX ?? 0, y: shown?.midY ?? 0)
+    }
+
+    /// Touch and hold, then drag: the overlay follows and stays where it is released.
+    ///
+    /// - Parameters:
+    ///   - overlay: The overlay.
+    ///   - frame: Where it is drawn now, or `nil`.
+    ///   - frames: Where every overlay is drawn.
+    ///   - inputs: The inputs.
+    /// - Returns: The gesture.
+    private func moveGesture(
+        _ overlay: MovableOverlay, frame: CGRect?, frames: [MovableOverlay: CGRect], inputs: MovableOverlayFrames.Inputs
+    ) -> some Gesture {
+        LongPressGesture(minimumDuration: MovableOverlayFrames.liftDelay)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space)))
+            .updating($drag) { value, state, _ in
+                guard case .second(true, let dragValue) = value else { return }
+                state = Drag(overlay: overlay, translation: dragValue?.translation ?? .zero)
+            }
+            .onEnded { value in
+                guard case .second(true, let dragValue?) = value, let frame else { return }
+                let released = MovableOverlayFrames.dragged(frame, by: dragValue.translation, inputs)
+                guard let place = MovableOverlayFrames.dropped(overlay, at: released, frames: frames, inputs) else { return }
+                settings.setOverlayPlace(place, for: overlay, in: layout)
+            }
+    }
+
+    /// The Move actions of an overlay: the four steps, and Move to Original Place once it was
+    /// moved in this layout.
+    ///
+    /// - Parameters:
+    ///   - overlay: The overlay.
+    ///   - frames: Where every overlay is drawn.
+    ///   - inputs: The inputs.
+    /// - Returns: The actions.
+    private func moveActions(
+        _ overlay: MovableOverlay, frames: [MovableOverlay: CGRect], inputs: MovableOverlayFrames.Inputs
+    ) -> [MovableOverlayAction] {
+        var actions = OverlayStep.allCases.map { step in
+            MovableOverlayAction(name: MovableOverlayText.actionName(step), perform: {
+                guard let place = MovableOverlayFrames.stepped(overlay, step, frames: frames, inputs) else { return }
+                settings.setOverlayPlace(place, for: overlay, in: layout)
+                AccessibilityNotification.Announcement(MovableOverlayText.moved(to: place.region)).post()
+            }, id: "\(step)")
+        }
+        if MovableOverlayFrames.isMoved(overlay, inputs) {
+            actions.append(
+                MovableOverlayAction(name: MovableOverlayText.originalPlace, perform: {
+                    settings.setOverlayPlace(nil, for: overlay, in: layout)
+                }, id: "original"))
+        }
+        return actions
+    }
+}
+
+/// The words of the Move actions and of the announcement after a move (strings 558 to 563 of
+/// docs/design/release-1.2.md, section 15).
+@MainActor
+enum MovableOverlayText {
+    /// The name of a step's action.
+    ///
+    /// - Parameter step: The step.
+    /// - Returns: Such as "Move Up".
+    static func actionName(_ step: OverlayStep) -> Text {
+        switch step {
+        case .up:
+            Text("Move Up", bundle: .module, comment: "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) up by a tenth of the picture.")
+        case .down:
+            Text("Move Down", bundle: .module, comment: "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) down by a tenth of the picture.")
+        case .leading:
+            Text("Move Leading", bundle: .module, comment: "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the leading edge (left in English).")
+        case .trailing:
+            Text("Move Trailing", bundle: .module, comment: "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the trailing edge (right in English).")
+        }
+    }
+
+    /// The name of the action that returns an overlay to where the app puts it.
+    static var originalPlace: Text {
+        Text("Move to Original Place", bundle: .module, comment: "VoiceOver action that returns a moved viewfinder overlay (the histogram, the false-color legend, the readout) to where the app puts it.")
+    }
+
+    /// What VoiceOver says after a move.
+    ///
+    /// - Parameter region: Where the overlay ended.
+    /// - Returns: Such as "Moved to top leading".
+    static func moved(to region: OverlayRegion) -> String {
+        let place = regionName(region)
+        return String(localized: "Moved to \(place)", bundle: .module, comment: "VoiceOver announcement after a viewfinder overlay moves; the value is a place in the picture such as \"top leading\" or \"center\".")
+    }
+
+    /// A ninth of the picture in words, for ``moved(to:)``.
+    ///
+    /// - Parameter region: The region.
+    /// - Returns: Such as "top leading".
+    static func regionName(_ region: OverlayRegion) -> String {
+        switch region {
+        case .topLeading:
+            String(localized: "top leading", bundle: .module, comment: "A place in the picture, the top leading corner (top left in English), read in \"Moved to %@\".")
+        case .top:
+            String(localized: "top", bundle: .module, comment: "A place in the picture, the middle of the top edge, read in \"Moved to %@\".")
+        case .topTrailing:
+            String(localized: "top trailing", bundle: .module, comment: "A place in the picture, the top trailing corner (top right in English), read in \"Moved to %@\".")
+        case .leading:
+            String(localized: "leading", bundle: .module, comment: "A place in the picture, the middle of the leading edge (left in English), read in \"Moved to %@\".")
+        case .center:
+            String(localized: "center", bundle: .module, comment: "A place in the picture, its center, read in \"Moved to %@\".")
+        case .trailing:
+            String(localized: "trailing", bundle: .module, comment: "A place in the picture, the middle of the trailing edge (right in English), read in \"Moved to %@\".")
+        case .bottomLeading:
+            String(localized: "bottom leading", bundle: .module, comment: "A place in the picture, the bottom leading corner (bottom left in English), read in \"Moved to %@\".")
+        case .bottom:
+            String(localized: "bottom", bundle: .module, comment: "A place in the picture, the middle of the bottom edge, read in \"Moved to %@\".")
+        case .bottomTrailing:
+            String(localized: "bottom trailing", bundle: .module, comment: "A place in the picture, the bottom trailing corner (bottom right in English), read in \"Moved to %@\".")
+        }
+    }
+}

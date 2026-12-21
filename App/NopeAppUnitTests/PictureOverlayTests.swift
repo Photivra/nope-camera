@@ -20,6 +20,17 @@ struct PictureOverlayTests {
         #expect(order.last?.isEmpty == true)
     }
 
+    @Test func movedOverlaysAreNeverInTheAidsRow() {
+        let order = AidsArrangement.removalOrder(shown: .all, showsLegend: true, moved: [.histogram, .falseColorLegend])
+        #expect(order == [
+            AidsArrangement(parts: [.readout, .zebraLine], showsLegend: false),
+            AidsArrangement(parts: [.zebraLine], showsLegend: false),
+            AidsArrangement(parts: [], showsLegend: false),
+        ])
+        let readoutMoved = AidsArrangement.removalOrder(shown: .all, showsLegend: true, moved: [.liveReadout])
+        #expect(readoutMoved.first == AidsArrangement(parts: [.histogram, .zebraLine], showsLegend: true))
+    }
+
     @Test func arrangementsThatRepeatAreLeftOut() {
         let order = AidsArrangement.removalOrder(shown: [.histogram], showsLegend: false)
         #expect(order == [AidsArrangement(parts: [.histogram], showsLegend: false), AidsArrangement(parts: [], showsLegend: false)])

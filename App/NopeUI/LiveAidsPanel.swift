@@ -17,6 +17,11 @@ struct LiveAidsPanel: View {
     /// the camera leaves out the ones that don't fit (``PictureOverlay``).
     let parts: Parts
 
+    /// Whether the histogram and the readout are only slots that keep their room, drawn by
+    /// ``MovableOverlaysLayer`` so they can be moved: over the picture. The zebra line is drawn
+    /// here, and moved overlays keep clear of it.
+    let holdsSlots: Bool
+
     /// The panel's parts that can be left out one by one.
     struct Parts: OptionSet, Hashable {
         /// The raw bits.
@@ -49,10 +54,13 @@ struct LiveAidsPanel: View {
     ///   - model: The camera model.
     ///   - settings: The person's settings.
     ///   - parts: The parts to show when they are on; all of them by default.
-    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all) {
+    ///   - holdsSlots: Whether the histogram and the readout are slots for
+    ///     ``MovableOverlaysLayer``: over the picture.
+    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all, holdsSlots: Bool = false) {
         self.model = model
         self.settings = settings
         self.parts = parts
+        self.holdsSlots = holdsSlots
     }
 
     /// The parts that are on and have something to show now.
@@ -93,20 +101,37 @@ struct LiveAidsPanel: View {
     /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
     var body: some View {
         VStack(alignment: .trailing, spacing: NopeSpace.xs) {
-            if parts.contains(.histogram), model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
-                HistogramView(histogram: histogram)
+            if parts.contains(.histogram) {
+                movable(.histogram)
             }
-            if parts.contains(.readout), model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(
-                    for: stats, lens: model.selectedLens, format: model.captureFormat,
-                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+            if parts.contains(.readout) {
+                movable(.liveReadout)
             }
             if parts.contains(.zebraLine), Self.showsZebraLine(model) {
-                ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                if holdsSlots {
+                    ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                        .blocksMovedOverlays()
+                } else {
+                    ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                }
             }
             if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
                 FalseColorLegend(map: model.live.analysis?.falseColor, isFullWidth: true)
             }
+        }
+    }
+}
+
+extension LiveAidsPanel {
+    /// The histogram or the readout, or its slot for ``MovableOverlaysLayer``.
+    ///
+    /// - Parameter overlay: The histogram or the readout.
+    @ViewBuilder private func movable(_ overlay: MovableOverlay) -> some View {
+        if holdsSlots {
+            MovableOverlayContent(overlay, model: model, settings: settings)
+                .movableOverlaySlot(overlay)
+        } else {
+            MovableOverlayContent(overlay, model: model, settings: settings)
         }
     }
 }
@@ -246,6 +271,8 @@ struct LiveReadoutView: View {
                         .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
+                // The readout's Move actions, on each line (``MovableOverlaysLayer``).
+                .movableOverlayActionsFromEnvironment()
             }
         }
         .font(.caption2)
