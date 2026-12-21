@@ -44916,6 +44916,20 @@ Enables or disables a style. Nothing happens when the library has no such style.
   - id: The style's identifier.
   - isEnabled: Whether it is enabled.
 
+## `PictureStyleLibrary/setEnabledStyles(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+@discardableResult mutating func setEnabledStyles(_ ids: Set<PictureStyleID>) -> Bool
+```
+
+Turns on exactly the styles in a set and turns off every other one, as a settings preset
+saved them (plan section 4.6). An identifier of a style that was deleted is ignored.
+
+- Parameter ids: The styles to turn on.
+- Returns: Whether any style's switch changed.
+
 ## `PictureStyleLibrary/step(_:from:)`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
@@ -45417,6 +45431,19 @@ Enables or disables a style and saves the change.
   - id: The style's identifier.
   - isEnabled: Whether it is enabled.
 
+## `PictureStyles/setEnabledStyles(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func setEnabledStyles(_ ids: Set<PictureStyleID>)
+```
+
+Turns on exactly the styles in a set, as a settings preset saved them, and saves the
+change when any switch changed (``PictureStyleLibrary/setEnabledStyles(_:)``).
+
+- Parameter ids: The styles to turn on.
+
 ## `PinchAction`
 
 public, declared in `Sources/NopeCore/LensPinch.swift`
@@ -45699,6 +45726,17 @@ case locationNotAllowed
 ```
 
 The preset includes Location, but location access isn't allowed, so Location stays off.
+
+## `PresetNotice/pictureStyleUnavailable`
+
+public, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+case pictureStyleUnavailable
+```
+
+The preset's picture style was deleted, or is turned off, so no style is chosen (plan
+section 4.6).
 
 ## `PresetNotice/unreadable`
 
@@ -48985,6 +49023,16 @@ case camera
 
 ``SettingsPreset/camera``.
 
+## `SettingsPreset/CodingKeys/enabledPictureStyles`
+
+internal, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+case enabledPictureStyles
+```
+
+``SettingsPreset/enabledPictureStyles``.
+
 ## `SettingsPreset/CodingKeys/id`
 
 internal, declared in `Sources/NopeCore/SettingsPresets.swift`
@@ -49035,6 +49083,18 @@ let camera: CameraSetup
 
 The camera's lens, exposure, drive and astro values.
 
+## `SettingsPreset/enabledPictureStyles`
+
+public, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+let enabledPictureStyles: [PictureStyleID]?
+```
+
+The picture styles that were turned on, by identifier, never their tables (plan decision
+PS13), or `nil` for a preset saved without them (before picture styles, or by an app with
+no style library), which leaves the switches as they are.
+
 ## `SettingsPreset/encodingVersion`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
@@ -49078,17 +49138,17 @@ init(from decoder: any Decoder) throws
 ```
 
 Reads a preset. Only the identifier, the name and the settings are required; the version
-defaults to 1 and the camera to ``CameraSetup/factory``.
+defaults to 1, the camera to ``CameraSetup/factory`` and the picture styles to `nil`.
 
 - Parameter decoder: The decoder.
 - Throws: A `DecodingError` when a required value is missing or unreadable.
 
-## `SettingsPreset/init(id:name:settings:camera:)`
+## `SettingsPreset/init(id:name:settings:camera:enabledPictureStyles:)`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup)
+init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup, enabledPictureStyles: [PictureStyleID]? = nil)
 ```
 
 Creates a preset.
@@ -49098,6 +49158,7 @@ Creates a preset.
   - name: The preset's name.
   - settings: Every stored setting.
   - camera: The camera's state.
+  - enabledPictureStyles: The picture styles that were turned on, or `nil`.
 
 ## `SettingsPreset/name`
 
@@ -49411,17 +49472,19 @@ once: the next change is the person's again.
 - Parameter isOn: The option's new value.
 - Returns: `true` when the interface should skip sending it.
 
-## `SettingsPresets/init(settings:)`
+## `SettingsPresets/init(settings:pictureStyles:)`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-@MainActor init(settings: NopeSettings)
+@MainActor init(settings: NopeSettings, pictureStyles: PictureStyles? = nil)
 ```
 
 Loads the saved presets from the settings' store.
 
-- Parameter settings: The person's settings. Presets are stored in the same store.
+- Parameters:
+  - settings: The person's settings. Presets are stored in the same store.
+  - pictureStyles: The person's picture styles, or `nil` for an app without them.
 
 ## `SettingsPresets/isApplying`
 
