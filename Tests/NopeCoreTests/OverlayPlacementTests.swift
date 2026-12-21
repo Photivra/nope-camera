@@ -206,6 +206,15 @@ struct OverlayPlacementTests {
         #expect(OverlayPlacement.stepped(frame, .down, picture: Self.picture, area: Self.area, avoiding: [below], gap: 8) == nil)
     }
 
+    @Test func aStepThatReachesTheEdgeOnlyAtTheLastTenthAndIsBlockedDoesNothing() {
+        // The whole picture is the area, so only the tenth tenth reaches the bottom edge, and
+        // every tenth down lies on what is in the way.
+        let picture = OverlayFrame(x: 0, y: 0, width: 100, height: 100)
+        let frame = OverlayFrame(x: 0, y: 0, width: 10, height: 5)
+        let below = OverlayFrame(x: 0, y: 5, width: 100, height: 95)
+        #expect(OverlayPlacement.stepped(frame, .down, picture: picture, area: picture, avoiding: [below], gap: 0) == nil)
+    }
+
     // MARK: - Stored relative to the picture
 
     @Test func aPlaceIsTheCenterAsFractionsOfThePicture() throws {
