@@ -6563,6 +6563,34 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 The device's memory, in bytes, which bounds how many burst frames may wait to be saved
 (``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
 
+## `CameraModel/pictureStyle(_:in:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
+
+```swift
+@MainActor static func pictureStyle(_ id: PictureStyleID?, in library: PictureStyleLibrary) -> PictureStyle?
+```
+
+The chosen picture style when it is in the library and enabled, or `nil`: None, or a
+choice whose style was deleted or disabled, which saves no style (plan section 4.6).
+
+- Parameters:
+  - id: The chosen style's identifier, or `nil`.
+  - library: The person's styles.
+- Returns: The style to apply, or `nil`.
+
+## `CameraModel/pictureStyles`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pictureStyles: PictureStyleLibrary { get set }
+```
+
+The person's picture styles (plan group PS). The interface sets it from its
+``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
+next photo through ``SaveSettings/pictureStyle``. Empty, with no room, until it is set.
+
 ## `CameraModel/pinchSwitchesLenses(setting:)`
 
 public, declared in `Sources/NopeCore/LensPinch.swift`
@@ -6682,6 +6710,17 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 The camera's Timer and Burst choices, which the app stores whenever they change
 (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+
+## `CameraModel/resolvePictureStyle()`
+
+internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
+
+```swift
+@MainActor func resolvePictureStyle()
+```
+
+Sets ``SaveSettings/pictureStyle`` from the chosen style and the library, so the next photo
+is saved with that style's table. Assigning only on a change keeps observers quiet.
 
 ## `CameraModel/restoreCamera(from:)`
 
@@ -10764,6 +10803,28 @@ This is the `cubeData` of Core Image's `CIColorCube` and `CIColorCubeWithColorSp
 the `.cube` order, so the entries are copied in order. The floats are little-endian, the
 byte order of every device that runs iOS 26.
 
+## `ColorLookupTable/cubeText(title:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable+CubeWriter.swift`
+
+```swift
+func cubeText(title: String?) -> String
+```
+
+The table as the text of a `.cube` file (Cube LUT Specification 1.0), which
+``CubeFile/init(data:)`` reads back to an equal table.
+
+Picture styles are stored and exported in this form, re-serialised from the checked
+table, never as the bytes of the file the person picked (plan section 4.3). Each number
+is written in Swift's shortest form that reads back to the same 32-bit float, which the
+format's decimal grammar accepts (section 5.4); every value is finite, because the table
+was checked when it was made.
+
+- Parameter title: The `TITLE` line's text, or `nil` for none. It is written only when
+  it is printable ASCII without a double quote (section 5.6, and the reader's own rule,
+  ``ColorLookupTableError/invalidCharacter(line:)``); otherwise the line is left out.
+- Returns: The file's text, each line ending in a newline.
+
 ## `ColorLookupTable/defaultDomainMaximum`
 
 public, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -10948,6 +11009,21 @@ upper bound (Cube LUT Specification 1.0, section 5.6).
   - maximum: The upper bounds.
 - Returns: Whether the domain is valid.
 
+## `ColorLookupTable/isWritableTitle(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+CubeWriter.swift`
+
+```swift
+static func isWritableTitle(_ title: String) -> Bool
+```
+
+Whether a title can be written on a `TITLE` line: not empty, printable ASCII (0x20 to
+0x7E), no double quote, and no longer than leaves the line within
+``CubeFile/maximumLineLength``.
+
+- Parameter title: The title.
+- Returns: Whether it can be written.
+
 ## `ColorLookupTable/littleEndianBytes(of:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11037,6 +11113,19 @@ static let texelByteCount: Int
 ```
 
 The bytes of one texel of ``cubeData``: four 32-bit floats.
+
+## `ColorLookupTable/text(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+CubeWriter.swift`
+
+```swift
+static func text(_ color: Color) -> String
+```
+
+A color as three numbers separated by spaces.
+
+- Parameter color: The color.
+- Returns: The text.
 
 ## `ColorLookupTable/title`
 
@@ -36828,6 +36917,18 @@ device can save; HEIF then stands in, the processed fallback a lens gives by def
 - Returns: ``orderedFormats`` without RAW on a device that has none, or HEIF when nothing
   else is left.
 
+## `NopeSettings/setAlsoSaveUnmodified(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setAlsoSaveUnmodified(_ isOn: Bool)
+```
+
+Sets Also Save Unmodified (plan decision PS23), and saves the change.
+
+- Parameter isOn: Whether the unmodified copy is saved beside a styled one.
+
 ## `NopeSettings/setAppearance(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -36866,6 +36967,20 @@ Sets when the app asks before an assistant action runs, and saves the change. On
 Assistant Access page calls it.
 
 - Parameter level: The choice.
+
+## `NopeSettings/setChosenPictureStyle(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setChosenPictureStyle(_ id: PictureStyleID?)
+```
+
+Chooses the picture style for the HEIF and JPEG copies, or None, and saves the choice
+(plan decisions PS6 and PS7). The interface passes what ``PictureStyleLibrary/step(_:from:)``
+returns for a swipe, or the person's pick in the format menu or Settings.
+
+- Parameter id: The style's identifier, or `nil` for None.
 
 ## `NopeSettings/setCorrectsDistortion(_:)`
 
@@ -37390,6 +37505,18 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Sets whether night mode tints the live viewfinder red, and saves the change.
 
 - Parameter isOn: Whether the viewfinder is tinted in night mode.
+
+## `NopeSettings/setToneCurveWithStyles(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setToneCurveWithStyles(_ isOn: Bool)
+```
+
+Sets Tone Curve with Styles (plan decision PS24), and saves the change.
+
+- Parameter isOn: Whether a styled copy gets the standard tone curve first.
 
 ## `NopeSettings/setTorchLevel(_:)`
 
@@ -43762,6 +43889,165 @@ Creates a picked file.
   - fileName: The file's name.
   - data: The file's bytes.
 
+## `PictureStyleFileStore`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+struct PictureStyleFileStore
+```
+
+Stores picture styles in a folder: one `.cube` file per style, named by its identifier, and
+an index with each style's name, enabled state and place.
+
+Privacy: the folder is in the app's own container, and every file is written with complete
+file protection (AGENTS.md, "Photos never linger": tables hold colors only, never a photo or
+a location). The tables are written re-serialised (``ColorLookupTable/cubeText(title:)``),
+and read back through the same checks as a picked file, so nothing stored is trusted.
+The Lock Screen camera never reads the folder (plan decision PS22).
+
+## `PictureStyleFileStore/Entry`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+struct Entry
+```
+
+One style in the index.
+
+## `PictureStyleFileStore/Entry/id`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var id: PictureStyleID
+```
+
+The style's identifier, which names its `.cube` file.
+
+## `PictureStyleFileStore/Entry/init(id:name:isEnabled:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+init(id: PictureStyleID, name: String, isEnabled: Bool)
+```
+
+Creates an entry.
+
+- Parameters:
+  - id: The style's identifier.
+  - name: The style's name.
+  - isEnabled: Whether the style is enabled.
+
+## `PictureStyleFileStore/Entry/isEnabled`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isEnabled: Bool
+```
+
+Whether the style is enabled.
+
+## `PictureStyleFileStore/Entry/name`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var name: String
+```
+
+The style's name.
+
+## `PictureStyleFileStore/folder`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+let folder: URL
+```
+
+The folder the styles are kept in. It is made on the first save.
+
+## `PictureStyleFileStore/indexName`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let indexName: String
+```
+
+The index's file name.
+
+## `PictureStyleFileStore/init(folder:)`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+init(folder: URL)
+```
+
+Creates a store.
+
+- Parameter folder: The folder, in the app's own container.
+
+## `PictureStyleFileStore/load()`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func load() -> [PictureStyle]
+```
+
+Reads the index and each style's table. An index larger than ``maximumIndexSize`` or
+that doesn't decode reads as no styles; an entry whose name cleans to nothing, or whose
+table is missing or fails the `.cube` reader's checks, is left out.
+
+- Returns: The styles, in order.
+
+## `PictureStyleFileStore/maximumIndexSize`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let maximumIndexSize: Int
+```
+
+The largest index read, in bytes: 25 styles of a 60-character name, an identifier and a
+flag take under 8 KB, so 64 KB leaves room for any library the app allows and stops a
+damaged file from being read whole.
+
+## `PictureStyleFileStore/save(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+```
+
+Writes each style's table that isn't stored yet (a table never changes under its
+identifier), then the index, then removes the tables of styles no longer in the list.
+Every file is written atomically with complete file protection.
+
+- Parameter styles: The styles, in order.
+- Throws: ``PictureStyleStoreError/writeFailed`` when the folder, a table or the index
+  couldn't be written, or an old table couldn't be removed.
+
+## `PictureStyleFileStore/tableURL(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func tableURL(_ id: PictureStyleID) -> URL
+```
+
+The file a style's table is kept in.
+
+- Parameter id: The style's identifier.
+- Returns: The file's URL.
+
 ## `PictureStyleID`
 
 public, declared in `Sources/NopeCore/PictureStyle.swift`
@@ -44321,6 +44607,195 @@ case previous
 ```
 
 To the previous style in library order.
+
+## `PictureStyleStoreError`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+enum PictureStyleStoreError
+```
+
+Why the picture style library couldn't be written. An interface says plainly that the change
+wasn't saved, never a path or the system's error text.
+
+## `PictureStyleStoreError/writeFailed`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+case writeFailed
+```
+
+A file couldn't be written or removed.
+
+## `PictureStyleStoring`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+protocol PictureStyleStoring : Sendable
+```
+
+Keeps the person's picture styles between launches (plan section 4.3).
+
+``PictureStyleFileStore`` keeps them in a folder of the app's own container; tests pass a
+fake.
+
+## `PictureStyleStoring/load()`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func load() -> [PictureStyle]
+```
+
+Reads the stored styles, in order. A style whose file is missing or fails the `.cube`
+reader's checks is left out, so a damaged library still opens.
+
+- Returns: The styles.
+
+## `PictureStyleStoring/save(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+```
+
+Writes the styles, replacing what was stored.
+
+- Parameter styles: The styles, in order.
+- Throws: ``PictureStyleStoreError/writeFailed`` when a file couldn't be written.
+
+## `PictureStyles`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor final class PictureStyles
+```
+
+The person's picture style library as an interface uses it: the library, its intents, and
+saving each change (plan groups PL and PU).
+
+The interface shows ``library`` and calls the intents; the rules are in
+``PictureStyleLibrary``. After each change the library is written to the store; when that
+fails, ``lastSaveFailed`` is set so the interface can say the change wasn't saved. It sets
+``CameraModel/pictureStyles`` from ``library`` so the next photo uses the chosen style.
+
+```swift
+let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 25)
+let result = styles.importFiles(picked)
+model.pictureStyles = styles.library
+```
+
+## `PictureStyles/delete(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func delete(_ id: PictureStyleID)
+```
+
+Deletes a style and saves the change. A preset or setting that chose it then saves no
+style (``CameraModel/pictureStyles``).
+
+- Parameter id: The style's identifier.
+
+## `PictureStyles/importFiles(_:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
+```
+
+Imports picked files (``PictureStyleLibrary/importFiles(_:newID:)``) and saves the
+library when any was added.
+
+- Parameters:
+  - files: The picked files, in the order picked.
+  - newID: Makes each new style's identifier; tests pass a fixed sequence.
+- Returns: What happened to each file, or that the selection didn't fit.
+
+## `PictureStyles/init(store:capacity:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor init(store: any PictureStyleStoring, capacity: Int)
+```
+
+Creates the model and reads the stored styles.
+
+- Parameters:
+  - store: Where the styles are kept.
+  - capacity: The most styles the library holds: the app's configuration (decision 211).
+
+## `PictureStyles/lastSaveFailed`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var lastSaveFailed: Bool { get set }
+```
+
+Whether the last change couldn't be written to the store. The change still applies until
+the app quits.
+
+## `PictureStyles/library`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var library: PictureStyleLibrary { get set }
+```
+
+The person's styles.
+
+## `PictureStyles/move(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func move(_ id: PictureStyleID, to index: Int)
+```
+
+Moves a style to a new place and saves the change.
+
+- Parameters:
+  - id: The style's identifier.
+  - index: Its new place, counted from 0.
+
+## `PictureStyles/rename(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@discardableResult @MainActor func rename(_ id: PictureStyleID, to name: String) -> Bool
+```
+
+Renames a style and saves the change (``PictureStyleLibrary/rename(_:to:)``).
+
+- Parameters:
+  - id: The style's identifier.
+  - name: The new name.
+- Returns: Whether the style was renamed.
+
+## `PictureStyles/setEnabled(_:_:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
+```
+
+Enables or disables a style and saves the change.
+
+- Parameters:
+  - id: The style's identifier.
+  - isEnabled: Whether it is enabled.
 
 ## `PinchAction`
 
