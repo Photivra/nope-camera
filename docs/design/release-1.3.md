@@ -64,6 +64,20 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 - **Elapsed time** shows above the picture on its solid backing, in hours, minutes and seconds
   (`Duration.formatted(.time(pattern: .hourMinuteSecond))`), with a red dot and "REC" text beside
   it. VoiceOver reads it on request, not every second.
+- **Tally** (the maintainer, 2026-12-21: "Do the on screen and Apple Watch option"): iPhones
+  have no small light an app can control (the only light on the back is the flash, which would
+  light the scene), so the tally is shown on screens:
+  - **On screen:** while recording, a solid red frame around the picture's edge, drawn by the app
+    (custom drawing is allowed for viewfinder overlays), thick enough to see from a distance, plus
+    the red dot and "REC" text (so it is not colour alone). It is never part of the recording. It
+    does not blink (Reduce Motion, and nothing important on a timer). In Night Mode it stays red
+    on black. Settings › Video has a Tally Frame switch, on by default, for people who find it in
+    the way; the dot and "REC" always show.
+  - **Apple Watch:** while the phone records, the watch app shows a red recording screen with
+    "REC" and the elapsed time, readable at a glance by someone off camera, and its stop button.
+    It extends the package's Watch link (decisions 199, 200): a recording state message the phone
+    sends at start and stop, not every second (the watch counts the time itself). VoiceOver on the
+    watch reads "Recording, <time>".
 - **Lenses** can be switched before recording; while recording, the lens buttons are dimmed and
   say why (VT4). **Assumption:** switching lenses mid-recording on a single-lens device input is
   not seamless; the plan does not offer it.
@@ -214,3 +228,6 @@ timing").
 | VT29 | Drive indicator, recording | Recording to %@ |
 | VT30 | Drive indicator, missing | Drive not connected |
 | VT31 | Result | Video saved to %@ |
+| VT32 | Video settings | Tally Frame |
+| VT33 | Tally Frame explanation | Shows a red frame around the picture while recording, so you can see it from a distance. |
+| VT34 | Watch, recording | REC |
