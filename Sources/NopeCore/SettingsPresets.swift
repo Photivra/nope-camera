@@ -365,6 +365,10 @@ public final class SettingsPresets {
     /// holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
     /// two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
     ///
+    /// The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
+    /// and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
+    /// are; Factory Defaults returns every overlay to the app's place (issue #259).
+    ///
     /// The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
     /// presets and applied with them, after the camera's own setup, also through an assistant
     /// (issue #265; docs/design/release-1.1-final.md, section 37). A preset saved before 1.1.0
@@ -421,11 +425,12 @@ public final class SettingsPresets {
         let keepsShutterSound = choice != .factoryDefaults
         let keepsWhenSharing = keepsAssistantAccess
         let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
+        let keepsOverlayPlaces = choice != .factoryDefaults && !NopeSettings.holdsOverlayPlaces(preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
                 keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
-                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook)
+                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
@@ -498,12 +503,15 @@ public final class SettingsPresets {
     ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
     ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
     ///     always returns the look it held.
+    ///   - keepsOverlayPlaces: Whether the overlays' places stay as they are: for a preset from
+    ///     before 1.2.0 (issue #259). Undo always returns the places it held.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
-        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false
+        keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false,
+        keepsOverlayPlaces: Bool = false
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
@@ -515,7 +523,9 @@ public final class SettingsPresets {
         let hiddenDriveModes = settings.hiddenDriveModes
         let lastPhotoOpens = settings.lastPhotoOpens
         let look = (appearance: settings.appearance, colors: settings.customColors)
+        let overlayPlaces = settings.overlays.places
         guard settings.apply(preset.settings) else { return nil }
+        if keepsOverlayPlaces { settings.setOverlayPlaces(overlayPlaces) }
         // Read before the first wait: while the camera setup runs, the interface may store the
         // camera's passing choices, such as a bracket's start delay before the bracket is on.
         let remembered = settings.rememberedDrive
