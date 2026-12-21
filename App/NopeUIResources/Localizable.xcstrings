@@ -980,6 +980,90 @@
         }
       }
     },
+    "Theme: Dark Blue" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Blue, a near-black blue background with white text; a very dark version of the Blue theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Blue"
+          }
+        }
+      }
+    },
+    "Theme: Dark Gray" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Gray, a near-black neutral background with white text; a very dark version of the Gray theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Gray"
+          }
+        }
+      }
+    },
+    "Theme: Dark Green" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Green, a near-black green background with white text; a very dark version of the Green theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Green"
+          }
+        }
+      }
+    },
+    "Theme: Dark Orange" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Orange, a near-black orange background with white text; a very dark version of the Orange theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Orange"
+          }
+        }
+      }
+    },
+    "Theme: Dark Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Pink, a near-black pink background with white text; a very dark version of the Pink theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Pink"
+          }
+        }
+      }
+    },
+    "Theme: Dark Purple" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Purple, a near-black violet background with yellow text and buttons; a very dark version of the Purple theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Purple"
+          }
+        }
+      }
+    },
+    "Theme: Dark Red" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Red, a near-black red background with white text; a very dark version of the Red theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Red"
+          }
+        }
+      }
+    },
     "Theme: Gray" : {
       "comment" : "Name of a color theme in the Appearance sheet: a dark gray background with white text.",
       "extractionState" : "manual",
@@ -1004,18 +1088,6 @@
         }
       }
     },
-    "Theme: Hot Pink" : {
-      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hot Pink"
-          }
-        }
-      }
-    },
     "Theme: Orange" : {
       "comment" : "Name of a color theme in the Appearance sheet: an orange background with black text.",
       "extractionState" : "manual",
@@ -1028,14 +1100,26 @@
         }
       }
     },
-    "Theme: Purple and Yellow" : {
-      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.",
+    "Theme: Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text. One word.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purple and Yellow"
+            "value" : "Pink"
+          }
+        }
+      }
+    },
+    "Theme: Purple" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
           }
         }
       }

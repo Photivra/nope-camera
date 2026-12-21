@@ -2150,6 +2150,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Close-Up on, focus set by hand (manual controls) | largest | left to right | dark | both | all | `NopeAppUITests/testCloseUpLeavesWhileFocusIsSetByHandAtTheLargestTextSize` |
 | Camera | Close-Up, Magnify and Fast Shutter pills | default | left to right | dark | both | all | `NopeAppUITests/testCloseUpMagnifierAndFastShutterPills` |
 | Camera | default | default | left to right | Hot Pink | both | all | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
+| Camera | default | default | left to right | Dark Orange | both | all | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
 | Camera | default | default | left to right | Night Mode | both | all | `NopeAppUITests/testCameraShellNightMode` |
 | Camera | default | default | left to right | White | both | all | `NopeAppUITests/testWhiteThemePassesTheAudits` |
 | Camera | default | default | left to right | dark | both | all | `NopeAppUITests/testPermissionCaptureAndFallbackPassAccessibilityAudits` |
@@ -2646,6 +2647,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Notice Gallery | Settings page, top (the card) | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
 | Notice Gallery | Settings page, top (the card) | largest | left to right | light | both | all | `NopeAppUITests/testNoticeFormsInSettingsPassAudits` |
 | Photo Details | after a photo | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
+| Photo Details | after a photo | default | left to right | Dark Orange | both | all but Dynamic Type (test choice) | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
 | Photo Details | after a photo | default | left to right | White | both | all but Dynamic Type (test choice) | `NopeAppUITests/testWhiteThemePassesTheAudits` |
 | Photo Details | beside the viewer, landscape | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testIPadDetailsHidesTheViewersFactsAndButtons` |
 | Photo Details | beside the viewer, new photo arrived under it, interval series running | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testIPadDetailsHidesNewPhotoUntilItCloses` |
@@ -2706,6 +2708,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Details › RAW (DNG) (Every Tag) | searched for "DNGVersion" | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testEveryTagNightSearchField` |
 | Photo Details › RAW (DNG) (Every Tag) | searched for "DNGVersion" | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testEveryTagNightSearchField` |
 | Photo Viewer | after a photo | default | left to right | Hot Pink | both | all | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
+| Photo Viewer | after a photo | default | left to right | Dark Orange | both | all | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
 | Photo Viewer | after a photo | default | left to right | White | both | all | `NopeAppUITests/testWhiteThemePassesTheAudits` |
 | Photo Viewer | after a photo, Share… available | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Photo Viewer | after a photo, Share… available | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
@@ -2805,6 +2808,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Q | Close-Up on, focus set by hand (manual controls) | largest | left to right | dark | both | all | `NopeAppUITests/testCloseUpLeavesWhileFocusIsSetByHandAtTheLargestTextSize` |
 | Q | default | default | left to right | Gray | both | all | `NopeAppUITests/testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen` |
 | Q | default | default | left to right | Hot Pink | both | all | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
+| Q | default | default | left to right | Dark Orange | both | all | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
 | Q | default | default | left to right | White | both | all | `NopeAppUITests/testWhiteThemePassesTheAudits` |
 | Q | default | default | left to right | dark | both | all | `NopeAppUITests/testQuickControlsTrayOpensAndCloses` |
 | Q | default (White theme chosen) | default | left to right | Night Mode | both | all | `NopeAppUITests/testNightModeStaysRedInTheWhiteTheme` |
@@ -2839,6 +2843,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
 | Settings | default | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
+| Settings | default | default | left to right | Dark Orange | both | all but Dynamic Type (test choice) | `NopeAppUITests/testDarkOrangeThemePassesTheAudits` |
 | Settings | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings | default | default | left to right | White | both | all but Dynamic Type (test choice) | `NopeAppUITests/testWhiteThemePassesTheAudits` |

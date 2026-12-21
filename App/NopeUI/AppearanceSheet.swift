@@ -2,7 +2,8 @@ import NopeCore
 import SwiftUI
 
 /// The Appearance sheet (issue #138; docs/design/release-1.1.md, 13.5 and 13.10; figure
-/// `release-1.1/appearance-sheet.svg`): the ten theme tiles, the two custom color rows and the
+/// `release-1.1/appearance-sheet.svg`): the seventeen theme tiles (sixteen provided themes and
+/// Custom; 1.2.0, issue #257), the two custom color rows and the
 /// footer, opened from the Appearance tile, the last tile of Q (``QuickControls/appearance(_:)``).
 ///
 /// A tap on a theme applies and stores it at once; the sheet stays open, keeps its scrolling and
@@ -268,7 +269,8 @@ enum AppearanceText {
                 comment: "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used."))
     }
 
-    /// A theme's name: the sheet's tiles and the tile's value in Q (string 124).
+    /// A theme's name: the sheet's tiles and the tile's value in Q (string 124; 1.2.0 strings 544 to
+    /// 552: one-word Pink and Purple, issue #298, and the seven dark themes, issue #257).
     ///
     /// - Parameter identifier: The theme.
     /// - Returns: The name.
@@ -277,21 +279,35 @@ enum AppearanceText {
         case .standard:
             LocalizedStringResource("Theme: Standard", defaultValue: "Standard", bundle: bundle, comment: "Name of the default color theme in the Appearance sheet: black, white and aqua, the app's usual look.")
         case .hotPink:
-            LocalizedStringResource("Theme: Hot Pink", defaultValue: "Hot Pink", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a hot pink background with black text.")
+            LocalizedStringResource("Theme: Pink", defaultValue: "Pink", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a hot pink background with black text. One word.")
+        case .darkHotPink:
+            LocalizedStringResource("Theme: Dark Pink", defaultValue: "Dark Pink", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Pink, a near-black pink background with white text; a very dark version of the Pink theme.")
         case .green:
             LocalizedStringResource("Theme: Green", defaultValue: "Green", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: an earth-tone green background with white text.")
+        case .darkGreen:
+            LocalizedStringResource("Theme: Dark Green", defaultValue: "Dark Green", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Green, a near-black green background with white text; a very dark version of the Green theme.")
         case .red:
             LocalizedStringResource("Theme: Red", defaultValue: "Red", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a deep red background with white text.")
+        case .darkRed:
+            LocalizedStringResource("Theme: Dark Red", defaultValue: "Dark Red", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Red, a near-black red background with white text; a very dark version of the Red theme.")
         case .blue:
             LocalizedStringResource("Theme: Blue", defaultValue: "Blue", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a deep blue background with white text.")
+        case .darkBlue:
+            LocalizedStringResource("Theme: Dark Blue", defaultValue: "Dark Blue", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Blue, a near-black blue background with white text; a very dark version of the Blue theme.")
         case .orange:
             LocalizedStringResource("Theme: Orange", defaultValue: "Orange", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: an orange background with black text.")
+        case .darkOrange:
+            LocalizedStringResource("Theme: Dark Orange", defaultValue: "Dark Orange", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Orange, a near-black orange background with white text; a very dark version of the Orange theme.")
         case .purpleAndYellow:
-            LocalizedStringResource("Theme: Purple and Yellow", defaultValue: "Purple and Yellow", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.")
+            LocalizedStringResource("Theme: Purple", defaultValue: "Purple", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One word.")
+        case .darkPurpleAndYellow:
+            LocalizedStringResource("Theme: Dark Purple", defaultValue: "Dark Purple", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Purple, a near-black violet background with yellow text and buttons; a very dark version of the Purple theme.")
         case .white:
             LocalizedStringResource("Theme: White", defaultValue: "White", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a white background with dark gray text.")
         case .gray:
             LocalizedStringResource("Theme: Gray", defaultValue: "Gray", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: a dark gray background with white text.")
+        case .darkGray:
+            LocalizedStringResource("Theme: Dark Gray", defaultValue: "Dark Gray", bundle: bundle, comment: "Name of a color theme in the Appearance sheet: Dark Gray, a near-black neutral background with white text; a very dark version of the Gray theme.")
         case .custom:
             LocalizedStringResource("Theme: Custom", defaultValue: "Custom", bundle: bundle, comment: "Name of the theme in the Appearance sheet that uses the person's own two colors, chosen in the rows below it.")
         }

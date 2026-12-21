@@ -7,8 +7,13 @@ import XCTest
 /// The palette's ratios are held by calculation in the unit tests (`NopeThemeTests`); these hold
 /// what is drawn. A theme is set with a launch argument, as a stored value is read at launch.
 extension NopeAppUITests {
-    /// The provided themes other than Standard, by identifier.
+    /// The provided themes of 1.1.0 other than Standard, by identifier.
     static let themesOtherThanStandard = ["hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray"]
+
+    /// The seven dark themes of 1.2.0 (issue #257), by identifier.
+    static let darkThemes = [
+        "darkHotPink", "darkGreen", "darkRed", "darkBlue", "darkOrange", "darkPurpleAndYellow", "darkGray",
+    ]
 
     /// A screenshot's pixels cut to a frame, as 8-bit sRGB (red, green, blue, alpha), with the
     /// cut's width in pixels.
@@ -123,6 +128,18 @@ extension NopeAppUITests {
     @MainActor
     func testThemesAreMeasuredOnEveryScreenLastFour() throws {
         try measureThemes(Array(Self.themesOtherThanStandard.suffix(4)))
+    }
+
+    /// The dark themes (issue #257) by the same rule, in two tests so that each takes about as
+    /// long as one of the four above.
+    @MainActor
+    func testDarkThemesAreMeasuredOnEveryScreenFirstFour() throws {
+        try measureThemes(Array(Self.darkThemes.prefix(4)))
+    }
+
+    @MainActor
+    func testDarkThemesAreMeasuredOnEveryScreenLastThree() throws {
+        try measureThemes(Array(Self.darkThemes.suffix(3)))
     }
 
     /// The fixed colors of the filled marks (docs/design/release-1.1.md, 13.11).
