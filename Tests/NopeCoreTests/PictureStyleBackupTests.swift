@@ -146,12 +146,15 @@ struct PictureStyleBackupTests {
         #expect(!FileManager.default.fileExists(atPath: staging.path))
     }
 
-    @Test func theArchiverFailsForAMissingFolderOrAnUnwritableDestination() {
+    @Test func theArchiverFailsForAMissingFolderOrAnUnwritableDestination() throws {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("Missing-" + UUID().uuidString)
         #expect(throws: PictureStyleExportError.failed) {
             try SystemFolderArchiver().archive(missing, to: missing.appendingPathExtension("zip"))
         }
-        let folder = FileManager.default.temporaryDirectory
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Small-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: folder.appendingPathComponent("a.txt"))
+        defer { try? FileManager.default.removeItem(at: folder) }
         #expect(throws: PictureStyleExportError.failed) {
             try SystemFolderArchiver().archive(folder, to: missing.appendingPathComponent("nested/out.zip"))
         }
