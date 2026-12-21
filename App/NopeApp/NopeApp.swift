@@ -585,6 +585,9 @@ struct NopeApp: App {
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
             dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+            // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
+            // signposts (issue #254; docs/TESTING.md, "Capture timing").
+            .signposted(by: SystemSaveSignposter(brand: .app))
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality
