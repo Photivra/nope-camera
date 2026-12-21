@@ -37396,6 +37396,20 @@ Sets whether front camera photos are saved mirrored, and saves the change.
 
 - Parameter isOn: Whether they are mirrored.
 
+## `NopeSettings/setNamesPictureStyle(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setNamesPictureStyle(_ isOn: Bool)
+```
+
+Sets whether a styled photo names its picture style (plan decision PS8, the switch on
+Details in Each Photo), and saves the change.
+
+- Parameter isOn: Whether a styled photo names its style. See
+  ``MetadataSettings/namesPictureStyle``.
+
 ## `NopeSettings/setNeutralFileNames(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
