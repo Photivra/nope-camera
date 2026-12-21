@@ -14,8 +14,8 @@ related: lenses, processed-marker
 tests: LensNoRAWLabelTests, NopeSettingsTests/theNoRAWOnLensButtonsSwitchIsSavedAndReloaded, LensNoRAWUITests
 ---
 
-A lens that can't save RAW says **{ui:No RAW}** under its button. This switch decides whether
-the words are shown.
+A lens that can't save RAW says **{ui:No RAW}** under its button; with the iPhone on its side,
+the button shows RAW struck through instead. This switch decides whether either is shown.
 
 ## Where it is {#where}
 

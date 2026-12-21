@@ -70,10 +70,19 @@ enum NopeSpace {
     /// below.
     static let lensLines: CGFloat = 2
 
+    /// 4 points: the least space between the "No RAW" text's frame, or the struck "RAW" that
+    /// stands for it, and the lens item's outline on each side (issue #266; docs/design/release-1.2.md,
+    /// section 2.1). Upright the two-line item grows from 36 to about 39 points to keep it, inside
+    /// the 44-point row.
+    static let noRAWInset: CGFloat = 4
+
     /// The spacings named for one use, each equal to or derived from the scale, that aren't rows
     /// of the scale's table in docs/design/tokens.md: they are listed under the table there.
     static var additional: [(name: String, value: CGFloat)] {
-        [("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines)]
+        [
+            ("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines),
+            ("noRAWInset", noRAWInset),
+        ]
     }
 }
 
