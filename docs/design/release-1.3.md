@@ -236,7 +236,7 @@ unless its row says so. Open questions V15 to V18 are in the plan, section 4, as
   Exposure follows the person's manual settings, so a fixed exposure gives no flicker; auto
   exposure is allowed and the Help topic explains the flicker it can cause.
 - **Timecode** (group VN): every recording carries a timecode track, generated with
-  `AVCaptureTimecodeGenerator` (iOS 26). The source is V15. The elapsed time on screen can show
+  `AVCaptureTimecodeGenerator` (iOS 26). The source is the time of day by default (V15, decided 2026-12-21); Settings › Video › Timecode offers Time of Day or From Zero (each clip starts at 00:00:00:00), and MIDI timecode where the device offers it. The elapsed time on screen can show
   timecode instead (Settings › Video › Show Timecode, off). **Assumption:** the movie output writes
   the generator's timecode track for every format; VS10 checks.
 - **Clip names** (group VN): for recordings saved to a drive only (Photos names its own files):
