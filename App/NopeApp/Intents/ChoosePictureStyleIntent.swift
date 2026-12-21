@@ -19,7 +19,7 @@ struct ChoosePictureStyleIntent: AppIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Chooses one of your picture styles for nope.'s HEIF and JPEG copies, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names."))
+            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// The style; none chooses no style.
     @Parameter(
