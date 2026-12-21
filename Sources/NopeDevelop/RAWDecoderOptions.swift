@@ -59,8 +59,8 @@ enum NeutralDevelopment {
     /// and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
     /// the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
     /// off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
-    /// tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`, 0 for Photivra Nope
-    /// Camera, issue #353), or a styled copy's. A setting the decoder doesn't offer for a file
+    /// tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`; an app that wants
+    /// no tone curve passes 0), or a styled copy's. A setting the decoder doesn't offer for a file
     /// can't be changed, so it is left as the decoder has it; the opt-in test with a camera DNG
     /// reads every value back (`docs/TESTING.md`, "Developed looks").
     ///

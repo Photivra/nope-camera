@@ -8,7 +8,7 @@ struct FakeDeveloper: PhotoDeveloping {
     /// Holds each development until the test opens it, so a test can see the saving state.
     var gate: DevelopGate?
     /// Records the format of every development.
-    var developments = DevelopmentRecorder()
+    var developments = FormatRecorder()
 
     func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
@@ -44,7 +44,7 @@ actor DevelopGate {
 }
 
 /// Records the formats a developer was asked for.
-actor DevelopmentRecorder {
+actor FormatRecorder {
     private(set) var formats: [PhotoFormat] = []
 
     func record(_ format: PhotoFormat) {
