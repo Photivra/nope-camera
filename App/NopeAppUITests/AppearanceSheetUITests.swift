@@ -46,6 +46,17 @@ extension NopeAppUITests {
             waitUntil(timeout: .seconds(5)) { tile.isSelected }, "\(id) isn't selected", file: file, line: line)
     }
 
+    /// Scrolls the open sheet back toward its top until the element can be tapped: with
+    /// seventeen theme tiles, a tile above the rows can be scrolled out of the list.
+    @MainActor
+    private func scrollBackUntilHittable(_ app: XCUIApplication, _ element: XCUIElement) {
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 8 {
+            app.swipeDown()
+            swipes += 1
+        }
+    }
+
     /// Closes the open sheet with Done and waits for the camera.
     @MainActor
     func closeAppearance(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -84,7 +95,6 @@ extension NopeAppUITests {
         }
         XCTAssertLessThan(first.maxX, second.minX)
         XCTAssertGreaterThanOrEqual(themeTile(app, "standard").frame.height, 60)
-        XCTAssertTrue(element(app, containing: "Themes change the app's colors only.").exists)
         try audit(app, checksDynamicType: false)
         // Each theme applies at once and the sheet stays open; Gray last.
         for id in Self.themeTileOrder.dropFirst() where id != "custom" && id != "gray" {
@@ -107,6 +117,11 @@ extension NopeAppUITests {
         scrollUntilHittable(app, themeTile(app, "gray"))
         themeTile(app, "gray").tap()
         XCTAssertTrue(themeTile(app, "gray").isSelected)
+        // The footer, under the color rows: below the seventeen tiles, out of the list until
+        // scrolled to.
+        let footer = element(app, containing: "Themes change the app's colors only.")
+        scrollUntilHittable(app, footer)
+        XCTAssertTrue(footer.exists)
         closeAppearance(app)
         // The tile names the theme (a simulated launch starts from fresh settings, so keeping
         // it across launches is covered by the unit tests, `AppearanceTests`).
@@ -152,6 +167,9 @@ extension NopeAppUITests {
         let viewfinder = app.otherElements["Viewfinder"]
         XCTAssertTrue(viewfinder.appears(timeout: 20))
         openAppearance(app)
+        // The sheet at its top, every check: the contrast check reads stale frames after a
+        // scroll (`audit`'s `afterScrolling`), and the color rows are below the seventeen tiles.
+        try audit(app, checksDynamicType: false)
         // The color rows can't be used, and the footer says why.
         let background = app.descendants(matching: .any)["appearance.background"]
         let foreground = app.descendants(matching: .any)["appearance.foreground"]
@@ -163,9 +181,19 @@ extension NopeAppUITests {
         // The sheet is red on black, whatever the tiles' own colors would be: Night Mode draws
         // with Standard.
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "the Appearance sheet is red on black")
-        // Disabled rows are measured at their 3:1 floor.
-        try audit(app, checksDynamicType: false)
+        // Disabled rows are measured at their 3:1 floor, by their pixels, as the audit's contrast
+        // check is skipped after the scroll; their label side, clear of the color well.
+        try audit(app, afterScrolling: true, checksDynamicType: false)
+        for (row, name) in [(background, "Background, disabled"), (foreground, "Text and Buttons, disabled")] {
+            let frame = row.frame
+            let label = CGRect(x: frame.minX, y: frame.minY, width: frame.width * 0.6, height: frame.height)
+            let pixels = try XCTUnwrap(themePixels(app, in: label), name)
+            let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: pixels.bytes), name)
+            NSLog("Measured %@: %.2f:1 (at least 3.0)", name, measured)
+            XCTAssertGreaterThanOrEqual(measured, 3, name)
+        }
         // A theme can still be chosen; it shows once Night Mode is off.
+        scrollBackUntilHittable(app, themeTile(app, "orange"))
         chooseTheme(app, "orange")
         // The selected outline, 3 pt wide and 3 pt outside the tile, shows in the night red: in
         // Orange's dark text color it was black on the black page.
@@ -194,6 +222,7 @@ extension NopeAppUITests {
         try audit(app)
         chooseTheme(app, "purpleAndYellow")
         try audit(app, afterScrolling: true)
+        scrollBackUntilHittable(app, themeTile(app, "standard"))
         chooseTheme(app, "standard")
     }
 

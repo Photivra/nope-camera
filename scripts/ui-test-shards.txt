@@ -179,7 +179,7 @@
 4 2 NopeAppUITests/testHideTheControlsPageInNightMode 24 24
 1 1 NopeAppUITests/testHideTheControlsPageReadsInOrderAndOpensStartInCleanView 23 25
 2 5 NopeAppUITests/testHotPinkThemePassesTheAudits 49 70
-2 4 NopeAppUITests/testDarkOrangeThemePassesTheAudits 49e 70e
+2 4 NopeAppUITests/testDarkOrangeThemePassesTheAudits 58e 58e
 9 6 NopeAppUITests/testIntervalOptionsAtTheLargestTextSizeNightModeAndRightToLeft 244 169
 9 2 NopeAppUITests/testIntervalOptionsRowsAndEstimate 105 174
 5 2 NopeAppUITests/testIntervalStartDelayCountsDownBeforeTheFirstPhoto 66 68
@@ -576,8 +576,8 @@
 5 3 NopeAppUITests/testTheLiveActivityStopButtonIsACapsuleTarget 51 58
 4 1 NopeAppUITests/testThemesAreMeasuredOnEveryScreenFirstFour 169 185
 9 5 NopeAppUITests/testThemesAreMeasuredOnEveryScreenLastFour 185 188
-4 2 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenFirstFour 169e 185e
-3 3 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenLastThree 139e 141e
+4 2 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenFirstFour 206e 206e
+3 3 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenLastThree 159e 159e
 7 6 NopeAppUITests/testTheNextPhotoIsTakenWhileTheLastSaves 32 35
 6 1 NopeAppUITests/testTheNotSavedSpotInNightModeIsAllRed 22 20
 2 3 NopeAppUITests/testTheNotSavedMarkOnTheNeutralTileKeepsItsContrastInEachTheme 40 42
