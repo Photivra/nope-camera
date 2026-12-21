@@ -157,8 +157,8 @@ asks for "no surprise modes", and camera apps people know show time-lapse as a m
 law). V5 keeps it in Settings. **Fix, within V5:** while Time-lapse is on, the format line starts
 with the words "Time-lapse" (not ends), the record button carries a small clock glyph, VoiceOver
 reads the button as "Record time-lapse", and its pill is always first. Slow motion needs none of
-this: it is a frame rate, shown in the format line. Whether Time-lapse should become a word in a
-row on the camera instead is decision V22.
+this: it is a frame rate, shown in the format line. The maintainer kept it a setting on 2026-12-21
+(V22), over a row of words on the camera.
 
 **F4. Six messages say what happened but not what to do next** (HIG, Writing; Nielsen Norman,
 9). Proposed text, replacing part 1's:
@@ -691,7 +691,7 @@ Each is asked one at a time. Until answered, the design is written to the recomm
 | --- | --- | --- | --- |
 | V20 | How does the app ask for the microphone the first time the camera is in Video? | **Decided 2026-12-21, as recommended:** the system alert alone, with the purpose string; the switch to Video is the context | A one-button explanation first ("Continue"), as at first run; or ask only at the first press of record |
 | V21 | Are Viewfinder Look and Frame Guides also in Pro Tools › Live Aids, beside False Color? | **Decided 2026-12-21, as recommended:** yes; they change only the screen and are needed while framing | No: Settings › Video only, as V5 |
-| V22 | Is Time-lapse a setting (part 1) or a word on the camera? | A setting, with the markers of F3 | A row in Video with "Video" and "Time-lapse", as Photo has its modes |
+| V22 | Is Time-lapse a setting (part 1) or a word on the camera? | **Decided 2026-12-21, as recommended:** a setting, with the markers of F3 | A row in Video with "Video" and "Time-lapse", as Photo has its modes |
 | V23 | Does video get one of the ten Siri phrases? | Yes: "Start recording with nope." takes the slot of the least used phrase, which stays an action in Shortcuts | No phrase in 1.3.0; actions in Shortcuts only |
 | V24 | Where does video sit on the store page and the site? | Its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
 | V25 | The four names of F12 | As proposed | Keep part 1's names |
