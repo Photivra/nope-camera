@@ -22,13 +22,15 @@ files reach Photos. A file with anything off the allowlist is never saved (fail 
 Related documentation in the repository:
 
 - `docs/ARCHITECTURE.md`: the modules and the flow from capture to Photos.
-- `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to replacing `NopeUI`.
+- `docs/BUILDING-YOUR-OWN-CAMERA.md`: a plain-English guide to building a camera app on the package.
+- `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to writing an interface on `NopeCore`.
 - `docs/TESTING.md`: how to run the tests.
 
 ## Topics
 
 ### Essentials
 
+- <doc:BuildingYourOwnCamera>
 - <doc:BuildingAnInterface>
 - ``CameraModel``
 - ``CameraState``
