@@ -45,6 +45,11 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
     /// 106).
     public var holdsFiles: Bool { !files.isEmpty }
 
+    /// Whether the app no longer holds the photo: no preview and no saved files. A viewer shows
+    /// it as "Saved in Photos", and clearing drops its record (``CameraIntent/clearReleasedPhotos``;
+    /// issue #327).
+    public var isReleased: Bool { preview == nil && !holdsFiles }
+
     /// Creates a record.
     ///
     /// - Parameters:
@@ -107,7 +112,9 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
 /// - Decoded pixels are not kept here: ``picture(of:maximumPixelSize:)`` decodes on request, and
 ///   a viewer keeps decoded pictures only for the page shown and its two neighbors.
 /// - The records (``SessionPhoto/photo`` with the thumbnail and the details, the lens and the
-///   time) stay in memory until the app quits, as the thumbnail and Photo Details always have.
+///   time) of photos whose preview and files the app no longer holds are dropped when the app
+///   leaves the foreground and when the person clears them (``CameraIntent/clearReleasedPhotos``;
+///   issue #327, decision 214). Before 1.2 they stayed until the app quit.
 /// - The saved files of the newest photos are held so they can be shared (issue #132; decision
 ///   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
 ///   ``ViewerLimits/maximumHeldFileBytes`` in all; holding a newer photo's files releases the
@@ -286,6 +293,22 @@ public final class SessionPhotos {
     func replacePreview(of id: Int, with preview: PhotoPreview) {
         guard let index = photos.firstIndex(where: { $0.id == id }), photos[index].preview != nil else { return }
         photos[index].preview = preview
+    }
+
+    /// Drops the records of photos the app no longer holds: no preview and no saved files
+    /// (issue #327, decision 214). Privacy: what the app no longer needs to show or share leaves
+    /// memory (AGENTS.md, "Photos never linger"; docs/PRIVACY.md).
+    ///
+    /// - Parameter keeping: Photos whose records stay whatever they hold: those of a press whose
+    ///   photos are still being taken or saved.
+    /// - Returns: The photos whose records were dropped, oldest first.
+    @discardableResult
+    func dropReleasedRecords(keeping kept: [SavedPhoto]) -> [SavedPhoto] {
+        let dropped = photos.filter { $0.isReleased && !kept.contains($0.photo) }
+        guard !dropped.isEmpty else { return [] }
+        // One assignment, so an observer sees one change.
+        photos.removeAll { record in dropped.contains { $0.id == record.id } }
+        return dropped.map(\.photo)
     }
 
     /// Releases every preview and every held file, keeping the records. The model calls it when

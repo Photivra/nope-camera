@@ -85,8 +85,9 @@ public enum CameraIntent: Equatable, Sendable {
     /// The app came back to the foreground (`true`) or went to the background (`false`). Send it
     /// whenever the scene phase changes to or from the background (issue #64).
     ///
-    /// Leaving closes the Last Photo viewer and releases the previews in
-    /// ``CameraModel/sessionPhotos`` (docs/PRIVACY.md), ends every shutter press that is down
+    /// Leaving closes the Last Photo viewer, releases the previews in
+    /// ``CameraModel/sessionPhotos`` and drops the records of the photos released, as
+    /// ``clearReleasedPhotos`` does (docs/PRIVACY.md; issue #327), ends every shutter press that is down
     /// (``CameraModel/cancelShutterHolds()``), and cancels the self-timer, because the camera stops and can't take its photo. With
     /// the astro helper on, leaving pauses its frames instead (``AstroModel/isPaused``), or, during
     /// its start delay, starts the run paused; coming back with the camera running counts the
@@ -99,6 +100,14 @@ public enum CameraIntent: Equatable, Sendable {
     /// Send it when the system says memory is low (`UIApplication.didReceiveMemoryWarningNotification`).
     /// Leaving the foreground releases them too, without this intent.
     case releasePhotoPreviews
+
+    /// Drop the records of the photos the app no longer holds, those the Last Photo viewer shows
+    /// as "Saved in Photos" (no preview and no files to share), so Last Photo is empty until the
+    /// next photo (issue #327, decision 214). Send it from the viewer's Clear action and Last
+    /// Photo's accessibility action. The photos of a press still being taken or saved keep their
+    /// records, and so do photos whose preview or files the app still holds. Photos is not
+    /// touched: the app has add-only access. Leaving the foreground does the same.
+    case clearReleasedPhotos
 
     /// The failure's message closed, by Dismiss or any other way: a photo whose save failed is
     /// dropped (``CameraModel/dropNotSavedPhoto()``; design release-1.1.md, 3.4; decision 9).
@@ -162,7 +171,7 @@ extension CameraIntent {
             .setAssistiveTechnologyRunning, .setLightMeterOpen, .setDisplay:
             false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
-            .setViewerOpen, .dismissFailure, .resumeCamera:
+            .setViewerOpen, .dismissFailure, .resumeCamera, .clearReleasedPhotos:
             true
         }
     }

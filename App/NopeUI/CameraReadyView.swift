@@ -367,6 +367,13 @@ struct CameraReadyView: View {
         // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
         // there (``SteadyHintPresence``).
         .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
+        // The records were cleared (issue #327): by Clear, or when the app left the foreground.
+        // Last Photo is empty until the next photo.
+        .onChange(of: model.sessionPhotos.newest == nil) { _, isEmpty in
+            guard isEmpty else { return }
+            sessionPhotos = nil
+            showsPhotoDetails = false
+        }
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
@@ -1051,7 +1058,8 @@ struct CameraReadyView: View {
                 isCapturing: model.captureStatus == .capturing && !runsFrames,
                 photosSaving: model.saveQueue.photoCount,
                 // What a tap opens: Photos or the viewer (issue #263).
-                opens: settings.lastPhotoOpens
+                opens: settings.lastPhotoOpens,
+                clear: model.canClearReleasedPhotos ? { Task { await model.send(.clearReleasedPhotos) } } : nil
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
