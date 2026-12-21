@@ -168,3 +168,39 @@ struct PhotoSaverStyleTests {
         #expect(!off.alsoSaveUnmodified)
     }
 }
+
+/// The style's name in a styled copy (plan decisions PS8 and PS9).
+struct PictureStyleNameSwitchTests {
+    @Test(arguments: [false, true])
+    func aStyledCopyNamesItsStyleOnlyWithTheSwitchOn(namesStyle: Bool) async throws {
+        let style = try PhotoSaverStyleTests.style()
+        var settings = PhotoSaverStyleTests.settings(style: style, alsoSaveUnmodified: true)
+        settings.metadata.namesPictureStyle = namesStyle
+        let library = FakeLibrary()
+        _ = try await PhotoSaverStyleTests.saver(developer: FakePerCopyDeveloper(), library: library).save(
+            PhotoSaverTests.rawPhoto(), settings: settings)
+        let files = (await library.added.first ?? []).flatMap { [$0.primary] + ($0.alternate.map { [$0] } ?? []) }
+        let applied = AppliedPictureStyle(name: namesStyle ? style.name : nil)
+        // The styled HEIF and JPEG carry the style; the RAW and the unmodified copies don't.
+        #expect(files.filter { $0.pictureStyle == applied }.map(\.format).sorted { $0.rawValue < $1.rawValue } == [.heif, .jpeg])
+        #expect(files.filter { $0.pictureStyle == nil }.count == 3)
+    }
+
+    @Test func theSwitchIsOffByDefaultAndStored() throws {
+        var settings = MetadataSettings()
+        #expect(!settings.namesPictureStyle)
+        settings.namesPictureStyle = true
+        let decoded = try JSONDecoder().decode(MetadataSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded.namesPictureStyle)
+        settings.namesPictureStyle = false
+        #expect(!settings.namesPictureStyle)
+    }
+
+    @Test func applyingAStyleKeepsEverythingElse() {
+        let file = PhotoFile(format: .jpeg, data: Data([1]), isProcessedByDevice: true, isProcessedByChoice: true, mayMergeFrames: true)
+        let styled = file.applying(AppliedPictureStyle(name: "A"))
+        #expect(styled.pictureStyle?.name == "A")
+        #expect(styled.data == file.data)
+        #expect(styled.isProcessedByChoice && styled.mayMergeFrames)
+    }
+}

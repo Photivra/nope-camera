@@ -62,13 +62,15 @@ public struct ContentCredentialsSigner: PhotoSigning {
         }
         do {
             let manifest = ContentCredentialsManifest(
-                file: kind, sourceType: DigitalSourceType(file), generator: generator, instanceID: UUID())
+                file: kind, sourceType: DigitalSourceType(file), generator: generator, instanceID: UUID(),
+                pictureStyle: file.pictureStyle)
             let signed = try Self.embed(
                 file.data, as: kind, manifest: manifest, key: key, certificateName: certificateName)
             return PhotoFile(
                 format: file.format, data: signed.file, isProcessedByDevice: file.isProcessedByDevice,
                 isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames,
-                contentCredentials: summary(of: kind, manifestStore: signed.manifestStore))
+                contentCredentials: summary(of: kind, manifestStore: signed.manifestStore),
+                pictureStyle: file.pictureStyle)
         } catch {
             throw .signingFailed
         }

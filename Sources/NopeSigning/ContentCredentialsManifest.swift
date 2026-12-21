@@ -8,6 +8,8 @@ import NopeCore
 ///   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
 ///   whose capture let the camera merge several frames; and a plain description of what happened
 ///   to the file;
+/// - for a copy with a picture style the person chose, a `c2pa.color_adjustments` action after
+///   it, which names the style only when the person's switch allows (plan decisions PS8 and PS9);
 /// - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 ///
 /// Privacy rule: no time (`when`), creator, location, device, title, thumbnail or ingredient is
@@ -23,6 +25,10 @@ struct ContentCredentialsManifest: Encodable, Equatable {
 
     /// The `c2pa.created` action (C2PA 2.2, §18.15.4.1).
     static let createdAction = "c2pa.created"
+
+    /// The `c2pa.color_adjustments` action, for changes to a picture's color and tone (C2PA 2.2,
+    /// the standard actions list; https://opensource.contentauthenticity.org/docs/manifest/assertions-actions).
+    static let colorAdjustmentsAction = "c2pa.color_adjustments"
 
     /// The claim generator, in the library's `claim_generator_info` form.
     struct GeneratorInfo: Encodable, Equatable {
@@ -44,10 +50,11 @@ struct ContentCredentialsManifest: Encodable, Equatable {
 
     /// One action in the actions assertion.
     struct Action: Encodable, Equatable {
-        /// The action's label, `c2pa.created`.
+        /// The action's label, such as `c2pa.created`.
         let action: String
-        /// The IPTC digital source type URI.
-        let digitalSourceType: String
+        /// The IPTC digital source type URI, for the `c2pa.created` action only; `nil` leaves the
+        /// field out.
+        let digitalSourceType: String?
         /// The plain-English description of what happened to the file.
         let description: String
 
@@ -55,9 +62,9 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         ///
         /// - Parameters:
         ///   - action: The action's label.
-        ///   - digitalSourceType: The IPTC digital source type URI.
+        ///   - digitalSourceType: The IPTC digital source type URI, or `nil`.
         ///   - description: What happened to the file.
-        init(action: String, digitalSourceType: String, description: String) {
+        init(action: String, digitalSourceType: String?, description: String) {
             self.action = action
             self.digitalSourceType = digitalSourceType
             self.description = description
@@ -132,19 +139,37 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///     (``DigitalSourceType/init(_:)``).
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
-    init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID) {
+    ///   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
+    init(
+        file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID,
+        pictureStyle: AppliedPictureStyle? = nil
+    ) {
         self.format = file.mediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
         self.claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
-        self.assertions = [
-            Assertion(
-                label: Self.actionsLabel,
-                data: Actions(actions: [
-                    Action(
-                        action: Self.createdAction, digitalSourceType: sourceType.uri,
-                        description: Self.description(of: file, by: generator.name))
-                ]))
+        var actions = [
+            Action(
+                action: Self.createdAction, digitalSourceType: sourceType.uri,
+                description: Self.description(of: file, by: generator.name))
         ]
+        if let pictureStyle {
+            actions.append(
+                Action(
+                    action: Self.colorAdjustmentsAction, digitalSourceType: nil,
+                    description: Self.description(of: pictureStyle)))
+        }
+        self.assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
+    }
+
+    /// The description of a picture style's color adjustment (plan decision PS9). Like the
+    /// other sentences it isn't localized, and it names the style only when the person's switch
+    /// put the name in the file (PS8).
+    ///
+    /// - Parameter style: The applied style.
+    /// - Returns: One plain sentence.
+    static func description(of style: AppliedPictureStyle) -> String {
+        guard let name = style.name else { return "A picture style the person chose was applied to this copy." }
+        return "A picture style the person chose, \"\(name)\", was applied to this copy."
     }
 
     /// The description of what happened to a file, in the manifest's own words.

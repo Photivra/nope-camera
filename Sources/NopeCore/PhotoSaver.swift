@@ -512,8 +512,11 @@ public struct PhotoSaver: Sendable {
                 let start = now()
                 let developed: PhotoFile
                 if let styled = styledDevelopment(settings) {
+                    // Privacy: the style's name goes into the file only with the person's switch
+                    // on (plan decision PS8).
                     developed = try await styled.developer.develop(
-                        raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan)
+                        raw, to: format, rendering: styled.rendering, options: settings.fileOptions, metadata: plan
+                    ).applying(AppliedPictureStyle(name: settings.metadata.namesPictureStyle ? styled.name : nil))
                 } else {
                     developed = try await developer.develop(
                         raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan)
@@ -530,16 +533,17 @@ public struct PhotoSaver: Sendable {
     /// its own (``PerCopyPhotoDeveloping``).
     ///
     /// - Parameter settings: The save settings, with the chosen style resolved.
-    /// - Returns: The developer and the styled copy's rendering.
+    /// - Returns: The developer, the styled copy's rendering and the style's name.
     func styledDevelopment(
         _ settings: SaveSettings
-    ) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering)? {
+    ) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering, name: String)? {
         guard let style = settings.pictureStyle, let pictureStyleOptions,
             let perCopy = developer as? any PerCopyPhotoDeveloping
         else { return nil }
         return (
             perCopy,
-            CopyRendering.styled(with: style, toneCurve: settings.toneCurveWithStyles, options: pictureStyleOptions)
+            CopyRendering.styled(with: style, toneCurve: settings.toneCurveWithStyles, options: pictureStyleOptions),
+            style.name
         )
     }
 

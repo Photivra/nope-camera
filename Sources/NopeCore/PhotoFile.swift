@@ -29,6 +29,9 @@ public struct PhotoFile: Equatable, Sendable {
     /// What the file's Content Credentials manifest says, set by the signer on the file it
     /// returns; `nil` for an unsigned file. The "What's in this photo" details show it.
     public let contentCredentials: ContentCredentialsSummary?
+    /// The picture style applied to this copy, or `nil` for a file without one (plan decision
+    /// PS9). The signer records it in the Content Credentials as a color adjustment.
+    public let pictureStyle: AppliedPictureStyle?
 
     /// Creates a file.
     ///
@@ -44,9 +47,11 @@ public struct PhotoFile: Equatable, Sendable {
     ///     with `isProcessedByDevice`. Defaults to `false`, a single-frame capture.
     ///   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     ///     `nil`.
+    ///   - pictureStyle: The picture style applied to the copy. Defaults to `nil`, none.
     public init(
         format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false,
-        mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil
+        mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil,
+        pictureStyle: AppliedPictureStyle? = nil
     ) {
         self.format = format
         self.data = data
@@ -54,6 +59,32 @@ public struct PhotoFile: Equatable, Sendable {
         self.isProcessedByChoice = isProcessedByDevice && isProcessedByChoice
         self.mayMergeFrames = isProcessedByDevice && mayMergeFrames
         self.contentCredentials = contentCredentials
+        self.pictureStyle = pictureStyle
+    }
+
+    /// The same file, marked with the picture style applied to it.
+    ///
+    /// - Parameter style: The applied style.
+    /// - Returns: The marked file.
+    public func applying(_ style: AppliedPictureStyle) -> PhotoFile {
+        PhotoFile(
+            format: format, data: data, isProcessedByDevice: isProcessedByDevice,
+            isProcessedByChoice: isProcessedByChoice, mayMergeFrames: mayMergeFrames,
+            contentCredentials: contentCredentials, pictureStyle: style)
+    }
+}
+
+/// A picture style applied to a copy, as the file's signature records it (plan decision PS9).
+public struct AppliedPictureStyle: Equatable, Sendable {
+    /// The style's name, or `nil` when the person's Picture Style Name switch is off
+    /// (``MetadataSettings/namesPictureStyle``, PS8).
+    public let name: String?
+
+    /// Creates an applied style.
+    ///
+    /// - Parameter name: The style's name, or `nil` to leave it out.
+    public init(name: String?) {
+        self.name = name
     }
 }
 
