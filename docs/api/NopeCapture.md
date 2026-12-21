@@ -1595,7 +1595,7 @@ happens on ``SystemCaptureHardware``'s serial queue. ``rotation`` is main-actor 
 
 ## `CaptureSessionPreviewSource/connect(_:)`
 
-public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
 @MainActor func connect(_ previewLayer: AVCaptureVideoPreviewLayer)
@@ -1661,7 +1661,7 @@ tells it which camera that is.
 
 ## `CaptureSessionPreviewSource/session`
 
-public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
 let session: AVCaptureSession
@@ -1671,7 +1671,7 @@ The session to show in an `AVCaptureVideoPreviewLayer`.
 
 ## `CaptureSessionPreviewSource/setPreviewFrameHandler(_:)`
 
-public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
 func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
@@ -3385,7 +3385,7 @@ Creates the source over a device motion; tests pass a fake.
 
 ## `MotionGravitySource/updateInterval`
 
-public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/MotionGravitySource.swift`
 
 ```swift
 let updateInterval: Double
@@ -4381,7 +4381,7 @@ Creates a frame.
 
 ## `PreviewFrame/isMirrored`
 
-public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
 let isMirrored: Bool
@@ -4392,7 +4392,7 @@ camera.
 
 ## `PreviewFrame/pixelBuffer`
 
-public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
 let pixelBuffer: CVPixelBuffer
@@ -4403,7 +4403,7 @@ device offers it).
 
 ## `PreviewFrame/rotationAngle`
 
-public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
 let rotationAngle: Double
@@ -6697,7 +6697,7 @@ One of the app's temporary folders.
 
 ## `TemporaryFiles/Folder/protection`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 var protection: FileProtectionType { get }
@@ -6713,7 +6713,7 @@ staged while the device is locked. The share folder uses complete protection
 
 ## `TemporaryFiles/Folder/share`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 case share
@@ -6723,7 +6723,7 @@ The copies handed to the share sheet (issue #132).
 
 ## `TemporaryFiles/Folder/staging`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 case staging
@@ -6743,7 +6743,7 @@ The temporary folders of this process, in the system's temporary directory.
 
 ## `TemporaryFiles/empty(_:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func empty(_ folder: Folder)
@@ -6810,7 +6810,7 @@ the path to the temporary directory is spelled.
 
 ## `TemporaryFiles/leftovers()`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func leftovers() -> [URL]
@@ -6834,7 +6834,7 @@ temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
 
 ## `TemporaryFiles/release(_:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func release(_ url: URL)
@@ -6848,7 +6848,7 @@ of the folders; anything else is left alone.
 
 ## `TemporaryFiles/reserve(in:pathExtension:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func reserve(in folder: Folder, pathExtension: String) throws -> URL
@@ -6877,7 +6877,7 @@ How many files are reserved now, for the tests.
 
 ## `TemporaryFiles/root`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 let root: URL
@@ -6900,7 +6900,7 @@ extension). Run once at launch, before the camera starts.
 
 ## `TemporaryFiles/url(of:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func url(of folder: Folder) -> URL

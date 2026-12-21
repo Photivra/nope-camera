@@ -1836,7 +1836,7 @@ HEIF is written only with the system HEIF encoder; the app never bundles an enco
 
 ## `EncodingSettings/bitsPerChannel`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let bitsPerChannel: Int
@@ -1846,7 +1846,7 @@ Bits per color channel in the encoded file.
 
 ## `EncodingSettings/colorSpace`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let colorSpace: OutputColorSpace
@@ -1866,7 +1866,7 @@ The Core Graphics name of ``colorSpace``.
 
 ## `EncodingSettings/format`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let format: PhotoFormat
@@ -1888,7 +1888,7 @@ image as a 10-bit HEIF (see `PhotoEncoder`) and as an 8-bit JPEG, the format's o
 
 ## `EncodingSettings/imageDestinationOptions()`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 func imageDestinationOptions() -> [String : Double]
@@ -1931,7 +1931,7 @@ Creates the encoding settings for a developed format with the person's options.
 
 ## `EncodingSettings/lossyCompressionQuality`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let lossyCompressionQuality: Double?
@@ -1944,7 +1944,7 @@ choose another (`DevelopedFileOptions`, issue #57).
 
 ## `EncodingSettings/maximumJPEGQuality`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 static let maximumJPEGQuality: Double
@@ -1957,7 +1957,7 @@ Apple documents the value range as 0.0 to 1.0, where 1.0 is maximum image qualit
 
 ## `EncodingSettings/size`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let size: OutputSize
@@ -1968,7 +1968,7 @@ The size of the encoded image, as a fraction of the developed image's.
 
 ## `EncodingSettings/typeIdentifier`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let typeIdentifier: String
@@ -2252,7 +2252,7 @@ The JPEG type identifier, `public.jpeg` (Uniform Type Identifiers, `UTType.jpeg`
 
 ## `ImageIOPreviewer/maximumPixelSize`
 
-public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
 let maximumPixelSize: Int
@@ -2279,7 +2279,7 @@ Makes a compressed preview of a saved file.
 
 ## `ImageIOPreviewer/quality`
 
-public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
 let quality: Double
@@ -2432,7 +2432,7 @@ Creates a thumbnailer.
 
 ## `ImageIOThumbnailer/maximumPixelSize`
 
-public, declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
 
 ```swift
 let maximumPixelSize: Int

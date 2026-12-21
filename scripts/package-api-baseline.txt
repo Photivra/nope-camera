@@ -44,11 +44,8 @@ NopeCapture	CaptureSessionPreviewSource	: CameraPreviewSource
 NopeCapture	CaptureSessionPreviewSource	: Sendable
 NopeCapture	CaptureSessionPreviewSource	: SendableMetatype
 NopeCapture	CaptureSessionPreviewSource	final class CaptureSessionPreviewSource
-NopeCapture	CaptureSessionPreviewSource/connect(_:)	@MainActor func connect(_ previewLayer: AVCaptureVideoPreviewLayer)
 NopeCapture	CaptureSessionPreviewSource/devicePoint(forViewfinderPoint:)	@MainActor func devicePoint(forViewfinderPoint point: FramePoint) -> FramePoint?
 NopeCapture	CaptureSessionPreviewSource/init(session:)	init(session: AVCaptureSession)
-NopeCapture	CaptureSessionPreviewSource/session	let session: AVCaptureSession
-NopeCapture	CaptureSessionPreviewSource/setPreviewFrameHandler(_:)	func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
 NopeCapture	CoreLocationProvider	: LocationProviding
 NopeCapture	CoreLocationProvider	: Sendable
 NopeCapture	CoreLocationProvider	: SendableMetatype
@@ -65,7 +62,6 @@ NopeCapture	MotionGravitySource	: SendableMetatype
 NopeCapture	MotionGravitySource	struct MotionGravitySource
 NopeCapture	MotionGravitySource/gravityUpdates()	func gravityUpdates() -> AsyncStream<GravityVector>
 NopeCapture	MotionGravitySource/init(updateInterval:)	init(updateInterval: Double)
-NopeCapture	MotionGravitySource/updateInterval	let updateInterval: Double
 NopeCapture	PhotoKitLibrary	: PhotoLibrary
 NopeCapture	PhotoKitLibrary	: Sendable
 NopeCapture	PhotoKitLibrary	: SendableMetatype
@@ -76,9 +72,6 @@ NopeCapture	PreviewFrame	: Sendable
 NopeCapture	PreviewFrame	: SendableMetatype
 NopeCapture	PreviewFrame	struct PreviewFrame
 NopeCapture	PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:)	init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool)
-NopeCapture	PreviewFrame/isMirrored	let isMirrored: Bool
-NopeCapture	PreviewFrame/pixelBuffer	let pixelBuffer: CVPixelBuffer
-NopeCapture	PreviewFrame/rotationAngle	let rotationAngle: Double
 NopeCapture	PreviewFrameHandler	typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
 NopeCapture	ShareStaging	: Sendable
 NopeCapture	ShareStaging	: SendableMetatype
@@ -104,18 +97,9 @@ NopeCapture	TemporaryFiles/Folder	: RawRepresentable
 NopeCapture	TemporaryFiles/Folder	: Sendable
 NopeCapture	TemporaryFiles/Folder	: SendableMetatype
 NopeCapture	TemporaryFiles/Folder	enum Folder
-NopeCapture	TemporaryFiles/Folder/protection	var protection: FileProtectionType { get }
-NopeCapture	TemporaryFiles/Folder/share	case share
-NopeCapture	TemporaryFiles/Folder/staging	case staging
 NopeCapture	TemporaryFiles/app	static let app: TemporaryFiles
-NopeCapture	TemporaryFiles/empty(_:)	func empty(_ folder: Folder)
 NopeCapture	TemporaryFiles/init(root:)	init(root: URL = FileManager.default.temporaryDirectory)
-NopeCapture	TemporaryFiles/leftovers()	func leftovers() -> [URL]
-NopeCapture	TemporaryFiles/release(_:)	func release(_ url: URL)
-NopeCapture	TemporaryFiles/reserve(in:pathExtension:)	func reserve(in folder: Folder, pathExtension: String) throws -> URL
-NopeCapture	TemporaryFiles/root	let root: URL
 NopeCapture	TemporaryFiles/sweep()	func sweep()
-NopeCapture	TemporaryFiles/url(of:)	func url(of folder: Folder) -> URL
 NopeCore	ApertureRange	: Equatable
 NopeCore	ApertureRange	: Sendable
 NopeCore	ApertureRange	: SendableMetatype
@@ -5202,25 +5186,15 @@ NopeDevelop	EncodingSettings	: Equatable
 NopeDevelop	EncodingSettings	: Sendable
 NopeDevelop	EncodingSettings	: SendableMetatype
 NopeDevelop	EncodingSettings	struct EncodingSettings
-NopeDevelop	EncodingSettings/bitsPerChannel	let bitsPerChannel: Int
-NopeDevelop	EncodingSettings/colorSpace	let colorSpace: OutputColorSpace
-NopeDevelop	EncodingSettings/format	let format: PhotoFormat
-NopeDevelop	EncodingSettings/imageDestinationOptions()	func imageDestinationOptions() -> [String : Double]
 NopeDevelop	EncodingSettings/init(format:)	init?(format: PhotoFormat)
 NopeDevelop	EncodingSettings/init(format:options:)	init?(format: PhotoFormat, options: DevelopedFileOptions)
-NopeDevelop	EncodingSettings/lossyCompressionQuality	let lossyCompressionQuality: Double?
-NopeDevelop	EncodingSettings/maximumJPEGQuality	static let maximumJPEGQuality: Double
-NopeDevelop	EncodingSettings/size	let size: OutputSize
-NopeDevelop	EncodingSettings/typeIdentifier	let typeIdentifier: String
 NopeDevelop	ImageIOPreviewer	: PhotoPreviewing
 NopeDevelop	ImageIOPreviewer	: Sendable
 NopeDevelop	ImageIOPreviewer	: SendableMetatype
 NopeDevelop	ImageIOPreviewer	struct ImageIOPreviewer
 NopeDevelop	ImageIOPreviewer/decode(_:maximumPixelSize:)	func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
 NopeDevelop	ImageIOPreviewer/init(maximumPixelSize:quality:)	init(maximumPixelSize: Int, quality: Double)
-NopeDevelop	ImageIOPreviewer/maximumPixelSize	let maximumPixelSize: Int
 NopeDevelop	ImageIOPreviewer/preview(of:maximumPixelSize:)	func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
-NopeDevelop	ImageIOPreviewer/quality	let quality: Double
 NopeDevelop	ImageIOReadBack	: MetadataReading
 NopeDevelop	ImageIOReadBack	: Sendable
 NopeDevelop	ImageIOReadBack	: SendableMetatype
@@ -5232,7 +5206,6 @@ NopeDevelop	ImageIOThumbnailer	: Sendable
 NopeDevelop	ImageIOThumbnailer	: SendableMetatype
 NopeDevelop	ImageIOThumbnailer	struct ImageIOThumbnailer
 NopeDevelop	ImageIOThumbnailer/init(maximumPixelSize:)	init(maximumPixelSize: Int)
-NopeDevelop	ImageIOThumbnailer/maximumPixelSize	let maximumPixelSize: Int
 NopeDevelop	ImageIOThumbnailer/thumbnail(of:)	func thumbnail(of file: PhotoFile) -> PhotoThumbnail?
 NopeDevelop	RAWDeveloper	: Copyable
 NopeDevelop	RAWDeveloper	: DNGPreviewing
@@ -5254,8 +5227,6 @@ NopeSigning	ClaimGenerator	: Sendable
 NopeSigning	ClaimGenerator	: SendableMetatype
 NopeSigning	ClaimGenerator	struct ClaimGenerator
 NopeSigning	ClaimGenerator/init(name:version:)	init(name: String, version: String)
-NopeSigning	ClaimGenerator/name	let name: String
-NopeSigning	ClaimGenerator/version	let version: String
 NopeSigning	ContentCredentialsSigner	: PhotoSigning
 NopeSigning	ContentCredentialsSigner	: Sendable
 NopeSigning	ContentCredentialsSigner	: SendableMetatype
@@ -5273,8 +5244,6 @@ NopeSigning	PhotoSigningError	: Hashable
 NopeSigning	PhotoSigningError	: Sendable
 NopeSigning	PhotoSigningError	: SendableMetatype
 NopeSigning	PhotoSigningError	enum PhotoSigningError
-NopeSigning	PhotoSigningError/keyCreationFailed	case keyCreationFailed
-NopeSigning	PhotoSigningError/signingFailed	case signingFailed
 NopeSigning	SecureEnclave/P256/Signing/PrivateKey/certificateKey	var certificateKey: Certificate.PrivateKey { get }
 NopeSigning	SecureEnclave/P256/Signing/PrivateKey/signatureDER(for:)	func signatureDER(for data: Data) throws -> Data
 NopeSigning	SecureEnclaveKeyProvider	: Sendable
