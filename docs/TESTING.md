@@ -1851,8 +1851,14 @@ applied fails with that message instead of passing.
 Debug builds of the watch app differ from Release in what accessibility reports, for these tests
 only: the `WatchScreen` element's value is the text size and whether the column fits without
 scrolling ("large, fits"), and the last result's chip has the value "whole" or "cut" (whether
-its words are cut short), or "measuring" until both of its widths are measured for the words it
-shows; the tests wait for the measurement, then require "whole" (issue #316). Since the watch rows (#226) the `WatchScreen` value ends with
+its words are cut short), or "measuring" until its widths are measured for the words it shows;
+the tests wait for the measurement, then require "whole" (issue #316), and keep a screenshot of
+the chip when it isn't. The chip measures the width its drawn words take and each option's width
+on one line, and `ChipFit` (`App/NopeUI/Logic/ChipFit.swift`, unit-tested in `ChipFitTests`)
+decides: whole when some option fits, cut when none does. The chip sets the value itself rather
+than through a preference, because in the watch's bottom bar a preference's later changes didn't
+reach the button: the bar's first layout gives the chip about 3.5 points, and the "cut" measured
+then stayed after the chip was drawn whole (CI run 50742325904). Since the watch rows (#226) the `WatchScreen` value ends with
 ", rows" and each row drawn, with its measured size and the frames of its parts in the row's own
 coordinates: `rows WatchDelay{size 150.0x52.0 icon 12.0 10.0 22.0 18.0 …}`
 (`WatchRowLayout` and `WatchRowReport` in `App/NopeWatch/WatchRow.swift`), which
