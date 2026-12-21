@@ -1,0 +1,44 @@
+---
+id: picture-styles
+title: Picture styles
+summary: Add your own .cube looks, choose one for the HEIF and JPEG copies, swipe between them, and back them up.
+kind: task
+keywords: LUT, cube, .cube, look, filter, color grading, preset, style, swipe, backup, import, export
+index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Style in Use > #choose = settings.pictureStyles.inUse; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
+settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.import, settings.pictureStyles.export
+screens: settings.pictureStyles
+since: 1.2.0
+related: picture-style-copies, look
+tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests, PictureStyleBackupTests
+---
+
+A picture style is a color look you add yourself, as a .cube file. The app comes with none and
+uses none until you choose one.
+{ui:Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.}
+
+## Add styles {#import}
+
+1. In [Picture Styles](settings:settings.pictureStyles), tap **{ui:Import .cube Files}**.
+2. Pick one or more .cube files in Files.
+
+Each file is checked before it is kept. The app says how many files it left out and why. The
+library holds up to {fact:pictureStyles.capacity} styles.
+
+## Choose a style {#choose}
+
+- Pick it under **{ui:Style in Use}**, or **{ui:None}**.
+- A style that is turned off with its switch is kept, but the camera skips it.
+- To rename or delete a style, swipe left on it, or touch and hold it. To change the order, tap
+  **Edit** and drag.
+
+## Swipe on the camera {#swipe}
+
+Swipe left on the picture for the next style, and right for the previous one. None is one of
+the steps, and the swipe goes round. With VoiceOver, use the viewfinder's **{ui:Next Style}**
+and **{ui:Previous Style}** actions. With no style turned on, a swipe shows a hint with a
+button to Picture Styles.
+
+## Back up your styles {#backup}
+
+**{ui:Export Backup}** saves one ZIP file with every style and their names, order and switches.
+To restore, open the ZIP in Files, then import its .cube files together with its settings file.

@@ -33,6 +33,16 @@ struct PictureStyleImportSummary: Equatable {
         var selected: Int
         /// How many more styles the library has room for.
         var room: Int
+
+        /// Creates the overflow.
+        ///
+        /// - Parameters:
+        ///   - selected: How many files were picked.
+        ///   - room: How many more styles the library has room for.
+        init(selected: Int, room: Int) {
+            self.selected = selected
+            self.room = room
+        }
     }
 
     /// When the selection didn't fit, how many files were picked and how many styles there is

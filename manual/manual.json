@@ -20,6 +20,8 @@
         "save-copies",
         "look",
         "copy-file-options",
+        "picture-styles",
+        "picture-style-copies",
         "paired-with-raw",
         "photo-size",
         "processed-marker",
