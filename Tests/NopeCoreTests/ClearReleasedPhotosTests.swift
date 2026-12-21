@@ -61,6 +61,7 @@ struct ClearReleasedPhotosTests {
         let model = await Session.model()
         await model.send(.setInForeground(true))
         await model.send(.capture)
+        #expect(!model.canClearReleasedPhotos, "the preview is held")
         await model.send(.clearReleasedPhotos)
         #expect(model.sessionPhotos.photos.count == 1)
         #expect(model.lastPressPhotos.count == 1)
@@ -73,7 +74,9 @@ struct ClearReleasedPhotosTests {
         await model.send(.capture)
         await model.send(.releasePhotoPreviews)
         #expect(model.sessionPhotos.photos.count == 2, "a memory warning keeps the records")
+        #expect(model.canClearReleasedPhotos)
         await model.send(.clearReleasedPhotos)
+        #expect(!model.canClearReleasedPhotos)
         #expect(model.sessionPhotos.photos.isEmpty)
         #expect(model.lastPressPhotos.isEmpty)
         #expect(model.sessionPhotos.newest == nil)
@@ -85,6 +88,7 @@ struct ClearReleasedPhotosTests {
 
     @Test func clearingAnEmptySessionChangesNothing() async {
         let model = await Session.model()
+        #expect(!model.canClearReleasedPhotos)
         await model.send(.clearReleasedPhotos)
         #expect(model.sessionPhotos.photos.isEmpty)
         #expect(model.lastPressPhotos.isEmpty)
@@ -115,8 +119,10 @@ struct ClearReleasedPhotosTests {
         #expect(model.sessionPhotos.photos.map(\.photo) == [frame], "only the earlier press's photo goes")
         #expect(!earlier.isEmpty)
         #expect(model.lastPressPhotos == [frame], "the press's result is left as it is")
+        #expect(!model.canClearReleasedPhotos, "the only released photo is the press's own")
         // Once the press has ended, clearing drops it too.
         model.captureStatus = .idle
+        #expect(model.canClearReleasedPhotos)
         await model.send(.clearReleasedPhotos)
         #expect(model.sessionPhotos.photos.isEmpty)
         #expect(model.lastPressPhotos.isEmpty)
