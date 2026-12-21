@@ -6,6 +6,8 @@ import Observation
 /// setting added later) and the camera's own state (``CameraSetup``: lens, manual exposure, drive
 /// and timer, bracketing, the interval series and the astro helper).
 ///
+/// Stability: stable since 1.2.
+///
 /// The settings part is a ``NopeSettingsSnapshot``: every key ``NopeSettings`` stores, copied
 /// as it is. A setting added in a later version is therefore part of every preset saved after it
 /// exists, without changing this type, and a preset saved before it existed sets it to its
@@ -99,6 +101,8 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
 }
 
 /// A preset to apply: the built-in Factory Defaults or one the person saved.
+///
+/// Stability: stable since 1.2.
 public enum PresetChoice: Hashable, Sendable {
     /// Every setting as a fresh install has it. Always available, and can't be changed or
     /// deleted.
@@ -109,6 +113,8 @@ public enum PresetChoice: Hashable, Sendable {
 }
 
 /// Something about applying a preset that the person should be told.
+///
+/// Stability: stable since 1.2.
 public enum PresetNotice: Equatable, Hashable, Sendable {
     /// The preset includes Location, but location access isn't allowed, so Location stays off.
     case locationNotAllowed
@@ -131,6 +137,8 @@ public enum PresetNotice: Equatable, Hashable, Sendable {
 }
 
 /// What happened when a preset was applied.
+///
+/// Stability: stable since 1.2.
 public struct PresetApplyResult: Equatable, Sendable {
     /// The preset that was applied.
     public let choice: PresetChoice
@@ -171,6 +179,8 @@ public struct PresetApplyResult: Equatable, Sendable {
 }
 
 /// Why a preset name can't be used.
+///
+/// Stability: stable since 1.2.
 public enum PresetNameProblem: Error, Equatable, Sendable {
     /// The name is empty or only spaces.
     case empty
@@ -183,6 +193,8 @@ public enum PresetNameProblem: Error, Equatable, Sendable {
 }
 
 /// The person's saved settings presets, and the built-in Factory Defaults (issue #72).
+///
+/// Stability: stable since 1.2.
 ///
 /// Every interface uses the same object: it lists ``saved``, saves the current settings with
 /// ``saveCurrent(named:camera:)``, renames and deletes with ``rename(_:to:)`` and
@@ -210,9 +222,12 @@ public enum PresetNameProblem: Error, Equatable, Sendable {
 @MainActor
 @Observable
 public final class SettingsPresets {
-    /// The longest name a preset may have, in characters: enough for a few words, and short
-    /// enough to read in one line in the lists at large text sizes.
-    nonisolated public static let maximumNameLength = 40
+    /// The longest name a preset may have, in characters: the app's
+    /// ``DriveOptions/maximumPresetNameLength``, from the settings' configuration (decision 211,
+    /// item A17).
+    public var maximumNameLength: Int {
+        settings.configuration.drive.maximumPresetNameLength
+    }
 
     /// The saved presets, sorted by name.
     public private(set) var saved: [SettingsPreset]
@@ -276,7 +291,7 @@ public final class SettingsPresets {
     public func problem(withName name: String, renaming id: UUID? = nil) -> PresetNameProblem? {
         let name = Self.trimmed(name)
         if name.isEmpty { return .empty }
-        if name.count > Self.maximumNameLength { return .tooLong }
+        if name.count > maximumNameLength { return .tooLong }
         let isTaken = saved.contains { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }
         return isTaken ? .duplicate : nil
     }

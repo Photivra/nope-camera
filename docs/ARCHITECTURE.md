@@ -34,7 +34,7 @@ signed with Content Credentials when signing is on.
 | `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter; the location and motion adapters: `CoreLocationProvider` (implements `LocationProviding`) and `MotionGravitySource` (implements `GravitySource`) | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
 | `NopeDevelop` | RAW development and encoding: `RAWDeveloper` (Core Image, system encoders, `EncodingSettings`) and `ImageIOReadBack` | `NopeCore`, Core Image, ImageIO |
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
-| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation |
+| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone. With `viewfinderColorTable(_:)` set, it draws the live frames through a `ColorLookupTable` with Core Image instead (issue #350) | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
 | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity (decision 199): `PhoneWatchSession` (implements `WatchLink`), `WatchSessionLink` (implements `PhoneLink`), the `WatchConnectivitySession` protocol and `SystemWatchSession` | `NopeCore`, WatchConnectivity |
 | `NopeUI` (the app's framework target in `App/NopeUI/`, not part of the package) | SwiftUI views. Now: `CameraScreen` (the 1.0.0 layout of issue #74, direction B: format status and state pills, warning chips, viewfinder, lens row with the Manual Controls button, drive strip and mode cards, manual readouts and dial, shutter row with Q (the quick menu), camera flip, last-photo slot, failure banner, first-run screen) and `SettingsScreen` (search, Presets, Photos, Privacy, Camera, Screen, More: Accessibility, Honesty, About and licenses) | `NopeCore`, SwiftUI |
 | App (`NopeApp`) | Wires `AVFoundationCaptureBackend` and a `PhotoSaver` (`RAWDeveloper`, `ImageIOReadBack`, `PhotoKitLibrary`, `ContentCredentialsSigner`) into `NopeCore`, supplies the viewfinder (`NopeViewfinder`, with its Debug UI-test pictures) and the hardware shutter, hosts `NopeUI`, holds the App Intents, and activates the Apple Watch link (`PhoneWatchSession` from `NopeWatchLink`) | Everything |
@@ -52,14 +52,26 @@ The package has no defaults of its own. An app passes every choice through one v
   off;
 - the factory settings (a `NopeSettingsSnapshot`, which `FactorySettings` writes out) and the
   factory camera, applied at first launch by `CameraModel.restoreCamera(from:)`;
-- the copies' development (`DevelopmentOptions`);
+- the copies' development (`DevelopmentOptions`), with the app's own look for them (`CopyLook`: a
+  `ToneCurve` and a `ColorLookupTable`, applied after the decoder's processing, decision 208);
+  a developer that renders each copy its own way (`PerCopyPhotoDeveloping`, which `RAWDeveloper`
+  is) takes a `CopyRendering` per copy instead: the decoder's tone curve amount and the look;
 - the generic camera model's text (`MetadataTextOptions`);
 - the DNG preview (`DNGPreviewOptions`: its size, byte budget and JPEG qualities);
 - the viewer's limits (`ViewerLimits`);
-- the capture options (`CaptureOptions`).
+- the capture options (`CaptureOptions`);
+- the timings and warning thresholds (`TimingOptions`: the idle pause, the viewfinder's idle
+  delays, the storage and battery warnings, the level a series stops at, the dimmed screen and
+  the Live Activity's times);
+- the lists and limits the controls offer (`DriveOptions`: the brackets', the astro run's and
+  Interval Shooting's choices, the most frames of a burst, the torch's levels and the longest
+  preset name; the lens's own limits still apply at run time).
 
 The same values go to the adapters that need them: `RAWDeveloper(options:)`, `PhotoSaver`,
-`AVFoundationCaptureBackend` and `SystemCaptureHardware(brand:capture:)`. What stays the same for
+`AVFoundationCaptureBackend`, `SystemCaptureHardware(brand:capture:)`,
+`CameraModel(driveOptions:timingOptions:…)` and `SeriesScreenKeeper(screen:dimmedBrightness:)`. The viewfinder's
+placeholder color and the level's reading interval are arguments of `Viewfinder(source:background:)`
+and `MotionGravitySource(updateInterval:)` rather than fields, so `NopeCore` names no view property. What stays the same for
 every app (the read-back, one checked Bayer frame per RAW, the signed claim's sentences) is in
 AGENTS.md, "The package's guarantees".
 
@@ -108,7 +120,7 @@ and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 
 ### One clock (issue #107)
 
-`CameraModel` takes one `NopeClock` (`CameraModel(backend:saver:clock:)`, `.system` by default)
+`CameraModel` takes one `NopeClock` (`CameraModel(driveOptions:timingOptions:backend:saver:clock:)`, `.system` by default)
 and passes it to `ManualControlsModel`, `DriveModel` and its `Countdown`; the app's
 `LiveActivityCoordinator` uses the same source. The clock has two readings and one wait:
 
@@ -338,7 +350,7 @@ when the camera opens and when the option changes.
   after a pause, and a timed series' time starts at the first photo, after it
   (`ManualControlsModel.beginIntervalTime()`); leaving the app during it pauses the series, and
   Stop cancels it. Before each photo `SeriesGuard` tests the battery (`stopsOnLowBattery`, at
-  `AstroModel.stopBatteryLevel` and not charging) and the storage (`checksStorage`, the upper
+  the app's `TimingOptions.seriesStopBatteryLevel` and not charging) and the storage (`checksStorage`, the upper
   `PhotoSizeEstimate`), and ends the series as `IntervalEnd.batteryLow` or `.storageFull`; an
   unknown status (the Lock Screen camera) never stops it. `IntervalEstimate`
   (`CameraModel.intervalEstimate`) gives the sheet's bounds: the least time, the most photos and
@@ -456,7 +468,7 @@ setup; a preset from before 1.1.0 holds no delay, and its Timer mode gives it.
 `drive.burstProgress` carries the count, who began the burst, the rate measured over the last
 `DriveModel.rateWindow` photos from the third on (`rate`), and `isSaving` once the last photo is
 taken and only saving is left; `canPressShutter` is false then, so no new burst starts while the
-last one saves. The burst stops when asked, at `DriveModel.maximumBurstFrames`, when the next
+last one saves. The burst stops when asked, at the app's `DriveOptions.maximumBurstFrames`, when the next
 frame wouldn't fit in storage, when the camera stops, or at the first frame that can't be taken
 or saved; frames already taken are still saved. It ends as `CaptureStatus.savedBurst` (or
 `.failed`) and `drive.lastBurst` (`BurstResult`: the end, the photos taken and saved, the time
@@ -482,7 +494,7 @@ are saved, a frame cut short is taken again (also when its error arrives before 
 polling, until the app is in the foreground and the camera runs; then `Countdown.run(seconds:)`
 counts the start delay down again so the phone is still, and the loop checks storage and battery
 before the next frame. Leaving during the start delay starts the run paused. A run stops before a
-frame that wouldn't fit in storage, at or below `AstroModel.stopBatteryLevel` unplugged
+frame that wouldn't fit in storage, at or below the app's `TimingOptions.seriesStopBatteryLevel` unplugged
 (`BurstEnd.batteryLow`), when the camera stops for good, or at a failed frame in the foreground. `CameraModel.astroEstimate` gives the total exposure time and an upper estimate of
 the storage. Turning it off turns manual controls off again only if it turned them on. The torch
 can't be turned on while it is on, and a lens it can't use turns it off. It is offered only
@@ -605,7 +617,7 @@ in 1.0.0, no longer starts a series).
 `TakeBracketIntent` is a separate action from Take Photo, because a bracket and a burst are
 different captures with different limits: it asks for 3, 5 or 7 frames, a step of 1/3, 2/3,
 1 or 2 stops and an order (Darkest First by default; `BracketShortcut` moves any value to the
-nearest of `BracketSettings.frameCounts` and `BracketSettings.steps`), checks the lens with
+nearest of the app's `DriveOptions.exposureBracketFrameCounts` and `DriveOptions.exposureBracketSteps`, `BracketShortcut.offered(by:)`), checks the lens with
 `ManualControlsModel.canBracket(_:)` (the same limits as the drive strip's bracket), waits up to two seconds for the camera's first exposure
 reading, and takes it once with `capture(onceBracket:)` through the same bracket path
 (`ManualControlsModel.bracketFrames(once:)`, planned around the last reading in full auto or the

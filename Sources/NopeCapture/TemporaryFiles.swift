@@ -4,6 +4,8 @@ import os
 /// The app's own temporary folders, and the sweep that empties them (issue #135, "Leave less
 /// behind").
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy (AGENTS.md, "Photos never linger"): every temporary file the app writes goes in one of
 /// two folders of its own inside the temporary directory, so nothing else needs to know where
 /// such files are, and both folders can be emptied without touching anything the system keeps

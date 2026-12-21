@@ -3,6 +3,8 @@ import Foundation
 /// Whether the camera's geometric distortion correction is applied to a lens's processed photos,
 /// as far as the camera reports it (issue #80; decision 211, item A7).
 ///
+/// Stability: stable since 1.2.
+///
 /// Geometric distortion correction reshapes the picture to lessen a wide lens's fisheye effect,
 /// so it changes pixels. Where the camera lets apps turn it off, the app decides: the person's
 /// choice in ``NopeSettings/correctsDistortion``, whose first value each app writes in its

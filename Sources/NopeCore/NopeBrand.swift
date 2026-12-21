@@ -3,6 +3,8 @@ import Foundation
 /// The names of the app built on this package that the libraries write or log: the one place they
 /// come from (issue #206, part 2; `docs/plans/1.2.0-developer-base.md`, section 5.2).
 ///
+/// Stability: stable since 1.2.
+///
 /// The libraries name no app. Every name a file, a signature or a log carries is read from the
 /// brand the app makes at launch and passes in. The app's interface keeps its own names and
 /// addresses; the brand holds only what the package itself writes. There is deliberately no default

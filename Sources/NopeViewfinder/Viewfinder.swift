@@ -6,13 +6,20 @@ import SwiftUI
 /// for the AVFoundation backend (``CameraPreviewView``), and a placeholder for any other source,
 /// such as the simulated backend.
 ///
+/// Stability: stable since 1.2.
+///
 /// Pass it to `CameraScreen` as the viewfinder:
 ///
 /// ```swift
 /// CameraScreen(model: model, settings: settings) { source in
-///     Viewfinder(source: source)
+///     Viewfinder(source: source, background: Color(white: 0.12))
 /// }
 /// ```
+///
+/// The live picture fills the view by aspect fit (`resizeAspect`): the whole frame is shown,
+/// never cropped. That stays fixed: the color table mode (``SwiftUICore/View/viewfinderColorTable(_:)``)
+/// draws its frames the same way, and an app's layout relies on what is framed being what the
+/// photo contains.
 ///
 /// It is a module of its own because `NopeUI` may import only `NopeCore` and SwiftUI, and
 /// `NopeCapture` may not import UIKit (AGENTS.md, "Architecture").
@@ -52,25 +59,35 @@ public struct Viewfinder<Placeholder: View>: View {
 }
 
 extension Viewfinder where Placeholder == ViewfinderPlaceholder {
-    /// Creates the viewfinder with the standard placeholder.
+    /// Creates the viewfinder with the standard placeholder, a plain area of the app's color
+    /// (decision 211, item A19).
     ///
-    /// - Parameter source: The preview handle from the camera model.
-    public init(source: any CameraPreviewSource) {
-        self.init(source: source) { ViewfinderPlaceholder() }
+    /// - Parameters:
+    ///   - source: The preview handle from the camera model.
+    ///   - background: The color shown for a source without video. Required: the package has no
+    ///     default. A dark color keeps the contrast the controls have over a dark scene.
+    public init(source: any CameraPreviewSource, background: Color) {
+        self.init(source: source) { ViewfinderPlaceholder(background: background) }
     }
 }
 
-/// The standard placeholder for a source without video: a plain dark gray area.
+/// The standard placeholder for a source without video: a plain area of the app's color.
+///
+/// Stability: stable since 1.2.
 public struct ViewfinderPlaceholder: View {
-    /// The placeholder's gray: dark, so the controls over it keep the contrast they have over a
-    /// dark scene. A literal, because `NopeUI`'s color tokens aren't public in this release.
-    static let gray = 0.12
+    /// The color of the area.
+    let background: Color
 
     /// Creates the placeholder.
-    public init() {}
+    ///
+    /// - Parameter background: The color of the area. Required: the package has no default
+    ///   (decision 211, item A19).
+    public init(background: Color) {
+        self.background = background
+    }
 
-    /// The dark gray area.
+    /// The plain area.
     public var body: some View {
-        Color(white: Self.gray)
+        background
     }
 }

@@ -21,7 +21,7 @@ The app already plays a haptic when the level becomes level. It was built with t
 | Horizon level | One angle: how far the device is turned from the nearest upright or sideways position. Pointing the lens up or down is not measured | `LevelTracker.horizonState` |
 | Top-down level | Two angles, pitch and roll. Level when the larger is within the tolerance. Starts within 25° of straight down, ends beyond 35° | `LevelTracker.flatState`, `flatEntryAngle`, `flatExitAngle` |
 | Up level | Two angles, pitch and roll, the edge tipped toward the person below positive. Level when the larger is within the tolerance. Starts within 25° of straight up, ends beyond 35° | `LevelTracker.pointingUpState`, `flatEntryAngle`, `flatExitAngle` |
-| Readings | 20 a second, only while the level is shown | `MotionGravitySource.updateInterval` |
+| Readings | 20 a second, only while the level is shown | `MotionGravitySource.updateInterval` (this app's value in `App/NopeUI/Configs/ViewfinderConfig.swift`) |
 | Switch | Level is off by default (Q tile, or Settings › Viewfinder Overlays) | `OverlayOptions.showsLevel` |
 | VoiceOver | Reads "Level" or "Tilted 3° clockwise" as the level's value on request. Nothing is announced when it changes | `LevelText` |
 | Apple Watch | The watch does not know the phone's level | `WatchRemote` |

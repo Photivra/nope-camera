@@ -3,6 +3,8 @@ import Foundation
 /// Turns a captured photo into saved files: develops the selected formats, signs them, reads
 /// each one back against its allowlist, and adds only clean files to Photos.
 ///
+/// Stability: stable since 1.2.
+///
 /// The order is fixed, and each step is a protocol so the whole pipeline is tested with fakes:
 ///
 /// 1. Build the files. A Bayer RAW photo's DNG already has its metadata built from the
@@ -300,7 +302,7 @@ public struct PhotoSaver: Sendable {
     ///   - files: The saved files, as they were added to Photos.
     ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
     /// - Returns: The copies, or why there are none.
-    public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
+    @_spi(NopeInternals) public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
         guard let copier = developer as? any DetailFreeCopying, !files.isEmpty else { return .failed(.couldNotMake) }
         let plan = plan(for: ShareWithoutDetails.settings(from: metadata))
         var copies: [ShareWithoutDetails.Copy] = []
@@ -533,6 +535,8 @@ public struct PhotoSaver: Sendable {
 
 /// Adds a small preview for file browsers to a DNG (issue #131), so Finder, Files and other
 /// browsers can show a thumbnail of a RAW file.
+///
+/// Stability: stable since 1.2.
 ///
 /// `NopeDevelop`'s `RAWDeveloper` makes one (`DNGPreviewWriter`): a JPEG picture made from the
 /// file's own RAW data, placed in a directory of its own; the RAW image data and every other

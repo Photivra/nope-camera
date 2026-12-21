@@ -2,6 +2,8 @@ import Foundation
 
 /// One finished capture, held in memory.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: the photo is never written to a file. ``PhotoSaver`` takes it from memory to Photos
 /// (AGENTS.md, "Photos never linger").
 public struct CapturedPhoto: Equatable, Sendable {

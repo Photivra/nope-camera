@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Reads a file with the project reader and no ImageIO keys, and verifies it.
 func violations(

@@ -2,6 +2,8 @@ import Foundation
 
 /// What one capture produces: single-frame Bayer RAW, or the labeled processed fallback.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` chooses it with ``init(for:preference:)``; interfaces only display it (AGENTS.md, "One
 /// direction of flow"). Apple ProRAW is never used: it is demosaiced and may combine frames
 /// (AGENTS.md, "Honesty").

@@ -67,6 +67,18 @@ enum NeutralDevelopment {
     ///   - look: The tone: one global tone curve, or none.
     ///   - options: The app's development options (decision 210).
     static func apply(to decoder: some RAWDecoderOptions, look: DevelopedLook, options: DevelopmentOptions) {
+        apply(to: decoder, toneCurveAmount: CopyRendering(developedLook: look, look: .none).toneCurveAmount, options: options)
+    }
+
+    /// Sets the decoder's options from the app's, and the global tone curve from one copy's
+    /// `CopyRendering` (decisions PS23 and PS24): the same decoder processing for every
+    /// copy, and each copy's own tone curve amount.
+    ///
+    /// - Parameters:
+    ///   - decoder: The decoder's settings for one DNG.
+    ///   - toneCurveAmount: The global tone curve, 0 (none) to 1 (full); `boostAmount`.
+    ///   - options: The app's development options (decision 210).
+    static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, options: DevelopmentOptions) {
         if decoder.isLuminanceNoiseReductionSupported {
             decoder.luminanceNoiseReductionAmount = Float(options.luminanceNoiseReduction)
         }
@@ -77,6 +89,6 @@ enum NeutralDevelopment {
         if decoder.isMoireReductionSupported { decoder.moireReductionAmount = Float(options.moireReduction) }
         if decoder.isLocalToneMapSupported { decoder.localToneMapAmount = Float(options.localToneMapping) }
         if decoder.isLensCorrectionSupported { decoder.isLensCorrectionEnabled = options.lensCorrection }
-        decoder.boostAmount = look == .flat ? 0 : 1
+        decoder.boostAmount = Float(toneCurveAmount)
     }
 }

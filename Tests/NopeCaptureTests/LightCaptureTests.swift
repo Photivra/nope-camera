@@ -127,7 +127,7 @@ struct LightCaptureTests {
         await hardware.holdConfigure()
         let backend = AVFoundationCaptureBackend(
             hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         let start = Task { await model.send(.start) }
         // The lens is chosen and the session is being configured: no input is attached yet.
         await waitForHeldConfigure(hardware)
@@ -152,7 +152,7 @@ struct LightCaptureTests {
         await hardware.holdConfigure()
         let backend = AVFoundationCaptureBackend(
             hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized), capture: TestConfiguration.capture)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         let start = Task { await model.send(.start) }
         await waitForHeldConfigure(hardware)
         await model.send(.light(.setTorch(true)))

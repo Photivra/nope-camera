@@ -2,6 +2,8 @@ import Foundation
 
 /// A request an interface sends to ``CameraModel``.
 ///
+/// Stability: stable since 1.2.
+///
 /// Intents are the only way an interface changes the camera. They carry no business rules: the
 /// model decides what each one means.
 public enum CameraIntent: Equatable, Sendable {

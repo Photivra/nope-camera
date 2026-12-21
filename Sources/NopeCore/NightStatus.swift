@@ -3,6 +3,8 @@ import Foundation
 /// What the app's own Night Mode indicator shows in place of the status bar: the time and the
 /// battery, in red (issue #176; `docs/design/release-1.1.md`, section 31).
 ///
+/// Stability: stable since 1.2.
+///
 /// Night Mode hides the status bar on the camera and in the Last Photo viewer
 /// (``SystemBarsRule``), because the system draws it white. The indicator gives back the two
 /// things a person reads there at night:

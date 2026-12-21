@@ -17,7 +17,7 @@ extension CameraModel {
     /// The wait after the system reports a focus move applied, before the photo: 0.1 seconds.
     /// An assumption until the device check D7 (docs/design/BRACKETING.md, section 9) measures
     /// whether a photo taken at once after the handler is sharp where expected.
-    public static let focusSettleSeconds = 0.1
+    @_spi(NopeInternals) public static let focusSettleSeconds = 0.1
 
     /// Whether the selected lens can take a focus bracket: its focus can be locked at a lens
     /// position, and the camera has manual controls.
@@ -67,7 +67,7 @@ extension CameraModel {
             guard isIdle else { return }
             await setBracketType(type)
         case .setFocus(let settings):
-            if isIdle { bracketing.setFocus(settings) }
+            if isIdle { bracketing.setFocus(settings.offered(by: driveOptions)) }
         case .setFocusStartDelay(let delay):
             if isIdle { bracketing.setFocusStartDelay(delay) }
         case .useWholeRange:
@@ -362,7 +362,7 @@ extension CameraModel {
         if bracketing.isStopRequested { return .stopped }
         guard sessionStatus.canCapture else { return .cameraStopped }
         deviceStatus.refresh()
-        if deviceStatus.isBatteryBelow(AstroModel.stopBatteryLevel) { return .batteryLow }
+        if deviceStatus.isBatteryBelow(deviceStatus.timing.seriesStopBatteryLevel) { return .batteryLow }
         return deviceStatus.fits(bytes: bytesPerPhoto) ? nil : .storageFull
     }
 

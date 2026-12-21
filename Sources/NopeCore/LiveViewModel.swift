@@ -4,6 +4,8 @@ import Observation
 /// A ``CaptureBackend`` that can analyze the live preview at a low rate (histogram, focus
 /// peaking, zebras and false color) and report the camera's values for the live readout.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture`'s AVFoundation backend and ``SimulatedCaptureBackend`` implement it. Both are
 /// off until asked, so nothing is measured ahead of need (AGENTS.md, "Battery"), and neither
 /// changes what is captured: the analysis reads reduced preview frames from a separate video
@@ -34,6 +36,8 @@ public protocol LiveViewBackend: CaptureBackend {
 /// The live aids over the viewfinder: the latest frame analysis (histogram, clipping, focus
 /// peaking, zebras and false color), the zebra level in use, and the live camera readout's
 /// values.
+///
+/// Stability: stable since 1.2.
 ///
 /// An interface tells it what is shown with ``setNeeds(_:)`` and ``setShowsStats(_:)``, and runs
 /// ``observeAnalyses()`` and ``observeStats()`` for as long as the camera screen is visible.

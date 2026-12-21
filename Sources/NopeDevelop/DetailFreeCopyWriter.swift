@@ -1,10 +1,12 @@
 import Foundation
 import ImageIO
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 
 /// Writes the copy without optional details of a saved file (issue #132;
 /// docs/design/release-1.1.md, 7.4): the same picture, byte for byte, with only the details of
 /// the copy's plan.
+///
+/// Stability: stable since 1.2.
 ///
 /// - A HEIF or JPEG goes through ImageIO's lossless metadata copy,
 ///   `CGImageDestinationCopyImageSource`, which writes new metadata around the unchanged coded

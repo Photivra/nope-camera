@@ -12,7 +12,9 @@ import SwiftUI
 ///
 /// The live viewfinder comes from the app target: `NopeUI` can't show camera video, so the app
 /// passes a closure that turns the model's `CameraPreviewSource` into a view (for example one
-/// backed by `AVCaptureVideoPreviewLayer`).
+/// backed by `AVCaptureVideoPreviewLayer`). The screen sets
+/// ``SwiftUICore/EnvironmentValues/drawsViewfinderInRed`` on that view while Night Mode and Red
+/// Viewfinder are on; the app's viewfinder then draws its picture in red.
 ///
 /// Settings (``SettingsScreen``, a popover in a regular-width window, a sheet otherwise) is
 /// reachable in every state, so settings and the Honesty screen are reachable before the camera
@@ -169,7 +171,10 @@ public struct CameraScreen<Viewfinder: View>: View {
         // camera reserves for it (``ViewfinderFrame``), so night mode's red multiply reaches only
         // nope.'s own interface. It is the same view in every mode: on a device a new viewfinder
         // is a new preview layer, which attaches to the running capture session on the main
-        // thread and made switching night mode freeze the camera. Red Viewfinder tints it here.
+        // thread and made switching night mode freeze the camera. Red Viewfinder is set here: the
+        // app's viewfinder draws its picture through the brightness-to-red table while
+        // ``SwiftUICore/EnvironmentValues/drawsViewfinderInRed`` is on (decision 204 (a)), so a
+        // green or blue light stays visible, where 1.1.0's red multiply showed it black.
         // The focus magnifier enlarges it here, as it enlarges the picture and focus peaking there.
         // In the scrolling layout it is clipped to the scroll view, so it never runs into the
         // pinned shutter row or past the top of the screen.
@@ -179,10 +184,10 @@ public struct CameraScreen<Viewfinder: View>: View {
                     let frame = proxy[anchor]
                     let visible = ViewfinderAnchors.visibleFrame(of: frame, in: anchors.clip.map { proxy[$0] })
                     viewfinder(source)
+                        .environment(\.drawsViewfinderInRed, tintsViewfinder)
                         .frame(width: frame.width, height: frame.height)
                         .focusMagnified(model)
                         .clipped()
-                        .colorMultiply(tintsViewfinder ? NightStyle.red : NopeColor.unmultiplied)
                         .offset(x: frame.minX, y: frame.minY)
                         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                         .mask(alignment: .topLeading) {
@@ -318,7 +323,8 @@ public struct CameraScreen<Viewfinder: View>: View {
             on: SystemBarsRule.screen(for: model.state), isCleanView: model.isCleanView, isNightMode: settings.isNightModeOn)
     }
 
-    /// Whether the viewfinder is drawn in night mode's red: night mode with Red Viewfinder on.
+    /// Whether the viewfinder is drawn in night mode's red, through the app's red table: night mode
+    /// with Red Viewfinder on.
     private var tintsViewfinder: Bool {
         settings.isNightModeOn && settings.tintsViewfinderInNightMode
     }

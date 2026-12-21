@@ -3,7 +3,7 @@
 // configuration; Release builds always use the RAW developer, the ImageIO read-back and PhotoKit.
 
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import Synchronization
 
 /// Returns the RAW's placeholder bytes as the developed file: the simulated backend's photo isn't

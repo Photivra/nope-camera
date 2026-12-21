@@ -23,6 +23,8 @@ extension MetadataItem {
 /// A metadata item every file keeps, because the photo can't be opened or shown correctly
 /// without it.
 ///
+/// Stability: stable since 1.2.
+///
 /// Each case is a row of the "Locked" table in `docs/PRIVACY.md`. None of them identify the
 /// person or link their photos. Interfaces show them as locked, each with its explanation.
 public enum LockedMetadataItem: String, CaseIterable, Sendable, Hashable {

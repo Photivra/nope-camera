@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 import Testing
 import UniformTypeIdentifiers
 

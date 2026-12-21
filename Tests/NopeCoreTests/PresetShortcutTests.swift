@@ -25,7 +25,7 @@ struct PresetShortcutTests {
         // The simulated backend has a torch that comes on when asked.
         let backend = SimulatedCaptureBackend(
             permission: permission, capabilities: DeviceCapabilities(lenses: [wide, CameraSetupTests.telephoto]), capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         return model
     }

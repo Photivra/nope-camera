@@ -1,10 +1,12 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 
 /// Adds a small JPEG preview to a DNG, so Finder, Files and other file browsers can show a
 /// thumbnail of a RAW file (issue #131; docs/design/release-1.1.md, sections 19 and 40).
+///
+/// Stability: stable since 1.2.
 ///
 /// The preview is made by the app from the file's own RAW data, with the same ImageIO decoding
 /// the Last Photo viewer's preview uses (``ImageIOPreviewer``), at most the app's longest side

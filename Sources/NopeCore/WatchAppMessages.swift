@@ -3,6 +3,8 @@ import Foundation
 /// One family of an app's own messages on the Watch session (decision 200): a request type, the
 /// reply type, and the identifier that routes them. Both ends declare the same channel.
 ///
+/// Stability: stable since 1.2.
+///
 /// Use an identifier the app owns, such as a reverse-DNS name (`com.example.camera.zoom`), so it
 /// can't meet another app's channel.
 public struct WatchAppChannel<Request: Codable & Sendable, Response: Codable & Sendable>: Sendable {
@@ -19,6 +21,8 @@ public struct WatchAppChannel<Request: Codable & Sendable, Response: Codable & S
 
 /// An app's own typed messages, beside the package's commands, on one Watch session (decision
 /// 200).
+///
+/// Stability: stable since 1.2.
 ///
 /// The package's messages (``WatchCommand``, ``PhoneUpdate``) keep their bytes:
 /// `{"version":2,"body":…}`. An app's message adds one key: `{"version":2,"channel":"<identifier>",

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The DNG's preview for file browsers (issue #131) in `NopeCore`: the reader records it, the
 /// verifier accepts exactly the one preview `DNGPreviewRules` describes, and the save gives every

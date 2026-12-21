@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual-capable backend that runs like `AVFoundationCaptureBackend`: a photo is refused
 /// unless the session runs with the request's lens and photo size, and a photo or bracket can be
@@ -201,7 +201,7 @@ struct LensWhileBusyTests {
             sleep = { _ in }
         }
         let model = CameraModel(
-            backend: backend, saver: saver, sleep: sleep, deviceStatusReader: FakeStatusReader(bytes: nil))
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         #expect(model.canChangeLens)
         #expect(model.lensChangeBlocker == nil)

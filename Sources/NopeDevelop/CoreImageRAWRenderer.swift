@@ -17,12 +17,15 @@ import NopeCore
 ///   correction take the app's `DevelopmentOptions` where the filter supports them (decision
 ///   210); with `DevelopmentOptions/neutral` they are 0 and off (issue #1, "Formats"), and the
 ///   pixels are never corrected (`docs/PRIVACY.md`).
-/// - The tone follows the `DevelopedLook`: `boostAmount` is 1 ("full global tone curve", the
-///   filter's default) for `DevelopedLook.standard`, and 0 ("no global tone curve, i.e. linear
-///   response") for `DevelopedLook.flat`. `boostShadowAmount` "has no effect if the
-///   boostAmount is 0".
+/// - The tone follows the copy's `CopyRendering`: `boostAmount` is its tone curve amount, 1
+///   ("full global tone curve", the filter's default) for `DevelopedLook.standard`, and 0 ("no
+///   global tone curve, i.e. linear response") for `DevelopedLook.flat` and Neutral.
+///   `boostShadowAmount` "has no effect if the boostAmount is 0".
 /// - Everything else (white balance, color matrices, highlight recovery, baseline exposure)
 ///   keeps the filter's defaults for the file.
+/// - The copy's look (`CopyRendering/look`: a tone curve, then a color table) is applied to the
+///   decoded image before it is rendered (``CopyLookFilter``, decision 208); with none, the image
+///   is rendered as before.
 /// - The output is upright (the filter applies the DNG's orientation by default), rendered at
 ///   16 bits per channel in Display P3, the color space the camera reports; encoding applies
 ///   Display P3's standard transfer function.
@@ -37,32 +40,32 @@ struct CoreImageRAWRenderer: RAWRendering {
         self.options = options
     }
 
-    /// Sets the filter's options and the look's tone (``NeutralDevelopment``).
+    /// Sets the filter's options and the copy's tone curve amount (``NeutralDevelopment``).
     ///
     /// - Parameters:
     ///   - filter: The RAW filter for the DNG.
-    ///   - look: The tone: one global tone curve, or none.
+    ///   - toneCurveAmount: The global tone curve, 0 to 1.
     ///   - options: The app's development options.
-    static func configure(_ filter: CIRAWFilter, look: DevelopedLook, options: DevelopmentOptions) {
-        NeutralDevelopment.apply(to: filter, look: look, options: options)
+    static func configure(_ filter: CIRAWFilter, toneCurveAmount: Double, options: DevelopmentOptions) {
+        NeutralDevelopment.apply(to: filter, toneCurveAmount: toneCurveAmount, options: options)
     }
 
-    /// Renders a DNG.
+    /// Renders a DNG for one copy.
     ///
     /// - Parameters:
     ///   - dng: The DNG's bytes.
-    ///   - look: The tone: one global tone curve, or none.
+    ///   - rendering: This copy's tone curve amount and look.
     /// - Returns: The upright image and the DNG's ImageIO properties.
     /// - Throws: `CaptureError.developmentFailed` if the DNG can't be decoded or rendered.
-    func render(_ dng: Data, look: DevelopedLook) throws(CaptureError) -> RenderedRAW {
+    func render(_ dng: Data, rendering: CopyRendering) throws(CaptureError) -> RenderedRAW {
         guard let filter = CIRAWFilter(imageData: dng, identifierHint: "com.adobe.raw-image"),
             let source = CGImageSourceCreateWithData(dng as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
             let colorSpace = CGColorSpace(name: CGColorSpace.displayP3)
         else { throw .developmentFailed }
-        Self.configure(filter, look: look, options: options)
+        Self.configure(filter, toneCurveAmount: rendering.toneCurveAmount, options: options)
         guard let image = filter.outputImage,
-            let cgImage = CIContext().createCGImage(image, from: image.extent, format: .RGBA16, colorSpace: colorSpace)
+            let cgImage = CopyLookFilter.render(image, look: rendering.look, colorSpace: colorSpace)
         else { throw .developmentFailed }
         return RenderedRAW(image: cgImage, properties: properties)
     }

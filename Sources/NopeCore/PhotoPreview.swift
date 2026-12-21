@@ -3,6 +3,8 @@ import Foundation
 /// A screen-size picture of a saved photo, kept compressed in memory for the Last Photo viewer
 /// (docs/design/BUILD-SPEC.md, 3.14 and section 6, item 15).
 ///
+/// Stability: stable since 1.2.
+///
 /// It holds only pixels, encoded as a JPEG with the system encoder: nothing from the photo's
 /// metadata (no location, date or device) and no Content Credentials; only what the encoder
 /// writes to describe the picture itself (its size and color space). A viewer decodes it with
@@ -37,6 +39,8 @@ public struct PhotoPreview: Equatable, Sendable {
 }
 
 /// Makes and decodes ``PhotoPreview`` values, in memory.
+///
+/// Stability: stable since 1.2.
 ///
 /// `NopeDevelop` implements it with ImageIO (`ImageIOPreviewer`). ``PhotoSaver`` makes one
 /// preview per saved photo, after it is in Photos, from the file that is quickest to read: the

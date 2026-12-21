@@ -3,6 +3,8 @@ import NopeCore
 
 /// The watch app's link to the iPhone app (issue #63). It implements `NopeCore`'s `PhoneLink`.
 ///
+/// Stability: stable since 1.2.
+///
 /// It only carries bytes: commands go out over the session, and the phone's replies and updates
 /// come back the same way, on the system's connection between the paired devices. The app makes
 /// no network requests of its own and sends no image data or metadata. Everything the messages

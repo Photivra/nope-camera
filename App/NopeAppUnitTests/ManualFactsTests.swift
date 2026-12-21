@@ -107,8 +107,8 @@ struct ManualFactsTests {
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },
         "light.defaultBrightness": .compare { FactWords.percent(LightModel.defaultTorchLevel) },
-        "light.brightnessLevels": .compare { FactWords.list(LightModel.torchLevels.map { FactWords.percent($0) }, "and") },
-        "manualControls.default": .compare { FactWords.onOff(ManualControlsModel(backend: nil).isEnabled) },
+        "light.brightnessLevels": .compare { FactWords.list(DriveConfig.options.torchLevels.map { FactWords.percent($0) }, "and") },
+        "manualControls.default": .compare { FactWords.onOff(ManualControlsModel(driveOptions: DriveConfig.options, backend: nil).isEnabled) },
         "manual.compensationLimit": .compare { "\(FactWords.plain(ControlScale.maximumCompensation)) EV" },
         "manual.exposureStep": .compare { FactWords.stopFraction(ControlScale.thirdStop) },
         "manual.focusSteps": .compare { String(Int((1 / ControlScale.focusStep).rounded())) },
@@ -122,7 +122,7 @@ struct ManualFactsTests {
             FactWords.list(SelfTimerDelay.allCases.map { String($0.seconds) }, "or") + " seconds"
         },
         "selfTimer.firstDelay": .compare { FactWords.count(FactWords.newSettings().timerDelay.seconds, "second") },
-        "burst.maximum": .compare { String(DriveModel.maximumBurstFrames) },
+        "burst.maximum": .compare { String(DriveConfig.options.maximumBurstFrames) },
         "burst.slowRate": .compare { BurstSpeed.slow.maximumPhotosPerSecond.map(String.init) ?? "no limit" },
         "burst.slowMinimum": .compare { FactWords.plain(DriveModel.slowBurstMinimumFastRate) },
         "burst.speedDefault": .compare { try FactWords.english(BurstSpeedText.name(FactWords.newSettings().burstSpeed)) },
@@ -131,7 +131,7 @@ struct ManualFactsTests {
             return "\(FactWords.count(bracket.frameCount, "frame")), \(FactWords.plain(bracket.step)) EV apart, "
                 + BracketText.name(bracket.order).lowercased()
         },
-        "interval.default": .compare { FactWords.intervalWords(ManualControlsModel(backend: nil).interval) },
+        "interval.default": .compare { FactWords.intervalWords(ManualControlsModel(driveOptions: DriveConfig.options, backend: nil).interval) },
         "interval.photoRange": .compare {
             let counts = IntervalSettings.countRange
             let hours = try FactWords.wholeHours(IntervalSettings.durationRange.upperBound)
@@ -157,8 +157,8 @@ struct ManualFactsTests {
         "signing.default": .compare { FactWords.onOff(MetadataSettings().signsPhotos) },
         "assistantAccess.default": .compare { FactWords.onOff(FactWords.newSettings().assistantAccess) },
         "assistantAsk.default": .compare { String(localized: AssistantAccessText.name(of: FactWords.newSettings().assistantAsk)) },
-        "warnings.lowStoragePhotos": .compare { String(DeviceStatus.lowStoragePhotoCount) },
-        "warnings.lowBattery": .compare { FactWords.percent(DeviceStatus.lowBatteryLevel) },
+        "warnings.lowStoragePhotos": .compare { String(TimingConfig.options.lowStoragePhotoCount) },
+        "warnings.lowBattery": .compare { FactWords.percent(TimingConfig.options.lowBatteryLevel) },
         "cleanView.startDefault": .compare { FactWords.onOff(FactWords.newSettings().startsInCleanView) },
         "nightMode.default": .compare { FactWords.onOff(FactWords.newSettings().isNightModeOn) },
         "keepScreenOn.default": .compare { FactWords.onOff(FactWords.newSettings().keepsScreenOn) },
@@ -178,7 +178,7 @@ struct ManualFactsTests {
             FactWords.count(FactWords.wholeSeconds(KeepScreenOnRule.standard.lowPowerDimDelay), "second")
         },
         "keepScreenOn.limit": .compare { try FactWords.count(FactWords.wholeMinutes(KeepScreenOnRule.standard.limit), "minute") },
-        "presets.nameLength": .compare { String(SettingsPresets.maximumNameLength) },
+        "presets.nameLength": .compare { String(DriveConfig.options.maximumPresetNameLength) },
         "focusBracket.startDelayDefault": .compare {
             BracketModel().focusStartDelay.map { FactWords.count($0.seconds, "second") } ?? "no delay"
         },

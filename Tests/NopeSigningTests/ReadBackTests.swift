@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import NopeDevelop
 import Testing
 

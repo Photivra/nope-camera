@@ -2,6 +2,8 @@ import Foundation
 
 /// What ``CameraModel`` asks a ``CaptureBackend`` to set up or capture: one lens and one format.
 ///
+/// Stability: stable since 1.2.
+///
 /// The model builds it from the selected lens and the app's capture preference with
 /// ``CaptureFormat/init(for:preference:)``, so the format decision stays in `NopeCore`.
 public struct CaptureRequest: Equatable, Sendable {

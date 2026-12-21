@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A fake of the iPhone app's WatchConnectivity link: records what it sends, and can be made
 /// unreachable or failing.
@@ -66,7 +66,7 @@ struct WatchTests {
         _ backend: ScriptedBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens),
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }, start: Bool = true
     ) async -> CameraModel {
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
         if start { await model.send(.start) }
         return model
     }

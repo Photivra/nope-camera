@@ -4,6 +4,8 @@ import Foundation
 /// touch, photo, hardware press or watch request, the camera stops to save battery, and the
 /// picture's place says so. Any touch, a watch request or a Siri or Shortcuts request resumes it.
 ///
+/// Stability: stable since 1.2.
+///
 /// The rule only; ``CameraModel`` owns one, tells it about activity and about what blocks a pause,
 /// stops and starts the session when it says so, and waits for ``deadline`` with its clock
 /// instead of polling (AGENTS.md, "no timers that keep running").
@@ -21,7 +23,7 @@ import Foundation
 ///   carried out; VoiceOver or Switch Control turned on while paused resumes it.
 ///
 /// ```swift
-/// var pause = IdlePause(lastActivity: clock.now())
+/// var pause = IdlePause(lastActivity: clock.now(), pauseAfter: .seconds(180))
 /// pause.noteActivity(at: clock.now())             // a touch, a photo, a press
 /// if pause.update(at: clock.now(), blockers: []) == .pause { await stopForIdle() }
 /// let outcome = pause.resume(at: clock.now(), by: .touch)  // outcome.consumesInput == true
@@ -99,13 +101,9 @@ public struct IdlePause: Equatable, Sendable {
         }
     }
 
-    /// The time without activity before the camera pauses: 3 minutes (design 37.2; plan,
-    /// decision table of 4.5). Provisional: device check 28 measures the idle power and may give a
-    /// reason for another period.
-    public static let period: Duration = .seconds(180)
-
-    /// The time without activity before this rule pauses the camera: ``period``, except in the
-    /// UI tests of a Debug build, which can't wait 3 minutes (`CameraPausedView`).
+    /// The time without activity before this rule pauses the camera: the app's
+    /// ``TimingOptions/idlePause`` (decision 211, item A18), except in the UI tests of a Debug
+    /// build, which can't wait that long (`CameraPausedView`).
     public let pauseAfter: Duration
 
     /// The last activity, or the end of the last block, on the monotonic clock.
@@ -118,9 +116,9 @@ public struct IdlePause: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - lastActivity: When the camera screen was last used, usually when it appeared.
-    ///   - pauseAfter: The time without activity before the camera pauses; ``period`` by
-    ///     default.
-    public init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration = Self.period) {
+    ///   - pauseAfter: The time without activity before the camera pauses, usually the app's
+    ///     ``TimingOptions/idlePause``. Required: the package has no default.
+    public init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration) {
         self.lastActivity = lastActivity
         self.pauseAfter = pauseAfter
     }

@@ -1,0 +1,290 @@
+import AVFoundation
+import CoreImage
+@testable import NopeCapture
+import NopeCore
+import SwiftUI
+import Testing
+import UIKit
+import os
+
+@testable import NopeViewfinder
+
+/// A frame source that records each handler set on it, as the capture session's would.
+final class FakeFrameSource: PreviewFrameSource, @unchecked Sendable {
+    /// Whether a handler was set, for each request in order.
+    private let requests = OSAllocatedUnfairLock(initialState: [Bool]())
+    /// The handler set last.
+    private let handler = OSAllocatedUnfairLock<PreviewFrameHandler?>(initialState: nil)
+
+    func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
+        self.handler.withLock { $0 = handler }
+        requests.withLock { $0.append(handler != nil) }
+    }
+
+    /// Whether a handler was set, for each request so far.
+    var history: [Bool] { requests.withLock { $0 } }
+
+    /// Sends a frame to the handler, if one is set.
+    func send(_ frame: PreviewFrame) {
+        handler.withLock { $0 }?(frame)
+    }
+}
+
+/// A receiver that records the tables and frames it was given.
+final class FakeReceiver: TableFrameReceiving, @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (tables: [ColorLookupTable?](), frames: 0))
+
+    func setTable(_ table: ColorLookupTable?) {
+        state.withLock { $0.tables.append(table) }
+    }
+
+    func receive(_ frame: PreviewFrame) {
+        state.withLock { $0.frames += 1 }
+    }
+
+    var tables: [ColorLookupTable?] { state.withLock { $0.tables } }
+    var frames: Int { state.withLock { $0.frames } }
+}
+
+/// A table of a given size whose outputs are the inputs, with an optional domain.
+func identityTable(size: Int = 2, minimum: Float = 0, maximum: Float = 1) throws -> ColorLookupTable {
+    var entries: [ColorLookupTable.Color] = []
+    let step = (maximum - minimum) / Float(size - 1)
+    for blue in 0..<size {
+        for green in 0..<size {
+            for red in 0..<size {
+                entries.append(.init(
+                    red: minimum + Float(red) * step, green: minimum + Float(green) * step,
+                    blue: minimum + Float(blue) * step))
+            }
+        }
+    }
+    return try ColorLookupTable(
+        size: size, entries: entries, domainMinimum: .init(red: minimum, green: minimum, blue: minimum),
+        domainMaximum: .init(red: maximum, green: maximum, blue: maximum))
+}
+
+/// A frame of a small pixel buffer.
+func testFrame(width: Int = 4, height: Int = 2, angle: Double = 0, mirrored: Bool = false) throws -> PreviewFrame {
+    var buffer: CVPixelBuffer?
+    CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &buffer)
+    return PreviewFrame(pixelBuffer: try #require(buffer), rotationAngle: angle, isMirrored: mirrored)
+}
+
+/// The viewfinder's color table mode (issue #350, plan 1.2.0, 5.11): the switch between the
+/// preview layer and the drawn frames, the frame cap, the cube data and the geometry.
+@MainActor
+struct ColorTableModeTests {
+    @Test func theModeIsOnOnlyWithATableOnScreen() async throws {
+        let source = FakeFrameSource()
+        let receiver = FakeReceiver()
+        let mode = TableMode(source: source, receiver: receiver)
+        let table = try identityTable()
+        #expect(!mode.isActive)
+        #expect(!mode.update(table: nil, isOnScreen: true))
+        #expect(!mode.update(table: table, isOnScreen: false))
+        #expect(mode.table == table)
+        #expect(mode.update(table: table, isOnScreen: true))
+        await mode.settled()
+        #expect(source.history == [true])
+
+        source.send(try testFrame())
+        #expect(receiver.frames == 1)
+
+        // The same state asks the source nothing more.
+        #expect(mode.update(table: table, isOnScreen: true))
+        #expect(!mode.update(table: table, isOnScreen: false))
+        #expect(!mode.update(table: nil, isOnScreen: false))
+        await mode.settled()
+        #expect(source.history == [true, false])
+        // The receiver got each new table once.
+        #expect(receiver.tables == [table, nil])
+    }
+
+    @Test func requestsReachTheSourceInOrder() async throws {
+        let source = FakeFrameSource()
+        let mode = TableMode(source: source, receiver: FakeReceiver())
+        let table = try identityTable()
+        for _ in 0..<5 {
+            mode.update(table: table, isOnScreen: true)
+            mode.update(table: table, isOnScreen: false)
+        }
+        mode.update(table: table, isOnScreen: true)
+        await mode.settled()
+        #expect(source.history == [true, false, true, false, true, false, true, false, true, false, true])
+    }
+
+    @Test func aNewTableReplacesTheOldOneWithoutAskingForFramesAgain() async throws {
+        let source = FakeFrameSource()
+        let receiver = FakeReceiver()
+        let mode = TableMode(source: source, receiver: receiver)
+        let first = try identityTable()
+        let second = try identityTable(size: 3)
+        mode.update(table: first, isOnScreen: true)
+        mode.update(table: second, isOnScreen: true)
+        await mode.settled()
+        #expect(receiver.tables == [first, second])
+        #expect(source.history == [true])
+    }
+
+    @Test func theFrameRateIsCapped() {
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .nominal) == 1.0 / 30)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .fair) == 1.0 / 30)
+        #expect(TableFrameRate.interval(isLowPowerMode: true, heat: .nominal) == 1.0 / 15)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .serious) == 1.0 / 15)
+        #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .critical) == 1.0 / 15)
+    }
+
+    @Test func theCubeDataIsTheEntriesAsFloatTexels() throws {
+        let entries = (0..<8).map { ColorLookupTable.Color(red: Float($0), green: 0.5, blue: -2) }
+        let table = try ColorLookupTable(size: 2, entries: entries)
+        let cube = TableCubeData.make(from: table)
+        #expect(cube.size == 2)
+        #expect(cube.data.count == 8 * 16)
+        let floats = stride(from: 0, to: cube.data.count, by: 4).map { offset in
+            Float(bitPattern: cube.data[offset..<offset + 4].reversed().reduce(0) { $0 << 8 | UInt32($1) })
+        }
+        #expect(Array(floats[0..<8]) == [0, 0.5, -2, 1, 1, 0.5, -2, 1])
+        #expect(floats[28] == 7)
+    }
+
+    @Test func aTableWithAnotherDomainIsSampledOverZeroToOne() throws {
+        // The domain is -1 to 1 and the outputs equal the inputs, so over 0 to 1 the samples
+        // are 0, 0.5 and 1.
+        let table = try identityTable(size: 3, minimum: -1, maximum: 1)
+        let colors = table.unitDomainEntries
+        #expect(colors.count == 27)
+        #expect(colors[0] == .init(red: 0, green: 0, blue: 0))
+        #expect(colors[1] == .init(red: 0.5, green: 0, blue: 0))
+        #expect(colors[26] == .init(red: 1, green: 1, blue: 1))
+        #expect(TableCubeData.make(from: table).data.count == 27 * 16)
+    }
+
+    @Test func framesTurnAsTheViewfinderDoes() {
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: 0) == 1)
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: 90) == 6)
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: 180) == 3)
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: 270) == 8)
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: 360) == 1)
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: -90) == 8)
+        #expect(TableFrameGeometry.exifOrientation(rotationAngle: 89) == 6)
+        #expect(TableFrameGeometry.mirroredOrientation == 2)
+    }
+
+    @Test func thePictureFitsWholeAndCentered() {
+        let wide = TableFrameGeometry.aspectFit(CGRect(x: 0, y: 0, width: 400, height: 300), in: CGSize(width: 200, height: 300))
+        #expect(wide == CGAffineTransform(a: 0.5, b: 0, c: 0, d: 0.5, tx: 0, ty: 75))
+        let tall = TableFrameGeometry.aspectFit(CGRect(x: 10, y: 20, width: 300, height: 400), in: CGSize(width: 600, height: 400))
+        #expect(tall == CGAffineTransform(a: 1, b: 0, c: 0, d: 1, tx: 140, ty: -20))
+        #expect(TableFrameGeometry.aspectFit(.zero, in: CGSize(width: 10, height: 10)) == .identity)
+        #expect(TableFrameGeometry.aspectFit(CGRect(x: 0, y: 0, width: 5, height: 0), in: CGSize(width: 10, height: 10)) == .identity)
+    }
+
+    @Test func theDrawnPictureFillsTheArea() throws {
+        let cube = TableCubeData.make(from: try identityTable())
+        let area = CGSize(width: 30, height: 20)
+        for mirrored in [false, true] {
+            let image = TableFrameGeometry.image(
+                for: try testFrame(width: 4, height: 2, angle: 90, mirrored: mirrored), cube: cube, area: area)
+            #expect(image.extent == CGRect(origin: .zero, size: area))
+        }
+    }
+
+    @Test func theEnvironmentCarriesTheTable() throws {
+        let table = try identityTable()
+        var values = EnvironmentValues()
+        #expect(values.viewfinderColorTable == nil)
+        values.viewfinderColorTable = table
+        #expect(values.viewfinderColorTable == table)
+        _ = Color.clear.viewfinderColorTable(table)
+    }
+
+    @Test func aHostSwitchesBetweenTheLayerAndTheDrawnFrames() async throws {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let host = ScreenHost(source: source)
+        host.show(true)
+        let layerView = try #require(host.subviews.compactMap { $0 as? PreviewLayerView }.first)
+        #expect(host.tableMode == nil)
+
+        host.colorTable = try identityTable()
+        // The Simulator and every supported device have Metal.
+        let mode = try #require(host.tableMode)
+        let tableView = try #require(host.tableView)
+        #expect(host.isTableModeActive)
+        #expect(layerView.isHidden)
+        #expect(!tableView.isHidden)
+        #expect(tableView.superview === host)
+        await mode.settled()
+        #expect(source.frameFeed.wantsFrames)
+
+        // Leaving the screen stops the frames and shows the layer again.
+        host.show(false)
+        host.updateTableMode()
+        #expect(!host.isTableModeActive)
+        await mode.settled()
+        #expect(!source.frameFeed.wantsFrames)
+
+        host.show(true)
+        host.updateTableMode()
+        #expect(host.isTableModeActive)
+        host.colorTable = nil
+        #expect(!host.isTableModeActive)
+        #expect(!layerView.isHidden)
+        #expect(tableView.isHidden)
+        // Setting the same table again changes nothing.
+        host.colorTable = nil
+        #expect(!host.isTableModeActive)
+        await mode.settled()
+        #expect(!source.frameFeed.wantsFrames)
+    }
+
+    @Test func aHostWithANewSourceStartsAFreshMode() async throws {
+        let first = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let second = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let host = ScreenHost(source: first)
+        host.show(true)
+        host.colorTable = try identityTable()
+        let firstMode = try #require(host.tableMode)
+        host.source = second
+        let secondMode = try #require(host.tableMode)
+        #expect(firstMode !== secondMode)
+        await firstMode.settled()
+        await secondMode.settled()
+        #expect(!first.frameFeed.wantsFrames)
+        #expect(second.frameFeed.wantsFrames)
+        // The layer the host adopts while the mode is on stays hidden.
+        #expect(host.subviews.compactMap { $0 as? PreviewLayerView }.allSatisfy { $0.isHidden })
+        host.colorTable = nil
+        await secondMode.settled()
+    }
+
+    @Test func theRendererDrawsNothingWithoutATableOrAnArea() throws {
+        let view = TableFrameView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        let renderer = try #require(TableFrameRenderer(layer: view.metalLayer))
+        #expect(renderer.layer === view.metalLayer)
+        #expect(!view.metalLayer.framebufferOnly)
+        let frame = try testFrame()
+        renderer.receive(frame)
+        renderer.setTable(try identityTable())
+        renderer.receive(frame)
+        var sizes: [CGSize] = []
+        view.onResize = { sizes.append($0) }
+        view.layoutSubviews()
+        #expect(sizes.count == 1)
+        renderer.setDrawableSize(CGSize(width: 20, height: 10))
+        #expect(view.metalLayer.drawableSize == CGSize(width: 20, height: 10))
+        // With a table and an area, a frame is drawn; a second one at once is over the cap.
+        renderer.receive(frame)
+        renderer.receive(frame)
+        renderer.setTable(nil)
+        renderer.receive(frame)
+    }
+
+    @Test func theRepresentableCarriesTheTable() throws {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let table = try identityTable()
+        let host = PreviewHost(source: source, colorTable: table)
+        #expect(host.colorTable == table)
+        _ = CameraPreviewView(source: source).body
+    }
+}

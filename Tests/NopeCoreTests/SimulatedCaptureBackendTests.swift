@@ -1,5 +1,5 @@
 import Foundation
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 import Testing
 
 struct SimulatedCaptureBackendTests {

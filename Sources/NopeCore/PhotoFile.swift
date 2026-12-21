@@ -2,6 +2,8 @@ import Foundation
 
 /// One file of a photo, on its way to Photos: a DNG, or a HEIF or JPEG.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: files live in memory only. They go from memory to Photos and are never written to
 /// disk by `NopeCore` (AGENTS.md, "Photos never linger").
 public struct PhotoFile: Equatable, Sendable {
@@ -59,6 +61,8 @@ public struct PhotoFile: Equatable, Sendable {
 
 /// What the read-back found in one file: the project's own reader's result, plus the property
 /// keys ImageIO reports when it opens the file.
+///
+/// Stability: stable since 1.2.
 public struct MetadataReadBack: Equatable, Sendable {
     /// Every tag, block and property, and the RAW image data of a DNG.
     public let file: MetadataFileReader.Result
@@ -83,6 +87,8 @@ public struct MetadataReadBack: Equatable, Sendable {
 
 /// Reads a finished file back, before it is saved (AGENTS.md, "Fail closed").
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeDevelop` implements it with ``MetadataFileReader`` and ImageIO (`ImageIOReadBack`).
 public protocol MetadataReading: Sendable {
     /// Reads a file back.
@@ -95,6 +101,8 @@ public protocol MetadataReading: Sendable {
 }
 
 /// Develops a HEIF or JPEG from a RAW photo.
+///
+/// Stability: stable since 1.2.
 ///
 /// `NopeDevelop` implements it with Core Image and the system encoders (`RAWDeveloper`).
 public protocol PhotoDeveloping: Sendable {
@@ -151,6 +159,8 @@ extension PhotoDeveloping {
 /// The hook where Content Credentials signing plugs in: after the files are built and before
 /// they are read back and saved.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeSigning` implements it with a fresh Secure Enclave key for every photo (AGENTS.md,
 /// "Every photo is signed, with a fresh key per photo"). ``PhotoSaver`` calls it for each file
 /// when ``MetadataSettings/signsPhotos`` is on. The signed file is then read back like any
@@ -169,6 +179,8 @@ public protocol PhotoSigning: Sendable {
 }
 
 /// One Photos asset to create: one file, or a RAW with its processed version as a pair.
+///
+/// Stability: stable since 1.2.
 public struct PhotoLibraryAsset: Equatable, Sendable {
     /// The asset's main file: the DNG of a RAW pair, otherwise the only file.
     public let primary: PhotoFile
@@ -223,6 +235,8 @@ public struct PhotoLibraryAsset: Equatable, Sendable {
 }
 
 /// Adds photos to the library with add-only access.
+///
+/// Stability: stable since 1.2.
 ///
 /// `NopeCapture` implements it with PhotoKit (`PhotoKitLibrary`). Add-only access can't read
 /// the library, including the app's own photos.

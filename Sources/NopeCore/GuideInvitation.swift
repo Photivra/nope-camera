@@ -4,6 +4,8 @@ import Observation
 /// The invitation to the Quick Start guide (issues #117, #237; `docs/design/finish-1.0.md`,
 /// section 2): a small card on the camera, "Quick Start", with Open and Dismiss.
 ///
+/// Stability: stable since 1.2.
+///
 /// The card shows from the first time the camera is live until the person presses Open or
 /// Dismiss, or opens the guide another way (from Settings or About). Either is final: the card
 /// doesn't come back on this device. Nothing takes it away on a timer or after a number of
@@ -91,6 +93,8 @@ public final class GuideInvitation {
 
 /// What the camera shows, for when the guide's invitation card may show
 /// (``GuideInvitation/showsCard(_:)``).
+///
+/// Stability: stable since 1.2.
 public struct GuideCardContext: Equatable, Sendable {
     /// Whether the picture is live: the camera is ready, its first start has ended, and its
     /// session runs (not interrupted, paused for heat or failed).

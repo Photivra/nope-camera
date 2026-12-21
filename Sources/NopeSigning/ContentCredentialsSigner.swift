@@ -5,6 +5,8 @@ import NopeCore
 
 /// Signs each file with C2PA Content Credentials, using a new key for every file, fully offline.
 ///
+/// Stability: stable since 1.2.
+///
 /// For each call to ``sign(_:)``:
 /// 1. the key provider creates a new P-256 key (the Secure Enclave on a device);
 /// 2. the key signs an anonymous, self-issued certificate for itself (``SelfIssuedCertificate``);

@@ -3,6 +3,8 @@ import Foundation
 /// The identifier of a topic of the user manual, Help in the app (`docs/design/manual-1.1.md`,
 /// section 8.2): the topic file's name in `manual/en-US/`, such as `shoot-raw`.
 ///
+/// Stability: stable since 1.2.
+///
 /// It is coded as a plain string, as the manual's file writes it (`RawRepresentable`'s `Codable`).
 /// It is also the topic's address on the site (`/help/shoot-raw/`), so an identifier that has
 /// shipped never changes (`manual/released-ids.txt`).

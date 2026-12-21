@@ -31,6 +31,8 @@ enum IntervalPhotoOutcome: Equatable, Sendable {
 /// The manual and pro controls: the state behind the control grid, the exposure modes, the
 /// locks, bracketing and interval shooting.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel`` owns one as ``CameraModel/manual``. An interface reads its properties and
 /// sends ``ManualControlIntent`` values through ``CameraModel/send(_:)`` as
 /// ``CameraIntent/manual(_:)``. Every rule lives here: which controls a lens offers
@@ -196,41 +198,50 @@ public final class ManualControlsModel {
     /// Whether the readings were turned on.
     var readingsStarted = false
 
+    /// The app's lists (decision 211, item A17): the exposure bracket's frame counts and steps
+    /// this model offers and accepts.
+    public let driveOptions: DriveOptions
+
     /// Creates the model.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists, for the exposure bracket's frame counts and steps
+    ///     (decision 211, item A17). Required: the package has no default.
     ///   - backend: The hardware, or `nil` when it has no manual controls.
     ///   - clock: The clock interval photos wait on and a timed series ends by. Its monotonic
     ///     clock also times the camera's readings.
-    public convenience init(backend: (any ManualCaptureBackend)?, clock: NopeClock = .system) {
-        self.init(backend: backend, clock: clock, measuredBy: clock.now)
+    public convenience init(driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?, clock: NopeClock = .system) {
+        self.init(driveOptions: driveOptions, backend: backend, clock: clock, measuredBy: clock.now)
     }
 
     /// Creates the model with a sleep of a number of seconds, as tests written before
     /// ``NopeClock`` pass (``NopeClock/stepped(by:now:)``).
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists.
     ///   - backend: The hardware, or `nil` when it has no manual controls.
     ///   - sleep: Waits a number of seconds between interval photos, throwing when cancelled.
     ///   - now: Reads the monotonic clock, for when each reading arrived.
     convenience init(
-        backend: (any ManualCaptureBackend)?,
+        driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?,
         sleep: @escaping @Sendable (Double) async throws -> Void,
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
-        self.init(backend: backend, clock: .stepped(by: sleep), measuredBy: now)
+        self.init(driveOptions: driveOptions, backend: backend, clock: .stepped(by: sleep), measuredBy: now)
     }
 
     /// Creates the model.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists.
     ///   - backend: The hardware, or `nil` when it has no manual controls.
     ///   - clock: The clock interval photos wait on and a timed series ends by.
     ///   - measure: Reads the monotonic clock that times the camera's readings.
     init(
-        backend: (any ManualCaptureBackend)?, clock: NopeClock,
+        driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?, clock: NopeClock,
         measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant
     ) {
+        self.driveOptions = driveOptions
         self.backend = backend
         self.clock = clock
         now = measure
@@ -323,7 +334,7 @@ public final class ManualControlsModel {
 
     /// The bracket frame counts the selected lens offers; empty when it can't bracket.
     public var bracketFrameCounts: [Int] {
-        lens.map(BracketSettings.frameCounts(for:)) ?? []
+        lens.map(driveOptions.exposureBracketFrameCounts(for:)) ?? []
     }
 
     // MARK: - Calls from CameraModel
@@ -337,7 +348,7 @@ public final class ManualControlsModel {
         if self.lens != nil { reading = nil }
         self.lens = lens
         resetAidsForNewLens()
-        if let bracket, !BracketSettings.frameCounts(for: lens).contains(bracket.frameCount) {
+        if let bracket, !driveOptions.exposureBracketFrameCounts(for: lens).contains(bracket.frameCount) {
             self.bracket = nil
         }
     }
@@ -360,13 +371,13 @@ public final class ManualControlsModel {
     }
 
     /// Whether the selected lens can take this bracket: it reports ISO and shutter ranges, the
-    /// frame count is one ``bracketFrameCounts`` offers, and the step is one of
-    /// ``BracketSettings/steps``. The same limits as the bracket the drive strip turns on.
+    /// frame count is one ``bracketFrameCounts`` offers, and the step is one of the app's
+    /// ``DriveOptions/exposureBracketSteps``. The same limits as the bracket the drive strip turns on.
     ///
     /// - Parameter bracket: The bracket.
     func canBracket(_ bracket: BracketSettings) -> Bool {
         lens?.isoRange != nil && lens?.exposureDurationRange != nil
-            && bracketFrameCounts.contains(bracket.frameCount) && BracketSettings.steps.contains(bracket.step)
+            && bracketFrameCounts.contains(bracket.frameCount) && driveOptions.exposureBracketSteps.contains(bracket.step)
     }
 
     /// The frames of a bracket taken once, for a Siri or Shortcuts request (issue #62), whether
@@ -549,7 +560,7 @@ public final class ManualControlsModel {
             self.bracket = nil
             return
         }
-        if bracketFrameCounts.contains(bracket.frameCount), BracketSettings.steps.contains(bracket.step) {
+        if bracketFrameCounts.contains(bracket.frameCount), driveOptions.exposureBracketSteps.contains(bracket.step) {
             self.bracket = bracket
             lastBracket = bracket
         }

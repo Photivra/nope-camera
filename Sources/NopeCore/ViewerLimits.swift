@@ -4,6 +4,8 @@ import Foundation
 /// A16): the records, the compressed previews, the saved files held for sharing, the thumbnail
 /// and the previews' JPEG quality.
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default (decision 209): an app passes its limits to ``NopeConfiguration`` and to
 /// ``PhotoSaver``; ``CameraModel`` gives its ``SessionPhotos`` the limits of the saver it is
 /// given. The app also makes its thumbnailer and previewer with ``thumbnailPixelSize``,

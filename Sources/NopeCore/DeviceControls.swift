@@ -3,6 +3,8 @@ import Foundation
 /// What a ``ManualCaptureBackend`` sets on the camera: exposure, focus, white balance and
 /// metering, already checked against the lens.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``ManualControlsModel`` builds it with ``init(settings:lens:assist:)``, which holds every rule
 /// about which combination a lens supports and keeps each value inside the lens's range. A
 /// backend only applies it.

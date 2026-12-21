@@ -24,7 +24,7 @@ struct NopeApp: App {
 
     /// The camera model shared by the app's single scene.
     @State private var model = CameraModel(
-        backend: Self.backend, saver: Self.makeSaver(), deviceStatusReader: Self.makeDeviceStatusReader())
+        driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: Self.backend, saver: Self.makeSaver(), deviceStatusReader: Self.makeDeviceStatusReader())
 
     /// Keeps the screen awake and dimmed during an interval series and for Keep Screen On.
     @State private var screenKeeper = Self.makeScreenKeeper()
@@ -203,8 +203,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
+                .modifier(RedViewfinder())
             #else
-            Viewfinder(source: source)
+            Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
+                .modifier(RedViewfinder())
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
@@ -467,9 +469,10 @@ struct NopeApp: App {
     @MainActor private static func makeScreenKeeper() -> SeriesScreenKeeper {
         #if DEBUG
         return SeriesScreenKeeper(
-            screen: SimulatedScreen.screen() ?? SystemScreen(), rule: SimulatedScreen.rule() ?? .standard)
+            screen: SimulatedScreen.screen() ?? SystemScreen(), dimmedBrightness: TimingConfig.options.dimmedBrightness,
+            rule: SimulatedScreen.rule() ?? .standard)
         #else
-        return SeriesScreenKeeper(screen: SystemScreen())
+        return SeriesScreenKeeper(screen: SystemScreen(), dimmedBrightness: TimingConfig.options.dimmedBrightness)
         #endif
     }
 
@@ -488,7 +491,7 @@ struct NopeApp: App {
         #if DEBUG
         if let simulated = SimulatedGravity.fromLaunchArguments() { return simulated }
         #endif
-        return MotionGravitySource()
+        return MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval)
     }
 
     /// Where settings are stored: the App Group's `UserDefaults`, shared with the controls (with

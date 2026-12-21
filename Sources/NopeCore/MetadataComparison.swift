@@ -3,6 +3,8 @@ import Foundation
 /// The metadata of the app's saved file and of the phone's fully processed version, side by side
 /// (issue #55, "Compare the metadata").
 ///
+/// Stability: stable since 1.2.
+///
 /// Both sides come from the project's own tag reader (``MetadataFileReader``): the app's from the
 /// read-back of the saved file, the phone's from the in-memory file iOS wrote. Each tag, block
 /// and XMP property becomes one ``Entry``, grouped by ``Difference``.

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual backend that runs a hook before each photo, which may fail the photo, so a test can
 /// leave the app or pause the camera in the middle of an astro run.
@@ -60,7 +60,7 @@ struct AstroPauseTests {
         reader: FakeStatusReader = FakeStatusReader(bytes: nil), saver: PhotoSaver = CameraModelTests.saver()
     ) async -> (CameraModel, PausingBackend) {
         let backend = PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide]))
-        let model = CameraModel(backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: sleep, deviceStatusReader: reader)
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
         await model.send(.astro(.setFrameCount(5)))
@@ -398,7 +398,7 @@ struct AstroPauseTests {
         model.setInForeground(false)
         #expect(model.seriesShouldPause)
         model.setInForeground(true)
-        let stopped = CameraModel(backend: PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide])))
+        let stopped = CameraModel(driveOptions: .test, timingOptions: .test, backend: PausingBackend(ScriptedManualBackend(lenses: [ManualFixtures.wide])))
         #expect(!stopped.seriesShouldPause)
         // The canStop and status line of a paused astro run.
         let paused = LiveActivityContent(kind: .astro, phase: .paused, taken: 4, total: 20)

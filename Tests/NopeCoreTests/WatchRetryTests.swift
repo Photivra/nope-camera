@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The watch connects faster (issue #170; docs/design/release-1.1.md, 26.4): the watch asks again
 /// on a schedule while it hasn't reached the camera, and the phone sends its status when the

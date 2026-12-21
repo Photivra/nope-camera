@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A clock that moves only when told: by a sleep, or by a photo taking its time.
 final class ManualClock: @unchecked Sendable {
@@ -75,7 +75,7 @@ struct BurstTests {
         reader: (any DeviceStatusReading)? = nil
     ) async -> CameraModel {
         let model = CameraModel(
-            backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: saver, sleep: { clock.sleep($0) }, now: { clock.now() }, deviceStatusReader: reader)
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         return model
@@ -272,7 +272,7 @@ struct BurstTests {
     func theShutterStopsAnIntervalSeriesInBurstMode(onScreen: Bool) async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in try await Task.sleep(for: .seconds(60)) })
         await model.send(.start)
         await model.send(.drive(.setMode(.burst)))
         #expect(model.isBurstShutter)
@@ -295,7 +295,7 @@ struct BurstTests {
     @Test func aHardwareButtonStartsAndStopsAnAstroRunInBurstMode() async {
         let backend = HookedManualBackend(ScriptedManualBackend(lenses: [AstroTests.wide]))
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in }, deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
         await model.send(.drive(.setMode(.burst)))
@@ -602,7 +602,7 @@ struct BurstTests {
         await model.send(.drive(.startBurst))
         #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .stopped, saved: 1))
         // The camera isn't running.
-        let stopped = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
+        let stopped = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await stopped.send(.drive(.setMode(.burst)))
         await stopped.send(.drive(.startBurst))
         #expect(stopped.drive.lastBurst == nil)
@@ -612,7 +612,7 @@ struct BurstTests {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend: backend)
         await model.send(.drive(.startBurst))
-        #expect(DriveModel.maximumBurstFrames == 50)
+        #expect(DriveOptions.test.maximumBurstFrames == 50)
         #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: 50))
         #expect(await backend.captureRequests.count == 50)
     }
@@ -677,7 +677,7 @@ struct BurstTests {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let box = ModelBox()
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(),
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(),
             sleep: { seconds in
                 clock.sleep(seconds)
                 await box.model?.send(.drive(.stopBurst))

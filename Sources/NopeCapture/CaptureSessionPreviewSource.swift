@@ -5,6 +5,8 @@ import NopeCore
 /// `AVCaptureVideoPreviewLayer` in the app target, and the rotation that keeps the viewfinder
 /// and photos upright.
 ///
+/// Stability: stable since 1.2.
+///
 /// `NopeCapture` can't import UIKit, so the app creates the preview view and passes its layer to
 /// ``connect(_:)`` on the main thread, as Apple's AVCam sample does.
 ///
@@ -17,6 +19,10 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     /// Turns the preview and the photos upright for the camera in use; ``SystemCaptureHardware``
     /// tells it which camera that is.
     let rotation = PreviewRotation()
+
+    /// Passes live video frames to a viewfinder that draws the picture itself; the session's
+    /// live view listens to it (``setPreviewFrameHandler(_:)``).
+    let frameFeed = PreviewFrameFeed()
 
     /// The preview layer connected last, for converting viewfinder points. Main-actor
     /// isolated, like every layer call.
@@ -40,6 +46,27 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
         if previewLayer.session !== session { previewLayer.session = session }
         self.previewLayer = previewLayer
         rotation.connect(previewLayer)
+    }
+
+    /// Starts or stops sending the live video frames to a handler, for a viewfinder that draws
+    /// the picture itself instead of showing the preview layer, such as the viewfinder's color
+    /// table mode (issue #350).
+    ///
+    /// While a handler is set, the session's one video data output stays in the session, the same
+    /// output the live frame analysis reads, so the two never add a second output (plan 1.2.0,
+    /// 5.11). The output is in the session only while a camera is attached. Photos and their
+    /// settings are not touched: the frames are the preview-sized video frames of the `.photo`
+    /// preset.
+    ///
+    /// The source without a capture session (the simulated backend's) has no frames; only this
+    /// handle has the method.
+    ///
+    /// It returns after the session has followed: the output is added or removed.
+    ///
+    /// - Parameter handler: Called on the video queue for each frame, or `nil` to stop. A new
+    ///   handler replaces the earlier one.
+    public func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
+        await frameFeed.setHandler(handler)
     }
 
     /// Converts a viewfinder point into the camera's coordinates with the connected layer's

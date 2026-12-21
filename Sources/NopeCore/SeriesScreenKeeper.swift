@@ -3,6 +3,8 @@ import Observation
 
 /// The screen's brightness and idle timer. The app implements it with UIKit
 /// (`UIScreen.brightness`, `UIApplication.isIdleTimerDisabled`); tests pass a fake.
+///
+/// Stability: stable since 1.2.
 @MainActor
 public protocol ScreenControlling: AnyObject {
     /// The screen's brightness, from 0 to 1.
@@ -14,6 +16,8 @@ public protocol ScreenControlling: AnyObject {
 
 /// Keeps the screen awake, and dims it, while an interval series runs (issue #48) or while Keep
 /// Screen On is used (issue #97), and puts both back when that ends.
+///
+/// Stability: stable since 1.2.
 ///
 /// This is the only place the app turns the idle timer off or changes the brightness. It has two
 /// reasons to keep the screen awake, and a running series wins:
@@ -37,10 +41,9 @@ public protocol ScreenControlling: AnyObject {
 @MainActor
 @Observable
 public final class SeriesScreenKeeper {
-    /// The brightness while dimmed, from 0 to 1. A screen already this dark or darker isn't
-    /// changed. An assumption to be checked on a device: dark enough to save power, bright
-    /// enough to see the progress.
-    public static let dimmedBrightness = 0.1
+    /// The brightness while dimmed, from 0 to 1: the app's ``TimingOptions/dimmedBrightness``
+    /// (decision 211, item A18). A screen already this dark or darker isn't changed.
+    public let dimmedBrightness: Double
 
     /// Whether the screen is dimmed now.
     public private(set) var isDimmed = false
@@ -92,19 +95,22 @@ public final class SeriesScreenKeeper {
     ///
     /// - Parameters:
     ///   - screen: The screen.
+    ///   - dimmedBrightness: The brightness while dimmed, from 0 to 1: the app's
+    ///     ``TimingOptions/dimmedBrightness``. Required: the package has no default.
     ///   - rule: Keep Screen On's times; ``KeepScreenOnRule/standard`` by default. The UI tests
     ///     pass shorter ones.
     ///   - now: Reads the time, the continuous clock by default. Tests pass their own.
     ///   - sleep: Waits until a time on the continuous clock and throws when cancelled,
     ///     `Task.sleep(until:clock:)` by default. Tests pass their own.
     public init(
-        screen: any ScreenControlling, rule: KeepScreenOnRule = .standard,
+        screen: any ScreenControlling, dimmedBrightness: Double, rule: KeepScreenOnRule = .standard,
         now: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now },
         sleep: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = {
             try await Task.sleep(until: $0, clock: .continuous)
         }
     ) {
         self.screen = screen
+        self.dimmedBrightness = dimmedBrightness
         self.rule = rule
         self.now = now
         self.sleep = sleep
@@ -184,9 +190,9 @@ public final class SeriesScreenKeeper {
     private func dim() {
         guard brightnessBeforeDimming == nil else { return }
         let brightness = screen.brightness
-        guard brightness > Self.dimmedBrightness else { return }
+        guard brightness > dimmedBrightness else { return }
         brightnessBeforeDimming = brightness
-        screen.brightness = Self.dimmedBrightness
+        screen.brightness = dimmedBrightness
         isDimmed = true
     }
 

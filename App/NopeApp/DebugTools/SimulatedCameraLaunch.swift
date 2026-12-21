@@ -280,16 +280,16 @@ enum SimulatedCameraLaunch {
     static let viewfinderArgument = "-NopeSimulatedViewfinder"
 
     /// The simulated viewfinder's color from the launch arguments (`white`, `yellow` or
-    /// `black`), or `nil` for the default dark gray. White and black are the two uniform scenes
-    /// that bound every scene behind a background over the picture (`OverlayContrastUITests`,
-    /// issue #250).
-    static var viewfinderColor: Color? {
+    /// `black`) as sRGB components, or `nil` for the default dark gray. White and black are the
+    /// two uniform scenes that bound every scene behind a background over the picture
+    /// (`OverlayContrastUITests`, issue #250).
+    static var viewfinderComponents: (red: Double, green: Double, blue: Double)? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: viewfinderArgument), index + 1 < arguments.count else { return nil }
         switch arguments[index + 1] {
-        case "white": return .white
-        case "yellow": return Color(red: 1, green: 1, blue: 0)
-        case "black": return .black
+        case "white": return (1, 1, 1)
+        case "yellow": return (1, 1, 0)
+        case "black": return (0, 0, 0)
         default: return nil
         }
     }
@@ -304,10 +304,14 @@ enum SimulatedCameraLaunch {
     /// The target viewfinder: black, with a white square of a third of each side in the middle.
     /// A point a quarter of the way across is black, and white once the 3× focus magnifier
     /// enlarges the middle.
-    static var targetViewfinder: some View {
+    ///
+    /// - Parameter shown: Draws a color as the viewfinder shows it (as it is, or through Red
+    ///   Viewfinder's table).
+    /// - Returns: The target.
+    static func targetViewfinder(shown: @escaping ((red: Double, green: Double, blue: Double)) -> Color) -> some View {
         GeometryReader { proxy in
-            Color.black.overlay {
-                Color.white.frame(width: proxy.size.width / 3, height: proxy.size.height / 3)
+            shown((0, 0, 0)).overlay {
+                shown((1, 1, 1)).frame(width: proxy.size.width / 3, height: proxy.size.height / 3)
             }
         }
     }

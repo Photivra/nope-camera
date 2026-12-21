@@ -593,7 +593,7 @@ struct BracketSheet: View {
         SettingsChoiceRow(
             title: Text("Step", bundle: .module, comment: "Picker for the exposure difference between bracketed photos."),
             selection: Binding(get: { bracket.step }, set: { setBracket(bracket.with(step: $0)) }),
-            choices: [BracketSettings.steps], page: .pushedByRow(notes: [])
+            choices: [manual.driveOptions.exposureBracketSteps], page: .pushedByRow(notes: [])
         ) { step in
             Text(verbatim: ControlText.step(step))
         }

@@ -2,6 +2,8 @@ import Foundation
 
 /// Whether the camera is running, and if not, why.
 ///
+/// Stability: stable since 1.2.
+///
 /// ``CameraModel/sessionStatus`` holds it while ``CameraModel/state`` is
 /// ``CameraState/ready(_:)``. Each case says how an interface should present it.
 public enum SessionStatus: Equatable, Sendable {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No AI or machine-learning frameworks in the app (issue #216; AGENTS.md, "Code" and "Security
 # checks"). Seconds, no build. Fails when:
-#   - a file under Sources/, App/, Tools/, Vendor/ or Config/, a package manifest, the Xcode
+#   - a file under Sources/, App/, Examples/, Tools/, Vendor/ or Config/, a package manifest, the Xcode
 #     project, a build settings file (.xcconfig) or a module map imports or links Core ML, Vision,
 #     Natural Language, Speech, Sound Analysis, Create ML or Foundation Models: any form of the
 #     Swift import (attributes such as @preconcurrency or @_exported, an access level, a single
@@ -27,7 +27,8 @@
 #                    package manifests (Package.swift, Package@swift-*.swift), and a module map or
 #                    model file under Sources/ or Vendor/;
 #   --scope app      Photivra Nope Camera's own rule: App/, Config/, Tools/, the Xcode project,
-#                    any other build settings file or module map, and a model file anywhere else.
+#                    any other build settings file or module map, and a model file anywhere else;
+#                    and the example apps under Examples/, which hold the same rule.
 # With no --scope, both run, one labeled pass after the other, and the check fails if either does.
 # Usage, from the repository root: scripts/check-no-ai.sh [--scope package|app] [directory]
 # The optional directory is checked instead of the current one.
@@ -97,7 +98,7 @@ def in_package(path):
 def in_scope(path):
     if scope == "package":
         return in_package(path)
-    return not in_package(path) and (path.startswith(("App/", "Tools/", "Config/"))
+    return not in_package(path) and (path.startswith(("App/", "Examples/", "Tools/", "Config/"))
                                      or path.endswith((".pbxproj", ".xcconfig", ".modulemap")))
 
 failures, models = [], set()
@@ -127,7 +128,7 @@ for path in sorted(models):
     failures.append(f"{path}: a machine-learning model in the repository")
 
 label = {"package": "no-ai [package: Sources/, Vendor/, Package.swift]",
-         "app": "no-ai [app: App/, Config/, Tools/, the Xcode project]"}[scope]
+         "app": "no-ai [app: App/, Examples/, Config/, Tools/, the Xcode project]"}[scope]
 for failure in failures:
     print(f"{label}: {failure}")
 if failures:

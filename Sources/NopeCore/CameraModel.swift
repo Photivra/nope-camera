@@ -3,6 +3,8 @@ import Observation
 
 /// The camera's state machine: the single object an interface talks to.
 ///
+/// Stability: stable since 1.2.
+///
 /// An interface observes ``state``, ``selectedLens``, ``captureFormat``, ``sessionStatus``,
 /// ``captureStatus``, and for the capture feedback ``pendingPhoto`` and ``exposureDimmings``,
 /// and sends ``CameraIntent`` values through ``send(_:)``. It also runs ``observeEvents()`` for
@@ -360,14 +362,33 @@ public final class CameraModel {
     /// frame then gets the full size.
     @ObservationIgnored public var screenPixelSize: Int?
 
+    /// The app's lists and limits for the controls (decision 211, item A17), as the model was
+    /// made with: what the brackets, the astro run and Interval Shooting offer, the most frames of
+    /// a burst, the torch's levels and the longest preset name. An interface lists its choices
+    /// from them.
+    public let driveOptions: DriveOptions
+
+    /// The app's timings and warning thresholds (decision 211, item A18), as the model was made
+    /// with: the idle pause, the viewfinder's idle delays, the storage and battery warnings, the
+    /// level a series stops at, the dimmed screen and the Live Activity's times. An interface
+    /// reads them to say what the model does, such as the battery level a series stops at.
+    public let timingOptions: TimingOptions
+
     /// Makes a share's random file name (``ShareCopy/start(files:photo:setting:neutralFileNames:random:)``):
     /// ``NeutralFileName/make()`` unless a test sets another, as the UI tests do to show one name
     /// whole in the share step (`-NopeSimulatedShareName`, Debug only).
-    @ObservationIgnored public var makesShareName: () -> String = NeutralFileName.make
+    @ObservationIgnored @_spi(NopeInternals) public var makesShareName: () -> String = NeutralFileName.make
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls (decision 211, item A17):
+    ///     the brackets', the astro run's and Interval Shooting's choices, the most frames of a
+    ///     burst, the torch's levels and the longest preset name. Required: the package has no
+    ///     default.
+    ///   - timingOptions: The app's timings and warning thresholds (decision 211, item A18):
+    ///     the idle pause, the viewfinder's idle delays, the storage and battery warnings and the
+    ///     level a series stops at. Required: the package has no default.
     ///   - backend: The hardware, or a ``SimulatedCaptureBackend`` in tests and previews.
     ///   - saver: The save pipeline. Without one, every photo ends in
     ///     ``CaptureError/savingUnavailable`` and nothing is saved.
@@ -379,10 +400,12 @@ public final class CameraModel {
     /// A ``ManualCaptureBackend`` also gets manual controls (``manual``), and a
     /// ``LightCaptureBackend`` a torch (``light``).
     public convenience init(
-        backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system,
         deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
-        self.init(backend: backend, saver: saver, clock: clock, measuredBy: clock.now, deviceStatusReader: deviceStatusReader)
+        self.init(
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: clock, measuredBy: clock.now,
+            deviceStatusReader: deviceStatusReader)
     }
 
     /// Creates a model whose waits are a sleep of a number of seconds, as tests written before
@@ -393,6 +416,8 @@ public final class CameraModel {
     /// with `now`.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
+    ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - sleep: Waits a number of seconds, throwing when cancelled.
@@ -400,13 +425,13 @@ public final class CameraModel {
     ///     too, and the sleep must move it.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     convenience init(
-        backend: any CaptureBackend, saver: PhotoSaver? = nil,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
         sleep: @escaping @Sendable (Double) async throws -> Void,
         now: (@Sendable () -> ContinuousClock.Instant)? = nil,
         deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
         self.init(
-            backend: backend, saver: saver, clock: .stepped(by: sleep, now: now), measuredBy: now ?? { .now },
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: .stepped(by: sleep, now: now), measuredBy: now ?? { .now },
             deviceStatusReader: deviceStatusReader)
     }
 
@@ -414,20 +439,26 @@ public final class CameraModel {
     /// wall clock and waits are the system's.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
+    ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - now: Reads the monotonic clock.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     convenience init(
-        backend: any CaptureBackend, saver: PhotoSaver? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant,
-        deviceStatusReader: (any DeviceStatusReading)? = nil
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil,
+        now: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)? = nil
     ) {
-        self.init(backend: backend, saver: saver, clock: NopeClock(now: now), deviceStatusReader: deviceStatusReader)
+        self.init(
+            driveOptions: driveOptions, timingOptions: timingOptions, backend: backend, saver: saver, clock: NopeClock(now: now),
+            deviceStatusReader: deviceStatusReader)
     }
 
     /// Creates a model in the ``CameraState/starting`` state.
     ///
     /// - Parameters:
+    ///   - driveOptions: The app's lists and limits for the controls.
+    ///   - timingOptions: The app's timings and warning thresholds.
     ///   - backend: The hardware.
     ///   - saver: The save pipeline.
     ///   - clock: The clock for dates, deadlines and waits.
@@ -435,19 +466,22 @@ public final class CameraModel {
     ///     camera's readings.
     ///   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
     init(
-        backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock,
+        driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock,
         measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant,
         deviceStatusReader: (any DeviceStatusReading)?
     ) {
+        self.driveOptions = driveOptions
+        self.timingOptions = timingOptions
         self.backend = backend
         self.saver = saver
         self.clock = clock
         now = measure
-        idlePause = IdlePause(lastActivity: measure())
+        idlePause = IdlePause(lastActivity: measure(), pauseAfter: timingOptions.idlePause)
         lastActivityInstant = measure()
-        manual = ManualControlsModel(backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
+        manual = ManualControlsModel(
+            driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
         drive = DriveModel(clock: clock, measuredBy: measure)
-        deviceStatus = DeviceStatus(reader: deviceStatusReader)
+        deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
         light = LightModel(backend: backend as? any LightCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
@@ -526,7 +560,7 @@ public final class CameraModel {
     ///
     /// An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
     /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
-    public var canTakeNextPhoto: Bool {
+    @_spi(NopeInternals) public var canTakeNextPhoto: Bool {
         if saveQueue.isEmpty { return canCapture }
         guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
             ownResultCaptures == 0
@@ -947,7 +981,7 @@ public final class CameraModel {
     /// seconds (docs/design/BRACKETING.md, section 4). An assumption, to be confirmed on a
     /// device: the camera reports readings several times a second once it runs, so a reading
     /// normally arrives well within it.
-    public static let bracketReadingWaitSeconds: Double = 1
+    @_spi(NopeInternals) public static let bracketReadingWaitSeconds: Double = 1
 
     /// The bracket's frames, planned around the camera's exposure, waiting up to
     /// ``bracketReadingWaitSeconds`` for the first reading when there is none yet.
@@ -1190,7 +1224,7 @@ public final class CameraModel {
     /// closed the failure's message, by Dismiss or any other way, so nothing of it is left once
     /// the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
     /// kept. Call it when the message closes.
-    public func dropNotSavedPhoto() {
+    @_spi(NopeInternals) public func dropNotSavedPhoto() {
         guard pendingPhoto?.phase == .notSaved else { return }
         pendingPhoto = nil
     }

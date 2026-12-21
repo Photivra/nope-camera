@@ -5,6 +5,8 @@ import NopeCore
 
 /// Makes the last-photo thumbnail from a saved file with ImageIO, in memory (issue #36).
 ///
+/// Stability: stable since 1.2.
+///
 /// `CGImageSourceCreateThumbnailAtIndex` decodes the file at a small size, turned upright by its
 /// orientation tag (`kCGImageSourceCreateThumbnailWithTransform`). The image is always made from
 /// the full image (`kCGImageSourceCreateThumbnailFromImageAlways`), never from a preview the

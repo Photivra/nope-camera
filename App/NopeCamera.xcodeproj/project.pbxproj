@@ -189,6 +189,7 @@
 		A10000000000000000000E01 /* Exceptions for "NopeApp" folder in "NopeCaptureExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Camera/RedViewfinder.swift,
 				Camera/SystemAppearance.swift,
 				InfoPlist.xcstrings,
 			);
@@ -247,11 +248,15 @@
 				Configs/BrandConfig.swift,
 				Configs/CaptureConfig.swift,
 				Configs/DevelopmentConfig.swift,
+				Configs/DriveConfig.swift,
 				Configs/FactorySettingsConfig.swift,
 				Configs/FilesConfig.swift,
 				Configs/MetadataConfig.swift,
 				"Configs/NopeConfiguration+App.swift",
 				Configs/README.md,
+				Configs/RedViewfinderConfig.swift,
+				Configs/TimingConfig.swift,
+				Configs/ViewfinderConfig.swift,
 			);
 			target = E10000000000000000000401 /* NopeUI */;
 		};

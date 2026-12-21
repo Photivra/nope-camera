@@ -2,24 +2,29 @@ import NopeCore
 
 /// The level's gravity readings from Core Motion's device motion, for the level (issue #40).
 ///
+/// Stability: stable since 1.2.
+///
 /// Device motion needs no permission prompt. Updates run only while a stream from
-/// ``gravityUpdates()`` is read, that is while the level is shown, at ``updateInterval``, and stop
-/// when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in
+/// ``gravityUpdates()`` is read, that is while the level is shown, at the app's ``updateInterval``,
+/// and stop when the stream ends (AGENTS.md, "Battery"). The Core Motion calls are in
 /// `SystemDeviceMotion.swift`, verified on a device.
 ///
 /// Privacy rule: the readings are used on screen only; never written to a photo, stored or logged.
 public struct MotionGravitySource: GravitySource {
-    /// The time between two readings, in seconds: 20 a second, smooth enough for a level that
-    /// follows the hand without drawing more often than the screen needs.
-    public static let updateInterval = 1.0 / 20.0
+    /// The time between two readings, in seconds: the app's (decision 211, item A19). The
+    /// package has no default.
+    public let updateInterval: Double
 
     /// Makes the device motion of one stream.
     private let makeMotion: @Sendable () -> any DeviceMotionProviding
 
     /// Creates the source over a device motion; tests pass a fake.
     ///
-    /// - Parameter makeMotion: Makes the device motion of one stream.
-    init(makeMotion: @escaping @Sendable () -> any DeviceMotionProviding) {
+    /// - Parameters:
+    ///   - updateInterval: The time between two readings, in seconds.
+    ///   - makeMotion: Makes the device motion of one stream.
+    init(updateInterval: Double, makeMotion: @escaping @Sendable () -> any DeviceMotionProviding) {
+        self.updateInterval = updateInterval
         self.makeMotion = makeMotion
     }
 
@@ -33,7 +38,7 @@ public struct MotionGravitySource: GravitySource {
                 continuation.finish()
                 return
             }
-            motion.start(interval: Self.updateInterval) { continuation.yield($0) }
+            motion.start(interval: updateInterval) { continuation.yield($0) }
             continuation.onTermination = { _ in motion.stop() }
         }
     }

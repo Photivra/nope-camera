@@ -461,7 +461,7 @@ privacy, signing or development code.
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
   | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI |
-  | `NopeViewfinder` | The live viewfinder view | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation |
+  | `NopeViewfinder` | The live viewfinder view, and its color table mode | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
   | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity | `NopeCore`, WatchConnectivity |
   | App targets | Wire the adapters into `NopeCore` and host `NopeUI` | Everything |
 

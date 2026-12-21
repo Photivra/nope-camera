@@ -6,6 +6,8 @@ import NopeCore
 /// Makes and decodes the Last Photo viewer's compressed previews with ImageIO, in memory
 /// (`PhotoPreview`; docs/design/BUILD-SPEC.md, 3.14).
 ///
+/// Stability: stable since 1.2.
+///
 /// A preview is the saved file decoded at a reduced size, upright, and drawn into a new 8-bit
 /// sRGB image (`ImageIOThumbnailer.drawnImage(of:maximumPixelSize:)`), then encoded as a JPEG
 /// with the system encoder. The JPEG carries nothing from the photo (no GPS, TIFF, dates,

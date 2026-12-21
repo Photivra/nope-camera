@@ -3,6 +3,8 @@ import Foundation
 /// What Switch Camera switches to, and which lenses the lens buttons show
 /// (issue #68; docs/plans/notes-1.1/FL.md).
 ///
+/// Stability: stable since 1.2.
+///
 /// Switch Camera goes from a rear lens to the front lens last used (the default front lens,
 /// ``Lens/defaultFront(in:display:)``, until the person chooses another), and from a front lens to the
 /// rear lens last used (the rear wide camera until then). The lens buttons show the rear lenses,

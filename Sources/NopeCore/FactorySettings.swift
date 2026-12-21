@@ -4,6 +4,8 @@ import Foundation
 /// question 7 (a)): one field per setting ``NopeSettings`` stores, each required, so a setting an
 /// app leaves out is a compile error rather than a value the package chose.
 ///
+/// Stability: stable since 1.2.
+///
 /// An app turns it into its ``NopeConfiguration/factorySettings`` with
 /// ``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
 /// here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,

@@ -26,7 +26,7 @@ struct IntervalScheduleTests {
             return nil
         }
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), clock: clock.clock,
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock,
             deviceStatusReader: FakeStatusReader(bytes: nil))
         model.pauseAfterErrorSleep = {}
         await model.send(.start)
@@ -155,7 +155,7 @@ struct IntervalScheduleTests {
             id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...6400, exposureDurationRange: 0.0001...30,
             aperture: nil, maxBracketedPhotoCount: 5, manualControls: ManualFixtures.full)
         let model = CameraModel(
-            backend: ScriptedManualBackend(lenses: [longExposures]), saver: CameraModelTests.saver(), clock: FakeClock().clock)
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [longExposures]), saver: CameraModelTests.saver(), clock: FakeClock().clock)
         await model.send(.start)
         await model.send(.manual(.setInterval(IntervalSettings(interval: 10, count: 3))))
         #expect(!model.manual.isShutterLongerThanInterval, "full auto: not known in advance")

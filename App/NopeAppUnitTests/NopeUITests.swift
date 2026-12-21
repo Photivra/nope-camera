@@ -33,7 +33,7 @@ struct LocalizationTests {
 @MainActor
 struct CameraScreenTests {
     @Test func screenCanBeCreatedForAModel() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .notDetermined, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: SimulatedCaptureBackend(permission: .notDetermined, capturePreference: .bayerRAWWhereAvailable))
         let store = MemoryDefaults(name: "CameraScreenTests")
         _ = CameraScreen(model: model, settings: NopeSettings(defaults: store))
         #expect(model.state == .starting)
@@ -381,7 +381,7 @@ struct RegistryTests {
     static func context(suite: String) -> CameraControlContext {
         let store = MemoryDefaults(name: suite)
         store.removePersistentDomain(forName: suite)
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         return CameraControlContext(model: model, settings: NopeSettings(defaults: store))
     }
 

@@ -4,7 +4,9 @@
 # (NopeBrand); this check keeps names from creeping back. Seconds, no build. Two modes:
 #
 #   scripts/check-brand.sh [root]
-#     Reads every file under <root>/Sources (default: the repository root) and fails on a line
+#     Reads every file under <root>/Sources (default: the repository root), and under
+#     <root>/Examples when it exists (the example apps have a brand of their own; issue #206,
+#     part 5), and fails on a line
 #     that holds "Photivra" in any case (which covers photivra.com, com.photivra and
 #     hello@photivra.com), "Nope Camera" in any case, or "nope." written as the app's short name
 #     (lowercase, a whole word, followed by a space, a quote, punctuation or the end of the line).
@@ -53,9 +55,11 @@ if mode == "source":
     if not os.path.isdir(top):
         print(f"check-brand: no Sources folder under {root}", file=sys.stderr)
         sys.exit(2)
+    examples = os.path.join(root, "Examples")
+    paths = list(walk(top, skip_docc=True)) + (list(walk(examples, skip_docc=True)) if os.path.isdir(examples) else [])
     pattern = re.compile(r"photivra|nope camera|(?<![A-Za-z0-9_.])nope\.(?=[\s\"'`,;:!?)\]}<]|$)", re.IGNORECASE)
     short_name = re.compile(r"nope\.")
-    for path in walk(top, skip_docc=True):
+    for path in paths:
         with open(path, "rb") as handle:
             text = handle.read().decode("utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), 1):
@@ -81,10 +85,10 @@ else:
             hits.append(f"{os.path.relpath(path, root)}: {', '.join(found)}")
 
 if hits:
-    print("check-brand: the app's name or address is in " + ("the libraries" if mode == "source" else "the built products") + ":")
+    print("check-brand: the app's name or address is in " + ("the libraries or the example apps" if mode == "source" else "the built products") + ":")
     for hit in hits:
         print("  " + hit)
     print("Take the value from NopeBrand instead (docs/plans/1.2.0-developer-base.md, section 5.2).")
     sys.exit(1)
-print("check-brand: no app name or address found" + (" in Sources/." if mode == "source" else " in the products."))
+print("check-brand: no app name or address found" + (" in Sources/ or Examples/." if mode == "source" else " in the products."))
 PY

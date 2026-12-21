@@ -2,6 +2,8 @@ import Foundation
 
 /// The guide lines the grid overlay draws over the viewfinder (issue #40). Guides are drawn on
 /// screen only and are never written to the photo.
+///
+/// Stability: stable since 1.2.
 public enum GridStyle: String, CaseIterable, Sendable {
     /// Two lines each way, at thirds: the default.
     case thirds
@@ -16,6 +18,8 @@ public enum GridStyle: String, CaseIterable, Sendable {
 /// The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
 /// peaking, histogram, live camera readout, zebras and false color). Every overlay is off by
 /// default (issues #40, #47, #51, #52 and #207).
+///
+/// Stability: stable since 1.2.
 ///
 /// Privacy rule (AGENTS.md, "No network, no analytics"): overlays are on screen only. Nothing
 /// they show is written to the photo, stored or logged.

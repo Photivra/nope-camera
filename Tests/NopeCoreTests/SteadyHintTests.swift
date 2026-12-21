@@ -34,7 +34,7 @@ struct SteadyHintTests {
     func makeModel(lenses: [Lens] = [Fixtures.handheld]) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: lenses)
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), deviceStatusReader: FakeStatusReader(bytes: nil))
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         return (model, backend)
     }

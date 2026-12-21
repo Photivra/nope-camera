@@ -4,6 +4,8 @@ import Observation
 /// One photo saved in this session: one page of the Last Photo viewer (docs/design/BUILD-SPEC.md,
 /// 3.14; each frame of a bracket or burst is its own photo, decision V12).
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy: everything here lives in memory only. It is never written to disk, logged or
 /// copied, and the app has add-only Photos access, so nothing comes from the library
 /// (AGENTS.md, "Photos never linger"; docs/PRIVACY.md, "Last photo and its details").
@@ -84,6 +86,8 @@ public struct SessionPhoto: Identifiable, Equatable, Sendable {
 /// This session's saved photos, oldest first, with their compressed previews: the pages of the
 /// Last Photo viewer (``CameraModel/sessionPhotos``; docs/design/BUILD-SPEC.md, 3.14 and
 /// section 6, item 15).
+///
+/// Stability: stable since 1.2.
 ///
 /// The model adds every photo it saves: a single photo, each frame of a bracket or burst, each
 /// astro or interval frame, and the app's photo of a comparison shot.

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Pinch to switch lenses (issue #95; docs/design/pinch-lens.md, section 11): the steps, the
 /// ends, the return margin, the order, where a pinch is used, the settling of targets, the
@@ -165,7 +165,7 @@ struct LensPinchTests {
     }
 
     @Test func notBeforeTheCameraIsReady() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: Self.capabilities))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: Self.capabilities))
         #expect(model.sessionStatus == .stopped)
         #expect(!model.pinchSwitchesLenses(setting: .switchLenses))
     }
@@ -192,7 +192,7 @@ struct LensPinchTests {
 
     @Test func notDuringTheFirstStart() async {
         let backend = ScriptedBackend(capabilities: Self.capabilities)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         let during = PinchRecorder()
         await backend.setOnStart { @MainActor in during.record(model) }
         await model.send(.start)

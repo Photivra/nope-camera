@@ -3,6 +3,8 @@ import Foundation
 /// Turns the person's ``MetadataSettings`` into each file's metadata: the allowlist a file is
 /// checked against, and the ImageIO property dictionary a file is written with.
 ///
+/// Stability: stable since 1.2.
+///
 /// Privacy rule: a file's metadata is built from the allowlist, never by deleting known tags
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 /// starts from an empty dictionary and copies in only the values of fields in the app's

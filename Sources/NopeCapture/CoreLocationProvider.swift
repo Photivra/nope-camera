@@ -3,6 +3,8 @@ import NopeCore
 
 /// The device's location for photo tagging (issue #43), from Core Location.
 ///
+/// Stability: stable since 1.2.
+///
 /// It implements `LocationProviding`; the rules (ask only when the person turns Location on,
 /// follow the location only while the camera runs) are in `LocationTagging`. The decisions made
 /// here are tested with fakes: how a Core Location status maps to `LocationAccess`,

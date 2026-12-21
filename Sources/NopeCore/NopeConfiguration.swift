@@ -4,11 +4,14 @@ import Foundation
 /// carry, and what every setting is before the person changes it (issue #206, part 4; decisions
 /// 201 and 202).
 ///
+/// Stability: stable since 1.2.
+///
 /// There is no default configuration and no default value (decision 209): an app passes every
 /// value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
 /// configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,
-/// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, and its ``capture`` to the
-/// capture backend.
+/// ``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, its ``capture`` to the
+/// capture backend, its ``timing`` to ``CameraModel`` and ``SeriesScreenKeeper``, and its
+/// ``drive`` to ``CameraModel``.
 ///
 /// What stays fixed whatever an app sets: metadata is built from the policy and every file is read
 /// back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
@@ -24,7 +27,17 @@ import Foundation
 ///     viewer: ViewerLimits(
 ///         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
 ///         maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8),
-///     capture: .leastProcessing)
+///     capture: .leastProcessing,
+///     timing: TimingOptions(
+///         idlePause: .seconds(120), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+///         lowStoragePhotoCount: 25, lowBatteryLevel: 0.05, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
+///         liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+///         liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+///         liveActivityEndedDuration: 120),
+///     drive: DriveOptions(
+///         exposureBracketFrameCounts: [3, 5], exposureBracketSteps: [1, 2], focusBracketFrameCounts: [5, 10],
+///         astroFrameCounts: [10, 20], listedIntervals: [5, 60], listedPhotoCounts: [10, 100],
+///         maximumBurstFrames: 20, torchLevels: [0.5, 1], maximumPresetNameLength: 30)!)
 /// let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 /// draft.setFormat(.heif, isSelected: true)
 /// var configuration = blank
@@ -77,6 +90,18 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// (`AVFoundationCaptureBackend(brand:capture:)`).
     public var capture: CaptureOptions
 
+    /// The timings and warning thresholds (decision 211, item A18): the idle pause, the
+    /// viewfinder's idle delays, the storage and battery warnings, the level a series stops at,
+    /// the dimmed screen and the Live Activity's times. The app passes the same value to
+    /// ``CameraModel`` and ``SeriesScreenKeeper``; ``LiveActivityCoordinator`` reads the model's.
+    public var timing: TimingOptions
+
+    /// The lists and limits the controls offer (decision 211, item A17): the brackets', the
+    /// astro run's and Interval Shooting's choices, the most frames of a burst, the torch's
+    /// levels and the longest preset name. The app passes the same value to ``CameraModel``;
+    /// ``SettingsPresets`` reads it from the settings' configuration.
+    public var drive: DriveOptions
+
     /// Creates a configuration. Every argument is required.
     ///
     /// - Parameters:
@@ -93,6 +118,8 @@ public struct NopeConfiguration: Equatable, Sendable {
     ///   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
     ///   - viewer: The Last Photo viewer's limits.
     ///   - capture: How photos are captured, such as ``CaptureOptions/leastProcessing``.
+    ///   - timing: The timings and warning thresholds.
+    ///   - drive: The lists and limits the controls offer.
     public init(
         metadataPolicy: MetadataPolicy,
         factorySettings: NopeSettingsSnapshot,
@@ -102,7 +129,9 @@ public struct NopeConfiguration: Equatable, Sendable {
         metadataText: MetadataTextOptions,
         dngPreview: DNGPreviewOptions,
         viewer: ViewerLimits,
-        capture: CaptureOptions
+        capture: CaptureOptions,
+        timing: TimingOptions,
+        drive: DriveOptions
     ) {
         self.metadataPolicy = metadataPolicy
         self.factorySettings = factorySettings
@@ -113,5 +142,7 @@ public struct NopeConfiguration: Equatable, Sendable {
         self.dngPreview = dngPreview
         self.viewer = viewer
         self.capture = capture
+        self.timing = timing
+        self.drive = drive
     }
 }

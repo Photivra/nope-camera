@@ -3,6 +3,8 @@ import Observation
 
 /// The self-timer delays the shutter offers: 3 and 10 seconds (AGENTS.md, "Taking photos
 /// without seeing the screen"; issue #39).
+///
+/// Stability: stable since 1.2.
 public enum SelfTimerDelay: Int, CaseIterable, Sendable {
     /// Three seconds.
     case threeSeconds = 3
@@ -19,6 +21,8 @@ public enum SelfTimerDelay: Int, CaseIterable, Sendable {
 /// How a countdown ended (issue #149): it reached zero and ran its action, or it was canceled
 /// first. A Siri or Shortcuts request tells a shot refused at zero from a canceled countdown by
 /// it.
+///
+/// Stability: stable since 1.2.
 public enum CountdownEnd: Equatable, Sendable {
     /// The count reached zero, and the countdown ran its action.
     case reachedZero
@@ -29,6 +33,8 @@ public enum CountdownEnd: Equatable, Sendable {
 
 /// A countdown in whole seconds to a deadline that runs an action when it reaches zero: the
 /// self-timer.
+///
+/// Stability: stable since 1.2.
 ///
 /// ``CameraModel`` owns one through ``DriveModel/countdown``. The shutter starts it in a timer
 /// drive mode (``DriveMode/timer(_:)``), and ``DriveIntent/startTimer(seconds:)`` starts it with

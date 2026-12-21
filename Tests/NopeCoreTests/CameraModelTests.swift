@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import Testing
 
 @MainActor
@@ -17,13 +17,13 @@ struct CameraModelTests {
 
     /// A model that is ready and running.
     static func runningModel(_ backend: ScriptedBackend, saver: PhotoSaver? = saver()) async -> CameraModel {
-        let model = CameraModel(backend: backend, saver: saver)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: saver)
         await model.send(.start)
         return model
     }
 
     @Test func startsInStartingState() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(model.state == .starting)
         #expect(model.sessionStatus == .stopped)
         #expect(model.captureStatus == .idle)
@@ -40,7 +40,7 @@ struct CameraModelTests {
         (.restricted, .permissionDenied),
     ])
     func startMapsPermissionToState(permission: CameraPermission, expected: CameraState) async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == expected)
         #expect(model.sessionStatus == .stopped)
@@ -61,7 +61,7 @@ struct CameraModelTests {
     }
 
     @Test func authorizedWithoutCameraIsUnavailable() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == .unavailable)
         #expect(model.sessionStatus == .stopped)
@@ -70,7 +70,7 @@ struct CameraModelTests {
     @Test func requestingPermissionUsesTheAnswer() async {
         let backend = SimulatedCaptureBackend(
             permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         #expect(model.state == .needsPermission)
         await model.send(.requestPermission)
@@ -80,7 +80,7 @@ struct CameraModelTests {
 
     @Test func declinedRequestIsDenied() async {
         let backend = SimulatedCaptureBackend(permission: .notDetermined, permissionAfterRequest: .denied, capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.requestPermission)
         #expect(model.state == .permissionDenied)
     }
@@ -129,7 +129,7 @@ struct CameraModelTests {
 
     @Test func selectingALensBeforeReadyIsIgnored() async {
         let backend = ScriptedBackend(capabilities: Self.twoLenses)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.selectLens("tele"))
         #expect(model.selectedLensID == nil)
         #expect(await backend.startRequests.isEmpty)
@@ -284,7 +284,7 @@ struct CameraModelTests {
     }
 
     @Test func captureIsIgnoredWhenNotRunning() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: Self.oneLens))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: Self.oneLens))
         await model.send(.capture)
         #expect(model.captureStatus == .idle)
     }
@@ -339,7 +339,7 @@ struct CameraModelTests {
 
     @Test func criticalHeatBeforeStartKeepsTheCameraOff() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         backend.emit(.heat(.critical))
         backend.finish()
         await model.observeEvents()
@@ -362,7 +362,7 @@ struct CameraModelTests {
 
     @Test func runtimeErrorBeforeReadyDoesNothing() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         backend.emit(.failed)
         backend.finish()
         await model.observeEvents()
@@ -372,7 +372,7 @@ struct CameraModelTests {
 
     @Test func eventDuringStartWins() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         backend.emit(.interrupted(.other))
         backend.finish()
         await backend.setOnStart { await model.observeEvents() }
