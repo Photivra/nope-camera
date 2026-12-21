@@ -160,6 +160,31 @@ extension NopeAppUITests {
         closeAppearance(app)
     }
 
+    /// A tap anywhere on a Custom Colors row, its name included, opens the system's color picker
+    /// (docs/design/release-1.2.md, 9.2; issue #298). A UI test, as only the running app presents
+    /// the system's picker; what the picker passes back is unit-tested (`ColorPickerPresenterTests`)
+    /// and stored as `testAppearanceCustomColorsAndClosing` checks.
+    @MainActor
+    func testATapOnAColorRowsNameOpensTheSystemPicker() throws {
+        let app = launch("aids")
+        openAppearance(app)
+        let row = app.buttons["appearance.background"]
+        scrollUntilHittable(app, row)
+        // One element: the name is its label, the stored color its value.
+        XCTAssertEqual(row.label, "Background")
+        XCTAssertEqual(row.value as? String, "Red 0, green 0, blue 0")
+        // A tap on the name, near the row's leading edge, away from the color's well.
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        let sliders = app.buttons["Sliders"]
+        XCTAssertTrue(sliders.appears(timeout: 5), "the system's color picker opens")
+        XCTAssertTrue(app.staticTexts["Background"].exists, "titled with the row's name")
+        attachQuickScreenshot("Appearance, color picker")
+        app.buttons["close"].tap()
+        XCTAssertTrue(sliders.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Appearance"].exists, "the sheet stays open")
+        closeAppearance(app)
+    }
+
     @MainActor
     func testAppearanceInNightMode() throws {
         let app = launch(

@@ -180,6 +180,7 @@
 1 1 NopeAppUITests/testHideTheControlsPageReadsInOrderAndOpensStartInCleanView 23 25
 2 5 NopeAppUITests/testHotPinkThemePassesTheAudits 49 70
 2 4 NopeAppUITests/testDarkOrangeThemePassesTheAudits 58e 58e
+7 5 NopeAppUITests/testATapOnAColorRowsNameOpensTheSystemPicker 40e 40e
 9 6 NopeAppUITests/testIntervalOptionsAtTheLargestTextSizeNightModeAndRightToLeft 244 169
 9 2 NopeAppUITests/testIntervalOptionsRowsAndEstimate 105 174
 5 2 NopeAppUITests/testIntervalStartDelayCountsDownBeforeTheFirstPhoto 66 68

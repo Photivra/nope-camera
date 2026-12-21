@@ -3467,6 +3467,10 @@
       "comment" : "In the photo details: the red photosites of the RAW sensor's color filter.",
       "extractionState" : "manual"
     },
+    "Red %lld, green %lld, blue %lld" : {
+      "comment" : "VoiceOver value of a custom color row in the Appearance sheet: the color's red, green and blue components, each 0 to 255.",
+      "extractionState" : "manual"
+    },
     "Red Viewfinder" : {
       "comment" : "Switch: in night mode, the live camera picture on screen is shown in red too.",
       "extractionState" : "manual"

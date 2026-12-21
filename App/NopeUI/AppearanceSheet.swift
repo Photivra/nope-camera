@@ -55,6 +55,10 @@ struct AppearanceScreen: View {
     /// The environment, to read a picked color in sRGB.
     @Environment(\.self) private var environment
 
+    /// Opens the system's color picker from a whole color row (9.2), or `nil` for SwiftUI's
+    /// `ColorPicker`, which opens only from its color well.
+    @Environment(\.colorPickerPresenter) private var colorPickerPresenter
+
     /// Creates the list.
     ///
     /// - Parameter settings: The person's settings.
@@ -133,6 +137,33 @@ struct AppearanceScreen: View {
             .buttonStyle(NopeRowButtonStyle())
             .disabled(true)
             .accessibilityIdentifier("appearance.\(role.identifier)")
+        } else if let colorPickerPresenter {
+            // The whole row opens the picker (release-1.2.md, 9.2): the name leading, the color's
+            // well trailing, one VoiceOver element whose value is the color.
+            let color = settings.customColors.color(for: role)
+            Button {
+                colorPickerPresenter(title: String(localized: AppearanceText.nameResource(of: role)), current: color) {
+                    settings.setCustomColor($0, for: role)
+                }
+            } label: {
+                HStack {
+                    AppearanceText.name(of: role)
+                        .nopeRowLabel()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Circle()
+                        .fill(NopeColor.swatch(color))
+                        .overlay(Circle().strokeBorder(NopeColor.labelSecondary))
+                        .frame(width: ThemeTileMetrics.disc, height: ThemeTileMetrics.disc)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(NopeRowButtonStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(AppearanceText.name(of: role))
+            .accessibilityValue(AppearanceText.value(of: color))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("appearance.\(role.identifier)")
         } else {
             ColorPicker(
                 selection: Binding(
@@ -177,6 +208,14 @@ enum SimulatedColorPick {
     }
 }
 #endif
+
+extension EnvironmentValues {
+    /// Opens the system's color picker from a whole Custom Colors row (release-1.2.md, 9.2).
+    /// `nil` by default: the rows are SwiftUI's `ColorPicker`, which opens only from its well. The
+    /// app target sets it with UIKit's `UIColorPickerViewController`; the Lock Screen camera has
+    /// no Appearance sheet and leaves it unset.
+    @Entry public var colorPickerPresenter: ColorPickerPresenter?
+}
 
 extension ThemeColorRole {
     /// The row's identifier for the UI tests: `background` or `foreground`.
@@ -230,18 +269,36 @@ enum AppearanceText {
     /// - Parameter role: Which color.
     /// - Returns: "Background" or "Text and Buttons".
     static func name(of role: ThemeColorRole) -> Text {
+        Text(nameResource(of: role))
+    }
+
+    /// A color row's name as a resource: also the system color picker's title.
+    ///
+    /// - Parameter role: Which color.
+    /// - Returns: "Background" or "Text and Buttons".
+    static func nameResource(of role: ThemeColorRole) -> LocalizedStringResource {
         switch role {
         case .background:
-            Text(
-                LocalizedStringResource(
-                    "Appearance: Background", defaultValue: "Background", bundle: bundle,
-                    comment: "Row in the Appearance sheet that opens the system's color picker for the app's background color."))
+            LocalizedStringResource(
+                "Appearance: Background", defaultValue: "Background", bundle: bundle,
+                comment: "Row in the Appearance sheet that opens the system's color picker for the app's background color.")
         case .foreground:
-            Text(
-                LocalizedStringResource(
-                    "Text and Buttons", bundle: bundle,
-                    comment: "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons."))
+            LocalizedStringResource(
+                "Text and Buttons", bundle: bundle,
+                comment: "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons.")
         }
+    }
+
+    /// A color row's VoiceOver value: the stored color's components, as the row shows the color
+    /// only as a well.
+    ///
+    /// - Parameter color: The stored color.
+    /// - Returns: For example "Red 32, green 64, blue 96".
+    static func value(of color: NopeRGB) -> Text {
+        Text(
+            LocalizedStringResource(
+                "Red \(Int(color.red)), green \(Int(color.green)), blue \(Int(color.blue))", bundle: bundle,
+                comment: "VoiceOver value of a custom color row in the Appearance sheet: the color's red, green and blue components, each 0 to 255."))
     }
 
     /// The footer (string 127, in the Honesty table: it says photos are not changed).
