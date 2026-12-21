@@ -264,11 +264,13 @@ jobs:
       - name: Test the tag dumper's TIFF walker
         run: scripts/test-dump-tags.sh
       - name: Build and test NopeKit
+        # The watchdog stops a run that prints nothing for 5 minutes and records what its tests
+        # were doing (issue #379); the longest quiet stretch of a passing run is about 2.5 minutes.
         env:
           # The file compatibility tests also write their fixtures here (docs/TESTING.md).
           TEST_RUNNER_NOPE_COMPAT_FIXTURES: ${{ github.workspace }}/compat-fixtures
         run: >
-          xcodebuild test
+          scripts/run-with-watchdog.sh 300 xcodebuild test
           -scheme NopeKit-Package
           -destination "$SIMULATOR"
           -derivedDataPath DerivedData
@@ -279,7 +281,7 @@ jobs:
       - name: Build and test the app's unit tests
         # NopeUI's tests, unhosted, from the app's project (decision 209).
         run: >
-          xcodebuild test
+          scripts/run-with-watchdog.sh 300 xcodebuild test
           -project App/NopeCamera.xcodeproj
           -scheme NopeUI
           -destination "$SIMULATOR"

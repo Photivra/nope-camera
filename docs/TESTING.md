@@ -483,6 +483,24 @@ and `AVFoundationCaptureBackend` is tested against a fake `CaptureHardware`. For
 decisions are in `PhotoKitMapping` (resource types and access), and `RAWDeveloper` and
 `PhotoEncoder` are tested with a fake renderer.
 
+### The package's unit tests that stopped printing on GitHub (issue #379)
+
+In build runs 50693611729 and 50713387877 (pull request #368) the `unit-tests-run` job stopped
+printing during the NopeSigning suites, about 25 seconds into the package's tests, and ran until the
+job's 30-minute limit. The last line both times was `xctest … [mobileasset]
+GetMobileAssetCatalog_block_invoke Failed to query metadata (Err: 1)`. In run 50687346966, with the
+same package code, the job passed. On a Mac (Xcode 27.3, an iPhone 17 Pro Simulator on iOS 27.2) the
+same command passed 5 times in 5, with no stretch over 30 seconds without output. The cause is not
+known yet.
+
+The two `xcodebuild test` steps of `unit-tests-run` now run under `scripts/run-with-watchdog.sh 300`.
+When a run prints nothing for 5 minutes, the script prints a `sample` of every `xctest` process and
+the Simulator's log of the last 5 minutes, then stops the run with exit 124. So the next hang names
+the code that waits, instead of ending at the job's limit with nothing. The longest quiet stretch
+of a passing run is about 2.5 minutes, while the tests are launched. `scripts/test-run-with-watchdog.sh`
+(in repo-checks) checks that output and exit status pass through, that a command that goes quiet is
+stopped with the diagnostics, and that one that keeps printing is not.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives

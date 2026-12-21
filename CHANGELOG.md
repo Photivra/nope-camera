@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Tests: the long Settings sweeps audit only what no other test audits in their setting and size, and the Shutter Sound row's growth at each text size is a unit test (issue #331).
 - CI: `scripts/shard_times.py` writes the runner's measured times from one full run into the UI test shard list and balances the shards on them (issue #335).
 - CI: 97 UI tests that neither audit nor depend on the device run on the iPhone Simulator only, and the repository checks keep any test that audits or depends on the device on iPad (issue #332).
+- CI: the unit test steps stop a run that prints nothing for 5 minutes and record what its tests were doing, instead of waiting for the job's limit (issue #379).
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 
 ### For developers
