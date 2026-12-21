@@ -105,7 +105,17 @@ New:
   the bar's end into a filled block with a "!" mark (not colour alone). VoiceOver value: "Sound
   level, normal / loud / clipping". With Sound off, the meter is replaced by "No sound" with a
   struck-through microphone symbol.
-- **Storage:** the time left (section 3); a drive symbol when recording to a drive.
+- **Storage:** the time left (section 3).
+- **Recording to a drive** (the maintainer, 2026-12-21: "when video is being saved to external
+  drive, display an indicator to the user confirming that is happening"): while Record To is set
+  to a drive and the camera is in Video, a drive indicator sits beside the time left: an external
+  drive symbol with the text "Drive" (VT28), so it is not a symbol or colour alone. While
+  recording, the indicator reads "Recording to <drive name>" (VT29) and the time left is the
+  drive's. If the drive is missing or not writable, it reads "Drive not connected" (VT30), the
+  record button explains why it cannot start, and nothing records to the iPhone instead. VoiceOver
+  reads the indicator as part of the format line, and announces "Recording to <drive name>" when a
+  recording starts. When the recording ends, the result reads "Video saved to <drive name>"
+  (VT31) in place of "Video saved".
 
 ## 5. Video settings
 
@@ -200,3 +210,7 @@ timing").
 | VT16 H | Honesty | Sound is recorded as the microphones give it, with no noise or wind removal. |
 | VT17 H | Honesty | Video HDR and frame merging are off. |
 | VT18 to VT27 | Warnings and results | As section 8 |
+| VT28 | Drive indicator | Drive |
+| VT29 | Drive indicator, recording | Recording to %@ |
+| VT30 | Drive indicator, missing | Drive not connected |
+| VT31 | Result | Video saved to %@ |
