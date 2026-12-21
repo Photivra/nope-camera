@@ -167,3 +167,9 @@ On the Simulator "b9 iPhone 18 Pro" (iOS 27.3), with code coverage:
 Nothing here can change what a UI test sees: the changes are access attributes, import attributes,
 doc comments, scripts and documents. The app's sources changed only in two `DebugTools/` import
 lines. The UI test bundles were built (`build-for-testing`) and not run.
+
+## The coverage gate, measured again (2026-12-20)
+
+The first run was one region short in `DNGDetailFreeWriter.swift:496`, code this group did not change. That run left out the flag `docs/TESTING.md` gives for coverage runs, `-Xllvm -instrprof-atomic-counter-update-all`, without which parallel tests can lose counter updates. With the documented commands on the same commit and Simulator: the package's tests (2,117 in the main bundle, the 2 known issues the helpers record on purpose) and the app's unit tests passed, and `scripts/check-coverage.sh` passed at 100% of lines and regions in every module, `App/NopeUI/Logic` and `App/NopeUI/Configs`.
+
+No UI test was run: the group changes access attributes, comments, scripts and documents, and no code that runs. The UI test bundles compile. The whole UI suite runs on the release's final commit.
