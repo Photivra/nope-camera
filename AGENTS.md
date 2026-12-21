@@ -443,7 +443,10 @@ and need no build.
 - **Security self-check.** A pull request that touches privacy-relevant code (metadata,
   signing, files, permissions) answers the self-check questions in the pull request template.
 - **Slower scans stay off the pull request path.** CodeQL code scanning for Swift runs weekly
-  once app code exists. The full security audit runs before each release.
+  once app code exists. The full security audit runs before each release. The weekly CodeQL run
+  is paused, by the maintainer's decision of 2026-12-21, until CodeQL can trace Xcode 27 builds
+  (issue #348); until then the release audit uses Xcode's Analyze (docs/SECURITY_AUDIT.md,
+  check 18).
 
 ## Architecture: interface separate from logic
 

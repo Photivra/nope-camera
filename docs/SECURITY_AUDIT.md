@@ -546,7 +546,10 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 MASVS-CODE-4.
 
 - **Run:** CodeQL code scanning for Swift, the `codeql` workflow
-  (`.github/workflows/codeql.yml`; weekly on `main`, and by hand on a release branch; issue #309).
+  (`.github/workflows/codeql.yml`; by hand on a release branch; issue #309). Its weekly run is
+  paused and a run fails until CodeQL can trace Xcode 27 builds
+  ([GitHub, 2026-10-19](https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4); issue #348). While it is paused, record the
+  check as not run and rely on Xcode **Product › Analyze** below.
   Read its results on the repository's **Security** tab, **Code scanning** (tool "CodeQL",
   category `/language:swift`), filtered to the release branch, and check that the latest analysis
   is of the release commit; if it isn't, run the workflow by hand on that branch first
