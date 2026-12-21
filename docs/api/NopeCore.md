@@ -213,6 +213,8 @@ The stored string.
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct AppliedPictureStyle
 ```
@@ -11687,6 +11689,8 @@ The number of entries doesn't match the size.
 
 public, declared in `Sources/NopeCore/ColorTableSpace.swift`
 
+Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum ColorTableSpace
 ```
@@ -11698,8 +11702,8 @@ The developer converts a copy's pixels into this space before the lookup and bac
 copy's own space after it (Core Image's `CIColorCubeWithColorSpace`, its `inputColorSpace`).
 A color outside the space is clipped to it by that conversion, so a table applied in
 ``sRGB`` clips the Display P3 colors that sRGB can't hold, in that copy only. Which space an
-app uses is its own configuration (decision 211); Photivra Nope Camera applies picture styles
-in ``sRGB``, the space most `.cube` files are made for (plan decision PS25).
+app uses is its own configuration (decision 211); the repository's app applies picture styles in
+``sRGB``, the space most `.cube` files are made for (plan decision PS25).
 
 ## `ColorTableSpace/displayP3`
 
@@ -45352,6 +45356,8 @@ The viewer opened: the camera's message goes.
 
 public, declared in `Sources/NopeCore/PictureStyle.swift`
 
+Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyle
 ```
@@ -45425,6 +45431,8 @@ The style's three-dimensional table. A one-dimensional file is stored expanded
 
 public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
 
+Conforms to: `Sendable`, `SendableMetatype`.
+
 ```swift
 protocol PictureStyleArchiving : Sendable
 ```
@@ -45467,6 +45475,8 @@ app and picks the `.cube` files together with the settings file;
 
 public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
 
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct Settings
 ```
@@ -45477,6 +45487,8 @@ is written, and unknown keys are ignored on reading (plan section 4.6).
 ## `PictureStyleBackup/Settings/Entry`
 
 public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct Entry
@@ -45713,6 +45725,8 @@ A repeated name gets " 2", " 3" and so on.
 
 public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
 
+Conforms to: `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleExportError
 ```
@@ -45733,6 +45747,8 @@ A file couldn't be written, or the system couldn't make the archive.
 ## `PictureStyleFile`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct PictureStyleFile
@@ -45780,6 +45796,8 @@ Creates a picked file.
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
+Conforms to: `PictureStyleStoring`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleFileStore
 ```
@@ -45796,6 +45814,8 @@ The Lock Screen camera never reads the folder (plan decision PS22).
 ## `PictureStyleFileStore/Entry`
 
 internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`.
 
 ```swift
 struct Entry
@@ -45939,6 +45959,8 @@ The file a style's table is kept in.
 
 public, declared in `Sources/NopeCore/PictureStyle.swift`
 
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleID
 ```
@@ -45983,6 +46005,8 @@ The identifier's UUID.
 ## `PictureStyleImportItem`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 enum PictureStyleImportItem
@@ -46038,6 +46062,8 @@ the styles imported with it (plan section 4.6).
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleImportResult
 ```
@@ -46069,6 +46095,8 @@ added. The message says how many fit: `room`.
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleLibrary
 ```
@@ -46094,7 +46122,7 @@ let capacity: Int
 ```
 
 The most styles the library holds. App configuration with no package default (plan
-decision 211); Photivra Nope Camera's value is in `App/NopeUI/Configs/`.
+decision 211); the repository's app sets its value in `App/NopeUI/Configs/`.
 
 ## `PictureStyleLibrary/delete(_:)`
 
@@ -46291,6 +46319,8 @@ PictureStyleName.cleaned(fileName: "Teal Orange.CUBE") // "Teal Orange"
 
 internal, declared in `Sources/NopeCore/PictureStyleName.swift`
 
+Conforms to: `BitwiseCopyable`, `Equatable`, `Hashable`, `Sendable`.
+
 ```swift
 enum ScalarKind
 ```
@@ -46406,6 +46436,8 @@ cut at this length.
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleRefusal
 ```
@@ -46472,12 +46504,14 @@ The table's size isn't one the app takes: a three-dimensional size outside
 
 public, declared in `Sources/NopeCore/PictureStyleRendering.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleRenderingOptions
 ```
 
 How an app applies picture styles to its copies: its configuration, with no package default
-(decision 211). Photivra Nope Camera's values are in `App/NopeUI/Configs/`.
+(decision 211). The repository's app sets its values in `App/NopeUI/Configs/`.
 
 ## `PictureStyleRenderingOptions/init(tableSpace:)`
 
@@ -46505,6 +46539,8 @@ are clipped in the styled copy.
 ## `PictureStyleStep`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 enum PictureStyleStep
@@ -46536,6 +46572,8 @@ To the previous style in library order.
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
+Conforms to: `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleStoreError
 ```
@@ -46556,6 +46594,8 @@ A file couldn't be written or removed.
 ## `PictureStyleStoring`
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
 
 ```swift
 protocol PictureStyleStoring : Sendable
@@ -46595,6 +46635,8 @@ Writes the styles, replacing what was stored.
 ## `PictureStyles`
 
 public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
 
 ```swift
 @MainActor final class PictureStyles
@@ -55082,6 +55124,8 @@ with no camera.
 ## `SystemFolderArchiver`
 
 public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+Conforms to: `PictureStyleArchiving`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct SystemFolderArchiver
