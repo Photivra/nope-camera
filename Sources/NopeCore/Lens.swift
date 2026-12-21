@@ -265,7 +265,9 @@ public struct Lens: Identifiable, Equatable, Sendable {
     public static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens] {
         guard offer == .uncroppedOnly else { return lenses }
         let views = frontChoices(in: lenses.filter { $0.display == nil })
-        guard let widest = views.min(by: { ($0.magnification ?? 1) < ($1.magnification ?? 1) }) else { return lenses }
+        // frontChoices(in:) returns only lenses with a magnification, or none.
+        let magnified = views.compactMap { view in view.magnification.map { (lens: view, magnification: $0) } }
+        guard let widest = magnified.min(by: { $0.magnification < $1.magnification })?.lens else { return lenses }
         return lenses.filter { lens in lens.id == widest.id || !views.contains { $0.id == lens.id } }
     }
 
