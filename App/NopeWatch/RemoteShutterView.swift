@@ -352,11 +352,6 @@ struct RemoteShutterView: View {
             }
             .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
             .accessibilityIdentifier("WatchResult")
-            #if DEBUG
-            // Debug builds only: whether the chip's words are cut short, for the UI tests. Each
-            // copy of the chip keeps its own fit (``ChipFitValue``).
-            .modifier(ChipFitValue())
-            #endif
         }
     }
 
@@ -614,7 +609,7 @@ struct ColumnFit: Equatable {
 
 /// The chip's words, on one line: the first of the options that fits the width given, or the
 /// last, cut short, where none does. In Debug builds it reports whether the words drawn are cut
-/// short (``ChipFitKey``), so the UI tests can check the chip (issue #171).
+/// short, as its accessibility value, so the UI tests can check the chip (issue #171).
 ///
 /// The fit is measured here, where the choice is known, and not in each option: a
 /// `ViewThatFits` also lays out the options it doesn't draw, at a few points wide, so an option
@@ -665,30 +660,13 @@ struct ChipWords: View {
                 }
             }
         }
-        .preference(key: ChipFitKey.self, value: ChipFit(options: options, needed: needed, given: given))
+        // Set here, not passed up as a preference: in the bottom bar, a preference's later
+        // changes didn't reach the button, so a first "cut" from the bar's first, narrow layout
+        // stayed (measured on a Series 12 Simulator).
+        .accessibilityValue(Text(verbatim: ChipFit(options: options, needed: needed, given: given).rawValue))
         #endif
     }
 }
-
-#if DEBUG
-/// Debug builds only: the chip's fit as its accessibility value, which the watch UI tests read.
-/// The fit is kept by this modifier, so each copy of the chip has its own, not one value for the
-/// whole screen that any copy could write.
-struct ChipFitValue: ViewModifier {
-    /// Whether this chip's words are whole, cut short, or not measured yet.
-    @State private var fit = ChipFit.whole
-
-    /// The chip, with its fit as its accessibility value.
-    ///
-    /// - Parameter content: The chip's button.
-    /// - Returns: The button with its accessibility value.
-    func body(content: Content) -> some View {
-        content
-            .onPreferenceChange(ChipFitKey.self) { fit = $0 }
-            .accessibilityValue(Text(verbatim: fit.rawValue))
-    }
-}
-#endif
 
 #if DEBUG
 /// Debug builds only: the width a chip's words take, and the options it was measured for.
@@ -703,13 +681,13 @@ struct ChipSpace: Equatable {
 /// Debug builds only: whether the chip's words are whole, cut short, or not measured yet. The raw
 /// value is the chip's accessibility value, which the watch UI tests read.
 enum ChipFit: String {
-    /// Every part is measured and its words fit.
+    /// Every width is measured and some option fits.
     case whole
 
-    /// A part isn't measured yet: a width is missing or was measured for other words.
+    /// A width isn't measured yet, or was measured for other words.
     case measuring
 
-    /// A part's words need more width than they were given.
+    /// No option fits: the last is drawn cut short.
     case cut
 
     /// The fit of a chip's words: measuring until every option's width and the width taken are
@@ -728,27 +706,6 @@ enum ChipFit: String {
             return
         }
         self = widths.contains { $0 <= given.width + 0.5 } ? .whole : .cut
-    }
-
-    /// How bad the fit is: cut over measuring over whole.
-    var rank: Int {
-        switch self {
-        case .whole: 0
-        case .measuring: 1
-        case .cut: 2
-        }
-    }
-}
-
-/// Debug builds only: the chip's fit, the worst of its parts.
-struct ChipFitKey: PreferenceKey {
-    /// Whole: no part to measure.
-    static let defaultValue = ChipFit.whole
-
-    /// The worse of the two.
-    static func reduce(value: inout ChipFit, nextValue: () -> ChipFit) {
-        let next = nextValue()
-        if next.rank > value.rank { value = next }
     }
 }
 #endif
