@@ -36,7 +36,7 @@ extension CameraPreviewSource {
 /// The preview source of ``SimulatedCaptureBackend``: it has no video.
 ///
 /// An app shows a plain placeholder for it.
-public final class SimulatedPreviewSource: CameraPreviewSource {
+@_spi(NopeInternals) public final class SimulatedPreviewSource: CameraPreviewSource {
     /// Creates a simulated preview source.
     public init() {}
 }

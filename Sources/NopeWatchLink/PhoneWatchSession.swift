@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 
 /// The iPhone app's link to the Apple Watch app (issue #63). It implements `NopeCore`'s
 /// `WatchLink`.

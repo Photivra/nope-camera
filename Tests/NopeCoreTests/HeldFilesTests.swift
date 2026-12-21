@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Records what a share staged and removed, or fails.
 final class RecordingStaging: SharedFileStaging, @unchecked Sendable {

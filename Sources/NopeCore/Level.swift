@@ -81,7 +81,7 @@ public enum LevelState: Equatable, Sendable {
 ///
 /// The tolerances are tool settings, chosen to match what a person can see on screen: a bar
 /// within 1 degree of the horizon looks level on a phone screen.
-public struct LevelTracker: Sendable {
+@_spi(NopeInternals) public struct LevelTracker: Sendable {
     /// The largest tilt that becomes level, in degrees.
     public static let levelTolerance = 1.0
 

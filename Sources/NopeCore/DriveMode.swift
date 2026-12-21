@@ -40,7 +40,7 @@ public enum ShutterPhase: Equatable, Sendable {
 
 /// The earlier name of ``ShutterPhase``, from when only the hardware buttons reported phases.
 @available(*, deprecated, renamed: "ShutterPhase")
-public typealias HardwareButtonPhase = ShutterPhase
+@_spi(NopeInternals) public typealias HardwareButtonPhase = ShutterPhase
 
 /// How fast a burst takes its photos (docs/design/BURST.md, 3.2). The speed chosen is stored
 /// (``NopeSettings/burstSpeed``, issue #265): a new install, and a device that ran 1.0.0, start at

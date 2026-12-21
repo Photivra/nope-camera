@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A camera with a viewfinder rate and live aids, that records what it is asked.
 actor IdleBackend: PreviewRateBackend, LiveViewBackend {

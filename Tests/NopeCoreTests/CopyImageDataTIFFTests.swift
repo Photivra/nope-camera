@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The DNG part of the copy's byte check (issue #132): what each byte of a TIFF is.
 struct CopyImageDataTIFFTests {

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A manual-capable backend that runs like `AVFoundationCaptureBackend`: a photo is refused
 /// unless the session runs with the request's lens and photo size, and a photo or bracket can be

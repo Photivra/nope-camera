@@ -1,7 +1,7 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import NopeCapture
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import SwiftUI
 
 // The viewfinder's color table mode (issue #350, decision 203; plan 1.2.0, 5.11). With a table,

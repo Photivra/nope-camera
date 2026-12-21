@@ -300,7 +300,7 @@ public struct PhotoSaver: Sendable {
     ///   - files: The saved files, as they were added to Photos.
     ///   - metadata: The person's metadata choices now; only Standard File Tags is taken.
     /// - Returns: The copies, or why there are none.
-    public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
+    @_spi(NopeInternals) public func detailFreeCopies(of files: [PhotoFile], metadata: MetadataSettings) -> ShareWithoutDetails.Outcome {
         guard let copier = developer as? any DetailFreeCopying, !files.isEmpty else { return .failed(.couldNotMake) }
         let plan = plan(for: ShareWithoutDetails.settings(from: metadata))
         var copies: [ShareWithoutDetails.Copy] = []

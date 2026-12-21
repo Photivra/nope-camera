@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The viewfinder rate rule (plan 3.56, part 6).
 struct PreviewRateRuleTests {

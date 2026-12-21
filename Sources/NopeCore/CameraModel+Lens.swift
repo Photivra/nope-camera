@@ -38,7 +38,7 @@ extension CameraModel {
     /// The one rule for every way of changing the lens: ``CameraIntent/selectLens(_:)`` does
     /// nothing while it is false, Siri and Shortcuts refuse a lens change, and presets aren't
     /// applied (``isBusyForPresets``). An interface disables its lens controls while it is false.
-    public var canChangeLens: Bool {
+    @_spi(NopeInternals) public var canChangeLens: Bool {
         lensChangeBlocker == nil
     }
 

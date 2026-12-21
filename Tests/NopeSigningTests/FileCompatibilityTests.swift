@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 @testable import NopeDevelop
 @testable import NopeSigning
 

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A sleep that waits until the test lets it go, so a test can see each countdown tick.
 actor Ticker {

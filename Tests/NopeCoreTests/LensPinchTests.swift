@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Pinch to switch lenses (issue #95; docs/design/pinch-lens.md, section 11): the steps, the
 /// ends, the return margin, the order, where a pinch is used, the settling of targets, the

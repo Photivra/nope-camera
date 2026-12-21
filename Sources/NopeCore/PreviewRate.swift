@@ -22,7 +22,7 @@ public enum PreviewRate: Equatable, Sendable {
 /// (`PreviewFrameRate.applied(_:isAdjusting:zeroShutterLagOn:)` in `NopeCapture`), which also keeps
 /// the full rate while zero shutter lag is on, until device check 28 shows that the lower rate
 /// doesn't change a photo's exposure.
-public enum PreviewRateRule {
+@_spi(NopeInternals) public enum PreviewRateRule {
     /// The rate the viewfinder should run at.
     ///
     /// Always ``PreviewRate/full`` while a series (a burst, a bracket, an interval, a timer, an

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 
 /// Adds a small JPEG preview to a DNG, so Finder, Files and other file browsers can show a
 /// thumbnail of a RAW file (issue #131; docs/design/release-1.1.md, sections 19 and 40).

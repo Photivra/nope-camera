@@ -46,7 +46,7 @@ public protocol WatchLink: AnyObject {
 /// ``watchReachabilityChanged()`` and the current status is sent at once, so the watch doesn't
 /// wait for its next request (issue #170).
 @MainActor
-public final class WatchCommandServer {
+@_spi(NopeInternals) public final class WatchCommandServer {
     /// The camera.
     let model: CameraModel
 

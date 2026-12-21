@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 // Tests for the RAW pairing (issue #50), front camera mirroring (issue #45), the developed
 // file options (issue #57) and location tagging (issue #43).

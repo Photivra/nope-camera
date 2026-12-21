@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Builds small HEIF files box by box for the layout, account and XMP removal tests (issue #132).
 /// Every item has its data in `mdat` (construction method 0) or `idat` (method 1), split into

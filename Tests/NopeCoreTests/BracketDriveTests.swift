@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The order of a bracket's frames (docs/design/BRACKETING.md, section 4).
 struct BracketOrderTests {

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Shooting Modes (issue #172; docs/design/release-1.1.md, section 27): which modes the camera's
 /// row shows, the modes a device offers, and the switch to Single when the mode in use is

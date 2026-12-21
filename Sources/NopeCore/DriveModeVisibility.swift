@@ -118,7 +118,7 @@ extension CameraModel {
     /// Whether the device offers Bracket at all: one of its lenses can take an exposure or a
     /// focus bracket. `false` before the camera is ready. Settings lists Bracket in Shooting
     /// Modes only then (AGENTS.md, "Progressive enhancement").
-    public var deviceOffersBracket: Bool {
+    @_spi(NopeInternals) public var deviceOffersBracket: Bool {
         let canFocusBracket = backend is any ManualCaptureBackend
         return capabilities?.lenses.contains { lens in
             !driveOptions.exposureBracketFrameCounts(for: lens).isEmpty || (canFocusBracket && FocusBracketSettings.isAvailable(on: lens))

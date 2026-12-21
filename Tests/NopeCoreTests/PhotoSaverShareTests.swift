@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// A developer that also writes copies without optional details, the way the test asks.
 struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {

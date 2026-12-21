@@ -41,7 +41,7 @@ extension CameraModel {
     /// separate paths, and the app hears that it left the foreground from the interface, so the
     /// photo's error can arrive first. One second is an assumption to be checked on a device:
     /// long enough for those events, short enough that a real failure is reported at once.
-    public static let pauseAfterErrorSeconds: Double = 1
+    @_spi(NopeInternals) public static let pauseAfterErrorSeconds: Double = 1
 
     /// Why an interval series can't start now, or `nil` when it can as far as these rules go
     /// (the camera must also be able to take a photo, ``canCapture``). An interface disables

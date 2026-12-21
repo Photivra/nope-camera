@@ -78,7 +78,7 @@ public struct BatteryWarning: Equatable, Sendable {
 /// - HEIF: 1 byte a pixel, several times what the system HEVC encoder writes at full quality.
 /// - JPEG at full quality: 2.5 bytes a pixel.
 /// - Each file adds up to 1 MB for its metadata, preview and Content Credentials manifest.
-public enum PhotoSizeEstimate {
+@_spi(NopeInternals) public enum PhotoSizeEstimate {
     /// Bytes a pixel for Bayer RAW.
     static let rawBytesPerPixel = 2.0
 

@@ -1,5 +1,5 @@
 import AVFoundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import os
 
 // Hardware adapter: every call here needs a camera, so this file is listed in

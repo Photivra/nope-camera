@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The up level: the two-axis level when the device points straight up, at a ceiling or the sky
 /// (issue #152; docs/design/release-1.1.md, section 15). The 1.0.0 level tests (`LevelTests`,

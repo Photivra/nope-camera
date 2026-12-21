@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The photo size while the camera is busy (item 51 of the 1.1.0 release bugs): a new size for
 /// the selected lens restarts the camera, so during a photo or a series it waits until the camera

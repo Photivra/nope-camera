@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Interval series count only the photos they take, pause while the app is out of the foreground
 /// or the camera is paused, and continue afterwards; they start only when nothing else holds the

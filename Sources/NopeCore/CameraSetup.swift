@@ -386,7 +386,7 @@ public struct CameraSetup: Codable, Equatable, Sendable {
 /// Reading and applying a ``CameraSetup`` (issue #72).
 extension CameraModel {
     /// The camera's current setup, for saving in a preset.
-    public var cameraSetup: CameraSetup {
+    @_spi(NopeInternals) public var cameraSetup: CameraSetup {
         var setup = CameraSetup()
         setup.lens = selectedLens.map(CameraSetup.LensChoice.init)
         let settings = manual.settings
@@ -422,7 +422,7 @@ extension CameraModel {
     /// taken or saved, a countdown, a burst, an interval series, an astro run or the comparison
     /// shot. The same rule as for a lens change (``canChangeLens``), because a preset may switch
     /// the lens.
-    public var isBusyForPresets: Bool {
+    @_spi(NopeInternals) public var isBusyForPresets: Bool {
         !canChangeLens
     }
 
@@ -442,7 +442,7 @@ extension CameraModel {
     /// - Returns: What couldn't be applied as saved: ``PresetNotice/cameraNotReady`` when the
     ///   camera isn't on, ``PresetNotice/lensUnavailable`` when the device has no such lens, and
     ///   ``PresetNotice/cameraValuesAdjusted`` when any other value differs from the preset's.
-    public func applyCameraSetup(_ setup: CameraSetup, manualControlsOn: Bool) async -> [PresetNotice] {
+    @_spi(NopeInternals) public func applyCameraSetup(_ setup: CameraSetup, manualControlsOn: Bool) async -> [PresetNotice] {
         guard let capabilities else { return [.cameraNotReady] }
         var notices: [PresetNotice] = []
         await send(.astro(.setOn(false)))

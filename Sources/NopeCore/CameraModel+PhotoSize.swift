@@ -35,7 +35,7 @@ extension CameraModel {
 
     /// Whether a photo size change may restart the camera now: no photo is being taken or saved,
     /// and no series is in progress.
-    public var canChangePhotoSize: Bool {
+    @_spi(NopeInternals) public var canChangePhotoSize: Bool {
         photoSizeChangeBlocker == nil
     }
 

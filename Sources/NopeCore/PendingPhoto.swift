@@ -100,7 +100,7 @@ public struct PendingPhoto: Equatable, Sendable {
 /// flashes a second (WCAG 2.2, success criterion 2.3.1); and nothing dims while a burst runs, at
 /// any speed (decision 71), because `docs/design/BURST.md` says nothing blinks for each photo of
 /// a burst. Single photos, brackets and series (interval, astro) follow the spacing rule.
-public struct CaptureDimming: Equatable, Sendable {
+@_spi(NopeInternals) public struct CaptureDimming: Equatable, Sendable {
     /// The least time from the start of one dimming to the start of the next: 0.5 seconds
     /// (design 3.2, "never twice within 0.5 s").
     public static let minimumSpacing: Duration = .milliseconds(500)

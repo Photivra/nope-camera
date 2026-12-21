@@ -319,7 +319,7 @@ public struct FrameAnalysis: Equatable, Sendable {
 /// How often live overlays update, following the battery rules (AGENTS.md, "Battery"): a few
 /// times a second, half as often in Low Power Mode or when the device is hot, and not at all at
 /// a critical heat level.
-public enum LiveUpdateRate {
+@_spi(NopeInternals) public enum LiveUpdateRate {
     /// The normal shortest time between two updates, in seconds: four a second, enough for a
     /// meter or a focus aid a person reads.
     public static let normalInterval = 0.25
@@ -344,7 +344,7 @@ public enum LiveUpdateRate {
 }
 
 /// Lets through at most one event per interval.
-public struct RateLimiter: Sendable {
+@_spi(NopeInternals) public struct RateLimiter: Sendable {
     /// When the last event was let through, in seconds, or `nil` before the first.
     private var lastTime: Double?
 

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Issue #150: the Live Activity's stale date for each phase, its last count when out of date,
 /// and the coordinator sending the stale date with each start and update

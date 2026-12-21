@@ -8,7 +8,7 @@ import Foundation
 /// ``CameraModel/screenPixelSize``), never more than the full preview size. The last frame of
 /// the burst then gets a full-size preview, the app's ``ViewerLimits/previewMaximumPixelSize``,
 /// as a single photo does. Without a screen size, every frame gets the full size.
-public enum BurstPreviewSize {
+@_spi(NopeInternals) public enum BurstPreviewSize {
     /// The longest side of each frame's preview, in pixels.
     ///
     /// - Parameters:

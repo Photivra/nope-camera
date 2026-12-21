@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// The Timer and Burst choices remembered across launches and saved in presets (issue #265;
 /// docs/design/release-1.1-final.md, section 37; decision 149 (a)): the self-timer's delay, the

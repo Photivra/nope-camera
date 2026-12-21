@@ -1,7 +1,7 @@
 import Foundation
 
 /// One reason a read-back file fails the allowlist.
-public enum MetadataViolation: Hashable, Sendable {
+@_spi(NopeInternals) public enum MetadataViolation: Hashable, Sendable {
     /// Part of the file couldn't be read, so it can't be shown to be clean.
     case unreadable(String)
     /// A tag that isn't on the allowlist.
@@ -33,7 +33,7 @@ public enum MetadataViolation: Hashable, Sendable {
 ///
 /// A file passes only with no violation at all. The save pipeline (``PhotoSaver``) never adds a
 /// file that fails to Photos.
-public enum MetadataVerifier {
+@_spi(NopeInternals) public enum MetadataVerifier {
     /// Lists every way a file breaks its allowlist.
     ///
     /// - Parameters:

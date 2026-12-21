@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 struct OverlayOptionsTests {
     /// A reader over a `UserDefaults`, with no factory settings, as `NopeSettings` makes one
