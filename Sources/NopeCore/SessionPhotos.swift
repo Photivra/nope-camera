@@ -299,7 +299,7 @@ public final class SessionPhotos {
     /// (issue #327, decision 214). Privacy: what the app no longer needs to show or share leaves
     /// memory (AGENTS.md, "Photos never linger"; docs/PRIVACY.md).
     ///
-    /// - Parameter keeping: Photos whose records stay whatever they hold: those of a press whose
+    /// - Parameter kept: Photos whose records stay whatever they hold: those of a press whose
     ///   photos are still being taken or saved.
     /// - Returns: The photos whose records were dropped, oldest first.
     @discardableResult

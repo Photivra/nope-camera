@@ -322,6 +322,7 @@ NopeCore	AutoControlIntent	: Sendable
 NopeCore	AutoControlIntent	: SendableMetatype
 NopeCore	AutoControlIntent	enum AutoControlIntent
 NopeCore	AutoControlIntent/dismissCloseUpSuggestion	case dismissCloseUpSuggestion
+NopeCore	AutoControlIntent/dismissSteadyHint	case dismissSteadyHint
 NopeCore	AutoControlIntent/focusAndExpose(at:)	case focusAndExpose(at: FramePoint)
 NopeCore	AutoControlIntent/lockFocusAndExposure(at:)	case lockFocusAndExposure(at: FramePoint?)
 NopeCore	AutoControlIntent/moveMeteringSpot(to:)	case moveMeteringSpot(to: FramePoint)
@@ -572,6 +573,7 @@ NopeCore	CameraIntent/astro(_:)	case astro(AstroIntent)
 NopeCore	CameraIntent/auto(_:)	case auto(AutoControlIntent)
 NopeCore	CameraIntent/bracket(_:)	case bracket(BracketIntent)
 NopeCore	CameraIntent/capture	case capture
+NopeCore	CameraIntent/clearReleasedPhotos	case clearReleasedPhotos
 NopeCore	CameraIntent/comparison(_:)	case comparison(ComparisonIntent)
 NopeCore	CameraIntent/dismissFailure	case dismissFailure
 NopeCore	CameraIntent/drive(_:)	case drive(DriveIntent)
@@ -607,6 +609,7 @@ NopeCore	CameraModel/bracketing	@MainActor let bracketing: BracketModel
 NopeCore	CameraModel/burstSpeed	@MainActor var burstSpeed: BurstSpeed { get }
 NopeCore	CameraModel/burstSpeeds	@MainActor var burstSpeeds: [BurstSpeed] { get }
 NopeCore	CameraModel/canCapture	@MainActor var canCapture: Bool { get }
+NopeCore	CameraModel/canClearReleasedPhotos	@MainActor var canClearReleasedPhotos: Bool { get }
 NopeCore	CameraModel/canExposureBracket	@MainActor var canExposureBracket: Bool { get }
 NopeCore	CameraModel/canFocusBracket	@MainActor var canFocusBracket: Bool { get }
 NopeCore	CameraModel/canPressShutter	@MainActor var canPressShutter: Bool { get }
@@ -4327,6 +4330,7 @@ NopeCore	SessionPhoto	struct SessionPhoto
 NopeCore	SessionPhoto/holdsFiles	var holdsFiles: Bool { get }
 NopeCore	SessionPhoto/id	let id: Int
 NopeCore	SessionPhoto/init(id:photo:lens:takenAt:preview:previewWasReleased:)	init(id: Int, photo: SavedPhoto, lens: Lens?, takenAt: Date, preview: PhotoPreview?, previewWasReleased: Bool = false)
+NopeCore	SessionPhoto/isReleased	var isReleased: Bool { get }
 NopeCore	SessionPhoto/lens	let lens: Lens?
 NopeCore	SessionPhoto/photo	let photo: SavedPhoto
 NopeCore	SessionPhoto/photoLongestSide	var photoLongestSide: Int? { get }
