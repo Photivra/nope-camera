@@ -53,8 +53,8 @@
       "comment": "Label of the lens picker (read by VoiceOver).",
       "extractionState": "manual"
     },
-    "Licence: to be written; awaiting legal review.": {
-      "comment": "About: a placeholder until the example's licence text is written.",
+    "License: to be written; awaiting legal review.": {
+      "comment": "About: a placeholder until the example's license text is written.",
       "extractionState": "manual"
     },
     "Location": {

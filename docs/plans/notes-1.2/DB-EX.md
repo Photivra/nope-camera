@@ -122,8 +122,8 @@ reads only the script and the two notice files.
   join its list of sets left out of the counts, at integration.
 - **Two catalogs, not one:** the permission prompts and the Home Screen name are in
   `InfoPlist.xcstrings`, as AGENTS.md asks of every app catalog.
-- The licence line on About is a placeholder until decision 186: "Licence: to be written;
-  awaiting legal review." (British spelling, as given for the placeholder.)
+- The license line on About is a placeholder until decision 186: "License: to be written;
+  awaiting legal review." (US spelling, as the repository uses.)
 - The guide (group DG) takes its samples from these sources and its figures from the three
   screens.
 - The example has no UI test (decision 185 (a)) and is outside the coverage gate.

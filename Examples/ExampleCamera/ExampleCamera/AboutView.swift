@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// About: the example's name and version, its licence (not written yet), and the third-party
+/// About: the example's name and version, its license (not written yet), and the third-party
 /// notices that `scripts/third_party_notices.py --output` writes into the app at build time.
 struct AboutView: View {
     /// The notice files the build copies into the app, with their titles.
@@ -15,7 +15,7 @@ struct AboutView: View {
                 Section {
                     LabeledContent("Example Camera", value: ExampleConfiguration.version)
                         .accessibilityLabel(Text("Example Camera, version \(ExampleConfiguration.version)"))
-                    Text("Licence: to be written; awaiting legal review.")
+                    Text("License: to be written; awaiting legal review.")
                 }
                 Section("Notices") {
                     ForEach(Self.notices, id: \.file) { notice in

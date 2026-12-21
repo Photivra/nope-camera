@@ -151,6 +151,6 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 The factory camera (`NopeConfiguration.factoryCamera`) is also the app's: `CameraSetup.factory` is
 full auto on the default lens, single shots.
 
-## Licence
+## License
 
-Licence and permissions: to be written; awaiting legal review (decision 186).
+License and permissions: to be written; awaiting legal review (decision 186).
