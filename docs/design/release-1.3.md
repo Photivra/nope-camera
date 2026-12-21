@@ -278,7 +278,7 @@ A new page, Settings › Video, after Shooting Modes:
 | Clip Names | Off / On, with Scene and Take (drive recordings only) | Off | Section 4a |
 | Tally Frame | On / Off | On | Section 2 |
 | Watch Haptics | Main switch, per-event switch and pattern, Try, Reset | On; Start, Stop, Error | Section 2 |
-| Lens Correction Instructions | On / Off (ProRes RAW correction data), in Details in Each File | Off ("Remove all optional details" is on by default, as photos; plan 3.2) | V14 |
+| Lens Correction Instructions | On / Off (ProRes RAW correction data), in Details in Each File | On, also while "Remove all optional details" is on (the maintainer, 2026-12-21; plan 3.2) | V14 |
 | Viewfinder Look | Unmodified / real-time LUT | Unmodified | V6 |
 
 Every choice the maintainer decided for video is a default the person can change here, not fixed
