@@ -72,7 +72,9 @@ struct PictureStyleBackupTests {
         #expect(items.last == .restoredSettings)
         #expect(restored.styles.map(\.name) == ["First", "Second", "Third"])
         #expect(restored.styles.map(\.isEnabled) == [true, false, true])
-        #expect(restored.styles.map(\.table) == original.styles.map(\.table))
+        // The colors come back exactly; the tables now carry the backup's TITLE lines.
+        #expect(restored.styles.map(\.table.entries) == original.styles.map(\.table.entries))
+        #expect(restored.styles.map(\.table.title) == ["First", "Second", "Third"])
     }
 
     @Test func aRestoreKeepsStylesAlreadyInTheLibraryInPlace() {
