@@ -132,15 +132,8 @@ struct PictureStylesSettingsView: View {
     /// The style the copies use now: None, or one of the enabled styles.
     private var inUseSection: some View {
         Section {
-            Picker(selection: Binding(get: { chosenEnabledStyle }, set: { settings.setChosenPictureStyle($0) })) {
-                Text(SettingsText.noPictureStyle).tag(PictureStyleID?.none)
-                ForEach(styles.library.enabledStyles) { style in
-                    Text(verbatim: style.name).tag(Optional(style.id))
-                }
-            } label: {
-                Text(SettingsText.pictureStyleInUse)
-            }
-            .settingsContainerRow(.pictureStyleInUse)
+            PictureStylePicker(settings: settings, styles: styles)
+                .settingsContainerRow(.pictureStyleInUse)
         } footer: {
             Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English.")
         }
@@ -234,12 +227,6 @@ struct PictureStylesSettingsView: View {
 
     // MARK: - Actions
 
-    /// The chosen style when it is enabled, else None, which is what the camera uses.
-    private var chosenEnabledStyle: PictureStyleID? {
-        guard let id = settings.save.chosenPictureStyle, styles.library.style(id)?.isEnabled == true else { return nil }
-        return id
-    }
-
     /// Opens the rename alert with the style's name.
     ///
     /// - Parameter style: The style.
@@ -313,5 +300,34 @@ struct PictureStylesSettingsView: View {
             return Text(verbatim: style.name)
         }
         return Text(SettingsText.noPictureStyle)
+    }
+}
+
+/// The style in use: None, or one of the enabled styles (plan section 4.4). Settings › Picture
+/// Styles and the camera's Photo Format sheet both show it.
+struct PictureStylePicker: View {
+    /// The person's settings, which keep the choice.
+    let settings: NopeSettings
+
+    /// The person's styles.
+    let styles: PictureStyles
+
+    /// The picker.
+    var body: some View {
+        Picker(selection: Binding(get: { chosenEnabledStyle }, set: { settings.setChosenPictureStyle($0) })) {
+            Text(SettingsText.noPictureStyle).tag(PictureStyleID?.none)
+            ForEach(styles.library.enabledStyles) { style in
+                Text(verbatim: style.name).tag(Optional(style.id))
+            }
+        } label: {
+            Text(SettingsText.pictureStyleInUse)
+        }
+    }
+
+    /// The chosen style while it is enabled, or `nil`: a chosen style that is turned off or
+    /// deleted shows as None, as the next photo saves no style.
+    private var chosenEnabledStyle: PictureStyleID? {
+        guard let id = settings.save.chosenPictureStyle, styles.library.style(id)?.isEnabled == true else { return nil }
+        return id
     }
 }

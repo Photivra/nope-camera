@@ -130,4 +130,16 @@ enum PictureStyleText {
         }
         return String(localized: "Picture style: \(name)", bundle: .module, comment: "VoiceOver announcement after a swipe chooses a picture style. The placeholder is the style's name, which the person chose.")
     }
+    /// The name the format status shows for a picture style.
+    ///
+    /// - Parameter status: What the status shows.
+    /// - Returns: The style's name, "No Style on the Lock Screen", or `nil` for none.
+    static func statusName(_ status: PictureStyleStatus) -> String? {
+        switch status {
+        case .none: nil
+        case .style(let name): name
+        case .notOnLockScreen:
+            String(localized: "No Style on the Lock Screen", bundle: .module, comment: "Shown in the camera's format status on the Lock Screen camera, after the format (for example RAW + HEIF ·), while a picture style is chosen in the app: the Lock Screen camera saves its copies without a style.")
+        }
+    }
 }

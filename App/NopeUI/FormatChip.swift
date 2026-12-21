@@ -376,6 +376,9 @@ struct FormatDetailsSheet: View {
     /// Opens Settings at a page, or `nil` where Settings can't be opened.
     @Environment(\.openSettingsAt) private var openSettingsAt
 
+    /// The person's picture styles, or `nil` where there are none (the Lock Screen camera).
+    @Environment(\.pictureStyles) private var pictureStyles
+
     /// The Settings page to open once the sheet has gone, or `nil`.
     @State private var settingsToOpen: SettingsID?
 
@@ -425,9 +428,20 @@ struct FormatDetailsSheet: View {
         if format.isBayerRAW {
             FormatsSettingsView(
                 settings: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW,
-                explanation: AnyView(Section { summary }), footer: AnyView(rawLensLinks))
+                explanation: AnyView(Section { summary }), footer: AnyView(Group { styleSection; rawLensLinks }))
         } else {
             processedLensForm
+        }
+    }
+
+    /// The style in use, while a HEIF or JPEG copy is saved and the app has picture styles
+    /// (plan section 4.4: the format menu lists None and the enabled styles).
+    @ViewBuilder private var styleSection: some View {
+        if settings.savesDevelopedFormat, let pictureStyles {
+            Section {
+                PictureStylePicker(settings: settings, styles: pictureStyles)
+                    .accessibilityIdentifier("formatSheet.pictureStyle")
+            }
         }
     }
 

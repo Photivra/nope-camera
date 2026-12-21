@@ -79,3 +79,27 @@ struct FormatChipStyleNameTests {
         #expect(FormatChip.shownStyleName("Warm", format: .processedFallback(.heif), savedFormats: [.heif]) == nil)
     }
 }
+
+/// Which style name the format status shows, and the Lock Screen camera's note (PS22).
+@MainActor
+struct PictureStyleStatusTests {
+    @Test func theAppliedStyleIsShownWhereverItIsApplied() {
+        let id = PictureStyleID(rawValue: UUID())
+        #expect(PictureStyleStatus.of(applied: "Warm", chosen: id, hasLibrary: true) == .style("Warm"))
+        #expect(PictureStyleText.statusName(.style("Warm")) == "Warm")
+    }
+
+    @Test func theLockScreenSaysAChosenStyleIsNotApplied() {
+        let id = PictureStyleID(rawValue: UUID())
+        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: false) == .notOnLockScreen)
+        #expect(PictureStyleText.statusName(.notOnLockScreen) == "No Style on the Lock Screen")
+    }
+
+    @Test func nothingIsShownWithoutAStyle() {
+        let id = PictureStyleID(rawValue: UUID())
+        // A chosen style that is turned off or deleted, in the app.
+        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: true) == PictureStyleStatus.none)
+        #expect(PictureStyleStatus.of(applied: nil, chosen: nil, hasLibrary: false) == PictureStyleStatus.none)
+        #expect(PictureStyleText.statusName(PictureStyleStatus.none) == nil)
+    }
+}

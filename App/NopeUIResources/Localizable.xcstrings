@@ -636,6 +636,10 @@
       "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },
+    "No Style on the Lock Screen" : {
+      "comment" : "Shown in the camera's format status on the Lock Screen camera, after the format (for example RAW + HEIF ·), while a picture style is chosen in the app: the Lock Screen camera saves its copies without a style.",
+      "extractionState" : "manual"
+    },
     "Not .cube files: %lld." : {
       "comment" : "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
