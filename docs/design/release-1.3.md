@@ -249,6 +249,36 @@ unless its row says so. Questions V15 to V18 were decided on 2026-12-21 (plan, s
   recording, where the device allows a photo output beside the movie output; hidden with Apple Log
   2 (Apple: the photo output is inactive then). The photo is the least processed one the device allows while recording: Bayer RAW where VS11 shows it is possible, else HEIF, and the result and format line say which (V18, decided 2026-12-21). It follows the photo privacy rules and signing like any other photo.
 
+## 4b. Histogram, status line and live readout in Video (the maintainer, 2026-12-21)
+
+The maintainer asked whether these work with video, and said yes to adding them.
+
+- **Histogram:** in Video, before and during recording, with the same settings and placement
+  as photos (Viewfinder Overlays, Pro Tools › Live Aids; shown with the manual controls). It is
+  measured on the live picture a few times a second, never saved. With Log and ProRes RAW it measures
+  the signal as recorded, the flat Log picture, also while the real-time LUT changes the
+  viewfinder (V19, decided 2026-12-21): it reads the frames before the LUT is applied. Its caption
+  names what it measures ("Log signal" or "Preview", VT61), and
+  the clipping words stay ("Highlights clipped", "Shadows clipped"). During recording it runs on
+  reduced frames at a reduced rate, as today (AGENTS.md, Battery), and VS5 checks it adds no
+  dropped frames.
+- **Status line:** in Video its first item is the short format ("Apple Log", "ProRes RAW",
+  "HEVC", VT62) in place of the next photo's format, and it links to Video settings' Format page;
+  the format line (section 3) still gives the full detail and time left. Then a pill for each
+  Video setting that isn't at its default (for example Stabilization On, 60 fps, Time-lapse 2 s,
+  Frame Guide 2.39:1, Monitoring, a chosen microphone), tap to change or reset, as photo pills.
+  Photo-only pills hide in Video. While recording, the pills can't change what is recording: they
+  are dimmed and say "Stop recording to change this" (VT63), except those that change only the
+  screen (frame guides, false colour, the viewfinder look). Elapsed time or timecode and "REC"
+  show on the line while recording (section 2).
+- **Live camera readout:** in Video it shows the shutter as speed and angle ("1/50 · 180°"),
+  ISO, white balance, focus, the lens, frame rate and the format, plus the timecode while
+  recording when Show Timecode is on. Values the camera sets itself are marked "Auto" as today;
+  white balance shows "Locked" with ProRes RAW (Apple requires it, plan 5.1). Same settings as
+  photos (Q › Readout, Keep Readout in Clean View). Nothing is saved.
+- The Help topic "Histogram and Live Camera Readout" and "Camera screen" gain their Video
+  sections (group VH).
+
 ## 5. Video settings
 
 A new page, Settings › Video, after Shooting Modes:
@@ -393,3 +423,6 @@ timing").
 | VT58 | False colour legend | Approximate |
 | VT59 | Input Gain, not settable | This microphone sets its own level. |
 | VT60 | Format line | Time-lapse, 1 frame every %@ |
+| VT61 | Histogram caption, Log or ProRes RAW | Log signal |
+| VT62 | Status line, Video | (the short format name: Apple Log, Apple Log 2, ProRes RAW, HEVC) |
+| VT63 | Status line pill, recording | Stop recording to change this. |
