@@ -87,10 +87,14 @@ struct SetNightModeIntent: AppIntent {
 /// night mode in nope.", "Turn off night mode in nope.") take one of Apple's ten App Shortcuts.
 struct NightModeSwitchIntent: AppIntent {
     /// The action's name in the Shortcuts app, as ``SetNightModeIntent``'s.
-    static let title = SetNightModeIntent.title
+    static let title = LocalizedStringResource(
+        "Set Night Mode", comment: "The name of nope.'s action that turns night mode on or off, in the Shortcuts app.")
 
     /// What the action does, in the Shortcuts app, as ``SetNightModeIntent``'s.
-    static let description = SetNightModeIntent.description
+    static let description = IntentDescription(
+        LocalizedStringResource(
+            "Turns nope.'s night mode on or off: every nope. screen in red on black. Needs Assistant Access, in nope. › Settings › Privacy.",
+            comment: "Describes nope.'s Set Night Mode action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
 
     /// Whether night mode should be on.
     @Parameter(
