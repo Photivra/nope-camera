@@ -10,7 +10,7 @@ struct PictureStyleBackupTests {
         var library = PictureStyleLibrary(capacity: 25)
         let ids = PictureStyleLibraryTests.IDSequence()
         _ = library.importFiles(
-            names.map { PictureStyleFile(fileName: "x.cube", data: CubeText.data(CubeText.threeDimensional(size: 2, header: []))) },
+            names.map { _ in PictureStyleFile(fileName: "x.cube", data: CubeText.data(CubeText.threeDimensional(size: 2, header: []))) },
             newID: ids.make)
         for (style, name) in zip(library.styles, names) {
             library.rename(style.id, to: name)

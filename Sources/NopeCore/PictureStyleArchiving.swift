@@ -29,6 +29,13 @@ public struct SystemFolderArchiver: PictureStyleArchiving {
     /// Creates the archiver.
     public init() {}
 
+    /// Archives a folder through the file coordinator and copies the system's ZIP out.
+    ///
+    /// - Parameters:
+    ///   - folder: The folder to archive.
+    ///   - destination: Where to write the ZIP, with complete file protection.
+    /// - Throws: ``PictureStyleExportError/failed`` when the coordinator reports an error, or the
+    ///   ZIP couldn't be read or written to `destination`.
     public func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError) {
         var coordinationError: NSError?
         var copied = false
