@@ -275,29 +275,29 @@ struct PictureStylesSettingsView: View {
     static func message(for summary: PictureStyleImportSummary) -> String {
         var sentences: [String] = []
         if let overflow = summary.notEnoughRoom {
-            sentences.append(String(localized: "You picked \(overflow.selected) files, but there is room for \(overflow.room) more styles. Nothing was imported.", bundle: SettingsText.bundle, comment: "Import alert: the person picked more picture style files than the library has room for. The first number is how many files, the second how many more styles fit."))
+            sentences.append(String(localized: "You picked \(overflow.selected) files, but there is room for \(overflow.room) more styles. Nothing was imported.", bundle: .module, comment: "Import alert: the person picked more picture style files than the library has room for. The first number is how many files, the second how many more styles fit."))
             return sentences.joined(separator: " ")
         }
         if summary.added > 0 {
-            sentences.append(String(localized: "Styles added: \(summary.added).", bundle: SettingsText.bundle, comment: "Import alert: how many picture styles were added."))
+            sentences.append(String(localized: "Styles added: \(summary.added).", bundle: .module, comment: "Import alert: how many picture styles were added."))
         }
         if summary.restoredSettings {
-            sentences.append(String(localized: "The backup's names, order and switches were restored.", bundle: SettingsText.bundle, comment: "Import alert: the picture style settings file of a backup was read and applied."))
+            sentences.append(String(localized: "The backup's names, order and switches were restored.", bundle: .module, comment: "Import alert: the picture style settings file of a backup was read and applied."))
         }
         if summary.refusedSettings {
-            sentences.append(String(localized: "The backup's settings file didn't match the picked styles, so it wasn't used.", bundle: SettingsText.bundle, comment: "Import alert: a picture style settings file was picked but couldn't be applied."))
+            sentences.append(String(localized: "The backup's settings file didn't match the picked styles, so it wasn't used.", bundle: .module, comment: "Import alert: a picture style settings file was picked but couldn't be applied."))
         }
         if summary.notCubeFiles > 0 {
-            sentences.append(String(localized: "Not .cube files: \(summary.notCubeFiles).", bundle: SettingsText.bundle, comment: "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged."))
+            sentences.append(String(localized: "Not .cube files: \(summary.notCubeFiles).", bundle: .module, comment: "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged."))
         }
         if summary.tooLarge > 0 {
-            sentences.append(String(localized: "Too large: \(summary.tooLarge).", bundle: SettingsText.bundle, comment: "Import alert: how many picked files were over the size limit."))
+            sentences.append(String(localized: "Too large: \(summary.tooLarge).", bundle: .module, comment: "Import alert: how many picked files were over the size limit."))
         }
         if summary.unsupportedTableSizes > 0 {
-            sentences.append(String(localized: "Table size not supported: \(summary.unsupportedTableSizes).", bundle: SettingsText.bundle, comment: "Import alert: how many picked .cube files had a table size the app doesn't accept."))
+            sentences.append(String(localized: "Table size not supported: \(summary.unsupportedTableSizes).", bundle: .module, comment: "Import alert: how many picked .cube files had a table size the app doesn't accept."))
         }
         if summary.malformed > 0 {
-            sentences.append(String(localized: "Couldn't be read as a .cube table: \(summary.malformed).", bundle: SettingsText.bundle, comment: "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged."))
+            sentences.append(String(localized: "Couldn't be read as a .cube table: \(summary.malformed).", bundle: .module, comment: "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged."))
         }
         return sentences.joined(separator: " ")
     }
