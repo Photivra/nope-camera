@@ -2179,6 +2179,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | front camera in use, one front camera (rear lenses, none selected; Switch Camera selected), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons` |
 | Camera | front camera in use, one front camera (Switch Camera selected) | default | left to right | Night Mode | both | all | `NopeAppUITests/testSwitchCameraSelectedInNightMode` |
 | Camera | front lens in use, two front views, only the uncropped one offered (rear lenses, none selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontDeviceOffersOneFrontView` |
+| Camera | one rear lens in use, the lens label (no RAW) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
+| Camera | one rear lens in use, the lens label (no RAW), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
+| Camera | front camera in use, one rear lens (the rear lens a button, not selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
+| Camera | one rear lens in use, the lens label (no RAW) | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft` |
+| Camera | one rear lens in use, the lens label (no RAW) | default | right to left | dark | both | all | `NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft` |
+| Camera | front camera in use during an interval series (Switch Camera selected and disabled, rear lenses disabled) | default | left to right | dark | both | all | `NopeAppUITests/testSwitchCameraKeepsItsLookOnTheFrontCameraDuringASeries` |
 | Camera | inner front camera in use after a change of display, iPhone Duo cameras (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheFrontCameraFollowsTheDisplay` |
 | Camera | front lens in use, two front views, only the uncropped one offered (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize` |
 | Camera | front lens in use, two front views, only the uncropped one offered (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize` |

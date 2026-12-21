@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
 - While a photo, countdown, burst or series is under way, the other lens buttons, the lens rows, Switch Camera and the close-up hint's switch button keep their normal look; they still can't be chosen, and VoiceOver still reads them as dimmed. Only the shutter shows that photos are being taken (issue #303).
+- On a device with one rear lens, that lens is shown in the lens row as text, its magnification and "No RAW" where it applies, instead of a button with nothing to choose; VoiceOver reads it as text. While the front camera is in use, the rear lens is a button again, so a tap returns to it (issue #302).
 - On a device whose front camera offers two views, such as 0.5× and 1× on iPad Air (5th generation), the camera uses only the wider one, Front Ultra Wide, because 1× is a crop of its picture; there is no setting. While it is in use the lens buttons show the rear lenses, none selected. In Siri and Shortcuts, Front and Front Ultra Wide both use it (issue #297).
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 
