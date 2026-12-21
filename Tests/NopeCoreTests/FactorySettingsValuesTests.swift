@@ -76,6 +76,7 @@ struct FactorySettingsValuesTests {
         values.whenSharing = .askEachTime
         values.neutralFileNames = true
         values.showsProcessedMarker = false
+        values.showsNoRAWOnLensButtons = false
         values.photoSizes = ["wide": PhotoDimensions(width: 8064, height: 6048)]
         values.assistantAccess = true
         values.assistantAsk = .never

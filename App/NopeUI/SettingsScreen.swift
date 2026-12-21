@@ -447,9 +447,9 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Fast Shutter, Focus on Faces, Shooting Modes, Pinch and Shutter Sound: how the camera
-    /// focuses and exposes, which modes its row shows, how it answers a pinch and whether it asks
-    /// for silence.
+    /// Fast Shutter, Focus on Faces, Shooting Modes, Pinch, Show No RAW on Lens Buttons and
+    /// Shutter Sound: how the camera focuses and exposes, which modes its row shows, how it
+    /// answers a pinch, whether the lens buttons say "No RAW" and whether it asks for silence.
     private var cameraSection: some View {
         Section {
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
@@ -466,6 +466,16 @@ public struct SettingsScreen: View {
                 note: ShootingModesText.rowExplanation)
             if availability.offersPinch {
                 PinchSettingRow(settings: settings)
+            }
+            if availability.offersProcessedMarker {
+                ExplainedToggle(
+                    isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),
+                    title: Text(SettingsText.showNoRAWOnLensButtons),
+                    explanation: Text(
+                        "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English."))
+                .settingsRow(.showNoRAWOnLensButtons)
             }
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
         } header: {

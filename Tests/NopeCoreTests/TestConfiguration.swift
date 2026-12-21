@@ -127,7 +127,7 @@ enum TestConfiguration {
             timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, showsSteadyHint: true,
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
-            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, photoSizes: [:],
+            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, photoSizes: [:],
             assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false)
     }
 }

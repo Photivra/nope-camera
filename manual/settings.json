@@ -19,6 +19,10 @@
     "title": "Show Processed Marker",
     "place": "Screen"
   },
+  "settings.showNoRAWOnLensButtons": {
+    "title": "Show No RAW on Lens Buttons",
+    "place": "Camera"
+  },
   "settings.honesty": {
     "title": "Honesty",
     "place": "More"

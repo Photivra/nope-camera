@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Distortion Correction is a new setting in Settings › Photos, off by default, offered on a device with a lens that can't save RAW and lets apps turn the camera's distortion correction off. On, that lens's processed photos are corrected by the camera, and the processing note and the photo's details say so. RAW files are never corrected and keep their lens correction instructions, under Lens Correction Instructions, so editors can correct them; no file records the setting (#206).
+- Show No RAW on Lens Buttons is a new switch in Settings › Camera, on by default, offered on a device with a lens that can't save RAW. Off, that lens's button, the lens row and the pinch label no longer say "No RAW"; the format status still says when a photo won't be RAW, and VoiceOver still reads why. Presets save it (#267).
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
@@ -28,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The package has six modules and no interface of its own: capture, development, signing, the viewfinder and the Apple Watch link. Photivra Nope Camera's interface is in the repository as an example of one built on the package.
 - The name recorded in each photo and in each signature, the metadata policy, the factory settings, the processing of copies, the option lists and ranges, the timings and warning levels, and the viewfinder's look are values the app passes; the package has no default for them.
 - `CaptureOptions.frontLenses` (`FrontLensOffer`) chooses whether every front view the system reports is offered, or only the uncropped one (`Lens.offered(_:front:)`); Photivra Nope Camera offers only the uncropped one (#297).
+- `NopeSettings.showsNoRAWOnLensButtons` stores Show No RAW on Lens Buttons, and `FactorySettings` takes its factory value (#267).
 - A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
 
 ### Fixed

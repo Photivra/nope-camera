@@ -855,3 +855,4 @@
 2 4 NopeAppUITests/testOneRearLensShowsTheLensLabel 60e 60e
 3 2 NopeAppUITests/testSwitchCameraKeepsItsLookOnTheFrontCameraDuringASeries 60e 60e
 4 3 NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft 60e 60e
+7 5 NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine 80e 80e

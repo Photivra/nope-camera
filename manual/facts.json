@@ -19,6 +19,10 @@
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
+  "noRAWOnLensButtons.default": {
+    "text": "on",
+    "compare": "A new NopeSettings()'s showsNoRAWOnLensButtons (true when never set, NopeSettings.swift)"
+  },
   "look.default": {
     "text": "Standard",
     "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"

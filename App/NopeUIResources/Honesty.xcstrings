@@ -2553,6 +2553,10 @@
     "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." : {
       "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.",
       "extractionState" : "manual"
+    },
+    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW." : {
+      "comment" : "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

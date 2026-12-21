@@ -158,6 +158,10 @@ struct LensButton: View {
     /// turned upright, it keeps the lens group 44 points thick.
     @Environment(\.cameraUprightRotation) private var rotation
 
+    /// Whether Show No RAW on Lens Buttons is on (issue #267): with it off, a lens without RAW is
+    /// the one-line capsule too.
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
     /// Creates a lens button.
     ///
     /// - Parameters:
@@ -182,9 +186,10 @@ struct LensButton: View {
             .accessibilityShowsLargeContentViewer()
     }
 
-    /// The capsule for a lens with Bayer RAW, or the two-line lens item for one without.
+    /// The capsule for a lens with Bayer RAW, or the two-line lens item for one without while
+    /// Show No RAW on Lens Buttons is on (issue #267).
     @ViewBuilder private var styledButton: some View {
-        if lens.supportsBayerRAW {
+        if !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
             Button(action: action) {
                 title
                     .font(NopeFont.lens)
@@ -258,6 +263,9 @@ struct LensInfoLabel: View {
     /// lens items are.
     @Environment(\.cameraUprightRotation) private var rotation
 
+    /// Whether Show No RAW on Lens Buttons is on (issue #267).
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
     /// Creates the label.
     ///
     /// - Parameter lens: The lens in use.
@@ -283,9 +291,10 @@ struct LensInfoLabel: View {
             .accessibilityIdentifier("lensLabel")
     }
 
-    /// The magnification, or the name, over "No RAW" for a lens without RAW.
+    /// The magnification, or the name, over "No RAW" for a lens without RAW while Show No RAW on
+    /// Lens Buttons is on (issue #267).
     @ViewBuilder private var content: some View {
-        if lens.supportsBayerRAW {
+        if !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
             title.font(NopeFont.lens)
         } else {
             LensTwoLineLabel(title: title, isSideways: rotation.isSideways)
@@ -535,6 +544,9 @@ struct LensRows: View {
     /// Called with a lens's identifier when it is pressed.
     let select: (Lens.ID) -> Void
 
+    /// Whether Show No RAW on Lens Buttons is on (issue #267).
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
     /// Creates the rows.
     ///
     /// - Parameters:
@@ -564,7 +576,7 @@ struct LensRows: View {
                 // changed, unless it is the lens in use; no row is added or removed (issue #96).
                 .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
                 .accessibilityValue(value(of: lens) ?? Text(verbatim: ""))
-                .lensBusyControl(isSelected: isSelected, hint: detail(of: lens) == nil ? nil : LensButton.noRAWHint)
+                .lensBusyControl(isSelected: isSelected, hint: lens.supportsBayerRAW ? nil : LensButton.noRAWHint)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityInputLabels([Text(verbatim: LensName.string(for: lens))])
             }
@@ -579,11 +591,12 @@ struct LensRows: View {
         lens.magnification.map { Text(verbatim: $0.formatted(.number.precision(.fractionLength(0...1))) + "×") }
     }
 
-    /// "No RAW" under a lens that can't save RAW, or nothing.
+    /// "No RAW" under a lens that can't save RAW while Show No RAW on Lens Buttons is on (issue
+    /// #267), or nothing.
     ///
     /// - Parameter lens: The lens.
     private func detail(of lens: Lens) -> Text? {
-        lens.supportsBayerRAW
+        !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW)
             ? nil
             : Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
     }
@@ -628,4 +641,11 @@ enum LensName {
     static func magnificationLabel(for lens: Lens) -> String? {
         lens.magnification.map { $0.formatted(.number.precision(.fractionLength(0...1))) + "×" }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether Show No RAW on Lens Buttons is on (issue #267; docs/design/release-1.2.md, section
+    /// 2.3): the camera sets it from `NopeSettings.showsNoRAWOnLensButtons`, and the lens buttons,
+    /// the lens label, the lens rows and the pinch label read it. On where no camera sets it.
+    @Entry var showsNoRAWOnLensButtons = true
 }

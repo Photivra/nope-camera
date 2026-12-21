@@ -118,6 +118,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case shootingModes = "settings.shootingModes"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
+    /// The Show No RAW on Lens Buttons switch (issue #267), after Pinch, where a lens can't save
+    /// Bayer RAW.
+    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
     /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
     /// allow silence (issue #233).
     case shutterSound = "settings.shutterSound"
@@ -231,7 +234,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
+            .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
@@ -271,7 +274,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound: .camera
+        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound: .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
@@ -675,6 +678,8 @@ enum SettingsText {
     static let keepReadout = LocalizedStringResource("Keep Readout in Clean View", bundle: bundle, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: shows the Processed marker on the camera before taking a photo with a lens that can't save RAW.")
+    /// "Show No RAW on Lens Buttons" (issue #267, string 529).
+    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".
@@ -763,6 +768,7 @@ enum SettingsText {
         case .focusOnFaces: focusOnFaces
         case .shootingModes: shootingModes
         case .pinch: pinch
+        case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
         case .lastPhotoOpens: lastPhotoOpens
@@ -843,6 +849,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces, separated by commas. Not shown on screen.")
         case .pinch:
             LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
+        case .showNoRAWOnLensButtons:
+            LocalizedStringResource("Search keywords: Show No RAW on Lens Buttons", defaultValue: "no RAW, lens labels, lens buttons, processed", bundle: bundle, comment: "Settings search keywords for Show No RAW on Lens Buttons, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that hides \"No RAW\" under the lens buttons (issue #267). RAW is a file format name.")
         case .shutterSound, .accessibilityShutterSound:
             LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
         case .honestyShutterSound:
@@ -1083,7 +1091,8 @@ enum SettingsSearch {
         var hasFrontCamera = true
         /// Whether the app can tag a location.
         var offersLocation = true
-        /// Whether a lens has no Bayer RAW, so the Processed marker applies.
+        /// Whether a lens has no Bayer RAW, so the Processed marker and Show No RAW on Lens Buttons
+        /// (issue #267) apply.
         var offersProcessedMarker = false
         /// Whether a lens without Bayer RAW lets apps turn its distortion correction off, so the
         /// Distortion Correction switch changes something (``offersDistortionCorrection(on:)``).
@@ -1186,7 +1195,7 @@ enum SettingsSearch {
             case .photoSize: offersPhotoSize
             case .mirrorFrontCamera: hasFrontCamera
             case .detailsLocation: offersLocation
-            case .showProcessedMarker: offersProcessedMarker
+            case .showProcessedMarker, .showNoRAWOnLensButtons: offersProcessedMarker
             case .distortionCorrection: offersDistortionCorrection
             case .liveActivity: offersLiveActivity
             case .keepNightModeAfterAstro: offersAstro

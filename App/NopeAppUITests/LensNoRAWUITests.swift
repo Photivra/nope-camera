@@ -231,4 +231,43 @@ extension NopeAppUITests {
         XCTAssertGreaterThanOrEqual(row.lines, 2, "the row's lines run together")
         try auditScrollingScreen(app, checksContrast: !isPad)
     }
+
+    /// Show No RAW on Lens Buttons (issue #267; docs/design/release-1.2.md, section 2.3): on by
+    /// default in Settings › Camera; turned off, the lens without RAW is drawn on one line as the
+    /// others are, upright and sideways, its spoken value is unchanged, and the format status still
+    /// says the photo is processed. The audit runs on the switch and on the camera.
+    @MainActor
+    func testNoRAWSwitchDrawsTheLensOnOneLine() throws {
+        let app = launchWithTheNoRAWLensSelected()
+        openSettings(app)
+        let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show No RAW on Lens Buttons")).firstMatch
+        scrollSettings(app, to: toggle)
+        XCTAssertTrue(toggle.exists, "Show No RAW on Lens Buttons isn't in Settings")
+        XCTAssertEqual(toggle.value as? String, "1")
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        // The audit's text size changes can scroll the list: scroll to the switch again before
+        // the tap (docs/TESTING.md, "UI test repairs from the 1.1.0 Mac proof").
+        scrollSettings(app, to: toggle)
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
+        settle()
+        let telephoto = noRAWLens(app, "Telephoto")
+        XCTAssertEqual(telephoto.value as? String, "5×")
+        XCTAssertTrue((app.buttons["Photo Format"].value as? String ?? "").contains("Processed"), "the format status no longer says Processed")
+        guard let upright = noRAWItem(app, in: telephoto.frame, linesAlongX: false, "switch off, upright") else {
+            return XCTFail("the selected item couldn't be measured upright")
+        }
+        XCTAssertEqual(upright.lines, 1, "upright, the lens without RAW still has \(upright.lines) lines")
+        try audit(app)
+        guard !isPad else { return }
+        try turnSideways(app)
+        settle()
+        guard let sideways = noRAWItem(app, in: noRAWLens(app, "Telephoto").frame, linesAlongX: true, "switch off, sideways") else {
+            return XCTFail("the selected item couldn't be measured sideways")
+        }
+        XCTAssertEqual(sideways.lines, 1, "sideways, the lens without RAW still has \(sideways.lines) lines")
+        try audit(app)
+    }
 }
