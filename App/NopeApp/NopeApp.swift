@@ -207,10 +207,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)

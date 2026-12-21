@@ -37,3 +37,44 @@ struct PictureStyleSwipeTests {
         #expect(PictureStyleSwipe.outcome(of: .previous, library: library, current: nil, showsHint: true) == .showHint)
     }
 }
+
+/// The viewfinder's color table: the red table wins over a picture style (issue #362, PS18).
+@MainActor
+struct ViewfinderTableChoiceTests {
+    /// A style made from the 2-point identity table.
+    static func style() throws -> PictureStyle {
+        var library = PictureStyleLibrary(capacity: 25)
+        let id = PictureStyleID(rawValue: UUID())
+        _ = library.importFiles([PictureStyleFile(fileName: "Warm.cube", data: PictureStylesTextTests.identityCube)]) { id }
+        return try #require(library.style(id))
+    }
+
+    @Test func theRedTableWinsAtNight() throws {
+        let style = try Self.style()
+        let red = try #require(RedViewfinderConfig.table)
+        #expect(ViewfinderTableChoice.table(drawsInRed: true, redTable: red, style: style) == red)
+        #expect(ViewfinderTableChoice.table(drawsInRed: true, redTable: nil, style: style) == nil)
+    }
+
+    @Test func otherwiseTheStylesTableIsShown() throws {
+        let style = try Self.style()
+        let red = try #require(RedViewfinderConfig.table)
+        #expect(ViewfinderTableChoice.table(drawsInRed: false, redTable: red, style: style) == style.table)
+        #expect(ViewfinderTableChoice.table(drawsInRed: false, redTable: red, style: nil) == nil)
+    }
+}
+
+/// The format status names the style in use only while a copy is saved (issue #362, PS4).
+struct FormatChipStyleNameTests {
+    @Test func theNameShowsWithACopyFromTheRAW() {
+        let raw = CaptureFormat.bayerRAW(pixelFormat: "bgg4")
+        #expect(FormatChip.shownStyleName("Warm", format: raw, savedFormats: [.raw, .heif]) == "Warm")
+        #expect(FormatChip.shownStyleName("Warm", format: raw, savedFormats: [.jpeg]) == "Warm")
+        #expect(FormatChip.shownStyleName(nil, format: raw, savedFormats: [.raw, .heif]) == nil)
+    }
+
+    @Test func noNameWithTheRAWAloneOrAProcessedLens() {
+        #expect(FormatChip.shownStyleName("Warm", format: .bayerRAW(pixelFormat: "bgg4"), savedFormats: [.raw]) == nil)
+        #expect(FormatChip.shownStyleName("Warm", format: .processedFallback(.heif), savedFormats: [.heif]) == nil)
+    }
+}

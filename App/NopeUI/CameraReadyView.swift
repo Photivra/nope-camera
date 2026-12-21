@@ -839,7 +839,7 @@ struct CameraReadyView: View {
         {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
-                showsProcessedMarker: settings.showsProcessedMarker
+                showsProcessedMarker: settings.showsProcessedMarker, styleName: model.saveSettings.pictureStyle?.name
             ) {
                 showsFormats = true
             }
