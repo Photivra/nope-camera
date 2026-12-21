@@ -43915,6 +43915,315 @@ let table: ColorLookupTable
 The style's three-dimensional table. A one-dimensional file is stored expanded
 (``ColorLookupTable/init(expanding:)``, PS17).
 
+## `PictureStyleArchiving`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+protocol PictureStyleArchiving : Sendable
+```
+
+Turns a folder into one ZIP file (plan decision PS12).
+
+## `PictureStyleArchiving/archive(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError)
+```
+
+Archives a folder.
+
+- Parameters:
+  - folder: The folder to archive.
+  - destination: Where to write the ZIP. An existing file there is replaced.
+- Throws: ``PictureStyleExportError/failed`` when the archive couldn't be made or
+  written.
+
+## `PictureStyleBackup`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+enum PictureStyleBackup
+```
+
+The picture style backup (plan decisions PS12 and PS13): each style as a `.cube` file, and a
+style settings file with the styles' names, order and enabled state.
+
+Export writes these to a folder that the system turns into one ZIP
+(``PictureStyleArchiving``). Restore is an import: the person unzips the archive in the Files
+app and picks the `.cube` files together with the settings file;
+``PictureStyleLibrary/importFiles(_:newID:)`` reads the settings file through ``settings(from:)``.
+
+## `PictureStyleBackup/Settings`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+struct Settings
+```
+
+The settings file's contents: an encoding version and the styles in order. Nothing else
+is written, and unknown keys are ignored on reading (plan section 4.6).
+
+## `PictureStyleBackup/Settings/Entry`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+struct Entry
+```
+
+One style in the settings file.
+
+## `PictureStyleBackup/Settings/Entry/enabled`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var enabled: Bool
+```
+
+Whether the style is enabled.
+
+## `PictureStyleBackup/Settings/Entry/file`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var file: String
+```
+
+The name of the style's `.cube` file in the backup.
+
+## `PictureStyleBackup/Settings/Entry/init(name:file:enabled:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+init(name: String, file: String, enabled: Bool)
+```
+
+Creates an entry.
+
+- Parameters:
+  - name: The style's name.
+  - file: The style's file name.
+  - enabled: Whether it is enabled.
+
+## `PictureStyleBackup/Settings/Entry/name`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var name: String
+```
+
+The style's name.
+
+## `PictureStyleBackup/Settings/init(version:styles:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+init(version: Int, styles: [Entry])
+```
+
+Creates settings.
+
+- Parameters:
+  - version: The encoding version.
+  - styles: The styles, in order.
+
+## `PictureStyleBackup/Settings/styles`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var styles: [Entry]
+```
+
+The styles, in the library's order.
+
+## `PictureStyleBackup/Settings/version`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var version: Int
+```
+
+The encoding version, ``PictureStyleBackup/encodingVersion`` when written.
+
+## `PictureStyleBackup/archiveName`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static let archiveName: String
+```
+
+The name of the backup's ZIP file.
+
+## `PictureStyleBackup/encodingVersion`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let encodingVersion: Int
+```
+
+The settings file's encoding version. A file of a later version is refused.
+
+## `PictureStyleBackup/fallbackFileName`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let fallbackFileName: String
+```
+
+The name of a style's file when nothing of its name can be used.
+
+## `PictureStyleBackup/files(of:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func files(of library: PictureStyleLibrary) -> [PictureStyleFile]
+```
+
+The files of a backup: each style's `.cube` file, named from its name with characters
+that aren't safe in a file name removed and the name in its `TITLE` line where it can be
+written, then the settings file.
+
+- Parameter library: The person's styles.
+- Returns: The files, in library order, with the settings file last.
+
+## `PictureStyleBackup/isSettingsFile(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func isSettingsFile(_ fileName: String) -> Bool
+```
+
+Whether a picked file is the settings file, by its name without regard to case.
+
+- Parameter fileName: The file's name.
+- Returns: Whether it is the settings file.
+
+## `PictureStyleBackup/makeArchive(of:in:archiver:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static func makeArchive(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) throws(PictureStyleExportError) -> URL
+```
+
+Makes the backup ZIP of a library (plan section 4.6).
+
+The files of ``files(of:)`` are written to a folder inside `staging`, with complete file
+protection, and archived to ``archiveName`` in `staging`. The interface offers the ZIP to
+the person to save, then calls ``removeStaging(_:)`` when the export ends; the app also
+calls it at the next launch.
+
+- Parameters:
+  - library: The person's styles.
+  - staging: A folder of the app's own, emptied first.
+  - archiver: Makes the ZIP.
+- Returns: The ZIP's URL.
+- Throws: ``PictureStyleExportError/failed`` when a file or the archive couldn't be made.
+
+## `PictureStyleBackup/maximumSettingsFileSize`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let maximumSettingsFileSize: Int
+```
+
+The largest settings file read, in bytes. Twenty-five entries of a 60-character name and
+a file name take under 8 KB; 64 KB leaves room and stops a damaged file being read whole.
+
+## `PictureStyleBackup/removeStaging(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static func removeStaging(_ staging: URL)
+```
+
+Deletes the staging folder and everything in it. Nothing happens when it doesn't exist.
+
+- Parameter staging: The staging folder.
+
+## `PictureStyleBackup/settings(from:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func settings(from data: Data) -> Settings?
+```
+
+Reads a settings file, through the system's JSON decoder.
+
+- Parameter data: The file's bytes.
+- Returns: The settings, or `nil` when the file is larger than
+  ``maximumSettingsFileSize``, doesn't decode, or is of a later version.
+
+## `PictureStyleBackup/settingsFileName`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let settingsFileName: String
+```
+
+The settings file's name.
+
+## `PictureStyleBackup/uniqueFileName(for:taken:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func uniqueFileName(for name: String, taken: inout Set<String>) -> String
+```
+
+A `.cube` file name for a style, not yet used in the backup, compared without case.
+
+The name keeps letters, digits, spaces and common punctuation; it loses `/ \ : * ? " < >
+|`, which Files or other systems don't allow, and leading or trailing dots and spaces.
+A repeated name gets " 2", " 3" and so on.
+
+- Parameters:
+  - name: The style's name, already cleaned by ``PictureStyleName``.
+  - taken: The names used so far, lowercased; the new one is added.
+- Returns: The file name, ending in `.cube`.
+
+## `PictureStyleExportError`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+enum PictureStyleExportError
+```
+
+Why a picture style backup couldn't be made. An interface says plainly that the backup
+failed, never a path or the system's error text.
+
+## `PictureStyleExportError/failed`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+case failed
+```
+
+A file couldn't be written, or the system couldn't make the archive.
+
 ## `PictureStyleFile`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
@@ -44195,6 +44504,29 @@ case refused(fileName: String, reason: PictureStyleRefusal)
 
 The file was refused. `fileName` is the file's name cleaned by ``PictureStyleName``
 (an empty string when nothing readable is left), for the summary.
+
+## `PictureStyleImportItem/refusedSettings`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case refusedSettings
+```
+
+A backup's settings file was refused: it is too large, doesn't decode, is of a later
+version, names a file that wasn't imported with it, or is a second settings file. The
+`.cube` files imported anyway.
+
+## `PictureStyleImportItem/restoredSettings`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case restoredSettings
+```
+
+A backup's settings file was read, and its names, order and enabled states applied to
+the styles imported with it (plan section 4.6).
 
 ## `PictureStyleImportResult`
 
@@ -52893,6 +53225,47 @@ with no camera.
 
 - Parameter state: The camera's state.
 - Returns: The screen, for ``bars(on:isCleanView:isNightMode:)``.
+
+## `SystemFolderArchiver`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+struct SystemFolderArchiver
+```
+
+Archives a folder with the system: `NSFileCoordinator` reading the folder with the
+`forUploading` option, which "creates a zip file containing the item" (Apple,
+`NSFileCoordinator.ReadingOptions.forUploading`), so the app bundles no archive code.
+
+The system's ZIP is temporary and valid only inside the coordinator's block, so it is copied
+to `destination` there, with complete file protection.
+
+## `SystemFolderArchiver/archive(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError)
+```
+
+Archives a folder through the file coordinator and copies the system's ZIP out.
+
+- Parameters:
+  - folder: The folder to archive.
+  - destination: Where to write the ZIP, with complete file protection.
+- Throws: ``PictureStyleExportError/failed`` when the coordinator reports an error, or the
+  ZIP couldn't be read or written to `destination`.
+
+## `SystemFolderArchiver/init()`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+init()
+```
+
+Creates the archiver.
 
 ## `SystemPressureReading`
 
