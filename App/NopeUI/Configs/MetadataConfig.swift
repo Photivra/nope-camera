@@ -13,14 +13,11 @@ enum MetadataConfig {
     /// that app's allowlist to document.
     static let policy = MetadataPolicy.documented
 
-    /// The details that come on when the person turns off Remove All Optional Details: the
-    /// "Default" column of docs/PRIVACY.md, 1.1.0's seven. Location, sub-second time, the time
-    /// zone, the system version, the maker notes and the name and copyright stay off. For another
-    /// app: any set of `MetadataItem`s.
-    static let itemsOnWhenCustomizing: Set<MetadataItem> = [
-        .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
-        .exposureSettings, .appNameAndVersion,
-    ]
+    /// The details that come on when the person turns off Remove All Optional Details: none
+    /// (the maintainer's decision of 2026-12-21: the least metadata by default, and the person
+    /// turns on each detail they want). Until 1.2 it was 1.1.0's seven. For another app: any set
+    /// of `MetadataItem`s.
+    static let itemsOnWhenCustomizing: Set<MetadataItem> = []
 
     /// The texts written in the app's words (decision 211, item A14): "Generic camera", the
     /// DNG's `UniqueCameraModel` when the person hides the exact camera model, as in 1.1.0

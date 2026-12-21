@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 - HEIF and JPEG copies are developed with no tone curve, so they look flat and low in contrast, ready for editing. The Look setting (Standard or Flat) is removed from Settings and from the format sheet; a stored or preset Standard is read as no curve, and nothing else resets. HEIF and JPEG Copies says how copies are developed, and a new Help topic, "How HEIF and JPEG copies are developed", replaces "Choose the look of copies". A picture style can still add the standard curve with Tone Curve with Styles, and that copy's details then say so (#353).
 - Interval: the Interval card starts from the series used last, also after a relaunch. The camera still opens on Single; a preset or a Shortcut with its own series uses that one, and Factory Defaults forgets it (#274).
+- Details in Each Photo: turning off Remove All Optional Details no longer turns on seven details; you turn on each one you want.
 - Keep Screen On: Dim After offers 15, 30 and 45 minutes and 1 hour, and the camera stays live until the screen dims, then pauses; a touch brightens the screen and resumes it. After 1 hour without a touch, the phone's Auto-Lock applies again (#260).
 
 ### For developers

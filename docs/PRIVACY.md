@@ -654,26 +654,28 @@ every file is read back against it before it is saved.
 - **With the master off,** the user sets each item one by one.
 
 The "Default" column below is each item's setting when the user turns the master off: Photivra
-Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`. Because
-turning the master on clears every item, turning it off always starts from these defaults.
+Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`, which is empty from 1.2
+(the maintainer's decision of 2026-12-21: the least metadata by default, and the person turns on
+each item they want; 1.1 turned on seven). Because turning the master on clears every item,
+turning it off always starts from these defaults.
 
 ### Switches (removing these never breaks the photo)
 
 | Item | Default | What turning it off costs (shown in the app) | Device tag check |
 |---|---|---|---|
 | Location (latitude, longitude, altitude) | Off | Nothing. Location is only added if you turn it on | Not written by the system; written by the app from the device's location (see "Location") |
-| Date and time taken | On | Photos sorts by the date you saved it instead | Present (`DateTime*`, XMP dates) |
+| Date and time taken | Off | Photos sorts by the date you saved it instead | Present (`DateTime*`, XMP dates) |
 | Sub-second time | Off | Nothing visible | Present (`SubSecTime*`) |
 | Time zone | Off | The photo's local time can't be converted to other zones | Present (`OffsetTime*`) |
-| Camera make and model | On | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
-| Lens make and model | On | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
-| Exact camera model for RAW editors (`UniqueCameraModel`) | On | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
+| Camera make and model | Off | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
+| Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
+| Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
 | Lens correction instructions (DNG opcodes) | On | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
-| Exposure settings (shutter, ISO, aperture, focal length) | On | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
+| Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
 | Your name and copyright | Off | Nothing; only written if you enter them | Not written by the system |
-| App name and version ("Photivra Nope Camera" and its version) | On | Apps can't show what made the file | Written by the app |
+| App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
 
 Serial numbers, unique image IDs and raw data IDs are never written, by the system or by the app,

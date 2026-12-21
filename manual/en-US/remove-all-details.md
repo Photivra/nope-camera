@@ -22,8 +22,8 @@ First on [Details in Each Photo](settings:settings.details.removeAll).
 
 - **On**: no optional detail is saved, Location included. The Settings row shows
   **{ui:Required Only}**.
-- **Off**: you choose each detail. Turning it off turns on
-  {fact:details.onWhenCustomizing}. The row shows **{ui:Custom}**, or
+- **Off**: you choose each detail. Turning it off turns no detail on by itself; you turn on
+  each one you want. The row shows **{ui:Custom}**, or
   **{ui:Custom, Location On}** while Location is on.
 
 It is {fact:details.removeAllDefault} until you change it.

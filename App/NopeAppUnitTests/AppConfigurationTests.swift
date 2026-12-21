@@ -30,17 +30,14 @@ struct AppConfigurationTests {
         #expect(MetadataConfig.policy.fields == MetadataField.catalog)
     }
 
-    /// The seven details of docs/PRIVACY.md's "Default" column; Location stays off.
-    @Test func theDetailsOnWhenCustomizingAre110s() {
-        let seven: Set<MetadataItem> = [
-            .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
-            .exposureSettings, .appNameAndVersion,
-        ]
-        #expect(NopeConfiguration.app.itemsOnWhenCustomizing == seven)
-        #expect(!NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))
+    /// No detail comes on when the master is turned off: the person turns on each one
+    /// (the maintainer's decision of 2026-12-21).
+    @Test func noDetailComesOnWhenCustomizing() {
+        #expect(NopeConfiguration.app.itemsOnWhenCustomizing.isEmpty)
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.setRemovesAllOptionalDetails(false)
-        #expect(settings.metadata.enabledItems == seven)
+        #expect(settings.metadata.isCustom)
+        #expect(settings.metadata.enabledItems.isEmpty)
     }
 
     // MARK: - Factory settings

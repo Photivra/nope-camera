@@ -19,9 +19,8 @@ because a photo can't be opened or shown correctly without them.
 ## Choose the details {#choose}
 
 1. Open [Details in Each Photo](settings:settings.details).
-2. Turn off **{ui:Remove All Optional Details}**. These details turn on:
-   {fact:details.onWhenCustomizing}.
-3. Under **{ui:Other Details}**, turn each detail on or off. The line under each one says
+2. Turn off **{ui:Remove All Optional Details}**. No detail turns on by itself.
+3. Under **{ui:Other Details}**, turn on each detail you want. The line under each one says
    what turning it off changes.
 4. To also save where each photo was taken, turn on **{ui:Location}**. See
    [Location](topic:location).

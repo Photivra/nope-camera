@@ -144,11 +144,6 @@ struct ManualFactsTests {
         "liveActivity.default": .compare { FactWords.onOff(FactWords.newSettings().showsLiveActivity) },
         "lastPhoto.sessionLimit": .compare { FactWords.count(NopeConfiguration.app.viewer.maximumRecords, "photo") },
         "lastPhoto.previews": .compare { String(NopeConfiguration.app.viewer.maximumPreviews) },
-        "details.onWhenCustomizing": .compare {
-            let titles = MetadataItem.offeredInSettings.filter(NopeConfiguration.app.itemsOnWhenCustomizing.contains)
-                .map { String(localized: PrivacySettingsView.title(of: $0)) }
-            return FactWords.list(titles, "and", serialComma: true)
-        },
         "details.removeAllDefault": .compare { FactWords.onOff(MetadataSettings().removesAllOptionalDetails) },
         "location.default": .compare {
             FactWords.onOff(MetadataSettings().isOn(.location) || NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))

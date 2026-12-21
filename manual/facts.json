@@ -171,10 +171,6 @@
     "text": "Photos",
     "compare": "The name (LastPhotoOpensText.string) of a new NopeSettings()'s lastPhotoOpens (.photos when never set), Sources/NopeCore/NopeSettings.swift; Factory Defaults sets the same (issue #263)"
   },
-  "details.onWhenCustomizing": {
-    "text": "Date and Time Taken, Camera Make and Model, Lens Make and Model, Exact Model for RAW Editors, Lens Correction Instructions, Exposure Settings, and App Name and Version",
-    "compare": "The titles (PrivacySettingsView.title(of:)) of MetadataItem.offeredInSettings that NopeConfiguration.app.itemsOnWhenCustomizing holds, in order, App/NopeUI/Configs/MetadataConfig.swift"
-  },
   "details.removeAllDefault": {
     "text": "on",
     "compare": "A new MetadataSettings().removesAllOptionalDetails, true"
