@@ -305,8 +305,8 @@ requires access"; a custom screen before the alert may have "only one button", t
 - **How:** no screen of the app's own. The switch to Video is the context, and the system alert
   carries the purpose string: "Photivra Nope Camera records sound with your videos. It is saved
   only in the video file." (VT66, in `InfoPlist.xcstrings`; the name follows the catalog's rule
-  for permission prompts). Decision V20 offers a one-button explanation first, as the camera has
-  at first run.
+  for permission prompts). The maintainer chose this on 2026-12-21 (V20) over a one-button
+  explanation first and over asking at the first press of record.
 - **After "Don't Allow":** Video works and records no sound. The meter's place shows "No sound"
   with the struck-through microphone (part 1), the Sound row in Q and in Settings reads "Off:
   microphone access is off" with **Open Settings** (VT67), and the format line and What's in This
@@ -688,7 +688,7 @@ Each is asked one at a time. Until answered, the design is written to the recomm
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
-| V20 | How does the app ask for the microphone the first time the camera is in Video? | The system alert alone, with the purpose string; the switch to Video is the context | A one-button explanation first ("Continue"), as at first run; or ask only at the first press of record |
+| V20 | How does the app ask for the microphone the first time the camera is in Video? | **Decided 2026-12-21, as recommended:** the system alert alone, with the purpose string; the switch to Video is the context | A one-button explanation first ("Continue"), as at first run; or ask only at the first press of record |
 | V21 | Are Viewfinder Look and Frame Guides also in Pro Tools › Live Aids, beside False Color? | Yes: they change only the screen and are needed while framing | No: Settings › Video only, as V5 |
 | V22 | Is Time-lapse a setting (part 1) or a word on the camera? | A setting, with the markers of F3 | A row in Video with "Video" and "Time-lapse", as Photo has its modes |
 | V23 | Does video get one of the ten Siri phrases? | Yes: "Start recording with nope." takes the slot of the least used phrase, which stays an action in Shortcuts | No phrase in 1.3.0; actions in Shortcuts only |
