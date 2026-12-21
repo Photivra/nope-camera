@@ -300,8 +300,9 @@ struct MovableOverlaysLayer: View {
         MovableOverlayFrames.leading(translation, isRightToLeft: layoutDirection == .rightToLeft)
     }
 
-    /// One overlay at its frame, measured, with its gesture and Move actions. Without a frame it
-    /// is laid out unseen, so its size is known, and is out of the accessibility tree.
+    /// One overlay at its frame, with its gesture and Move actions, and an unseen copy at its own
+    /// size that measures it. Without a frame only the copy is laid out, out of the
+    /// accessibility tree.
     ///
     /// - Parameters:
     ///   - overlay: The overlay.
@@ -316,12 +317,20 @@ struct MovableOverlaysLayer: View {
         let shown = frame.map { frame in
             isDragged ? MovableOverlayFrames.dragged(frame, by: leading(drag?.translation ?? .zero), inputs) : frame
         }
-        let measured = MovableOverlayContent(overlay, model: model, settings: settings)
+        // Laid out unseen at its own size, to be measured: a moved overlay is drawn at that size.
+        // `hidden()`, not opacity with accessibilityHidden: the readout's lines stayed in the
+        // accessibility tree that way, off the window.
+        MovableOverlayContent(overlay, model: model, settings: settings)
             .fixedSize()
             .onGeometryChange(for: CGSize.self) { $0.size } action: { sizes[overlay] = $0 }
+            .hidden()
+            .allowsHitTesting(false)
         if let shown {
             let actions = moveActions(overlay, frames: frames, inputs: inputs)
-            measured
+            MovableOverlayContent(overlay, model: model, settings: settings)
+                // The frame's size: a moved overlay's own size, or the slot's, which the aids row
+                // may have made narrower than the overlay's own size, as the panel drew it before.
+                .frame(width: shown.width, height: shown.height)
                 // The readout is a list of lines, each an element: its actions go on each line.
                 .environment(\.movableOverlayActions, overlay == .liveReadout ? actions : [])
                 .accessibilityActions {
@@ -337,12 +346,6 @@ struct MovableOverlaysLayer: View {
                 .scaleEffect(isDragged && !reduceMotion ? Self.liftScale : 1)
                 .animation(reduceMotion ? nil : .default, value: isDragged)
                 .position(x: shown.midX, y: shown.midY)
-        } else {
-            // Laid out only to be measured. `hidden()`, not opacity with accessibilityHidden:
-            // the readout's lines stayed in the accessibility tree that way, off the window.
-            measured
-                .hidden()
-                .allowsHitTesting(false)
         }
     }
 
