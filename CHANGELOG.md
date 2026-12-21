@@ -17,7 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Settings: the Live Activity switch's explanation names the Dynamic Island only for iPhones that have one (#282).
 - Siri and Shortcuts: the light and night mode each have one action with On or Off, Turn the Light On or Off and Set Night Mode, so Help and Quick Start fit Apple's limit of ten Siri shortcuts. The spoken phrases are unchanged, and shortcuts made with Turn On the Light, Turn Off the Light or the earlier Set Night Mode keep working (#195).
 - Help: Shoot RAW and the processing topic say the RAW is one frame, never several frames merged into one, instead of naming ProRAW (#283).
-- Sheets with Help and Done, such as What's in This Photo, keep their title centered in the top bar on every iPhone (#285).
+- Sheets with Help and Done, such as What's in This Photo, show their title as a large title under the top bar, in the same place on every iPhone, growing with the text size (#285).
 - About and Licenses says that most of the app's code and documentation was written with Claude, an AI model made by Anthropic, and that the app adds no AI image processing to photos, in the website's words (#318).
 - About: the Send Feedback note says plainly how email is used and kept, as the support page does (#326).
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
