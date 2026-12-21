@@ -216,7 +216,8 @@ design keeps V3 and makes the ask fair: section 5.
 
 **F12. Words.** U.S. English is the project's language, so "False Colour" becomes "False Color"
 everywhere, part 1's prose included. Four names are film-set or engineering words that the app
-can say more plainly; the proposals are decision V25:
+can say more plainly. The maintainer accepted the first three rows and the spelling on 2026-12-21
+(V25); the fourth row is a proposal for the Honesty review:
 
 | Part 1 | Proposed | Why |
 | --- | --- | --- |
@@ -698,7 +699,7 @@ Each is asked one at a time. Until answered, the design is written to the recomm
 | V22 | Is Time-lapse a setting (part 1) or a word on the camera? | **Decided 2026-12-21, as recommended:** a setting, with the markers of F3 | A row in Video with "Video" and "Time-lapse", as Photo has its modes |
 | V23 | Does video get one of the ten Siri phrases? | **Decided 2026-12-21:** yes; "Start recording with nope." takes Open Quick Start's slot. Open Quick Start stays an action in Shortcuts, and Open Help keeps its phrase | Take Bracket's slot; or no phrase in 1.3.0 |
 | V24 | Where does video sit on the store page and the site? | **Decided 2026-12-21, as recommended:** its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
-| V25 | The four names of F12 | As proposed | Keep part 1's names |
+| V25 | The names of F12 | **Decided 2026-12-21:** Viewfinder Look (As Recorded, Normal Contrast), Red Frame While Recording and "False Color", as proposed. The one label for HEVC was not part of the question and stays a proposal for the Honesty review | Keep part 1's names |
 | V26 | Are the lens buttons and pills dimmed during a recording (F14)? | Yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
 
 **Changes to part 1 that follow from this page,** made in part 1 only after the maintainer's
