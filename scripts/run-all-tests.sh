@@ -21,7 +21,7 @@
 #                   package's six products (package-consumer; issue #202). No Simulator
 #   example-app     Examples/ExampleCamera built for a generic iOS device, then
 #                   scripts/check-brand.sh --products on the built app (example-app; issue #206).
-#                   No Simulator. The brand check fails until #315 (docs/TESTING.md)
+#                   No Simulator. The brand check fails until #380 (docs/TESTING.md)
 #   ui-build        build-for-testing of the app and its UI tests, and the launch screen checks of
 #                   the built app (ui-build)
 #   ui-tests        every iPhone shard (scripts/run-ui-test-shard.sh; ui-tests-shard, ui-tests)

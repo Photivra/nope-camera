@@ -377,7 +377,7 @@ jobs:
           xcodebuild build -quiet -project Examples/ExampleCamera/ExampleCamera.xcodeproj
           -scheme ExampleCamera -destination 'generic/platform=iOS'
           -derivedDataPath "$RUNNER_TEMP/example-app" CODE_SIGNING_ALLOWED=NO
-      # Known failure until #315: C2PAC.framework's Info.plist has the bundle identifier
+      # Known failure until #380: C2PAC.framework's Info.plist has the bundle identifier
       # com.photivra.nope.C2PAC, set by scripts/build-c2pa-lib.sh and part of the published
       # library, so every app built on the package ships it. The check makes no exception for it:
       # it lists every file that names Photivra, so a second hit shows beside the known one.
