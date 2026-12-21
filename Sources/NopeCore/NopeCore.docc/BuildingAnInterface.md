@@ -125,8 +125,13 @@ let backend = SimulatedCaptureBackend(
     capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
     capturePreference: .bayerRAWWhereAvailable
 )
-let interface = TextInterface(model: CameraModel(backend: backend))
+let interface = TextInterface(
+    model: CameraModel(driveOptions: configuration.drive, timingOptions: configuration.timing, backend: backend))
 ```
+
+`configuration` is your app's ``NopeConfiguration``: the model takes its lists and limits
+(``DriveOptions``) and its timings and warning thresholds (``TimingOptions``), and the package has
+no default for either.
 
 In a SwiftUI interface, pass the model to your root view and read ``CameraModel/state`` in
 `body`; observation updates the view when the state changes.

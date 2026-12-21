@@ -246,6 +246,7 @@
 				Configs/BrandConfig.swift,
 				Configs/CaptureConfig.swift,
 				Configs/DevelopmentConfig.swift,
+				Configs/DriveConfig.swift,
 				Configs/FactorySettingsConfig.swift,
 				Configs/FilesConfig.swift,
 				Configs/MetadataConfig.swift,
@@ -253,6 +254,8 @@
 				Configs/README.md,
 				Configs/PictureStylesConfig.swift,
 				Configs/RedViewfinderConfig.swift,
+				Configs/TimingConfig.swift,
+				Configs/ViewfinderConfig.swift,
 			);
 			target = E10000000000000000000401 /* NopeUI */;
 		};

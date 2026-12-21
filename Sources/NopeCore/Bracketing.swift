@@ -7,13 +7,6 @@ import Foundation
 /// (`AVCapturePhotoBracketSettings` with `AVCaptureManualExposureBracketedStillImageSettings`),
 /// so each frame's ISO and shutter are set exactly.
 public struct BracketSettings: Equatable, Hashable, Sendable {
-    /// The frame counts the app offers: 3, 5 or 7, each up to the lens's
-    /// ``Lens/maxBracketedPhotoCount``.
-    public static let frameCounts = [3, 5, 7]
-
-    /// The steps between frames the app offers, in EV: 1/3, 2/3, 1 and 2 stops.
-    public static let steps: [Double] = [1.0 / 3.0, 2.0 / 3.0, 1, 2]
-
     /// The bracket an interface offers first: 3 frames, 1 EV apart, darkest first
     /// (docs/design/BRACKETING.md, section 4).
     public static let standard = BracketSettings(frameCount: 3, step: 1)
@@ -31,8 +24,10 @@ public struct BracketSettings: Equatable, Hashable, Sendable {
     /// Creates bracket settings.
     ///
     /// - Parameters:
-    ///   - frameCount: The number of frames, one of ``frameCounts``.
-    ///   - step: The difference between neighboring frames in EV, one of ``steps``.
+    ///   - frameCount: The number of frames, one of the app's
+    ///     ``DriveOptions/exposureBracketFrameCounts``.
+    ///   - step: The difference between neighboring frames in EV, one of the app's
+    ///     ``DriveOptions/exposureBracketSteps``.
     ///   - order: The order of the frames.
     public init(frameCount: Int, step: Double, order: BracketOrder = .darkestFirst) {
         self.frameCount = frameCount
@@ -58,15 +53,6 @@ public struct BracketSettings: Equatable, Hashable, Sendable {
     /// - Returns: The new settings.
     public func with(frameCount: Int? = nil, step: Double? = nil, order: BracketOrder? = nil) -> BracketSettings {
         BracketSettings(frameCount: frameCount ?? self.frameCount, step: step ?? self.step, order: order ?? self.order)
-    }
-
-    /// The frame counts a lens can take.
-    ///
-    /// - Parameter lens: The lens.
-    /// - Returns: The members of ``frameCounts`` up to the lens's limit; empty when it can't
-    ///   bracket.
-    public static func frameCounts(for lens: Lens) -> [Int] {
-        frameCounts.filter { $0 <= lens.maxBracketedPhotoCount }
     }
 }
 
@@ -404,7 +390,7 @@ public struct IntervalSettings: Equatable, Sendable {
     public var startDelay: SelfTimerDelay?
 
     /// Whether the series stops before the next photo when the battery is at or below
-    /// ``AstroModel/stopBatteryLevel`` and not charging (issue #213). Off by default, so a series
+    /// the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging (issue #213). Off by default, so a series
     /// behaves as in 1.0.0 until the person chooses it. Only where the battery can be read
     /// (``DeviceStatus/canRead``): the Lock Screen camera has no reader, and never stops for it.
     public var stopsOnLowBattery: Bool
@@ -473,29 +459,31 @@ public struct IntervalSettings: Equatable, Sendable {
             retakesInterruptedPhotos: retakesInterruptedPhotos, showsEstimate: showsEstimate)
     }
 
-    /// The intervals an interface lists, in seconds: 1 second to 1 hour.
-    public static let listedIntervals: [Double] = [1, 2, 3, 5, 10, 15, 20, 30, 60, 120, 300, 600, 900, 1800, 3600]
-
-    /// The photo counts an interface lists, from 2 to the 999 the app allows.
-    public static let listedCounts = [2, 3, 5, 10, 20, 30, 50, 100, 200, 500, 999]
-
     /// The whole hours an interface lists for the time: 0 to 24.
     public static let listedHours = Array(0...24)
 
     /// The minutes an interface lists for the time: 0 to 59.
     public static let listedMinutes = Array(0...59)
 
-    /// The intervals to list for these settings: ``listedIntervals``, with ``interval`` added in
-    /// order when it isn't one of them (a value set from Siri, Shortcuts or a preset), so a
-    /// picker always shows the value in use.
-    public var intervalChoices: [Double] {
-        Self.listedIntervals.contains(interval) ? Self.listedIntervals : (Self.listedIntervals + [interval]).sorted()
+    /// The intervals to list for these settings: the app's listed intervals, with ``interval``
+    /// added in order when it isn't one of them (a value set from Siri, Shortcuts or a preset), so
+    /// a picker always shows the value in use.
+    ///
+    /// - Parameter options: The app's options (``DriveOptions/listedIntervals``).
+    /// - Returns: The intervals, in seconds, rising.
+    public func intervalChoices(_ options: DriveOptions) -> [Double] {
+        let listed = options.listedIntervals
+        return listed.contains(interval) ? listed : (listed + [interval]).sorted()
     }
 
-    /// The photo counts to list for these settings: ``listedCounts``, with ``count`` added in
-    /// order when it isn't one of them.
-    public var countChoices: [Int] {
-        Self.listedCounts.contains(count) ? Self.listedCounts : (Self.listedCounts + [count]).sorted()
+    /// The photo counts to list for these settings: the app's listed counts, with ``count`` added
+    /// in order when it isn't one of them.
+    ///
+    /// - Parameter options: The app's options (``DriveOptions/listedPhotoCounts``).
+    /// - Returns: The counts, rising.
+    public func countChoices(_ options: DriveOptions) -> [Int] {
+        let listed = options.listedPhotoCounts
+        return listed.contains(count) ? listed : (listed + [count]).sorted()
     }
 
     /// The whole hours of ``duration``, for the time's Hours picker.
@@ -748,7 +736,7 @@ public enum IntervalEnd: Equatable, Sendable {
     case stopped
 
     /// It stopped before a photo because the battery was at or below
-    /// ``AstroModel/stopBatteryLevel`` and not charging
+    /// the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging
     /// (``IntervalSettings/stopsOnLowBattery``, issue #213).
     case batteryLow
 

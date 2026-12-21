@@ -23,23 +23,13 @@ public enum PreviewRate: Equatable, Sendable {
 /// the full rate while zero shutter lag is on, until device check 28 shows that the lower rate
 /// doesn't change a photo's exposure.
 public enum PreviewRateRule {
-    /// How long the camera screen goes untouched before the rate is lowered, normally. A tool
-    /// setting, provisional: device check 28 (plan, section 7) measures the idle power with it
-    /// and may change it.
-    public static let idleDelay: Duration = .seconds(10)
-
-    /// The same wait at a serious heat level or in Low Power Mode, shorter so the preview's cost
-    /// is the first thing lowered (Apple asks apps to reduce work at the serious thermal state:
-    /// [ProcessInfo.ThermalState.serious](https://developer.apple.com/documentation/foundation/processinfo/thermalstate/serious)).
-    /// Provisional, as ``idleDelay``.
-    public static let constrainedIdleDelay: Duration = .seconds(3)
-
     /// The rate the viewfinder should run at.
     ///
     /// Always ``PreviewRate/full`` while a series (a burst, a bracket, an interval, a timer, an
     /// astro or focus bracket run) is running or a control is in use; otherwise
-    /// ``PreviewRate/reduced`` once the screen has gone untouched for ``idleDelay``, or
-    /// ``constrainedIdleDelay`` at a serious or critical heat level or in Low Power Mode.
+    /// ``PreviewRate/reduced`` once the screen has gone untouched for the app's
+    /// ``TimingOptions/previewIdleDelay``, or its ``TimingOptions/constrainedPreviewIdleDelay`` at
+    /// a serious or critical heat level or in Low Power Mode (decision 211, item A18).
     ///
     /// - Parameters:
     ///   - idleFor: The time since the last touch, press, photo or control change, on the
@@ -48,13 +38,26 @@ public enum PreviewRateRule {
     ///   - isControlInUse: Whether a control (a dial, a slider, a menu, a sheet) is open or held.
     ///   - heat: The device's heat level.
     ///   - isLowPowerMode: Whether Low Power Mode is on.
+    ///   - timing: The app's timings, for the two delays.
     /// - Returns: The rate.
     public static func rate(
-        idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool
+        idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool,
+        timing: TimingOptions
     ) -> PreviewRate {
         guard !isSeriesRunning, !isControlInUse else { return .full }
-        let constrained = heat >= .serious || isLowPowerMode
-        return idleFor >= (constrained ? constrainedIdleDelay : idleDelay) ? .reduced : .full
+        return idleFor >= delay(heat: heat, isLowPowerMode: isLowPowerMode, timing: timing) ? .reduced : .full
+    }
+
+    /// The idle delay that applies now: the constrained one at a serious or critical heat level
+    /// or in Low Power Mode, otherwise the normal one.
+    ///
+    /// - Parameters:
+    ///   - heat: The device's heat level.
+    ///   - isLowPowerMode: Whether Low Power Mode is on.
+    ///   - timing: The app's timings.
+    /// - Returns: The delay.
+    static func delay(heat: HeatLevel, isLowPowerMode: Bool, timing: TimingOptions) -> Duration {
+        heat >= .serious || isLowPowerMode ? timing.constrainedPreviewIdleDelay : timing.previewIdleDelay
     }
 
     /// How long until the rate may next change on its own: the time left until the idle delay
@@ -67,12 +70,14 @@ public enum PreviewRateRule {
     ///   - isControlInUse: Whether a control is in use.
     ///   - heat: The device's heat level.
     ///   - isLowPowerMode: Whether Low Power Mode is on.
+    ///   - timing: The app's timings, for the two delays.
     /// - Returns: The wait, or `nil`.
     public static func timeUntilReduced(
-        idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool
+        idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool,
+        timing: TimingOptions
     ) -> Duration? {
         guard !isSeriesRunning, !isControlInUse else { return nil }
-        let delay = heat >= .serious || isLowPowerMode ? constrainedIdleDelay : idleDelay
+        let delay = delay(heat: heat, isLowPowerMode: isLowPowerMode, timing: timing)
         return idleFor < delay ? delay - idleFor : nil
     }
 }

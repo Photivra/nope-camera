@@ -15,7 +15,7 @@ struct RememberedDriveTests {
 
     /// A started camera on the wide lens, which can take a bracket, with an exposure reported.
     static func makeModel(lenses: [Lens] = [Fixtures.wide]) async -> CameraModel {
-        let model = CameraModel(backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         await model.manual.record(Fixtures.reading)
         return model
@@ -183,7 +183,7 @@ struct RememberedDriveTests {
     @Test func theDelayIsKeptWhileACountdownRuns() async {
         let ticker = Ticker()
         let model = CameraModel(
-            backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver(),
             sleep: { _ in await ticker.sleep() })
         await model.send(.start)
         await model.send(.drive(.setMode(.timer(.threeSeconds))))
@@ -515,7 +515,7 @@ struct RememberedDriveTests {
         let preset = try presets.saveCurrent(named: "Later", camera: nil)
         settings.storeRememberedDrive(RememberedDrive())
         // Not started: no capabilities, so the lens and mode don't change.
-        let model = CameraModel(backend: ScriptedManualBackend(lenses: [Fixtures.wide]), saver: nil, sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [Fixtures.wide]), saver: nil, sleep: { _ in })
 
         let result = await presets.apply(.saved(preset.id), camera: model, location: nil)
         #expect(result.notices == [.cameraNotReady])

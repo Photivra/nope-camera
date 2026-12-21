@@ -78,7 +78,7 @@ struct KeepScreenOnTests {
         let screen = CountingScreen(brightness: brightness)
         let clock = KeeperClock()
         let keeper = SeriesScreenKeeper(
-            screen: screen, rule: .standard, now: { clock.now }, sleep: { deadline in await clock.sleep(until: deadline) })
+            screen: screen, dimmedBrightness: TimingOptions.test.dimmedBrightness, rule: .standard, now: { clock.now }, sleep: { deadline in await clock.sleep(until: deadline) })
         return (keeper, screen, clock)
     }
 
@@ -181,7 +181,7 @@ struct KeepScreenOnTests {
         #expect(!keeper.isDimmed)
         await Self.advance(clock, by: .seconds(1))
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
         #expect(screen.isIdleTimerDisabled)
         // The cover's touch brightens and counts as activity: dims again 2 minutes later.
         keeper.brighten()
@@ -337,7 +337,7 @@ struct KeepScreenOnTests {
         #expect(keeper.isDimmed)
         keeper.update(isSeriesRunning: true, isInForeground: true, keepScreenOn: Self.conditions())
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
         // The series ends with the setting off: everything is put back.
         keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions { $0.isSwitchOn = false })
         #expect(screen.brightness == 0.9)
@@ -374,13 +374,13 @@ struct KeepScreenOnTests {
         let (keeper, screen, _) = Self.keeper(brightness: 0.11)
         keeper.update(isSeriesRunning: true, isInForeground: true)
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
     }
 
     @Test func theSystemClockSchedulesTheWakeUp() async {
         let screen = CountingScreen(brightness: 0.8)
         let keeper = SeriesScreenKeeper(
-            screen: screen, rule: KeepScreenOnRule(dimDelay: .milliseconds(20), lowPowerDimDelay: .milliseconds(20), limit: .seconds(60)))
+            screen: screen, dimmedBrightness: TimingOptions.test.dimmedBrightness, rule: KeepScreenOnRule(dimDelay: .milliseconds(20), lowPowerDimDelay: .milliseconds(20), limit: .seconds(60)))
         keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions())
         await waitUntil { keeper.isDimmed }
         #expect(keeper.isDimmed)
@@ -393,7 +393,7 @@ struct KeepScreenOnTests {
     // MARK: - Activity from the model
 
     @Test func theModelCountsThePersonsActionsAndPhotos() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens), saver: CameraModelTests.saver())
         await model.send(.start)
         await model.send(.setInForeground(true))
         await model.send(.releasePhotoPreviews)
@@ -538,7 +538,7 @@ struct KeepScreenOnTests {
             #expect(!keeper.isDimmed, "\(choice)")
             await Self.advance(clock, by: .seconds(1))
             #expect(keeper.isDimmed, "\(choice)")
-            #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness, "\(choice)")
+            #expect(screen.brightness == TimingOptions.test.dimmedBrightness, "\(choice)")
             clock.wakeAll()
         }
     }
@@ -582,7 +582,7 @@ struct KeepScreenOnTests {
         let (keeper, screen, clock) = Self.keeper(brightness: 0.7)
         keeper.update(isSeriesRunning: true, isInForeground: true, keepScreenOn: Self.conditions { $0.dimAfter = .never })
         #expect(keeper.isDimmed)
-        #expect(screen.brightness == SeriesScreenKeeper.dimmedBrightness)
+        #expect(screen.brightness == TimingOptions.test.dimmedBrightness)
         clock.wakeAll()
     }
 

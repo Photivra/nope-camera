@@ -56,7 +56,7 @@ extension CameraModel {
         case .setOn(false):
             await turnOffAstro()
         case .setFrameCount(let count):
-            if isIdle { astro.setFrameCount(count) }
+            if isIdle { astro.setFrameCount(count, offered: driveOptions.astroFrameCounts) }
         case .setStartDelay(let delay):
             if isIdle { astro.setStartDelay(delay) }
         case .stop:

@@ -44,7 +44,8 @@ struct FactorySettingsTests {
                 luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
                 moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5, look: .none),
             metadataText: TestConfiguration.secondMetadataText, dngPreview: .none, viewer: TestConfiguration.secondViewer,
-            capture: TestConfiguration.secondCapture)
+            capture: TestConfiguration.secondCapture, timing: TestConfiguration.secondTiming,
+            drive: TestConfiguration.secondDrive)
     }
 
     // MARK: - The empty snapshot and the built-in values
@@ -54,7 +55,8 @@ struct FactorySettingsTests {
         let configuration = NopeConfiguration(
             metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location],
             development: .neutral, metadataText: TestConfiguration.secondMetadataText, dngPreview: .none,
-            viewer: TestConfiguration.secondViewer, capture: TestConfiguration.secondCapture)
+            viewer: TestConfiguration.secondViewer, capture: TestConfiguration.secondCapture,
+            timing: TestConfiguration.secondTiming, drive: TestConfiguration.secondDrive)
         #expect(configuration.metadataPolicy == .documented)
         #expect(configuration.factorySettings == .empty)
         #expect(configuration.factoryCamera == .factory)
@@ -64,12 +66,16 @@ struct FactorySettingsTests {
         #expect(configuration.dngPreview == .none)
         #expect(configuration.viewer == TestConfiguration.secondViewer)
         #expect(configuration.capture == TestConfiguration.secondCapture)
+        #expect(configuration.timing == TestConfiguration.secondTiming)
+        #expect(configuration.drive == TestConfiguration.secondDrive)
         #expect(configuration != .test)
         var changed = configuration
         changed.metadataText = TestConfiguration.metadataText
         changed.dngPreview = TestConfiguration.dngPreview
         changed.viewer = TestConfiguration.viewer
         changed.capture = TestConfiguration.capture
+        changed.timing = TestConfiguration.timing
+        changed.drive = TestConfiguration.drive
         #expect(changed.metadataText.genericCameraModel == "Generic camera")
         #expect(changed.dngPreview == NopeConfiguration.test.dngPreview)
         #expect(changed.viewer == NopeConfiguration.test.viewer)

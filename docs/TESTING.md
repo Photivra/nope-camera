@@ -6309,7 +6309,7 @@ tripod (issue #60):
   the time per frame beyond the shutter (read-out and saving) is recorded here;
 - the screen stays awake and dims during the run; the light can't be turned on; night mode
   (natural and red viewfinder) with the magnifier on enlarges the real viewfinder;
-- the run stops when storage is nearly full and at 10% battery unplugged (`AstroModel.stopBatteryLevel`,
+- the run stops when storage is nearly full and at 10% battery unplugged (`TimingOptions.seriesStopBatteryLevel`, 10% in `TimingConfig`,
   an assumption), and every frame taken before is saved.
 - night mode: off before Astro, on with it, and off again after choosing another drive mode, after
   switching to a lens without Astro; after the app is closed during Astro and opened again it is

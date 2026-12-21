@@ -12,19 +12,19 @@ struct FirstStartTests {
     static let twoLenses = DeviceCapabilities(lenses: [wide, tele])
 
     @Test func aNewModelIsOnItsFirstStart() {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(model.isFirstStart)
     }
 
     @Test(arguments: [CameraPermission.notDetermined, .denied, .restricted])
     func aScreenBeforeTheCameraEndsIt(permission: CameraPermission) async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: permission, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(!model.isFirstStart)
     }
 
     @Test func noCameraEndsIt() async {
-        let model = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         await model.send(.start)
         #expect(model.state == .unavailable)
         #expect(!model.isFirstStart)
@@ -32,7 +32,7 @@ struct FirstStartTests {
 
     @Test func itLastsWhileTheCameraStartsAndEndsWhenItRuns() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         let duringStart = FirstStartRecorder()
         await backend.setOnStart { @MainActor in
             duringStart.record(model.isFirstStart, model.sessionStatus)
@@ -46,7 +46,7 @@ struct FirstStartTests {
 
     @Test func aFailedStartEndsIt() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens, startErrors: [.configurationFailed])
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         #expect(model.sessionStatus == .failed(.configurationFailed))
         #expect(!model.isFirstStart)
@@ -54,7 +54,7 @@ struct FirstStartTests {
 
     @Test func anInterruptionWhileStartingEndsIt() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         backend.emit(.interrupted(.inUseElsewhere))
         backend.finish()
         await backend.setOnStart { await model.observeEvents() }
@@ -65,7 +65,7 @@ struct FirstStartTests {
 
     @Test func aPauseForHeatEndsIt() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         backend.emit(.heat(.critical))
         backend.finish()
         await model.observeEvents()
@@ -77,7 +77,7 @@ struct FirstStartTests {
 
     @Test func itStaysOverALaterStartAfterTheBackground() async {
         let backend = ScriptedBackend(capabilities: Self.oneLens)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         #expect(!model.isFirstStart)
         backend.emit(.interrupted(.backgrounded), .interruptionEnded)
@@ -89,7 +89,7 @@ struct FirstStartTests {
 
     @Test func itStaysOverALensChangeAndARestart() async {
         let backend = ScriptedBackend(capabilities: Self.twoLenses)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         let duringLensChange = FirstStartRecorder()
         await backend.setOnStart { @MainActor in
@@ -109,7 +109,7 @@ struct FirstStartTests {
     @Test func noRequestForPermissionYetKeepsItEndedAfterAccessIsAllowed() async {
         let backend = SimulatedCaptureBackend(
             permission: .notDetermined, permissionAfterRequest: .authorized, capabilities: Self.oneLens, capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         await model.send(.start)
         #expect(!model.isFirstStart)
         await model.send(.requestPermission)

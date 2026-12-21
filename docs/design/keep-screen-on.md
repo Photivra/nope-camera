@@ -20,7 +20,7 @@ Contents: 1. What exists today · 2. The setting · 3. When it is used · 4. Dim
 | The cover is shown whenever a series dims, also when the screen was already darker than 10% and nothing changed | `SeriesScreenKeeper.update` sets `isDimmed` in every case |
 | `SeriesScreenKeeper` is the only place that changes the idle timer or the brightness | Its own comment; `SystemScreen` |
 | The Lock Screen camera is given no keeper, so it never changes the idle timer or the brightness | `NopeCaptureExtension`; `seriesScreenKeeper` is set only in `NopeApp` |
-| Battery Low shows at 3% or less while not charging. An Astro run stops at 10% | `DeviceStatus.lowBatteryLevel`, `AstroHelper.stopBatteryLevel` |
+| Battery Low shows at 3% or less while not charging. An Astro run stops at 10% | `TimingOptions.lowBatteryLevel`, `TimingOptions.seriesStopBatteryLevel` (this app's values in `App/NopeUI/Configs/TimingConfig.swift`) |
 | At the critical heat level the app pauses the camera | `HeatLevel.requiresPause` |
 | Low Power Mode is read already; the live aids run at a reduced rate in it | `DeviceStatus`, `FrameAnalysis.interval` |
 | A preset stores every stored setting | `SettingsPreset`, `NopeSettingsSnapshot` |
@@ -75,7 +75,7 @@ The device being moved is not activity: the app starts no sensor for this.
 | Rule | Value |
 | --- | --- |
 | Dims after | 2 minutes without activity; 30 seconds in Low Power Mode |
-| Dims to | 10% (`SeriesScreenKeeper.dimmedBrightness`). Never raises the brightness |
+| Dims to | 10% (`SeriesScreenKeeper.dimmedBrightness`, from `TimingOptions.dimmedBrightness`). Never raises the brightness |
 | Already at 10% or darker | Not dimmed and no cover: nothing would change, and a person working in the dark at the lowest brightness is not interrupted. New for this setting; the series keeps its behavior |
 | A touch while dimmed | Brightens the screen and does nothing else: the cover takes the touch, as during a series. The count starts again |
 | A hardware shutter press, a photo from the watch, Siri or a shortcut while dimmed | The photo is taken. The count starts again. The screen stays dimmed |

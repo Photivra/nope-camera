@@ -1,7 +1,8 @@
 #if DEBUG
 // Debug-only: the simulated backend's picture for the UI tests. Compiled only in the Debug
 // configuration; Release builds and the Lock Screen camera show `ViewfinderPlaceholder`, the
-// same dark gray this view shows without a launch argument.
+// same dark gray (`ViewfinderConfig.backgroundWhite`) this view shows without a launch argument, drawn through
+// Red Viewfinder's table while the camera screen asks for the red picture.
 
 import NopeUI
 import NopeViewfinder
@@ -12,7 +13,8 @@ import SwiftUI
 /// brightest and darkest scenes (issue #68, "Contrast"; issue #250), or with `target` a white
 /// square on black, to check the focus magnifier enlarges the picture. With
 /// `-NopeSimulatedViewfinderImage <path>`, the still from that file, for store screenshots
-/// (``SimulatedViewfinderImage``). Without any of them, the standard dark gray.
+/// (``SimulatedViewfinderImage``). Without any of them, the standard dark gray. A plain color,
+/// the target and the gray go through Red Viewfinder's table while it is asked for.
 struct SimulatedViewfinderPlaceholder: View {
     /// Whether the camera screen asks for Red Viewfinder's red picture: a plain color or the
     /// target is then drawn as `RedViewfinderConfig.table` maps it, as the table mode draws
@@ -28,7 +30,10 @@ struct SimulatedViewfinderPlaceholder: View {
         } else if let rgb = SimulatedCameraLaunch.viewfinderComponents {
             shown(rgb)
         } else {
-            ViewfinderPlaceholder()
+            // The standard gray goes through the table too, so Night Mode's red picture holds no
+            // other color without a launch argument either (LevelUpUITests).
+            let white = ViewfinderConfig.backgroundWhite
+            ViewfinderPlaceholder(background: shown((white, white, white)))
         }
     }
 

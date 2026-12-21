@@ -1,6 +1,7 @@
 import AVFoundation
 import NopeCapture
 import NopeCore
+import SwiftUI
 import Testing
 import UIKit
 
@@ -39,7 +40,8 @@ struct ViewfinderTests {
 
     @Test func anyOtherSourceGetsThePlaceholder() {
         #expect(Viewfinder<ViewfinderPlaceholder>.captureSource(StillSource()) == nil)
-        #expect(ViewfinderPlaceholder.gray == 0.12)
+        #expect(ViewfinderPlaceholder(background: Color(white: 0.12)).background == Color(white: 0.12))
+        #expect(ViewfinderPlaceholder(background: .red).background == .red)
     }
 
     /// A host that comes on screen, as `didMoveToWindow()` reports it.

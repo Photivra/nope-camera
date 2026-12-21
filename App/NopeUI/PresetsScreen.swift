@@ -426,7 +426,7 @@ struct PresetNameScreen: View {
                 // note line with the warning mark (need F, form 6): the name can't be saved as
                 // it is.
                 if let problem, !(problem == .empty && name.isEmpty) {
-                    NoticeLine(severity: .warning, sentence: PresetText.problem(problem))
+                    NoticeLine(severity: .warning, sentence: PresetText.problem(problem, maximumNameLength: presets.maximumNameLength))
                         .accessibilityIdentifier("settings.presets.nameProblem")
                 }
             }
@@ -565,14 +565,17 @@ enum PresetText {
 
     /// Why a name can't be saved.
     ///
-    /// - Parameter problem: The problem.
+    /// - Parameters:
+    ///   - problem: The problem.
+    ///   - maximumNameLength: The longest name, in characters: the app's
+    ///     `DriveOptions.maximumPresetNameLength` (`SettingsPresets.maximumNameLength`).
     /// - Returns: The sentence.
-    static func problem(_ problem: PresetNameProblem) -> String {
+    static func problem(_ problem: PresetNameProblem, maximumNameLength: Int) -> String {
         switch problem {
         case .empty:
             String(localized: "Enter a name.", bundle: .module, comment: "Shown under the preset name field when it is empty.")
         case .tooLong:
-            String(localized: "Use \(SettingsPresets.maximumNameLength) characters or fewer.", bundle: .module, comment: "Shown under the preset name field when the name is too long. The placeholder is the most characters allowed.")
+            String(localized: "Use \(maximumNameLength) characters or fewer.", bundle: .module, comment: "Shown under the preset name field when the name is too long. The placeholder is the most characters allowed.")
         case .duplicate:
             String(localized: "Another preset has this name.", bundle: .module, comment: "Shown under the preset name field when a saved preset already has the name.")
         }

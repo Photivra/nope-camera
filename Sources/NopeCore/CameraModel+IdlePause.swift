@@ -36,7 +36,7 @@ extension CameraModel {
         PreviewRateRule.rate(
             idleFor: instant - lastActivityInstant, isSeriesRunning: isPreviewSeriesRunning,
             isControlInUse: isPreviewControlInUse, heat: heatLevel,
-            isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false)
+            isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false, timing: timingOptions)
     }
 
     /// Whether a series or a countdown runs, for the viewfinder rate.
@@ -66,12 +66,13 @@ extension CameraModel {
     /// idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
     /// each change, also when a blocker ends).
     ///
-    /// - Parameter pauseAfter: The time without activity before the camera pauses:
-    ///   ``IdlePause/period``, except in a Debug build's UI tests.
+    /// - Parameter pauseAfter: The time without activity before the camera pauses: the app's
+    ///   ``TimingOptions/idlePause`` (``timingOptions``), except in a Debug build's UI tests.
+    ///   Required: the package has no default.
     ///
     /// Side effects: stops and starts the capture session; asks a ``PreviewRateBackend`` for a
     /// rate; starts and stops the live aids' analysis.
-    public func runIdleRules(pauseAfter: Duration = IdlePause.period) async {
+    public func runIdleRules(pauseAfter: Duration) async {
         // A camera left paused by an earlier copy of the screen starts again with this one.
         if sessionStatus == .pausedWhileIdle { await startSession() }
         idlePause = IdlePause(lastActivity: now(), pauseAfter: pauseAfter)
@@ -148,7 +149,7 @@ extension CameraModel {
             let wait = PreviewRateRule.timeUntilReduced(
                 idleFor: instant - lastActivityInstant, isSeriesRunning: isPreviewSeriesRunning,
                 isControlInUse: isPreviewControlInUse, heat: heatLevel,
-                isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false)
+                isLowPowerMode: deviceStatus.battery?.isLowPowerMode ?? false, timing: timingOptions)
         {
             times.append(instant + wait)
         }

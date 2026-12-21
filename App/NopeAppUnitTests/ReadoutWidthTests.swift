@@ -111,7 +111,7 @@ struct ReadoutWidthTests {
     }
 
     @Test func aLensWithoutRangesShowsAWord() {
-        let notAvailable = SlotValue.text(for: .iso, in: ManualControlsModel(backend: nil))
+        let notAvailable = SlotValue.text(for: .iso, in: ManualControlsModel(driveOptions: DriveConfig.options, backend: nil))
         #expect(SlotValue.widestText(for: .iso, in: [Self.bare]) == "ISO " + notAvailable)
         #expect(SlotValue.widestValue(for: .shutter, in: [Self.bare]) == notAvailable)
         #expect(SlotValue.widestValue(for: .aperture, in: []) == notAvailable)

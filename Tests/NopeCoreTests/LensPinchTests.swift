@@ -165,7 +165,7 @@ struct LensPinchTests {
     }
 
     @Test func notBeforeTheCameraIsReady() async {
-        let model = CameraModel(backend: ScriptedBackend(capabilities: Self.capabilities))
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: Self.capabilities))
         #expect(model.sessionStatus == .stopped)
         #expect(!model.pinchSwitchesLenses(setting: .switchLenses))
     }
@@ -192,7 +192,7 @@ struct LensPinchTests {
 
     @Test func notDuringTheFirstStart() async {
         let backend = ScriptedBackend(capabilities: Self.capabilities)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
         let during = PinchRecorder()
         await backend.setOnStart { @MainActor in during.record(model) }
         await model.send(.start)

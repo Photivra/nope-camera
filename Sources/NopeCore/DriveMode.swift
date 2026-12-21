@@ -83,7 +83,7 @@ public enum BurstStart: Hashable, Sendable {
     case held
 
     /// Start Burst, which needs no holding (``DriveIntent/startBurst``). It ends with the
-    /// shutter, Stop Burst or at ``DriveModel/maximumBurstFrames``.
+    /// shutter, Stop Burst or at the app's ``DriveOptions/maximumBurstFrames``.
     case started
 
     /// A set number of photos: a Siri or Shortcuts request (issue #62), or one photo for a press
@@ -121,7 +121,7 @@ public enum DriveIntent: Equatable, Sendable {
     case shutter(ShutterPhase)
 
     /// Start a burst that needs no holding, in burst mode: it ends with the shutter, Stop Burst
-    /// or at ``DriveModel/maximumBurstFrames``. Ignored outside burst mode, with the astro
+    /// or at the app's ``DriveOptions/maximumBurstFrames``. Ignored outside burst mode, with the astro
     /// helper on, while a photo can't be taken, and while a countdown or burst runs.
     case startBurst
 
@@ -222,11 +222,11 @@ public enum BurstEnd: Equatable, Sendable {
     /// The person let go of the button, or pressed Stop.
     case stopped
 
-    /// The burst reached ``DriveModel/maximumBurstFrames``, or an astro run took all its frames.
+    /// The burst reached the app's ``DriveOptions/maximumBurstFrames``, or an astro run took all its frames.
     case limitReached
 
     /// The burst took the number of frames asked for: a Siri or Shortcuts request's count (issue
-    /// #62), fewer than ``DriveModel/maximumBurstFrames``, which Siri reports, so an interface
+    /// #62), fewer than the app's ``DriveOptions/maximumBurstFrames``, which Siri reports, so an interface
     /// needn't announce it.
     case countReached
 
@@ -236,7 +236,7 @@ public enum BurstEnd: Equatable, Sendable {
     /// The camera stopped running, for example because of an interruption or a lens change.
     case cameraStopped
 
-    /// The battery is at or below ``AstroModel/stopBatteryLevel`` and not charging. Only astro
+    /// The battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging. Only astro
     /// runs stop for it; a burst is too short to need it.
     case batteryLow
 
@@ -309,11 +309,6 @@ public struct BurstResult: Equatable, Sendable {
 @MainActor
 @Observable
 public final class DriveModel {
-    /// The most frames one burst takes (issue #46, "Limits"). An assumption to be confirmed on a
-    /// device: with RAW and HEIF at 12 MP this is under 2 GB, and memory stays bounded at any
-    /// count, because each frame is saved while the next is taken.
-    nonisolated public static let maximumBurstFrames = 50
-
     /// What the shutter does.
     public private(set) var mode = DriveMode.single
 

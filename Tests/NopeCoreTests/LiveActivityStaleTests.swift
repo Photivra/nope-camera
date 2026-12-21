@@ -14,47 +14,47 @@ struct LiveActivityStaleTests {
     static let sent = Date(timeIntervalSince1970: 1_800_000_000)
 
     /// The margin after the next expected change: 30 s, provisional until device check 23.
-    static let margin = Content.staleMarginSeconds
+    static let margin = TimingOptions.test.liveActivityStaleMarginSeconds
 
     // MARK: - The stale date, by phase
 
     @Test func theProvisionalAndDecidedValues() {
-        #expect(Content.staleMarginSeconds == 30)
-        #expect(Content.savingStaleSeconds == 60)
+        #expect(TimingOptions.test.liveActivityStaleMarginSeconds == 30)
+        #expect(TimingOptions.test.liveActivitySavingStaleSeconds == 60)
         // Decision 66: ten minutes after the app left the screen.
-        #expect(Content.unattendedStaleSeconds == 600)
+        #expect(TimingOptions.test.liveActivityUnattendedStaleSeconds == 600)
     }
 
     @Test func aCountdownGoesOutOfDateAfterItsEnd() {
         let end = Self.sent.addingTimeInterval(10)
         let countdown = Content(kind: .timer, phase: .countingDown, countdownEnd: end)
-        #expect(countdown.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: nil) == end.addingTimeInterval(Self.margin))
+        #expect(countdown.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: nil, timing: .test) == end.addingTimeInterval(Self.margin))
         // Without an end (it always has one), from when it was sent.
         let bare = Content(kind: .astro, phase: .countingDown, total: 20)
-        #expect(bare.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: nil) == Self.sent.addingTimeInterval(Self.margin))
+        #expect(bare.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: nil, timing: .test) == Self.sent.addingTimeInterval(Self.margin))
     }
 
     @Test func aRunningSeriesGoesOutOfDateOneChangeAfterTheNextUpdateOrAfterTheNextPhoto() {
         let running = Content(kind: .interval, phase: .running, taken: 3, total: 10)
-        let nextUpdate = Self.sent.addingTimeInterval(LiveActivityCoordinator.minimumUpdateInterval)
+        let nextUpdate = Self.sent.addingTimeInterval(TimingOptions.test.liveActivityMinimumUpdateInterval)
         // Between photos of a series five minutes apart.
         #expect(
             running.staleDate(
-                sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(300), changeSeconds: 300, leftScreenAt: nil)
+                sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(300), changeSeconds: 300, leftScreenAt: nil, timing: .test)
                 == nextUpdate.addingTimeInterval(300 + Self.margin))
         // During a long exposure of 60 s: its end and its save.
         #expect(
-            running.staleDate(sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(65), changeSeconds: 65, leftScreenAt: nil)
+            running.staleDate(sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(65), changeSeconds: 65, leftScreenAt: nil, timing: .test)
                 == nextUpdate.addingTimeInterval(65 + Self.margin))
         // A burst's frames, each 1 s and 5 s to save.
         let burst = Content(kind: .burst, phase: .running, taken: 4)
         #expect(
-            burst.staleDate(sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(6), changeSeconds: 6, leftScreenAt: nil)
+            burst.staleDate(sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(6), changeSeconds: 6, leftScreenAt: nil, timing: .test)
                 == nextUpdate.addingTimeInterval(6 + Self.margin))
-        #expect(burst.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 6, leftScreenAt: nil) == nextUpdate.addingTimeInterval(6 + Self.margin))
+        #expect(burst.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 6, leftScreenAt: nil, timing: .test) == nextUpdate.addingTimeInterval(6 + Self.margin))
         // A next change later than one change after the next update decides.
         #expect(
-            running.staleDate(sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(600), changeSeconds: 6, leftScreenAt: nil)
+            running.staleDate(sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(600), changeSeconds: 6, leftScreenAt: nil, timing: .test)
                 == Self.sent.addingTimeInterval(600 + Self.margin))
     }
 
@@ -65,9 +65,9 @@ struct LiveActivityStaleTests {
         let interval = 30.0
         let running = Content(kind: .interval, phase: .running, taken: 1, total: 100)
         let stale = running.staleDate(
-            sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(interval), changeSeconds: interval, leftScreenAt: nil)
+            sentAt: Self.sent, nextChange: Self.sent.addingTimeInterval(interval), changeSeconds: interval, leftScreenAt: nil, timing: .test)
         let skipped = Self.sent.addingTimeInterval(interval - 0.1)
-        #expect(skipped.timeIntervalSince(Self.sent) < LiveActivityCoordinator.minimumUpdateInterval, "skipped")
+        #expect(skipped.timeIntervalSince(Self.sent) < TimingOptions.test.liveActivityMinimumUpdateInterval, "skipped")
         let nextSent = skipped.addingTimeInterval(interval)
         #expect((stale ?? .distantPast) > nextSent, "still current when the next update is sent")
         #expect((stale ?? .distantPast) > nextSent.addingTimeInterval(Self.margin - 1))
@@ -86,14 +86,14 @@ struct LiveActivityStaleTests {
     @Test func savingGoesOutOfDateAMinuteAfterEachUpdate() {
         let saving = Content(kind: .burst, phase: .saving, taken: 12, saved: 7)
         let left = Self.sent.addingTimeInterval(-100)
-        #expect(saving.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: left) == Self.sent.addingTimeInterval(60))
+        #expect(saving.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: left, timing: .test) == Self.sent.addingTimeInterval(60))
     }
 
     @Test func aPausedSeriesThatStopsAfterATimeGoesOutOfDateAfterItsEnd() {
         let time = Self.sent.addingTimeInterval(-600)...Self.sent.addingTimeInterval(3600)
         let paused = Content(kind: .interval, phase: .paused, taken: 42, seriesTime: time)
         #expect(
-            paused.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: Self.sent)
+            paused.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: Self.sent, timing: .test)
                 == time.upperBound.addingTimeInterval(Self.margin))
     }
 
@@ -104,16 +104,16 @@ struct LiveActivityStaleTests {
             Content(kind: .astro, phase: .paused, taken: 6, total: 20, saved: 6),
             Content(kind: .astro, phase: .savingPaused, taken: 9, total: 20, saved: 6),
         ] {
-            #expect(content.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: left) == left.addingTimeInterval(600))
+            #expect(content.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: left, timing: .test) == left.addingTimeInterval(600))
             // Still on screen (the camera paused): from when it was sent.
-            #expect(content.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: nil) == Self.sent.addingTimeInterval(600))
+            #expect(content.staleDate(sentAt: Self.sent, nextChange: nil, changeSeconds: 0, leftScreenAt: nil, timing: .test) == Self.sent.addingTimeInterval(600))
         }
     }
 
     @Test func anEndedRunHasNoStaleDate() {
         for phase in [Content.Phase.finished, .stopped, .failed] {
             let content = Content(kind: .burst, phase: phase, taken: 3, saved: 3)
-            #expect(content.staleDate(sentAt: Self.sent, nextChange: Self.sent, changeSeconds: 6, leftScreenAt: Self.sent) == nil)
+            #expect(content.staleDate(sentAt: Self.sent, nextChange: Self.sent, changeSeconds: 6, leftScreenAt: Self.sent, timing: .test) == nil)
         }
     }
 
@@ -125,7 +125,7 @@ struct LiveActivityStaleTests {
                 let content = Content(
                     kind: kind, phase: phase, taken: 2, total: 5, saved: 1,
                     countdownEnd: phase == .countingDown ? next : nil)
-                let stale = content.staleDate(sentAt: Self.sent, nextChange: next, changeSeconds: 6, leftScreenAt: left)
+                let stale = content.staleDate(sentAt: Self.sent, nextChange: next, changeSeconds: 6, leftScreenAt: left, timing: .test)
                 guard !content.hasEnded else {
                     #expect(stale == nil)
                     continue
@@ -267,7 +267,7 @@ struct LiveActivityStaleTests {
         let presenter = FakeLiveActivities()
         let clock = FakeClock()
         let model2 = CameraModel(
-            backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(),
             clock: clock.clock)
         await model2.send(.start)
         let coordinator = LiveActivityTests().makeCoordinator(presenter: presenter, clock: clock)

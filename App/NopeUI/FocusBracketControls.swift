@@ -627,7 +627,7 @@ struct FocusBracketSections: View {
             SettingsChoiceRow(
                 title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
                 selection: Binding(get: { settings.frameCount }, set: { send(.bracket(.setFocus(settings.with(frameCount: $0)))) }),
-                choices: [FocusBracketSettings.frameCounts], page: .pushedByRow(notes: [])
+                choices: [model.driveOptions.focusBracketFrameCounts], page: .pushedByRow(notes: [])
             ) { count in
                 Text(verbatim: count.formatted())
             }

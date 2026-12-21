@@ -21,7 +21,7 @@ struct ShortcutTests {
         _ backend: ScriptedBackend = ScriptedBackend(capabilities: CameraModelTests.oneLens),
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }, start: Bool = true
     ) async -> CameraModel {
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
         if start { await model.send(.start) }
         return model
     }
@@ -418,7 +418,13 @@ struct ShortcutTests {
         #expect(PhotoShortcut().count == 1)
         #expect(PhotoShortcut(count: 0).count == 1)
         #expect(PhotoShortcut(count: 7).count == 7)
-        #expect(PhotoShortcut(count: 500).count == DriveModel.maximumBurstFrames)
+        #expect(PhotoShortcut(count: 500).count == 500)
+        #expect(PhotoShortcut(count: 500).limited(by: .test).count == DriveOptions.test.maximumBurstFrames)
+        #expect(PhotoShortcut(count: 7).limited(by: TestConfiguration.secondDrive).count == 7)
+        let watch = PhotoShortcut(delaySeconds: 3, lens: .front, count: 40, appliesBracketInApp: true, waitsForTheResult: true)
+        #expect(
+            watch.limited(by: TestConfiguration.secondDrive)
+                == PhotoShortcut(delaySeconds: 3, lens: .front, count: 16, appliesBracketInApp: true, waitsForTheResult: true))
         #expect(PhotoShortcut(timer: nil, customDelaySeconds: nil).count == 1)
         #expect(PhotoShortcut(timer: .threeSeconds, customDelaySeconds: nil, count: 4).count == 4)
     }
@@ -436,9 +442,9 @@ struct ShortcutTests {
     @Test func theLargestCountEndsAtTheMaximum() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend)
-        let outcome = await run(.takePhoto(PhotoShortcut(count: DriveModel.maximumBurstFrames)), on: model)
-        #expect(outcome == .savedSeveral(count: DriveModel.maximumBurstFrames, allSigned: false))
-        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveModel.maximumBurstFrames))
+        let outcome = await run(.takePhoto(PhotoShortcut(count: DriveOptions.test.maximumBurstFrames)), on: model)
+        #expect(outcome == .savedSeveral(count: DriveOptions.test.maximumBurstFrames, allSigned: false))
+        #expect(model.drive.lastBurst.outcome == BurstOutcome(end: .limitReached, saved: DriveOptions.test.maximumBurstFrames))
     }
 
     @Test func aDelayWithACountTakesTheBurstAfterTheCountdown() async {
@@ -516,7 +522,7 @@ struct ShortcutTests {
     /// A started camera with manual controls, on or off, whose interval sleeps never end.
     func makeManualModel(enabled: Bool = true) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut)
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         return (model, backend)
@@ -568,7 +574,7 @@ struct ShortcutTests {
     @Test func intervalIsRefusedWhileAstroIsOn() async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
         let model = CameraModel(
-            backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut,
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: Self.neverTimesOut,
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         await model.send(.astro(.setOn(true)))
@@ -593,11 +599,18 @@ struct ShortcutTests {
     // MARK: - Brackets
 
     @Test func bracketValuesMoveToTheNearestOffered() {
-        #expect(BracketShortcut(frameCount: 5, step: 1).bracket == BracketSettings(frameCount: 5, step: 1))
-        #expect(BracketShortcut(frameCount: 1, step: 0).bracket == BracketSettings(frameCount: 3, step: 1.0 / 3.0))
-        #expect(BracketShortcut(frameCount: 4, step: 1.6).bracket == BracketSettings(frameCount: 3, step: 2))
-        #expect(BracketShortcut(frameCount: 99, step: 9).bracket == BracketSettings(frameCount: 7, step: 2))
-        #expect(BracketShortcut(frameCount: 3, step: 0.7).bracket.step == 2.0 / 3.0)
+        #expect(BracketShortcut(frameCount: 5, step: 1).offered(by: .test).bracket == BracketSettings(frameCount: 5, step: 1))
+        #expect(BracketShortcut(frameCount: 1, step: 0).offered(by: .test).bracket == BracketSettings(frameCount: 3, step: 1.0 / 3.0))
+        #expect(BracketShortcut(frameCount: 4, step: 1.6).offered(by: .test).bracket == BracketSettings(frameCount: 3, step: 2))
+        #expect(BracketShortcut(frameCount: 99, step: 9).offered(by: .test).bracket == BracketSettings(frameCount: 7, step: 2))
+        #expect(BracketShortcut(frameCount: 3, step: 0.7).offered(by: .test).bracket.step == 2.0 / 3.0)
+        // As asked until the app's lists are applied; another app's lists give other values.
+        #expect(BracketShortcut(frameCount: 4, step: 1.6).bracket == BracketSettings(frameCount: 4, step: 1.6))
+        let second = BracketShortcut(frameCount: 4, step: 1.6, order: .brightestFirst, delaySeconds: 2, lens: .wide)
+            .offered(by: TestConfiguration.secondDrive)
+        #expect(second.bracket == BracketSettings(frameCount: 5, step: 1.5, order: .brightestFirst))
+        #expect(second.delaySeconds == 2)
+        #expect(second.lens == .wide)
         let delayed = BracketShortcut(frameCount: 3, step: 1, delaySeconds: 500, lens: .wide)
         #expect(delayed.delaySeconds == PhotoShortcut.maximumDelaySeconds)
         #expect(delayed.lens == .wide)
@@ -615,9 +628,9 @@ struct ShortcutTests {
         // whole wait needs (`ShortcutLimitTests`).
         let model =
             if let clock {
-                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
+                CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { clock.sleep($0) }, now: { clock.now() })
             } else {
-                CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+                CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
             }
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
@@ -663,7 +676,7 @@ struct ShortcutTests {
 
     @Test func aBracketWaitsForAnExposureReading() async {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         // The reading never comes, and the timeout passes at once.
         let outcome = await run(
@@ -726,7 +739,7 @@ struct ShortcutTests {
     func makeFailingModel(enabled: Bool = false) async -> (CameraModel, ScriptedManualBackend) {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
         let library = FakeLibrary(error: .saveFailed, failsAfter: 2)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(library: library), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(library: library), sleep: { _ in })
         await model.send(.start)
         if enabled { await model.send(.manual(.setEnabled(true))) }
         await model.manual.record(ManualFixtures.reading)
@@ -801,7 +814,7 @@ struct ShortcutTests {
 
     @Test func setsTheFocusRange() async {
         let backend = ScriptedManualBackend(lenses: [AutoFixtures.handheld])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver())
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
         await model.send(.start)
         #expect(await run(.setFocusRange(.closeUp), on: model) == .focusRangeSet(.closeUp))
         #expect(model.manual.nearFocusLimit && !model.manual.farFocusLimit)
@@ -832,7 +845,7 @@ struct ShortcutTests {
     ) async -> (CameraModel, NopeSettings) {
         let front = CaptureSettingValueTests.fallbackLens
         let capabilities = DeviceCapabilities(lenses: [CameraModelTests.wideRAW, front])
-        let model = CameraModel(backend: ScriptedBackend(capabilities: capabilities), saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: capabilities), saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
         let store = ScratchDefaults().defaults
         return (model, NopeSettings(defaults: store))

@@ -85,7 +85,7 @@
   },
   "light.brightnessLevels": {
     "text": "10%, 25%, 50%, 75% and 100%",
-    "compare": "LightModel.torchLevels ([0.1, 0.25, 0.5, 0.75, 1]), as percentages (Sources/NopeCore/Light.swift)"
+    "compare": "DriveConfig.options.torchLevels ([0.1, 0.25, 0.5, 0.75, 1]), as percentages (App/NopeUI/Configs/DriveConfig.swift)"
   },
   "manualControls.default": {
     "text": "off",
@@ -125,7 +125,7 @@
   },
   "burst.maximum": {
     "text": "50",
-    "compare": "DriveModel.maximumBurstFrames (Sources/NopeCore/DriveMode.swift)"
+    "compare": "DriveConfig.options.maximumBurstFrames (App/NopeUI/Configs/DriveConfig.swift)"
   },
   "burst.slowRate": {
     "text": "2",
@@ -201,11 +201,11 @@
   },
   "warnings.lowStoragePhotos": {
     "text": "25",
-    "compare": "DeviceStatus.lowStoragePhotoCount (Sources/NopeCore/DeviceStatus.swift)"
+    "compare": "TimingConfig.options.lowStoragePhotoCount (App/NopeUI/Configs/TimingConfig.swift)"
   },
   "warnings.lowBattery": {
     "text": "3%",
-    "compare": "DeviceStatus.lowBatteryLevel, 0.03, as a percentage (Sources/NopeCore/DeviceStatus.swift)"
+    "compare": "TimingConfig.options.lowBatteryLevel, 0.03, as a percentage (App/NopeUI/Configs/TimingConfig.swift)"
   },
   "cleanView.startDefault": {
     "text": "off",
@@ -237,7 +237,7 @@
   },
   "presets.nameLength": {
     "text": "40",
-    "compare": "SettingsPresets.maximumNameLength, Sources/NopeCore/SettingsPresets.swift"
+    "compare": "DriveConfig.options.maximumPresetNameLength, App/NopeUI/Configs/DriveConfig.swift"
   },
   "focusBracket.startDelayDefault": {
     "text": "3 seconds",

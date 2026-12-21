@@ -9,7 +9,7 @@ import UIKit
 /// The launch arguments that change the screen keeper for a UI test:
 ///
 /// - `-NopeSimulatedBrightness <0…1>`: the screen's brightness starts at this value and is kept
-///   in memory (``Screen``), so a test can start below ``SeriesScreenKeeper/dimmedBrightness``
+///   in memory (``Screen``), so a test can start below the dimmed brightness (`TimingConfig.options.dimmedBrightness`)
 ///   (issue #99). The idle timer is still the system's.
 /// - `-NopeKeepScreenOnSeconds <dim>,<lowPowerDim>,<limit>`: Keep Screen On's times, in seconds,
 ///   instead of ``KeepScreenOnRule/standard``; `<dim>` is used for every Dim After choice but

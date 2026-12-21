@@ -90,7 +90,7 @@ Today each photo is saved while the next is taken, so one photo waits at most. D
 | Cause | Result | Words (existing unless marked new) |
 | --- | --- | --- |
 | Release, Stop Burst, the shutter | Ends after the photo being taken | Summary (new) |
-| 50 photos (`DriveModel.maximumBurstFrames`) | Ends | "Burst stopped at 50 photos, the most one burst takes." |
+| 50 photos (`DriveOptions.maximumBurstFrames`, 50 in `DriveConfig`) | Ends | "Burst stopped at 50 photos, the most one burst takes." |
 | The next photo would not fit in storage | Ends before it is taken | "Burst stopped: storage is full." |
 | The camera stops: another app, a call, heat, the app leaves the screen | Ends | "Burst stopped: the camera stopped." |
 | A photo cannot be taken or saved | Ends; the photos before it are saved | The failure banner, as for any photo |

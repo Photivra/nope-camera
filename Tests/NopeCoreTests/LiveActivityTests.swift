@@ -64,7 +64,7 @@ struct LiveActivityTests {
         sleep: @escaping @Sendable (Double) async throws -> Void = { _ in }
     ) async -> CameraModel {
         let backend = ScriptedManualBackend(lenses: [ManualFixtures.wide])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: sleep)
         await model.send(.start)
         return model
     }
@@ -477,7 +477,7 @@ struct LiveActivityTests {
 
         // Counts alone, in the foreground: not before the minimum interval.
         model.drive.recordTaken()
-        clock.advance(by: LiveActivityCoordinator.minimumUpdateInterval - 1)
+        clock.advance(by: TimingOptions.test.liveActivityMinimumUpdateInterval - 1)
         coordinator.apply(model)
         #expect(presenter.updates.isEmpty)
         clock.advance(by: 1)
@@ -486,7 +486,7 @@ struct LiveActivityTests {
 
         // Saved count alone counts as a count change.
         model.drive.recordSaved()
-        clock.advance(by: LiveActivityCoordinator.minimumUpdateInterval)
+        clock.advance(by: TimingOptions.test.liveActivityMinimumUpdateInterval)
         coordinator.apply(model)
         #expect(presenter.updates.last == Content(kind: .burst, phase: .running, taken: 1, saved: 1))
 
@@ -529,7 +529,7 @@ struct LiveActivityTests {
         coordinator.apply(model)
         #expect(
             presenter.ends.last?.dismissal
-                == .after(clock.date.addingTimeInterval(LiveActivityCoordinator.endedActivityDuration)))
+                == .after(clock.date.addingTimeInterval(TimingOptions.test.liveActivityEndedDuration)))
         #expect(presenter.ends.last?.content == Content(kind: .burst, phase: .stopped, isNightMode: true))
 
         // Turning the switch off ends it at once.
@@ -692,7 +692,7 @@ struct LiveActivityTests {
         model.drive.beginBurst()
         coordinator.apply(model)
         model.drive.recordTaken()
-        clock.advance(by: LiveActivityCoordinator.minimumUpdateInterval)
+        clock.advance(by: TimingOptions.test.liveActivityMinimumUpdateInterval)
         coordinator.apply(model)
         #expect(presenter.updates.count == 1)
 
@@ -700,7 +700,7 @@ struct LiveActivityTests {
         // minimum interval, not an hour and a half later.
         clock.moveDate(by: -3600)
         model.drive.recordTaken()
-        clock.advance(by: LiveActivityCoordinator.minimumUpdateInterval - 1)
+        clock.advance(by: TimingOptions.test.liveActivityMinimumUpdateInterval - 1)
         coordinator.apply(model)
         #expect(presenter.updates.count == 1, "not before the minimum interval")
         clock.advance(by: 1)
@@ -712,7 +712,7 @@ struct LiveActivityTests {
     @Test func aChangeOfTheDevicesClockSendsTheTimedSeriesEndAgain() async {
         let clock = FakeClock(date: Date(timeIntervalSince1970: 10_000))
         let model = CameraModel(
-            backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(), clock: clock.clock)
+            driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: [ManualFixtures.wide]), saver: CameraModelTests.saver(), clock: clock.clock)
         await model.send(.start)
         let presenter = FakeLiveActivities()
         let coordinator = makeCoordinator(presenter: presenter, clock: clock)

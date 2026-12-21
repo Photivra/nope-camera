@@ -18,7 +18,7 @@ struct SettingScopeTests {
     /// A started camera with the wide lens and, optionally, others.
     static func running(lenses: [Lens] = [wide]) async -> CameraModel {
         let model = CameraModel(
-            backend: SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: lenses), capturePreference: .bayerRAWWhereAvailable),
+            driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: lenses), capturePreference: .bayerRAWWhereAvailable),
             deviceStatusReader: FakeStatusReader(bytes: nil))
         await model.send(.start)
         return model
@@ -65,7 +65,7 @@ struct SettingScopeTests {
     }
 
     @Test func noAutofocusWithoutALensOrOnAFixedFocusLens() async {
-        let idle = CameraModel(backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+        let idle = CameraModel(driveOptions: .test, timingOptions: .test, backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
         #expect(!idle.manual.autoFocusIsInUse)
         let fixed = await Self.running(lenses: [AutoFixtures.fixedFocus])
         #expect(!fixed.manual.autoFocusIsInUse)

@@ -1425,7 +1425,7 @@ public, declared in `Sources/NopeCore/AstroHelper.swift`
 case setFrameCount(Int)
 ```
 
-Choose how many frames the next run takes, one of ``AstroModel/frameCounts``. Ignored
+Choose how many frames the next run takes, one of the app's ``DriveOptions/astroFrameCounts``. Ignored
 while a run counts down or runs.
 
 ## `AstroIntent/setOn(_:)`
@@ -1488,7 +1488,7 @@ photo that goes through the metadata allowlist, read-back and signing like any o
   once more and the run continues, after storage and battery are checked again. Leaving during
   the start delay starts the run paused.
 - **A run stops** when the person stops it (also while paused), when the next frame wouldn't
-  fit in storage, when the battery is at or below ``stopBatteryLevel`` and not charging, when
+  fit in storage, when the battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging, when
   the camera stops for good (it failed), or at the first frame that can't be taken or saved
   in the foreground. Every frame taken before that is saved.
 - **Turning it off** turns manual controls off again if the helper turned them on, and night
@@ -1544,16 +1544,6 @@ public, declared in `Sources/NopeCore/AstroHelper.swift`
 ```
 
 How many frames the next run takes.
-
-## `AstroModel/frameCounts`
-
-public, declared in `Sources/NopeCore/AstroHelper.swift`
-
-```swift
-@MainActor static let frameCounts: [Int]
-```
-
-The frame counts a run offers.
 
 ## `AstroModel/init()`
 
@@ -1686,17 +1676,19 @@ internal, declared in `Sources/NopeCore/AstroHelper.swift`
 
 Asks the running frames to stop after the frame being taken. Called only while they run.
 
-## `AstroModel/setFrameCount(_:)`
+## `AstroModel/setFrameCount(_:offered:)`
 
 internal, declared in `Sources/NopeCore/AstroHelper.swift`
 
 ```swift
-@MainActor func setFrameCount(_ count: Int)
+@MainActor func setFrameCount(_ count: Int, offered: [Int])
 ```
 
-Chooses the frame count, if it is one of ``frameCounts``.
+Chooses the frame count, if it is one the app offers.
 
-- Parameter count: The frame count.
+- Parameters:
+  - count: The frame count.
+  - offered: The counts the app offers (``DriveOptions/astroFrameCounts``).
 
 ## `AstroModel/setOn(_:)`
 
@@ -1762,18 +1754,6 @@ checks it with the focus magnifier and fine-tunes it.
 - Parameter lens: A lens.
 - Returns: The values, or `nil` when the lens lacks Bayer RAW, manual exposure, a
   shutter or ISO range, or manual focus.
-
-## `AstroModel/stopBatteryLevel`
-
-public, declared in `Sources/NopeCore/AstroHelper.swift`
-
-```swift
-@MainActor static let stopBatteryLevel: Double
-```
-
-At or below this charge, unplugged, a run stops before the next frame: 10%. An
-assumption to be checked on a device: low enough not to stop a run the person can still
-finish, high enough to leave charge for the frames to save and the phone to be used.
 
 ## `AstroModel/turnedOnManualControls`
 
@@ -3138,31 +3118,6 @@ let frameCount: Int
 
 The number of frames.
 
-## `BracketSettings/frameCounts`
-
-public, declared in `Sources/NopeCore/Bracketing.swift`
-
-```swift
-static let frameCounts: [Int]
-```
-
-The frame counts the app offers: 3, 5 or 7, each up to the lens's
-``Lens/maxBracketedPhotoCount``.
-
-## `BracketSettings/frameCounts(for:)`
-
-public, declared in `Sources/NopeCore/Bracketing.swift`
-
-```swift
-static func frameCounts(for lens: Lens) -> [Int]
-```
-
-The frame counts a lens can take.
-
-- Parameter lens: The lens.
-- Returns: The members of ``frameCounts`` up to the lens's limit; empty when it can't
-  bracket.
-
 ## `BracketSettings/init(frameCount:step:order:)`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -3174,8 +3129,10 @@ init(frameCount: Int, step: Double, order: BracketOrder = .darkestFirst)
 Creates bracket settings.
 
 - Parameters:
-  - frameCount: The number of frames, one of ``frameCounts``.
-  - step: The difference between neighboring frames in EV, one of ``steps``.
+  - frameCount: The number of frames, one of the app's
+    ``DriveOptions/exposureBracketFrameCounts``.
+  - step: The difference between neighboring frames in EV, one of the app's
+    ``DriveOptions/exposureBracketSteps``.
   - order: The order of the frames.
 
 ## `BracketSettings/offsets`
@@ -3222,16 +3179,6 @@ let step: Double
 
 The exposure difference between neighboring frames, in EV.
 
-## `BracketSettings/steps`
-
-public, declared in `Sources/NopeCore/Bracketing.swift`
-
-```swift
-static let steps: [Double]
-```
-
-The steps between frames the app offers, in EV: 1/3, 2/3, 1 and 2 stops.
-
 ## `BracketSettings/with(frameCount:step:order:)`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -3260,9 +3207,11 @@ The parameters of a "Take Bracket" request: the frames, the step between them, t
 the delay and the lens.
 
 The bracket is taken once, through the same bracket path as the shutter's, whether or not
-manual controls are on; the person's own bracket setting doesn't change. Values are moved
-to the nearest the app offers (``BracketSettings/frameCounts`` and ``BracketSettings/steps``);
-whether the lens can take it is checked when it is taken.
+manual controls are on; the person's own bracket setting doesn't change. ``offered(by:)``
+moves the values to the nearest the app offers (``DriveOptions/exposureBracketFrameCounts``,
+``DriveOptions/exposureBracketSteps`` and ``DriveOptions/focusBracketFrameCounts``); the
+camera model applies it to every request it serves. Whether the lens can take it is checked
+when it is taken.
 
 ## `BracketShortcut/bracket`
 
@@ -3272,7 +3221,8 @@ public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 let bracket: BracketSettings
 ```
 
-The frames, the step and the order, each one the app offers.
+The frames, the step and the order, each one the app offers once ``offered(by:)`` has
+been applied.
 
 ## `BracketShortcut/delaySeconds`
 
@@ -3292,7 +3242,8 @@ public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 let focusFrameCount: Int
 ```
 
-A focus bracket's frames, one of ``FocusBracketSettings/frameCounts``.
+A focus bracket's frames, one of the app's ``DriveOptions/focusBracketFrameCounts`` once
+``offered(by:)`` has been applied.
 
 ## `BracketShortcut/focusRange`
 
@@ -3316,12 +3267,10 @@ Creates a request.
 
 - Parameters:
   - type: The kind of bracket; ``BracketType/exposure`` by default.
-  - focusFrameCount: A focus bracket's frames, moved to the nearest of
-    ``FocusBracketSettings/frameCounts``; 10 by default.
+  - focusFrameCount: A focus bracket's frames; 10 by default.
   - focusRange: A focus bracket's range; as set in the app by default.
-  - frameCount: The number of frames, moved to the nearest of ``BracketSettings/frameCounts``.
-  - step: The exposure difference between neighboring frames in EV (stops), moved to the
-    nearest of ``BracketSettings/steps``.
+  - frameCount: The number of frames of an exposure bracket.
+  - step: The exposure difference between neighboring frames in EV (stops).
   - order: The order of the frames; ``BracketOrder/darkestFirst`` by default.
   - delaySeconds: The delay in seconds, kept within 0 to ``PhotoShortcut/maximumDelaySeconds``.
   - lens: The lens, or `nil` for the lens already selected.
@@ -3350,6 +3299,22 @@ The value in a list closest to a value: the first of two equally close ones.
   - value: The value.
   - values: The values offered; not empty.
 - Returns: The closest.
+
+## `BracketShortcut/offered(by:)`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+func offered(by options: DriveOptions) -> BracketShortcut
+```
+
+This request with each value moved to the nearest the app offers: the exposure bracket's
+frames and step, and the focus bracket's frames. The camera model applies it to every
+request it serves; an intent applies it before its question, so the question names what
+will be taken.
+
+- Parameter options: The app's options.
+- Returns: The request, otherwise unchanged.
 
 ## `BracketShortcut/type`
 
@@ -3669,7 +3634,7 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 case batteryLow
 ```
 
-The battery is at or below ``AstroModel/stopBatteryLevel`` and not charging. Only astro
+The battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging. Only astro
 runs stop for it; a burst is too short to need it.
 
 ## `BurstEnd/cameraStopped`
@@ -3691,7 +3656,7 @@ case countReached
 ```
 
 The burst took the number of frames asked for: a Siri or Shortcuts request's count (issue
-#62), fewer than ``DriveModel/maximumBurstFrames``, which Siri reports, so an interface
+#62), fewer than the app's ``DriveOptions/maximumBurstFrames``, which Siri reports, so an interface
 needn't announce it.
 
 ## `BurstEnd/failed`
@@ -3712,7 +3677,7 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 case limitReached
 ```
 
-The burst reached ``DriveModel/maximumBurstFrames``, or an astro run took all its frames.
+The burst reached the app's ``DriveOptions/maximumBurstFrames``, or an astro run took all its frames.
 
 ## `BurstEnd/stopped`
 
@@ -4079,7 +4044,7 @@ case started
 ```
 
 Start Burst, which needs no holding (``DriveIntent/startBurst``). It ends with the
-shutter, Stop Burst or at ``DriveModel/maximumBurstFrames``.
+shutter, Stop Burst or at the app's ``DriveOptions/maximumBurstFrames``.
 
 ## `CFAColor`
 
@@ -5303,6 +5268,19 @@ Keeps the bracket and the drive mode together after the drive mode changed: Burs
 Interval turn the bracket off; with a bracket on, Single and the self-timer's delay become
 the bracket's start delay.
 
+## `CameraModel/driveOptions`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor let driveOptions: DriveOptions
+```
+
+The app's lists and limits for the controls (decision 211, item A17), as the model was
+made with: what the brackets, the astro run and Interval Shooting offer, the most frames of
+a burst, the torch's levels and the longest preset name. An interface lists its choices
+from them.
+
 ## `CameraModel/dropNotSavedPhoto()`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -5671,17 +5649,24 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 Whether something blocked the idle pause, or the camera wasn't running, when the idle
 rules last ran: the end of either restarts the idle time (``applyIdleRules()``).
 
-## `CameraModel/init(backend:saver:clock:deviceStatusReader:)`
+## `CameraModel/init(driveOptions:timingOptions:backend:saver:clock:deviceStatusReader:)`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
 
 ```swift
-@MainActor convenience init(backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system, deviceStatusReader: (any DeviceStatusReading)? = nil)
+@MainActor convenience init(driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, clock: NopeClock = .system, deviceStatusReader: (any DeviceStatusReading)? = nil)
 ```
 
 Creates a model in the ``CameraState/starting`` state.
 
 - Parameters:
+  - driveOptions: The app's lists and limits for the controls (decision 211, item A17):
+    the brackets', the astro run's and Interval Shooting's choices, the most frames of a
+    burst, the torch's levels and the longest preset name. Required: the package has no
+    default.
+  - timingOptions: The app's timings and warning thresholds (decision 211, item A18):
+    the idle pause, the viewfinder's idle delays, the storage and battery warnings and the
+    level a series stops at. Required: the package has no default.
   - backend: The hardware, or a ``SimulatedCaptureBackend`` in tests and previews.
   - saver: The save pipeline. Without one, every photo ends in
     ``CaptureError/savingUnavailable`` and nothing is saved.
@@ -5693,17 +5678,19 @@ Creates a model in the ``CameraState/starting`` state.
 A ``ManualCaptureBackend`` also gets manual controls (``manual``), and a
 ``LightCaptureBackend`` a torch (``light``).
 
-## `CameraModel/init(backend:saver:clock:measuredBy:deviceStatusReader:)`
+## `CameraModel/init(driveOptions:timingOptions:backend:saver:clock:measuredBy:deviceStatusReader:)`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 ```swift
-@MainActor init(backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock, measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)?)
+@MainActor init(driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver?, clock: NopeClock, measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)?)
 ```
 
 Creates a model in the ``CameraState/starting`` state.
 
 - Parameters:
+  - driveOptions: The app's lists and limits for the controls.
+  - timingOptions: The app's timings and warning thresholds.
   - backend: The hardware.
   - saver: The save pipeline.
   - clock: The clock for dates, deadlines and waits.
@@ -5711,29 +5698,31 @@ Creates a model in the ``CameraState/starting`` state.
     camera's readings.
   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
 
-## `CameraModel/init(backend:saver:now:deviceStatusReader:)`
+## `CameraModel/init(driveOptions:timingOptions:backend:saver:now:deviceStatusReader:)`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 ```swift
-@MainActor convenience init(backend: any CaptureBackend, saver: PhotoSaver? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)? = nil)
+@MainActor convenience init(driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant, deviceStatusReader: (any DeviceStatusReading)? = nil)
 ```
 
 Creates a model whose monotonic clock is `now`, as tests that time captures pass; its
 wall clock and waits are the system's.
 
 - Parameters:
+  - driveOptions: The app's lists and limits for the controls.
+  - timingOptions: The app's timings and warning thresholds.
   - backend: The hardware.
   - saver: The save pipeline.
   - now: Reads the monotonic clock.
   - deviceStatusReader: Reads the free storage and battery, or `nil` for no warnings.
 
-## `CameraModel/init(backend:saver:sleep:now:deviceStatusReader:)`
+## `CameraModel/init(driveOptions:timingOptions:backend:saver:sleep:now:deviceStatusReader:)`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
 
 ```swift
-@MainActor convenience init(backend: any CaptureBackend, saver: PhotoSaver? = nil, sleep: @escaping @Sendable (Double) async throws -> Void, now: (@Sendable () -> ContinuousClock.Instant)? = nil, deviceStatusReader: (any DeviceStatusReading)? = nil)
+@MainActor convenience init(driveOptions: DriveOptions, timingOptions: TimingOptions, backend: any CaptureBackend, saver: PhotoSaver? = nil, sleep: @escaping @Sendable (Double) async throws -> Void, now: (@Sendable () -> ContinuousClock.Instant)? = nil, deviceStatusReader: (any DeviceStatusReading)? = nil)
 ```
 
 Creates a model whose waits are a sleep of a number of seconds, as tests written before
@@ -5744,6 +5733,8 @@ reached in step with the sleep. Each capture, and the camera's readings, are sti
 with `now`.
 
 - Parameters:
+  - driveOptions: The app's lists and limits for the controls.
+  - timingOptions: The app's timings and warning thresholds.
   - backend: The hardware.
   - saver: The save pipeline.
   - sleep: Waits a number of seconds, throwing when cancelled.
@@ -6179,7 +6170,7 @@ public, declared in `Sources/NopeCore/CameraModel+LiveActivity.swift`
 ```
 
 When the running Live Activity next expects a change, on the wall clock, for its stale
-date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``, issue #150): the
+date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``, issue #150): the
 next photo of an interval series while it is still to come; otherwise the end of the photo
 being taken, at the longest exposure the lens offers
 (``longestPhotoExposureSeconds(bracketed:)``, as for a bracket's or an astro run's frames,
@@ -6832,7 +6823,7 @@ The photos the camera has returned since the model was created, for
 public, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
 
 ```swift
-@MainActor func runIdleRules(pauseAfter: Duration = IdlePause.period) async
+@MainActor func runIdleRules(pauseAfter: Duration) async
 ```
 
 Runs the idle pause (``IdlePause``), the viewfinder rate (``PreviewRateRule``) and the live
@@ -6851,8 +6842,9 @@ or Shortcuts request, or VoiceOver or Switch Control turned on. A block that end
 idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
 each change, also when a blocker ends).
 
-- Parameter pauseAfter: The time without activity before the camera pauses:
-  ``IdlePause/period``, except in a Debug build's UI tests.
+- Parameter pauseAfter: The time without activity before the camera pauses: the app's
+  ``TimingOptions/idlePause`` (``timingOptions``), except in a Debug build's UI tests.
+  Required: the package has no default.
 
 Side effects: stops and starts the capture session; asks a ``PreviewRateBackend`` for a
 rate; starts and stops the live aids' analysis.
@@ -7452,7 +7444,7 @@ The storage warning for the next photo with the selected lens and formats, or `n
 internal, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 ```swift
-@MainActor func takeBurst(frames: Int = DriveModel.maximumBurstFrames, start: BurstStart = .counted, isPrepared: Bool = false) async
+@MainActor func takeBurst(frames: Int? = nil, start: BurstStart = .counted, isPrepared: Bool = false) async
 ```
 
 Takes a burst: single frames as fast as the camera is ready for them, each saved as its
@@ -7461,7 +7453,7 @@ signing per file). No frame is merged with another (AGENTS.md, "Honesty").
 
 Each frame is saved while the next is taken, so at most two frames are in memory at once
 (issue #46, "memory stays bounded"). The burst stops when the person stops it, at
-``DriveModel/maximumBurstFrames``, when the next frame wouldn't fit in storage, when the
+the app's ``DriveOptions/maximumBurstFrames``, when the next frame wouldn't fit in storage, when the
 camera stops, or at the first frame that can't be taken or saved. Every frame taken
 before that is still saved; nothing is dropped.
 
@@ -7476,9 +7468,9 @@ is offered on it (``DriveModel/offersSlowBurst(on:)``).
 Side effects: may show the add-only Photos prompt; adds each photo to Photos.
 
 - Parameters:
-  - frames: The most frames to take: ``DriveModel/maximumBurstFrames`` for a held or
-    started burst, 1 for a press that reports no phases, the count a Siri or Shortcuts
-    request asked for (issue #62).
+  - frames: The most frames to take: `nil` for a held or started burst, which takes the
+    app's ``DriveOptions/maximumBurstFrames``; 1 for a press that reports no phases; the
+    count a Siri or Shortcuts request asked for (issue #62).
   - start: Who begins the burst.
   - isPrepared: Whether a shutter press already asked for it (`DriveModel.prepareBurst`),
     so a stop asked for since then still applies.
@@ -7531,7 +7523,7 @@ run waits for the oldest save, and no frame is dropped.
   - limit: The most frames to take.
   - tracker: What the run reports its progress to.
   - stopsOnLowBattery: Whether the run also stops when the battery is at or below
-    ``AstroModel/stopBatteryLevel`` and not charging.
+    the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging.
   - endAtLimit: What the run reports when it takes all `limit` frames.
   - pausesWithCamera: Whether the run pauses instead of stopping when the app leaves the
     foreground or the camera pauses, and continues afterwards (the astro helper, issue
@@ -7574,6 +7566,19 @@ The series' options (issue #213, ``IntervalSettings``) apply here:
   ``IntervalPhotoOutcome/canceled`` when the start delay was cancelled; otherwise
   ``IntervalPhotoOutcome/failed``: the camera stopped for good, or the photo failed for
   another reason (the camera says why). A stopped series is cancelled and ignores it.
+
+## `CameraModel/timingOptions`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor let timingOptions: TimingOptions
+```
+
+The app's timings and warning thresholds (decision 211, item A18), as the model was made
+with: the idle pause, the viewfinder's idle delays, the storage and battery warnings, the
+level a series stops at, the dimmed screen and the Live Activity's times. An interface
+reads them to say what the model does, such as the battery level a series stops at.
 
 ## `CameraModel/turnOffAstroInIntervalShooting(hidden:settings:)`
 
@@ -14849,17 +14854,19 @@ value never blocks a burst.
 
 - Parameter bytes: The photo's estimated size.
 
-## `DeviceStatus/init(reader:)`
+## `DeviceStatus/init(reader:timing:)`
 
 public, declared in `Sources/NopeCore/DeviceStatus.swift`
 
 ```swift
-@MainActor init(reader: (any DeviceStatusReading)?)
+@MainActor init(reader: (any DeviceStatusReading)?, timing: TimingOptions)
 ```
 
 Creates the status with nothing read yet.
 
-- Parameter reader: Reads the values, or `nil` for none.
+- Parameters:
+  - reader: Reads the values, or `nil` for none.
+  - timing: The app's thresholds. Required: the package has no default.
 
 ## `DeviceStatus/isBatteryBelow(_:)`
 
@@ -14873,29 +14880,6 @@ Whether the battery is at or below a charge and not charging. `false` when the c
 unknown, so an unknown value never stops an astro run.
 
 - Parameter level: The charge, from 0 to 1.
-
-## `DeviceStatus/lowBatteryLevel`
-
-public, declared in `Sources/NopeCore/DeviceStatus.swift`
-
-```swift
-@MainActor static let lowBatteryLevel: Double
-```
-
-At or below this charge, unplugged, the battery warning shows: 3%, when the device is
-about to run out. iOS itself already warns and offers Low Power Mode at 20% (Apple
-Support, "Use Low Power Mode to save battery life on your iPhone"), so the camera warns
-only when the battery is nearly empty. An astro run stops earlier, at ``AstroModel/stopBatteryLevel``.
-
-## `DeviceStatus/lowStoragePhotoCount`
-
-public, declared in `Sources/NopeCore/DeviceStatus.swift`
-
-```swift
-@MainActor static let lowStoragePhotoCount: Int
-```
-
-Below this many photos, the storage warning shows.
 
 ## `DeviceStatus/refresh()`
 
@@ -14919,6 +14903,19 @@ The storage warning for photos of this size, or `nil` when enough fit or the fre
 is unknown.
 
 - Parameter bytesPerPhoto: The estimated size of one photo, more than 0.
+
+## `DeviceStatus/timing`
+
+public, declared in `Sources/NopeCore/DeviceStatus.swift`
+
+```swift
+@MainActor let timing: TimingOptions
+```
+
+The app's thresholds (decision 211, item A18): the storage warning's photo count
+(``TimingOptions/lowStoragePhotoCount``), the battery warning's level
+(``TimingOptions/lowBatteryLevel``) and the level a series stops at
+(``TimingOptions/seriesStopBatteryLevel``, ``SeriesGuard``).
 
 ## `DeviceStatusReading`
 
@@ -15224,7 +15221,7 @@ case startBurst
 ```
 
 Start a burst that needs no holding, in burst mode: it ends with the shutter, Stop Burst
-or at ``DriveModel/maximumBurstFrames``. Ignored outside burst mode, with the astro
+or at the app's ``DriveOptions/maximumBurstFrames``. Ignored outside burst mode, with the astro
 helper on, while a photo can't be taken, and while a countdown or burst runs.
 
 ## `DriveIntent/startTimer(seconds:)`
@@ -15633,18 +15630,6 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 
 How the last burst ended, or `nil` before the first one. Cleared when the next starts.
 
-## `DriveModel/maximumBurstFrames`
-
-public, declared in `Sources/NopeCore/DriveMode.swift`
-
-```swift
-nonisolated static let maximumBurstFrames: Int
-```
-
-The most frames one burst takes (issue #46, "Limits"). An assumption to be confirmed on a
-device: with RAW and HEIF at 12 MP this is under 2 GB, and memory stays bounded at any
-count, because each frame is saved while the next is taken.
-
 ## `DriveModel/measuredFastRates`
 
 internal, declared in `Sources/NopeCore/DriveMode.swift`
@@ -15872,6 +15857,215 @@ public, declared in `Sources/NopeCore/DriveMode.swift`
 The self-timer's delay: the one Timer uses (``DriveIntent/setTimerDelay(_:)``). 3 seconds
 until one is chosen or restored from the settings (``CameraModel/restoreDrive(from:)``,
 issue #265). A bracket's start delay is the bracket's own and doesn't change it.
+
+## `DriveOptions`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+struct DriveOptions
+```
+
+The lists and limits the app's controls offer (decision 211, item A17): an exposure bracket's
+frame counts and steps, a focus bracket's and an astro run's frame counts, the intervals and
+photo counts Interval Shooting lists, the most frames one burst takes, the torch's brightness
+levels and the longest preset name.
+
+There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
+``CameraModel``; ``SettingsPresets`` reads them from the settings' configuration. The model
+applies them wherever a value reaches it, from an interface, a preset, Siri, Shortcuts or the
+Apple Watch: a value that isn't offered is moved to the nearest offered one, or refused, as
+each rule says.
+
+Every list is checked when the options are made: it is not empty, it rises strictly, and each
+entry is within the set bounds. What the lens reports at run time still limits what is offered
+on it: an exposure bracket's frames are at most ``Lens/maxBracketedPhotoCount``, each frame's
+ISO and shutter stay within the lens's ranges (``BracketSettings``), and the torch's level is
+at most full. What stays fixed in the package: Interval Shooting's ranges
+(``IntervalSettings/intervalRange``, ``IntervalSettings/countRange`` and
+``IntervalSettings/durationRange``), which every stored series is kept within; the self-timer's
+longest countdown (``Countdown/longestSeconds``), which keeps the deadline's arithmetic from
+overflowing; the torch's level range (``LightModel/torchLevelRange``), which is AVFoundation's;
+and the starting values (``BracketSettings/standard``, ``FocusBracketSettings/standard``, the
+astro run's ``AstroModel/defaultFrameCount`` and the torch's ``LightModel/defaultTorchLevel``),
+which an app's factory settings and factory camera set.
+
+```swift
+let drive = DriveOptions(
+    exposureBracketFrameCounts: [3, 5], exposureBracketSteps: [0.5, 1], focusBracketFrameCounts: [5, 10, 20],
+    astroFrameCounts: [10, 20, 40], listedIntervals: [2, 5, 10, 60], listedPhotoCounts: [5, 10, 100],
+    maximumBurstFrames: 20, torchLevels: [0.25, 1], maximumPresetNameLength: 30)!
+```
+
+## `DriveOptions/astroFrameCounts`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let astroFrameCounts: [Int]
+```
+
+The frame counts an astro run offers.
+
+## `DriveOptions/exposureBracketFrameCounts`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let exposureBracketFrameCounts: [Int]
+```
+
+The frame counts an exposure bracket offers, each up to the lens's
+``Lens/maxBracketedPhotoCount`` (``exposureBracketFrameCounts(for:)``).
+
+## `DriveOptions/exposureBracketFrameCounts(for:)`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+func exposureBracketFrameCounts(for lens: Lens) -> [Int]
+```
+
+The exposure bracket frame counts a lens can take.
+
+- Parameter lens: The lens.
+- Returns: The members of ``exposureBracketFrameCounts`` up to the lens's
+  ``Lens/maxBracketedPhotoCount``; empty when it can't bracket.
+
+## `DriveOptions/exposureBracketSteps`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let exposureBracketSteps: [Double]
+```
+
+The steps between an exposure bracket's frames, in EV.
+
+## `DriveOptions/focusBracketFrameCounts`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let focusBracketFrameCounts: [Int]
+```
+
+The frame counts a focus bracket offers, each at most ``maximumBurstFrames``.
+
+## `DriveOptions/init(exposureBracketFrameCounts:exposureBracketSteps:focusBracketFrameCounts:astroFrameCounts:listedIntervals:listedPhotoCounts:maximumBurstFrames:torchLevels:maximumPresetNameLength:)`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+init?(exposureBracketFrameCounts: [Int], exposureBracketSteps: [Double], focusBracketFrameCounts: [Int], astroFrameCounts: [Int], listedIntervals: [Double], listedPhotoCounts: [Int], maximumBurstFrames: Int, torchLevels: [Double], maximumPresetNameLength: Int)
+```
+
+Creates options, or `nil` when a value is outside its bounds. Every argument is required:
+the package chooses none.
+
+- Parameters:
+  - exposureBracketFrameCounts: An exposure bracket's frame counts, rising, each at least
+    ``minimumBracketFrameCount``.
+  - exposureBracketSteps: An exposure bracket's steps in EV, rising, each above 0 and finite.
+  - focusBracketFrameCounts: A focus bracket's frame counts, rising, each from
+    ``minimumBracketFrameCount`` to `maximumBurstFrames`.
+  - astroFrameCounts: An astro run's frame counts, rising, each at least 1.
+  - listedIntervals: Interval Shooting's listed intervals in seconds, rising, each within
+    ``IntervalSettings/intervalRange``.
+  - listedPhotoCounts: Interval Shooting's listed photo counts, rising, each within
+    ``IntervalSettings/countRange``.
+  - maximumBurstFrames: The most frames one burst takes, at least ``minimumBurstFrames``.
+  - torchLevels: The torch's levels, rising, each within ``LightModel/torchLevelRange``.
+  - maximumPresetNameLength: The longest preset name in characters, at least 1.
+
+## `DriveOptions/isRising(_:within:)`
+
+internal, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+static func isRising<Value>(_ values: [Value], within range: ClosedRange<Value>) -> Bool where Value : Comparable
+```
+
+Whether a list is not empty, rises strictly, and has every entry in a range.
+
+- Parameters:
+  - values: The list.
+  - range: The bounds of each entry.
+- Returns: `true` when the list may be offered.
+
+## `DriveOptions/listedIntervals`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let listedIntervals: [Double]
+```
+
+The intervals Interval Shooting lists, in seconds, each within
+``IntervalSettings/intervalRange``.
+
+## `DriveOptions/listedPhotoCounts`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let listedPhotoCounts: [Int]
+```
+
+The photo counts Interval Shooting lists, each within ``IntervalSettings/countRange``.
+
+## `DriveOptions/maximumBurstFrames`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let maximumBurstFrames: Int
+```
+
+The most frames one burst takes, held or started, and the most a Siri or Shortcuts request
+may ask for.
+
+## `DriveOptions/maximumPresetNameLength`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let maximumPresetNameLength: Int
+```
+
+The longest name a preset may have, in characters.
+
+## `DriveOptions/minimumBracketFrameCount`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+static let minimumBracketFrameCount: Int
+```
+
+The fewest frames a bracket of either kind may offer: 2. A focus bracket's step between
+frames divides by one less than its frame count (``FocusBracketSettings/step``).
+
+## `DriveOptions/minimumBurstFrames`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+static let minimumBurstFrames: Int
+```
+
+The fewest frames one burst may take: 2. One frame is a single photo.
+
+## `DriveOptions/torchLevels`
+
+public, declared in `Sources/NopeCore/DriveOptions.swift`
+
+```swift
+let torchLevels: [Double]
+```
+
+The torch's brightness levels an interface offers, from dim to full, each within
+``LightModel/torchLevelRange``.
 
 ## `ExportFileName`
 
@@ -17789,18 +17983,9 @@ public, declared in `Sources/NopeCore/BracketModel.swift`
 let frameCount: Int
 ```
 
-The number of frames, one of ``frameCounts``.
-
-## `FocusBracketSettings/frameCounts`
-
-public, declared in `Sources/NopeCore/BracketModel.swift`
-
-```swift
-static let frameCounts: [Int]
-```
-
-The frame counts the app offers. 50 is the most one burst takes
-(``DriveModel/maximumBurstFrames``; decision 12).
+The number of frames, at least ``DriveOptions/minimumBracketFrameCount``. The camera model
+moves a count the app doesn't offer to the nearest it does
+(``DriveOptions/focusBracketFrameCounts``, ``offeredFrameCount(nearestTo:in:)``).
 
 ## `FocusBracketSettings/init(nearest:farthest:frameCount:order:returnsFocus:)`
 
@@ -17812,7 +17997,9 @@ init(nearest: Double, farthest: Double, frameCount: Int, order: FocusBracketOrde
 
 Creates focus bracket settings. Each position is moved into 0…1; a nearest position
 beyond the farthest swaps the two (docs/design/BRACKETING.md, section 5); a frame count
-that isn't offered becomes the nearest one that is.
+below ``DriveOptions/minimumBracketFrameCount`` becomes that minimum. Which counts are
+offered is the app's (``DriveOptions/focusBracketFrameCounts``): the camera model moves
+another count to the nearest offered one when the settings reach it.
 
 - Parameters:
   - nearest: The nearest focus position, from 0 to 1.
@@ -17855,18 +18042,34 @@ let nearest: Double
 
 The nearest focus position, from 0 to 1, never above ``farthest``.
 
-## `FocusBracketSettings/offeredFrameCount(nearestTo:)`
+## `FocusBracketSettings/offered(by:)`
 
 public, declared in `Sources/NopeCore/BracketModel.swift`
 
 ```swift
-static func offeredFrameCount(nearestTo count: Int) -> Int
+func offered(by options: DriveOptions) -> FocusBracketSettings
+```
+
+These settings with the frame count moved to the nearest the app offers.
+
+- Parameter options: The app's options.
+- Returns: The settings, with a frame count from ``DriveOptions/focusBracketFrameCounts``.
+
+## `FocusBracketSettings/offeredFrameCount(nearestTo:in:)`
+
+public, declared in `Sources/NopeCore/BracketModel.swift`
+
+```swift
+static func offeredFrameCount(nearestTo count: Int, in offered: [Int]) -> Int
 ```
 
 The offered frame count nearest to a number; the smaller of two equally near.
 
-- Parameter count: Any number of frames.
-- Returns: One of ``frameCounts``.
+- Parameters:
+  - count: Any number of frames.
+  - offered: The counts the app offers (``DriveOptions/focusBracketFrameCounts``); not
+    empty, as ``DriveOptions`` ensures.
+- Returns: One of `offered`.
 
 ## `FocusBracketSettings/order`
 
@@ -20427,7 +20630,7 @@ instead of polling (AGENTS.md, "no timers that keep running").
   carried out; VoiceOver or Switch Control turned on while paused resumes it.
 
 ```swift
-var pause = IdlePause(lastActivity: clock.now())
+var pause = IdlePause(lastActivity: clock.now(), pauseAfter: .seconds(180))
 pause.noteActivity(at: clock.now())             // a touch, a photo, a press
 if pause.update(at: clock.now(), blockers: []) == .pause { await stopForIdle() }
 let outcome = pause.resume(at: clock.now(), by: .touch)  // outcome.consumesInput == true
@@ -20688,15 +20891,15 @@ When the camera pauses if nothing happens before then. `nil` while it is paused.
 public, declared in `Sources/NopeCore/IdlePause.swift`
 
 ```swift
-init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration = Self.period)
+init(lastActivity: ContinuousClock.Instant, pauseAfter: Duration)
 ```
 
 Creates the rule, with the idle time counted from a moment.
 
 - Parameters:
   - lastActivity: When the camera screen was last used, usually when it appeared.
-  - pauseAfter: The time without activity before the camera pauses; ``period`` by
-    default.
+  - pauseAfter: The time without activity before the camera pauses, usually the app's
+    ``TimingOptions/idlePause``. Required: the package has no default.
 
 ## `IdlePause/isPaused`
 
@@ -20741,20 +20944,9 @@ public, declared in `Sources/NopeCore/IdlePause.swift`
 let pauseAfter: Duration
 ```
 
-The time without activity before this rule pauses the camera: ``period``, except in the
-UI tests of a Debug build, which can't wait 3 minutes (`CameraPausedView`).
-
-## `IdlePause/period`
-
-public, declared in `Sources/NopeCore/IdlePause.swift`
-
-```swift
-static let period: Duration
-```
-
-The time without activity before the camera pauses: 3 minutes (design 37.2; plan,
-decision table of 4.5). Provisional: device check 28 measures the idle power and may give a
-reason for another period.
+The time without activity before this rule pauses the camera: the app's
+``TimingOptions/idlePause`` (decision 211, item A18), except in the UI tests of a Debug
+build, which can't wait that long (`CameraPausedView`).
 
 ## `IdlePause/resume(at:by:)`
 
@@ -21365,7 +21557,7 @@ case batteryLow
 ```
 
 It stopped before a photo because the battery was at or below
-``AstroModel/stopBatteryLevel`` and not charging
+the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging
 (``IntervalSettings/stopsOnLowBattery``, issue #213).
 
 ## `IntervalEnd/finished`
@@ -21938,16 +22130,19 @@ let count: Int
 
 How many photos the series takes when it stops after a number of photos.
 
-## `IntervalSettings/countChoices`
+## `IntervalSettings/countChoices(_:)`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
 
 ```swift
-var countChoices: [Int] { get }
+func countChoices(_ options: DriveOptions) -> [Int]
 ```
 
-The photo counts to list for these settings: ``listedCounts``, with ``count`` added in
-order when it isn't one of them.
+The photo counts to list for these settings: the app's listed counts, with ``count`` added
+in order when it isn't one of them.
+
+- Parameter options: The app's options (``DriveOptions/listedPhotoCounts``).
+- Returns: The counts, rising.
 
 ## `IntervalSettings/countRange`
 
@@ -22034,17 +22229,20 @@ let interval: Double
 
 The time from the start of one photo to the start of the next, in seconds.
 
-## `IntervalSettings/intervalChoices`
+## `IntervalSettings/intervalChoices(_:)`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
 
 ```swift
-var intervalChoices: [Double] { get }
+func intervalChoices(_ options: DriveOptions) -> [Double]
 ```
 
-The intervals to list for these settings: ``listedIntervals``, with ``interval`` added in
-order when it isn't one of them (a value set from Siri, Shortcuts or a preset), so a
-picker always shows the value in use.
+The intervals to list for these settings: the app's listed intervals, with ``interval``
+added in order when it isn't one of them (a value set from Siri, Shortcuts or a preset), so
+a picker always shows the value in use.
+
+- Parameter options: The app's options (``DriveOptions/listedIntervals``).
+- Returns: The intervals, in seconds, rising.
 
 ## `IntervalSettings/intervalRange`
 
@@ -22069,16 +22267,6 @@ at least two photos. Always `true` for a series that stops after a number of pho
 ``CameraModel/intervalBlocker`` is ``IntervalBlocker/intervalNotShorterThanTime`` while
 it is `false`.
 
-## `IntervalSettings/listedCounts`
-
-public, declared in `Sources/NopeCore/Bracketing.swift`
-
-```swift
-static let listedCounts: [Int]
-```
-
-The photo counts an interface lists, from 2 to the 999 the app allows.
-
 ## `IntervalSettings/listedHours`
 
 public, declared in `Sources/NopeCore/Bracketing.swift`
@@ -22088,16 +22276,6 @@ static let listedHours: [Int]
 ```
 
 The whole hours an interface lists for the time: 0 to 24.
-
-## `IntervalSettings/listedIntervals`
-
-public, declared in `Sources/NopeCore/Bracketing.swift`
-
-```swift
-static let listedIntervals: [Double]
-```
-
-The intervals an interface lists, in seconds: 1 second to 1 hour.
 
 ## `IntervalSettings/listedMinutes`
 
@@ -22199,7 +22377,7 @@ var stopsOnLowBattery: Bool
 ```
 
 Whether the series stops before the next photo when the battery is at or below
-``AstroModel/stopBatteryLevel`` and not charging (issue #213). Off by default, so a series
+the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging (issue #213). Off by default, so a series
 behaves as in 1.0.0 until the person chooses it. Only where the battery can be read
 (``DeviceStatus/canRead``): the Lock Screen camera has no reader, and never stops for it.
 
@@ -25219,17 +25397,6 @@ The levels the torch accepts. AVFoundation takes a level above 0 and up to 1
 (`AVCaptureDevice.setTorchModeOn(level:)`); 0 is "off", which ``LightIntent/setTorch(_:)``
 handles.
 
-## `LightModel/torchLevels`
-
-public, declared in `Sources/NopeCore/Light.swift`
-
-```swift
-nonisolated static let torchLevels: [Double]
-```
-
-The brightness levels an interface offers, from dim to full. A dim level suits close
-subjects, which a full torch would wash out.
-
 ## `LiveActivityContent`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -25465,7 +25632,7 @@ public, declared in `Sources/NopeCore/LiveActivity.swift`
 case batteryLow
 ```
 
-The battery was at or below ``AstroModel/stopBatteryLevel`` and not charging
+The battery was at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging
 (``IntervalEnd/batteryLow``).
 
 ## `LiveActivityContent/StopReason/storageFull`
@@ -25656,18 +25823,6 @@ var saved: Int
 
 The photos saved so far.
 
-## `LiveActivityContent/savingStaleSeconds`
-
-public, declared in `Sources/NopeCore/LiveActivity.swift`
-
-```swift
-static let savingStaleSeconds: Double
-```
-
-How long content that says photos are being saved stays current after it was sent, in
-seconds: each photo saved sends it again, and iOS gives only a short time to finish
-(docs/design/release-1.1.md, 21.2).
-
 ## `LiveActivityContent/seriesTime`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
@@ -25725,28 +25880,29 @@ var staleCountLine: LiveActivityStaleCountLine? { get }
 The last count the out-of-date activity shows (issue #150; strings 195 to 199), or `nil`
 once the run has ended: the one sentence that fits what the activity last knew.
 
-## `LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)`
+## `LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)`
 
 public, declared in `Sources/NopeCore/LiveActivity.swift`
 
 ```swift
-func staleDate(sentAt: Date, nextChange: Date?, changeSeconds: Double, leftScreenAt: Date?) -> Date?
+func staleDate(sentAt: Date, nextChange: Date?, changeSeconds: Double, leftScreenAt: Date?, timing: TimingOptions) -> Date?
 ```
 
 When this content goes out of date, for its stale date (issue #150), or `nil` once the
 run has ended. It is always after the next change the content expects
 (docs/design/release-1.1.md, 21.2):
-- counting down: the countdown's end, plus ``staleMarginSeconds``;
+- counting down: the countdown's end, plus the app's
+  ``TimingOptions/liveActivityStaleMarginSeconds`` (the margin);
 - running (the app is open): one change after the next update, or `nextChange` if that is
-  later, plus ``staleMarginSeconds``. A change of the counts alone is sent at most every
-  ``LiveActivityCoordinator/minimumUpdateInterval``, and one that comes sooner is skipped
+  later, plus the margin. A change of the counts alone is sent at most every
+  ``TimingOptions/liveActivityMinimumUpdateInterval``, and one that comes sooner is skipped
   and not sent again: the next update is then the one with the change after it, which
   comes `changeSeconds` later (a 30-second interval series stayed current only because of
   this);
-- saving: ``savingStaleSeconds`` after it was sent;
-- paused, a series that stops after a time: the series' end, plus ``staleMarginSeconds``;
-- paused otherwise, and saving paused: ``unattendedStaleSeconds`` after the app left the
-  screen, or after it was sent while the app is still on screen.
+- saving: ``TimingOptions/liveActivitySavingStaleSeconds`` after it was sent;
+- paused, a series that stops after a time: the series' end, plus the margin;
+- paused otherwise, and saving paused: ``TimingOptions/liveActivityUnattendedStaleSeconds``
+  after the app left the screen, or after it was sent while the app is still on screen.
 
 - Parameters:
   - sentAt: When the content is sent, on the wall clock.
@@ -25757,19 +25913,8 @@ run has ended. It is always after the next change the content expects
     one frame's exposure and save.
   - leftScreenAt: When the app left the screen, on the wall clock, or `nil` while it is on
     screen.
+  - timing: The app's Live Activity times (decision 211, item A18).
 - Returns: The stale date, or `nil`.
-
-## `LiveActivityContent/staleMarginSeconds`
-
-public, declared in `Sources/NopeCore/LiveActivity.swift`
-
-```swift
-static let staleMarginSeconds: Double
-```
-
-The time added after the next expected change before the content counts as out of date,
-in seconds (issue #150; docs/design/release-1.1.md, 21.2). Provisional until device check
-23 (docs/plans/1.1.0.md, section 7).
 
 ## `LiveActivityContent/startsActivity`
 
@@ -25827,19 +25972,6 @@ var total: Int?
 The photos the run takes, or `nil` when it has no set number (a burst, the self-timer, or
 an interval series that stops after a time).
 
-## `LiveActivityContent/unattendedStaleSeconds`
-
-public, declared in `Sources/NopeCore/LiveActivity.swift`
-
-```swift
-static let unattendedStaleSeconds: Double
-```
-
-How long content that expects nothing until the app is opened stays current after the app
-left the screen, in seconds: a paused series with a set number of photos, and saving
-paused. Ten minutes, decided by the owner on 2026-11-29 (docs/plans/1.1.0.md, decision 66):
-iOS may end the app meanwhile, and "Open the app to continue" is then no longer true.
-
 ## `LiveActivityCoordinator`
 
 public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
@@ -25863,15 +25995,15 @@ rules.
   Live Activities.
 - **Updates:** local only, no push and no network. While the app is in the foreground the
   activity isn't on screen, so a change of the counts alone is sent at most every
-  ``minimumUpdateInterval``, measured on the monotonic clock (issue #125); a change of phase,
+  the app's ``TimingOptions/liveActivityMinimumUpdateInterval``, measured on the monotonic clock (issue #125); a change of phase,
   the content when the app leaves the foreground, and the dates after a change of the
   device's clock (``clockChanged(_:)``) are sent at once. A countdown is drawn by the system
   from its end time, with no updates (AGENTS.md, "Battery": no timers that keep running).
 - **End:** when the run ends, at once if the app is in the foreground, where the camera screen
   says how it went; otherwise its final content stays on the Lock Screen for
-  ``endedActivityDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
+  the app's ``TimingOptions/liveActivityEndedDuration``. Stop on the activity ends it at once (``stopSeries(_:)``).
 - **Out of date:** each start and update carries a stale date a little after the next change
-  the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``,
+  the content expects (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``,
   issue #150), so an activity left behind when iOS ends the app's process says it may be out
   of date instead of a countdown or a running state. The content is sent once more when the
   app leaves the screen, so a stale date counted from then reaches the system.
@@ -25908,17 +26040,6 @@ on the wall clock (issue #150), worked out again the same way, so it is sent wha
 holds. Nothing is sent when no activity is shown.
 
 - Parameter model: The camera model.
-
-## `LiveActivityCoordinator/endedActivityDuration`
-
-public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
-
-```swift
-@MainActor static let endedActivityDuration: Double
-```
-
-How long an activity that ended while the app was out of the foreground stays on the Lock
-Screen, in seconds: two minutes, "a short time after saving finishes" (issue #64).
 
 ## `LiveActivityCoordinator/init(presenter:backgroundTime:clock:)`
 
@@ -25980,19 +26101,6 @@ public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
 ```
 
 Whether night mode is on, so the activity is red on black too.
-
-## `LiveActivityCoordinator/minimumUpdateInterval`
-
-public, declared in `Sources/NopeCore/LiveActivityCoordinator.swift`
-
-```swift
-nonisolated static let minimumUpdateInterval: Double
-```
-
-The shortest time between two updates that change only the counts, in seconds, while the
-app is in the foreground and the activity isn't on screen. An assumption to be checked on a
-device: rare enough to cost no noticeable battery, often enough to stay roughly current if
-the system shows the activity.
 
 ## `LiveActivityCoordinator/observe(_:notifications:)`
 
@@ -26133,7 +26241,7 @@ Starts the activity with this content. Called only while the app is in the foreg
 - Parameters:
   - content: What it shows.
   - staleDate: When it goes out of date if no update comes (issue #150), or `nil` for
-    never (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``). The system
+    never (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``). The system
     then tells the views it is stale (ActivityKit, `ActivityContent.staleDate`).
 - Returns: Whether the system started it.
 
@@ -29767,8 +29875,8 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 ```
 
 Whether the selected lens can take this bracket: it reports ISO and shutter ranges, the
-frame count is one ``bracketFrameCounts`` offers, and the step is one of
-``BracketSettings/steps``. The same limits as the bracket the drive strip turns on.
+frame count is one ``bracketFrameCounts`` offers, and the step is one of the app's
+``DriveOptions/exposureBracketSteps``. The same limits as the bracket the drive strip turns on.
 
 - Parameter bracket: The bracket.
 
@@ -29857,6 +29965,17 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Hides the close-up suggestion until the lens changes.
+
+## `ManualControlsModel/driveOptions`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor let driveOptions: DriveOptions
+```
+
+The app's lists (decision 211, item A17): the exposure bracket's frame counts and steps
+this model offers and accepts.
 
 ## `ManualControlsModel/dropMeteringSpot()`
 
@@ -30007,48 +30126,52 @@ Whether the camera's controls are held by a focus bracket, which sets focus, exp
 white balance itself while it runs or while an end of its range is set. Changes to the
 settings are kept, and applied when the hold ends.
 
-## `ManualControlsModel/init(backend:clock:)`
+## `ManualControlsModel/init(driveOptions:backend:clock:)`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor convenience init(backend: (any ManualCaptureBackend)?, clock: NopeClock = .system)
+@MainActor convenience init(driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?, clock: NopeClock = .system)
 ```
 
 Creates the model.
 
 - Parameters:
+  - driveOptions: The app's lists, for the exposure bracket's frame counts and steps
+    (decision 211, item A17). Required: the package has no default.
   - backend: The hardware, or `nil` when it has no manual controls.
   - clock: The clock interval photos wait on and a timed series ends by. Its monotonic
     clock also times the camera's readings.
 
-## `ManualControlsModel/init(backend:clock:measuredBy:)`
+## `ManualControlsModel/init(driveOptions:backend:clock:measuredBy:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor init(backend: (any ManualCaptureBackend)?, clock: NopeClock, measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant)
+@MainActor init(driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?, clock: NopeClock, measuredBy measure: @escaping @Sendable () -> ContinuousClock.Instant)
 ```
 
 Creates the model.
 
 - Parameters:
+  - driveOptions: The app's lists.
   - backend: The hardware, or `nil` when it has no manual controls.
   - clock: The clock interval photos wait on and a timed series ends by.
   - measure: Reads the monotonic clock that times the camera's readings.
 
-## `ManualControlsModel/init(backend:sleep:now:)`
+## `ManualControlsModel/init(driveOptions:backend:sleep:now:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor convenience init(backend: (any ManualCaptureBackend)?, sleep: @escaping @Sendable (Double) async throws -> Void, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now })
+@MainActor convenience init(driveOptions: DriveOptions, backend: (any ManualCaptureBackend)?, sleep: @escaping @Sendable (Double) async throws -> Void, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now })
 ```
 
 Creates the model with a sleep of a number of seconds, as tests written before
 ``NopeClock`` pass (``NopeClock/stepped(by:now:)``).
 
 - Parameters:
+  - driveOptions: The app's lists.
   - backend: The hardware, or `nil` when it has no manual controls.
   - sleep: Waits a number of seconds between interval photos, throwing when cancelled.
   - now: Reads the monotonic clock, for when each reading arrived.
@@ -35470,8 +35593,9 @@ carry, and what every setting is before the person changes it (issue #206, part 
 There is no default configuration and no default value (decision 209): an app passes every
 value, so one it forgets is a compile error, as with its ``NopeBrand``. An app passes its
 configuration to ``NopeSettings/init(store:configuration:)``, its ``metadataPolicy``,
-``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, and its ``capture`` to the
-capture backend.
+``metadataText``, ``dngPreview`` and ``viewer`` to ``PhotoSaver``, its ``capture`` to the
+capture backend, its ``timing`` to ``CameraModel`` and ``SeriesScreenKeeper``, and its
+``drive`` to ``CameraModel``.
 
 What stays fixed whatever an app sets: metadata is built from the policy and every file is read
 back against it (AGENTS.md, "Fail closed"); save settings that can't be read fall back to
@@ -35487,7 +35611,17 @@ let blank = NopeConfiguration(
     viewer: ViewerLimits(
         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
         maximumHeldFileBytes: 64 * 1024 * 1024, thumbnailPixelSize: 120, previewQuality: 0.8),
-    capture: .leastProcessing)
+    capture: .leastProcessing,
+    timing: TimingOptions(
+        idlePause: .seconds(120), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+        lowStoragePhotoCount: 25, lowBatteryLevel: 0.05, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
+        liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+        liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+        liveActivityEndedDuration: 120),
+    drive: DriveOptions(
+        exposureBracketFrameCounts: [3, 5], exposureBracketSteps: [1, 2], focusBracketFrameCounts: [5, 10],
+        astroFrameCounts: [10, 20], listedIntervals: [5, 60], listedPhotoCounts: [10, 100],
+        maximumBurstFrames: 20, torchLevels: [0.5, 1], maximumPresetNameLength: 30)!)
 let draft = NopeSettings(store: InMemorySettingsStore(), configuration: blank)
 draft.setFormat(.heif, isSelected: true)
 var configuration = blank
@@ -35530,6 +35664,19 @@ var dngPreview: DNGPreviewOptions
 Whether a saved DNG gets a preview for file browsers, and its size (decision 211, item
 A15). The app passes the same value to ``PhotoSaver``.
 
+## `NopeConfiguration/drive`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var drive: DriveOptions
+```
+
+The lists and limits the controls offer (decision 211, item A17): the brackets', the
+astro run's and Interval Shooting's choices, the most frames of a burst, the torch's
+levels and the longest preset name. The app passes the same value to ``CameraModel``;
+``SettingsPresets`` reads it from the settings' configuration.
+
 ## `NopeConfiguration/factoryCamera`
 
 public, declared in `Sources/NopeCore/NopeConfiguration.swift`
@@ -35559,12 +35706,12 @@ The privacy switches' starting values are part of it, under the save settings' k
 that wants other starting values for Details in Each Photo, Location or Sign Each Photo
 puts them here.
 
-## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:)`
+## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:timing:drive:)`
 
 public, declared in `Sources/NopeCore/NopeConfiguration.swift`
 
 ```swift
-init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions)
+init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
 ```
 
 Creates a configuration. Every argument is required.
@@ -35583,6 +35730,8 @@ Creates a configuration. Every argument is required.
   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
   - viewer: The Last Photo viewer's limits.
   - capture: How photos are captured, such as ``CaptureOptions/leastProcessing``.
+  - timing: The timings and warning thresholds.
+  - drive: The lists and limits the controls offer.
 
 ## `NopeConfiguration/itemsOnWhenCustomizing`
 
@@ -35616,6 +35765,19 @@ var metadataText: MetadataTextOptions
 
 The texts the package writes in the app's words: the DNG's camera model when the person
 hides it (decision 211, item A14). The app passes the same value to ``PhotoSaver``.
+
+## `NopeConfiguration/timing`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var timing: TimingOptions
+```
+
+The timings and warning thresholds (decision 211, item A18): the idle pause, the
+viewfinder's idle delays, the storage and battery warnings, the level a series stops at,
+the dimmed screen and the Live Activity's times. The app passes the same value to
+``CameraModel`` and ``SeriesScreenKeeper``; ``LiveActivityCoordinator`` reads the model's.
 
 ## `NopeConfiguration/viewer`
 
@@ -43170,9 +43332,9 @@ public, declared in `Sources/NopeCore/ShortcutRequest.swift`
 let count: Int
 ```
 
-How many photos, from 1 to ``DriveModel/maximumBurstFrames``. One takes a single photo;
-more takes a burst of exactly that many frames with the burst's own loop, each frame its
-own photo.
+How many photos, at least 1. One takes a single photo; more takes a burst of exactly that
+many frames with the burst's own loop, each frame its own photo. The camera model takes at
+most the app's ``DriveOptions/maximumBurstFrames`` (``limited(by:)``).
 
 ## `PhotoShortcut/delaySeconds`
 
@@ -43199,8 +43361,8 @@ Creates a request.
   - delaySeconds: The delay in seconds. Values below 0 become 0, and values above
     ``maximumDelaySeconds`` become ``maximumDelaySeconds``.
   - lens: The lens, or `nil` for the lens already selected.
-  - count: How many photos. Values below 1 become 1, and values above
-    ``DriveModel/maximumBurstFrames`` become ``DriveModel/maximumBurstFrames``.
+  - count: How many photos. Values below 1 become 1; ``limited(by:)`` applies the app's
+    most frames of a burst.
   - appliesBracketInApp: Whether an exposure bracket on in the manual controls applies
     to a single photo (the Apple Watch), or not (Siri and Shortcuts, the default).
   - waitsForTheResult: Whether the request waits without the whole-wait ceiling (the
@@ -43232,6 +43394,22 @@ let lens: ShortcutLens?
 ```
 
 The lens to use, or `nil` for the lens already selected.
+
+## `PhotoShortcut/limited(by:)`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+func limited(by options: DriveOptions) -> PhotoShortcut
+```
+
+This request with its count within the app's limit: a count above
+``DriveOptions/maximumBurstFrames`` becomes that limit. The camera model applies it to
+every request it serves; an intent applies it before its question, so the question names
+what will be taken.
+
+- Parameter options: The app's options.
+- Returns: The request, otherwise unchanged.
 
 ## `PhotoShortcut/longestDelayAnsweredAfterPhoto`
 
@@ -45570,45 +45748,38 @@ camera's own report that it is not adjusting exposure or focus
 the full rate while zero shutter lag is on, until device check 28 shows that the lower rate
 doesn't change a photo's exposure.
 
-## `PreviewRateRule/constrainedIdleDelay`
+## `PreviewRateRule/delay(heat:isLowPowerMode:timing:)`
 
-public, declared in `Sources/NopeCore/PreviewRate.swift`
+internal, declared in `Sources/NopeCore/PreviewRate.swift`
 
 ```swift
-static let constrainedIdleDelay: Duration
+static func delay(heat: HeatLevel, isLowPowerMode: Bool, timing: TimingOptions) -> Duration
 ```
 
-The same wait at a serious heat level or in Low Power Mode, shorter so the preview's cost
-is the first thing lowered (Apple asks apps to reduce work at the serious thermal state:
-[ProcessInfo.ThermalState.serious](https://developer.apple.com/documentation/foundation/processinfo/thermalstate/serious)).
-Provisional, as ``idleDelay``.
+The idle delay that applies now: the constrained one at a serious or critical heat level
+or in Low Power Mode, otherwise the normal one.
 
-## `PreviewRateRule/idleDelay`
+- Parameters:
+  - heat: The device's heat level.
+  - isLowPowerMode: Whether Low Power Mode is on.
+  - timing: The app's timings.
+- Returns: The delay.
 
-public, declared in `Sources/NopeCore/PreviewRate.swift`
-
-```swift
-static let idleDelay: Duration
-```
-
-How long the camera screen goes untouched before the rate is lowered, normally. A tool
-setting, provisional: device check 28 (plan, section 7) measures the idle power with it
-and may change it.
-
-## `PreviewRateRule/rate(idleFor:isSeriesRunning:isControlInUse:heat:isLowPowerMode:)`
+## `PreviewRateRule/rate(idleFor:isSeriesRunning:isControlInUse:heat:isLowPowerMode:timing:)`
 
 public, declared in `Sources/NopeCore/PreviewRate.swift`
 
 ```swift
-static func rate(idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool) -> PreviewRate
+static func rate(idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool, timing: TimingOptions) -> PreviewRate
 ```
 
 The rate the viewfinder should run at.
 
 Always ``PreviewRate/full`` while a series (a burst, a bracket, an interval, a timer, an
 astro or focus bracket run) is running or a control is in use; otherwise
-``PreviewRate/reduced`` once the screen has gone untouched for ``idleDelay``, or
-``constrainedIdleDelay`` at a serious or critical heat level or in Low Power Mode.
+``PreviewRate/reduced`` once the screen has gone untouched for the app's
+``TimingOptions/previewIdleDelay``, or its ``TimingOptions/constrainedPreviewIdleDelay`` at
+a serious or critical heat level or in Low Power Mode (decision 211, item A18).
 
 - Parameters:
   - idleFor: The time since the last touch, press, photo or control change, on the
@@ -45617,14 +45788,15 @@ astro or focus bracket run) is running or a control is in use; otherwise
   - isControlInUse: Whether a control (a dial, a slider, a menu, a sheet) is open or held.
   - heat: The device's heat level.
   - isLowPowerMode: Whether Low Power Mode is on.
+  - timing: The app's timings, for the two delays.
 - Returns: The rate.
 
-## `PreviewRateRule/timeUntilReduced(idleFor:isSeriesRunning:isControlInUse:heat:isLowPowerMode:)`
+## `PreviewRateRule/timeUntilReduced(idleFor:isSeriesRunning:isControlInUse:heat:isLowPowerMode:timing:)`
 
 public, declared in `Sources/NopeCore/PreviewRate.swift`
 
 ```swift
-static func timeUntilReduced(idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool) -> Duration?
+static func timeUntilReduced(idleFor: Duration, isSeriesRunning: Bool, isControlInUse: Bool, heat: HeatLevel, isLowPowerMode: Bool, timing: TimingOptions) -> Duration?
 ```
 
 How long until the rate may next change on its own: the time left until the idle delay
@@ -45637,6 +45809,7 @@ running"). `nil` when the rate is already reduced or can't be reduced now.
   - isControlInUse: Whether a control is in use.
   - heat: The device's heat level.
   - isLowPowerMode: Whether Low Power Mode is on.
+  - timing: The app's timings, for the two delays.
 - Returns: The wait, or `nil`.
 
 ## `PrivacyCoverRule`
@@ -47970,7 +48143,8 @@ Why the series should stop before its next photo, or `nil` to take it.
 - Parameters:
   - status: The device's free storage and battery, read again here.
   - bytesPerPhoto: The upper estimate of one photo's files (``PhotoSizeEstimate``).
-  - checksBattery: Whether a battery at or below ``AstroModel/stopBatteryLevel``, not
+  - checksBattery: Whether a battery at or below the app's
+    ``TimingOptions/seriesStopBatteryLevel`` (the status's ``DeviceStatus/timing``), not
     charging, stops the series.
   - checksStorage: Whether a photo that might not fit stops the series. `true` by default.
 - Returns: The reason, or `nil`. The battery is tested first.
@@ -48024,19 +48198,18 @@ bright until the series ends; for Keep Screen On it counts as activity.
 public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
 
 ```swift
-@MainActor static let dimmedBrightness: Double
+@MainActor let dimmedBrightness: Double
 ```
 
-The brightness while dimmed, from 0 to 1. A screen already this dark or darker isn't
-changed. An assumption to be checked on a device: dark enough to save power, bright
-enough to see the progress.
+The brightness while dimmed, from 0 to 1: the app's ``TimingOptions/dimmedBrightness``
+(decision 211, item A18). A screen already this dark or darker isn't changed.
 
-## `SeriesScreenKeeper/init(screen:rule:now:sleep:)`
+## `SeriesScreenKeeper/init(screen:dimmedBrightness:rule:now:sleep:)`
 
 public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
 
 ```swift
-@MainActor init(screen: any ScreenControlling, rule: KeepScreenOnRule = .standard, now: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now }, sleep: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = {
+@MainActor init(screen: any ScreenControlling, dimmedBrightness: Double, rule: KeepScreenOnRule = .standard, now: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now }, sleep: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = {
             try await Task.sleep(until: $0, clock: .continuous)
         })
 ```
@@ -48045,6 +48218,8 @@ Creates the keeper. It changes nothing until a series runs or Keep Screen On is 
 
 - Parameters:
   - screen: The screen.
+  - dimmedBrightness: The brightness while dimmed, from 0 to 1: the app's
+    ``TimingOptions/dimmedBrightness``. Required: the package has no default.
   - rule: Keep Screen On's times; ``KeepScreenOnRule/standard`` by default. The UI tests
     pass shorter ones.
   - now: Reads the time, the continuous clock by default. Tests pass their own.
@@ -48118,7 +48293,7 @@ public, declared in `Sources/NopeCore/SeriesGuard.swift`
 case batteryLow
 ```
 
-The battery is at or below ``AstroModel/stopBatteryLevel`` and not charging.
+The battery is at or below the app's ``TimingOptions/seriesStopBatteryLevel`` and not charging.
 
 ## `SeriesStop/burstEnd`
 
@@ -49252,11 +49427,12 @@ instead of hiding the others.
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-nonisolated static let maximumNameLength: Int
+@MainActor var maximumNameLength: Int { get }
 ```
 
-The longest name a preset may have, in characters: enough for a few words, and short
-enough to read in one line in the lists at large text sizes.
+The longest name a preset may have, in characters: the app's
+``DriveOptions/maximumPresetNameLength``, from the settings' configuration (decision 211,
+item A17).
 
 ## `SettingsPresets/preset(withID:)`
 
@@ -53030,7 +53206,7 @@ public, declared in `Sources/NopeCore/DeviceStatus.swift`
 case low(photosThatFit: Int)
 ```
 
-About this many more photos fit, fewer than ``DeviceStatus/lowStoragePhotoCount``.
+About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
 
 ## `SubmittedShortcut`
 
@@ -54169,6 +54345,319 @@ static let standard: ThemeCustomColors
 Standard's two colors, black and white: the default, before any color is chosen and after
 Factory Defaults (docs/design/release-1.1.md, 13.5).
 
+## `TimingOptions`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+struct TimingOptions
+```
+
+The app's timings and warning thresholds (decision 211, item A18): when the idle camera pauses,
+when the viewfinder's rate is lowered, when the storage and battery warnings show, the charge
+at which a series stops, how dim the screen goes during a series, and the Live Activity's
+times.
+
+There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
+``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``.
+
+What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
+the background, on interruptions and after the idle pause; a series runs the viewfinder at its
+full rate; and the limits that follow a measured failure or protect memory (requests in
+flight, the save queue) are the package's.
+
+Each value is kept within its bounds when the options are made: a value below them is read as
+the lowest, above them as the highest; a level that is not a number is read as the lowest. The
+bounds are the package's choice, not measured limits: each keeps the rule working (the camera
+still pauses, a warning still shows before the device is empty, the screen stays readable).
+
+```swift
+let timing = TimingOptions(
+    idlePause: .seconds(120), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+    lowStoragePhotoCount: 25, lowBatteryLevel: 0.05, seriesStopBatteryLevel: 0.1,
+    dimmedBrightness: 0.1, liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+    liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+    liveActivityEndedDuration: 120)
+```
+
+## `TimingOptions/batteryLevelRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let batteryLevelRange: ClosedRange<Double>
+```
+
+The bounds of the battery warning's and the series' stop levels: 1% to 50% of a charge.
+Above 0, so a level is always reached before the battery is empty.
+
+## `TimingOptions/clamped(_:to:)`
+
+internal, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static func clamped(_ value: Duration, to range: ClosedRange<Duration>) -> Duration
+```
+
+A duration kept in a range.
+
+- Parameters:
+  - value: The duration.
+  - range: The range.
+- Returns: The duration, or the nearer end of the range.
+
+## `TimingOptions/constrainedPreviewIdleDelay`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let constrainedPreviewIdleDelay: Duration
+```
+
+The same wait at a serious heat level or in Low Power Mode, where the preview's cost should
+be the first thing lowered (Apple asks apps to reduce work at the serious thermal state:
+[ProcessInfo.ThermalState.serious](https://developer.apple.com/documentation/foundation/processinfo/thermalstate/serious)).
+
+## `TimingOptions/dimmedBrightness`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let dimmedBrightness: Double
+```
+
+The brightness while the screen is dimmed during a series or by Keep Screen On, from 0 to
+1 (``SeriesScreenKeeper``). A screen already this dark or darker isn't changed.
+
+## `TimingOptions/dimmedBrightnessRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let dimmedBrightnessRange: ClosedRange<Double>
+```
+
+The dimmed brightness's bounds: 0.01 to 1. Above 0, so the screen still shows the
+series' progress.
+
+## `TimingOptions/idlePause`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let idlePause: Duration
+```
+
+The time without activity before the camera pauses (``IdlePause``).
+
+## `TimingOptions/idlePauseRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let idlePauseRange: ClosedRange<Duration>
+```
+
+The idle pause's bounds: 10 seconds to 1 hour. The upper bound keeps the camera from
+running unused for long (AGENTS.md, "Battery").
+
+## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:)`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double)
+```
+
+Creates options. Every argument is required: the package chooses none.
+
+- Parameters:
+  - idlePause: The time without activity before the camera pauses, within
+    ``idlePauseRange``.
+  - previewIdleDelay: The time untouched before the viewfinder's rate is lowered, within
+    ``previewIdleDelayRange``.
+  - constrainedPreviewIdleDelay: The same at a serious heat level or in Low Power Mode,
+    within ``previewIdleDelayRange``.
+  - lowStoragePhotoCount: The photos below which the storage warning shows, within
+    ``lowStoragePhotoCountRange``.
+  - lowBatteryLevel: The charge at which the battery warning shows, within
+    ``batteryLevelRange``.
+  - seriesStopBatteryLevel: The charge at which a series stops, within
+    ``batteryLevelRange``.
+  - dimmedBrightness: The dimmed screen's brightness, within ``dimmedBrightnessRange``.
+  - liveActivityStaleMarginSeconds: The Live Activity's stale margin, within
+    ``liveActivityStaleMarginRange``.
+  - liveActivitySavingStaleSeconds: How long saving content stays current, within
+    ``liveActivityShortTimeRange``.
+  - liveActivityUnattendedStaleSeconds: How long content that expects nothing stays
+    current, within ``liveActivityUnattendedStaleRange``.
+  - liveActivityMinimumUpdateInterval: The shortest time between two count updates, within
+    ``liveActivityShortTimeRange``.
+  - liveActivityEndedDuration: How long an ended activity stays, within
+    ``liveActivityEndedDurationRange``.
+
+## `TimingOptions/liveActivityEndedDuration`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let liveActivityEndedDuration: Double
+```
+
+How long an activity that ended while the app was out of the foreground stays on the Lock
+Screen, in seconds.
+
+## `TimingOptions/liveActivityEndedDurationRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let liveActivityEndedDurationRange: ClosedRange<Double>
+```
+
+The bounds of the time an ended activity stays on the Lock Screen, in seconds: 0 to 4
+hours.
+
+## `TimingOptions/liveActivityMinimumUpdateInterval`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let liveActivityMinimumUpdateInterval: Double
+```
+
+The shortest time between two Live Activity updates that change only the counts, in
+seconds, while the app is in the foreground and the activity isn't on screen
+(``LiveActivityCoordinator``).
+
+## `TimingOptions/liveActivitySavingStaleSeconds`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let liveActivitySavingStaleSeconds: Double
+```
+
+How long Live Activity content that says photos are being saved stays current after it was
+sent, in seconds.
+
+## `TimingOptions/liveActivityShortTimeRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let liveActivityShortTimeRange: ClosedRange<Double>
+```
+
+The bounds of the time saving content stays current and of the shortest time between two
+updates, in seconds: 1 second to 1 hour.
+
+## `TimingOptions/liveActivityStaleMarginRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let liveActivityStaleMarginRange: ClosedRange<Double>
+```
+
+The Live Activity's stale margin's bounds, in seconds: 0 to 1 hour.
+
+## `TimingOptions/liveActivityStaleMarginSeconds`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let liveActivityStaleMarginSeconds: Double
+```
+
+The time added after a Live Activity's next expected change before its content counts as
+out of date, in seconds (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``).
+
+## `TimingOptions/liveActivityUnattendedStaleRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let liveActivityUnattendedStaleRange: ClosedRange<Double>
+```
+
+The bounds of the time content that expects nothing stays current, in seconds: 1 second to
+1 day.
+
+## `TimingOptions/liveActivityUnattendedStaleSeconds`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let liveActivityUnattendedStaleSeconds: Double
+```
+
+How long Live Activity content that expects nothing until the app is opened stays current
+after the app left the screen, in seconds.
+
+## `TimingOptions/lowBatteryLevel`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let lowBatteryLevel: Double
+```
+
+At or below this charge, from 0 to 1, unplugged, the battery warning shows
+(``DeviceStatus/batteryWarning``).
+
+## `TimingOptions/lowStoragePhotoCount`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let lowStoragePhotoCount: Int
+```
+
+Below this many photos, the storage warning shows (``DeviceStatus/storageWarning(bytesPerPhoto:)``).
+
+## `TimingOptions/lowStoragePhotoCountRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let lowStoragePhotoCountRange: ClosedRange<Int>
+```
+
+The storage warning's bounds, in photos: 1 to 1000.
+
+## `TimingOptions/previewIdleDelay`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let previewIdleDelay: Duration
+```
+
+How long the camera screen goes untouched before the viewfinder's rate is lowered
+(``PreviewRateRule``).
+
+## `TimingOptions/previewIdleDelayRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let previewIdleDelayRange: ClosedRange<Duration>
+```
+
+The bounds of both viewfinder idle delays: 1 second to 10 minutes.
+
+## `TimingOptions/seriesStopBatteryLevel`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let seriesStopBatteryLevel: Double
+```
+
+At or below this charge, from 0 to 1, unplugged, an astro run, a focus bracket, and an
+interval series with its low-battery stop on, stop before the next frame.
+
 ## `ToneCurve`
 
 public, declared in `Sources/NopeCore/LookInputs.swift`
@@ -54963,7 +55452,7 @@ A burst started from the watch runs until Stop. If the watch stops being reachab
 taken out of range, or its app closes), the phone keeps the burst running for
 ``gracePeriod`` and then ends it as Stop does, so a lost link can't leave a burst running
 without a way to stop it from where the person is. If the watch is reachable again within the
-period, the burst continues. The usual limits (``DriveModel/maximumBurstFrames``, storage)
+period, the burst continues. The usual limits (the app's ``DriveOptions/maximumBurstFrames``, storage)
 still apply, every photo already taken is saved, and the phone's own Stop always works.
 
 The burst it ended is kept in ``lastEndedBurst``, so the phone's burst card can say why the

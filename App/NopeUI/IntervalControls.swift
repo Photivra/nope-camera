@@ -44,7 +44,7 @@ struct IntervalSection: View {
                 Picker(selection: Binding(get: { settings.interval }, set: { send(.setInterval(settings.with(interval: $0))) })) {
                     // The listed values, plus the one in use when Siri, Shortcuts or a preset set
                     // another, so the picker never shows a blank selection.
-                    ForEach(settings.intervalChoices, id: \.self) { seconds in
+                    ForEach(settings.intervalChoices(model.driveOptions), id: \.self) { seconds in
                         Text(verbatim: Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
                             .tag(seconds)
                     }
@@ -126,7 +126,7 @@ struct IntervalSection: View {
     /// The number of photos, for a series that stops after a number of photos.
     private var countPicker: some View {
         Picker(selection: Binding(get: { settings.count }, set: { send(.setInterval(settings.with(count: $0))) })) {
-            ForEach(settings.countChoices, id: \.self) { count in
+            ForEach(settings.countChoices(model.driveOptions), id: \.self) { count in
                 Text(verbatim: count.formatted()).tag(count)
             }
         } label: {
@@ -303,7 +303,7 @@ struct IntervalOptionsSections: View {
                 if canReadStatus {
                     toggle(
                         \.stopsOnLowBattery, title: IntervalOptionsText.stopOnLowBattery,
-                        explanation: IntervalOptionsText.stopOnLowBatteryExplanation, id: "IntervalStopsOnLowBattery")
+                        explanation: IntervalOptionsText.stopOnLowBatteryExplanation(level: model.timingOptions.seriesStopBatteryLevel), id: "IntervalStopsOnLowBattery")
                     toggle(
                         \.checksStorage, title: IntervalOptionsText.checkStorage,
                         explanation: IntervalOptionsText.checkStorageExplanation, id: "IntervalChecksStorage")
@@ -435,11 +435,14 @@ enum IntervalOptionsText {
         Text("Stop When Battery Is Low", bundle: .module, comment: "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).")
     }
 
-    /// Its explanation (string 311), with the level the series tests, read from the code
-    /// (`AstroModel.stopBatteryLevel`) so the number isn't typed twice.
-    static var stopOnLowBatteryExplanation: Text {
+    /// Its explanation (string 311), with the level the series tests, read from the app's
+    /// configuration (`TimingOptions.seriesStopBatteryLevel`) so the number isn't typed twice.
+    ///
+    /// - Parameter level: The charge a series stops at, from 0 to 1.
+    /// - Returns: The explanation.
+    static func stopOnLowBatteryExplanation(level: Double) -> Text {
         Text(
-            "Stops the series before the next photo when the battery is at \(AstroModel.stopBatteryLevel.formatted(.percent)) or less and not charging.",
+            "Stops the series before the next photo when the battery is at \(level.formatted(.percent)) or less and not charging.",
             tableName: "Honesty", bundle: .module,
             comment: "Explanation of the Stop When Battery Is Low switch in Interval Shooting (issue #213). The placeholder is the battery level formatted as a percentage, such as 10%. Must not claim more than the English.")
     }

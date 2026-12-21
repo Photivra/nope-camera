@@ -102,7 +102,7 @@ struct NightModeViewfinderTests {
             let store = MemoryDefaults(name: suite)
             store.removePersistentDomain(forName: suite)
             settings = NopeSettings(defaults: store)
-            model = CameraModel(backend: backend)
+            model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend)
             await model.send(.start)
             let counter = counter
             let screen = CameraScreen(model: model, settings: settings) { _ in CountingViewfinder(counter: counter) }

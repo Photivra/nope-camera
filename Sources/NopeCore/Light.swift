@@ -93,10 +93,6 @@ public protocol LightCaptureBackend: CaptureBackend {
 @MainActor
 @Observable
 public final class LightModel {
-    /// The brightness levels an interface offers, from dim to full. A dim level suits close
-    /// subjects, which a full torch would wash out.
-    nonisolated public static let torchLevels: [Double] = [0.1, 0.25, 0.5, 0.75, 1]
-
     /// The brightness the torch starts at until the person picks another: a quarter.
     nonisolated public static let defaultTorchLevel = 0.25
 

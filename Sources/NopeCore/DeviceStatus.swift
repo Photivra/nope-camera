@@ -43,7 +43,7 @@ public protocol DeviceStatusReading {
 
 /// A storage warning: few photos fit, or the next one doesn't (issue #44).
 public enum StorageWarning: Equatable, Sendable {
-    /// About this many more photos fit, fewer than ``DeviceStatus/lowStoragePhotoCount``.
+    /// About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
     case low(photosThatFit: Int)
 
     /// The next photo doesn't fit: saving it would fail.
@@ -140,14 +140,11 @@ extension ProcessedFallback {
 @MainActor
 @Observable
 public final class DeviceStatus {
-    /// Below this many photos, the storage warning shows.
-    public static let lowStoragePhotoCount = 25
-
-    /// At or below this charge, unplugged, the battery warning shows: 3%, when the device is
-    /// about to run out. iOS itself already warns and offers Low Power Mode at 20% (Apple
-    /// Support, "Use Low Power Mode to save battery life on your iPhone"), so the camera warns
-    /// only when the battery is nearly empty. An astro run stops earlier, at ``AstroModel/stopBatteryLevel``.
-    public static let lowBatteryLevel = 0.03
+    /// The app's thresholds (decision 211, item A18): the storage warning's photo count
+    /// (``TimingOptions/lowStoragePhotoCount``), the battery warning's level
+    /// (``TimingOptions/lowBatteryLevel``) and the level a series stops at
+    /// (``TimingOptions/seriesStopBatteryLevel``, ``SeriesGuard``).
+    public let timing: TimingOptions
 
     /// The bytes free for important data, or `nil` when unknown.
     public private(set) var availableStorageBytes: Int64?
@@ -160,9 +157,12 @@ public final class DeviceStatus {
 
     /// Creates the status with nothing read yet.
     ///
-    /// - Parameter reader: Reads the values, or `nil` for none.
-    public init(reader: (any DeviceStatusReading)?) {
+    /// - Parameters:
+    ///   - reader: Reads the values, or `nil` for none.
+    ///   - timing: The app's thresholds. Required: the package has no default.
+    public init(reader: (any DeviceStatusReading)?, timing: TimingOptions) {
         self.reader = reader
+        self.timing = timing
     }
 
     /// Whether this build reads the storage and battery at all. The Lock Screen capture
@@ -195,7 +195,7 @@ public final class DeviceStatus {
         guard let availableStorageBytes, bytesPerPhoto > 0 else { return nil }
         let photosThatFit = Int(availableStorageBytes / bytesPerPhoto)
         if photosThatFit < 1 { return .full }
-        return photosThatFit < Self.lowStoragePhotoCount ? .low(photosThatFit: photosThatFit) : nil
+        return photosThatFit < timing.lowStoragePhotoCount ? .low(photosThatFit: photosThatFit) : nil
     }
 
     /// Whether the battery is at or below a charge and not charging. `false` when the charge is
@@ -209,7 +209,7 @@ public final class DeviceStatus {
 
     /// The battery warning, or `nil` when the battery isn't low, is unknown, or is charging.
     public var batteryWarning: BatteryWarning? {
-        guard let battery, let level = battery.level, !battery.isCharging, level <= Self.lowBatteryLevel else {
+        guard let battery, let level = battery.level, !battery.isCharging, level <= timing.lowBatteryLevel else {
             return nil
         }
         return BatteryWarning(percent: Int((level * 100).rounded()), isLowPowerMode: battery.isLowPowerMode)

@@ -138,7 +138,7 @@ struct FrontLensTests {
 
     /// A started model with the four lenses.
     private func makeModel(_ backend: ScriptedBackend) async -> CameraModel {
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         return model
     }
@@ -224,7 +224,7 @@ struct FrontLensTests {
 
     @Test func aDisplayToldBeforeTheCameraIsReadyIsKept() async {
         let backend = ScriptedBackend(capabilities: DeviceCapabilities(lenses: Self.duo))
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         // The hinge can report before the camera starts: nothing to follow yet, the display is kept.
         await model.send(.setDisplay(.inner))
         #expect(model.display == .inner)

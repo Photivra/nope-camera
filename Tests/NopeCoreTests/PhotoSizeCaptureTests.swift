@@ -111,7 +111,7 @@ struct PhotoSizeCaptureTests {
         CameraModel, SessionCheckingBackend
     ) {
         let backend = SessionCheckingBackend(lenses: lenses, captureErrors: captureErrors)
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         model.pauseAfterErrorSleep = {}
         await model.send(.setPhotoSizes([Self.front.id: Self.large]))
         await model.send(.start)
@@ -173,7 +173,7 @@ struct PhotoSizeCaptureTests {
 
     @Test func theDefaultSizeIsStillTaken() async {
         let backend = SessionCheckingBackend(lenses: [Self.front])
-        let model = CameraModel(backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), sleep: { _ in })
         await model.send(.start)
         await model.send(.capture)
         guard case .saved = model.captureStatus else {

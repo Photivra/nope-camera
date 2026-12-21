@@ -114,7 +114,7 @@ struct CloseUpDetectorTests {
     @MainActor
     @Test func theModelReadsTheMonotonicClockByDefault() {
         let before = ContinuousClock.now
-        let model = ManualControlsModel(backend: nil, sleep: { _ in })
+        let model = ManualControlsModel(driveOptions: .test, backend: nil, sleep: { _ in })
         #expect(model.now() >= before)
     }
 }

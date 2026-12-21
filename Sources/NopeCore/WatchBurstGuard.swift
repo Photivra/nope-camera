@@ -8,7 +8,7 @@ import Observation
 /// taken out of range, or its app closes), the phone keeps the burst running for
 /// ``gracePeriod`` and then ends it as Stop does, so a lost link can't leave a burst running
 /// without a way to stop it from where the person is. If the watch is reachable again within the
-/// period, the burst continues. The usual limits (``DriveModel/maximumBurstFrames``, storage)
+/// period, the burst continues. The usual limits (the app's ``DriveOptions/maximumBurstFrames``, storage)
 /// still apply, every photo already taken is saved, and the phone's own Stop always works.
 ///
 /// The burst it ended is kept in ``lastEndedBurst``, so the phone's burst card can say why the

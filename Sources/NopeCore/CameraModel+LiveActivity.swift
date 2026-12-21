@@ -76,7 +76,7 @@ extension CameraModel {
     }
 
     /// When the running Live Activity next expects a change, on the wall clock, for its stale
-    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:)``, issue #150): the
+    /// date (``LiveActivityContent/staleDate(sentAt:nextChange:changeSeconds:leftScreenAt:timing:)``, issue #150): the
     /// next photo of an interval series while it is still to come; otherwise the end of the photo
     /// being taken, at the longest exposure the lens offers
     /// (``longestPhotoExposureSeconds(bracketed:)``, as for a bracket's or an astro run's frames,

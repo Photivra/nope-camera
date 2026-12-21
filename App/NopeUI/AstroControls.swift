@@ -117,7 +117,7 @@ struct AstroSections: View {
             SettingsChoiceRow(
                 title: Text("Frames", bundle: .module, comment: "Picker for how many photos one bracket takes."),
                 selection: Binding(get: { model.astro.frameCount }, set: { send(.setFrameCount($0)) }),
-                choices: [AstroModel.frameCounts], page: .pushedByRow(notes: [])
+                choices: [model.driveOptions.astroFrameCounts], page: .pushedByRow(notes: [])
             ) { count in
                 Text(verbatim: count.formatted())
             }
