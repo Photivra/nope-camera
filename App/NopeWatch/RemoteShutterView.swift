@@ -1,4 +1,5 @@
 import NopeCore
+import OSLog
 import SwiftUI
 
 /// The watch app's only screen (issue #63; one status at a time, issue #171): the phone camera's
@@ -39,11 +40,6 @@ struct RemoteShutterView: View {
 
     /// Whether the screen is as narrow as the 40 mm watch's, measured from the column.
     @State private var isSmallestWatch = false
-
-    #if DEBUG
-    /// Debug builds only: whether the chip's words are whole, cut short, or not measured yet.
-    @State private var chipFit = ChipFit.whole
-    #endif
 
     #if DEBUG
     /// Debug builds only: how the column fits the screen, for the UI tests.
@@ -364,9 +360,9 @@ struct RemoteShutterView: View {
             .accessibilityLabel(Text(verbatim: WatchText.spokenLastResult(result, burst: presentation.burst, age: age)))
             .accessibilityIdentifier("WatchResult")
             #if DEBUG
-            // Debug builds only: whether the chip's words are cut short, for the UI tests.
-            .onPreferenceChange(ChipFitKey.self) { chipFit = $0 }
-            .accessibilityValue(Text(verbatim: chipFit.rawValue))
+            // Debug builds only: whether the chip's words are cut short, for the UI tests. Each
+            // copy of the chip keeps its own fit (``ChipFitValue``).
+            .modifier(ChipFitValue())
             #endif
         }
     }
@@ -656,6 +652,7 @@ struct ChipText: View {
             // words', and reported "cut" for words drawn whole.
             .onGeometryChange(for: ChipWidth.self) { ChipWidth(text: text, width: $0.size.width) } action: {
                 given = $0
+                logFit()
             }
             .background {
                 Text(verbatim: text)
@@ -663,12 +660,49 @@ struct ChipText: View {
                     .hidden()
                     .onGeometryChange(for: ChipWidth.self) { ChipWidth(text: text, width: $0.size.width) } action: {
                         needed = $0
+                        logFit()
                     }
             }
             .preference(key: ChipFitKey.self, value: ChipFit(text: text, needed: needed, given: given))
             #endif
     }
+
+    #if DEBUG
+    /// Debug builds only: the log of the chip's measurements, so a failed UI test shows each
+    /// width measured and the fit it gave (issue #316).
+    private static let logger = Logger(subsystem: "com.photivra.nope", category: "ChipFit")
+
+    /// Logs the fit after a width was measured, with both widths and the words they were
+    /// measured for; every value is private (the logs rule). -1 stands for a width not yet
+    /// measured.
+    private func logFit() {
+        let fit = ChipFit(text: text, needed: needed, given: given)
+        Self.logger.debug(
+            "chip \(fit.rawValue, privacy: .private) shown \(text, privacy: .private) needed \(Double(needed?.width ?? -1), privacy: .private) for \(needed?.text ?? "", privacy: .private) given \(Double(given?.width ?? -1), privacy: .private) for \(given?.text ?? "", privacy: .private)")
+    }
+    #endif
 }
+
+#if DEBUG
+/// Debug builds only: the chip's fit as its accessibility value, which the watch UI tests read.
+/// The fit is kept by this modifier, so each copy of the chip has its own: before, it was one
+/// value of the whole screen, and a copy the system lays out only to size the bottom bar could
+/// write "cut" over the drawn chip's "whole" (CI run 50742325904).
+struct ChipFitValue: ViewModifier {
+    /// Whether this chip's words are whole, cut short, or not measured yet.
+    @State private var fit = ChipFit.whole
+
+    /// The chip, with its fit as its accessibility value.
+    ///
+    /// - Parameter content: The chip's button.
+    /// - Returns: The button with its accessibility value.
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(ChipFitKey.self) { fit = $0 }
+            .accessibilityValue(Text(verbatim: fit.rawValue))
+    }
+}
+#endif
 
 #if DEBUG
 /// Debug builds only: a width measured for some words.
