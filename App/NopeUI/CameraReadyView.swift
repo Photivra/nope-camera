@@ -413,7 +413,8 @@ struct CameraReadyView: View {
                 FormatDetailsSheet(
                     settings: settings, format: format,
                     deviceSupportsBayerRAW: model.capabilities?.supportsBayerRAW ?? true,
-                    distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable)
+                    distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable,
+                    appliesPictureStyle: model.saveSettings.pictureStyle != nil)
                     .nightModeStyle(isNightMode)
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and

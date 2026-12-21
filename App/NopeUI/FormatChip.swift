@@ -367,6 +367,9 @@ struct FormatDetailsSheet: View {
     /// Whether any camera on the device gives Bayer RAW.
     let deviceSupportsBayerRAW: Bool
 
+    /// Whether a picture style is in use for the copies developed from a RAW (issue #362).
+    let appliesPictureStyle: Bool
+
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
@@ -384,14 +387,17 @@ struct FormatDetailsSheet: View {
     ///   - deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
     ///   - distortionCorrection: The selected lens's distortion correction
     ///     with the app's setting applied (`CameraModel/selectedLensDistortionCorrection`). Defaults to the value that claims least.
+    ///   - appliesPictureStyle: Whether a picture style is in use for the copies developed from a
+    ///     RAW, which the processing note then says.
     init(
         settings: NopeSettings, format: CaptureFormat, deviceSupportsBayerRAW: Bool,
-        distortionCorrection: DistortionCorrection = .notSwitchable
+        distortionCorrection: DistortionCorrection = .notSwitchable, appliesPictureStyle: Bool = false
     ) {
         self.settings = settings
         self.format = format
         self.distortionCorrection = distortionCorrection
         self.deviceSupportsBayerRAW = deviceSupportsBayerRAW
+        self.appliesPictureStyle = appliesPictureStyle
     }
 
     /// The explanation, the formats and the links, with a Done button.
@@ -448,7 +454,9 @@ struct FormatDetailsSheet: View {
             Section {
                 summary
             }
-            ProcessingNote(distortionCorrection: distortionCorrection, look: settings.developedLook)
+            ProcessingNote(
+                distortionCorrection: distortionCorrection, look: settings.developedLook,
+                appliesPictureStyle: appliesPictureStyle)
             Section {
                 Text(verbatim: FormatChip.names(of: FormatChip.files(for: format, savedFormats: [])))
                     .accessibilityIdentifier("formatSheet.lensFile")

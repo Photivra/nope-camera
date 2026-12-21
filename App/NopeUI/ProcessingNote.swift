@@ -11,7 +11,8 @@ import SwiftUI
 ///   photo's pipeline). Then the lens's distortion correction as the camera reports it
 ///   (`Lens/distortionCorrection`), with the app's Distortion Correction setting applied. No processing step is named unless it is verified.
 /// - **What the App Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
-///   as it is); HEIF and JPEG copies developed from a RAW get the chosen look (`DevelopedLook`).
+///   as it is); HEIF and JPEG copies developed from a RAW get the chosen look (`DevelopedLook`),
+///   and, with a picture style in use, that style (issue #362).
 ///
 /// The wording is a processing claim, so it lives in `Honesty.xcstrings` (AGENTS.md, "Honesty
 /// wording is kept apart"); it is a draft for the Honesty review (BUILD-SPEC.md, section 5).
@@ -21,15 +22,19 @@ struct ProcessingNote: View {
 
     /// The look of the HEIF and JPEG copies developed from a RAW.
     let look: DevelopedLook
+    /// Whether a picture style is in use for the copies developed from a RAW (issue #362).
+    let appliesPictureStyle: Bool
 
     /// Creates the note.
     ///
     /// - Parameters:
     ///   - distortionCorrection: Whether the lens lets the app turn off distortion correction.
     ///   - look: The look of the HEIF and JPEG copies developed from a RAW.
-    init(distortionCorrection: DistortionCorrection, look: DevelopedLook) {
+    ///   - appliesPictureStyle: Whether a picture style is in use for those copies.
+    init(distortionCorrection: DistortionCorrection, look: DevelopedLook, appliesPictureStyle: Bool = false) {
         self.distortionCorrection = distortionCorrection
         self.look = look
+        self.appliesPictureStyle = appliesPictureStyle
     }
 
     /// The note's two sections.
@@ -47,7 +52,10 @@ struct ProcessingNote: View {
                 comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release.")
         }
         Section {
-            byTheApp
+            Group {
+                byTheApp
+                if appliesPictureStyle { Self.pictureStyle }
+            }
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         } header: {
@@ -79,6 +87,14 @@ struct ProcessingNote: View {
                 tableName: "Honesty", bundle: .module,
                 comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
         }
+    }
+
+    /// The sentence shown while a picture style is in use: the lens's own file is never styled.
+    static var pictureStyle: Text {
+        Text(
+            "A picture style is in use, so those copies also get it. A file from this lens never does.",
+            tableName: "Honesty", bundle: .module,
+            comment: "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Draft wording for the Honesty review. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// Whether a lens lets the app turn off distortion correction, and whether the app does, in
