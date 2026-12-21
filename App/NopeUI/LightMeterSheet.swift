@@ -700,6 +700,18 @@ enum LightMeterText {
         let exact: String?
         /// The value's number alone, for the ISO result's spoken form ("400").
         let number: String
+
+        /// Creates the texts of a worked-out value.
+        ///
+        /// - Parameters:
+        ///   - value: The value in large type.
+        ///   - exact: The exact value under it, or `nil` outside the series.
+        ///   - number: The value's number alone.
+        init(value: String, exact: String?, number: String) {
+            self.value = value
+            self.exact = exact
+            self.number = number
+        }
     }
 
     /// The texts of a worked-out value (`docs/plans/1.2.0-developer-base.md`, 5.9): the nearest
@@ -708,7 +720,7 @@ enum LightMeterText {
     ///
     /// - Parameters:
     ///   - result: The result.
-    ///   - control: ``ManualControl/shutter``, ``ManualControl/aperture`` or ``ManualControl/iso``.
+    ///   - control: `ManualControl.shutter`, `.aperture` or `.iso`.
     /// - Returns: The texts.
     static func result(_ result: OtherCameraResult, of control: ManualControl) -> Result {
         let exact: String

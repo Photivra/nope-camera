@@ -266,8 +266,8 @@ enum MeterText {
     }
 
     /// An ISO with its name: "ISO 400". ISO is the standard's name (ISO 12232) and reads the
-    /// same in every launch language, as ``ControlText/name(_:)`` and ``spokenValue(_:of:)``
-    /// write it.
+    /// same in every launch language, as ``ControlText/name(_:)-(ManualControl)`` and
+    /// ``spokenValue(_:of:)`` write it.
     ///
     /// - Parameter number: The ISO's number, formatted.
     static func iso(_ number: String) -> String {
