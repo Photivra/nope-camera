@@ -255,8 +255,10 @@ The maintainer asked whether these work with video, and said yes to adding them.
 
 - **Histogram:** in Video, before and during recording, with the same settings and placement
   as photos (Viewfinder Overlays, Pro Tools › Live Aids; shown with the manual controls). It is
-  measured on the live picture a few times a second, never saved. What it measures for Log and
-  ProRes RAW is V19. Its caption names what it measures ("Log signal" or "Preview", VT61), and
+  measured on the live picture a few times a second, never saved. With Log and ProRes RAW it measures
+  the signal as recorded, the flat Log picture, also while the real-time LUT changes the
+  viewfinder (V19, decided 2026-12-21): it reads the frames before the LUT is applied. Its caption
+  names what it measures ("Log signal" or "Preview", VT61), and
   the clipping words stay ("Highlights clipped", "Shadows clipped"). During recording it runs on
   reduced frames at a reduced rate, as today (AGENTS.md, Battery), and VS5 checks it adds no
   dropped frames.
