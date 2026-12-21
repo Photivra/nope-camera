@@ -101,7 +101,7 @@ struct FactorySettingsValuesTests {
         #expect(!read.isEmpty)
         // `changed` holds an interval series: a nil one, as 1.1.0's, writes no key.
         let written = try Self.keys(of: NopeSettingsSnapshot(factory: TestConfiguration.values110))
-            .union(Self.keys(of: NopeSettingsSnapshot(factory: changed)))
+            .union(Self.keys(of: NopeSettingsSnapshot(factory: Self.changed)))
         #expect(read.subtracting(written).isEmpty, "settings with no field: \(read.subtracting(written).sorted())")
         #expect(written.allSatisfy(NopeSettings.isCopied), "only settings keys are written")
     }
