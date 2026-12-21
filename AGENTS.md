@@ -530,8 +530,10 @@ Code is written for the next one to read it, whether a person or an agent.
   - `docs/ARCHITECTURE.md`: modules and data flow from capture to Photos.
   - `docs/PRIVACY.md`: every metadata item and how it's handled.
   - `docs/TESTING.md`: how to run the tests, and the on-device checks.
-  - `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to replacing `NopeUI`, linking the
-    DocC article.
+  - `docs/BUILDING-AN-INTERFACE.md`: a plain-English guide to writing an interface on the
+    package, linking the DocC article.
+  - `docs/BUILDING-YOUR-OWN-CAMERA.md`: the guide to building a camera app on the package, with
+    the example app's sources as its samples.
 
   Write in plain English for a developer new to the project.
 - **The user manual changes with the app.** `manual/` is the one source of Help in the app and of
