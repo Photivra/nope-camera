@@ -39,7 +39,7 @@ struct FactorySettingsTests {
         return NopeConfiguration(
             metadataPolicy: MetadataPolicy(fields: MetadataPolicy.documented.fields.filter { $0 != .software }),
             factorySettings: try factorySettings ?? secondFactorySettings(), factoryCamera: camera,
-            itemsOnWhenCustomizing: [.dateAndTime],
+            itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
             development: DevelopmentOptions(
                 luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
                 moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5, toneCurveAmount: 0.5, look: .none),
@@ -53,7 +53,7 @@ struct FactorySettingsTests {
     /// The configuration keeps the values it is given; the package adds none.
     @Test func theConfigurationKeepsTheValuesItIsGiven() {
         let configuration = NopeConfiguration(
-            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location],
+            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location], itemsOutsideRemoveAll: [.lensCorrections],
             development: .neutral, metadataText: TestConfiguration.secondMetadataText, dngPreview: .none,
             viewer: TestConfiguration.secondViewer, capture: TestConfiguration.secondCapture,
             timing: TestConfiguration.secondTiming, drive: TestConfiguration.secondDrive)
@@ -61,6 +61,7 @@ struct FactorySettingsTests {
         #expect(configuration.factorySettings == .empty)
         #expect(configuration.factoryCamera == .factory)
         #expect(configuration.itemsOnWhenCustomizing == [.location])
+        #expect(configuration.itemsOutsideRemoveAll == [.lensCorrections])
         #expect(configuration.development == .neutral)
         #expect(configuration.metadataText == TestConfiguration.secondMetadataText)
         #expect(configuration.dngPreview == .none)

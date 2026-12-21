@@ -921,7 +921,7 @@ final class NopeAppUITests: XCTestCase {
     /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
     /// sizes instead.
     static let measuredNightDetailsLabels = [
-        "On: each photo keeps only what it needs to open. Off: choose each item below.", "Location",
+        "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
     ]
 
     /// The Details in Each Photo texts measured in the light setting instead of audited for
@@ -1444,7 +1444,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied")
         openSettings(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "Required Only").exists)
+        XCTAssertTrue(element(app, containing: "Fewest Details").exists)
 
         // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
         // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is

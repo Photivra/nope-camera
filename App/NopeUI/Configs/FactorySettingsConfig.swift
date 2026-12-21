@@ -9,12 +9,21 @@ enum FactorySettingsConfig {
     /// Every setting before the person changes it, and what Factory Defaults returns to. Each
     /// field must be written: `FactorySettings` has no default. For another app: any value of
     /// each, such as night mode on or JPEG added to the formats.
+    /// The save settings: the package's built-in ones, with Lens Correction Instructions on
+    /// outside Remove All Optional Details (`MetadataConfig.itemsOutsideRemoveAll`).
+    static var save: SaveSettings {
+        var save = SaveSettings()
+        save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
+        return save
+    }
+
     static var values: FactorySettings {
         FactorySettings(
-            // RAW only, every optional detail removed, signing off, the Standard look; the RAW
-            // pairing, front-camera mirroring and the copies' file options unset, so each reads as
-            // its built-in value and is stored only once the person changes it, as in 1.1.0.
-            save: SaveSettings(),
+            // RAW only, every optional detail removed but Lens Correction Instructions, which has
+            // its own switch and starts on (the maintainer's decision of 2026-12-21), signing
+            // off; the RAW pairing, front-camera mirroring and the copies' file options unset, so
+            // each reads as its built-in value and is stored only once the person changes it.
+            save: save,
             showsManualControls: false,
             startsInCleanView: false,
             lastPhotoOpens: .photos,

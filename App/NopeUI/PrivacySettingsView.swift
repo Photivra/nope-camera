@@ -49,6 +49,7 @@ struct PrivacySettingsView: View {
                 locationSection
             }
             itemsSection
+            outsideItemsSection
             standardTagsSection
             if pictureStyles != nil { pictureStyleNameSection }
             lockedSection
@@ -61,7 +62,30 @@ struct PrivacySettingsView: View {
     /// The items under Other Details: every offered item but Location, which has its own
     /// section.
     private var otherItems: [MetadataItem] {
-        MetadataItem.offeredInSettings.filter { $0 != .location }
+        MetadataItem.offeredInSettings.filter { $0 != .location && !Self.isOutsideRemoveAll($0) }
+    }
+
+    /// The details with a switch of their own, outside Remove All Optional Details
+    /// (`MetadataConfig.itemsOutsideRemoveAll`, which the app passes as
+    /// `NopeConfiguration.itemsOutsideRemoveAll`).
+    private var outsideItems: [MetadataItem] {
+        MetadataItem.offeredInSettings.filter(Self.isOutsideRemoveAll)
+    }
+
+    /// Whether a detail has a switch of its own, outside the master switch.
+    ///
+    /// - Parameter item: The detail.
+    /// - Returns: `true` for an item in `MetadataConfig.itemsOutsideRemoveAll`.
+    static func isOutsideRemoveAll(_ item: MetadataItem) -> Bool {
+        MetadataConfig.itemsOutsideRemoveAll.contains(item)
+    }
+
+    /// One section per detail outside the master switch, such as Lens Correction Instructions:
+    /// on or off whatever the master switch says.
+    @ViewBuilder private var outsideItemsSection: some View {
+        ForEach(outsideItems, id: \.self) { item in
+            Section { itemToggle(item) }
+        }
     }
 
     /// Turns an item on or off. Location is turned on through ``LocationTagging/turnOn(in:)``,
@@ -131,8 +155,8 @@ struct PrivacySettingsView: View {
             .settingsRow(.detailsRemoveAll)
         } footer: {
             Text(
-                "On: each photo keeps only what it needs to open. Off: choose each item below.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the master switch. Must not claim more than the English.")
+                "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
         }
     }
 
@@ -269,18 +293,20 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// The settings row's value: "Required Only", "Custom, Location On" or "Custom", so the list
-    /// answers whether a location is written without opening the page. "Required Only" (string
-    /// 420, decision 108) replaced "All Optional Removed" so that the title and the value fit on
-    /// one line of a 402-point iPhone at the default size (issue #220, finding 3.4).
+    /// The settings row's value: "Fewest Details", "Custom, Location On" or "Custom", so the list
+    /// answers whether a location is written without opening the page. "Fewest Details" replaced
+    /// "Required Only" in 1.2, because Lens Correction Instructions is kept outside the master
+    /// switch; "Required Only" (string 420, decision 108) had replaced "All Optional Removed" so
+    /// that the title and the value fit on one line of a 402-point iPhone at the default size
+    /// (issue #220, finding 3.4).
     ///
     /// - Parameter metadata: The metadata settings.
     /// - Returns: The summary text.
     static func summary(of metadata: MetadataSettings) -> Text {
         if metadata.removesAllOptionalDetails {
             Text(
-                "Required Only", tableName: "Honesty", bundle: .module,
-                comment: "Row value: the master switch is on and no optional details are saved. Replaces \"All Optional Removed\"; must not say more than it. Draft for the Honesty review (string 420).")
+                "Fewest Details", tableName: "Honesty", bundle: .module,
+                comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
         } else if metadata.isOn(.location) {
             Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is one of them. One whole value, not Custom joined to another phrase.")
         } else {

@@ -30,6 +30,22 @@ struct AppConfigurationTests {
         #expect(MetadataConfig.policy.fields == MetadataField.catalog)
     }
 
+    /// Lens Correction Instructions has a switch of its own, outside Remove All Optional
+    /// Details, and starts on (the maintainer's decision of 2026-12-21).
+    @Test func lensCorrectionsAreOutsideTheMasterAndStartOn() {
+        #expect(NopeConfiguration.app.itemsOutsideRemoveAll == [.lensCorrections])
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.isOn(.lensCorrections))
+        settings.setRemovesAllOptionalDetails(false)
+        settings.setRemovesAllOptionalDetails(true)
+        #expect(settings.metadata.isOn(.lensCorrections))
+        settings.setMetadataItem(.lensCorrections, isIncluded: false)
+        #expect(settings.metadata.removesAllOptionalDetails && !settings.metadata.isOn(.lensCorrections))
+        settings.setMetadataItem(.lensCorrections, isIncluded: true)
+        #expect(settings.metadata.removesAllOptionalDetails)
+        #expect(PrivacySettingsView.isOutsideRemoveAll(.lensCorrections) && !PrivacySettingsView.isOutsideRemoveAll(.location))
+    }
+
     /// No detail comes on when the master is turned off: the person turns on each one
     /// (the maintainer's decision of 2026-12-21).
     @Test func noDetailComesOnWhenCustomizing() {
@@ -45,7 +61,10 @@ struct AppConfigurationTests {
     /// Every setting's factory value, written out.
     @Test func everyFactoryValueIs110s() {
         let values = FactorySettingsConfig.values
-        #expect(values.save == SaveSettings())
+        var save = SaveSettings()
+        save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        #expect(values.save == save)
+        #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
         #expect(values.save.formats == [.raw])
         #expect(values.save.metadata.removesAllOptionalDetails)
         #expect(values.save.metadata.enabledItems.isEmpty)

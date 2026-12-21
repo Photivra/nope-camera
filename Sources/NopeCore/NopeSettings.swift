@@ -468,19 +468,20 @@ public final class NopeSettings {
     ///
     /// Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
     ///
-    /// - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
+    /// - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)``.
     public func setRemovesAllOptionalDetails(_ isOn: Bool) {
-        save.metadata.setRemovesAllOptionalDetails(isOn, customizing: configuration.itemsOnWhenCustomizing)
+        save.metadata.setRemovesAllOptionalDetails(
+            isOn, customizing: configuration.itemsOnWhenCustomizing, keeping: configuration.itemsOutsideRemoveAll)
         storeSave()
     }
 
     /// Turns one metadata item on or off, and saves the change.
     ///
     /// - Parameters:
-    ///   - item: The item. See ``MetadataSettings/set(_:isOn:)``.
+    ///   - item: The item. See ``MetadataSettings/set(_:isOn:outsideRemoveAll:)``.
     ///   - isIncluded: Whether files should carry the item.
     public func setMetadataItem(_ item: MetadataItem, isIncluded: Bool) {
-        save.metadata.set(item, isOn: isIncluded)
+        save.metadata.set(item, isOn: isIncluded, outsideRemoveAll: configuration.itemsOutsideRemoveAll)
         storeSave()
     }
 

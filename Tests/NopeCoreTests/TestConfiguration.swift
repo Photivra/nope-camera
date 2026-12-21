@@ -140,7 +140,7 @@ extension NopeConfiguration {
     /// options, timings and lists.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
+        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, itemsOutsideRemoveAll: [], development: .neutral,
         metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
         viewer: TestConfiguration.viewer, capture: TestConfiguration.capture, timing: TestConfiguration.timing,
         drive: TestConfiguration.drive)

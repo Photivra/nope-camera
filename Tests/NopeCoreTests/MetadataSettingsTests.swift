@@ -15,7 +15,8 @@ struct MetadataSettingsTests {
         for item in MetadataItem.allCases { #expect(!settings.isOn(item)) }
     }
 
-    @Test func defaultsWhenCustomizingMatchThePrivacyTable() {
+    /// The tests' configuration keeps 1.1.0's seven; Photivra Nope Camera turns on none from 1.2.
+    @Test func theTestConfigurationTurnsOn110sSeven() {
         let on = TestConfiguration.itemsOnWhenCustomizing
         #expect(
             on == [
@@ -29,6 +30,27 @@ struct MetadataSettingsTests {
         settings.setRemovesAllOptionalDetails(false)
         #expect(settings.isCustom)
         #expect(settings.enabledItems == TestConfiguration.itemsOnWhenCustomizing)
+    }
+
+    @Test func anItemOutsideTheMasterLeavesItAsItIs() {
+        var settings = MetadataSettings()
+        settings.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        #expect(settings.removesAllOptionalDetails && !settings.isCustom)
+        #expect(settings.enabledItems == [.lensCorrections])
+        settings.setRemovesAllOptionalDetails(false, customizing: [.dateAndTime], keeping: [.lensCorrections])
+        #expect(settings.enabledItems == [.dateAndTime, .lensCorrections])
+        settings.setRemovesAllOptionalDetails(true, customizing: [.dateAndTime], keeping: [.lensCorrections])
+        #expect(settings.enabledItems == [.lensCorrections])
+        settings.set(.lensCorrections, isOn: false, outsideRemoveAll: [.lensCorrections])
+        #expect(settings.removesAllOptionalDetails && settings.enabledItems.isEmpty)
+    }
+
+    @Test func withoutAKeepingSetTheMasterClearsEveryItem() {
+        var settings = MetadataSettings()
+        settings.set(.lensCorrections, isOn: true)
+        #expect(settings.isCustom)
+        settings.setRemovesAllOptionalDetails(true, customizing: [])
+        #expect(settings.enabledItems.isEmpty)
     }
 
     @Test func turningAnItemOnTurnsTheMasterOffAndOnlyThatItemOn() {

@@ -3239,8 +3239,8 @@ NopeCore	MetadataSettings/isOn(_:)	func isOn(_ item: MetadataItem) -> Bool
 NopeCore	MetadataSettings/namesPictureStyle	var namesPictureStyle: Bool { get set }
 NopeCore	MetadataSettings/ownerName	var ownerName: String
 NopeCore	MetadataSettings/removesAllOptionalDetails	var removesAllOptionalDetails: Bool { get }
-NopeCore	MetadataSettings/set(_:isOn:)	mutating func set(_ item: MetadataItem, isOn: Bool)
-NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>)
+NopeCore	MetadataSettings/set(_:isOn:outsideRemoveAll:)	mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
+NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/signsPhotos	var signsPhotos: Bool
 NopeCore	MetadataSettings/writesStandardFileTags	var writesStandardFileTags: Bool { get set }
 NopeCore	MetadataTextOptions	: Equatable
@@ -3376,8 +3376,9 @@ NopeCore	NopeConfiguration/dngPreview	var dngPreview: DNGPreviewOptions
 NopeCore	NopeConfiguration/drive	var drive: DriveOptions
 NopeCore	NopeConfiguration/factoryCamera	var factoryCamera: CameraSetup
 NopeCore	NopeConfiguration/factorySettings	var factorySettings: NopeSettingsSnapshot
-NopeCore	NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:timing:drive:)	init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
+NopeCore	NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:itemsOutsideRemoveAll:development:metadataText:dngPreview:viewer:capture:timing:drive:)	init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, itemsOutsideRemoveAll: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
 NopeCore	NopeConfiguration/itemsOnWhenCustomizing	var itemsOnWhenCustomizing: Set<MetadataItem>
+NopeCore	NopeConfiguration/itemsOutsideRemoveAll	var itemsOutsideRemoveAll: Set<MetadataItem>
 NopeCore	NopeConfiguration/metadataPolicy	var metadataPolicy: MetadataPolicy
 NopeCore	NopeConfiguration/metadataText	var metadataText: MetadataTextOptions
 NopeCore	NopeConfiguration/timing	var timing: TimingOptions

@@ -30,7 +30,7 @@ enum ConsumerConfiguration {
         metadataPolicy: .documented,
         factorySettings: .empty,
         factoryCamera: .factory,
-        itemsOnWhenCustomizing: [.dateAndTime],
+        itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
         development: DevelopmentOptions(
             luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false,
             detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0, look: .none),

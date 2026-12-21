@@ -647,8 +647,11 @@ app's statement to document. A statement on this page is true of a file only whe
 every file is read back against it before it is saved.
 
 **Master switch: "Remove all optional details", on by default.**
-- **When on,** every switch below is off, so files carry only the locked items, plus the
-  Content Credentials signature, which has its own switch outside the master.
+- **When on,** every switch below is off, so files carry only the locked items, plus what the
+  switches outside the master add: the Content Credentials signature (off by default), Standard
+  File Tags (on) and, from 1.2, Lens Correction Instructions (on), which Photivra Nope Camera
+  keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`, the maintainer's
+  decision of 2026-12-21). The Settings row then shows "Fewest Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
@@ -670,7 +673,7 @@ turning it off always starts from these defaults.
 | Camera make and model | Off | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
 | Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
 | Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
-| Lens correction instructions (DNG opcodes) | On | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2) | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |

@@ -476,6 +476,10 @@
       "comment" : "Honesty heading: iOS may detect faces to choose where to focus.",
       "extractionState" : "manual"
     },
+    "Fewest Details" : {
+      "comment" : "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "File name" : {
       "comment" : "Row title in the share step and the summary; its value is the name the shared file will have (issue #132, string 51).",
       "extractionState" : "manual"
@@ -842,6 +846,10 @@
       "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1045,10 +1053,6 @@
     },
     "On, but there was nothing to write" : {
       "comment" : "In the photo details, why a metadata item isn't in the files although its switch is on: the camera gave no value for it, such as no location or no lens corrections.",
-      "extractionState" : "manual"
-    },
-    "On: each photo keeps only what it needs to open. Off: choose each item below." : {
-      "comment" : "Explains the master switch. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "One photo: the RAW with its %@" : {
@@ -1358,10 +1362,6 @@
     },
     "Required by the DNG standard. Editors refuse the file without it." : {
       "comment" : "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "Required Only" : {
-      "comment" : "Row value: the master switch is on and no optional details are saved. Replaces \"All Optional Removed\"; must not say more than it. Draft for the Honesty review (string 420).",
       "extractionState" : "manual"
     },
     "Runs for at least %@. Needs up to %@ of storage." : {
