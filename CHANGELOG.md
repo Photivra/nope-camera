@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- Siri and Shortcuts: Open Help and Open Quick Start open the app at Help's home page or with Quick Start. They change nothing, so they work while Assistant Access is off (#195).
+- Siri and Shortcuts: Open Help and Open Quick Start open the app at Help's home page or with Quick Start, also by saying “Open Help in nope.” or “Open Quick Start in nope.”. They change nothing, so they work while Assistant Access is off (#195).
 - Distortion Correction is a new setting in Settings › Photos, off by default, offered on a device with a lens that can't save RAW and lets apps turn the camera's distortion correction off. On, that lens's processed photos are corrected by the camera, and the processing note and the photo's details say so. RAW files are never corrected and keep their lens correction instructions, under Lens Correction Instructions, so editors can correct them; no file records the setting (#206).
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
 - Settings: the Live Activity switch's explanation names the Dynamic Island only for iPhones that have one (#282).
+- Siri and Shortcuts: the light and night mode each have one action with On or Off, Turn the Light On or Off and Set Night Mode, so Help and Quick Start fit Apple's limit of ten Siri shortcuts. The spoken phrases are unchanged, and shortcuts made with Turn On the Light, Turn Off the Light or the earlier Set Night Mode keep working (#195).
 - Help: Shoot RAW and the processing topic say the RAW is one frame, never several frames merged into one, instead of naming ProRAW (#283).
 - Sheets with Help and Done, such as What's in This Photo, keep their title centered in the top bar on every iPhone (#285).
 - About and Licenses says that most of the app's code and documentation was written with Claude, an AI model made by Anthropic, and that the app adds no AI image processing to photos, in the website's words (#318).

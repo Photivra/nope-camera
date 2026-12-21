@@ -19,6 +19,8 @@ SwitchLensIntent changes
 TurnOnLightIntent changes
 TurnOffLightIntent changes
 SetNightModeIntent changes
+SetLightIntent changes
+NightModeSwitchIntent changes
 SetFocusRangeIntent changes
 SetPhotoSizeIntent changes
 SetFastShutterIntent changes
