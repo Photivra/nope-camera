@@ -440,11 +440,6 @@ How this repository checks its apps, which you can follow for yours:
   value. These scripts are written for this repository's folders; for a project of your own they
   are a model to copy and adapt, not a ready-made check.
 
-**A known gap in the brand check.** `scripts/check-brand.sh --products` on the example's built app
-currently fails on one file, `Frameworks/C2PAC.framework/Info.plist`, whose bundle identifier is
-set by `scripts/build-c2pa-lib.sh` and is part of the published `C2PAC` release asset. Every app
-built on the package ships that file until a new `C2PAC` build changes it.
-
 ## The parts only an app can have
 
 These can't be in a package: each needs an app target, an extension or the app's entitlements. The

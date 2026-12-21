@@ -27,6 +27,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
 
 ### Fixed
+- The C2PA library is rebuilt from c2pa-rs 0.92.9, which clears the advisory in curve25519-dalek 4 (RUSTSEC-2026-0620); the three other accepted exceptions (rsa, chrono, proc-macro-error) still need changes in c2pa-rs and stay recorded in `c2pa-lib/README.md` (issue #315).
+- Package: the C2PA library's framework no longer carries a Photivra bundle identifier; it uses `org.contentauth.C2PAC`, the identifier of the c2pa-rs maintainers' own build (issue #380).
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 
 ## [1.1.0] - 2026-12-14
