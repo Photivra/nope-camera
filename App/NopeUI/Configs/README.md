@@ -14,6 +14,7 @@ another app on the package, change these files. The rest of the app's wiring onl
 | `DevelopmentConfig.swift` | How the package's developer processes the HEIF and JPEG copies: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping, all off, and no look of the app's own (no tone curve, no color table) |
 | `FilesConfig.swift` | The copies' compression (maximum quality, applied to the save settings the camera uses), the DNG's preview for file browsers (a JPEG of at most 1024 pixels and 1,048,576 bytes, at quality 1.0) and the Last Photo viewer's limits: 100 records, 20 previews of at most 3072 pixels at quality 0.9, a 156-pixel thumbnail, and at most 128 MiB of files held for sharing |
 | `RedViewfinderConfig.swift` | Red Viewfinder's color table, which the app sets on the viewfinder while Night Mode and Red Viewfinder are on: each color's luminance shown as red only, dimmed and with the darkest tones lifted. Its brightness cap and shadow lift are placeholders until device check 8 |
+| `PictureStylesConfig.swift` | Picture styles (issue #362): at most 25 styles, tables applied in sRGB with colors outside it clipped in the styled copy, the hint shown when the person swipes with no style turned on, and the name of the styles' folder in Application Support |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above |
 
 Each value is 1.1.0's, so the app writes the same files byte for byte, except maximum quality,
