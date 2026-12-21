@@ -11,26 +11,27 @@ extension NopeAppUITests {
     static let sheetTitleLeadingInset: ClosedRange<CGFloat> = 8...24
 
     /// Checks that a sheet's title is the large title at the bar's leading margin, below "?" and
-    /// Done, and that "?" and Done keep their 44-point targets.
+    /// Done, and that both buttons can still be tapped. The buttons' 44-point targets are measured
+    /// by `BarButtonUITests`: their elements stay 36 by 36 inside the bar.
     ///
     /// - Parameters:
     ///   - app: The app, with the sheet open.
     ///   - title: The sheet's title.
+    ///   - helpIdentifier: The accessibility identifier of the sheet's "?" button.
     @MainActor
     func checkSheetLargeTitle(
-        _ app: XCUIApplication, title: String, file: StaticString = #filePath, line: UInt = #line
+        _ app: XCUIApplication, title: String, helpIdentifier: String,
+        file: StaticString = #filePath, line: UInt = #line
     ) {
         let bar = app.navigationBars[title]
         XCTAssertTrue(bar.appears(timeout: 5), file: file, line: line)
         let text = bar.staticTexts[title]
         XCTAssertTrue(text.exists, bar.debugDescription, file: file, line: line)
         let barFrame = bar.frame
-        let help = bar.buttons["Help"]
+        let help = bar.buttons[helpIdentifier]
         let done = bar.buttons["Done"]
         for button in [help, done] {
             XCTAssertTrue(button.isHittable, button.debugDescription, file: file, line: line)
-            XCTAssertGreaterThanOrEqual(button.frame.width, 44, button.debugDescription, file: file, line: line)
-            XCTAssertGreaterThanOrEqual(button.frame.height, 44, button.debugDescription, file: file, line: line)
             // The title is on its own row, under the buttons.
             XCTAssertGreaterThanOrEqual(
                 text.frame.minY, button.frame.maxY - 1, "title \(text.frame) button \(button.frame)",
@@ -43,11 +44,15 @@ extension NopeAppUITests {
             file: file, line: line)
     }
 
+    /// The identifier of What's in This Photo's "?" button, whose label is "Help: What's in This
+    /// Photo".
+    static let photoDetailsHelpIdentifier = "help.button.sheet.photoDetails"
+
     @MainActor
     func testWhatsInThisPhotoTitleIsTheLargeTitle() throws {
         let app = launch("manual")
         openPhotoDetails(app)
-        checkSheetLargeTitle(app, title: "What's in This Photo")
+        checkSheetLargeTitle(app, title: "What's in This Photo", helpIdentifier: Self.photoDetailsHelpIdentifier)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -55,7 +60,7 @@ extension NopeAppUITests {
     func testWhatsInThisPhotoLargeTitleAtTheLargestTextSize() throws {
         let app = launch("manual", extraArguments: Self.largestTextSize)
         openPhotoDetails(app)
-        checkSheetLargeTitle(app, title: "What's in This Photo")
+        checkSheetLargeTitle(app, title: "What's in This Photo", helpIdentifier: Self.photoDetailsHelpIdentifier)
         // The audit fails on a cut title or one that doesn't grow.
         try audit(app)
     }
