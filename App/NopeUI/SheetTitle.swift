@@ -33,6 +33,13 @@ struct SheetTitle: ViewModifier {
     /// The title.
     let title: Text
 
+    /// Creates the modifier.
+    ///
+    /// - Parameter title: The title.
+    init(title: Text) {
+        self.title = title
+    }
+
     /// Whether Night Mode is on, for the title's color.
     @Environment(\.isNightMode) private var isNightMode
 

@@ -20,7 +20,7 @@ import SwiftUI
 /// Full Keyboard Access keeps the Space bar for the focused control: a key command without
 /// `wantsPriorityOverSystemBehavior` yields to system behavior (UIKit, `UIKeyCommand`).
 ///
-/// The Help command asks the camera screen to open Help (``HelpMenuRequest``), which does so
+/// The Help command asks the camera screen to open Help (``ScreenRequest``), which does so
 /// only where it offers Help, not in the Lock Screen camera. A focused scene value was not used:
 /// with `@FocusedValue` in this type, none of the app's commands fired in the iOS 27.2
 /// Simulator, Space included. The app has one scene (`UIApplicationSupportsMultipleScenes` is

@@ -6644,6 +6644,54 @@ internal, declared in `Sources/NopeCapture/SystemLocation.swift`
 
 The manager's current status.
 
+## `SystemSaveSignposter`
+
+public, declared in `Sources/NopeCapture/SystemSaveSignposter.swift`
+
+Conforms to: `SaveSignposting`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct SystemSaveSignposter
+```
+
+Marks the save path's stages (`SaveSignpostStage` in `NopeCore`) as intervals in
+Instruments' Points of Interest (issue #254), in the app's subsystem beside
+`SystemCaptureHardware`'s capture signposts (`docs/TESTING.md`, "Capture timing").
+
+Stability: stable since 1.2.
+
+Every build has them, Release included, as the capture's signposts. Privacy: a signpost
+records only the stage's name and time; nothing leaves the device unless the person records it
+with Instruments.
+
+## `SystemSaveSignposter/begin(_:)`
+
+public, declared in `Sources/NopeCapture/SystemSaveSignposter.swift`
+
+```swift
+func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+```
+
+Begins an interval named after the stage.
+
+`OSSignposter` takes a static name, so each stage has its own call.
+
+- Parameter stage: The stage that is starting.
+- Returns: The interval, which ends the signpost of the same name.
+
+## `SystemSaveSignposter/init(brand:)`
+
+public, declared in `Sources/NopeCapture/SystemSaveSignposter.swift`
+
+```swift
+init(brand: NopeBrand)
+```
+
+Creates the signposter.
+
+- Parameter brand: The app's brand, whose `logSubsystem` is the signposts'
+  subsystem.
+
 ## `TemporaryFiles`
 
 public, declared in `Sources/NopeCapture/TemporaryFiles.swift`

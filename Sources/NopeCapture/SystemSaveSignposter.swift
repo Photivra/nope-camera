@@ -1,9 +1,9 @@
 import NopeCore
 import os
 
-/// Marks the save path's stages (``SaveSignpostStage``) as intervals in Instruments' Points of
-/// Interest (issue #254), in the app's subsystem beside `SystemCaptureHardware`'s capture
-/// signposts (`docs/TESTING.md`, "Capture timing").
+/// Marks the save path's stages (`SaveSignpostStage` in `NopeCore`) as intervals in
+/// Instruments' Points of Interest (issue #254), in the app's subsystem beside
+/// `SystemCaptureHardware`'s capture signposts (`docs/TESTING.md`, "Capture timing").
 ///
 /// Stability: stable since 1.2.
 ///
@@ -16,7 +16,7 @@ public struct SystemSaveSignposter: SaveSignposting {
 
     /// Creates the signposter.
     ///
-    /// - Parameter brand: The app's brand, whose ``NopeBrand/logSubsystem`` is the signposts'
+    /// - Parameter brand: The app's brand, whose `logSubsystem` is the signposts'
     ///   subsystem.
     public init(brand: NopeBrand) {
         signposter = OSSignposter(subsystem: brand.logSubsystem, category: .pointsOfInterest)
