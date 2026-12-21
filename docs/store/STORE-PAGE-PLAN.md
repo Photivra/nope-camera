@@ -186,6 +186,8 @@ One layout for all three device classes:
   beneath it (AGENTS.md).
 - The captured screen is never edited: no moved controls, no removed warnings, no composited
   pictures except as section 5.2 allows.
+- The iPhone and iPad pictures are composed from the captures and `store/screenshots/captions/en-US.json`
+  by `store/screenshots/tools/compose.py`; the steps are in `store/screenshots/README.md`.
 
 Accessibility of the images:
 

@@ -50,6 +50,7 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [docs/design/lens-while-busy.md](docs/design/lens-while-busy.md): the lens controls while the camera is busy (issue 96): the one rule, the hint and the wording
 - [docs/design/night-search-field.md](docs/design/night-search-field.md): Settings search in Night Mode, the red search field (issue 88)
 - [docs/design/layouts.html](docs/design/layouts.html): the rule that gives each window its layout, and which screens are drawn for iPhone, iPad, iPhone Duo and Apple Watch
+- [docs/design/marketing-1.1.md](docs/design/marketing-1.1.md): the 1.1.0 App Store page and site home page design (copy, screenshots, claim table), with HTML mockups in docs/design/marketing-1.1/
 - [docs/RELEASING.md](docs/RELEASING.md): what the maintainer does to release: the app build (bundle identifier, App Store ID, build number, archive, upload), the one-time setup and publication of the public site
 - [site/site.json](site/site.json): the public site, https://nope.photivra.com/ (privacy policy, support, accessibility and, from release 1.1.0, Help at https://nope.photivra.com/help/ with its own https://nope.photivra.com/llms.txt), built from `site/` by `scripts/build-site.py` and checked by `scripts/check-site.sh`
 - [docs/plans/notes-1.1/MP.md](docs/plans/notes-1.1/MP.md): group MP of release 1.1.0, the manual's pictures, tooling (#193): what was built, the trial captures and the hand-offs; removed before the release pull request
