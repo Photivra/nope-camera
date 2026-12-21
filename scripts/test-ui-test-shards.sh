@@ -338,7 +338,7 @@ workflow="$here/../.github/workflows/build.yml"
 check "build.yml asks for no retry itself" "$(grep -c -- '-retry-tests-on-failure\|-test-iterations' "$workflow" || true)" 0
 # Each UI test job keeps its result bundle on a failure or a flaky test: its test step has the id
 # `tests`, and the bundle upload reads that step's `flaky` output.
-ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-targeted ui-tests-watch-run ui-tests-watch-again"
+ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-hot ui-tests-targeted ui-tests-watch-run ui-tests-watch-again"
 for job in $ui_jobs; do
   body=$(awk -v j="  $job:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$workflow")
   check "$job: the test step has the id tests" "$(grep -A1 -E '^      - name: Run the .*UI test' <<<"$body" | grep -c '^        id: tests$')" 1

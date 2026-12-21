@@ -3462,6 +3462,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-tests 1/9` … `9/9` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
 | `ui-tests-ipad 1/7` … `7/7` | The same tests in seven shards on the iPad Air 11-inch (M4) Simulator |
 | `ui-tests targeted iPhone 18 Pro`, `… iPad Air 11-inch (M4)` | Only for a test-only fix after a failed run, in place of the shards: the chosen tests once on each device ("A test-only fix after a failed run", issue #329) |
+| `ui-tests hot <device> <part>` | Only for a hot release, in place of the shards: the smoke tests and the tests the change can affect, in parts of about an hour ("Hot release runs", issue #384) |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
 | `ui-build-watch` | Builds the watch app and its UI tests once (`NopeWatch` scheme, `build-for-testing` for a generic watchOS Simulator) for the watch shards |
@@ -3737,6 +3738,37 @@ ran `ui-build` from 12:07 UTC and its last UI shard ended at 03:40 UTC the next 
 in all; its two iPad shards that passed took 2 h 53 min and 2 h 59 min each, and the six iPhone
 shards were canceled after about 2 h 30 min each. The proof (`scripts/owner-mac-ui-proof.sh
 --after`) itself was not run: it requires Xcode 27.2, and the Mac had 27.3.
+
+### Hot release runs (issue #384)
+
+A pull request to `main` with the label `hot-release` gets a reduced UI run when its change
+qualifies (`docs/RELEASING.md`, "A hot release", has the limits and the steps). The scope job's
+`scripts/hot-release-probe.sh` reads the labels from GitHub and asks `scripts/hot_release.py decide`.
+When the run is hot:
+
+- the iPhone and iPad shards are skipped, and `ui-tests hot` runs the smoke tests
+  (`scripts/ui-smoke-tests.txt`) and the tests `scripts/affected_tests.py` chooses for the change,
+  each on the devices `scripts/ui-test-shards.txt` gives it. They are split into jobs of about an
+  hour by the times in that list. Their accessibility audits run with them;
+- the watch tests all run when the change can affect the watch app, and otherwise none do;
+- everything else runs in full: `repo-checks`, the unit tests with the coverage gate, `docs`, the
+  C2PA library, `release-checks`, `ui-build` and `file-compat`.
+
+`ui-tests`, `ui-tests-ipad` and `ui-tests-watch` then pass with "passed, reduced for a hot release"
+and how many tests ran and were skipped. A hot run is never taken for a full pass: it posts no
+status, so there is no proof from the owner's Mac, and it is no base for a test-only fix
+(`scripts/targeted-run-probe.sh`). The push to `main` after the merge isn't a pull request, so it
+runs the full suite.
+
+A valid proof from the owner's Mac comes first (the full suite has then passed), and the label
+`ci:full` wins over `hot-release`. A change that doesn't qualify, labels that can't be read, or any
+error gives the full run, with the reason in the scope job's summary. Test it with
+`scripts/test-hot-release.sh` (in `repo-checks`), which also holds the rules to their limits.
+
+**Estimated, not yet measured.** By the times in `scripts/ui-test-shards.txt`, a change to one
+interface file that qualifies selects 6 to 197 minutes of iPhone tests and 7 to 158 of iPad tests,
+in 2 to 7 jobs; the full suite is 16 jobs of about two hours. A Settings screen is the longest. No hot run has
+happened on GitHub yet: record the first one's jobs and elapsed time here and in issue #384.
 
 ### When the GitHub UI runners are failing: a proof from the owner's Mac
 

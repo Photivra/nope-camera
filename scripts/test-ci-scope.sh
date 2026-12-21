@@ -269,6 +269,16 @@ required "UI: canceled with app=false goes to the proof check" fail "proof check
 required "UI: an unknown result goes as failure" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true neutral
 required "UI: the scope failed and the shards passed" pass "proof check: ui-tests success" "${proof[@]}" ui-tests failure "" success
 
+# A hot release run: a pass says that it was reduced and what it skipped; nothing else changes.
+hot() { NOPE_HOT_NOTE="16 of 836 UI tests ran." required "$@"; }
+hot "UI: a hot run that passed says it was reduced" pass "passed, reduced for a hot release" "${proof[@]}" ui-tests success true success
+for text in "16 of 836 UI tests ran." "This is not a full pass"; do
+  if grep -qF "$text" "$work/summary" && ! grep -qF "proof check" "$work/out"; then ok "UI: the hot run's summary says: $text"; else bad "UI: the hot run's summary says: $text"; fi
+done
+hot "UI: a hot run that failed goes to the proof check" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true failure
+hot "UI: hot tests that didn't run go to the proof check" fail "proof check: ui-tests-ipad skipped" "${proof[@]}" ui-tests-ipad success true skipped
+hot "a check other than the UI's ignores the note" pass "Ran and passed." docs success true success
+
 # --- build.yml: every job follows the scope rule --------------------------------------------------
 # check_workflow <file>: every job but `scope` needs `scope`. A job that does work runs only when
 # `!cancelled()` and the scope didn't say app=false; a reporting job runs `if: always()` and

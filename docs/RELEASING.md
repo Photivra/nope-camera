@@ -90,6 +90,45 @@ CI" and "The Mac proof and the smoke tests"):
    a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
    proof.
 
+## A hot release
+
+A small, urgent fix can ship with a reduced CI run and a shorter audit (issue #384). It is your
+choice for one pull request, never the default.
+
+**What qualifies.** `scripts/hot_release.py` decides, and refuses anything else:
+
+- a later patch version of the version on `main` (1.2.0 to 1.2.1), with nothing else changed in
+  `Config/Base.xcconfig` but the build number;
+- only paths that `scripts/hot-release-rules.txt` allows: most of the interface, the watch app's
+  views, tests, the manual, documents, the site and store text. Capture, development, signing,
+  metadata, file writing, permissions, entitlements, privacy and format settings, Honesty wording,
+  dependencies, `security/`, workflows and scripts are not allowed;
+- a change that can't affect every screen. A shared view, or any interface text in a String
+  Catalog, runs the whole suite (`scripts/affected-tests-rules.txt`), so it takes the full path.
+
+**Steps.**
+
+1. Branch from `main`, make the fix with its tests, and set the version, the build number and the
+   `CHANGELOG.md` entry ("Before a release", above). See what would run:
+
+   ```sh
+   python3 -I scripts/hot_release.py decide origin/main HEAD
+   ```
+
+   `hot=false` comes with the reason in `why=`.
+2. Open the pull request to `main` and add the label `hot-release`. Adding a label doesn't start a
+   run: push a commit, or re-run all jobs of the `build` workflow, which reads the labels again. The
+   scope job's summary says whether the run is hot and what it skips. Removing the label and
+   re-running gives the full run.
+3. Do the audit's checks that need no device, on the archive (`docs/SECURITY_AUDIT.md`, "How to use
+   this page"), and the manual accessibility pass on the screens the fix changes. The device
+   checks' results carry over from the last full release.
+4. Merge, then archive, upload and submit as for any release. Each step that reaches users is
+   yours.
+5. The push to `main` runs the full UI suite on the merged commit. Run the iOS 26 check ("The
+   release's test runs", step 3) on it too. Both must pass before the next normal release; fix a
+   failure forward, in a new pull request.
+
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
 
 If GitHub's macOS runners keep failing the UI shards for reasons outside the tests, a passing run
