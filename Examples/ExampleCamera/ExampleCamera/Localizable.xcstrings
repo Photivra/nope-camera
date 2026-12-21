@@ -1,0 +1,194 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "About": {
+      "comment": "Tab and title: the screen with the app's name, version and notices.",
+      "extractionState": "manual"
+    },
+    "Allow Camera Access": {
+      "comment": "Button: shows the system's camera access prompt.",
+      "extractionState": "manual"
+    },
+    "C2PA Library Licenses": {
+      "comment": "About: the license texts of the C2PA library and the Rust code compiled into it.",
+      "extractionState": "manual"
+    },
+    "Camera": {
+      "comment": "Tab: the camera screen.",
+      "extractionState": "manual"
+    },
+    "Camera access is off. You can allow it in the Settings app.": {
+      "comment": "Camera screen, when camera access was refused.",
+      "extractionState": "manual"
+    },
+    "Example Camera": {
+      "comment": "About: the app's name, shown beside its version.",
+      "extractionState": "manual"
+    },
+    "Example Camera needs camera access to take photos.": {
+      "comment": "Camera screen, before the person has been asked for camera access. Example Camera is the app's name.",
+      "extractionState": "manual"
+    },
+    "Example Camera, version %@": {
+      "comment": "About, read by VoiceOver: the app's name and version number.",
+      "extractionState": "manual"
+    },
+    "Format: HEIF, processed by the camera": {
+      "comment": "Camera screen: the lens has no RAW, so it takes a HEIF photo the camera has processed.",
+      "extractionState": "manual"
+    },
+    "Format: JPEG, processed by the camera": {
+      "comment": "Camera screen: the lens has no RAW, so it takes a JPEG photo the camera has processed.",
+      "extractionState": "manual"
+    },
+    "Format: RAW, one frame": {
+      "comment": "Camera screen: the lens takes one single-frame RAW photo.",
+      "extractionState": "manual"
+    },
+    "Front": {
+      "comment": "Lens picker: the front camera.",
+      "extractionState": "manual"
+    },
+    "Lens": {
+      "comment": "Label of the lens picker (read by VoiceOver).",
+      "extractionState": "manual"
+    },
+    "Licence: to be written; awaiting legal review.": {
+      "comment": "About: a placeholder until the example's licence text is written.",
+      "extractionState": "manual"
+    },
+    "Location": {
+      "comment": "Settings switch: adds the location to each photo.",
+      "extractionState": "manual"
+    },
+    "Location access is off for Example Camera. You can allow it in the Settings app.": {
+      "comment": "Settings, under the switches, when location access was refused. Example Camera is the app's name.",
+      "extractionState": "manual"
+    },
+    "No camera is available.": {
+      "comment": "Camera screen, when the device has no camera the app can use.",
+      "extractionState": "manual"
+    },
+    "No photo was taken: the camera is paused.": {
+      "comment": "Camera screen error: the camera wasn't running.",
+      "extractionState": "manual"
+    },
+    "No photo was taken: the camera sent a blank picture.": {
+      "comment": "Camera screen error: the camera delivered a picture with no image.",
+      "extractionState": "manual"
+    },
+    "No photos were taken: the camera wasn't ready for the bracket. You can try again.": {
+      "comment": "Camera screen error: a bracket couldn't be planned.",
+      "extractionState": "manual"
+    },
+    "Notices": {
+      "comment": "About: the heading of the third-party notices.",
+      "extractionState": "manual"
+    },
+    "Photos saved: %lld. All signed.": {
+      "comment": "Camera screen: several photos were saved and every one is signed. The number is how many.",
+      "extractionState": "manual"
+    },
+    "Photos saved: %lld. Not all signed.": {
+      "comment": "Camera screen: several photos were saved and at least one isn't signed. The number is how many.",
+      "extractionState": "manual"
+    },
+    "Remove All Optional Details": {
+      "comment": "Settings switch: saves photos with every optional detail removed.",
+      "extractionState": "manual"
+    },
+    "Reset": {
+      "comment": "Confirmation button: resets every setting.",
+      "extractionState": "manual"
+    },
+    "Reset to Factory Defaults": {
+      "comment": "Settings button and the title of its confirmation: returns every setting to its first value.",
+      "extractionState": "manual"
+    },
+    "Saved and signed.": {
+      "comment": "Camera screen: the last photo was saved and signed.",
+      "extractionState": "manual"
+    },
+    "Saved. Not signed: signing is off.": {
+      "comment": "Camera screen: the last photo was saved without a signature because Sign Each Photo is off.",
+      "extractionState": "manual"
+    },
+    "Saved. Not signed: signing isn't available on this device.": {
+      "comment": "Camera screen: the last photo was saved without a signature because the device can't sign.",
+      "extractionState": "manual"
+    },
+    "Saved. Not signed: the photo couldn't be signed.": {
+      "comment": "Camera screen: the last photo was saved without a signature because signing failed.",
+      "extractionState": "manual"
+    },
+    "Saved. Not signed: the signed file didn't pass its check.": {
+      "comment": "Camera screen: the last photo was saved without a signature because the signed file failed its read-back.",
+      "extractionState": "manual"
+    },
+    "Saving…": {
+      "comment": "Camera screen: the photo's files are being built, checked and saved.",
+      "extractionState": "manual"
+    },
+    "Settings": {
+      "comment": "Tab and title: the settings screen.",
+      "extractionState": "manual"
+    },
+    "Sign Each Photo": {
+      "comment": "Settings switch: signs each photo with Content Credentials.",
+      "extractionState": "manual"
+    },
+    "Starting the camera…": {
+      "comment": "Camera screen, while the camera starts.",
+      "extractionState": "manual"
+    },
+    "Take Photo": {
+      "comment": "Accessibility label of the shutter button.",
+      "extractionState": "manual"
+    },
+    "Taking the photo…": {
+      "comment": "Camera screen: a photo is being taken.",
+      "extractionState": "manual"
+    },
+    "Telephoto": {
+      "comment": "Lens picker: a rear telephoto camera.",
+      "extractionState": "manual"
+    },
+    "The camera couldn't start. Try another lens.": {
+      "comment": "Camera screen error: the lens couldn't be opened.",
+      "extractionState": "manual"
+    },
+    "The photo wasn't saved.": {
+      "comment": "Camera screen error: this build has no way to save photos.",
+      "extractionState": "manual"
+    },
+    "The photo wasn't saved. You can try again.": {
+      "comment": "Camera screen error: the photo's files couldn't be developed or written.",
+      "extractionState": "manual"
+    },
+    "The photo wasn't saved: adding photos isn't allowed. You can allow it in the Settings app.": {
+      "comment": "Camera screen error: the app may not add photos.",
+      "extractionState": "manual"
+    },
+    "The photo wasn't saved: its details couldn't be confirmed as only the ones you chose.": {
+      "comment": "Camera screen error: a file failed the metadata check, so nothing was saved.",
+      "extractionState": "manual"
+    },
+    "The photo wasn't taken. You can try again.": {
+      "comment": "Camera screen error: the system reported an error while taking the photo.",
+      "extractionState": "manual"
+    },
+    "Third-Party Notices": {
+      "comment": "About: the license texts of the Swift packages the app contains.",
+      "extractionState": "manual"
+    },
+    "Ultra Wide": {
+      "comment": "Lens picker: the rear ultra wide camera.",
+      "extractionState": "manual"
+    },
+    "Wide": {
+      "comment": "Lens picker: the rear wide (main) camera.",
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}
