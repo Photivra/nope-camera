@@ -213,6 +213,8 @@ The stored string.
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct AppliedPictureStyle
 ```
@@ -4533,6 +4535,22 @@ start delay down again and continues the run.
 
 - Parameter isInForeground: Whether the app is in the foreground now.
 
+## `CameraIntent/setKeepScreenOnHold(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setKeepScreenOnHold(KeepScreenOnIdleHold)
+```
+
+What Keep Screen On asks of the idle pause (``KeepScreenOnIdleHold``, issue #260;
+`docs/design/release-1.2.md`, section 11): while it holds the camera live, the camera never
+pauses for being idle; when it releases it, as the screen dims at the Dim After time, the
+camera pauses at once, unless something else keeps it running (``IdlePause/Blockers``).
+Send ``SeriesScreenKeeper/idleHold`` as the camera screen appears and whenever it changes.
+
+- Parameter hold: The hold now.
+
 ## `CameraIntent/setLightMeterOpen(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -5813,7 +5831,7 @@ internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
 What keeps the camera from pausing for being idle now (``IdlePause/Blockers``): a
 countdown; a burst, bracket, focus bracket, interval or astro series; a photo being taken
 or saved; the watch app in use; Compare or the Light Meter page open; VoiceOver or Switch
-Control running.
+Control running; Keep Screen On holding the camera live (issue #260).
 
 ## `CameraModel/idlePauseStop`
 
@@ -5942,6 +5960,18 @@ Why an interval series can't start now, or `nil` when it can as far as these rul
 (the camera must also be able to take a photo, ``canCapture``). An interface disables
 Start and says why; ``CameraIntent/manual(_:)`` with
 ``ManualControlIntent/startInterval`` is ignored while it isn't `nil`.
+
+## `CameraModel/intervalCapture`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+@MainActor var intervalCapture: @MainActor () async -> IntervalPhotoOutcome { get }
+```
+
+What the manual controls call to take each photo of an interval series
+(``takeIntervalPhoto()``): ``IntervalPhotoOutcome/failed`` once the model is gone. Every
+manual control intent passes it; only a series' photos call it.
 
 ## `CameraModel/intervalEstimate`
 
@@ -6186,6 +6216,18 @@ once, so none outlasts the visit.
   - previewWasSkipped: Whether no preview was made because the save started while the
     app was in the background (issue #104): where previews are made at all, the viewer then
     says the preview wasn't kept.
+
+## `CameraModel/keepScreenOnHold`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var keepScreenOnHold: KeepScreenOnIdleHold { get set }
+```
+
+What Keep Screen On asks of the idle pause, as the interface last said
+(``CameraIntent/setKeepScreenOnHold(_:)``, issue #260): while it holds the camera live
+the idle pause waits, and once it releases it the camera pauses with the dimmed screen.
 
 ## `CameraModel/keepsOneBurstFrameWaiting`
 
@@ -6600,6 +6642,19 @@ waits for Observation's change notifications; nothing polls (AGENTS.md, "Battery
 - Returns: `false` when the person stopped the run, `true` to continue: the run then
   checks the camera, storage and battery again before the next frame.
 
+## `CameraModel/pausesForKeepScreenOn`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pausesForKeepScreenOn: Bool
+```
+
+Whether Keep Screen On released the camera after holding it live and the camera hasn't
+paused yet (``applyIdleRules()``): the moment the screen dims. Cleared by the pause, by
+any activity and by a new hold, so a release left over from before a resume never pauses
+the camera again.
+
 ## `CameraModel/pendingDistortionCorrection`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
@@ -6920,8 +6975,8 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 @MainActor var rememberedDrive: RememberedDrive { get }
 ```
 
-The camera's Timer and Burst choices, which the app stores whenever they change
-(``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+The camera's Timer, Burst and Interval choices, which the app stores whenever they change
+(``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issues #265 and #274).
 
 ## `CameraModel/resolvePictureStyle()`
 
@@ -6967,10 +7022,11 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 @MainActor func restoreDrive(from settings: NopeSettings) async
 ```
 
-Gives the camera the stored Timer and Burst choices when it opens (issue #265; decision 149
-(a)): the delay and the burst speed, and Timer as the mode when the camera was on Timer when
-it was last closed. With no stored choice (a new install, or an update from 1.0.0) the
-camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, with no
+Gives the camera the stored Timer, Burst and Interval choices when it opens (issue #265;
+decision 149 (a); issue #274): the delay, the burst speed and the interval series, and Timer
+as the mode when the camera was on Timer when it was last closed. With no stored choice (a
+new install, or an update from 1.0.0) the camera stays at 3 seconds, Fast and Single, and
+with no stored series it keeps its own. It opens on Timer only from Single, with no
 bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
 Bracket and Interval as modes are never opened again.
 
@@ -7027,7 +7083,7 @@ The camera pauses after `pauseAfter` without activity and with nothing blocking 
 session stops (``SessionStatus/pausedWhileIdle``), the light turns off, and the camera
 starts again as ``IdlePause`` says: a touch (``CameraIntent/resumeCamera``), a watch, Siri
 or Shortcuts request, or VoiceOver or Switch Control turned on. A block that ends lets the
-idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
+idle time count again from that moment (``IdlePause/update(at:blockers:pausesNow:)`` is called at
 each change, also when a blocker ends).
 
 - Parameter pauseAfter: The time without activity before the camera pauses: the app's
@@ -11687,6 +11743,8 @@ The number of entries doesn't match the size.
 
 public, declared in `Sources/NopeCore/ColorTableSpace.swift`
 
+Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum ColorTableSpace
 ```
@@ -11698,8 +11756,8 @@ The developer converts a copy's pixels into this space before the lookup and bac
 copy's own space after it (Core Image's `CIColorCubeWithColorSpace`, its `inputColorSpace`).
 A color outside the space is clipped to it by that conversion, so a table applied in
 ``sRGB`` clips the Display P3 colors that sRGB can't hold, in that copy only. Which space an
-app uses is its own configuration (decision 211); Photivra Nope Camera applies picture styles
-in ``sRGB``, the space most `.cube` files are made for (plan decision PS25).
+app uses is its own configuration (decision 211); the repository's app applies picture styles in
+``sRGB``, the space most `.cube` files are made for (plan decision PS25).
 
 ## `ColorTableSpace/displayP3`
 
@@ -12762,20 +12820,18 @@ let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
 let unmodified = CopyRendering.neutral
 ```
 
-## `CopyRendering/init(developedLook:look:)`
+## `CopyRendering/init(_:)`
 
 public, declared in `Sources/NopeCore/CopyRendering.swift`
 
 ```swift
-init(developedLook: DevelopedLook, look: CopyLook)
+init(_ options: DevelopmentOptions)
 ```
 
-Creates the rendering a ``DevelopedLook`` has always meant: the full global tone curve for
-``DevelopedLook/standard`` and none for ``DevelopedLook/flat``, with a look after it.
+The rendering of a copy without a picture style of its own: the app's global tone curve
+amount and look (decision 211, question 2 (a); decision 208).
 
-- Parameters:
-  - developedLook: The person's Look.
-  - look: The look applied after the decoder.
+- Parameter options: The app's development options.
 
 ## `CopyRendering/init(toneCurveAmount:look:)`
 
@@ -14355,51 +14411,6 @@ var size: OutputSize { get set }
 The size of both copies, as a fraction of the RAW's width and height.
 ``OutputSize/full`` by default: the RAW's own size, as before this option existed.
 
-## `DevelopedLook`
-
-public, declared in `Sources/NopeCore/DevelopedLook.swift`
-
-Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
-
-```swift
-enum DevelopedLook
-```
-
-How the app develops the HEIF and JPEG it makes from the RAW. The RAW (DNG) itself is never
-affected.
-
-Stability: stable since 1.2.
-
-Both looks demosaic the sensor data and apply the file's own white balance and color
-matrices, with noise reduction, sharpening, local contrast, local tone mapping and lens
-correction turned off (`docs/PRIVACY.md`, "How each file's metadata is built and checked"; owner
-decision, 2026-11-12). They differ only in the tone curve.
-
-``SaveSettings/developedLook`` holds the choice; a Settings screen shows it as a picker.
-
-## `DevelopedLook/flat`
-
-public, declared in `Sources/NopeCore/DevelopedLook.swift`
-
-```swift
-case flat
-```
-
-No tone curve: the image is linear to the scene, and only the output color space's
-standard transfer function is applied when it is encoded, so it looks flat and low in
-contrast. Meant for editing afterwards.
-
-## `DevelopedLook/standard`
-
-public, declared in `Sources/NopeCore/DevelopedLook.swift`
-
-```swift
-case standard
-```
-
-One global tone curve, the RAW developer's default for the camera, so the photo looks
-like a normal photo. The default.
-
 ## `DevelopmentOptions`
 
 public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
@@ -14412,14 +14423,15 @@ struct DevelopmentOptions
 
 The processing of the HEIF and JPEG copies an app develops from the single-frame Bayer RAW:
 the RAW decoder's noise reduction, sharpening, lens correction, detail, moiré reduction, local
-contrast and local tone mapping (decision 210; decision 211, item A12), and the app's own
-``look``, a tone curve and a color table applied after them (decision 208).
+contrast and local tone mapping (decision 210; decision 211, item A12), the decoder's global
+tone curve (``toneCurveAmount``; decision 211, question 2 (a)), and the app's own ``look``, a
+tone curve and a color table applied after them (decision 208).
 
 Stability: stable since 1.2.
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
-off and gives no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
+off, gives no global tone curve and no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
 under the person's Lens Corrections detail.
 
 Honesty: a copy made with any step on is not "as little processing as the camera allows". Such
@@ -14464,12 +14476,12 @@ var detail: Double { get set }
 
 Detail enhancement, 0 (none) to ``maximumDetail`` (`detailAmount`).
 
-## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:look:)`
+## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:toneCurveAmount:look:)`
 
 public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 
 ```swift
-init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook)
+init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, toneCurveAmount: Double, look: CopyLook)
 ```
 
 Creates the options. Every argument is required: the package chooses none.
@@ -14483,6 +14495,7 @@ Creates the options. Every argument is required: the package chooses none.
   - moireReduction: 0 to 1.
   - localContrast: 0 to 1.
   - localToneMapping: 0 to 1.
+  - toneCurveAmount: The decoder's global tone curve, 0 (none) to 1 (full).
   - look: The app's tone curve and color table, or ``CopyLook/none``.
 
 ## `DevelopmentOptions/isNeutral`
@@ -14493,7 +14506,7 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 var isNeutral: Bool { get }
 ```
 
-Whether every step is off and there is no look, as in ``neutral``.
+Whether every step is off, with no tone curve and no look, as in ``neutral``.
 
 ## `DevelopmentOptions/lensCorrection`
 
@@ -14577,7 +14590,8 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 static let neutral: DevelopmentOptions
 ```
 
-Every step off and no look: the development the package has always done for its copies.
+Every step off, no global tone curve and no look: the Neutral development, linear to the
+scene (decision 207).
 
 ## `DevelopmentOptions/sharpness`
 
@@ -14588,6 +14602,20 @@ var sharpness: Double { get set }
 ```
 
 Sharpening, 0 (none) to 1 (`sharpnessAmount`).
+
+## `DevelopmentOptions/toneCurveAmount`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var toneCurveAmount: Double { get set }
+```
+
+The decoder's global tone curve, from 0 (none: a linear response) to 1 (the full curve,
+the decoder's default for the camera); `CIRAWFilter`'s `boostAmount`. It applies to every
+copy without a picture style of its own (``CopyRendering``). Decision 211, question 2 (a):
+the package has no default and no look of its own; an app that wants its copies to look
+like a normal photo passes 1, and one that wants the linear development passes 0.
 
 ## `DevelopmentOptions/unit(_:)`
 
@@ -15371,6 +15399,9 @@ enum DimAfter
 
 How long Keep Screen On waits without a touch or photo before it dims the screen: the person's
 Dim After choice (issue #119, `docs/design/finish-1.0.md`, section 4), under Settings › Screen.
+The four longest choices came with issue #260 (`docs/design/release-1.2.md`, section 11); while
+Keep Screen On is used, the camera stays live until the screen dims, then pauses with it
+(``KeepScreenOnIdleHold``, plan decision 168 (a)).
 
 Stability: stable since 1.2.
 
@@ -15384,6 +15415,16 @@ On only: an interval series or an Astro run still dims the screen at once
 
 Stored by its raw value, which never changes once released (``NopeSettings/dimAfter``).
 
+## `DimAfter/fifteenMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case fifteenMinutes
+```
+
+After 15 minutes.
+
 ## `DimAfter/fiveMinutes`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
@@ -15394,6 +15435,16 @@ case fiveMinutes
 
 After 5 minutes.
 
+## `DimAfter/fortyFiveMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case fortyFiveMinutes
+```
+
+After 45 minutes.
+
 ## `DimAfter/never`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
@@ -15403,6 +15454,16 @@ case never
 ```
 
 Never, apart from Low Power Mode and heat. Uses more battery and can warm the phone.
+
+## `DimAfter/oneHour`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case oneHour
+```
+
+After 1 hour, which is also ``KeepScreenOnRule/limit``.
 
 ## `DimAfter/oneMinute`
 
@@ -15423,6 +15484,16 @@ static let standard: DimAfter
 ```
 
 The default: 2 minutes, Keep Screen On's time before the choice existed.
+
+## `DimAfter/thirtyMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case thirtyMinutes
+```
+
+After 30 minutes.
 
 ## `DimAfter/twoMinutes`
 
@@ -17248,12 +17319,12 @@ built-in values this way).
 
 - Parameter settings: The settings to read.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -17279,6 +17350,7 @@ Creates the values. Every argument is required: the package chooses none.
   - timerDelay: See ``timerDelay``.
   - burstSpeed: See ``burstSpeed``.
   - startsOnTimer: See ``startsOnTimer``.
+  - interval: See ``interval``.
   - showsSteadyHint: See ``showsSteadyHint``.
   - appearance: See ``appearance``.
   - customColors: See ``customColors``.
@@ -17290,6 +17362,17 @@ Creates the values. Every argument is required: the package chooses none.
   - assistantAccess: See ``assistantAccess``.
   - assistantAsk: See ``assistantAsk``.
   - correctsDistortion: See ``correctsDistortion``.
+
+## `FactorySettings/interval`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var interval: IntervalSettings?
+```
+
+The interval series the camera starts from (``NopeSettings/interval``, issue #274), or
+`nil` for none: the camera then keeps its own (``CameraSetup/intervalSettings``).
 
 ## `FactorySettings/isNightModeOn`
 
@@ -21247,7 +21330,8 @@ instead of polling (AGENTS.md, "no timers that keep running").
   on 2026-12-05): the paused message's button has the Voice Control name "Resume", and iOS
   gives apps no way to ask whether Voice Control is running. While anything blocks it, the
   idle time doesn't run: it counts again from the moment the block ends. Keep Screen On
-  doesn't block it.
+  blocks it until the screen dims at the Dim After time, and then the camera pauses at once
+  (issue #260, ``update(at:blockers:pausesNow:)``).
 - **Resuming:** a touch, or the message's button activated another way (Voice Control's
   "Resume", a keyboard), resumes the camera and does nothing else (the control under it isn't
   pressed and no photo is taken); a watch, Siri or Shortcuts request resumes it and is then
@@ -21270,7 +21354,7 @@ Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 enum Action
 ```
 
-What ``update(at:blockers:)`` asks the model to do.
+What ``update(at:blockers:pausesNow:)`` asks the model to do.
 
 ## `IdlePause/Action/none`
 
@@ -21356,6 +21440,17 @@ init(rawValue: Int)
 Creates a set from its bits.
 
 - Parameter rawValue: The bits.
+
+## `IdlePause/Blockers/keepScreenOn`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let keepScreenOn: IdlePause.Blockers
+```
+
+Keep Screen On holding the camera live until the screen dims (issue #260, plan decision
+168 (a); ``KeepScreenOnIdleHold/holdsLive``).
 
 ## `IdlePause/Blockers/lightMeter`
 
@@ -21596,12 +21691,12 @@ Resumes for a touch, a request or an assistive technology, and restarts the idle
 - Returns: Whether the camera must start, and whether the input is used up. When the camera
   wasn't paused, nothing starts and nothing is used up: the input does what it always does.
 
-## `IdlePause/update(at:blockers:)`
+## `IdlePause/update(at:blockers:pausesNow:)`
 
 public, declared in `Sources/NopeCore/IdlePause.swift`
 
 ```swift
-mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action
+mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers, pausesNow: Bool = false) -> Action
 ```
 
 Decides whether the camera pauses or resumes now.
@@ -21615,6 +21710,9 @@ Decides whether the camera pauses or resumes now.
 - Parameters:
   - instant: Now, on the monotonic clock.
   - blockers: What keeps the camera from pausing now.
+  - pausesNow: Whether to pause now without waiting for ``deadline``, when nothing blocks
+    it: Keep Screen On's screen has just dimmed (``KeepScreenOnIdleHold/released``).
+    `false` by default.
 - Returns: What to do.
 
 ## `IdleRuleWaiter`
@@ -23462,12 +23560,12 @@ Apple asks apps to reduce their work
 Owner decision 7 (`docs/plans/1.0.0-finish.md`, section 6). At `critical` the camera
 pauses, so Keep Screen On isn't used at all.
 
-## `KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)`
+## `KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isCameraPausedWhileIdle:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 
 ```swift
-init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
+init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isCameraPausedWhileIdle: Bool = false, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
 ```
 
 Creates the conditions.
@@ -23477,6 +23575,8 @@ Creates the conditions.
   - isActive: Whether the app is active in the foreground.
   - isCameraInFront: Whether the camera screen is in front.
   - isCameraRunning: Whether the camera is running.
+  - isCameraPausedWhileIdle: Whether the camera is paused for being idle; `false` by
+    default.
   - isBatteryLow: Whether the Battery Low warning shows.
   - isLowPowerMode: Whether Low Power Mode is on.
   - dimAfter: The Dim After choice; ``DimAfter/standard`` by default.
@@ -23511,6 +23611,21 @@ var isCameraInFront: Bool
 ```
 
 Whether the camera screen is in front: no sheet, popover or full-screen cover over it.
+
+## `KeepScreenOnConditions/isCameraPausedWhileIdle`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var isCameraPausedWhileIdle: Bool
+```
+
+Whether the camera is paused for being idle (``SessionStatus/pausedWhileIdle``). Keep
+Screen On paused it when the screen dimmed (``KeepScreenOnIdleHold/released``), so it stays
+used: the screen stays dimmed, with the paused message on it, until a touch or
+``KeepScreenOnRule/limit`` (`docs/design/release-1.2.md`, section 11). Not in Low Power Mode
+or when hot, where the idle pause is the app's own (``dimsSooner``), and not while Keep
+Screen On wasn't in use when the camera paused (``SeriesScreenKeeper``).
 
 ## `KeepScreenOnConditions/isCameraRunning`
 
@@ -23552,7 +23667,8 @@ var isUsed: Bool { get }
 ```
 
 Whether Keep Screen On is used now: the switch is on, the app is active, the camera
-screen is in front, the camera runs and the Battery Low warning doesn't show.
+screen is in front, the camera runs (or Keep Screen On paused it, outside Low Power Mode
+and heat: ``isCameraPausedWhileIdle``) and the Battery Low warning doesn't show.
 
 ## `KeepScreenOnConditions/off`
 
@@ -23588,12 +23704,22 @@ let dims: Bool
 
 Whether the screen is dimmed.
 
-## `KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:)`
+## `KeepScreenOnDecision/idleHold`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 
 ```swift
-init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?)
+let idleHold: KeepScreenOnIdleHold
+```
+
+What the camera's idle pause should do (``KeepScreenOnIdleHold``).
+
+## `KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:idleHold:)`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?, idleHold: KeepScreenOnIdleHold = .none)
 ```
 
 Creates a decision.
@@ -23603,6 +23729,7 @@ Creates a decision.
   - keepsAwake: Whether the idle timer is off.
   - dims: Whether the screen is dimmed.
   - nextChange: How long until the decision changes, or `nil`.
+  - idleHold: What the idle pause should do; ``KeepScreenOnIdleHold/none`` by default.
 
 ## `KeepScreenOnDecision/isUsed`
 
@@ -23645,6 +23772,59 @@ static let unused: KeepScreenOnDecision
 ```
 
 The setting isn't used: nothing is changed.
+
+## `KeepScreenOnIdleHold`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum KeepScreenOnIdleHold
+```
+
+What Keep Screen On asks of the camera's idle pause (issue #260; `docs/design/release-1.2.md`,
+section 11; plan decision 168 (a)): while it is used outside Low Power Mode and heat, the camera
+stays live until the screen dims at the Dim After time (with Never, until
+``KeepScreenOnRule/limit``), then dims and pauses together.
+
+Stability: stable since 1.2.
+
+The interface passes it to the camera with ``CameraIntent/setKeepScreenOnHold(_:)`` whenever
+``SeriesScreenKeeper/idleHold`` changes.
+
+## `KeepScreenOnIdleHold/holdsLive`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case holdsLive
+```
+
+The camera stays live: the Dim After time hasn't passed since the last touch or photo.
+
+## `KeepScreenOnIdleHold/none`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case none
+```
+
+Keep Screen On asks nothing: the idle pause is the app's own
+(``TimingOptions/idlePause``). It isn't used, or Low Power Mode or heat dims the screen
+sooner, or a series runs.
+
+## `KeepScreenOnIdleHold/released`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case released
+```
+
+The Dim After time has passed: the camera pauses now, unless something else keeps it
+running (``IdlePause/Blockers``).
 
 ## `KeepScreenOnRule`
 
@@ -23700,6 +23880,16 @@ The delay of a choice.
 - Parameter choice: The Dim After choice.
 - Returns: The delay, or `nil` for ``DimAfter/never``.
 
+## `KeepScreenOnRule/DimDelays/fifteenMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var fifteenMinutes: Duration
+```
+
+For ``DimAfter/fifteenMinutes``.
+
 ## `KeepScreenOnRule/DimDelays/fiveMinutes`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
@@ -23710,12 +23900,22 @@ var fiveMinutes: Duration
 
 For ``DimAfter/fiveMinutes``.
 
-## `KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:)`
+## `KeepScreenOnRule/DimDelays/fortyFiveMinutes`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 
 ```swift
-init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration)
+var fortyFiveMinutes: Duration
+```
+
+For ``DimAfter/fortyFiveMinutes``.
+
+## `KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:fifteenMinutes:thirtyMinutes:fortyFiveMinutes:oneHour:)`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration, fifteenMinutes: Duration, thirtyMinutes: Duration, fortyFiveMinutes: Duration, oneHour: Duration)
 ```
 
 Creates the delays.
@@ -23724,6 +23924,20 @@ Creates the delays.
   - oneMinute: The delay for 1 Minute.
   - twoMinutes: The delay for 2 Minutes.
   - fiveMinutes: The delay for 5 Minutes.
+  - fifteenMinutes: The delay for 15 Minutes.
+  - thirtyMinutes: The delay for 30 Minutes.
+  - fortyFiveMinutes: The delay for 45 Minutes.
+  - oneHour: The delay for 1 Hour.
+
+## `KeepScreenOnRule/DimDelays/oneHour`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var oneHour: Duration
+```
+
+For ``DimAfter/oneHour``.
 
 ## `KeepScreenOnRule/DimDelays/oneMinute`
 
@@ -23743,7 +23957,18 @@ public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 static let standard: KeepScreenOnRule.DimDelays
 ```
 
-The design's times: 1, 2 and 5 minutes (`docs/design/finish-1.0.md`, 4.1).
+The design's times: 1, 2 and 5 minutes (`docs/design/finish-1.0.md`, 4.1), and 15, 30
+and 45 minutes and 1 hour (`docs/design/release-1.2.md`, section 11).
+
+## `KeepScreenOnRule/DimDelays/thirtyMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var thirtyMinutes: Duration
+```
+
+For ``DimAfter/thirtyMinutes``.
 
 ## `KeepScreenOnRule/DimDelays/twoMinutes`
 
@@ -23770,9 +23995,9 @@ What the screen should do now.
   - lastActivity: When the person last touched the camera screen, changed a control or
     took a photo, or when the setting last started being used.
   - now: The time now, on the same clock.
-- Returns: Whether the idle timer is off, whether the screen is dimmed, and when that
-  next changes. After ``limit`` the idle timer is on again and a dimmed screen stays
-  dimmed until it is touched or locks.
+- Returns: Whether the idle timer is off, whether the screen is dimmed, when that next
+  changes, and what the idle pause should do. After ``limit`` the idle timer is on again
+  and a dimmed screen stays dimmed until it is touched or locks.
 
 ## `KeepScreenOnRule/dimDelays`
 
@@ -23796,7 +24021,7 @@ Creates a rule that dims after the same time for every Dim After choice but Neve
 UI tests and the clock test need.
 
 - Parameters:
-  - dimDelay: How long without activity before the screen dims, for 1, 2 and 5 minutes.
+  - dimDelay: How long without activity before the screen dims, for every choice but Never.
   - lowPowerDimDelay: The same in Low Power Mode and when the phone is hot.
   - limit: How long without activity before the phone's Auto-Lock applies again.
 
@@ -23823,7 +24048,9 @@ public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 var limit: Duration
 ```
 
-How long without activity before the phone's Auto-Lock applies again: 30 minutes.
+How long without activity before the phone's Auto-Lock applies again: 1 hour, so every
+Dim After time comes before it (`docs/design/release-1.2.md`, section 11; 30 minutes until
+1.2). With Never, the camera stays live until then.
 
 ## `KeepScreenOnRule/lowPowerDimDelay`
 
@@ -23844,7 +24071,7 @@ public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 static let standard: KeepScreenOnRule
 ```
 
-The times of the design: 1, 2 or 5 minutes, 30 seconds and 30 minutes.
+The times of the design: 1 minute to 1 hour, 30 seconds and 1 hour.
 
 ## `KeptTopInset`
 
@@ -37288,6 +37515,17 @@ The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
 Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
 it; presets leave it out (``presetExcludedKeys``).
 
+## `NopeSettings/Key/interval`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let interval: String
+```
+
+The interval series used last, as JSON (``StoredIntervalSettings``, issue #274).
+Missing until the camera's series first changes, and after Factory Defaults.
+
 ## `NopeSettings/Key/isNightModeFromAstro`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37730,17 +37968,6 @@ another appearance is chosen, so Custom can be returned to. Black and white
 (``ThemeCustomColors/standard``) by default; Factory Defaults returns to them. They are not checked for contrast (decided:
 docs/design/release-1.1.md, 13.1).
 
-## `NopeSettings/developedLook`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor var developedLook: DevelopedLook { get }
-```
-
-How the HEIF and JPEG copies are developed from the RAW. ``DevelopedLook/standard`` by
-default. The RAW is never changed by it.
-
 ## `NopeSettings/dimAfter`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37893,6 +38120,23 @@ removes the values of removed settings (``Key/retiredKeys``), in the store.
     App Group's suite. Tests pass ``InMemorySettingsStore``.
   - configuration: The app's configuration. There is none by default (decision 209): an
     app passes its own, such as `.app` in its configuration folder.
+
+## `NopeSettings/interval`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var interval: IntervalSettings? { get set }
+```
+
+The interval series used last (issue #274; docs/design/release-1.2.md, section 1): its
+interval, its number of photos or time, and its options, so the next launch starts from
+it. `nil` until the camera's series first changes (a new install, an update from 1.1.0) and
+after Factory Defaults; the camera then keeps its own. Stored when it changes
+(``storeRememberedDrive(_:changedFrom:)``) and given to the camera at launch
+(``CameraModel/restoreDrive(from:)``); the camera never reopens on Interval as its mode.
+In presets, though a preset's own series (``CameraSetup/intervalSettings``) is the one it
+applies, and is then stored.
 
 ## `NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)`
 
@@ -38196,7 +38440,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var rememberedDrive: RememberedDrive { get }
 ```
 
-The Timer and Burst choices as stored (issue #265).
+The Timer, Burst and Interval choices as stored (issues #265 and #274).
 
 ## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)`
 
@@ -38238,7 +38482,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var save: SaveSettings { get set }
 ```
 
-What each photo saves: formats, the HEIF and JPEG look, metadata and the signature switch.
+What each photo saves: formats, the HEIF and JPEG options, metadata and the signature switch.
 
 ## `NopeSettings/savesDevelopedFormat`
 
@@ -38362,18 +38606,6 @@ color keeps its stored value. The color is already 8-bit sRGB
 - Parameters:
   - color: The color.
   - role: Which of the two it is.
-
-## `NopeSettings/setDevelopedLook(_:)`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor func setDevelopedLook(_ look: DevelopedLook)
-```
-
-Sets how the HEIF and JPEG copies are developed, and saves the change.
-
-- Parameter look: The look.
 
 ## `NopeSettings/setDimAfter(_:)`
 
@@ -39070,8 +39302,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil)
 ```
 
-Stores the camera's Timer and Burst choices (``CameraModel/rememberedDrive``) when they
-changed (issue #265). Only a value that changed on the camera, and differs from the stored
+Stores the camera's Timer, Burst and Interval choices (``CameraModel/rememberedDrive``) when
+they changed (issues #265 and #274). Only a value that changed on the camera, and differs from the stored
 one, is written: a value that stays at its default is never written, and a value the camera
 didn't change keeps what a preset stored.
 
@@ -39257,8 +39489,8 @@ A factory snapshot holding every value of `factory`, stored as ``NopeSettings`` 
 each one, so ``NopeSettings`` reads exactly these values from it.
 
 The values are written under every settings key: the snapshot then holds every setting, so
-none reads as the package's built-in value. A nil ``FactorySettings/appearance`` is the one
-value left out, as the settings never store one. The save settings carry the steady hint,
+none reads as the package's built-in value. A nil ``FactorySettings/appearance`` or
+``FactorySettings/interval`` is left out, as the settings never store one. The save settings carry the steady hint,
 When Sharing and Neutral File Names of their own fields, as the setters keep them.
 
 - Parameter factory: Every setting's value.
@@ -41827,7 +42059,7 @@ The preview's longest side, in pixels.
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
-Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 enum Processing
@@ -41845,15 +42077,15 @@ case byDevice
 
 Processed by the phone's camera, because the lens can't save RAW.
 
-## `PhotoDetails/Processing/developed(_:)`
+## `PhotoDetails/Processing/developed`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-case developed(DevelopedLook)
+case developed
 ```
 
-Developed by the app from the RAW, with this look.
+Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
 
 ## `PhotoDetails/Processing/none`
 
@@ -42876,12 +43108,12 @@ let appName: String
 The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
 part of `Software` from the system's; empty when the plan named no app.
 
-## `PhotoDetails/build(files:plan:look:signature:timings:rawClipping:distortionCorrection:options:pairing:capture:)`
+## `PhotoDetails/build(files:plan:signature:timings:rawClipping:distortionCorrection:options:pairing:capture:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func build(files: [CheckedFile], plan: MetadataPlan, look: DevelopedLook, signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif, capture: CaptureReport? = nil) -> PhotoDetails
+static func build(files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif, capture: CaptureReport? = nil) -> PhotoDetails
 ```
 
 Builds the details of one saved photo.
@@ -42889,7 +43121,6 @@ Builds the details of one saved photo.
 - Parameters:
   - files: Each saved file with its read-back, in the order they were built.
   - plan: The metadata plan the files were written with.
-  - look: The look HEIF and JPEG were developed with.
   - signature: The photo's signature status.
   - timings: The measured timings.
   - rawClipping: The clipping counted at capture time, or `nil`.
@@ -43032,19 +43263,18 @@ The shutter and ISO the camera reported, shown marked "Not in the files" when th
 hold no exposure (Exposure Settings off); `nil` when the files hold the exposure or the
 camera reported neither (`docs/design/BUILD-SPEC.md`, 3.15, P2).
 
-## `PhotoDetails/fileDetails(_:look:options:appName:genericCameraModel:fields:)`
+## `PhotoDetails/fileDetails(_:options:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func fileDetails(_ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField]) -> File
+static func fileDetails(_ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField]) -> File
 ```
 
 One file's details.
 
 - Parameters:
   - checked: The file and its read-back.
-  - look: The developed look.
   - options: The options developed copies were made with.
   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
@@ -43519,12 +43749,12 @@ Stability: stable since 1.2.
 
 `NopeDevelop` implements it with Core Image and the system encoders (`RAWDeveloper`).
 
-## `PhotoDeveloping/develop(_:to:look:metadata:)`
+## `PhotoDeveloping/develop(_:to:metadata:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 ```
 
 Develops a file from the RAW, with metadata built from the plan.
@@ -43532,29 +43762,28 @@ Develops a file from the RAW, with metadata built from the plan.
 - Parameters:
   - raw: The DNG, with its metadata already built from the allowlist.
   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-  - look: The tone of the developed file.
   - metadata: The plan the new file's metadata is built from.
-- Returns: The developed file.
+- Returns: The developed file, with the developer's own development (the package's
+  `RAWDeveloper` uses the app's `DevelopmentOptions`).
 - Throws: ``CaptureError/developmentFailed`` if the RAW can't be developed or encoded.
 
-## `PhotoDeveloping/develop(_:to:look:options:metadata:)`
+## `PhotoDeveloping/develop(_:to:options:metadata:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 ```
 
-Develops a file without encoding options: calls ``develop(_:to:look:metadata:)``.
+Develops a file without encoding options: calls ``develop(_:to:metadata:)``.
 
 - Parameters:
   - raw: The DNG.
   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-  - look: The tone of the developed file.
   - options: Ignored.
   - metadata: The plan the new file's metadata is built from.
 - Returns: The developed file.
-- Throws: Whatever ``develop(_:to:look:metadata:)`` throws.
+- Throws: Whatever ``develop(_:to:metadata:)`` throws.
 
 ## `PhotoDimensions`
 
@@ -45352,6 +45581,8 @@ The viewer opened: the camera's message goes.
 
 public, declared in `Sources/NopeCore/PictureStyle.swift`
 
+Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyle
 ```
@@ -45425,6 +45656,8 @@ The style's three-dimensional table. A one-dimensional file is stored expanded
 
 public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
 
+Conforms to: `Sendable`, `SendableMetatype`.
+
 ```swift
 protocol PictureStyleArchiving : Sendable
 ```
@@ -45467,6 +45700,8 @@ app and picks the `.cube` files together with the settings file;
 
 public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
 
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct Settings
 ```
@@ -45477,6 +45712,8 @@ is written, and unknown keys are ignored on reading (plan section 4.6).
 ## `PictureStyleBackup/Settings/Entry`
 
 public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct Entry
@@ -45713,6 +45950,8 @@ A repeated name gets " 2", " 3" and so on.
 
 public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
 
+Conforms to: `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleExportError
 ```
@@ -45733,6 +45972,8 @@ A file couldn't be written, or the system couldn't make the archive.
 ## `PictureStyleFile`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct PictureStyleFile
@@ -45780,6 +46021,8 @@ Creates a picked file.
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
+Conforms to: `PictureStyleStoring`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleFileStore
 ```
@@ -45796,6 +46039,8 @@ The Lock Screen camera never reads the folder (plan decision PS22).
 ## `PictureStyleFileStore/Entry`
 
 internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`.
 
 ```swift
 struct Entry
@@ -45939,6 +46184,8 @@ The file a style's table is kept in.
 
 public, declared in `Sources/NopeCore/PictureStyle.swift`
 
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleID
 ```
@@ -45983,6 +46230,8 @@ The identifier's UUID.
 ## `PictureStyleImportItem`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 enum PictureStyleImportItem
@@ -46038,6 +46287,8 @@ the styles imported with it (plan section 4.6).
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleImportResult
 ```
@@ -46069,6 +46320,8 @@ added. The message says how many fit: `room`.
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleLibrary
 ```
@@ -46094,7 +46347,7 @@ let capacity: Int
 ```
 
 The most styles the library holds. App configuration with no package default (plan
-decision 211); Photivra Nope Camera's value is in `App/NopeUI/Configs/`.
+decision 211); the repository's app sets its value in `App/NopeUI/Configs/`.
 
 ## `PictureStyleLibrary/delete(_:)`
 
@@ -46291,6 +46544,8 @@ PictureStyleName.cleaned(fileName: "Teal Orange.CUBE") // "Teal Orange"
 
 internal, declared in `Sources/NopeCore/PictureStyleName.swift`
 
+Conforms to: `BitwiseCopyable`, `Equatable`, `Hashable`, `Sendable`.
+
 ```swift
 enum ScalarKind
 ```
@@ -46406,6 +46661,8 @@ cut at this length.
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
 
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleRefusal
 ```
@@ -46472,12 +46729,14 @@ The table's size isn't one the app takes: a three-dimensional size outside
 
 public, declared in `Sources/NopeCore/PictureStyleRendering.swift`
 
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 struct PictureStyleRenderingOptions
 ```
 
 How an app applies picture styles to its copies: its configuration, with no package default
-(decision 211). Photivra Nope Camera's values are in `App/NopeUI/Configs/`.
+(decision 211). The repository's app sets its values in `App/NopeUI/Configs/`.
 
 ## `PictureStyleRenderingOptions/init(tableSpace:)`
 
@@ -46505,6 +46764,8 @@ are clipped in the styled copy.
 ## `PictureStyleStep`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 enum PictureStyleStep
@@ -46536,6 +46797,8 @@ To the previous style in library order.
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
+Conforms to: `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
 ```swift
 enum PictureStyleStoreError
 ```
@@ -46556,6 +46819,8 @@ A file couldn't be written or removed.
 ## `PictureStyleStoring`
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
 
 ```swift
 protocol PictureStyleStoring : Sendable
@@ -46595,6 +46860,8 @@ Writes the styles, replacing what was stored.
 ## `PictureStyles`
 
 public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
 
 ```swift
 @MainActor final class PictureStyles
@@ -48306,10 +48573,11 @@ Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 struct RememberedDrive
 ```
 
-The Timer and Burst choices that are remembered between launches and saved in presets (issue
-#265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
-and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
-stored ones are ``NopeSettings/rememberedDrive``.
+The Timer, Burst and Interval choices that are remembered between launches and saved in presets
+(issue #265; docs/design/release-1.1-final.md, section 37; issue #274, docs/design/release-1.2.md,
+section 1): the self-timer's delay, the burst speed, whether Timer is the chosen mode, and the
+interval series. The camera's are ``CameraModel/rememberedDrive``; the stored ones are
+``NopeSettings/rememberedDrive``.
 
 Stability: stable since 1.2.
 
@@ -48323,21 +48591,35 @@ var burstSpeed: BurstSpeed
 
 The burst speed chosen.
 
-## `RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:)`
+## `RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:interval:)`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
 
 ```swift
-init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false)
+init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false, interval: IntervalSettings? = nil)
 ```
 
-Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
-Timer.
+Creates the choices. The defaults are those of a new install: 3 seconds, Fast, not on
+Timer, and no stored interval series.
 
 - Parameters:
   - timerDelay: The self-timer's delay.
   - burstSpeed: The burst speed.
   - startsOnTimer: Whether Timer is the chosen mode.
+  - interval: The interval series, or `nil` for none stored.
+
+## `RememberedDrive/interval`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+var interval: IntervalSettings?
+```
+
+The interval series: its interval, its number of photos or time, and its options (issue
+#274). `nil` in stored choices where none is stored (a new install, an update from 1.1.0,
+Factory Defaults): the camera then keeps the series it has, the app's factory camera's.
+The camera's choices always hold one.
 
 ## `RememberedDrive/startsOnTimer`
 
@@ -49016,8 +49298,8 @@ Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatyp
 struct SaveSettings
 ```
 
-What the app saves for each photo: the file formats, the developed look and the metadata
-choices.
+What the app saves for each photo: the file formats, the metadata choices, and the picture style
+and file options of the HEIF and JPEG copies.
 
 Stability: stable since 1.2.
 
@@ -49046,17 +49328,6 @@ var chosenPictureStyle: PictureStyleID?
 
 The picture style chosen for the HEIF and JPEG copies, or `nil` for None, the default
 (plan decisions PS4 and PS7). Presets save it by identifier, never the table (PS13).
-
-## `SaveSettings/developedLook`
-
-public, declared in `Sources/NopeCore/SaveSettings.swift`
-
-```swift
-var developedLook: DevelopedLook
-```
-
-How HEIF and JPEG are developed from the RAW: ``DevelopedLook/standard`` (the default)
-or ``DevelopedLook/flat``. Never affects the RAW.
 
 ## `SaveSettings/fileOptions`
 
@@ -49087,9 +49358,13 @@ public, declared in `Sources/NopeCore/SaveSettings.swift`
 init()
 ```
 
-The settings on first launch and for Factory Defaults: RAW only, ``MetadataSettings/init()``
-(signing off), and the standard look. Stored settings are decoded as saved, so a person's
-own choices are kept.
+The settings on first launch and for Factory Defaults: RAW only and ``MetadataSettings/init()``
+(signing off). Stored settings are decoded as saved, so a person's own choices are kept.
+
+Settings saved before 1.2.0 also hold `developedLook` ("standard" or "flat"), the Look
+setting that issue #353 removed (decisions 206 and 207). Decoding ignores it, so a stored
+or preset Standard is read as the app's own development (`DevelopmentOptions`) and nothing
+else in it resets.
 
 ## `SaveSettings/metadata`
 
@@ -49703,6 +49978,19 @@ public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
 
 The brightness while dimmed, from 0 to 1: the app's ``TimingOptions/dimmedBrightness``
 (decision 211, item A18). A screen already this dark or darker isn't changed.
+
+## `SeriesScreenKeeper/idleHold`
+
+public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
+
+```swift
+@MainActor var idleHold: KeepScreenOnIdleHold { get set }
+```
+
+What Keep Screen On asks of the camera's idle pause now (issue #260,
+``KeepScreenOnIdleHold``): ``KeepScreenOnIdleHold/none`` during a series and while Keep
+Screen On isn't used. The interface passes each change to the camera
+(``CameraIntent/setKeepScreenOnHold(_:)``).
 
 ## `SeriesScreenKeeper/init(screen:dimmedBrightness:rule:now:sleep:)`
 
@@ -54877,6 +55165,179 @@ case low(photosThatFit: Int)
 
 About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
 
+## `StoredIntervalSettings`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`.
+
+```swift
+struct StoredIntervalSettings
+```
+
+An interval series as ``NopeSettings`` stores it, so the next launch starts from the series
+used last (issue #274; docs/design/release-1.2.md, section 1): the interval, the number of
+photos or the time, and the five options of issue #213, the same values a preset holds
+(``CameraSetup/intervalSettings``).
+
+Stored as JSON under ``NopeSettings/Key/interval``. Each field is read on its own: a missing
+one (a later version that dropped it) reads as ``IntervalSettings/standard``'s, an end or a
+start delay this version doesn't know reads as a series that stops after a number of photos
+with no start delay, as a preset's does, and every number is moved into its allowed range by
+``IntervalSettings/init(interval:count:stopAfter:duration:startDelay:stopsOnLowBattery:checksStorage:retakesInterruptedPhotos:showsEstimate:)``.
+
+## `StoredIntervalSettings/checksStorage`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var checksStorage: Bool
+```
+
+Whether the series checks the storage before each photo.
+
+## `StoredIntervalSettings/count`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var count: Int
+```
+
+The number of photos.
+
+## `StoredIntervalSettings/data(of:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+static func data(of settings: IntervalSettings) -> Data?
+```
+
+A series as data to store.
+
+- Parameter settings: The series.
+- Returns: The data, or `nil` if it can't be encoded (`JSONEncoder` refuses a number
+  that isn't finite); the store then holds no series, which reads as the default one.
+
+## `StoredIntervalSettings/duration`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var duration: Double
+```
+
+How long the series runs, in seconds.
+
+## `StoredIntervalSettings/init(_:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+init(_ settings: IntervalSettings)
+```
+
+The stored form of a series.
+
+- Parameter settings: The series.
+
+## `StoredIntervalSettings/init(from:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Reads a stored series, each missing field as the default series' value.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` when the data isn't an object, or a field has the wrong type.
+
+## `StoredIntervalSettings/interval`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var interval: Double
+```
+
+The time between photos, in seconds.
+
+## `StoredIntervalSettings/retakesInterruptedPhotos`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var retakesInterruptedPhotos: Bool
+```
+
+Whether a photo cut short by a pause is taken again.
+
+## `StoredIntervalSettings/settings`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var settings: IntervalSettings { get }
+```
+
+The series these values stand for.
+
+## `StoredIntervalSettings/settings(from:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+static func settings(from data: Data) -> IntervalSettings?
+```
+
+The series stored as data, or `nil` when the data isn't a stored series.
+
+- Parameter data: The stored data.
+- Returns: The series.
+
+## `StoredIntervalSettings/showsEstimate`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var showsEstimate: Bool
+```
+
+Whether Interval Shooting shows the estimate.
+
+## `StoredIntervalSettings/startDelay`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var startDelay: Int
+```
+
+The start delay in seconds, 0 for none.
+
+## `StoredIntervalSettings/stopAfter`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var stopAfter: String
+```
+
+What ends the series, an ``IntervalSettings/StopAfter`` raw value.
+
+## `StoredIntervalSettings/stopsOnLowBattery`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var stopsOnLowBattery: Bool
+```
+
+Whether a low battery stops the series.
+
 ## `SubmittedShortcut`
 
 internal, declared in `Sources/NopeCore/ShortcutInbox.swift`
@@ -55082,6 +55543,8 @@ with no camera.
 ## `SystemFolderArchiver`
 
 public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+Conforms to: `PictureStyleArchiving`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct SystemFolderArchiver
