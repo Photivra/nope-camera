@@ -853,3 +853,6 @@
 1 3 NopeAppUITests/testOverlaysAreSolidInNightMode 22 195
 6 6 NopeAppUITests/testOverlaysAreSolidWithReduceTransparency 18 24
 8 2 NopeAppUITests/testOverlaysAtTheLargestTextSizeOverAWhiteScene 22 19
+2 2 MoveOverlaysUITests/testStoredPlacesOverlapNothingInEveryLayout 278e 291e
+3 3 MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram 33e 36e
+4 4 MoveOverlaysUITests/testPlacesMirrorRightToLeft 26e 28e
