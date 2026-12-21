@@ -69,7 +69,7 @@ struct MetadataSettingsTests {
         settings.metadata.set(.location, isOn: true)
         settings.metadata.ownerName = "A. Person"
         settings.setFormat(.jpeg, isSelected: true)
-        settings.developedLook = .flat
+        settings.mirrorsFrontCamera = true
         let decoded = try JSONDecoder().decode(SaveSettings.self, from: JSONEncoder().encode(settings))
         #expect(decoded == settings)
         #expect(PhotoFormat(rawValue: "raw") == .raw)
@@ -80,8 +80,6 @@ struct MetadataSettingsTests {
         // RAW only by default (issue #80).
         #expect(settings.formats == [.raw])
         #expect(settings.metadata == MetadataSettings())
-        #expect(settings.developedLook == .standard)
-        #expect(DevelopedLook(rawValue: "flat") == .flat)
         var results: [Bool] = []
         results.append(settings.setFormat(.heif, isSelected: true))
         results.append(settings.setFormat(.jpeg, isSelected: true))

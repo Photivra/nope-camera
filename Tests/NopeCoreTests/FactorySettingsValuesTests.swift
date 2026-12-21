@@ -47,7 +47,7 @@ struct FactorySettingsValuesTests {
         var save = SaveSettings()
         save.setFormat(.jpeg, isSelected: true)
         save.metadata.setRemovesAllOptionalDetails(false)
-        save.developedLook = .flat
+        save.mirrorsFrontCamera = true
         values.save = save
         values.showsManualControls = true
         values.startsInCleanView = true

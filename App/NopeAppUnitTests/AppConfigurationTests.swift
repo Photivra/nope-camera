@@ -54,7 +54,6 @@ struct AppConfigurationTests {
         #expect(values.save.metadata.enabledItems.isEmpty)
         #expect(!values.save.metadata.signsPhotos)
         #expect(values.save.metadata.ownerName.isEmpty && values.save.metadata.copyrightNotice.isEmpty)
-        #expect(values.save.developedLook == .standard)
         #expect(!values.showsManualControls)
         #expect(!values.startsInCleanView)
         #expect(values.lastPhotoOpens == .photos)
@@ -133,6 +132,8 @@ struct AppConfigurationTests {
         #expect(options.sharpness == 0 && !options.lensCorrection)
         #expect(options.detail == 0 && options.moireReduction == 0)
         #expect(options.localContrast == 0 && options.localToneMapping == 0)
+        // No global tone curve (#353; decision 211, question 2 (a)): the copies are Neutral.
+        #expect(options.toneCurveAmount == 0)
         // No look of the app's own (decision 208): no tone curve, no color table, no DNG profile.
         #expect(options.look == .none)
         #expect(!options.look.changesCopies)

@@ -49,30 +49,20 @@ protocol RAWDecoderOptions: AnyObject {
 extension CIRAWFilter: RAWDecoderOptions {}
 
 /// The development settings for the HEIF and JPEG copies: the app's `DevelopmentOptions` and
-/// the look's tone.
+/// the copy's tone curve amount.
 enum NeutralDevelopment {
-    /// Sets the decoder's options from the app's and the look's tone.
+    /// Sets the decoder's options from the app's, and the global tone curve from one copy's
+    /// `CopyRendering` (decisions PS23 and PS24): the same decoder processing for every
+    /// copy, and each copy's own tone curve amount.
     ///
     /// Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
     /// and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
     /// the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
-    /// off, so the pixels are never corrected (`docs/PRIVACY.md`). The tone follows the look:
-    /// `boostAmount` is 1 for `DevelopedLook.standard` and 0 for `DevelopedLook.flat`. A setting
-    /// the decoder doesn't offer for a file can't be changed, so it is left as the decoder has it;
-    /// the opt-in test with a camera DNG reads every value back (`docs/TESTING.md`, "Developed
-    /// looks").
-    ///
-    /// - Parameters:
-    ///   - decoder: The decoder's settings for one DNG.
-    ///   - look: The tone: one global tone curve, or none.
-    ///   - options: The app's development options (decision 210).
-    static func apply(to decoder: some RAWDecoderOptions, look: DevelopedLook, options: DevelopmentOptions) {
-        apply(to: decoder, toneCurveAmount: CopyRendering(developedLook: look, look: .none).toneCurveAmount, options: options)
-    }
-
-    /// Sets the decoder's options from the app's, and the global tone curve from one copy's
-    /// `CopyRendering` (decisions PS23 and PS24): the same decoder processing for every
-    /// copy, and each copy's own tone curve amount.
+    /// off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
+    /// tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`, 0 for Photivra Nope
+    /// Camera, issue #353), or a styled copy's. A setting the decoder doesn't offer for a file
+    /// can't be changed, so it is left as the decoder has it; the opt-in test with a camera DNG
+    /// reads every value back (`docs/TESTING.md`, "Developed looks").
     ///
     /// - Parameters:
     ///   - decoder: The decoder's settings for one DNG.

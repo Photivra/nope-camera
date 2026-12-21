@@ -14,11 +14,11 @@
     {
       "id": "saving",
       "title": "Choose what gets saved",
-      "subtitle": "RAW, HEIF and JPEG copies, size, look",
+      "subtitle": "RAW, HEIF and JPEG copies, size, styles",
       "topics": [
         "shoot-raw",
         "save-copies",
-        "look",
+        "neutral-copies",
         "copy-file-options",
         "picture-styles",
         "picture-style-copies",
@@ -170,5 +170,7 @@
       ]
     }
   ],
-  "removed": {}
+  "removed": {
+    "look": "neutral-copies"
+  }
 }

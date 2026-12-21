@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// The raw value is the row's accessibility identifier, so UI tests and assistive tools find a
 /// row whatever the language. Search uses the identifiers as destinations, the Photo Format
-/// sheet's All Photo Settings opens ``photos`` and its Look row opens ``copies``, and the
+/// sheet's All Photo Settings opens ``photos``, and the
 /// Location warning's explanation opens ``details``. They leave room for links into Settings
 /// later (issue 82); in 1.0.0 nothing outside the app can open them (there is no URL scheme).
 ///
@@ -43,8 +43,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case pairedWithRAW = "settings.formats.pairedWithRAW"
     /// The HEIF and JPEG Copies row and page.
     case copies = "settings.copies"
-    /// The Look section of HEIF and JPEG Copies.
-    case copiesLook = "settings.copies.look"
+    /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
+    case copiesDevelopment = "settings.copies.development"
     /// HEIF Bit Depth, on HEIF and JPEG Copies.
     case heifBitDepth = "settings.copies.heifBitDepth"
     /// Color Space, on HEIF and JPEG Copies.
@@ -254,7 +254,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesLook, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified:
             .pictureStyles
@@ -278,7 +278,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesLook, .heifBitDepth, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .photoSize, .mirrorFrontCamera, .distortionCorrection:
             .photos
@@ -527,7 +527,7 @@ struct OpenSettingsAction {
 
 extension EnvironmentValues {
     /// Opens Settings at an item, or `nil` where Settings can't be opened. The camera screen
-    /// sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
+    /// sets it; the Photo Format sheet's All Photo Settings row and the Location
     /// warning's explanation use it, for example `openSettingsAt?(.photos)`.
     @Entry var openSettingsAt: OpenSettingsAction?
 }
@@ -626,9 +626,9 @@ enum SettingsText {
     /// "Paired with RAW".
     static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.")
     /// "HEIF and JPEG Copies".
-    static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: the look and the file options of the HEIF and JPEG copies developed from the RAW. HEIF and JPEG are file format names.")
-    /// "Look".
-    static let look = LocalizedStringResource("Look", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW (Standard or Flat).")
+    static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF and JPEG are file format names.")
+    /// "Development".
+    static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
     /// "HEIF Bit Depth".
     static let heifBitDepth = LocalizedStringResource("HEIF Bit Depth", bundle: bundle, comment: "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.")
     /// "Color Space".
@@ -765,7 +765,7 @@ enum SettingsText {
         case .formats: formats
         case .pairedWithRAW: pairedWithRAW
         case .copies: copies
-        case .copiesLook: look
+        case .copiesDevelopment: development
         case .heifBitDepth: heifBitDepth
         case .colorSpace: colorSpace
         case .copySize: copySize
@@ -857,6 +857,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats, separated by commas. Not shown on screen. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .copies:
             LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies, separated by commas. Not shown on screen.")
+        case .copiesDevelopment:
+            LocalizedStringResource("Search keywords: Development", defaultValue: "look, tone curve, contrast, flat, neutral, standard", bundle: bundle, comment: "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.")
         case .pictureStyles:
             LocalizedStringResource("Search keywords: Picture Styles", defaultValue: "LUT, cube, look, filter, color grading, preset, style", bundle: bundle, comment: "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
         case .copySize:

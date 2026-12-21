@@ -121,11 +121,11 @@ struct HonestyScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name."))
             HonestyStatement(
-                title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name."),
+                title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name."),
                 text: Text(
-                    "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it.",
+                    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, with no tone curve. The RAW itself is never changed.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English."))
+                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353. Must not claim more than the English. Draft wording for the Honesty review."))
             HonestyStatement(
                 title: Text("Picture Styles Only When You Choose", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21."),
                 text: Text(

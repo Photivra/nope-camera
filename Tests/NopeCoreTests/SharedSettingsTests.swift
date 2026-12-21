@@ -360,7 +360,6 @@ struct NopeSettingsSnapshotTests {
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
         settings.setSignsPhotos(true)
         settings.setWritesStandardFileTags(false)
-        settings.setDevelopedLook(Self.longest(DevelopedLook.self))
         settings.setRAWPairing(Self.longest(RAWPairing.self))
         settings.setMirrorsFrontCamera(true)
         var files = DevelopedFileOptions()

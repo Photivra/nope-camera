@@ -315,10 +315,8 @@ struct PhotoDetailsSections: View {
         switch processing {
         case .none:
             String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: Photivra Nope Camera didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
-        case .developed(.standard):
-            String(localized: "Developed by Photivra Nope Camera from the RAW, Standard look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).")
-        case .developed(.flat):
-            String(localized: "Developed by Photivra Nope Camera from the RAW, Flat look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Flat look (no contrast curve).")
+        case .developed:
+            String(localized: "Developed by Photivra Nope Camera from the RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (with no tone curve, issue #353). Draft wording for the Honesty review.")
         case .byDevice:
             String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it.")
         }

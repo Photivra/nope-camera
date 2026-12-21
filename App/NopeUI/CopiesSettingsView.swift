@@ -1,11 +1,12 @@
 import NopeCore
 import SwiftUI
 
-/// HEIF and JPEG Copies: the look and the file options of the copies developed from the RAW, on
-/// one page (`docs/design/BUILD-SPEC.md`, 3.10; it replaces the Look and File Options pages).
+/// HEIF and JPEG Copies: how the copies are developed from the RAW and their file options, on one
+/// page (`docs/design/BUILD-SPEC.md`, 3.10; it replaces the Look and File Options pages).
 ///
-/// Sections, in order: a line saying no copy is saved, while none is; Look (Standard, Flat, each
-/// with its sentence, a ``SettingsChoiceGroup``); Files (HEIF Bit Depth, Color Space and Copy Size,
+/// Sections, in order: a line saying no copy is saved, while none is; Development, a sentence
+/// saying the copies have no tone curve (issue #353: the Look setting, Standard or Flat, is
+/// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0); Files (HEIF Bit Depth, Color Space and Copy Size,
 /// each a ``SettingsChoiceRow`` menu with its explanation, its choices highest quality first:
 /// ``bitDepthChoices``; issue #241); Restore Defaults, while a file option shown here is changed
 /// (``CopiesRestore``), with the footer that the RAW is never changed. There is no compression
@@ -42,7 +43,7 @@ struct CopiesSettingsView: View {
                         .accessibilityIdentifier("settings.copies.notSaved")
                 }
             }
-            lookSection
+            developmentSection
             filesSection
             restoreSection
         }
@@ -50,26 +51,27 @@ struct CopiesSettingsView: View {
         .modifier(SettingsScrollTarget(navigation: navigation, page: .copies))
     }
 
-    /// Standard and Flat, each with its sentence.
-    private var lookSection: some View {
+    /// What the development does, in one sentence: there is no choice to make.
+    private var developmentSection: some View {
         Section {
-            SettingsChoiceGroup(
-                title: Text("HEIF and JPEG Look", bundle: .module, comment: "Picker label: how the HEIF and JPEG copies are developed from the RAW. HEIF and JPEG are file format names."),
-                selection: Binding(get: { settings.developedLook }, set: { settings.setDevelopedLook($0) }),
-                choices: DevelopedLook.allCases
-            ) { look in
-                SettingLabel(title: Self.title(of: look), explanation: Self.explanation(of: look))
-            }
-            .accessibilityIdentifier(SettingsID.copiesLook.rawValue)
+            Self.developmentText
+                .accessibilityIdentifier(SettingsID.copiesDevelopment.rawValue)
         } header: {
-            Text(SettingsText.look)
+            Text(SettingsText.development)
         } footer: {
-            // Under the choices, each a row of its own (`docs/design/manual-1.1.md`, 20.4).
-            LearnMoreLink(screen: SettingsID.copiesLook.rawValue)
+            // Under the sentence, a row of its own (`docs/design/manual-1.1.md`, 20.4).
+            LearnMoreLink(screen: SettingsID.copiesDevelopment.rawValue)
         }
         // The scroll identity only: an identifier on the section would replace the link's own.
-        .id(SettingsID.copiesLook)
+        .id(SettingsID.copiesDevelopment)
     }
+
+    /// The Development sentence, from `Honesty.xcstrings`: it rests on the app's tone curve amount,
+    /// 0 (`DevelopmentConfig.options.toneCurveAmount`, pinned by `AppConfigurationTests`).
+    static let developmentText = Text(
+        "Copies have no tone curve: closest to the sensor, so they look flat and low in contrast. Edit them to taste.",
+        tableName: "Honesty", bundle: .module,
+        comment: "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Draft wording for the Honesty review.")
 
     /// The three file options.
     private var filesSection: some View {
@@ -139,7 +141,7 @@ struct CopiesSettingsView: View {
             // not following Dynamic Type.
             Text(
                 "This changes only the HEIF and JPEG copies. The RAW is never changed.", tableName: "Honesty", bundle: .module,
-                comment: "Footer under the look picker. RAW, HEIF and JPEG are file format names. Must not claim more than the English.")
+                comment: "Footer of the HEIF and JPEG Copies page. RAW, HEIF and JPEG are file format names. Must not claim more than the English.")
                 .font(.footnote)
                 .foregroundStyle(CameraStyle.secondaryText)
         }
@@ -166,44 +168,14 @@ struct CopiesSettingsView: View {
     /// (issue #241's inventory: already largest first).
     static let sizeChoices: [[OutputSize]] = [[.full, .half, .quarter]]
 
-    /// The Settings row: the look while a copy is saved, "Not Saved" otherwise.
+    /// The Settings row: nothing while a copy is saved (there is no look to name since issue
+    /// #353), "Not Saved" otherwise.
     ///
     /// - Parameter settings: The settings.
-    /// - Returns: The value text.
-    static func summary(of settings: NopeSettings) -> Text {
-        if settings.savesDevelopedFormat {
-            title(of: settings.developedLook)
-        } else {
-            Text("Not Saved", bundle: .module, comment: "Value of the HEIF and JPEG Copies row in Settings: only RAW is saved, so no copy is made.")
-        }
-    }
-
-    /// A look's name.
-    ///
-    /// - Parameter look: The look.
-    /// - Returns: "Standard" or "Flat".
-    static func title(of look: DevelopedLook) -> Text {
-        switch look {
-        case .standard: Text("Standard", bundle: .module, comment: "Developed look: normal-looking HEIF and JPEG.")
-        case .flat: Text("Flat", bundle: .module, comment: "Developed look: no contrast curve, closest to the sensor.")
-        }
-    }
-
-    /// What a look does, in one line.
-    ///
-    /// - Parameter look: The look.
-    /// - Returns: The explanation, from `Honesty.xcstrings`.
-    static func explanation(of look: DevelopedLook) -> Text {
-        switch look {
-        case .standard:
-            Text(
-                "One overall tone curve, so the photo looks normal.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the Standard look: a single global tone curve, nothing local. Must not claim more than the English.")
-        case .flat:
-            Text(
-                "No contrast curve: closest to the sensor, so it looks flat and low in contrast.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the Flat look. Must not claim more than the English.")
-        }
+    /// - Returns: The value text, or `nil`.
+    static func summary(of settings: NopeSettings) -> Text? {
+        guard !settings.savesDevelopedFormat else { return nil }
+        return Text("Not Saved", bundle: .module, comment: "Value of the HEIF and JPEG Copies row in Settings: only RAW is saved, so no copy is made.")
     }
 
     /// A size's name.

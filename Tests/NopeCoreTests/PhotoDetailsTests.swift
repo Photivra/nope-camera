@@ -54,9 +54,9 @@ struct PhotoDetailsTests {
                 file: MetadataFileReader.Result(inventory: inventory, rawImageData: nil), imageIOKeys: [], image: image))
     }
 
-    static func build(_ files: [PhotoDetails.CheckedFile], settings: MetadataSettings = MetadataSettings(), look: DevelopedLook = .standard) -> PhotoDetails {
+    static func build(_ files: [PhotoDetails.CheckedFile], settings: MetadataSettings = MetadataSettings()) -> PhotoDetails {
         PhotoDetails.build(
-            files: files, plan: MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), look: look, signature: .signed,
+            files: files, plan: MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), signature: .signed,
             timings: SaveTimings(capture: .milliseconds(30)))
     }
 
@@ -78,7 +78,7 @@ struct PhotoDetailsTests {
         let heif = details.files[1]
         #expect(heif.pixelWidth == 4032 && heif.pixelHeight == 3024 && heif.bitDepth == 10)
         #expect(heif.colorFilterPattern == nil && heif.blackLevels.isEmpty && !heif.storesLensCorrections)
-        #expect(heif.processing == .developed(.standard))
+        #expect(heif.processing == .developed)
         #expect(heif.contents == ["PixelXDimension", "PixelYDimension", "heif:item:hvc1", "CreatorTool"])
         #expect(details.signature == .signed && details.timings.capture == .milliseconds(30))
         #expect(
@@ -90,10 +90,10 @@ struct PhotoDetailsTests {
     }
 
     @Test func developedFilesFallBackToTheEXIFSize() {
-        let details = Self.build([Self.checked(.jpeg, Self.heifInventory)], look: .flat)
+        let details = Self.build([Self.checked(.jpeg, Self.heifInventory)])
         #expect(details.files[0].pixelWidth == 4000 && details.files[0].pixelHeight == 3000)
         #expect(details.files[0].bitDepth == nil)
-        #expect(details.files[0].processing == .developed(.flat))
+        #expect(details.files[0].processing == .developed)
         #expect(details.exposure == nil)
         #expect(details.lockedItems == [.imageLayout, .orientation, .colorProfile])
     }
@@ -121,7 +121,7 @@ struct PhotoDetailsTests {
     @Test func detailsKeepTheRAWClipping() {
         let measured = PhotoDetails.build(
             files: [Self.checked(.raw, Self.rawInventory)], plan: MetadataPlan(settings: MetadataSettings(), appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview),
-            look: .standard, signature: .signed, timings: SaveTimings(), rawClipping: .notMeasured(.sizeMismatch))
+            signature: .signed, timings: SaveTimings(), rawClipping: .notMeasured(.sizeMismatch))
         #expect(measured.rawClipping == .notMeasured(.sizeMismatch))
         #expect(Self.build([Self.checked(.raw, Self.rawInventory)]).rawClipping == nil)
     }

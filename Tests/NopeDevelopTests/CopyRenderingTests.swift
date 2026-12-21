@@ -11,7 +11,7 @@ import Testing
 /// global tone curve that decoder holds (a stand-in curve, the square root at full amount, mixed
 /// in by `boostAmount`) and the copy's look through ``CopyLookFilter``, as the real renderer does.
 /// The real decoder's curve is read back by the opt-in test with a camera DNG
-/// (`ImageIOTests.DevelopedLookTests`).
+/// (`ImageIOTests.ToneCurveTests`).
 struct ToneCurveFixtureRenderer: RAWRendering {
     /// The app's development options, set on the decoder for every copy.
     let options: DevelopmentOptions
@@ -57,7 +57,7 @@ extension ImageIOTests {
             let unmodified = try await developer.develop(
                 raw, to: format, rendering: .neutral, options: DevelopedFileOptions(), metadata: Self.plan)
             let neutral = try await developer.develop(
-                raw, to: format, look: .flat, options: DevelopedFileOptions(), metadata: Self.plan)
+                raw, to: format, options: DevelopedFileOptions(), metadata: Self.plan)
             #expect(styledFile.data != unmodified.data)
             #expect(unmodified.data == neutral.data)
 
@@ -71,26 +71,33 @@ extension ImageIOTests {
             #expect(Set([styledFile.data, unmodified.data, curveOnly.data, tableOnly.data]).count == 4)
         }
 
-        /// The `DevelopedLook` methods keep their mapping (Standard the full curve, Flat none)
-        /// and give the copies the app's own look.
-        @Test func theDevelopedLookMethodsUseTheAppsLook() async throws {
+        /// A copy without its own rendering gets the app's tone curve amount and look (decision
+        /// 211, question 2 (a)): 0, 1 and a value between.
+        @Test(arguments: [0.0, 0.5, 1])
+        func theAppsRenderingIsUsedForPlainCopies(amount: Double) async throws {
             let table = try CopyLookReference.halvingTable()
             let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
-            let withLook = RAWDeveloper(renderer: ToneCurveFixtureRenderer(options: .neutral), appLook: look)
+            let rendering = CopyRendering(toneCurveAmount: amount, look: look)
+            let withLook = RAWDeveloper(renderer: ToneCurveFixtureRenderer(options: .neutral), appRendering: rendering)
             let raw = RAWDeveloperTests.raw
             let options = DevelopedFileOptions()
-            for (developedLook, amount) in [(DevelopedLook.standard, 1.0), (.flat, 0)] {
-                let viaLook = try await withLook.develop(
-                    raw, to: .jpeg, look: developedLook, options: options, metadata: Self.plan)
-                let viaRendering = try await withLook.develop(
-                    raw, to: .jpeg, rendering: CopyRendering(toneCurveAmount: amount, look: look), options: options,
-                    metadata: Self.plan)
-                #expect(viaLook.data == viaRendering.data)
-            }
-            #expect(RAWDeveloper(options: .neutral).appLook == .none)
-            #expect(RAWDeveloper(options: DevelopmentOptions(
+            let plain = try await withLook.develop(raw, to: .jpeg, options: options, metadata: Self.plan)
+            let viaRendering = try await withLook.develop(
+                raw, to: .jpeg, rendering: rendering, options: options, metadata: Self.plan)
+            #expect(plain.data == viaRendering.data)
+        }
+
+        /// `RAWDeveloper(options:)` takes the app's amount and look; the neutral options give
+        /// ``CopyRendering/neutral``.
+        @Test func theDeveloperKeepsTheAppsRendering() throws {
+            let look = CopyLook(
+                toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .displayP3,
+                profileName: nil, dngLookTableSize: nil)
+            #expect(RAWDeveloper(options: .neutral).appRendering == .neutral)
+            let options = DevelopmentOptions(
                 luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false, detail: 0,
-                moireReduction: 0, localContrast: 0, localToneMapping: 0, look: look)).appLook == look)
+                moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0.5, look: look)
+            #expect(RAWDeveloper(options: options).appRendering == CopyRendering(toneCurveAmount: 0.5, look: look))
         }
 
         @Test func aRAWFormatIsRefused() async throws {

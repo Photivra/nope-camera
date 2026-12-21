@@ -8,12 +8,13 @@ index: HEIF and JPEG Copies = settings.copies; Compression, of copies (see); Max
 settings: settings.copies, settings.copies.heifBitDepth, settings.copies.colorSpace, settings.copies.copySize, settings.copies.restoreDefaults
 screens: settings.copies
 since: 1.0.0
-related: save-copies, look
+related: save-copies, neutral-copies
 tests: FileOptionsTests, EncodingSettingsTests, QualityMenuOrderTests, CopyQualityTests, SettingsUITests/testCopiesPageWithRAWOnly, SettingsMenuOpenUITests/testFilesRowsStayDrawnWhileTheirMenusAreOpen
 ---
 
 These options change only the HEIF and JPEG copies. They are in
-[HEIF and JPEG Copies](settings:settings.copies), with the [look](topic:look). While only
+[HEIF and JPEG Copies](settings:settings.copies), with how they are
+[developed](topic:neutral-copies). While only
 RAW is saved, the page starts with
 {ui:No HEIF or JPEG copy is saved now. Turn one on in Formats.}
 The bit depth and size menus list the highest quality first.
@@ -46,4 +47,4 @@ The default is {fact:copies.copySizeDefault}.
 ## Restore Defaults {#restore}
 
 **{ui:Restore Defaults}** shows when an option is not at its default. It sets the options
-on this page back, and leaves the look as it is.
+on this page back.

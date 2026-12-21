@@ -19,10 +19,6 @@
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
-  "look.default": {
-    "text": "Standard",
-    "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"
-  },
   "processed.quality": {
     "text": "1.0",
     "compare": "CaptureConfig.options.processed.compressionQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/CaptureConfig.swift)"

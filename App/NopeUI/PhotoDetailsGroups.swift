@@ -588,16 +588,14 @@ struct ProcessingSection: View {
         }
     }
 
-    /// What a developed copy's look does, or nothing for other files.
+    /// What the development of a copy does, or nothing for other files.
     ///
     /// - Parameter processing: The processing.
     /// - Returns: The sentence, from `Honesty.xcstrings`.
     @ViewBuilder static func look(of processing: PhotoDetails.Processing) -> some View {
         switch processing {
-        case .developed(.standard):
-            Text("One overall tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy developed with the Standard look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.")
-        case .developed(.flat):
-            Text("No contrast curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy developed with the Flat look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.")
+        case .developed:
+            Text("No tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Draft wording for the Honesty review.")
         case .none, .byDevice:
             EmptyView()
         }

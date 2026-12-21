@@ -527,9 +527,8 @@ and zoom 1.0.
 - **A lens with Bayer RAW:** the DNG holds the sensor data. Apple's documentation says "RAW photo
   captures never have GDC applied, regardless of the value of
   AVCaptureDevice.geometricDistortionCorrectionEnabled" (`AVCaptureDevice.h`). HEIF and JPEG
-  copies are developed by the app from the RAW (`DevelopedLook`): one global tone curve
-  (Standard) or none (Flat), with noise reduction, sharpening, local tone mapping and lens
-  correction turned off. The default is RAW only (issue #80).
+  copies are developed by the app from the RAW with no tone curve (issue #353), and with noise
+  reduction, sharpening, local tone mapping and lens correction turned off. The default is RAW only (issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
@@ -800,18 +799,18 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
   "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
-  color space; see "Developed file options"). Both looks (`SaveSettings.developedLook`, owner decision
-  2026-11-12) demosaic the sensor data and apply the file's white balance and color matrices,
-  with noise reduction, sharpening, local contrast, local tone mapping and lens correction
-  turned off:
-  - **Standard** (default): one global tone curve, Core Image's default for the camera, so the
-    photo looks like a normal photo.
-  - **Flat:** no tone curve; the image stays linear to the scene, and only Display P3's
-    standard transfer function is applied when it is encoded. It looks flat and low in
-    contrast, for editing afterwards.
+  color space; see "Developed file options"). The development demosaics the sensor data and
+  applies the file's white balance and color matrices, with noise reduction, sharpening, local
+  contrast, local tone mapping and lens correction turned off, and with no tone curve (issue
+  #353; `DevelopmentOptions.toneCurveAmount` 0 in `App/NopeUI/Configs/DevelopmentConfig.swift`):
+  the image stays linear to the scene, and only the output color space's standard transfer
+  function is applied when it is encoded. It looks flat and low in contrast, for editing
+  afterwards. Until 1.2.0 a Look setting also offered Standard, one global tone curve (Core
+  Image's default for the camera); a stored or preset Standard is now read as no curve. A
+  picture style can add that curve before the style, with Tone Curve with Styles.
 
-  The look never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a device
-  check.)
+  The development never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a
+  device check.)
 - **Processed fallback (a lens without RAW):** written by AVFoundation with the replacement
   dictionary, like the DNG.
 

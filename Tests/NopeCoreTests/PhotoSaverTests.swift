@@ -7,13 +7,13 @@ struct FakeDeveloper: PhotoDeveloping {
     var error: CaptureError?
     /// Holds each development until the test opens it, so a test can see the saving state.
     var gate: DevelopGate?
-    /// Records the look of every development.
-    var looks = LookRecorder()
+    /// Records the format of every development.
+    var developments = DevelopmentRecorder()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        await looks.record(look)
+        await developments.record(format)
         if let gate { await gate.wait() }
         if let error { throw error }
         let allowlist = metadata.allowlist(for: format, signed: false)
@@ -43,12 +43,12 @@ actor DevelopGate {
     }
 }
 
-/// Records the looks a developer was asked for.
-actor LookRecorder {
-    private(set) var looks: [DevelopedLook] = []
+/// Records the formats a developer was asked for.
+actor DevelopmentRecorder {
+    private(set) var formats: [PhotoFormat] = []
 
-    func record(_ look: DevelopedLook) {
-        looks.append(look)
+    func record(_ format: PhotoFormat) {
+        formats.append(format)
     }
 }
 
@@ -187,14 +187,14 @@ struct PhotoSaverTests {
         #expect(assets.first?.alternate?.format == .heif)
     }
 
-    @Test(arguments: DevelopedLook.allCases)
-    func theDevelopedLookIsPassedToTheDeveloper(look: DevelopedLook) async throws {
+    /// Each copy is developed with the developer's own development (the app's
+    /// `DevelopmentOptions`): the save settings choose no tone curve (#353).
+    @Test func eachCopyIsDevelopedOnce() async throws {
         let developer = FakeDeveloper()
         var settings = SaveSettings.rawPlusHEIFSigned
         settings.setFormat(.jpeg, isSelected: true)
-        settings.developedLook = look
         _ = try await Self.saver(developer: developer, library: FakeLibrary()).save(Self.rawPhoto(), settings: settings)
-        #expect(await developer.looks.looks == [look, look])
+        #expect(await developer.developments.formats == [.heif, .jpeg])
     }
 
     @Test func noSignerSavesUnsignedAndSaysSo() async throws {

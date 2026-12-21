@@ -14,16 +14,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
-- Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen and Look topics link to it, and the support page answers it among its common questions (#351).
+- Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen topic and the topic on how HEIF and JPEG copies are developed link to it, and the support page answers it among its common questions (#351).
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
+- HEIF and JPEG copies are developed with no tone curve, so they look flat and low in contrast, ready for editing. The Look setting (Standard or Flat) is removed from Settings and from the format sheet; a stored or preset Standard is read as no curve, and nothing else resets. HEIF and JPEG Copies says how copies are developed, and a new Help topic, "How HEIF and JPEG copies are developed", replaces "Choose the look of copies". A picture style can still add the standard curve with Tone Curve with Styles (#353).
+- Interval: the Interval card starts from the series used last, also after a relaunch. The camera still opens on Single; a preset or a Shortcut with its own series uses that one, and Factory Defaults forgets it (#274).
+- Keep Screen On: Dim After offers 15, 30 and 45 minutes and 1 hour, and the camera stays live until the screen dims, then pauses; a touch brightens the screen and resumes it. After 1 hour without a touch, the phone's Auto-Lock applies again (#260).
 
 ### For developers
 - The code behind the app is a Swift package, NopeKit, with a documented stable interface (`docs/PACKAGE.md`), a guide (`docs/BUILDING-YOUR-OWN-CAMERA.md`) and an example app (`Examples/ExampleCamera/`). `scripts/check-package-api.sh` fails when the stable interface changes without a recorded baseline.
 - The package has six modules and no interface of its own: capture, development, signing, the viewfinder and the Apple Watch link. Photivra Nope Camera's interface is in the repository as an example of one built on the package.
 - The name recorded in each photo and in each signature, the metadata policy, the factory settings, the processing of copies, the option lists and ranges, the timings and warning levels, and the viewfinder's look are values the app passes; the package has no default for them.
+- The RAW decoder's global tone curve is an app setting from 0 to 1 (`DevelopmentOptions.toneCurveAmount`), with no package default; `DevelopedLook` and the `look:` parameter of `PhotoDeveloping` are removed (#353).
 - A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
 
 ### Fixed

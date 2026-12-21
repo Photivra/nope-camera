@@ -16,7 +16,7 @@ extension NopeAppUITests {
     static func detailsSettings(formats: [String], items: [String], signs: Bool) -> [String] {
         let quoted = { (values: [String]) in values.map { "\"\($0)\"" }.joined(separator: ",") }
         let json = """
-            {"formats":[\(quoted(formats))],"developedLook":"standard","metadata":{"removesAllOptionalDetails":\(items.isEmpty),\
+            {"formats":[\(quoted(formats))],"metadata":{"removesAllOptionalDetails":\(items.isEmpty),\
             "enabledItems":[\(quoted(items))],"signsPhotos":\(signs),"ownerName":"","copyrightNotice":""}}
             """
         // Base64: JSON text in a launch argument made the arguments domain ignore the others.

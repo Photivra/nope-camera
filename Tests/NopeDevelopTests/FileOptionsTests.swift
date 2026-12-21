@@ -148,14 +148,14 @@ extension ImageIOTests {
             options.colorSpace = .sRGB
             let developer = RAWDeveloper(renderer: FakeRenderer(image: try testImage(), properties: [:]))
             let file = try await developer.develop(
-                RAWDeveloperTests.raw, to: .heif, look: .standard, options: options, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
+                RAWDeveloperTests.raw, to: .heif, options: options, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             let source = try #require(CGImageSourceCreateWithData(file.data as CFData, nil))
             let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
             #expect(properties["Depth"] as? Int == 8)
             #expect(CGImageSourceCreateImageAtIndex(source, 0, nil)?.colorSpace?.name == CGColorSpace.sRGB)
             await #expect(throws: CaptureError.developmentFailed) {
                 try await developer.develop(
-                    RAWDeveloperTests.raw, to: .raw, look: .standard, options: options, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
+                    RAWDeveloperTests.raw, to: .raw, options: options, metadata: MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview))
             }
         }
     }

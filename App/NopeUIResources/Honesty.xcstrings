@@ -297,6 +297,10 @@
       "comment" : "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Copies have no tone curve: closest to the sensor, so they look flat and low in contrast. Edit them to taste." : {
+      "comment" : "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Counted on the RAW sensor data when the photo was taken, over every photosite of the active area. Clipped highlights are within 0.5% of the white level or above it; clipped shadows are within 0.5% of the black level or below it, where 0.5% is of the range between the two levels." : {
       "comment" : "Footer in the photo details: how the RAW clipping is defined and measured. A photosite is one sensor element. The white and black levels are the RAW file's own values. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -332,12 +336,8 @@
       "comment" : "Heading in the photo details: which metadata details the saved files hold and which they don't. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Developed by Photivra Nope Camera from the RAW, Flat look" : {
-      "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Flat look (no contrast curve).",
-      "extractionState" : "manual"
-    },
-    "Developed by Photivra Nope Camera from the RAW, Standard look" : {
-      "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).",
+    "Developed by Photivra Nope Camera from the RAW" : {
+      "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (with no tone curve, issue #353). Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development." : {
@@ -798,14 +798,6 @@
       "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each Photo is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "No contrast curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "In the photo details, under a copy developed with the Flat look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.",
-      "extractionState" : "manual"
-    },
-    "No contrast curve: closest to the sensor, so it looks flat and low in contrast." : {
-      "comment" : "Explains the Flat look. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "No Data Collected" : {
       "comment" : "Honesty heading: the app collects no data. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -838,6 +830,14 @@
       "comment" : "Under a lens button: this lens can't save RAW. RAW is a file format name.",
       "extractionState" : "manual"
     },
+    "No tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
+      "comment" : "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get no tone curve, and the app turns off noise reduction, sharpening and local tone mapping for them." : {
+      "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). HEIF, JPEG and RAW are file format names. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -860,6 +860,10 @@
     },
     "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos." : {
       "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, with no tone curve. The RAW itself is never changed." : {
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353. Must not claim more than the English. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera didn't change this file's picture." : {
@@ -958,14 +962,6 @@
       "comment" : "In the photo details: the RAW file holds no lens correction instructions.",
       "extractionState" : "manual"
     },
-    "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Flat look: no contrast curve. For them, the app turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Standard look: one overall tone curve. For them, the app turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "Off in Settings" : {
       "comment" : "In the photo details, why a metadata item isn't in the files: the person's switch for it is off.",
       "extractionState" : "manual"
@@ -1049,14 +1045,6 @@
     },
     "On: each photo keeps only what it needs to open. Off: choose each item below." : {
       "comment" : "Explains the master switch. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "One overall tone curve, so the photo looks normal." : {
-      "comment" : "Explains the Standard look: a single global tone curve, nothing local. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "One overall tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "In the photo details, under a copy developed with the Standard look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "One photo: the RAW with its %@" : {
@@ -1604,10 +1592,6 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
-    "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1663,7 +1647,7 @@
       "extractionState" : "manual"
     },
     "The RAW Is Never Changed" : {
-      "comment" : "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it." : {

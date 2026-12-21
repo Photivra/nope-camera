@@ -21,7 +21,6 @@ struct SaveSettingsOptionTests {
         let old = #"{"formats":["raw","heif","jpeg"],"metadata":{"removesAllOptionalDetails":true,"enabledItems":[],"signsPhotos":true,"ownerName":"","copyrightNotice":""},"developedLook":"flat"}"#
         let settings = try JSONDecoder().decode(SaveSettings.self, from: Data(old.utf8))
         #expect(settings.formats == [.raw, .heif, .jpeg])
-        #expect(settings.developedLook == .flat)
         #expect(settings.rawPairing == .heif)
         #expect(!settings.mirrorsFrontCamera)
         #expect(settings.fileOptions.isDefault)
@@ -175,18 +174,18 @@ actor OptionsRecorder {
 struct OptionsDeveloper: PhotoDeveloping {
     let recorder = OptionsRecorder()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await FakeDeveloper().develop(raw, to: format, look: look, metadata: metadata)
+        try await FakeDeveloper().develop(raw, to: format, metadata: metadata)
     }
 
     func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions,
+        _ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions,
         metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
         await recorder.record(options)
-        return try await develop(raw, to: format, look: look, metadata: metadata)
+        return try await develop(raw, to: format, metadata: metadata)
     }
 }
 

@@ -272,7 +272,7 @@ public struct PhotoSaver: Sendable {
             formats: finished.map(\.file.format), isProcessedFallback: !photo.format.isBayerRAW, signature: status,
             metadata: metadata, thumbnail: thumbnail(of: finished.map(\.file)),
             details: PhotoDetails.build(
-                files: finished, plan: plan, look: settings.developedLook, signature: status, timings: timings,
+                files: finished, plan: plan, signature: status, timings: timings,
                 rawClipping: photo.rawClipping,
                 // RAW never has the camera's distortion correction (`AVCaptureDevice.h`).
                 distortionCorrection: photo.format.isBayerRAW ? nil : distortionCorrection,
@@ -492,7 +492,7 @@ public struct PhotoSaver: Sendable {
     ///
     /// - Parameters:
     ///   - photo: The captured photo.
-    ///   - settings: The selected formats and the developed look.
+    ///   - settings: The selected formats, picture style and file options.
     ///   - plan: The metadata plan for developed files.
     ///   - timings: The timings, which get the development time.
     /// - Returns: The files, RAW first.
@@ -521,7 +521,7 @@ public struct PhotoSaver: Sendable {
                     ).applying(AppliedPictureStyle(name: settings.metadata.namesPictureStyle ? styled.name : nil))
                 } else {
                     developed = try await developer.develop(
-                        raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan)
+                        raw, to: format, options: settings.fileOptions, metadata: plan)
                 }
                 timings.add(now() - start, to: \.develop)
                 files.append(developed)
@@ -571,8 +571,7 @@ public struct PhotoSaver: Sendable {
         for format in [PhotoFormat.heif, .jpeg] where settings.formats.contains(format) {
             let start = now()
             copies.append(
-                try await developer.develop(
-                    raw, to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan))
+                try await developer.develop(raw, to: format, options: settings.fileOptions, metadata: plan))
             timings.add(now() - start, to: \.develop)
         }
         return copies

@@ -319,10 +319,10 @@ struct PreviewingDeveloper: PhotoDeveloping, DNGPreviewing {
     var makes: @Sendable (PhotoFile) -> PhotoFile? = { _ in PhotoFile(format: .raw, data: CleanFiles.dng(for: DNGPreviewTests.Save.allowlist)) }
     let log = PreviewLog()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await base.develop(raw, to: format, look: look, metadata: metadata)
+        try await base.develop(raw, to: format, metadata: metadata)
     }
 
     func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {

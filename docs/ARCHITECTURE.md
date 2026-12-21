@@ -1233,8 +1233,8 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 `NopeSettings` (in `NopeCore`, main actor, Observation) holds the person's choices:
 `SaveSettings` (the formats, at least one, RAW only by default, issue #80; `MetadataSettings`, with the
 master switch "Remove all optional details", on by default, one switch per optional item, as in
-[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; and the HEIF and JPEG
-look, `DevelopedLook`, standard by default, or flat, which never changes the RAW), manual
+[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; the HEIF and JPEG
+copies have no look to choose since issue #353), manual
 controls (off), clean view (off) and the "Processed" marker of a lens without Bayer RAW (on,
 `showsProcessedMarker`). Values the person stored are read back as stored, so a change of
 default applies only to a fresh install and Factory Defaults. Interfaces change it only through its methods, which hold the rules (the

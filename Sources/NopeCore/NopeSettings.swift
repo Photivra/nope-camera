@@ -30,7 +30,7 @@ import Observation
 @MainActor
 @Observable
 public final class NopeSettings {
-    /// What each photo saves: formats, the HEIF and JPEG look, metadata and the signature switch.
+    /// What each photo saves: formats, the HEIF and JPEG options, metadata and the signature switch.
     public private(set) var save: SaveSettings
 
     /// Whether the camera screen shows the manual controls. Off by default, so the camera stays
@@ -402,12 +402,6 @@ public final class NopeSettings {
         save.metadata.signsPhotos
     }
 
-    /// How the HEIF and JPEG copies are developed from the RAW. ``DevelopedLook/standard`` by
-    /// default. The RAW is never changed by it.
-    public var developedLook: DevelopedLook {
-        save.developedLook
-    }
-
     /// The selected formats in display order: RAW, HEIF, JPEG.
     public var orderedFormats: [PhotoFormat] {
         PhotoFormat.allCases.filter(formats.contains)
@@ -503,14 +497,6 @@ public final class NopeSettings {
     /// - Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
     public func setWritesStandardFileTags(_ isOn: Bool) {
         save.metadata.writesStandardFileTags = isOn
-        storeSave()
-    }
-
-    /// Sets how the HEIF and JPEG copies are developed, and saves the change.
-    ///
-    /// - Parameter look: The look.
-    public func setDevelopedLook(_ look: DevelopedLook) {
-        save.developedLook = look
         storeSave()
     }
 

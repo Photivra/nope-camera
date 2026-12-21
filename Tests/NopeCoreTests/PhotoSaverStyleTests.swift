@@ -11,10 +11,10 @@ struct FakePerCopyDeveloper: PerCopyPhotoDeveloping {
     var perCopyFiles = FakeDeveloper()
     var renderings = RenderingRecorder()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await base.develop(raw, to: format, look: look, metadata: metadata)
+        try await base.develop(raw, to: format, metadata: metadata)
     }
 
     func develop(
@@ -22,7 +22,7 @@ struct FakePerCopyDeveloper: PerCopyPhotoDeveloping {
         metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
         await renderings.record(rendering)
-        return try await perCopyFiles.develop(raw, to: format, look: .flat, metadata: metadata)
+        return try await perCopyFiles.develop(raw, to: format, metadata: metadata)
     }
 }
 
@@ -82,7 +82,7 @@ struct PhotoSaverStyleTests {
             PhotoSaverTests.rawPhoto(), settings: Self.settings(style: style, toneCurve: toneCurve))
         let expected = CopyRendering.styled(with: style, toneCurve: toneCurve, options: Self.options)
         #expect(await developer.renderings.renderings == [expected, expected])
-        #expect(await developer.base.looks.looks.isEmpty)
+        #expect(await developer.base.developments.formats.isEmpty)
         #expect(saved.formats == [.raw, .heif, .jpeg])
         #expect(await library.added.first?.count == 2)
     }
@@ -92,7 +92,7 @@ struct PhotoSaverStyleTests {
         _ = try await Self.saver(developer: developer, library: FakeLibrary()).save(
             PhotoSaverTests.rawPhoto(), settings: Self.settings(style: nil, alsoSaveUnmodified: true))
         #expect(await developer.renderings.renderings.isEmpty)
-        #expect(await developer.base.looks.looks == [.standard, .standard])
+        #expect(await developer.base.developments.formats == [.heif, .jpeg])
     }
 
     @Test func anAppWithoutStylesOrAPerCopyDeveloperIgnoresTheStyle() async throws {
@@ -106,7 +106,7 @@ struct PhotoSaverStyleTests {
         let plain = FakeDeveloper()
         _ = try await Self.saver(developer: plain, library: FakeLibrary()).save(
             PhotoSaverTests.rawPhoto(), settings: settings)
-        #expect(await plain.looks.looks == [.standard, .standard])
+        #expect(await plain.developments.formats == [.heif, .jpeg])
     }
 
     @Test func alsoSaveUnmodifiedAddsEachUnmodifiedCopyAsItsOwnItem() async throws {
@@ -115,7 +115,7 @@ struct PhotoSaverStyleTests {
         let saved = try await Self.saver(developer: developer, library: library).save(
             PhotoSaverTests.rawPhoto(), settings: Self.settings(style: try Self.style(), alsoSaveUnmodified: true))
         #expect(await developer.renderings.renderings.count == 2)
-        #expect(await developer.base.looks.looks == [.standard, .standard])
+        #expect(await developer.base.developments.formats == [.heif, .jpeg])
         // The photo's own files are one paired item and the JPEG; each unmodified copy is its own.
         let assets = await library.added
         #expect(assets.count == 1)

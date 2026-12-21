@@ -268,7 +268,7 @@ struct PhotoSummaryCard: View {
     static func kind(of details: PhotoDetails) -> String {
         let copies = details.files.filter { if case .developed = $0.processing { true } else { false } }
         guard details.rawFile != nil else {
-            return PhotoDetailsSections.processingText(copies.first?.processing ?? .developed(.standard))
+            return PhotoDetailsSections.processingText(copies.first?.processing ?? .developed)
         }
         let names = copies.map { FormatsSettingsView.name(of: $0.format) }.formatted(.list(type: .and))
         switch copies.count {
