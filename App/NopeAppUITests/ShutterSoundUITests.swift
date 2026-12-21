@@ -285,6 +285,12 @@ extension NopeAppUITests {
         }
     }
 
+    // In build 50777708348 (ui-tests-ipad 4/7), on a runner that was failing outside the tests
+    // (a 2.5-minute boot, `simctl spawn` past 60 seconds), the audit's first pass reported "Text
+    // clipped" for "Shutter Sound"; the recording shows the words drawn whole, 1 to 2 points inside
+    // the finding's frame, and the test passed 5 of 5 on a Mac and in build 50552561171. By the
+    // maintainer's decision of 2026-12-21 the test was not changed, and its pass in the targeted
+    // rerun counts, this once.
     @MainActor
     func testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize() throws {
         for arguments in [Self.nightModeOn, Self.largestTextSize] {
