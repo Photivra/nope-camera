@@ -5351,6 +5351,22 @@
         }
       }
     },
+    "Close Hint" : {
+      "comment" : "VoiceOver label of the close button on a camera hint, such as \"Hold it steady or use a tripod.\". Closing hides the hint until it applies again.",
+      "extractionState" : "manual"
+    },
+    "Hint: Close" : {
+      "comment" : "Voice Control name of the close button on a camera hint (say \"Tap Close\"). Keep it one short word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
     "Notice: Dismiss" : {
       "comment" : "Button at the top corner of a notice that closes it (issue #221). Its spoken and Voice Control name.",
       "extractionState" : "manual",

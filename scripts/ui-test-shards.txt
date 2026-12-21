@@ -757,6 +757,7 @@
 7 3 NopeAppUITests/testShootingModesHidesAModeFromTheRow 196 234
 5 1 NopeAppUITests/testShowSteadyHintSwitch 260 236
 1 5 NopeAppUITests/testSteadyHintOffNeverShowsTheHint 19 19
+2 2 NopeAppUITests/testClosingTheSteadyHint 60e 60e
 3 2 NopeAppUITests/testShootingModesRowWithOneAndThreeModes 85 73
 7 6 NopeAppUITests/testPinchRowAlignsWithTheChevrons 74 75
 1 3 NopeAppUITests/testSettingsRowsAlignRightToLeft 259 256

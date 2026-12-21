@@ -704,7 +704,7 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             modeCards
-            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -1282,7 +1282,7 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)

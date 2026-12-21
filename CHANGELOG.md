@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
+- The hint "Hold it steady or use a tripod." has a close button. A closed hint stays away until the shutter is fast enough again, and returns the next time it is too slow to hold; Show Steady Hint in Settings is unchanged (issue #258).
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.

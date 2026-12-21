@@ -2161,6 +2161,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | default, after first run, landscape | default | left to right | dark | iPad | all | `NopeAppUITests/testColumnLayoutOrder` |
 | Camera | dim light, after leaving Astro (no hint) | default | left to right | dark | both | all | `NopeAppUITests/testSteadyHintGivesWayToAstroAndDoesNotLinger` |
 | Camera | dim light, Astro (hint hidden) | default | left to right | Night Mode | both | all | `NopeAppUITests/testSteadyHintGivesWayToAstroAndDoesNotLinger` |
+| Camera | dim light, steady hint with Close Hint | default | left to right | dark | both | all | `NopeAppUITests/testClosingTheSteadyHint` |
 | Camera | dim light, focus square with Lock held (assistive technology) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testFocusAidsAtTheLargestTextSize` |
 | Camera | dim light, focus square with Lock held (assistive technology) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testFocusAidsAtTheLargestTextSize` |
 | Camera | dim light, focus square with Lock held (assistive technology), exposure dial open | default | right to left | dark | both | all | `NopeAppUITests/testFocusAidsRightToLeft` |

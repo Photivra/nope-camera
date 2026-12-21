@@ -766,6 +766,8 @@ public final class CameraModel {
             await manual.setFastShutter(choice)
         case .dismissCloseUpSuggestion:
             manual.dismissCloseUpSuggestion()
+        case .dismissSteadyHint:
+            manual.dismissSteadyHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }

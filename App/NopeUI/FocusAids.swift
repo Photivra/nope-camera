@@ -659,22 +659,30 @@ struct CameraHints: View {
     /// The camera model.
     let model: CameraModel
 
-    /// Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``).
-    let showsSteadyHint: Bool
+    /// Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``); its close
+    /// button sets it to `false`.
+    @Binding var showsSteadyHint: Bool
 
     /// Creates the hints.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
-    init(model: CameraModel, showsSteadyHint: Bool) {
+    init(model: CameraModel, showsSteadyHint: Binding<Bool>) {
         self.model = model
-        self.showsSteadyHint = showsSteadyHint
+        _showsSteadyHint = showsSteadyHint
     }
 
     /// The hints that apply, or nothing.
     var body: some View {
-        SteadyHint(isShown: showsSteadyHint)
+        SteadyHint(isShown: showsSteadyHint) {
+            // Hidden at once, without the minimum time shown, which is for a hint that leaves on
+            // its own; the model then keeps it away until the shutter is fast enough again
+            // (issue #258, decision 170 (a)).
+            showsSteadyHint = false
+            let model = model
+            Task { await model.send(.auto(.dismissSteadyHint)) }
+        }
         if let lens = model.closeUpLens {
             CloseUpSuggestion(model: model, lens: lens)
         }
@@ -733,16 +741,38 @@ struct SteadyHintTiming: Equatable {
 }
 
 /// "Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
-/// leaves with ``NopeMotion/fade``.
+/// leaves with ``NopeMotion/fade``. Its close button, "Close Hint" (Voice Control: "Close"),
+/// hides it until the shutter is fast enough again (issue #258; docs/design/release-1.2.md,
+/// section 4). It doesn't change Show Steady Hint in Settings.
 struct SteadyHint: View {
     /// Whether the hint shows (``SteadyHintPresence``).
     let isShown: Bool
 
+    /// Closes the hint.
+    let close: @MainActor () -> Void
+
     /// Creates the hint.
     ///
-    /// - Parameter isShown: Whether the hint shows.
-    init(isShown: Bool) {
+    /// - Parameters:
+    ///   - isShown: Whether the hint shows.
+    ///   - close: Closes the hint.
+    init(isShown: Bool, close: @escaping @MainActor () -> Void) {
         self.isShown = isShown
+        self.close = close
+    }
+
+    /// "Close Hint", the close button's spoken name (string 534).
+    static var closeLabel: String {
+        String(
+            localized: "Close Hint", bundle: .module,
+            comment: "VoiceOver label of the close button on a camera hint, such as \"Hold it steady or use a tripod.\". Closing hides the hint until it applies again.")
+    }
+
+    /// "Close", the close button's shorter Voice Control name.
+    static var closeVoiceControlName: String {
+        String(
+            localized: "Hint: Close", defaultValue: "Close", bundle: .module,
+            comment: "Voice Control name of the close button on a camera hint (say \"Tap Close\"). Keep it one short word.")
     }
 
     /// The sentence.
@@ -756,8 +786,11 @@ struct SteadyHint: View {
     var body: some View {
         Group {
             if isShown {
-                NoticeHint(systemImage: "hand.raised", sentence: Self.text, announces: false)
-                    .transition(.opacity)
+                NoticeHint(
+                    systemImage: "hand.raised", sentence: Self.text, announces: false, dismissLabel: Self.closeLabel,
+                    dismissInputLabels: [Self.closeVoiceControlName], dismiss: close
+                )
+                .transition(.opacity)
             }
         }
         .animation(NopeMotion.fade, value: isShown)
