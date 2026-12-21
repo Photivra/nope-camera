@@ -4771,7 +4771,10 @@ are paused (issue #348, the maintainer's decision of 2026-12-21): CodeQL can't t
 Xcode 27 on macOS 27 ([GitHub changelog, 2026-10-19](https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4)),
 so every run failed with "Bad CPU type in executable", and the app needs the iOS 27 SDK. When
 CodeQL supports Xcode 27, restore the weekly schedule (Mondays, 06:23 UTC) and the pull request
-run on that file's path in `codeql.yml` and `scripts/test-workflows.sh`, and close #348.
+run on that file's path in `codeql.yml` and `scripts/test-workflows.sh`, and close #348. The
+workflow is also disabled in the repository's Actions settings, so `main`'s schedule stops before
+this change reaches it; enable it again (Actions, "codeql", "Enable workflow") to run it by hand
+or to restore the schedule.
 
 It builds the app, its extensions and the Apple Watch app with `build.yml`'s Release device
 build (the `release-checks` job's networking check step), traced by CodeQL in its manual build mode, and
