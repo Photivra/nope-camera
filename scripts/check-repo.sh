@@ -215,7 +215,7 @@ while IFS= read -r file; do
   if grep -q '@Test' "$file" && ! grep -q '^extension SavePipelineTests {' "$file"; then
     echo "$file: tests that run the save pipeline go inside \`extension SavePipelineTests {\`, so they run one at a time (issue #379)"; fail=1
   fi
-done < <(git grep -l -E '\b(PhotoSaver|RAWDeveloper|PhotoEncoder)\b' -- 'Tests/NopeSigningTests/*.swift' 2>/dev/null || true)
+done < <(git grep -l -w -E '(PhotoSaver|RAWDeveloper|PhotoEncoder)' -- 'Tests/NopeSigningTests/*.swift' 2>/dev/null || true)
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"
