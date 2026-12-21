@@ -62,6 +62,7 @@ struct AppConfigurationTests {
         #expect(!values.overlays.isAnyOn)
         #expect(values.overlays.gridStyle == .thirds && values.overlays.zebraLevel == .clipping)
         #expect(values.fastShutter == .handheld)
+        #expect(values.interval == nil)
         #expect(values.flashMode == .off)
         #expect(values.torchLevel == 0.25)
         #expect(!values.isNightModeOn)

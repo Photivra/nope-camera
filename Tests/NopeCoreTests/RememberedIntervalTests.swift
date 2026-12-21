@@ -23,9 +23,10 @@ struct RememberedIntervalTests {
     // MARK: - Stored form
 
     @Test func eachValueSurvivesTheStoredForm() throws {
-        let data = StoredIntervalSettings.data(of: Self.chosen)
+        let data = try #require(StoredIntervalSettings.data(of: Self.chosen))
         #expect(StoredIntervalSettings.settings(from: data) == Self.chosen)
-        #expect(StoredIntervalSettings.settings(from: StoredIntervalSettings.data(of: .standard)) == .standard)
+        let standard = try #require(StoredIntervalSettings.data(of: .standard))
+        #expect(StoredIntervalSettings.settings(from: standard) == .standard)
     }
 
     @Test func missingFieldsReadAsTheDefaultSeries() throws {

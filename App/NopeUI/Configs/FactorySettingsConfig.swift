@@ -34,6 +34,9 @@ enum FactorySettingsConfig {
             timerDelay: .threeSeconds,
             burstSpeed: .fast,
             startsOnTimer: false,
+            // No remembered interval series (issue #274): Interval starts from the factory
+            // camera's series until the person changes it.
+            interval: nil,
             showsSteadyHint: true,
             appearance: "standard",
             customColors: customColors,

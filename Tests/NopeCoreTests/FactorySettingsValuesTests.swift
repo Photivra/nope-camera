@@ -69,6 +69,7 @@ struct FactorySettingsValuesTests {
         values.timerDelay = .tenSeconds
         values.burstSpeed = .slow
         values.startsOnTimer = true
+        values.interval = IntervalSettings(interval: 30, count: 50, startDelay: .tenSeconds)
         values.showsSteadyHint = false
         values.appearance = "hotPink"
         values.customColors = ThemeCustomColors(background: NopeRGB(hex: 0x123456), foreground: NopeRGB(hex: 0xABCDEF))
@@ -98,7 +99,9 @@ struct FactorySettingsValuesTests {
         // but no setting of its own, so it has no field.
         let read = recorder.readKeys.filter(NopeSettings.isCopied).subtracting([NopeSettings.Key.legacyManualControls])
         #expect(!read.isEmpty)
+        // `changed` holds an interval series: a nil one, as 1.1.0's, writes no key.
         let written = try Self.keys(of: NopeSettingsSnapshot(factory: TestConfiguration.values110))
+            .union(Self.keys(of: NopeSettingsSnapshot(factory: changed)))
         #expect(read.subtracting(written).isEmpty, "settings with no field: \(read.subtracting(written).sorted())")
         #expect(written.allSatisfy(NopeSettings.isCopied), "only settings keys are written")
     }

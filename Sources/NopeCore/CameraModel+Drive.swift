@@ -171,7 +171,7 @@ extension CameraModel {
         await handle(.setTimerDelay(settings.timerDelay))
         // The series used last (issue #274). Never Interval as the mode: the camera doesn't
         // reopen on it (decision 149 of the 1.1.0 final plan).
-        if let interval = settings.interval { await manual.handle(.setInterval(interval)) { .failed } }
+        if let interval = settings.interval { await manual.handle(.setInterval(interval), capture: intervalCapture) }
         guard settings.startsOnTimer, currentShootingMode == .single, !settings.hiddenDriveModes.contains(.timer) else {
             return
         }

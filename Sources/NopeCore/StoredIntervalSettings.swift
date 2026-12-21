@@ -83,10 +83,9 @@ struct StoredIntervalSettings: Codable, Equatable {
     /// A series as data to store.
     ///
     /// - Parameter settings: The series.
-    /// - Returns: The data. Encoding numbers, strings and Booleans can't fail.
-    static func data(of settings: IntervalSettings) -> Data {
-        // Encoding a struct of numbers, a string and Booleans can't fail, as
-        // NopeSettings.storeSave() relies on for its own.
-        try! JSONEncoder().encode(Self(settings))
+    /// - Returns: The data, or `nil` if it can't be encoded (`JSONEncoder` refuses a number
+    ///   that isn't finite); the store then holds no series, which reads as the default one.
+    static func data(of settings: IntervalSettings) -> Data? {
+        try? JSONEncoder().encode(Self(settings))
     }
 }
