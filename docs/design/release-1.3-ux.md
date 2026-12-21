@@ -483,9 +483,12 @@ One status at a time, as in 1.1.0 (issue 171).
 - Every other Video setting gets its Shortcuts action with the settings actions of 1.2.0, without
   a Siri phrase, as AGENTS.md asks ("every user action is exposed as an App Intent").
 
-**The ten phrases.** Apple allows ten App Shortcuts, and after 1.2.0 the app uses all ten. A
-spoken phrase for video ("Start recording with nope.") needs a slot. Decision V23. Actions without
-a slot still appear in the Shortcuts app and can be given a phrase by the person there.
+**The ten phrases.** Apple allows ten App Shortcuts, and after 1.2.0 the app uses all ten. The
+ten are Take Photo, Take Bracket, Open the Camera, Switch Lens, the Light, Start and Stop Interval
+Shooting, Night Mode, Open Help and Open Quick Start. The maintainer chose on 2026-12-21 (V23)
+that "Start recording with nope." takes Open Quick Start's slot: Quick Start is opened once, and
+Open Help leads to it. Open Quick Start stays an action in the Shortcuts app, as does Stop
+Recording, and a person can give either a phrase of their own there.
 
 **Control Center, the Lock Screen and the Action button.** Today "Open nope." opens the camera and
 "Night Mode" switches it. **Proposed:** one more control, **Open nope. in Video** (VT83). It opens
@@ -692,7 +695,7 @@ Each is asked one at a time. Until answered, the design is written to the recomm
 | V20 | How does the app ask for the microphone the first time the camera is in Video? | **Decided 2026-12-21, as recommended:** the system alert alone, with the purpose string; the switch to Video is the context | A one-button explanation first ("Continue"), as at first run; or ask only at the first press of record |
 | V21 | Are Viewfinder Look and Frame Guides also in Pro Tools › Live Aids, beside False Color? | **Decided 2026-12-21, as recommended:** yes; they change only the screen and are needed while framing | No: Settings › Video only, as V5 |
 | V22 | Is Time-lapse a setting (part 1) or a word on the camera? | **Decided 2026-12-21, as recommended:** a setting, with the markers of F3 | A row in Video with "Video" and "Time-lapse", as Photo has its modes |
-| V23 | Does video get one of the ten Siri phrases? | Yes: "Start recording with nope." takes the slot of the least used phrase, which stays an action in Shortcuts | No phrase in 1.3.0; actions in Shortcuts only |
+| V23 | Does video get one of the ten Siri phrases? | **Decided 2026-12-21:** yes; "Start recording with nope." takes Open Quick Start's slot. Open Quick Start stays an action in Shortcuts, and Open Help keeps its phrase | Take Bracket's slot; or no phrase in 1.3.0 |
 | V24 | Where does video sit on the store page and the site? | Its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
 | V25 | The four names of F12 | As proposed | Keep part 1's names |
 | V26 | Are the lens buttons and pills dimmed during a recording (F14)? | Yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
