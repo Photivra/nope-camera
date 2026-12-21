@@ -40,6 +40,12 @@ expect fail "the short name in a string" "$(tree Sources/NopeCore/A.swift 'Text(
 expect fail "the short name in a sentence" "$(tree Sources/NopeCore/Resources/Localizable.xcstrings '"Take a photo with nope. now"\n')"
 expect fail "the short name at the end of a line" "$(tree Sources/NopeCore/A.swift '// drawn as nope.\n')"
 expect fail "a name in a resource" "$(tree Sources/NopeCore/Resources/Manual/en.lproj/manual.json '{"t": "Photivra"}\n')"
+d=$(tree Examples/ExampleCamera/ExampleCamera/A.swift 'let name = "Example Camera"\n'); mkdir -p "$d/Sources/NopeCore"
+expect pass "an example app with its own name" "$d"
+d=$(tree Examples/ExampleCamera/ExampleCamera/Localizable.xcstrings '"About Photivra"\n'); mkdir -p "$d/Sources/NopeCore"
+expect fail "an example app that names Photivra" "$d"
+d=$(tree Examples/ExampleCamera/ExampleCamera/A.swift 'Text(verbatim: "nope.")\n'); mkdir -p "$d/Sources/NopeCore"
+expect fail "an example app with the short name" "$d"
 d=$(mktemp -d); expect fail "no Sources folder" "$d"
 
 # The products mode.

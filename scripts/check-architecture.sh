@@ -27,7 +27,7 @@ allowed_for() {
 }
 always="Swift Observation os"
 
-[[ -d Sources || -d App ]] || { echo "architecture checks passed (no Sources or App yet)"; exit 0; }
+[[ -d Sources || -d App || -d Examples ]] || { echo "architecture checks passed (no Sources, App or Examples yet)"; exit 0; }
 
 while IFS= read -r f; do
   if [[ "$f" == App/NopeUI/* ]]; then module=NopeUI; else module=$(echo "$f" | cut -d/ -f2); fi
@@ -56,6 +56,22 @@ while IFS= read -r f; do
     fail=1
   done < <(sed -E 's#//.*##' "$f" | grep -nE '@_spi[[:space:]]*\(|@testable[[:space:]]+import' || true)
 done < <(find App -name '*.swift' -type f 2>/dev/null | sort)
+
+# The example apps (Examples/; issue #206, part 5) are the measure of the stable tier: they use the
+# package as an outside project would, so no file of theirs, tests included, reaches the
+# not-promised tier (`@_spi(`) or the package's internal declarations (`@testable import` of a
+# Nope module). A test target (a folder whose name ends in Tests) may use `@testable import` of
+# the example's own app module. Comment lines are not read.
+while IFS= read -r f; do
+  while IFS= read -r hit; do
+    line=${hit%%:*}; text=${hit#*:}
+    if [[ "$text" =~ @_spi[[:space:]]*\( ]] || [[ "$text" =~ @testable[[:space:]]+import[[:space:]]+Nope ]] ||
+       ! [[ "$f" =~ ^Examples/([^/]+/)*[A-Za-z0-9_]*Tests/ ]]; then
+      echo "architecture: $f:$line reaches past the package's stable tier (@_spi or @testable import); an example uses only the stable tier (docs/PACKAGE.md)"
+      fail=1
+    fi
+  done < <(sed -E 's#//.*##' "$f" | grep -nE '@_spi[[:space:]]*\(|@testable[[:space:]]+import' || true)
+done < <(find Examples -name '*.swift' -type f 2>/dev/null | sort)
 
 # One clock source (issue #107): NopeCore reads the wall clock only through NopeClock, so a
 # deadline or a duration can't be measured on a clock the person's time setting moves.
