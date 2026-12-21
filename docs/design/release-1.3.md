@@ -78,6 +78,28 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
     It extends the package's Watch link (decisions 199, 200): a recording state message the phone
     sends at start and stop, not every second (the watch counts the time itself). VoiceOver on the
     watch reads "Recording, <time>".
+  - **Watch haptics** (the maintainer, 2026-12-21: "Can we use watch haptics to inform the user of
+    the state of recording?"): the watch plays a distinct haptic for each change of recording
+    state, sent with the same Watch link message, so the person knows without looking:
+    - recording started: `.start`;
+    - recording stopped and saved: `.stop`;
+    - recording failed, or the drive was disconnected: `.error`, with the failure text on screen
+      (VT36) until it is seen and read by VoiceOver.
+
+    The watch app has no settings of its own, so the switch is on the phone: Settings › Video ›
+    Watch Haptics (VT35), on by default, sent to the watch over the Watch link. The haptics are
+    never the only signal: the watch screen and the phone show the same state in text. They follow
+    the watch's own haptic settings, as the existing remote shutter's do.
+
+    **Limit (Apple's documentation):** `WKInterfaceDevice.play(_:)` "has no effect" while the watch
+    app is in the background or inactive; only an active workout session can play haptics in the
+    background. Extended runtime sessions are limited to self care, mindfulness, physical therapy
+    and smart alarm uses, and must match the app's real use, so a camera remote can't use one. So
+    the haptics play only while the watch app is open and active (wrist raised, Nope on screen). A
+    change that happens while the wrist is down is shown on the watch the next time it is raised,
+    without a haptic. Whether the `sensoryFeedback` haptics play with the wrist down and the
+    always-on display showing the app is an **Assumption** (no, per the documentation) until device
+    check VD5. The watch's help text says this in plain words (VT37).
 - **Lenses** can be switched before recording; while recording, the lens buttons are dimmed and
   say why (VT4). **Assumption:** switching lenses mid-recording on a single-lens device input is
   not seamless; the plan does not offer it.
@@ -231,3 +253,6 @@ timing").
 | VT32 | Video settings | Tally Frame |
 | VT33 | Tally Frame explanation | Shows a red frame around the picture while recording, so you can see it from a distance. |
 | VT34 | Watch, recording | REC |
+| VT35 | Video settings | Watch Haptics |
+| VT36 | Watch, recording failed | Recording stopped. Check your iPhone. |
+| VT37 | Watch Haptics explanation | Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while nope. is open on it and your wrist is raised. |
