@@ -284,6 +284,7 @@ struct NopeApp: App {
         // backup ZIP is made in the share folder, which the launch sweep empties
         // (`TemporaryFiles.sweep()`), so an export the app was closed during leaves nothing.
         .environment(\.pictureStyles, Self.simulatesLockScreenCamera ? nil : pictureStyles)
+        .environment(\.showsNoPictureStyleHint, PictureStylesConfig.showsNoStyleHint)
         .environment(
             \.pictureStyleStaging,
             TemporaryFiles.app.url(of: .share).appending(path: "PictureStyleBackup", directoryHint: .isDirectory))

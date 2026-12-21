@@ -604,8 +604,20 @@
         }
       }
     },
+    "Next Style" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the next picture style, as a swipe to the left does.",
+      "extractionState" : "manual"
+    },
     "Night Mode is on. The theme you choose shows when Night Mode is off." : {
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
+      "extractionState" : "manual"
+    },
+    "No picture style" : {
+      "comment" : "VoiceOver announcement after a swipe chooses no picture style: the copies are saved without one.",
+      "extractionState" : "manual"
+    },
+    "No picture style is turned on. Add or turn on styles in Picture Styles." : {
+      "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
       "extractionState" : "manual"
     },
     "No picture styles yet. Import .cube files to add some." : {
@@ -670,6 +682,10 @@
     },
     "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
       "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Picture style: %@" : {
+      "comment" : "VoiceOver announcement after a swipe chooses a picture style. The placeholder is the style's name, which the person chose.",
       "extractionState" : "manual"
     },
     "Picture style: none" : {
@@ -738,6 +754,10 @@
     },
     "Press the shutter to start." : {
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
+      "extractionState" : "manual"
+    },
+    "Previous Style" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the previous picture style, as a swipe to the right does.",
       "extractionState" : "manual"
     },
     "Quick Start" : {
