@@ -229,7 +229,7 @@ unless its row says so. Open questions V15 to V18 are in the plan, section 4, as
   251). VS7 settles what the default path applies; gain changes the sound recorded and is labelled
   so.
 - **Slow motion** (group VR): the frame rate row offers 120 and 240 fps where the format has them
-  (usually HEVC, not Log or ProRes RAW; VD1 lists them). How the file plays back is V16.
+  (usually HEVC, not Log or ProRes RAW; VD1 lists them). The file keeps every frame at the rate recorded, with no slowing written into it (V16, decided 2026-12-21); editors slow it down, and Photos may play it at normal speed. Help says so.
 - **Time-lapse** (group VR): a Time-lapse switch in Settings › Video with an Interval picker
   (0.5, 1, 2, 5, 10, 30, 60 seconds), off by default. Frames are taken at the interval and the file
   plays at 30 fps; the format line says "Time-lapse, 1 frame every 2 s" (VT60). The method is V17.
