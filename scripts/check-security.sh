@@ -444,7 +444,8 @@ done < <(calls "$crash_call" "$app_swift" | awk -F '\t' '
 allowed_try='Sources/NopeCore/SettingsPresets.swift|try! PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
 Sources/NopeCore/FactorySettings.swift|try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0)
 Sources/NopeCore/WatchMessages.swift|try! JSONEncoder().encode(envelope)
-Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)'
+Sources/NopeSigning/ContentCredentialsManifest.swift|try! encoder.encode(self)
+Sources/NopeCore/PictureStyleBackup.swift|try! encoder.encode(Settings(version: encodingVersion, styles: entries))'
 while IFS= read -r h; do
   [[ -z "$h" ]] && continue
   file=${h%%:*}; text=${h#*:*:}; ok=0
