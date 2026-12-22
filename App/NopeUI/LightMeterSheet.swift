@@ -101,37 +101,28 @@ struct LightMeterSheet: View {
         manual.capabilities.meteringModes.count > 1
     }
 
-    /// The largest share of the page's height the live picture takes: a fifth, so the reading,
-    /// Metering and the group for another camera fit one iPhone screen at the default text size
-    /// (the maintainer, 2026-12-22; it was a third in 1.1).
-    static let pictureShareOfPage: CGFloat = 1.0 / 5
+    /// The window's height class, for the side-by-side layout in landscape.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-    /// The page.
+    /// One column, or side by side in a short window (``LightMeterLayout``).
+    private var layout: LightMeterLayout {
+        .forWindow(verticalSizeClass: verticalSizeClass, dynamicTypeSize: dynamicTypeSize)
+    }
+
+    /// The page: one column, or two side by side in a short window (the maintainer, 2026-12-22).
     var body: some View {
-        NopeForm {
-            readingSection
-            // With a reading, Metering is in the reading's card (see `readingSection`).
-            if showsMetering, !showsReading {
-                Section {
-                    meteringPicker
-                } footer: {
-                    meteringFooter
+        Group {
+            switch layout {
+            case .column:
+                NopeForm {
+                    meterSections
+                    calculationSections
                 }
-            }
-            if isRunning, let shown, let exposureValue = shown.exposureValue {
-                if hasManualExposure {
-                    thisPhotoSection(shown)
+            case .sideBySide:
+                HStack(spacing: 0) {
+                    NopeForm { meterSections }
+                    NopeForm { calculationSections }
                 }
-                anotherCameraSection(exposureValue)
-            }
-            Section {
-                LightMeterText.whatThisMeasures
-                    .accessibilityIdentifier("lightMeterLimits")
-                LightMeterText.accuracy
-                    .accessibilityIdentifier("lightMeterAccuracy")
-            } header: {
-                Text("What This Measures", bundle: .module, comment: "Light Meter page: heading over what the meter measures and its limits.")
-                    .accessibilityIdentifier("lightMeterWhatThisMeasures")
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
@@ -142,6 +133,38 @@ struct LightMeterSheet: View {
         // The camera doesn't pause for being idle while the page is open (issue #179).
         .onAppear { Task { await model.send(.setLightMeterOpen(true)) } }
         .onDisappear { Task { await model.send(.setLightMeterOpen(false)) } }
+    }
+
+    /// The picture, the reading with Hold, and Metering.
+    @ViewBuilder private var meterSections: some View {
+        readingSection
+        // With a reading, Metering is in the reading's card (see `readingSection`).
+        if showsMetering, !showsReading {
+            Section {
+                meteringPicker
+            } footer: {
+                meteringFooter
+            }
+        }
+    }
+
+    /// For This Photo, the group for another camera, and What This Measures.
+    @ViewBuilder private var calculationSections: some View {
+        if isRunning, let shown, let exposureValue = shown.exposureValue {
+            if hasManualExposure {
+                thisPhotoSection(shown)
+            }
+            anotherCameraSection(exposureValue)
+        }
+        Section {
+            LightMeterText.whatThisMeasures
+                .accessibilityIdentifier("lightMeterLimits")
+            LightMeterText.accuracy
+                .accessibilityIdentifier("lightMeterAccuracy")
+        } header: {
+            Text("What This Measures", bundle: .module, comment: "Light Meter page: heading over what the meter measures and its limits.")
+                .accessibilityIdentifier("lightMeterWhatThisMeasures")
+        }
     }
 
     // MARK: - The reading
@@ -220,7 +243,7 @@ struct LightMeterSheet: View {
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a fifth of the page high (``pictureShareOfPage``); night mode's red reaches it with the rest of the page.
+    /// a fifth of the page high in one column and half of it side by side (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
@@ -256,7 +279,7 @@ struct LightMeterSheet: View {
                 .onChange(of: manual.meterReading) { _, reading in
                     announceSettledReading(reading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * Self.pictureShareOfPage, 1))
+                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * layout.pictureShareOfPage, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.

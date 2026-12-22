@@ -387,6 +387,34 @@ extension NopeAppUITests {
         XCTAssertTrue(isoRow.appears(timeout: 5), "Film or Sensor ISO didn't come back")
     }
 
+    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the reading
+    /// with Resume on the leading side and Calculate with its result on the trailing side, all
+    /// on screen without scrolling, and the page passes the audit there. A UI test, because the
+    /// layout follows the window's height class, which only a turned device gives; the choice
+    /// itself is unit-tested in LightMeterLayoutTests.
+    @MainActor
+    func testLightMeterSideBySideInLandscape() throws {
+        guard !isPad else { throw XCTSkip("An iPad window keeps a regular height, so the page stays one column.") }
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        hold(app, at: Self.readingOver)
+        let bar = app.navigationBars["Light Meter"]
+        let upright = bar.frame.width
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar.frame.width > upright + 100 }, "the page didn't turn")
+        let reading = meterReading(app)
+        let resume = app.buttons["lightMeterHold"]
+        let calculate = app.segmentedControls["lightMeterCalculate"]
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { result.isHittable }, "the result needs scrolling")
+        XCTAssertTrue(reading.isHittable, "the reading needs scrolling")
+        XCTAssertTrue(resume.isHittable, "Resume needs scrolling")
+        XCTAssertTrue(calculate.isHittable, "Calculate needs scrolling")
+        XCTAssertLessThan(reading.frame.maxX, calculate.frame.minX, "the reading isn't beside Calculate")
+        try pageAudit(app)
+    }
+
     /// With ISO worked out, at the largest text size Calculate is a menu row (5.9), in Night
     /// Mode and right to left, and the page passes the audit there.
     @MainActor
