@@ -790,9 +790,20 @@ extension NopeAppUITests {
 
     // MARK: - Full auto, from Q (issue #245)
 
-    /// The footer under Metering with Manual Controls off (owner decision of 2026-12-09).
-    private static let meteringScope =
-        "Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at Center again."
+    /// Checks that the page fits one screen in portrait with no scroll (the maintainer,
+    /// 2026-12-22: the picture takes the height the other sections leave): the last card's result
+    /// is on screen, and a swipe up doesn't move the reading.
+    @MainActor
+    private func assertFitsOneScreen(_ app: XCUIApplication, _ context: String) {
+        settle()
+        let result = app.descendants(matching: .any)["lightMeterResult"].firstMatch
+        XCTAssertTrue(result.exists && result.isHittable, "\(context): the result isn't on screen")
+        let reading = meterReading(app)
+        let top = reading.frame.minY
+        reading.swipeUp()
+        settle()
+        XCTAssertEqual(reading.frame.minY, top, accuracy: 1, "\(context): the page scrolls")
+    }
 
     /// Opens the Light Meter from Q's tile.
     @MainActor
@@ -818,9 +829,10 @@ extension NopeAppUITests {
     }
 
     /// With Manual Controls off, Q's Light Meter tile opens the page in full auto (design 22,
-    /// decision 133): the reading follows the camera, Hold keeps it, Metering is there with the
-    /// footer that says it applies only while the page is open (owner decision of 2026-12-09),
-    /// and the group for another camera is there; For This Photo is not.
+    /// decision 133): the reading follows the camera, Hold keeps it, Metering is there with no
+    /// note under it (that it applies only while the page is open is in Help; the maintainer,
+    /// 2026-12-22), the page fits one screen live and held, and the group for another camera is
+    /// there; For This Photo is not.
     @MainActor
     func testLightMeterFromQuickMenuInFullAuto() throws {
         let app = launch("lightMeter")
@@ -831,14 +843,11 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingUnder]))
         let metering = app.descendants(matching: .any)["lightMeterMetering"].firstMatch
         XCTAssertTrue(metering.exists, "no Metering in full auto")
-        let scope = app.descendants(matching: .any)["lightMeterMeteringScope"].firstMatch
-        scrollUntilHittable(app, scope)
-        XCTAssertTrue(scope.exists, "no footer under Metering in full auto")
-        XCTAssertEqual(scope.label, Self.meteringScope)
-        XCTAssertGreaterThan(scope.frame.minY, metering.frame.maxY - 1, "the footer isn't under Metering")
-        scrollBackUntilHittable(app, app.buttons["lightMeterHold"])
+        XCTAssertFalse(element(app, containing: "Manual Controls are off").exists, "the note under Metering shows")
+        assertFitsOneScreen(app, "live")
         try pageAudit(app)
         hold(app, at: Self.readingOver)
+        assertFitsOneScreen(app, "held")
         // Fixed wait: the test checks that a held reading doesn't change while the light does, so time has to
         // pass.
         Thread.sleep(forTimeInterval: 2.5)
@@ -920,6 +929,7 @@ extension NopeAppUITests {
         scrollBackUntilHittable(app, meterReading(app))
         let hint = app.staticTexts["lightMeterSpotHint"]
         XCTAssertTrue(hint.appears(timeout: 5), "no line under the picture in Spot")
+        assertFitsOneScreen(app, "Spot")
         let picture = spot(app)
         XCTAssertTrue(picture.appears(timeout: 5))
         XCTAssertEqual(picture.value as? String, "Center")
@@ -955,18 +965,17 @@ extension NopeAppUITests {
         XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]), "reopened: the reading isn't the middle's")
     }
 
-    /// In full auto, the page with Metering and its footer passes the audit at the largest text
-    /// size (the footer whole), in Night Mode and right to left.
+    /// In full auto, the page with Metering passes the audit at the largest text size, in Night
+    /// Mode and right to left.
     @MainActor
     func testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft() throws {
         let contexts = [(Self.largestTextSize, "largest text"), (Self.meterNightMode, "Night Mode"), (Self.rightToLeft, "right to left")]
         for (arguments, context) in contexts {
             let app = launch("lightMeter", extraArguments: arguments)
             openLightMeterFromQ(app, context)
-            let scope = app.descendants(matching: .any)["lightMeterMeteringScope"].firstMatch
-            scrollUntilHittable(app, scope)
-            XCTAssertTrue(scope.exists && scope.isHittable, "\(context): no footer under Metering")
-            XCTAssertEqual(scope.label, Self.meteringScope, context)
+            let metering = app.descendants(matching: .any)["lightMeterMetering"].firstMatch
+            scrollUntilHittable(app, metering)
+            XCTAssertTrue(metering.exists && metering.isHittable, "\(context): no Metering")
             if context == "largest text" {
                 try audit(app, afterScrolling: true)
             } else {
@@ -1005,6 +1014,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         openLightMeterFromQ(app, "matched")
         XCTAssertNotNil(waitForLabel(meterReading(app), containing: [matched]), "no matched line under the reading")
+        assertFitsOneScreen(app, "Calibration set")
         try pageAudit(app)
     }
 }
