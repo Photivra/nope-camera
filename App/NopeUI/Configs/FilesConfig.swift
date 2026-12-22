@@ -1,11 +1,12 @@
 import NopeCore
 
 // The files Photivra Nope Camera makes beside the photo itself, and what it keeps of them in
-// memory (decisions 211, items A15 and A16, and 212): the copies' compression, the DNG's preview
-// for file browsers, and the Last Photo viewer's records, previews, thumbnails and the files held
-// for sharing. Privacy rule (AGENTS.md, "Photos never linger"): whatever the limits, previews and
-// held files stay in memory only and are released on a memory warning and when the app leaves the
-// foreground; the package keeps that fixed. docs/PRIVACY.md states these values as this app's.
+// memory (decisions 211, items A15 and A16, and 212): the copies' compression and bit depth, the
+// DNG's preview for file browsers, and the Last Photo viewer's records, previews, thumbnails and
+// the files held for sharing. Privacy rule (AGENTS.md, "Photos never linger"): whatever the
+// limits, previews and held files stay in memory only and are released on a memory warning and
+// when the app leaves the foreground; the package keeps that fixed. docs/PRIVACY.md states these
+// values as this app's.
 
 /// Photivra Nope Camera's file and viewer configuration.
 enum FilesConfig {
@@ -33,17 +34,27 @@ enum FilesConfig {
     /// settings unchanged.
     static let copyQuality = CompressionQuality.maximum
 
+    /// The bits per color channel of every HEIF copy: 10 (the maintainer's decision of 2026-12-22,
+    /// "10bit only. No option"), 1.1.0's default. The app offers no choice, and an 8-bit one saved
+    /// in the settings or a preset before that decision is ignored (``withCopyQuality(_:)``). A
+    /// JPEG copy is always 8-bit, the only depth ImageIO writes for it. For another app: any
+    /// `HEIFBitDepth`, or the person's choice, as for ``copyQuality``.
+    static let heifBitDepth = HEIFBitDepth.ten
+
     /// The save settings the camera uses: the person's, with both copies' compression set to
-    /// ``copyQuality``. Only the compression changes; whatever the store holds still decodes and
-    /// is kept, so an older setting or preset opens as before.
+    /// ``copyQuality`` and the HEIF's bit depth to ``heifBitDepth``. Nothing
+    /// else changes; whatever the store holds still decodes and is kept, so an older setting or
+    /// preset opens as before.
     ///
     /// - Parameter save: The save settings the person's settings hold.
-    /// - Returns: The same settings with the HEIF and JPEG compression at ``copyQuality``.
+    /// - Returns: The same settings with the HEIF and JPEG compression at ``copyQuality`` and the
+    ///   HEIF at ``heifBitDepth``.
     static func withCopyQuality(_ save: SaveSettings) -> SaveSettings {
         var adjusted = save
         var options = adjusted.fileOptions
         options.heifQuality = copyQuality
         options.jpegQuality = copyQuality
+        options.heifBitDepth = heifBitDepth
         adjusted.fileOptions = options
         return adjusted
     }

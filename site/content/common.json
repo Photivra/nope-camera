@@ -14,6 +14,7 @@
     "footPrivacy": {"md": "Privacy policy", "claims": ["none"]},
     "footSupport": {"md": "Help and support", "claims": ["none"]},
     "footAccessibility": {"md": "Accessibility", "claims": ["none"]},
+    "footDevelopers": {"md": "Developer reference", "claims": ["none"]},
     "footSource": {"md": "Source code on GitHub", "claims": ["none"]},
     "footAppStore": {"md": "App Store", "claims": ["none"]},
     "built": {"md": "Photivra Nope Camera {version}. This site was built from the public source at commit [{commit}]({commitUrl}). It sets no cookies, runs no JavaScript and loads nothing from other sites.", "claims": ["none"]},

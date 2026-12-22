@@ -22,6 +22,8 @@ none *.md
 none llms.txt
 full .github/workflows/build.yml
 none .github/*
+# The contrast measurement is a unit test file that the UI test target builds too (issue #336).
+full Tests/ContrastMeasurementTests/MeasuredContrast.swift
 none Tests/*
 none App/NopeAppUnitTests/*
 none scripts/affected-tests-rules.txt
@@ -31,6 +33,8 @@ none scripts/ui-smoke-tests.txt
 none scripts/ui-smoke-tests.sh
 none scripts/mac-proof-probe.sh
 none scripts/targeted-run-probe.sh
+none scripts/hot-release-probe.sh
+none scripts/hot-release-rules.txt
 none scripts/test-*
 none scripts/check-*
 none scripts/ui-content-key.sh
@@ -44,11 +48,15 @@ none scripts/build-*
 none scripts/set-copyright-year.sh
 none scripts/source-commit.sh
 none App/NopeAppIntentsUITests/*
+# The example app and the outside consumer build on the package only; no UI test of the app runs
+# them (the example-app and package-consumer steps always run with --affected; issues #202, #206).
+none Examples/*
+none Tools/PackageConsumer/*
 
 # --- Shared by every screen: the whole suite -------------------------------------------------------
 full App/NopeAppUITests/UITestSupport.swift
 full App/NopeAppUITests/NopeAppUITests.swift
-full App/NopeAppUITests/MeasuredContrast.swift
+full App/NopeAppUITests/MeasuredContrastAudit.swift
 full scripts/run-all-tests.sh
 full scripts/run-ui-test-shard.sh
 full scripts/ui-test-run-lib.sh
@@ -170,6 +178,8 @@ tests *NightStatus* LightAndNightMode* StatusLine*
 # --- Settings -------------------------------------------------------------------------------------
 # Photo Size and the rule that holds a new size while the camera is busy (before *Settings*).
 tests *PhotoSize* PhotoSizeWhileBusy* CaptureSettings* SettingsRowAlignment* LensWhileBusy* Shortcut*
+# The Picture Styles page (before *Settings*).
+tests *PictureStylesSettings* PictureStyles* Settings* CaptureSettings*
 tests *Settings* Settings* SettingScope* FastShutterScope* CaptureSettings* KeepScreenOn* ShutterSound* WhenSharing* ShootingModes* AssistantAccess* TargetSize*
 tests *SettingRow* Settings* KeepScreenOn* ShutterSound* WhenSharing*
 tests App/NopeUI/ExplainedToggle.swift Settings* CaptureSettings*

@@ -16,7 +16,8 @@ import Foundation
 ///   on 2026-12-05): the paused message's button has the Voice Control name "Resume", and iOS
 ///   gives apps no way to ask whether Voice Control is running. While anything blocks it, the
 ///   idle time doesn't run: it counts again from the moment the block ends. Keep Screen On
-///   doesn't block it.
+///   blocks it until the screen dims at the Dim After time, and then the camera pauses at once
+///   (issue #260, ``update(at:blockers:pausesNow:)``).
 /// - **Resuming:** a touch, or the message's button activated another way (Voice Control's
 ///   "Resume", a keyboard), resumes the camera and does nothing else (the control under it isn't
 ///   pressed and no photo is taken); a watch, Siri or Shortcuts request resumes it and is then
@@ -56,6 +57,9 @@ public struct IdlePause: Equatable, Sendable {
         /// VoiceOver or Switch Control running (decision 73). Not Voice Control (changed
         /// 2026-12-05).
         public static let assistiveTechnology = Blockers(rawValue: 1 << 6)
+        /// Keep Screen On holding the camera live until the screen dims (issue #260, plan decision
+        /// 168 (a); ``KeepScreenOnIdleHold/holdsLive``).
+        public static let keepScreenOn = Blockers(rawValue: 1 << 7)
     }
 
     /// What resumed a paused camera.
@@ -71,7 +75,7 @@ public struct IdlePause: Equatable, Sendable {
         case assistiveTechnology
     }
 
-    /// What ``update(at:blockers:)`` asks the model to do.
+    /// What ``update(at:blockers:pausesNow:)`` asks the model to do.
     public enum Action: Equatable, Sendable {
         /// Nothing changes.
         case none
@@ -150,8 +154,11 @@ public struct IdlePause: Equatable, Sendable {
     /// - Parameters:
     ///   - instant: Now, on the monotonic clock.
     ///   - blockers: What keeps the camera from pausing now.
+    ///   - pausesNow: Whether to pause now without waiting for ``deadline``, when nothing blocks
+    ///     it: Keep Screen On's screen has just dimmed (``KeepScreenOnIdleHold/released``).
+    ///     `false` by default.
     /// - Returns: What to do.
-    public mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action {
+    public mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers, pausesNow: Bool = false) -> Action {
         if isPaused {
             guard blockers.contains(.assistiveTechnology) else { return .none }
             _ = resume(at: instant, by: .assistiveTechnology)
@@ -161,7 +168,7 @@ public struct IdlePause: Equatable, Sendable {
             lastActivity = max(lastActivity, instant)
             return .none
         }
-        guard instant >= lastActivity + pauseAfter else { return .none }
+        guard pausesNow || instant >= lastActivity + pauseAfter else { return .none }
         isPaused = true
         return .pause
     }

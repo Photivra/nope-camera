@@ -49,6 +49,15 @@ on:
       # identifiers manual_tool reads (docs/design/manual-1.1.md, 10.7).
       - "manual/**"
       - "scripts/site_manual.py"
+      # The API reference and the guides, /developers/api/ (decision 197). A change to the package
+      # changes docs/api/, which check-docs.sh holds to the code.
+      - "scripts/site_api.py"
+      - "scripts/test_site_api.py"
+      - "scripts/site_style_chart.py"
+      - "scripts/test_site_style_chart.py"
+      - "docs/api/**"
+      - "docs/BUILDING-*.md"
+      - "docs/design/screens/example-*.png"
       - "scripts/manual_tool.py"
       - "scripts/check-manual.sh"
       - "App/NopeUIResources/*.xcstrings"

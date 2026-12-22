@@ -4,8 +4,8 @@ import SwiftUI
 /// The words of the Dim After menu (issue #119, `docs/design/finish-1.0.md`, section 4).
 enum DimAfterText {
     /// The name of a choice, as the menu and its value show it: "1 Minute", "2 Minutes",
-    /// "5 Minutes" or "Never". The minutes are a plural string, so each language counts them
-    /// its own way.
+    /// "5 Minutes", "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour" or "Never" (issue #260).
+    /// The minutes and hours are plural strings, so each language counts them its own way.
     ///
     /// - Parameter choice: The choice.
     /// - Returns: Its name.
@@ -22,6 +22,10 @@ enum DimAfterText {
         case .oneMinute: minutes(1)
         case .twoMinutes: minutes(2)
         case .fiveMinutes: minutes(5)
+        case .fifteenMinutes: minutes(15)
+        case .thirtyMinutes: minutes(30)
+        case .fortyFiveMinutes: minutes(45)
+        case .oneHour: hours(1)
         case .never:
             String(
                 localized: LocalizedStringResource(
@@ -39,6 +43,15 @@ enum DimAfterText {
             comment: "Dim After menu choice: the screen dims after this many minutes without a touch or photo. The number is a count of minutes, with plural variants.")
     }
 
+    /// A number of hours as a menu choice.
+    ///
+    /// - Parameter count: The hours.
+    private static func hours(_ count: Int) -> String {
+        String(
+            localized: "\(count) Hours", bundle: .module,
+            comment: "Dim After menu choice: the screen dims after this many hours without a touch or photo (1 Hour, issue #260). The number is a count of hours, with plural variants.")
+    }
+
     /// The note under the row, for every choice.
     static let note = LocalizedStringResource(
         "With Keep Screen On, the screen dims after this long without a touch or photo.", bundle: SettingsText.bundle,
@@ -51,8 +64,8 @@ enum DimAfterText {
         comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review (issue #119).")
 }
 
-/// The Dim After menu in Settings › Screen, under Keep Screen On (issue #119): 1 Minute,
-/// 2 Minutes (the default), 5 Minutes or Never, with its note under it and, with Never, what
+/// The Dim After menu in Settings › Screen, under Keep Screen On (issues #119 and #260): 1 Minute,
+/// 2 Minutes (the default), 5, 15, 30 or 45 Minutes, 1 Hour or Never, with its note under it and, with Never, what
 /// Never costs. Always shown and usable where Keep Screen On is offered, whether the switch is on
 /// or off, so no row appears or disappears when a switch changes. VoiceOver reads the note with
 /// the row. Laid out by the one rule of Settings rows (``SettingsChoiceRow``, issues #173 and #220).

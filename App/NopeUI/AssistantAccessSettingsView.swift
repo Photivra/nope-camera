@@ -387,7 +387,7 @@ enum AssistantAccessText {
     static let sessionHeader = LocalizedStringResource("This Session", table: "Honesty", bundle: bundle, comment: "Section header on the app's Assistant Access page: the assistant requests since the app opened.")
 
     /// The This Session list while it is empty (text 13).
-    static let noRequests = LocalizedStringResource("No requests since Photivra Nope Camera opened.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page when no assistant asked for anything since Photivra Nope Camera opened. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+    static let noRequests = LocalizedStringResource("No requests since Photivra Nope Camera opened.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page when no assistant asked for anything since the app opened. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
 
     /// The This Session footer (text 13).
     static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
@@ -456,6 +456,7 @@ enum AssistantAccessText {
         case .setFastShutter: LocalizedStringResource("Assistant action: Set Fast Shutter", defaultValue: "Set Fast Shutter", bundle: bundle, comment: "The name of the app's Set Fast Shutter action, in the This Session list on the Assistant Access page.")
         case .setFocusOnFaces: LocalizedStringResource("Assistant action: Set Focus on Faces", defaultValue: "Set Focus on Faces", bundle: bundle, comment: "The name of the app's Set Focus on Faces action, in the This Session list on the Assistant Access page.")
         case .applyPreset: LocalizedStringResource("Assistant action: Apply Preset", defaultValue: "Apply Preset", bundle: bundle, comment: "The name of the app's Apply Preset action, in the This Session list on the Assistant Access page.")
+        case .choosePictureStyle: LocalizedStringResource("Assistant action: Choose Picture Style", defaultValue: "Choose Picture Style", bundle: bundle, comment: "The name of the app's Choose Picture Style action, in the This Session list on the Assistant Access page.")
         case .openCamera: LocalizedStringResource("Assistant action: Open the Camera", defaultValue: "Open the Camera", bundle: bundle, comment: "The name of the app's Open the Camera action.")
         case .openAssistantAccess: LocalizedStringResource("Assistant action: Open Assistant Access", defaultValue: "Open Assistant Access", bundle: bundle, comment: "The name of the app's Open Assistant Access action.")
         case .nightModeControl: SettingsText.nightMode

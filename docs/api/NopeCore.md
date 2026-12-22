@@ -209,6 +209,56 @@ let rawValue: String
 
 The stored string.
 
+## `AppliedPictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct AppliedPictureStyle
+```
+
+A picture style applied to a copy, as the file's signature records it (plan decision PS9).
+
+## `AppliedPictureStyle/hasToneCurve`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let hasToneCurve: Bool
+```
+
+Whether the styled copy also got the decoder's global tone curve, because the app's
+Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
+curve is never described as having none (issue #353).
+
+## `AppliedPictureStyle/init(name:hasToneCurve:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+init(name: String?, hasToneCurve: Bool = false)
+```
+
+Creates an applied style.
+
+- Parameters:
+  - name: The style's name, or `nil` to leave it out.
+  - hasToneCurve: Whether the copy also got the global tone curve. Defaults to `false`.
+
+## `AppliedPictureStyle/name`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let name: String?
+```
+
+The style's name, or `nil` when the person's Picture Style Name switch is off
+(``MetadataSettings/namesPictureStyle``, PS8).
+
 ## `AssistSettings`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -410,6 +460,20 @@ var isOn: Bool
 
 Whether Assistant Access is on (``NopeSettings/assistantAccess``).
 
+## `AssistantAccess/offeredPictureStyles(_:)`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+func offeredPictureStyles(_ library: PictureStyleLibrary) -> [PictureStyle]
+```
+
+The picture styles an assistant may see (issue #362): a style's name is the person's own
+text, like a preset's, so only the enabled styles, and only while access is on.
+
+- Parameter library: The person's styles.
+- Returns: The enabled styles while access is on; none while it is off.
+
 ## `AssistantAccess/offeredPresets(_:)`
 
 public, declared in `Sources/NopeCore/AssistantAccess.swift`
@@ -460,6 +524,16 @@ case applyPreset
 ```
 
 Apply Preset.
+
+## `AssistantAction/choosePictureStyle`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+case choosePictureStyle
+```
+
+Choose Picture Style (issue #362).
 
 ## `AssistantAction/isGated`
 
@@ -1831,6 +1905,19 @@ case dismissCloseUpSuggestion
 ```
 
 Hide the suggestion to switch to the ultra wide lens until the lens changes.
+
+## `AutoControlIntent/dismissSteadyHint`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+case dismissSteadyHint
+```
+
+Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
+is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
+next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
+setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
 
 ## `AutoControlIntent/focusAndExpose(at:)`
 
@@ -4274,6 +4361,21 @@ running or a photo is already being taken.
 The ``DriveModel/mode`` applies: a timer mode starts the countdown and burst mode starts
 a burst. While a countdown or burst runs, it stops it instead.
 
+## `CameraIntent/clearReleasedPhotos`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case clearReleasedPhotos
+```
+
+Drop the records of the photos the app no longer holds, those the Last Photo viewer shows
+as "Saved in Photos" (no preview and no files to share), so Last Photo is empty until the
+next photo (issue #327, decision 214). Send it from the viewer's Clear action and Last
+Photo's accessibility action. The photos of a press still being taken or saved keep their
+records, and so do photos whose preview or files the app still holds. Photos is not
+touched: the app has add-only access. Leaving the foreground does the same.
+
 ## `CameraIntent/comparison(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -4467,14 +4569,31 @@ case setInForeground(Bool)
 The app came back to the foreground (`true`) or went to the background (`false`). Send it
 whenever the scene phase changes to or from the background (issue #64).
 
-Leaving closes the Last Photo viewer and releases the previews in
-``CameraModel/sessionPhotos`` (docs/PRIVACY.md), ends every shutter press that is down
+Leaving closes the Last Photo viewer, releases the previews in
+``CameraModel/sessionPhotos`` and drops the records of the photos released, as
+``clearReleasedPhotos`` does (docs/PRIVACY.md; issue #327), ends every shutter press that is down
 (``CameraModel/cancelShutterHolds()``), and cancels the self-timer, because the camera stops and can't take its photo. With
 the astro helper on, leaving pauses its frames instead (``AstroModel/isPaused``), or, during
 its start delay, starts the run paused; coming back with the camera running counts the
 start delay down again and continues the run.
 
 - Parameter isInForeground: Whether the app is in the foreground now.
+
+## `CameraIntent/setKeepScreenOnHold(_:)`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case setKeepScreenOnHold(KeepScreenOnIdleHold)
+```
+
+What Keep Screen On asks of the idle pause (``KeepScreenOnIdleHold``, issue #260;
+`docs/design/release-1.2.md`, section 11): while it holds the camera live, the camera never
+pauses for being idle; when it releases it, as the screen dims at the Dim After time, the
+camera pauses at once, unless something else keeps it running (``IdlePause/Blockers``).
+Send ``SeriesScreenKeeper/idleHold`` as the camera screen appears and whenever it changes.
+
+- Parameter hold: The hold now.
 
 ## `CameraIntent/setLightMeterOpen(_:)`
 
@@ -4966,6 +5085,18 @@ public (SPI, not promised), declared in `Sources/NopeCore/CameraModel+PhotoSize.
 Whether a photo size change may restart the camera now: no photo is being taken or saved,
 and no series is in progress.
 
+## `CameraModel/canClearReleasedPhotos`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var canClearReleasedPhotos: Bool { get }
+```
+
+Whether ``CameraIntent/clearReleasedPhotos`` would drop a record now: a photo the app no
+longer holds (``SessionPhoto/isReleased``) that isn't part of a press still being taken or
+saved. An interface offers its Clear action only then (issue #327).
+
 ## `CameraModel/canExposureBracket`
 
 public, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
@@ -5178,6 +5309,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The state of the most recent capture.
+
+## `CameraModel/clearReleasedPhotos()`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func clearReleasedPhotos()
+```
+
+Drops the records of photos the app no longer holds (``CameraIntent/clearReleasedPhotos``;
+issue #327, decision 214), and those photos from ``lastPressPhotos``, so Last Photo is
+empty until the next photo. While a photo or a series is being taken or saved
+(``photoSizeChangeBlocker``), the press's photos keep their records and
+``lastPressPhotos`` is left as it is: the press's result (Last Photo, Shortcuts, the Apple
+Watch) is read from it when the press ends.
 
 ## `CameraModel/clock`
 
@@ -5756,7 +5902,7 @@ internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
 What keeps the camera from pausing for being idle now (``IdlePause/Blockers``): a
 countdown; a burst, bracket, focus bracket, interval or astro series; a photo being taken
 or saved; the watch app in use; Compare or the Light Meter page open; VoiceOver or Switch
-Control running.
+Control running; Keep Screen On holding the camera live (issue #260).
 
 ## `CameraModel/idlePauseStop`
 
@@ -5885,6 +6031,18 @@ Why an interval series can't start now, or `nil` when it can as far as these rul
 (the camera must also be able to take a photo, ``canCapture``). An interface disables
 Start and says why; ``CameraIntent/manual(_:)`` with
 ``ManualControlIntent/startInterval`` is ignored while it isn't `nil`.
+
+## `CameraModel/intervalCapture`
+
+internal, declared in `Sources/NopeCore/CameraModel+Interval.swift`
+
+```swift
+@MainActor var intervalCapture: @MainActor () async -> IntervalPhotoOutcome { get }
+```
+
+What the manual controls call to take each photo of an interval series
+(``takeIntervalPhoto()``): ``IntervalPhotoOutcome/failed`` once the model is gone. Every
+manual control intent passes it; only a series' photos call it.
 
 ## `CameraModel/intervalEstimate`
 
@@ -6129,6 +6287,18 @@ once, so none outlasts the visit.
   - previewWasSkipped: Whether no preview was made because the save started while the
     app was in the background (issue #104): where previews are made at all, the viewer then
     says the preview wasn't kept.
+
+## `CameraModel/keepScreenOnHold`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var keepScreenOnHold: KeepScreenOnIdleHold { get set }
+```
+
+What Keep Screen On asks of the idle pause, as the interface last said
+(``CameraIntent/setKeepScreenOnHold(_:)``, issue #260): while it holds the camera live
+the idle pause waits, and once it releases it the camera pauses with the dimmed screen.
 
 ## `CameraModel/keepsOneBurstFrameWaiting`
 
@@ -6543,6 +6713,19 @@ waits for Observation's change notifications; nothing polls (AGENTS.md, "Battery
 - Returns: `false` when the person stopped the run, `true` to continue: the run then
   checks the camera, storage and battery again before the next frame.
 
+## `CameraModel/pausesForKeepScreenOn`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pausesForKeepScreenOn: Bool
+```
+
+Whether Keep Screen On released the camera after holding it live and the camera hasn't
+paused yet (``applyIdleRules()``): the moment the screen dims. Cleared by the pause, by
+any activity and by a new hold, so a release left over from before a resume never pauses
+the camera again.
+
 ## `CameraModel/pendingDistortionCorrection`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
@@ -6718,6 +6901,36 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 The device's memory, in bytes, which bounds how many burst frames may wait to be saved
 (``SaveBufferPolicy``). `ProcessInfo.physicalMemory` unless a test sets another.
 
+## `CameraModel/pictureStyle(_:in:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
+
+```swift
+@MainActor static func pictureStyle(_ id: PictureStyleID?, in library: PictureStyleLibrary) -> PictureStyle?
+```
+
+The chosen picture style when it is in the library, enabled and its table can be read, or
+`nil`: None, or a choice whose style was deleted, disabled or whose stored table is
+damaged, which saves no style (plan section 4.6). This reads the style's table the first
+time (``PictureStyle/table``).
+
+- Parameters:
+  - id: The chosen style's identifier, or `nil`.
+  - library: The person's styles.
+- Returns: The style to apply, or `nil`.
+
+## `CameraModel/pictureStyles`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var pictureStyles: PictureStyleLibrary { get set }
+```
+
+The person's picture styles (plan group PS). The interface sets it from its
+``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
+next photo through ``SaveSettings/pictureStyle``. Empty, with no room, until it is set.
+
 ## `CameraModel/pinchSwitchesLenses(setting:)`
 
 public, declared in `Sources/NopeCore/LensPinch.swift`
@@ -6835,8 +7048,19 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 @MainActor var rememberedDrive: RememberedDrive { get }
 ```
 
-The camera's Timer and Burst choices, which the app stores whenever they change
-(``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+The camera's Timer, Burst and Interval choices, which the app stores whenever they change
+(``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issues #265 and #274).
+
+## `CameraModel/resolvePictureStyle()`
+
+internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
+
+```swift
+@MainActor func resolvePictureStyle()
+```
+
+Sets ``SaveSettings/pictureStyle`` from the chosen style and the library, so the next photo
+is saved with that style's table. Assigning only on a change keeps observers quiet.
 
 ## `CameraModel/restoreCamera(from:)`
 
@@ -6871,10 +7095,11 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 @MainActor func restoreDrive(from settings: NopeSettings) async
 ```
 
-Gives the camera the stored Timer and Burst choices when it opens (issue #265; decision 149
-(a)): the delay and the burst speed, and Timer as the mode when the camera was on Timer when
-it was last closed. With no stored choice (a new install, or an update from 1.0.0) the
-camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, with no
+Gives the camera the stored Timer, Burst and Interval choices when it opens (issue #265;
+decision 149 (a); issue #274): the delay, the burst speed and the interval series, and Timer
+as the mode when the camera was on Timer when it was last closed. With no stored choice (a
+new install, or an update from 1.0.0) the camera stays at 3 seconds, Fast and Single, and
+with no stored series it keeps its own. It opens on Timer only from Single, with no
 bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
 Bracket and Interval as modes are never opened again.
 
@@ -6931,7 +7156,7 @@ The camera pauses after `pauseAfter` without activity and with nothing blocking 
 session stops (``SessionStatus/pausedWhileIdle``), the light turns off, and the camera
 starts again as ``IdlePause`` says: a touch (``CameraIntent/resumeCamera``), a watch, Siri
 or Shortcuts request, or VoiceOver or Switch Control turned on. A block that ends lets the
-idle time count again from that moment (``IdlePause/update(at:blockers:)`` is called at
+idle time count again from that moment (``IdlePause/update(at:blockers:pausesNow:)`` is called at
 each change, also when a blocker ends).
 
 - Parameter pauseAfter: The time without activity before the camera pauses: the app's
@@ -7404,7 +7629,8 @@ while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, iss
 Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
 tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
 The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
-show the hint from this property.
+show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
+hides it until the shutter is fast enough again (issue #258).
 
 ## `CameraModel/shutter(_:from:press:)`
 
@@ -9832,7 +10058,8 @@ struct CaptureOptions
 
 How the package's capture backend takes photos: the switches it asks the camera for on a
 Bayer RAW session and on the processed path, which RAW and processed formats a lens uses, and
-whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11).
+whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11), and
+which front lenses the camera offers (issue #297).
 
 Stability: stable since 1.2.
 
@@ -9870,12 +10097,24 @@ requires ("Responsive capture is only supported when zero shutter lag is enabled
   - zeroShutterLag: Whether zero shutter lag is asked for.
 - Returns: `false` only for responsive capture without zero shutter lag.
 
-## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:)`
+## `CaptureOptions/frontLenses`
 
 public, declared in `Sources/NopeCore/CaptureOptions.swift`
 
 ```swift
-init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference)
+var frontLenses: FrontLensOffer
+```
+
+Which front lenses the backend reports where the front camera offers more than one view,
+such as 0.5× and 1× on the iPad Air (5th generation) (issue #297;
+``Lens/offered(_:front:)``).
+
+## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:frontLenses:)`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference, frontLenses: FrontLensOffer)
 ```
 
 Creates the options. Every argument is required: the package chooses none.
@@ -9888,6 +10127,8 @@ Creates the options. Every argument is required: the package chooses none.
     or none for each lens's first Bayer format.
   - processedContainer: The processed photo's file.
   - preference: Whether a lens with Bayer RAW captures it.
+  - frontLenses: Which front lenses are offered where the front camera offers more than
+    one view.
 
 ## `CaptureOptions/leastProcessing`
 
@@ -9907,6 +10148,8 @@ As little processing as the camera allows: the capture the package has always ma
   the camera's own compression (``CompressionQuality/systemDefault``).
 - Brackets keep lens stabilization at the system's default, off.
 - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
+- Every front lens the system reports is offered (``FrontLensOffer/everyChoice``), as the
+  package always did.
 
 ## `CaptureOptions/preference`
 
@@ -11029,6 +11272,28 @@ This is the `cubeData` of Core Image's `CIColorCube` and `CIColorCubeWithColorSp
 the `.cube` order, so the entries are copied in order. The floats are little-endian, the
 byte order of every device that runs iOS 26.
 
+## `ColorLookupTable/cubeText(title:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable+CubeWriter.swift`
+
+```swift
+func cubeText(title: String?) -> String
+```
+
+The table as the text of a `.cube` file (Cube LUT Specification 1.0), which
+``CubeFile/init(data:)`` reads back to an equal table.
+
+Picture styles are stored and exported in this form, re-serialised from the checked
+table, never as the bytes of the file the person picked (plan section 4.3). Each number
+is written in Swift's shortest form that reads back to the same 32-bit float, which the
+format's decimal grammar accepts (section 5.4); every value is finite, because the table
+was checked when it was made.
+
+- Parameter title: The `TITLE` line's text, or `nil` for none. It is written only when
+  it is printable ASCII without a double quote (section 5.6, and the reader's own rule,
+  ``ColorLookupTableError/invalidCharacter(line:)``); otherwise the line is left out.
+- Returns: The file's text, each line ending in a newline.
+
 ## `ColorLookupTable/defaultDomainMaximum`
 
 public, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11098,6 +11363,20 @@ The entry at a sample.
 - Returns: The output color stored for that sample. An index outside 0 to `size - 1` is
   a programming error and stops the program.
 
+## `ColorLookupTable/expandedSize`
+
+public, declared in `Sources/NopeCore/ColorLookupTable+OneDimensional.swift`
+
+```swift
+static let expandedSize: Int
+```
+
+The size of the three-dimensional table a one-dimensional table is expanded into: 33, the
+middle of the sizes look-making tools commonly export (17, 33 and 65; see ``sizeRange``).
+
+At its grid points the expanded table matches the curves exactly; between them it is
+linear, so a curve that bends sharply between two of the 33 samples is approximated.
+
 ## `ColorLookupTable/hasDefaultDomain`
 
 public, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11128,6 +11407,23 @@ isn't a table of this type; it is refused with
 - Throws: Every error ``CubeFile/init(data:)`` throws, and
   ``ColorLookupTableError/oneDimensionalTable(size:)`` for a valid one-dimensional file.
 
+## `ColorLookupTable/init(expanding:)`
+
+public, declared in `Sources/NopeCore/ColorLookupTable+OneDimensional.swift`
+
+```swift
+init(expanding table: OneDimensionalColorLookupTable)
+```
+
+Expands a one-dimensional table into a three-dimensional one, so a `.cube` file of three
+curves can be a picture style (plan decision PS17).
+
+Each output channel is its own curve applied to the same input channel: the entry at
+red, green and blue sample `(r, g, b)` is `(curveR(r), curveG(g), curveB(b))`. The
+expanded table keeps the curves' input domain and title.
+
+- Parameter table: A table read and checked by ``CubeFile/init(data:)``.
+
 ## `ColorLookupTable/init(size:entries:domainMinimum:domainMaximum:title:)`
 
 public, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11152,6 +11448,21 @@ Creates a table from its entries, and checks it.
   first entry with a value that isn't finite or exceeds ``valueLimit``;
   ``ColorLookupTableError/invalidDomain`` for a bound that isn't finite or a lower bound
   that isn't below its upper bound.
+
+## `ColorLookupTable/init(storedData:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+init(storedData: Data) throws(ColorLookupTableError)
+```
+
+Reads a table in its stored form and checks it.
+
+- Parameter storedData: The file's bytes.
+- Throws: ``ColorLookupTableError/malformedLine(line:)`` with line 0 for a header that
+  isn't this format, or a length other than the size gives; the checks of
+  ``init(size:entries:domainMinimum:domainMaximum:title:)`` for its values.
 
 ## `ColorLookupTable/isAllowed(_:)`
 
@@ -11181,6 +11492,21 @@ upper bound (Cube LUT Specification 1.0, section 5.6).
   - minimum: The lower bounds.
   - maximum: The upper bounds.
 - Returns: Whether the domain is valid.
+
+## `ColorLookupTable/isWritableTitle(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+CubeWriter.swift`
+
+```swift
+static func isWritableTitle(_ title: String) -> Bool
+```
+
+Whether a title can be written on a `TITLE` line: not empty, printable ASCII (0x20 to
+0x7E), no double quote, and no longer than leaves the line within
+``CubeFile/maximumLineLength``.
+
+- Parameter title: The title.
+- Returns: Whether it can be written.
 
 ## `ColorLookupTable/littleEndianBytes(of:)`
 
@@ -11243,6 +11569,73 @@ limit here is set by need and by memory:
   **assumption**, not a survey), and it keeps one table under 3.3 MB of entries
   (65³ × 12 bytes), and its Core Image copy under 4.4 MB.
 
+## `ColorLookupTable/storageHeaderLength`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static let storageHeaderLength: Int
+```
+
+The header's length in bytes: the magic, the version, the size and six floats.
+
+## `ColorLookupTable/storageMagic`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static let storageMagic: [UInt8]
+```
+
+The four bytes a stored table starts with.
+
+## `ColorLookupTable/storageVersion`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static let storageVersion: UInt32
+```
+
+The stored format's version.
+
+## `ColorLookupTable/storedData`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+var storedData: Data { get }
+```
+
+The table in its stored form.
+
+## `ColorLookupTable/storedLength(size:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static func storedLength(size: Int) -> Int
+```
+
+The length of a stored table of a size, in bytes.
+
+- Parameter size: The table's size.
+- Returns: The header and three floats per entry.
+
+## `ColorLookupTable/storedSize(header:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static func storedSize(header: Data) -> Int?
+```
+
+The size a stored table's header gives, when the header is whole, of this format and
+version, and of a size the app takes.
+
+- Parameter header: At least the first ``storageHeaderLength`` bytes of the file.
+- Returns: The size, or `nil`.
+
 ## `ColorLookupTable/tetrahedral(_:_:_:corner:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11272,6 +11665,19 @@ static let texelByteCount: Int
 
 The bytes of one texel of ``cubeData``: four 32-bit floats.
 
+## `ColorLookupTable/text(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+CubeWriter.swift`
+
+```swift
+static func text(_ color: Color) -> String
+```
+
+A color as three numbers separated by spaces.
+
+- Parameter color: The color.
+- Returns: The text.
+
 ## `ColorLookupTable/title`
 
 public, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11281,7 +11687,7 @@ let title: String?
 ```
 
 The table's title, or `nil` when it has none. From a `.cube` file it is the `TITLE`
-keyword's text: printable ASCII only, at most 250 bytes.
+keyword's text: well-formed UTF-8 with no control characters, at most 250 bytes.
 
 ## `ColorLookupTable/unitDomainEntries`
 
@@ -11357,8 +11763,8 @@ case invalidCharacter(line: Int)
 ```
 
 A line holds a byte other than printable ASCII (0x20 to 0x7E) or a tab, such as a
-carriage return that isn't followed by a newline, a control byte or a non-ASCII
-character.
+carriage return that isn't followed by a newline, a control byte, a non-ASCII character
+outside a comment or title, or a title that isn't well-formed UTF-8.
 
 ## `ColorLookupTableError/invalidDomain`
 
@@ -11494,7 +11900,8 @@ public, declared in `Sources/NopeCore/ColorLookupTable.swift`
 case unsupportedKeyword(line: Int)
 ```
 
-A keyword the `.cube` format doesn't define, such as another application's extension.
+A keyword the `.cube` format doesn't define, such as another application's extension, or
+DaVinci Resolve's `LUT_3D_INPUT_RANGE` with a range other than 0 to 1.
 
 ## `ColorLookupTableError/wrongEntryCount(expected:found:)`
 
@@ -11505,6 +11912,47 @@ case wrongEntryCount(expected: Int, found: Int)
 ```
 
 The number of entries doesn't match the size.
+
+## `ColorTableSpace`
+
+public, declared in `Sources/NopeCore/ColorTableSpace.swift`
+
+Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum ColorTableSpace
+```
+
+The color space a color table is applied in: the space its input and output colors are
+encoded in, each component from 0 to 1 with that space's transfer function.
+
+The developer converts a copy's pixels into this space before the lookup and back to the
+copy's own space after it (Core Image's `CIColorCubeWithColorSpace`, its `inputColorSpace`).
+A color outside the space is clipped to it by that conversion, so a table applied in
+``sRGB`` clips the Display P3 colors that sRGB can't hold, in that copy only. Which space an
+app uses is its own configuration (decision 211); the repository's app applies picture styles in
+``sRGB``, the space most `.cube` files are made for (plan decision PS25).
+
+## `ColorTableSpace/displayP3`
+
+public, declared in `Sources/NopeCore/ColorTableSpace.swift`
+
+```swift
+case displayP3
+```
+
+Display P3 with the sRGB transfer function, the encoding of the copies' own pixels. Nothing
+is clipped.
+
+## `ColorTableSpace/sRGB`
+
+public, declared in `Sources/NopeCore/ColorTableSpace.swift`
+
+```swift
+case sRGB
+```
+
+sRGB (IEC 61966-2-1). Colors more saturated than sRGB can hold are clipped.
 
 ## `ComparisonCaptureBackend`
 
@@ -12407,8 +12855,9 @@ NopeDevelop) applies the look after the RAW decoder's own processing, at full re
 this order: first the ``toneCurve``, then the ``colorTable``. The RAW file (DNG) is never
 changed by it.
 
-Every value is checked when it is made (``ToneCurve``, ``ColorLookupTable``, ``ProfileName``,
-``DNGLookTableSize``), so a look that exists is within the package's limits.
+Every value is checked when it is made (``ToneCurve``, ``ColorLookupTable``), so a look that
+exists is within the package's limits. A look is never written into the DNG: the system drops
+a DNG look table (spike S6, `docs/plans/notes-1.2/LT-S6.md`, section 6).
 
 Honesty: a copy made with a curve or a table is not "as little processing as the camera
 allows". Such a statement is the app's own (decision 209, question 2 (a)); the package checks
@@ -12419,7 +12868,7 @@ let look = CopyLook(
     toneCurve: try ToneCurve(points: [
         .init(input: 0, output: 0), .init(input: 0.5, output: 0.6), .init(input: 1, output: 1),
     ]),
-    colorTable: nil, profileName: nil, dngLookTableSize: nil)
+    colorTable: nil, colorTableSpace: .displayP3)
 ```
 
 ## `CopyLook/changesCopies`
@@ -12442,28 +12891,25 @@ var colorTable: ColorLookupTable?
 ```
 
 The color table applied to the copies after the curve, or `nil` for none. Its input and
-output are Display P3 colors with the sRGB transfer function, each component from 0 to 1,
-the encoding of the copies' pixels.
+output are colors in ``colorTableSpace``, each component from 0 to 1.
 
-## `CopyLook/dngLookTableSize`
+## `CopyLook/colorTableSpace`
 
 public, declared in `Sources/NopeCore/CopyLook.swift`
 
 ```swift
-var dngLookTableSize: DNGLookTableSize?
+var colorTableSpace: ColorTableSpace
 ```
 
-The size of the DNG look table the color table would be converted to, or `nil`.
+The color space ``colorTable`` is applied in. A color outside it is clipped in the copy
+(``ColorTableSpace``).
 
-Not used yet, for the same reason as ``profileName``: no file carries a DNG look table
-today.
-
-## `CopyLook/init(toneCurve:colorTable:profileName:dngLookTableSize:)`
+## `CopyLook/init(toneCurve:colorTable:colorTableSpace:)`
 
 public, declared in `Sources/NopeCore/CopyLook.swift`
 
 ```swift
-init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?)
+init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace)
 ```
 
 Creates a look. Every argument is required: the package chooses none.
@@ -12471,8 +12917,7 @@ Creates a look. Every argument is required: the package chooses none.
 - Parameters:
   - toneCurve: The tone curve, or `nil`.
   - colorTable: The color table, or `nil`.
-  - profileName: The DNG camera profile's name, or `nil`; not written yet.
-  - dngLookTableSize: The DNG look table's size, or `nil`; not written yet.
+  - colorTableSpace: The color space the table is applied in.
 
 ## `CopyLook/none`
 
@@ -12482,21 +12927,8 @@ public, declared in `Sources/NopeCore/CopyLook.swift`
 static let none: CopyLook
 ```
 
-No curve, no table and no profile: the copies are developed as the RAW decoder leaves
-them.
-
-## `CopyLook/profileName`
-
-public, declared in `Sources/NopeCore/CopyLook.swift`
-
-```swift
-var profileName: ProfileName?
-```
-
-The name of the DNG camera profile the look would be written as, or `nil`.
-
-Not used yet: writing the look into the DNG as a camera profile waits for a device check
-(spike S6, `docs/plans/notes-1.2/LT-S6.md`), so no file carries this name today.
+No curve and no table: the copies are developed as the RAW decoder leaves
+them. Its table space, Display P3, is the copies' own and is never used.
 
 ## `CopyLook/toneCurve`
 
@@ -12531,24 +12963,22 @@ decoder's other processing (noise reduction, sharpening, lens correction and the
 
 ```swift
 let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
-    toneCurve: nil, colorTable: style, profileName: nil, dngLookTableSize: nil))
+    toneCurve: nil, colorTable: style, colorTableSpace: .sRGB))
 let unmodified = CopyRendering.neutral
 ```
 
-## `CopyRendering/init(developedLook:look:)`
+## `CopyRendering/init(_:)`
 
 public, declared in `Sources/NopeCore/CopyRendering.swift`
 
 ```swift
-init(developedLook: DevelopedLook, look: CopyLook)
+init(_ options: DevelopmentOptions)
 ```
 
-Creates the rendering a ``DevelopedLook`` has always meant: the full global tone curve for
-``DevelopedLook/standard`` and none for ``DevelopedLook/flat``, with a look after it.
+The rendering of a copy without a picture style of its own: the app's global tone curve
+amount and look (decision 211, question 2 (a); decision 208).
 
-- Parameters:
-  - developedLook: The person's Look.
-  - look: The look applied after the decoder.
+- Parameter options: The app's development options.
 
 ## `CopyRendering/init(toneCurveAmount:look:)`
 
@@ -12583,6 +13013,28 @@ static let neutral: CopyRendering
 ```
 
 No global tone curve and no look: the Neutral development of an unmodified copy.
+
+## `CopyRendering/styled(with:toneCurve:options:)`
+
+public, declared in `Sources/NopeCore/PictureStyleRendering.swift`
+
+```swift
+static func styled(with style: PictureStyle, toneCurve: Bool, options: PictureStyleRenderingOptions) -> CopyRendering
+```
+
+The rendering of a copy with a picture style (plan decisions PS23 and PS24).
+
+The style's table is applied after the development, in `options.tableSpace`. With
+`toneCurve` on (the person's Tone Curve with Styles setting), the copy is developed with
+the decoder's own standard tone curve first (amount 1), because most looks are made for
+pictures with a contrast curve; off, the table goes on the no-curve development (amount
+0). The RAW is never changed.
+
+- Parameters:
+  - style: The chosen style.
+  - toneCurve: Whether the person's Tone Curve with Styles setting is on.
+  - options: The app's style options.
+- Returns: The rendering for the styled copy.
 
 ## `CopyRendering/toneCurveAmount`
 
@@ -13067,7 +13519,24 @@ bytes.
   sample reader refuses them (Annex B, `UnknownOrRepeatedKeyword`).
 - Numbers are decimal, with an optional sign, an integer part, a fractional part or both,
   and an optional exponent (section 5.4). `nan`, `inf` and hexadecimal are refused.
-- Only printable ASCII and tabs are allowed (section 4).
+- Only printable ASCII and tabs are allowed (section 4), with three exceptions found in
+  ordinary downloaded files: a comment may hold characters beyond ASCII, as in a `©` sign,
+  because it is never read; a title may hold well-formed UTF-8, as in an accented letter;
+  and a UTF-8 byte order mark at the very start is skipped. Control bytes are refused
+  everywhere.
+- DaVinci Resolve's `LUT_3D_INPUT_RANGE` is accepted only as `0 1`, the default domain, in
+  a three-dimensional table without `DOMAIN_MIN` or `DOMAIN_MAX`; any other range is
+  refused.
+
+## `CubeFile/byteOrderMark`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let byteOrderMark: [UInt8]
+```
+
+The UTF-8 byte order mark, EF BB BF.
 
 ## `CubeFile/carriageReturn`
 
@@ -13216,6 +13685,17 @@ init()
 
 Creates a reader that has read nothing.
 
+## `CubeReader/inputRangeKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let inputRangeKeyword: String
+```
+
+DaVinci Resolve's keyword of a three-dimensional table's input range: two numbers, the
+lower and upper bound of every component. Accepted only as 0 to 1, the default domain.
+
 ## `CubeReader/isDigit(_:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -13258,6 +13738,23 @@ exponent of `e` or `E`, an optional sign and at least one digit.
 - Parameter field: The field.
 - Returns: Whether it is a number.
 
+## `CubeReader/isRefusedInTitle(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isRefusedInTitle(_ scalar: Unicode.Scalar) -> Bool
+```
+
+Whether a character is refused in a title: a C1 control character (C0 controls other
+than tab are refused for the whole line), the line and paragraph separators U+2028 and
+U+2029, or a bidirectional formatting character, which
+could make a name read differently from what it holds (Unicode Standard Annex #9,
+"Explicit Directional Formatting Characters", and U+061C).
+
+- Parameter scalar: The character.
+- Returns: Whether it is refused.
+
 ## `CubeReader/isSpace(_:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -13270,6 +13767,20 @@ Whether a byte is a space or a tab, the separators of section 4 (`<sp>`).
 
 - Parameter byte: The byte.
 - Returns: Whether it separates fields.
+
+## `CubeReader/isTextOrNonASCII(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isTextOrNonASCII(_ byte: UInt8) -> Bool
+```
+
+Whether a byte is allowed in a comment or a title: a text character, a tab, or a byte of
+a character beyond ASCII (0x80 to 0xFF), as in a UTF-8 © sign or accented letter.
+
+- Parameter byte: The byte.
+- Returns: Whether it is allowed in a comment or a title.
 
 ## `CubeReader/isTextOrTab(_:)`
 
@@ -13329,123 +13840,6 @@ static let titleKeyword: String
 ```
 
 The keyword of a title.
-
-## `DNGLookTableSize`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
-
-```swift
-struct DNGLookTableSize
-```
-
-The dimensions of the look table written into a DNG camera profile, checked before any
-conversion (decision 208, issue #358).
-
-Stability: stable since 1.2.
-
-The table is `ProfileLookTableDims` and `ProfileLookTableData` (DNG Specification 1.6.0.0,
-tags 50981 and 50982): hue, saturation and value divisions, with "HueDivisions >= 1",
-"SaturationDivisions >= 2" and "ValueDivisions >= 1", and three 32-bit floats per entry.
-
-## `DNGLookTableSize/dataByteCount`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-var dataByteCount: Int { get }
-```
-
-The size of the table's data in the DNG, in bytes: three 32-bit floats per entry.
-
-## `DNGLookTableSize/hue`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let hue: Int
-```
-
-The hue divisions.
-
-## `DNGLookTableSize/hueRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let hueRange: ClosedRange<Int>
-```
-
-The allowed hue divisions: 1 to 90.
-
-## `DNGLookTableSize/init(hue:saturation:value:)`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-init(hue: Int, saturation: Int, value: Int) throws(LookInputError)
-```
-
-Creates a size and checks it.
-
-- Parameters:
-  - hue: The hue divisions, in ``hueRange``.
-  - saturation: The saturation divisions, in ``saturationRange``.
-  - value: The value divisions, in ``valueRange``.
-- Throws: ``LookInputError/lookTableSizeOutOfRange`` for any division outside its range.
-
-## `DNGLookTableSize/maximumDataByteCount`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let maximumDataByteCount: Int
-```
-
-The upper bounds are the fine grid of spike S6 (`docs/plans/notes-1.2/LT-S6.md`, 90 × 30
-× 32), whose mean conversion error stayed under 0.4 ΔE 2000. They keep the table's data at
-most 1,036,800 bytes (90 × 30 × 32 entries × 12 bytes).
-
-## `DNGLookTableSize/saturation`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let saturation: Int
-```
-
-The saturation divisions.
-
-## `DNGLookTableSize/saturationRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let saturationRange: ClosedRange<Int>
-```
-
-The allowed saturation divisions: 2 to 30.
-
-## `DNGLookTableSize/value`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let value: Int
-```
-
-The value divisions.
-
-## `DNGLookTableSize/valueRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let valueRange: ClosedRange<Int>
-```
-
-The allowed value divisions: 1 to 32.
 
 ## `DNGPreviewOptions`
 
@@ -14106,51 +14500,6 @@ var size: OutputSize { get set }
 The size of both copies, as a fraction of the RAW's width and height.
 ``OutputSize/full`` by default: the RAW's own size, as before this option existed.
 
-## `DevelopedLook`
-
-public, declared in `Sources/NopeCore/DevelopedLook.swift`
-
-Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
-
-```swift
-enum DevelopedLook
-```
-
-How the app develops the HEIF and JPEG it makes from the RAW. The RAW (DNG) itself is never
-affected.
-
-Stability: stable since 1.2.
-
-Both looks demosaic the sensor data and apply the file's own white balance and color
-matrices, with noise reduction, sharpening, local contrast, local tone mapping and lens
-correction turned off (`docs/PRIVACY.md`, "How each file's metadata is built and checked"; owner
-decision, 2026-11-12). They differ only in the tone curve.
-
-``SaveSettings/developedLook`` holds the choice; a Settings screen shows it as a picker.
-
-## `DevelopedLook/flat`
-
-public, declared in `Sources/NopeCore/DevelopedLook.swift`
-
-```swift
-case flat
-```
-
-No tone curve: the image is linear to the scene, and only the output color space's
-standard transfer function is applied when it is encoded, so it looks flat and low in
-contrast. Meant for editing afterwards.
-
-## `DevelopedLook/standard`
-
-public, declared in `Sources/NopeCore/DevelopedLook.swift`
-
-```swift
-case standard
-```
-
-One global tone curve, the RAW developer's default for the camera, so the photo looks
-like a normal photo. The default.
-
 ## `DevelopmentOptions`
 
 public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
@@ -14163,14 +14512,15 @@ struct DevelopmentOptions
 
 The processing of the HEIF and JPEG copies an app develops from the single-frame Bayer RAW:
 the RAW decoder's noise reduction, sharpening, lens correction, detail, moiré reduction, local
-contrast and local tone mapping (decision 210; decision 211, item A12), and the app's own
-``look``, a tone curve and a color table applied after them (decision 208).
+contrast and local tone mapping (decision 210; decision 211, item A12), the decoder's global
+tone curve (``toneCurveAmount``; decision 211, question 2 (a)), and the app's own ``look``, a
+tone curve and a color table applied after them (decision 208).
 
 Stability: stable since 1.2.
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
-off and gives no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
+off, gives no global tone curve and no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
 under the person's Lens Corrections detail.
 
 Honesty: a copy made with any step on is not "as little processing as the camera allows". Such
@@ -14215,12 +14565,12 @@ var detail: Double { get set }
 
 Detail enhancement, 0 (none) to ``maximumDetail`` (`detailAmount`).
 
-## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:look:)`
+## `DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:toneCurveAmount:look:)`
 
 public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 
 ```swift
-init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook)
+init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, toneCurveAmount: Double, look: CopyLook)
 ```
 
 Creates the options. Every argument is required: the package chooses none.
@@ -14234,6 +14584,7 @@ Creates the options. Every argument is required: the package chooses none.
   - moireReduction: 0 to 1.
   - localContrast: 0 to 1.
   - localToneMapping: 0 to 1.
+  - toneCurveAmount: The decoder's global tone curve, 0 (none) to 1 (full).
   - look: The app's tone curve and color table, or ``CopyLook/none``.
 
 ## `DevelopmentOptions/isNeutral`
@@ -14244,7 +14595,7 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 var isNeutral: Bool { get }
 ```
 
-Whether every step is off and there is no look, as in ``neutral``.
+Whether every step is off, with no tone curve and no look, as in ``neutral``.
 
 ## `DevelopmentOptions/lensCorrection`
 
@@ -14328,7 +14679,8 @@ public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
 static let neutral: DevelopmentOptions
 ```
 
-Every step off and no look: the development the package has always done for its copies.
+Every step off, no global tone curve and no look: the Neutral development, linear to the
+scene (decision 207).
 
 ## `DevelopmentOptions/sharpness`
 
@@ -14339,6 +14691,20 @@ var sharpness: Double { get set }
 ```
 
 Sharpening, 0 (none) to 1 (`sharpnessAmount`).
+
+## `DevelopmentOptions/toneCurveAmount`
+
+public, declared in `Sources/NopeCore/DevelopmentOptions.swift`
+
+```swift
+var toneCurveAmount: Double { get set }
+```
+
+The decoder's global tone curve, from 0 (none: a linear response) to 1 (the full curve,
+the decoder's default for the camera); `CIRAWFilter`'s `boostAmount`. It applies to every
+copy without a picture style of its own (``CopyRendering``). Decision 211, question 2 (a):
+the package has no default and no look of its own; an app that wants its copies to look
+like a normal photo passes 1, and one that wants the linear development passes 0.
 
 ## `DevelopmentOptions/unit(_:)`
 
@@ -15122,6 +15488,9 @@ enum DimAfter
 
 How long Keep Screen On waits without a touch or photo before it dims the screen: the person's
 Dim After choice (issue #119, `docs/design/finish-1.0.md`, section 4), under Settings › Screen.
+The four longest choices came with issue #260 (`docs/design/release-1.2.md`, section 11); while
+Keep Screen On is used, the camera stays live until the screen dims, then pauses with it
+(``KeepScreenOnIdleHold``, plan decision 168 (a)).
 
 Stability: stable since 1.2.
 
@@ -15135,6 +15504,16 @@ On only: an interval series or an Astro run still dims the screen at once
 
 Stored by its raw value, which never changes once released (``NopeSettings/dimAfter``).
 
+## `DimAfter/fifteenMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case fifteenMinutes
+```
+
+After 15 minutes.
+
 ## `DimAfter/fiveMinutes`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
@@ -15145,6 +15524,16 @@ case fiveMinutes
 
 After 5 minutes.
 
+## `DimAfter/fortyFiveMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case fortyFiveMinutes
+```
+
+After 45 minutes.
+
 ## `DimAfter/never`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
@@ -15154,6 +15543,16 @@ case never
 ```
 
 Never, apart from Low Power Mode and heat. Uses more battery and can warm the phone.
+
+## `DimAfter/oneHour`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case oneHour
+```
+
+After 1 hour, which is also ``KeepScreenOnRule/limit``.
 
 ## `DimAfter/oneMinute`
 
@@ -15174,6 +15573,16 @@ static let standard: DimAfter
 ```
 
 The default: 2 minutes, Keep Screen On's time before the choice existed.
+
+## `DimAfter/thirtyMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case thirtyMinutes
+```
+
+After 30 minutes.
 
 ## `DimAfter/twoMinutes`
 
@@ -16859,8 +17268,8 @@ Stability: stable since 1.2.
 An app turns it into its ``NopeConfiguration/factorySettings`` with
 ``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
 here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,
-Neutral File Names, the hidden shooting modes, Last Photo Opens and Match Your Meter are part
-of it too, although no preset stores them: they are still settings with a first value.
+Neutral File Names, the hidden shooting modes and Last Photo Opens are part of it too, although
+no preset stores them: they are still settings with a first value.
 
 Privacy rule (AGENTS.md, "Fail closed"): whatever the app writes here, stored save settings
 that can't be read fall back to ``SaveSettings/init()``, the most private choice.
@@ -16999,12 +17408,12 @@ built-in values this way).
 
 - Parameter settings: The settings to read.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -17030,6 +17439,7 @@ Creates the values. Every argument is required: the package chooses none.
   - timerDelay: See ``timerDelay``.
   - burstSpeed: See ``burstSpeed``.
   - startsOnTimer: See ``startsOnTimer``.
+  - interval: See ``interval``.
   - showsSteadyHint: See ``showsSteadyHint``.
   - appearance: See ``appearance``.
   - customColors: See ``customColors``.
@@ -17037,11 +17447,22 @@ Creates the values. Every argument is required: the package chooses none.
   - whenSharing: See ``whenSharing``.
   - neutralFileNames: See ``neutralFileNames``.
   - showsProcessedMarker: See ``showsProcessedMarker``.
+  - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
   - photoSizes: See ``photoSizes``.
   - assistantAccess: See ``assistantAccess``.
   - assistantAsk: See ``assistantAsk``.
   - correctsDistortion: See ``correctsDistortion``.
-  - meterMatch: See ``meterMatch``.
+
+## `FactorySettings/interval`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var interval: IntervalSettings?
+```
+
+The interval series the camera starts from (``NopeSettings/interval``, issue #274), or
+`nil` for none: the camera then keeps its own (``CameraSetup/intervalSettings``).
 
 ## `FactorySettings/isNightModeOn`
 
@@ -17082,17 +17503,6 @@ var lastPhotoOpens: LastPhotoOpens
 ```
 
 What tapping the last photo opens (``NopeSettings/lastPhotoOpens``).
-
-## `FactorySettings/meterMatch`
-
-public, declared in `Sources/NopeCore/FactorySettings.swift`
-
-```swift
-var meterMatch: MeterMatch
-```
-
-Match Your Meter: the stops the Light Meter adds to its reading
-(``NopeSettings/meterMatch``; issue #391).
 
 ## `FactorySettings/neutralFileNames`
 
@@ -17167,6 +17577,16 @@ var showsManualControls: Bool
 ```
 
 Whether the manual controls are shown (``NopeSettings/showsManualControls``).
+
+## `FactorySettings/showsNoRAWOnLensButtons`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsNoRAWOnLensButtons: Bool
+```
+
+Whether the lens buttons say "No RAW" (``NopeSettings/showsNoRAWOnLensButtons``).
 
 ## `FactorySettings/showsProcessedMarker`
 
@@ -19433,6 +19853,44 @@ typealias FrameSaveResult = Result<(saved: SavedPhoto, preview: PhotoPreview?, f
 
 A frame's save: the saved photo, its preview and its saved files, or the error.
 
+## `FrontLensOffer`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum FrontLensOffer
+```
+
+Which front lenses the camera offers where the front camera offers more than one view, such as
+0.5× and 1× on the iPad Air (5th generation) (issue #297).
+
+Stability: stable since 1.2.
+
+## `FrontLensOffer/everyChoice`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case everyChoice
+```
+
+Every front lens the system reports.
+
+## `FrontLensOffer/uncroppedOnly`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case uncroppedOnly
+```
+
+One front lens where the front lenses are views of one front camera
+(``Lens/frontChoices(in:)``): the widest, which is not a crop of another
+(``Lens/offered(_:front:)``), offered as the device's only front camera. Front cameras beside different displays, such as the iPhone
+Duo's, are separate cameras, and each is kept.
+
 ## `GravitySource`
 
 public, declared in `Sources/NopeCore/Level.swift`
@@ -21010,7 +21468,8 @@ instead of polling (AGENTS.md, "no timers that keep running").
   on 2026-12-05): the paused message's button has the Voice Control name "Resume", and iOS
   gives apps no way to ask whether Voice Control is running. While anything blocks it, the
   idle time doesn't run: it counts again from the moment the block ends. Keep Screen On
-  doesn't block it.
+  blocks it until the screen dims at the Dim After time, and then the camera pauses at once
+  (issue #260, ``update(at:blockers:pausesNow:)``).
 - **Resuming:** a touch, or the message's button activated another way (Voice Control's
   "Resume", a keyboard), resumes the camera and does nothing else (the control under it isn't
   pressed and no photo is taken); a watch, Siri or Shortcuts request resumes it and is then
@@ -21033,7 +21492,7 @@ Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 enum Action
 ```
 
-What ``update(at:blockers:)`` asks the model to do.
+What ``update(at:blockers:pausesNow:)`` asks the model to do.
 
 ## `IdlePause/Action/none`
 
@@ -21119,6 +21578,17 @@ init(rawValue: Int)
 Creates a set from its bits.
 
 - Parameter rawValue: The bits.
+
+## `IdlePause/Blockers/keepScreenOn`
+
+public, declared in `Sources/NopeCore/IdlePause.swift`
+
+```swift
+static let keepScreenOn: IdlePause.Blockers
+```
+
+Keep Screen On holding the camera live until the screen dims (issue #260, plan decision
+168 (a); ``KeepScreenOnIdleHold/holdsLive``).
 
 ## `IdlePause/Blockers/lightMeter`
 
@@ -21359,12 +21829,12 @@ Resumes for a touch, a request or an assistive technology, and restarts the idle
 - Returns: Whether the camera must start, and whether the input is used up. When the camera
   wasn't paused, nothing starts and nothing is used up: the input does what it always does.
 
-## `IdlePause/update(at:blockers:)`
+## `IdlePause/update(at:blockers:pausesNow:)`
 
 public, declared in `Sources/NopeCore/IdlePause.swift`
 
 ```swift
-mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action
+mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers, pausesNow: Bool = false) -> Action
 ```
 
 Decides whether the camera pauses or resumes now.
@@ -21378,6 +21848,9 @@ Decides whether the camera pauses or resumes now.
 - Parameters:
   - instant: Now, on the monotonic clock.
   - blockers: What keeps the camera from pausing now.
+  - pausesNow: Whether to pause now without waiting for ``deadline``, when nothing blocks
+    it: Keep Screen On's screen has just dimmed (``KeepScreenOnIdleHold/released``).
+    `false` by default.
 - Returns: What to do.
 
 ## `IdleRuleWaiter`
@@ -23225,12 +23698,12 @@ Apple asks apps to reduce their work
 Owner decision 7 (`docs/plans/1.0.0-finish.md`, section 6). At `critical` the camera
 pauses, so Keep Screen On isn't used at all.
 
-## `KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)`
+## `KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isCameraPausedWhileIdle:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 
 ```swift
-init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
+init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isCameraPausedWhileIdle: Bool = false, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
 ```
 
 Creates the conditions.
@@ -23240,6 +23713,8 @@ Creates the conditions.
   - isActive: Whether the app is active in the foreground.
   - isCameraInFront: Whether the camera screen is in front.
   - isCameraRunning: Whether the camera is running.
+  - isCameraPausedWhileIdle: Whether the camera is paused for being idle; `false` by
+    default.
   - isBatteryLow: Whether the Battery Low warning shows.
   - isLowPowerMode: Whether Low Power Mode is on.
   - dimAfter: The Dim After choice; ``DimAfter/standard`` by default.
@@ -23274,6 +23749,21 @@ var isCameraInFront: Bool
 ```
 
 Whether the camera screen is in front: no sheet, popover or full-screen cover over it.
+
+## `KeepScreenOnConditions/isCameraPausedWhileIdle`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var isCameraPausedWhileIdle: Bool
+```
+
+Whether the camera is paused for being idle (``SessionStatus/pausedWhileIdle``). Keep
+Screen On paused it when the screen dimmed (``KeepScreenOnIdleHold/released``), so it stays
+used: the screen stays dimmed, with the paused message on it, until a touch or
+``KeepScreenOnRule/limit`` (`docs/design/release-1.2.md`, section 11). Not in Low Power Mode
+or when hot, where the idle pause is the app's own (``dimsSooner``), and not while Keep
+Screen On wasn't in use when the camera paused (``SeriesScreenKeeper``).
 
 ## `KeepScreenOnConditions/isCameraRunning`
 
@@ -23315,7 +23805,8 @@ var isUsed: Bool { get }
 ```
 
 Whether Keep Screen On is used now: the switch is on, the app is active, the camera
-screen is in front, the camera runs and the Battery Low warning doesn't show.
+screen is in front, the camera runs (or Keep Screen On paused it, outside Low Power Mode
+and heat: ``isCameraPausedWhileIdle``) and the Battery Low warning doesn't show.
 
 ## `KeepScreenOnConditions/off`
 
@@ -23351,12 +23842,22 @@ let dims: Bool
 
 Whether the screen is dimmed.
 
-## `KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:)`
+## `KeepScreenOnDecision/idleHold`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 
 ```swift
-init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?)
+let idleHold: KeepScreenOnIdleHold
+```
+
+What the camera's idle pause should do (``KeepScreenOnIdleHold``).
+
+## `KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:idleHold:)`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?, idleHold: KeepScreenOnIdleHold = .none)
 ```
 
 Creates a decision.
@@ -23366,6 +23867,7 @@ Creates a decision.
   - keepsAwake: Whether the idle timer is off.
   - dims: Whether the screen is dimmed.
   - nextChange: How long until the decision changes, or `nil`.
+  - idleHold: What the idle pause should do; ``KeepScreenOnIdleHold/none`` by default.
 
 ## `KeepScreenOnDecision/isUsed`
 
@@ -23408,6 +23910,59 @@ static let unused: KeepScreenOnDecision
 ```
 
 The setting isn't used: nothing is changed.
+
+## `KeepScreenOnIdleHold`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum KeepScreenOnIdleHold
+```
+
+What Keep Screen On asks of the camera's idle pause (issue #260; `docs/design/release-1.2.md`,
+section 11; plan decision 168 (a)): while it is used outside Low Power Mode and heat, the camera
+stays live until the screen dims at the Dim After time (with Never, until
+``KeepScreenOnRule/limit``), then dims and pauses together.
+
+Stability: stable since 1.2.
+
+The interface passes it to the camera with ``CameraIntent/setKeepScreenOnHold(_:)`` whenever
+``SeriesScreenKeeper/idleHold`` changes.
+
+## `KeepScreenOnIdleHold/holdsLive`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case holdsLive
+```
+
+The camera stays live: the Dim After time hasn't passed since the last touch or photo.
+
+## `KeepScreenOnIdleHold/none`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case none
+```
+
+Keep Screen On asks nothing: the idle pause is the app's own
+(``TimingOptions/idlePause``). It isn't used, or Low Power Mode or heat dims the screen
+sooner, or a series runs.
+
+## `KeepScreenOnIdleHold/released`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+case released
+```
+
+The Dim After time has passed: the camera pauses now, unless something else keeps it
+running (``IdlePause/Blockers``).
 
 ## `KeepScreenOnRule`
 
@@ -23463,6 +24018,16 @@ The delay of a choice.
 - Parameter choice: The Dim After choice.
 - Returns: The delay, or `nil` for ``DimAfter/never``.
 
+## `KeepScreenOnRule/DimDelays/fifteenMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var fifteenMinutes: Duration
+```
+
+For ``DimAfter/fifteenMinutes``.
+
 ## `KeepScreenOnRule/DimDelays/fiveMinutes`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
@@ -23473,12 +24038,22 @@ var fiveMinutes: Duration
 
 For ``DimAfter/fiveMinutes``.
 
-## `KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:)`
+## `KeepScreenOnRule/DimDelays/fortyFiveMinutes`
 
 public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 
 ```swift
-init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration)
+var fortyFiveMinutes: Duration
+```
+
+For ``DimAfter/fortyFiveMinutes``.
+
+## `KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:fifteenMinutes:thirtyMinutes:fortyFiveMinutes:oneHour:)`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration, fifteenMinutes: Duration, thirtyMinutes: Duration, fortyFiveMinutes: Duration, oneHour: Duration)
 ```
 
 Creates the delays.
@@ -23487,6 +24062,20 @@ Creates the delays.
   - oneMinute: The delay for 1 Minute.
   - twoMinutes: The delay for 2 Minutes.
   - fiveMinutes: The delay for 5 Minutes.
+  - fifteenMinutes: The delay for 15 Minutes.
+  - thirtyMinutes: The delay for 30 Minutes.
+  - fortyFiveMinutes: The delay for 45 Minutes.
+  - oneHour: The delay for 1 Hour.
+
+## `KeepScreenOnRule/DimDelays/oneHour`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var oneHour: Duration
+```
+
+For ``DimAfter/oneHour``.
 
 ## `KeepScreenOnRule/DimDelays/oneMinute`
 
@@ -23506,7 +24095,18 @@ public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 static let standard: KeepScreenOnRule.DimDelays
 ```
 
-The design's times: 1, 2 and 5 minutes (`docs/design/finish-1.0.md`, 4.1).
+The design's times: 1, 2 and 5 minutes (`docs/design/finish-1.0.md`, 4.1), and 15, 30
+and 45 minutes and 1 hour (`docs/design/release-1.2.md`, section 11).
+
+## `KeepScreenOnRule/DimDelays/thirtyMinutes`
+
+public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
+
+```swift
+var thirtyMinutes: Duration
+```
+
+For ``DimAfter/thirtyMinutes``.
 
 ## `KeepScreenOnRule/DimDelays/twoMinutes`
 
@@ -23533,9 +24133,9 @@ What the screen should do now.
   - lastActivity: When the person last touched the camera screen, changed a control or
     took a photo, or when the setting last started being used.
   - now: The time now, on the same clock.
-- Returns: Whether the idle timer is off, whether the screen is dimmed, and when that
-  next changes. After ``limit`` the idle timer is on again and a dimmed screen stays
-  dimmed until it is touched or locks.
+- Returns: Whether the idle timer is off, whether the screen is dimmed, when that next
+  changes, and what the idle pause should do. After ``limit`` the idle timer is on again
+  and a dimmed screen stays dimmed until it is touched or locks.
 
 ## `KeepScreenOnRule/dimDelays`
 
@@ -23559,7 +24159,7 @@ Creates a rule that dims after the same time for every Dim After choice but Neve
 UI tests and the clock test need.
 
 - Parameters:
-  - dimDelay: How long without activity before the screen dims, for 1, 2 and 5 minutes.
+  - dimDelay: How long without activity before the screen dims, for every choice but Never.
   - lowPowerDimDelay: The same in Low Power Mode and when the phone is hot.
   - limit: How long without activity before the phone's Auto-Lock applies again.
 
@@ -23586,7 +24186,9 @@ public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 var limit: Duration
 ```
 
-How long without activity before the phone's Auto-Lock applies again: 30 minutes.
+How long without activity before the phone's Auto-Lock applies again: 1 hour, so every
+Dim After time comes before it (`docs/design/release-1.2.md`, section 11; 30 minutes until
+1.2). With Never, the camera stays live until then.
 
 ## `KeepScreenOnRule/lowPowerDimDelay`
 
@@ -23607,7 +24209,7 @@ public, declared in `Sources/NopeCore/KeepScreenOnRule.swift`
 static let standard: KeepScreenOnRule
 ```
 
-The times of the design: 1, 2 or 5 minutes, 30 seconds and 30 minutes.
+The times of the design: 1 minute to 1 hour, 30 seconds and 1 hour.
 
 ## `KeptTopInset`
 
@@ -24390,6 +24992,34 @@ The closest distance the lens can focus at, in millimeters, as the camera report
 (−1). Used only to compare lenses for the close-up hint (``CameraModel/closeUpLens``); it
 is never shown: no device check has confirmed a value yet (docs/design/BRACKETING.md,
 check D5).
+
+## `Lens/offered(_:front:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens]
+```
+
+The lenses a device offers under a front lens choice (issue #297): all of them, or, with
+``FrontLensOffer/uncroppedOnly`` on a device whose front camera offers more than one view
+(``frontChoices(in:)`` of the front lenses not beside a display), only the view that is not
+a crop of another: the widest, the one with the lowest ``magnification``. It keeps its
+magnification, so it is still the front ultra wide lens (``isFrontUltraWide``) where it is
+one, and it is the device's only front lens, so Switch Camera goes to it. Rear lenses and
+front lenses beside a display are always kept.
+
+Why the widest: a crop of a camera's picture always sees less of the scene than the
+picture it is cut from. On the iPad Air (5th generation) both front views report a 1.65 mm
+focal length, and 1× is 28 mm and 0.5× 19 mm in 35 mm terms, with 1× at most 3088 and
+0.5× 4032 pixels wide, so 1× is a crop of the 0.5× view (measured on the device on
+2026-12-11; docs/TESTING.md, "Two front cameras on a device"). That both are one camera
+rests on Apple's technical specifications, which list one front camera.
+
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - offer: Which front lenses are offered.
+- Returns: The lenses offered, in display order.
 
 ## `Lens/photoDimensions`
 
@@ -27440,23 +28070,21 @@ Creates a value from its bits.
 
 - Parameter rawValue: The bits.
 
-## `LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)`
+## `LiveAnalysisNeeds/needed(for:isCleanView:)`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 
 ```swift
-static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool) -> LiveAnalysisNeeds
+static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 ```
 
-What the camera screen needs now: the histogram only while it is on and the manual
-controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+What the camera screen needs now: the histogram while it is on, outside clean
+view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
 while both are on, false color is drawn and zebras are not, so only false color is
 measured.
 
 - Parameters:
   - options: The overlay options.
-  - manualControlsShown: Whether the manual controls are on.
   - isCleanView: Whether clean view is on.
 - Returns: The needs; empty when no overlay that needs video is shown.
 
@@ -27737,7 +28365,7 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 
 Asks for what the screen shows now, and drops what it no longer needs.
 
-- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)``.
+- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:isCleanView:)``.
 
 Side effect: starts, changes or stops the backend's video analysis.
 
@@ -28847,38 +29475,6 @@ Stability: stable since 1.2.
 
 An interface shows one plain message, such as "This look can't be used.", without the case.
 
-## `LookInputError/bidirectionalCharacterInName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case bidirectionalCharacterInName
-```
-
-A profile name holds a bidirectional formatting character, which can make the name read
-differently from what it holds.
-
-## `LookInputError/controlCharacterInName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case controlCharacterInName
-```
-
-A profile name holds a control character (Unicode general category Cc, which includes
-NUL), or a line or paragraph separator.
-
-## `LookInputError/emptyName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case emptyName
-```
-
-A profile name is empty.
-
 ## `LookInputError/endPointsNotFixed`
 
 public, declared in `Sources/NopeCore/LookInputs.swift`
@@ -28899,26 +29495,6 @@ case inputsNotIncreasing(index: Int)
 ```
 
 The point at `index` has an input that isn't above the input of the point before it.
-
-## `LookInputError/lookTableSizeOutOfRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case lookTableSizeOutOfRange
-```
-
-A DNG look table's dimensions are outside the allowed ranges.
-
-## `LookInputError/nameTooLong`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case nameTooLong
-```
-
-A profile name is longer than ``ProfileName/maximumByteCount`` bytes in UTF-8.
 
 ## `LookInputError/pointOutOfRange(index:)`
 
@@ -30756,6 +31332,17 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Hides the close-up suggestion until the lens changes.
 
+## `ManualControlsModel/dismissSteadyHint()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func dismissSteadyHint()
+```
+
+Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
+(a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+
 ## `ManualControlsModel/driveOptions`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -31523,6 +32110,21 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Turns the camera's readings on, once.
+
+## `ManualControlsModel/steadyHintDismissed`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintDismissed: Bool { get set }
+```
+
+Whether the person closed "Hold it steady or use a tripod." while it was wanted
+(``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
+that is, once the shutter is fast enough again or the readings start over (issue #258,
+decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
+camera finds.
 
 ## `ManualControlsModel/stepExposureCompensation(by:)`
 
@@ -35003,6 +35605,42 @@ settings.setRemovesAllOptionalDetails(true) // every item off again
 
 The type is `Codable`, so an interface can store it; nothing in `NopeCore` writes it to disk.
 
+## `MetadataSettings/adoptFactoryChoices(of:outside:)`
+
+internal, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+mutating func adoptFactoryChoices(of factory: MetadataSettings, outside: Set<MetadataItem>)
+```
+
+Gives each detail outside the master switch that has no chosen setting yet the factory
+settings' value, and marks it chosen. ``NopeSettings`` calls it on stored settings, so
+settings saved before a detail got its own switch (1.1.0's, or a preset's) take the app's
+factory value for it once, and a switch the person has set is never changed.
+
+Privacy: this can turn a detail on, but only one the app's own factory settings turn on
+for a new install, and never one inside the master switch.
+
+- Parameters:
+  - factory: The app's factory metadata settings.
+  - outside: The details outside the master switch
+    (``NopeConfiguration/itemsOutsideRemoveAll``).
+
+## `MetadataSettings/chosenOutsideItems`
+
+internal, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var chosenOutsideItems: Set<MetadataItem> { get set }
+```
+
+The details outside the master switch whose switch has a chosen setting: one the app's
+factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
+``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
+outside the master switch don't list it, which is how an update tells "never chosen" from
+"turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions is on
+for everyone who updates from 1.1.0).
+
 ## `MetadataSettings/copyrightNotice`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -35022,7 +35660,8 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 var enabledItems: Set<MetadataItem> { get }
 ```
 
-The optional items that are on. Always empty while ``removesAllOptionalDetails`` is on.
+The optional items that are on. While ``removesAllOptionalDetails`` is on, only details
+the app keeps outside the master switch.
 
 ## `MetadataSettings/init()`
 
@@ -35058,6 +35697,20 @@ Whether an optional item is on.
 - Parameter item: The item.
 - Returns: `true` when the item will be written.
 
+## `MetadataSettings/namesPictureStyle`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var namesPictureStyle: Bool { get set }
+```
+
+Whether a photo saved with a picture style names the style (plan decision PS8): off by
+default, and outside the master switch, like ``signsPhotos``. Off, a signed photo's
+Content Credentials record only that a picture style was applied (PS9); on, they name
+it too. A style's name is the person's own text, so it stays out of files unless they
+turn this on.
+
 ## `MetadataSettings/ownerName`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -35077,36 +35730,44 @@ public, declared in `Sources/NopeCore/MetadataSettings.swift`
 var removesAllOptionalDetails: Bool { get }
 ```
 
-Whether "Remove all optional details" is on. When it is, ``enabledItems`` is empty.
+Whether "Remove all optional details" is on. When it is, ``enabledItems`` holds only
+details the app keeps outside the master switch (``NopeConfiguration/itemsOutsideRemoveAll``).
 
-## `MetadataSettings/set(_:isOn:)`
+## `MetadataSettings/set(_:isOn:outsideRemoveAll:)`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
 
 ```swift
-mutating func set(_ item: MetadataItem, isOn: Bool)
+mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
 ```
 
-Turns one optional item on or off. Turning an item on turns the master switch off.
+Turns one optional item on or off. Turning an item on turns the master switch off, unless
+the item is outside it.
 
 - Parameters:
   - item: The item.
   - isOn: Whether it is written.
+  - outsideRemoveAll: The items outside the master switch
+    (``NopeConfiguration/itemsOutsideRemoveAll``). Defaults to none.
 
-## `MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)`
+## `MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
 
 ```swift
-mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>)
+mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 ```
 
-Turns "Remove all optional details" on or off.
+Turns "Remove all optional details" on or off. Details outside the master switch keep
+their setting.
 
 - Parameters:
   - isOn: `true` turns every item off; `false` turns on exactly `items`.
   - items: The items that come on when the master is turned off: the app's choice.
     ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
+  - outside: The items outside the master switch, which keep their setting.
+    ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOutsideRemoveAll``.
+    Defaults to none.
 
 ## `MetadataSettings/signsPhotos`
 
@@ -35429,129 +36090,6 @@ case unreadable(String)
 ```
 
 Part of the file couldn't be read, so it can't be shown to be clean.
-
-## `MeterMatch`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
-
-```swift
-struct MeterMatch
-```
-
-Match Your Meter (issue #391): how many stops the person adds to the Light Meter's reading so
-that it agrees with a light meter they trust, in thirds of a stop from −2 to +2 stops.
-
-Stability: stable since 1.2.
-
-The person compares the two meters on the same scene and enters the difference: their meter's
-exposure value less the Light Meter's. A meter that reads EV 12 where the Light Meter reads
-EV 11 2/3 gives +1/3. The adjustment is one for the device, whichever lens is in use (the
-maintainer, 2026-12-22): no difference between lenses has been measured.
-
-It is added to the exposure value the page shows and to the exposure value the settings for
-another camera are worked out from (``LightMeter/otherCamera(exposureValue:calculator:)``). It
-never changes the camera's exposure, the meter scale, For This Photo, or any photo or file:
-``MeterReading/exposureValue`` stays the camera's own value.
-
-Honesty: it is not a calibration. One fixed adjustment can be right in the light it was set in
-and less right in much brighter or dimmer light, so an interface names it "matched to your
-meter" and claims no accuracy.
-
-```swift
-let match = MeterMatch(thirds: 1)           // +1/3 stop
-match.adjusted(11.0)                         // 11.333…
-```
-
-## `MeterMatch/adjusted(_:)`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-func adjusted(_ exposureValue: Double) -> Double
-```
-
-An exposure value with the adjustment added.
-
-- Parameter exposureValue: The Light Meter's exposure value, in EV at ISO 100.
-- Returns: The exposure value matched to the person's meter, in EV at ISO 100.
-
-## `MeterMatch/init(thirds:)`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-init(thirds: Int)
-```
-
-Creates an adjustment, moved inside ``thirdsRange`` when it lies outside it, as a value
-stored by another version could.
-
-- Parameter thirds: The adjustment in thirds of a stop; positive makes the reading
-  brighter (a higher exposure value).
-
-## `MeterMatch/isOn`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-var isOn: Bool { get }
-```
-
-Whether an adjustment is set, so the page says so beside the reading.
-
-## `MeterMatch/off`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-static let off: MeterMatch
-```
-
-No adjustment: the default, shown as "Off".
-
-## `MeterMatch/stops`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-var stops: Double { get }
-```
-
-The adjustment in stops (EV): −2 to +2.
-
-## `MeterMatch/thirds`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-let thirds: Int
-```
-
-The adjustment in thirds of a stop, within ``thirdsRange``.
-
-## `MeterMatch/thirdsPerStop`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-static let thirdsPerStop: Int
-```
-
-Thirds of a stop in one stop.
-
-## `MeterMatch/thirdsRange`
-
-public, declared in `Sources/NopeCore/MeterMatch.swift`
-
-```swift
-static let thirdsRange: ClosedRange<Int>
-```
-
-The adjustment's range, in thirds of a stop: −2 to +2 stops (the maintainer, 2026-12-22).
-Two stops is the widest difference the evidence in issue #391 reports between two meters
-("up to a stop") with a margin, and thirds are the steps the page's results are given in.
 
 ## `MeterReading`
 
@@ -36004,6 +36542,52 @@ case topRight
 ```
 
 The top-right third.
+
+## `MovableOverlay`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum MovableOverlay
+```
+
+A viewfinder overlay the person can move by dragging it, or with the Move actions of
+VoiceOver, Voice Control and Switch Control (issue #259; docs/design/release-1.2.md,
+section 13).
+
+Stability: stable since 1.2.
+
+## `MovableOverlay/falseColorLegend`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case falseColorLegend
+```
+
+The false-color legend.
+
+## `MovableOverlay/histogram`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case histogram
+```
+
+The live histogram.
+
+## `MovableOverlay/liveReadout`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case liveReadout
+```
+
+The live camera readout.
 
 ## `NeutralFileName`
 
@@ -36739,12 +37323,12 @@ The privacy switches' starting values are part of it, under the save settings' k
 that wants other starting values for Details in Each Photo, Location or Sign Each Photo
 puts them here.
 
-## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:timing:drive:)`
+## `NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:itemsOutsideRemoveAll:development:metadataText:dngPreview:viewer:capture:timing:drive:)`
 
 public, declared in `Sources/NopeCore/NopeConfiguration.swift`
 
 ```swift
-init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
+init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, itemsOutsideRemoveAll: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
 ```
 
 Creates a configuration. Every argument is required.
@@ -36758,6 +37342,8 @@ Creates a configuration. Every argument is required.
     as ``CameraSetup/factory``.
   - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
     turned off.
+  - itemsOutsideRemoveAll: The details with a switch of their own, outside Remove All
+    Optional Details.
   - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
   - metadataText: The generic camera model's text.
   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
@@ -36777,6 +37363,19 @@ var itemsOnWhenCustomizing: Set<MetadataItem>
 The optional details that come on when the person turns off Remove All Optional Details
 (``NopeSettings/setRemovesAllOptionalDetails(_:)``). The app's choice; the package has
 none of its own.
+
+## `NopeConfiguration/itemsOutsideRemoveAll`
+
+public, declared in `Sources/NopeCore/NopeConfiguration.swift`
+
+```swift
+var itemsOutsideRemoveAll: Set<MetadataItem>
+```
+
+The optional details that have a switch of their own, outside Remove All Optional
+Details: turning one on leaves the master switch as it is, and the master switch leaves
+it as it is (``MetadataSettings/set(_:isOn:outsideRemoveAll:)``). Whether one starts on is
+in ``factorySettings``. The app's choice; the package has none of its own.
 
 ## `NopeConfiguration/metadataPolicy`
 
@@ -37189,6 +37788,17 @@ The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
 Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
 it; presets leave it out (``presetExcludedKeys``).
 
+## `NopeSettings/Key/interval`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let interval: String
+```
+
+The interval series used last, as JSON (``StoredIntervalSettings``, issue #274).
+Missing until the camera's series first changes, and after Factory Defaults.
+
 ## `NopeSettings/Key/isNightModeFromAstro`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37251,17 +37861,6 @@ static let legacyManualControls: String
 
 The key the "Manual controls" option used before `NopeSettings`, migrated once.
 
-## `NopeSettings/Key/meterMatch`
-
-internal, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-static let meterMatch: String
-```
-
-Match Your Meter, a whole number of thirds of a stop (issue #391). Inside
-``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
-
 ## `NopeSettings/Key/neutralFileNames`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37306,8 +37905,7 @@ applying a preset should never make the phone start or stop making a sound
 holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
 changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
 Opens, which is how the camera screen behaves, not how a photo is taken
-(docs/design/release-1.1-final.md, 35.1); and Match Your Meter, which is about the
-device and the person's meter (issue #391).
+(docs/design/release-1.1-final.md, 35.1).
 
 ## `NopeSettings/Key/removedBurstLimit`
 
@@ -37319,6 +37917,17 @@ static let removedBurstLimit: String
 
 The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
 #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
+
+## `NopeSettings/Key/removedReadoutPin`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let removedReadoutPin: String
+```
+
+The key of Keep Readout in Clean View, which 1.0.0 and 1.1.0 stored (issue #52) and
+1.2.0 removed. A stored value is deleted at launch (``retiredKeys``) and ignored in a preset.
 
 ## `NopeSettings/Key/retiredKeys`
 
@@ -37360,6 +37969,16 @@ static let showsManualControls: String
 ```
 
 Whether the manual controls are shown, a Boolean.
+
+## `NopeSettings/Key/showsNoRAWOnLensButtons`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let showsNoRAWOnLensButtons: String
+```
+
+Whether the lens buttons say "No RAW", a Boolean (issue #267).
 
 ## `NopeSettings/Key/showsProcessedMarker`
 
@@ -37499,7 +38118,7 @@ Night mode then is the snapshot's, a choice the person made by applying it (a pr
 the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
 
 A snapshot without Last Photo Opens removes it, as a preset's does; the caller writes it
-back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)``,
+back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)``,
 which always stores it. Left removed, the next launch would decide it again from 1.0.0's
 marker (``SharedSettingsStore/decideLastPhotoOpens(in:)``), which every store holds after
 its first 1.1.0 launch, and give Viewer.
@@ -37643,17 +38262,6 @@ another appearance is chosen, so Custom can be returned to. Black and white
 (``ThemeCustomColors/standard``) by default; Factory Defaults returns to them. They are not checked for contrast (decided:
 docs/design/release-1.1.md, 13.1).
 
-## `NopeSettings/developedLook`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor var developedLook: DevelopedLook { get }
-```
-
-How the HEIF and JPEG copies are developed from the RAW. ``DevelopedLook/standard`` by
-default. The RAW is never changed by it.
-
 ## `NopeSettings/dimAfter`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37767,6 +38375,21 @@ does not, and an unreadable one is treated as holding none.
 - Parameter snapshot: A snapshot or a preset's settings.
 - Returns: `true` when it stores ``appearance``.
 
+## `NopeSettings/holdsOverlayPlaces(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor static func holdsOverlayPlaces(_ snapshot: NopeSettingsSnapshot) -> Bool
+```
+
+Whether a snapshot holds overlay places: a preset saved in 1.2.0 or later does, even with
+none moved (``makePresetSnapshot()``); one saved before does not, and an unreadable one is
+treated as holding none.
+
+- Parameter snapshot: A snapshot or a preset's settings.
+- Returns: `true` when it stores ``OverlayOptions/places``.
+
 ## `NopeSettings/holdsTimerDelay(_:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37798,6 +38421,11 @@ Unreadable stored save settings fall back to ``SaveSettings/init()``, which remo
 optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed"),
 whatever the factory settings hold.
 
+Stored save settings that predate a detail's own switch outside the master switch
+(``NopeConfiguration/itemsOutsideRemoveAll``) read that switch from the factory settings
+(``MetadataSettings/adoptFactoryChoices(of:outside:)``); it is stored with the person's
+next change to the save settings.
+
 Side effects: moves the "Manual controls" option stored before this type existed, and
 removes the values of removed settings (``Key/retiredKeys``), in the store.
 
@@ -37806,6 +38434,23 @@ removes the values of removed settings (``Key/retiredKeys``), in the store.
     App Group's suite. Tests pass ``InMemorySettingsStore``.
   - configuration: The app's configuration. There is none by default (decision 209): an
     app passes its own, such as `.app` in its configuration folder.
+
+## `NopeSettings/interval`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var interval: IntervalSettings? { get set }
+```
+
+The interval series used last (issue #274; docs/design/release-1.2.md, section 1): its
+interval, its number of photos or time, and its options, so the next launch starts from
+it. `nil` until the camera's series first changes (a new install, an update from 1.1.0) and
+after Factory Defaults; the camera then keeps its own. Stored when it changes
+(``storeRememberedDrive(_:changedFrom:)``) and given to the camera at launch
+(``CameraModel/restoreDrive(from:)``); the camera never reopens on Interval as its mode.
+In presets, though a preset's own series (``CameraSetup/intervalSettings``) is the one it
+applies, and is then stored.
 
 ## `NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)`
 
@@ -37871,6 +38516,18 @@ brightness control.
 
 Other features read it to work in the dark. The astro helper turns it on, and turns it off
 again when the helper ends if it turned it on (``CameraModel/setAstro(_:settings:)``).
+
+## `NopeSettings/itemsOutsideRemoveAll`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var itemsOutsideRemoveAll: Set<MetadataItem> { get }
+```
+
+The details with a switch of their own, outside the metadata master switch: the
+configuration's ``NopeConfiguration/itemsOutsideRemoveAll``. An interface shows them apart
+from the details the master switch turns off.
 
 ## `NopeSettings/keepsNightModeAfterAstro`
 
@@ -37959,24 +38616,6 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 ```
 
 Which optional metadata items each file carries. The default removes them all.
-
-## `NopeSettings/meterMatch`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor var meterMatch: MeterMatch { get set }
-```
-
-Match Your Meter (issue #391): how many stops the Light Meter adds to its reading, so that
-it agrees with a meter the person trusts. ``MeterMatch/off`` by default; one for the
-device, whichever lens is in use. It changes only the Light Meter's exposure value and the
-settings it works out for another camera: never the camera's exposure, the meter scale,
-For This Photo, or any photo or file.
-
-It is about the device and the person's meter, not a shooting setup, so no saved preset
-stores or changes it (``Key/presetExcludedKeys``); Factory Defaults turns it off (the
-maintainer, 2026-12-22). A stored value outside the range is moved inside it.
 
 ## `NopeSettings/mirrorsFrontCamera`
 
@@ -38127,14 +38766,14 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var rememberedDrive: RememberedDrive { get }
 ```
 
-The Timer and Burst choices as stored (issue #265).
+The Timer, Burst and Interval choices as stored (issues #265 and #274).
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil, meterMatch: MeterMatch? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
@@ -38160,8 +38799,6 @@ either (3.9 and 3.10).
     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     when a preset from before 1.1.0, which holds no look, is applied.
-  - meterMatch: The Match Your Meter adjustment to keep, or `nil` to keep the preset's,
-    which holds none: Off, for Factory Defaults.
 
 ## `NopeSettings/save`
 
@@ -38171,7 +38808,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var save: SaveSettings { get set }
 ```
 
-What each photo saves: formats, the HEIF and JPEG look, metadata and the signature switch.
+What each photo saves: formats, the HEIF and JPEG options, metadata and the signature switch.
 
 ## `NopeSettings/savesDevelopedFormat`
 
@@ -38200,6 +38837,18 @@ device can save; HEIF then stands in, the processed fallback a lens gives by def
 - Parameter deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
 - Returns: ``orderedFormats`` without RAW on a device that has none, or HEIF when nothing
   else is left.
+
+## `NopeSettings/setAlsoSaveUnmodified(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setAlsoSaveUnmodified(_ isOn: Bool)
+```
+
+Sets Also Save Unmodified (plan decision PS23), and saves the change.
+
+- Parameter isOn: Whether the unmodified copy is saved beside a styled one.
 
 ## `NopeSettings/setAppearance(_:)`
 
@@ -38240,6 +38889,20 @@ Assistant Access page calls it.
 
 - Parameter level: The choice.
 
+## `NopeSettings/setChosenPictureStyle(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setChosenPictureStyle(_ id: PictureStyleID?)
+```
+
+Chooses the picture style for the HEIF and JPEG copies, or None, and saves the choice
+(plan decisions PS6 and PS7). The interface passes what ``PictureStyleLibrary/step(_:from:)``
+returns for a swipe, or the person's pick in the format menu or Settings.
+
+- Parameter id: The style's identifier, or `nil` for None.
+
 ## `NopeSettings/setCorrectsDistortion(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38269,18 +38932,6 @@ color keeps its stored value. The color is already 8-bit sRGB
 - Parameters:
   - color: The color.
   - role: Which of the two it is.
-
-## `NopeSettings/setDevelopedLook(_:)`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor func setDevelopedLook(_ look: DevelopedLook)
-```
-
-Sets how the HEIF and JPEG copies are developed, and saves the change.
-
-- Parameter look: The look.
 
 ## `NopeSettings/setDimAfter(_:)`
 
@@ -38430,21 +39081,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Turns one metadata item on or off, and saves the change.
 
 - Parameters:
-  - item: The item. See ``MetadataSettings/set(_:isOn:)``.
+  - item: The item. See ``MetadataSettings/set(_:isOn:outsideRemoveAll:)``.
   - isIncluded: Whether files should carry the item.
-
-## `NopeSettings/setMeterMatch(_:)`
-
-public, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-@MainActor func setMeterMatch(_ match: MeterMatch)
-```
-
-Sets Match Your Meter, and saves the change, on the device only. The Light Meter shows the
-new value at once.
-
-- Parameter match: The adjustment; ``MeterMatch/off`` for none.
 
 ## `NopeSettings/setMirrorsFrontCamera(_:)`
 
@@ -38457,6 +39095,20 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Sets whether front camera photos are saved mirrored, and saves the change.
 
 - Parameter isOn: Whether they are mirrored.
+
+## `NopeSettings/setNamesPictureStyle(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setNamesPictureStyle(_ isOn: Bool)
+```
+
+Sets whether a styled photo names its picture style (plan decision PS8, the switch on
+Details in Each Photo), and saves the change.
+
+- Parameter isOn: Whether a styled photo names its style. See
+  ``MetadataSettings/namesPictureStyle``.
 
 ## `NopeSettings/setNeutralFileNames(_:)`
 
@@ -38499,6 +39151,35 @@ Records whether the astro helper turned night mode on, and saves it.
 
 - Parameter isOn: The new ``isNightModeFromAstro``.
 
+## `NopeSettings/setOverlayPlace(_:for:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor func setOverlayPlace(_ place: OverlayPlace?, for overlay: MovableOverlay, in layout: OverlayLayout)
+```
+
+Moves an overlay to a place in a layout, or returns it to the app's place with `nil`, and
+saves the change.
+
+- Parameters:
+  - place: The place, or `nil` for the app's place.
+  - overlay: The overlay.
+  - layout: The layout the place is for.
+
+## `NopeSettings/setOverlayPlaces(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor func setOverlayPlaces(_ places: OverlayPlaces)
+```
+
+Replaces every overlay place, and saves the change: a preset from before 1.2.0, which
+holds no places, leaves them as they were.
+
+- Parameter places: The places.
+
 ## `NopeSettings/setOverlays(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38538,19 +39219,6 @@ Sets what a pinch on the viewfinder does, and saves the change.
 
 - Parameter action: Switch Lenses or Off.
 
-## `NopeSettings/setPinsLiveReadout(_:)`
-
-public, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-@MainActor func setPinsLiveReadout(_ isOn: Bool)
-```
-
-Pins the live camera readout so it stays in clean view, or unpins it, and saves the
-change.
-
-- Parameter isOn: Whether the readout stays in clean view.
-
 ## `NopeSettings/setRAWPairing(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38575,7 +39243,7 @@ Turns the metadata master switch on or off, and saves the change.
 
 Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
 
-- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
+- Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)``.
 
 ## `NopeSettings/setShootingMode(_:isShown:)`
 
@@ -38641,7 +39309,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 Shows or hides the histogram, and saves the change.
 
-- Parameter isOn: Whether the histogram is shown with the manual controls.
+- Parameter isOn: Whether the histogram is shown.
 
 ## `NopeSettings/setShowsLevel(_:)`
 
@@ -38690,6 +39358,30 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Shows or hides the manual controls on the camera screen, and saves the change.
 
 - Parameter isOn: Whether the manual controls are shown.
+
+## `NopeSettings/setShowsNoRAWOnLensButtons(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
+```
+
+Shows or hides "No RAW" on the lens buttons, and saves the change (issue #267).
+
+- Parameter isOn: Whether a lens button says "No RAW" on a lens without Bayer RAW.
+
+## `NopeSettings/setShowsPictureStyleName(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsPictureStyleName(_ isOn: Bool)
+```
+
+Sets Show Style Name (issue #362), and saves the change.
+
+- Parameter isOn: Whether the camera shows the active picture style's name.
 
 ## `NopeSettings/setShowsProcessedMarker(_:)`
 
@@ -38777,6 +39469,18 @@ Sets whether night mode tints the live viewfinder red, and saves the change.
 
 - Parameter isOn: Whether the viewfinder is tinted in night mode.
 
+## `NopeSettings/setToneCurveWithStyles(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setToneCurveWithStyles(_ isOn: Bool)
+```
+
+Sets Tone Curve with Styles (plan decision PS24), and saves the change.
+
+- Parameter isOn: Whether a styled copy gets the standard tone curve first.
+
 ## `NopeSettings/setTorchLevel(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38847,6 +39551,19 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Whether the camera screen shows the manual controls. Off by default, so the camera stays
 simple unless the person asks (AGENTS.md, "Cognitive").
+
+## `NopeSettings/showsNoRAWOnLensButtons`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var showsNoRAWOnLensButtons: Bool { get set }
+```
+
+Whether the lens buttons say "No RAW" (or show the struck "RAW") on a lens without Bayer
+RAW (issue #267). On by default. Off draws such a lens like the others, and changes only
+what is drawn: the format status still says the photo won't be RAW, and VoiceOver still
+reads "No RAW" with the lens.
 
 ## `NopeSettings/showsProcessedMarker`
 
@@ -38964,8 +39681,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func storeRememberedDrive(_ choices: RememberedDrive, changedFrom old: RememberedDrive? = nil)
 ```
 
-Stores the camera's Timer and Burst choices (``CameraModel/rememberedDrive``) when they
-changed (issue #265). Only a value that changed on the camera, and differs from the stored
+Stores the camera's Timer, Burst and Interval choices (``CameraModel/rememberedDrive``) when
+they changed (issues #265 and #274). Only a value that changed on the camera, and differs from the stored
 one, is written: a value that stays at its default is never written, and a value the camera
 didn't change keeps what a preset stored.
 
@@ -39151,8 +39868,8 @@ A factory snapshot holding every value of `factory`, stored as ``NopeSettings`` 
 each one, so ``NopeSettings`` reads exactly these values from it.
 
 The values are written under every settings key: the snapshot then holds every setting, so
-none reads as the package's built-in value. A nil ``FactorySettings/appearance`` is the one
-value left out, as the settings never store one. The save settings carry the steady hint,
+none reads as the package's built-in value. A nil ``FactorySettings/appearance`` or
+``FactorySettings/interval`` is left out, as the settings never store one. The save settings carry the steady hint,
 When Sharing and Neutral File Names of their own fields, as the setters keep them.
 
 - Parameter factory: Every setting's value.
@@ -39197,6 +39914,24 @@ Stability: stable since 1.2.
 The viewfinder doesn't take this kind; ``ColorLookupTable`` is the one it uses. It is read
 and checked here so that a later version can convert it, and so that a file of this kind is
 told apart from a malformed one.
+
+## `OneDimensionalColorLookupTable/curve(_:at:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+OneDimensional.swift`
+
+```swift
+func curve(_ channel: KeyPath<ColorLookupTable.Color, Float>, at value: Float) -> Float
+```
+
+One channel's curve at an input, interpolated linearly between the two samples around
+it (Cube LUT Specification 1.0, section 8). An input outside the domain is clamped to it,
+as ``ColorLookupTable/color(for:)`` does.
+
+- Parameters:
+  - channel: The channel of the entries and of the domain.
+  - value: The input, in the table's input encoding.
+- Returns: The curve's output. It lies between two of the curve's own samples, so it is
+  finite and within ``ColorLookupTable/valueLimit``.
 
 ## `OneDimensionalColorLookupTable/domainMaximum`
 
@@ -39438,6 +40173,233 @@ var scale: Double { get }
 
 The fraction of the width and height the copy keeps: 1, 0.5 or 0.25.
 
+## `OverlayFrame`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayFrame
+```
+
+A rectangle in points, for ``OverlayPlacement``: the x axis runs from the leading edge, the
+y axis from the top.
+
+Stability: stable since 1.2.
+
+## `OverlayFrame/grown(by:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func grown(by distance: Double) -> OverlayFrame
+```
+
+The frame grown by a distance on every side; a negative distance shrinks it.
+
+- Parameter distance: The distance, in points.
+- Returns: The grown frame.
+
+## `OverlayFrame/height`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var height: Double
+```
+
+The height.
+
+## `OverlayFrame/init(centerX:centerY:width:height:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(centerX: Double, centerY: Double, width: Double, height: Double)
+```
+
+A frame of a size centered on a point.
+
+- Parameters:
+  - centerX: The center's distance from the leading edge, in points.
+  - centerY: The center's distance from the top edge, in points.
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `OverlayFrame/init(x:y:width:height:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(x: Double, y: Double, width: Double, height: Double)
+```
+
+Creates a frame.
+
+- Parameters:
+  - x: The leading edge, in points.
+  - y: The top edge, in points.
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `OverlayFrame/isEmpty`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether the frame has no area, as an empty row reports.
+
+## `OverlayFrame/maxX`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var maxX: Double { get }
+```
+
+The trailing edge.
+
+## `OverlayFrame/maxY`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var maxY: Double { get }
+```
+
+The bottom edge.
+
+## `OverlayFrame/midX`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var midX: Double { get }
+```
+
+The center's distance from the leading edge.
+
+## `OverlayFrame/midY`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var midY: Double { get }
+```
+
+The center's distance from the top edge.
+
+## `OverlayFrame/overlaps(_:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func overlaps(_ other: OverlayFrame) -> Bool
+```
+
+Whether two frames overlap with some area. Frames that only touch don't, and an empty
+frame overlaps nothing.
+
+- Parameter other: The other frame.
+- Returns: `true` when they overlap.
+
+## `OverlayFrame/width`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var width: Double
+```
+
+The width.
+
+## `OverlayFrame/x`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var x: Double
+```
+
+The leading edge.
+
+## `OverlayFrame/y`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var y: Double
+```
+
+The top edge.
+
+## `OverlayLayout`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayLayout
+```
+
+The camera layouts that keep their own overlay places: an overlay moved with the iPhone
+upright keeps that place, and another with it on its side (docs/design/release-1.2.md,
+section 13, "Stored relative to the picture").
+
+Stability: stable since 1.2.
+
+## `OverlayLayout/column`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case column
+```
+
+The picture beside a control column: iPad, and any window wider than tall.
+
+## `OverlayLayout/current(isColumn:isSideways:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func current(isColumn: Bool, isSideways: Bool) -> OverlayLayout
+```
+
+The layout for a camera screen.
+
+- Parameters:
+  - isColumn: Whether the picture is beside a control column.
+  - isSideways: Whether the stacked layout's contents are turned upright because the
+    iPhone is on its side. Ignored in the column layout, which rotates for real.
+- Returns: The layout.
+
+## `OverlayLayout/stackedSideways`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case stackedSideways
+```
+
+The stacked layout with the iPhone on its side: the overlays turn upright with the rest
+of the picture's contents.
+
+## `OverlayLayout/stackedUpright`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case stackedUpright
+```
+
+The picture between bands above and below it, held upright.
+
 ## `OverlayOptions`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -39478,16 +40440,6 @@ static let gridStyle: String
 ```
 
 The grid style, a ``GridStyle`` raw value.
-
-## `OverlayOptions/Key/pinsLiveReadout`
-
-internal, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-static let pinsLiveReadout: String
-```
-
-Whether the live camera readout stays in clean view, a Boolean.
 
 ## `OverlayOptions/Key/removedSpiralPlacement`
 
@@ -39626,16 +40578,27 @@ var isAnyOn: Bool { get }
 
 Whether any overlay is on, for the settings row's summary.
 
-## `OverlayOptions/pinsLiveReadout`
+## `OverlayOptions/places`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 ```swift
-var pinsLiveReadout: Bool
+var places: OverlayPlaces
 ```
 
-Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
-view hides it with the other controls. Off by default.
+Where the person moved the histogram, the false-color legend and the live camera readout,
+per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
+presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
+
+## `OverlayOptions/placesKey`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let placesKey: String
+```
+
+The store key of ``places``, a string (``OverlayPlaces``).
 
 ## `OverlayOptions/showsFalseColor`
 
@@ -39676,7 +40639,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 var showsHistogram: Bool
 ```
 
-Whether the live histogram and clipping indicators are shown with the manual controls.
+Whether the live histogram and clipping indicators are shown.
 
 ## `OverlayOptions/showsLevel`
 
@@ -39707,8 +40670,8 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool
 ```
 
-Whether the live camera readout is shown on a camera screen: when it is on, and in clean
-view only when it is pinned (issue #52).
+Whether the live camera readout is shown on a camera screen: when it is on, and not
+in clean view, which hides it with the other controls (issue #52).
 
 - Parameter isCleanView: Whether clean view is on.
 - Returns: `true` if the readout is shown.
@@ -39746,6 +40709,422 @@ var zebraLevel: ZebraLevel
 
 The brightness at or above which zebra stripes are drawn: Clipping by default, the same
 cells the histogram counts as clipped (decision 110).
+
+## `OverlayPlace`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayPlace
+```
+
+Where a moved overlay's center is, as fractions of the picture's width and height, measured
+from its leading and top edges. Fractions, not points, so a change of window size keeps the
+overlay in the same relative place and right-to-left mirrors it.
+
+Stability: stable since 1.2.
+
+## `OverlayPlace/init(x:y:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init?(x: Double, y: Double)
+```
+
+Creates a place, or returns `nil` when a fraction is not a finite number from 0 to 1.
+
+- Parameters:
+  - x: The center's distance from the leading edge, as a fraction of the width.
+  - y: The center's distance from the top edge, as a fraction of the height.
+
+## `OverlayPlace/region`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var region: OverlayRegion { get }
+```
+
+Which ninth of the picture the place is in, for VoiceOver's "Moved to top leading".
+
+## `OverlayPlace/x`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+let x: Double
+```
+
+The center's distance from the leading edge, as a fraction of the width, 0 to 1.
+
+## `OverlayPlace/y`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+let y: Double
+```
+
+The center's distance from the top edge, as a fraction of the height, 0 to 1.
+
+## `OverlayPlacement`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+enum OverlayPlacement
+```
+
+The rules for where a moved overlay may stay (issue #259; docs/design/release-1.2.md,
+section 13, decision 171 (b)): inside the picture, a margin from its edges, and not over a
+control or another overlay. Dropped over one of those, it goes to the nearest place that is
+free. Any interface can use them; they hold no sizes of their own.
+
+Stability: stable since 1.2.
+
+## `OverlayPlacement/clamped(_:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func clamped(_ frame: OverlayFrame, in area: OverlayFrame) -> OverlayFrame
+```
+
+A frame moved inside an area: as close to where it was as the area allows. A frame larger
+than the area along an axis is centered on that axis.
+
+- Parameters:
+  - frame: The frame.
+  - area: Where it may be.
+- Returns: The frame inside the area.
+
+## `OverlayPlacement/frame(width:height:at:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func frame(width: Double, height: Double, at place: OverlayPlace, in picture: OverlayFrame) -> OverlayFrame
+```
+
+The frame of an overlay of a size at a stored place, before the rules above apply.
+
+- Parameters:
+  - width: The overlay's width, in points.
+  - height: The overlay's height, in points.
+  - place: The stored place.
+  - picture: The picture's frame, in points.
+- Returns: The frame centered on the place.
+
+## `OverlayPlacement/place(of:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func place(of frame: OverlayFrame, in picture: OverlayFrame) -> OverlayPlace?
+```
+
+The place to store for a frame: its center as fractions of the picture.
+
+- Parameters:
+  - frame: The overlay's frame, in points.
+  - picture: The picture's frame, in points.
+- Returns: The place, or `nil` for a picture with no area.
+
+## `OverlayPlacement/resolved(_:in:avoiding:gap:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func resolved(_ wanted: OverlayFrame, in area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+```
+
+Where an overlay stays: the wanted frame moved inside the area, then, if it lies over a
+blocked frame (a control, a row of the camera or another overlay), the nearest free frame,
+along the shortest path from where it was wanted.
+
+The candidates are the wanted place and the places that touch each blocked frame, a gap
+away, on each side; for rectangles that is where the nearest free place lies.
+
+- Parameters:
+  - wanted: Where the overlay was dropped or stored, in points.
+  - area: Where it may be: the picture less its margin.
+  - blocked: The frames it may not lie over. Empty frames are ignored.
+  - gap: The least distance from a blocked frame, in points.
+- Returns: The frame, or `nil` when the overlay doesn't fit the area or no free place is
+  left; the interface then leaves it out until there is room, as it does for the aids
+  today.
+
+## `OverlayPlacement/stepShare`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let stepShare: Double
+```
+
+The share of the picture one step moves (docs/design/release-1.2.md, section 13: "each a
+tenth of the picture").
+
+## `OverlayPlacement/stepped(_:_:picture:area:avoiding:gap:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func stepped(_ frame: OverlayFrame, _ step: OverlayStep, picture: OverlayFrame, area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+```
+
+Where a step moves an overlay: a tenth of the picture in the step's direction, or as many
+tenths as it takes to pass what is in the way, up to the area's edge.
+
+- Parameters:
+  - frame: Where the overlay is now, in points.
+  - step: The direction.
+  - picture: The picture, whose width or height sets the step's length.
+  - area: Where the overlay may be.
+  - blocked: The frames it may not lie over.
+  - gap: The least distance from a blocked frame, in points.
+- Returns: The new frame, or `nil` when it can't move that way (at the edge, or nothing
+  free before it).
+
+## `OverlayPlaces`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayPlaces
+```
+
+The places the person moved overlays to, per overlay and layout. An overlay with no place
+in a layout is where the app puts it.
+
+Stability: stable since 1.2.
+
+Stored as one string under one settings key, so it is in presets and in the Lock Screen
+camera's snapshot like every other setting. A part of the string this version can't read is
+left out (AGENTS.md, "Fail closed"): that overlay goes back to the app's place.
+
+## `OverlayPlaces/init()`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init()
+```
+
+Creates the defaults: every overlay where the app puts it.
+
+## `OverlayPlaces/init(storedValue:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(storedValue: String)
+```
+
+Reads places from their stored form, leaving out any entry that can't be read.
+
+- Parameter storedValue: The stored form, ``storedValue``.
+
+## `OverlayPlaces/isEmpty`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether no overlay was moved in any layout.
+
+## `OverlayPlaces/storedValue`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var storedValue: String { get }
+```
+
+The stored form: `overlay@layout=x,y` entries, sorted, each fraction to three decimals
+(a thousandth of a 1,376-point iPad side is under 1.4 points), separated by semicolons.
+Empty when no overlay was moved.
+
+## `OverlayPlaces/subscript(_:_:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+subscript(overlay: MovableOverlay, layout: OverlayLayout) -> OverlayPlace? { get set }
+```
+
+Where an overlay was moved to in a layout, or `nil` where the app puts it. Setting `nil`
+returns it to the app's place.
+
+- Parameters:
+  - overlay: The overlay.
+  - layout: The layout.
+
+## `OverlayRegion`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayRegion
+```
+
+A ninth of the picture, named for VoiceOver after a move ("Moved to top leading").
+
+Stability: stable since 1.2.
+
+## `OverlayRegion/bottom`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottom
+```
+
+The middle of the bottom edge.
+
+## `OverlayRegion/bottomLeading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottomLeading
+```
+
+The bottom leading corner.
+
+## `OverlayRegion/bottomTrailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottomTrailing
+```
+
+The bottom trailing corner.
+
+## `OverlayRegion/center`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case center
+```
+
+The center.
+
+## `OverlayRegion/leading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case leading
+```
+
+The middle of the leading edge.
+
+## `OverlayRegion/top`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case top
+```
+
+The middle of the top edge.
+
+## `OverlayRegion/topLeading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case topLeading
+```
+
+The top leading corner.
+
+## `OverlayRegion/topTrailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case topTrailing
+```
+
+The top trailing corner.
+
+## `OverlayRegion/trailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case trailing
+```
+
+The middle of the trailing edge.
+
+## `OverlayStep`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayStep
+```
+
+One step of a move without dragging: a tenth of the picture in a direction (VoiceOver's
+"Move Up" and the others).
+
+Stability: stable since 1.2.
+
+## `OverlayStep/down`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case down
+```
+
+Toward the bottom edge.
+
+## `OverlayStep/leading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case leading
+```
+
+Toward the leading edge.
+
+## `OverlayStep/trailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case trailing
+```
+
+Toward the trailing edge.
+
+## `OverlayStep/up`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case up
+```
+
+Toward the top edge.
 
 ## `PendingFrame`
 
@@ -41703,7 +43082,7 @@ The preview's longest side, in pixels.
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
-Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 
 ```swift
 enum Processing
@@ -41721,15 +43100,27 @@ case byDevice
 
 Processed by the phone's camera, because the lens can't save RAW.
 
-## `PhotoDetails/Processing/developed(_:)`
+## `PhotoDetails/Processing/developed`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-case developed(DevelopedLook)
+case developed
 ```
 
-Developed by the app from the RAW, with this look.
+Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
+
+## `PhotoDetails/Processing/developedWithToneCurve`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+case developedWithToneCurve
+```
+
+Developed by the app from the RAW with a picture style and the global tone curve,
+because the app's Tone Curve with Styles setting was on
+(``AppliedPictureStyle/hasToneCurve``).
 
 ## `PhotoDetails/Processing/none`
 
@@ -42752,12 +44143,12 @@ let appName: String
 The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
 part of `Software` from the system's; empty when the plan named no app.
 
-## `PhotoDetails/build(files:plan:look:signature:timings:rawClipping:distortionCorrection:options:pairing:capture:)`
+## `PhotoDetails/build(files:plan:signature:timings:rawClipping:distortionCorrection:options:pairing:capture:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func build(files: [CheckedFile], plan: MetadataPlan, look: DevelopedLook, signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif, capture: CaptureReport? = nil) -> PhotoDetails
+static func build(files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif, capture: CaptureReport? = nil) -> PhotoDetails
 ```
 
 Builds the details of one saved photo.
@@ -42765,7 +44156,6 @@ Builds the details of one saved photo.
 - Parameters:
   - files: Each saved file with its read-back, in the order they were built.
   - plan: The metadata plan the files were written with.
-  - look: The look HEIF and JPEG were developed with.
   - signature: The photo's signature status.
   - timings: The measured timings.
   - rawClipping: The clipping counted at capture time, or `nil`.
@@ -42908,19 +44298,18 @@ The shutter and ISO the camera reported, shown marked "Not in the files" when th
 hold no exposure (Exposure Settings off); `nil` when the files hold the exposure or the
 camera reported neither (`docs/design/BUILD-SPEC.md`, 3.15, P2).
 
-## `PhotoDetails/fileDetails(_:look:options:appName:genericCameraModel:fields:)`
+## `PhotoDetails/fileDetails(_:options:appName:genericCameraModel:fields:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func fileDetails(_ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField]) -> File
+static func fileDetails(_ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(), appName: String, genericCameraModel: String, fields: [MetadataField]) -> File
 ```
 
 One file's details.
 
 - Parameters:
   - checked: The file and its read-back.
-  - look: The developed look.
   - options: The options developed copies were made with.
   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
@@ -43395,12 +44784,12 @@ Stability: stable since 1.2.
 
 `NopeDevelop` implements it with Core Image and the system encoders (`RAWDeveloper`).
 
-## `PhotoDeveloping/develop(_:to:look:metadata:)`
+## `PhotoDeveloping/develop(_:to:metadata:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 ```
 
 Develops a file from the RAW, with metadata built from the plan.
@@ -43408,29 +44797,28 @@ Develops a file from the RAW, with metadata built from the plan.
 - Parameters:
   - raw: The DNG, with its metadata already built from the allowlist.
   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-  - look: The tone of the developed file.
   - metadata: The plan the new file's metadata is built from.
-- Returns: The developed file.
+- Returns: The developed file, with the developer's own development (the package's
+  `RAWDeveloper` uses the app's `DevelopmentOptions`).
 - Throws: ``CaptureError/developmentFailed`` if the RAW can't be developed or encoded.
 
-## `PhotoDeveloping/develop(_:to:look:options:metadata:)`
+## `PhotoDeveloping/develop(_:to:options:metadata:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 ```
 
-Develops a file without encoding options: calls ``develop(_:to:look:metadata:)``.
+Develops a file without encoding options: calls ``develop(_:to:metadata:)``.
 
 - Parameters:
   - raw: The DNG.
   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-  - look: The tone of the developed file.
   - options: Ignored.
   - metadata: The plan the new file's metadata is built from.
 - Returns: The developed file.
-- Throws: Whatever ``develop(_:to:look:metadata:)`` throws.
+- Throws: Whatever ``develop(_:to:metadata:)`` throws.
 
 ## `PhotoDimensions`
 
@@ -43507,6 +44895,19 @@ Stability: stable since 1.2.
 Privacy: files live in memory only. They go from memory to Photos and are never written to
 disk by `NopeCore` (AGENTS.md, "Photos never linger").
 
+## `PhotoFile/applying(_:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+func applying(_ style: AppliedPictureStyle) -> PhotoFile
+```
+
+The same file, marked with the picture style applied to it.
+
+- Parameter style: The applied style.
+- Returns: The marked file.
+
 ## `PhotoFile/contentCredentials`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
@@ -43538,12 +44939,12 @@ let format: PhotoFormat
 
 The file's format.
 
-## `PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:)`
+## `PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:pictureStyle:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil)
+init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil, pictureStyle: AppliedPictureStyle? = nil)
 ```
 
 Creates a file.
@@ -43560,6 +44961,7 @@ Creates a file.
     with `isProcessedByDevice`. Defaults to `false`, a single-frame capture.
   - contentCredentials: What the file's manifest says, for a signed file. Defaults to
     `nil`.
+  - pictureStyle: The picture style applied to the copy. Defaults to `nil`, none.
 
 ## `PhotoFile/isProcessedByChoice`
 
@@ -43601,6 +45003,17 @@ capture asked for a quality prioritization of balanced or quality
 is one checked frame, and a copy the app developed comes from that frame. The signer
 writes the IPTC digital source type `computationalCapture` for such a file, and
 `digitalCapture` for every other (decision 211, question 9).
+
+## `PhotoFile/pictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+let pictureStyle: AppliedPictureStyle?
+```
+
+The picture style applied to this copy, or `nil` for a file without one (plan decision
+PS9). The signer records it in the Content Credentials as a color adjustment.
 
 ## `PhotoFormat`
 
@@ -44169,12 +45582,12 @@ A15): the app's ``NopeConfiguration/dngPreview``. Every plan this pipeline makes
 it, so the developer's writer makes the preview at this size and the read-back checks it
 against the same value.
 
-## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:)`
+## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits)
+init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
 ```
 
 Creates a pipeline.
@@ -44205,6 +45618,8 @@ Creates a pipeline.
   - dngPreview: The app's ``NopeConfiguration/dngPreview``, such as
     ``DNGPreviewOptions/none``. Required: the package has no default.
   - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
+  - pictureStyleOptions: How picture styles are applied, or `nil` (the default) for an app
+    without them.
 
 ## `PhotoSaver/makesPreviews`
 
@@ -44240,6 +45655,17 @@ let metadataText: MetadataTextOptions
 
 The texts the files are written with in the app's words (decision 211, item A14): the
 app's ``NopeConfiguration/metadataText``. Every plan this pipeline makes carries it.
+
+## `PhotoSaver/pictureStyleOptions`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let pictureStyleOptions: PictureStyleRenderingOptions?
+```
+
+How picture styles are applied to the copies (plan group PE), or `nil` for an app without
+picture styles, whose saves then ignore ``SaveSettings/pictureStyle``.
 
 ## `PhotoSaver/plan(for:)`
 
@@ -44376,6 +45802,23 @@ let shareStaging: (any SharedFileStaging)?
 Writes the files a share hands to the share sheet, and removes them (issue #132), or
 `nil` when this pipeline can't share: then Share… is not offered.
 
+## `PhotoSaver/signposted(by:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func signposted(by signposter: any SaveSignposting) -> PhotoSaver
+```
+
+The same pipeline, with its Save, Sign and Read back stages marked as intervals by the
+signposter (issue #254; `docs/TESTING.md`, "Capture timing"). Nothing else changes: the
+signposter only sees each stage's start and end.
+
+Stability: stable since 1.2.
+
+- Parameter signposter: Marks the stages, such as `NopeCapture`'s `SystemSaveSignposter`.
+- Returns: The pipeline with the signposter.
+
 ## `PhotoSaver/softwareName`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -44386,6 +45829,21 @@ let softwareName: String
 
 The app's name written into `Software` when ``MetadataItem/appNameAndVersion`` is on, the
 app's ``NopeBrand/softwareName``.
+
+## `PhotoSaver/styledDevelopment(_:)`
+
+internal, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func styledDevelopment(_ settings: SaveSettings) -> (developer: any PerCopyPhotoDeveloping, rendering: CopyRendering, name: String)?
+```
+
+The developer and rendering for a styled copy, or `nil` when the copies aren't styled: no
+style is chosen, the app has no picture styles, or its developer can't render a copy on
+its own (``PerCopyPhotoDeveloping``).
+
+- Parameter settings: The save settings, with the chosen style resolved.
+- Returns: The developer, the styled copy's rendering and the style's name.
 
 ## `PhotoSaver/viewer`
 
@@ -45171,6 +46629,2163 @@ public, declared in `Sources/NopeCore/PhotosOpenStatus.swift`
 
 The viewer opened: the camera's message goes.
 
+## `PictureStyle`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct PictureStyle
+```
+
+A picture style the person imported: a named color table that changes the copies and the
+viewfinder (plan decision PS2), never the RAW data.
+
+The app adds no style of its own (PS4, PS11). A style is made only by
+``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, restored from a
+backup, or read back from the app's own store, which reads a table only when it is first
+needed (``table``).
+
+## `PictureStyle/==(_:_:)`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
+```
+
+Whether two styles are the same: identifier, name, switch and table. Two styles with the
+same source are equal without reading it.
+
+- Parameters:
+  - lhs: A style.
+  - rhs: Another style.
+- Returns: Whether they are equal.
+
+## `PictureStyle/id`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+let id: PictureStyleID
+```
+
+The style's identifier.
+
+## `PictureStyle/init(id:name:isEnabled:source:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource)
+```
+
+Creates a style whose table comes from a source.
+
+- Parameters:
+  - id: The identifier.
+  - name: The cleaned name.
+  - isEnabled: Whether the style is enabled.
+  - source: Where the table comes from.
+
+## `PictureStyle/init(id:name:isEnabled:table:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(id: PictureStyleID, name: String, isEnabled: Bool, table: ColorLookupTable)
+```
+
+Creates a style with its table. Only the library and a restore make one, from a name it
+has cleaned.
+
+- Parameters:
+  - id: The identifier.
+  - name: The cleaned name.
+  - isEnabled: Whether the style is enabled.
+  - table: The table.
+
+## `PictureStyle/isEnabled`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var isEnabled: Bool { get }
+```
+
+Whether the style is one of the steps of the viewfinder's swipe and the format menu
+(PS5).
+
+## `PictureStyle/name`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var name: String { get }
+```
+
+The style's name, cleaned by ``PictureStyleName``.
+
+## `PictureStyle/source`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+let source: PictureStyleTableSource
+```
+
+Where the table comes from.
+
+## `PictureStyle/table`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var table: ColorLookupTable? { get }
+```
+
+The style's three-dimensional table, or `nil` when its stored file can no longer be read
+or fails the table's checks. A one-dimensional file is stored expanded
+(``ColorLookupTable/init(expanding:)``, PS17).
+
+A style read from the store reads its table here the first time, once, and keeps it; a
+style that is never chosen never reads its table. A style without a table is never
+applied (``CameraModel``).
+
+## `PictureStyleArchiving`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol PictureStyleArchiving : Sendable
+```
+
+Turns a folder into one ZIP file (plan decision PS12).
+
+## `PictureStyleArchiving/archive(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError)
+```
+
+Archives a folder.
+
+- Parameters:
+  - folder: The folder to archive.
+  - destination: Where to write the ZIP. An existing file there is replaced.
+- Throws: ``PictureStyleExportError/failed`` when the archive couldn't be made or
+  written.
+
+## `PictureStyleBackup`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+enum PictureStyleBackup
+```
+
+The picture style backup (plan decisions PS12 and PS13): each style as a `.cube` file, and a
+style settings file with the styles' names, order and enabled state.
+
+Export writes these to a folder that the system turns into one ZIP
+(``PictureStyleArchiving``). Restore is an import: the person unzips the archive in the Files
+app and picks the `.cube` files together with the settings file;
+``PictureStyleLibrary/importFiles(_:newID:)`` reads the settings file through ``settings(from:)``.
+
+## `PictureStyleBackup/Settings`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Settings
+```
+
+The settings file's contents: an encoding version and the styles in order. Nothing else
+is written, and unknown keys are ignored on reading (plan section 4.6).
+
+## `PictureStyleBackup/Settings/Entry`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Entry
+```
+
+One style in the settings file.
+
+## `PictureStyleBackup/Settings/Entry/enabled`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var enabled: Bool
+```
+
+Whether the style is enabled.
+
+## `PictureStyleBackup/Settings/Entry/file`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var file: String
+```
+
+The name of the style's `.cube` file in the backup.
+
+## `PictureStyleBackup/Settings/Entry/init(name:file:enabled:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+init(name: String, file: String, enabled: Bool)
+```
+
+Creates an entry.
+
+- Parameters:
+  - name: The style's name.
+  - file: The style's file name.
+  - enabled: Whether it is enabled.
+
+## `PictureStyleBackup/Settings/Entry/name`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var name: String
+```
+
+The style's name.
+
+## `PictureStyleBackup/Settings/init(version:styles:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+init(version: Int, styles: [Entry])
+```
+
+Creates settings.
+
+- Parameters:
+  - version: The encoding version.
+  - styles: The styles, in order.
+
+## `PictureStyleBackup/Settings/styles`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var styles: [Entry]
+```
+
+The styles, in the library's order.
+
+## `PictureStyleBackup/Settings/version`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+var version: Int
+```
+
+The encoding version, ``PictureStyleBackup/encodingVersion`` when written.
+
+## `PictureStyleBackup/archiveName`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static let archiveName: String
+```
+
+The name of the backup's ZIP file.
+
+## `PictureStyleBackup/eachFile(of:_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func eachFile<Failure>(of library: PictureStyleLibrary, _ body: (PictureStyleFile) throws(Failure) -> Void) throws(Failure) where Failure : Error
+```
+
+Makes the files of a backup one at a time, in the order of ``files(of:)``, handing each
+to `body` before the next is made, so only one table's text is in memory at once.
+
+- Parameters:
+  - library: The person's styles.
+  - body: Takes each file; an error it throws stops the backup.
+- Throws: What `body` throws.
+
+## `PictureStyleBackup/encodingVersion`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let encodingVersion: Int
+```
+
+The settings file's encoding version. A file of a later version is refused.
+
+## `PictureStyleBackup/fallbackFileName`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let fallbackFileName: String
+```
+
+The name of a style's file when nothing of its name can be used.
+
+## `PictureStyleBackup/files(of:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func files(of library: PictureStyleLibrary) -> [PictureStyleFile]
+```
+
+The files of a backup: each style's `.cube` file (a style whose stored table can't be
+read is left out), named from its name with characters that aren't safe in a file name
+removed and the name in its `TITLE` line where it can be written, then the settings file.
+
+This holds every file in memory at once; ``makeArchive(of:in:archiver:)`` makes and
+writes them one at a time instead (``eachFile(of:_:)``).
+
+- Parameter library: The person's styles.
+- Returns: The files, in library order, with the settings file last.
+
+## `PictureStyleBackup/isSettingsFile(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func isSettingsFile(_ fileName: String) -> Bool
+```
+
+Whether a picked file is the settings file, by its name without regard to case.
+
+- Parameter fileName: The file's name.
+- Returns: Whether it is the settings file.
+
+## `PictureStyleBackup/makeArchive(of:in:archiver:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static func makeArchive(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) throws(PictureStyleExportError) -> URL
+```
+
+Makes the backup ZIP of a library (plan section 4.6).
+
+The files of ``files(of:)`` are made and written one at a time to a folder inside
+`staging`, with complete file
+protection, and archived to ``archiveName`` in `staging`. The interface offers the ZIP to
+the person to save, then calls ``removeStaging(_:)`` when the export ends; the app also
+calls it at the next launch.
+
+- Parameters:
+  - library: The person's styles.
+  - staging: A folder of the app's own, emptied first.
+  - archiver: Makes the ZIP.
+- Returns: The ZIP's URL.
+- Throws: ``PictureStyleExportError/failed`` when a file or the archive couldn't be made.
+
+It reads each style's table and writes files, so an interface calls
+``makeArchiveInBackground(of:in:archiver:)``, which runs it off the main thread.
+
+## `PictureStyleBackup/makeArchiveInBackground(of:in:archiver:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static func makeArchiveInBackground(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) async -> URL?
+```
+
+Makes the backup ZIP as ``makeArchive(of:in:archiver:)`` does, off the main thread.
+
+- Parameters:
+  - library: The person's styles.
+  - staging: A folder of the app's own, emptied first.
+  - archiver: Makes the ZIP.
+- Returns: The ZIP's URL, or `nil` when a file or the archive couldn't be made.
+
+## `PictureStyleBackup/maximumSettingsFileSize`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let maximumSettingsFileSize: Int
+```
+
+The largest settings file read, in bytes. Twenty-five entries of a 60-character name and
+a file name take under 8 KB; 64 KB leaves room and stops a damaged file being read whole.
+
+## `PictureStyleBackup/removeStaging(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static func removeStaging(_ staging: URL)
+```
+
+Deletes the staging folder and everything in it. Nothing happens when it doesn't exist.
+
+- Parameter staging: The staging folder.
+
+## `PictureStyleBackup/settings(from:)`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func settings(from data: Data) -> Settings?
+```
+
+Reads a settings file, through the system's JSON decoder.
+
+- Parameter data: The file's bytes.
+- Returns: The settings, or `nil` when the file is larger than
+  ``maximumSettingsFileSize``, doesn't decode, is of a later version, or of a version
+  below 1, which no build wrote.
+
+## `PictureStyleBackup/settingsFileName`
+
+public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let settingsFileName: String
+```
+
+The settings file's name.
+
+## `PictureStyleBackup/uniqueFileName(for:taken:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func uniqueFileName(for name: String, taken: inout Set<String>) -> String
+```
+
+A `.cube` file name for a style, not yet used in the backup, compared without case.
+
+The name keeps letters, digits, spaces and common punctuation; it loses `/ \ : * ? " < >
+|`, which Files or other systems don't allow, and leading or trailing dots and spaces.
+A repeated name gets " 2", " 3" and so on.
+
+- Parameters:
+  - name: The style's name, already cleaned by ``PictureStyleName``.
+  - taken: The names used so far, lowercased; the new one is added.
+- Returns: The file name, ending in `.cube`.
+
+## `PictureStyleExportError`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+Conforms to: `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PictureStyleExportError
+```
+
+Why a picture style backup couldn't be made. An interface says plainly that the backup
+failed, never a path or the system's error text.
+
+## `PictureStyleExportError/failed`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+case failed
+```
+
+A file couldn't be written, or the system couldn't make the archive.
+
+## `PictureStyleFile`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct PictureStyleFile
+```
+
+A file the person picked to import as a picture style: its name and bytes, read once by the
+interface under the file's security scope (plan section 4.2). No path or bookmark is kept.
+
+## `PictureStyleFile/data`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+var data: Data
+```
+
+The file's bytes. The interface reads at most ``CubeFile/maximumFileSize`` plus one byte,
+so a larger file is refused without being read whole.
+
+## `PictureStyleFile/fileName`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+var fileName: String
+```
+
+The file's name, such as `Warm.cube`. Only its last path component is used.
+
+## `PictureStyleFile/init(fileName:data:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+init(fileName: String, data: Data)
+```
+
+Creates a picked file.
+
+- Parameters:
+  - fileName: The file's name.
+  - data: The file's bytes.
+
+## `PictureStyleFileStore`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `PictureStyleStoring`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct PictureStyleFileStore
+```
+
+Stores picture styles in a folder: one table file per style, named by its identifier, and an
+index with each style's name, enabled state and place.
+
+Privacy: the folder is in the app's own container, and every file is written with complete
+file protection (AGENTS.md, "Photos never linger": tables hold colors only, never a photo or
+a location). Nothing stored is trusted: the index and each table are size-checked before
+they are read, and a table goes through the same value checks as a picked file.
+The Lock Screen camera never reads the folder (plan decision PS22).
+
+Tables are kept in the binary form of ``ColorLookupTable/storedData`` and read only when a
+style is first used (``PictureStyle/table``), so a launch reads the index alone. A library
+written by an earlier build keeps each table as `.cube` text; such a table is read once, the
+first time it is used, and kept in the binary form from then on.
+
+## `PictureStyleFileStore/Entry`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`.
+
+```swift
+struct Entry
+```
+
+One style in the index.
+
+## `PictureStyleFileStore/Entry/id`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var id: PictureStyleID
+```
+
+The style's identifier, which names its table file.
+
+## `PictureStyleFileStore/Entry/init(id:name:isEnabled:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+init(id: PictureStyleID, name: String, isEnabled: Bool)
+```
+
+Creates an entry.
+
+- Parameters:
+  - id: The style's identifier.
+  - name: The style's name.
+  - isEnabled: Whether the style is enabled.
+
+## `PictureStyleFileStore/Entry/isEnabled`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isEnabled: Bool
+```
+
+Whether the style is enabled.
+
+## `PictureStyleFileStore/Entry/name`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var name: String
+```
+
+The style's name.
+
+## `PictureStyleFileStore/LossyEntry`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Decodable`, `Sendable`.
+
+```swift
+struct LossyEntry
+```
+
+An index entry that may fail to decode, so one damaged entry leaves the others readable.
+
+## `PictureStyleFileStore/LossyEntry/entry`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+let entry: Entry?
+```
+
+The entry, or `nil` when it didn't decode.
+
+## `PictureStyleFileStore/LossyEntry/init(from:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+init(from decoder: any Decoder)
+```
+
+Decodes an entry, or keeps `nil`.
+
+- Parameter decoder: The decoder.
+
+## `PictureStyleFileStore/fileSize(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func fileSize(_ url: URL) -> Int?
+```
+
+A file's size in bytes.
+
+- Parameter url: The file.
+- Returns: The size, or `nil` when the file is missing.
+
+## `PictureStyleFileStore/folder`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+let folder: URL
+```
+
+The folder the styles are kept in. It is made on the first save.
+
+## `PictureStyleFileStore/indexName`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let indexName: String
+```
+
+The index's file name.
+
+## `PictureStyleFileStore/indexURL`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var indexURL: URL { get }
+```
+
+The index's URL.
+
+## `PictureStyleFileStore/init(folder:recoveredName:)`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+init(folder: URL, recoveredName: String = "Style")
+```
+
+Creates a store.
+
+- Parameters:
+  - folder: The folder, in the app's own container.
+  - recoveredName: The start of a recovered style's name, such as "Style", localized by
+    the app. It is cleaned as any style name is; when nothing is left, "Style" is used.
+
+## `PictureStyleFileStore/isReadable`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isReadable: Bool { get }
+```
+
+Whether the index can be opened, or there is none yet. A stored index that can't be
+opened, as while the device is locked (complete file protection), means the library
+can't be read now, not that it is empty.
+
+## `PictureStyleFileStore/isRegularFile(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func isRegularFile(_ url: URL) -> Bool
+```
+
+Whether a path is a regular file, not a link or a folder.
+
+- Parameter url: The path.
+- Returns: Whether it is a regular file.
+
+## `PictureStyleFileStore/legacyTableURL(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func legacyTableURL(_ id: PictureStyleID) -> URL
+```
+
+The file an earlier build kept a style's table in, as `.cube` text.
+
+- Parameter id: The style's identifier.
+- Returns: The file's URL.
+
+## `PictureStyleFileStore/load()`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func load() -> [PictureStyle]
+```
+
+Reads the index, and checks that each style's table is there, without reading the tables.
+
+While the library can't be read (``isReadable`` is `false`, as while the device is locked)
+this returns no styles, and ``save(_:)`` refuses to write; a caller that keeps what
+`load()` returned must read again once ``isReadable`` is `true`, before it saves, as
+``PictureStyles`` does.
+
+An index that is missing, larger than ``maximumIndexSize`` or that isn't a JSON list
+reads as the styles of the table files in the folder (``recovered()``).
+An entry that doesn't decode, repeats an identifier, has a name that cleans to nothing,
+or whose table file is missing or has the wrong length, is left out. A table whose values
+fail the checks when it is first read leaves its style without a table
+(``PictureStyle/table``).
+
+- Returns: The styles, in order.
+
+## `PictureStyleFileStore/maximumIndexSize`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let maximumIndexSize: Int
+```
+
+The largest index read, in bytes: a style of a name of at most
+``PictureStyleName/maximumByteCount`` bytes (escaped in JSON, at most six bytes each), an
+identifier and a flag take under 1.6 KB, so 1 MB leaves room for a library of hundreds,
+whatever capacity an app chooses, and stops a damaged file from being read whole.
+
+## `PictureStyleFileStore/maximumRecoveredStyles`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let maximumRecoveredStyles: Int
+```
+
+The most styles recovered from table files: more than any library the app allows.
+
+## `PictureStyleFileStore/missingOrUnavailable(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func missingOrUnavailable(_ url: URL) -> PictureStyleTableSource.Reading
+```
+
+A table file that couldn't be read: damaged when it is gone, unavailable when it is there,
+as while the device is locked, so it is tried again later.
+
+- Parameter url: The file.
+- Returns: The reading.
+
+## `PictureStyleFileStore/read(_:atMost:prefixOnly:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func read(_ url: URL, atMost limit: Int, prefixOnly: Bool = false) -> Data?
+```
+
+Reads at most a number of bytes of a file, never the whole of a larger one.
+
+- Parameters:
+  - url: The file.
+  - limit: The most bytes read.
+  - prefixOnly: Whether the first `limit` bytes of a larger file are wanted; otherwise a
+    larger file reads as `nil`.
+- Returns: The bytes, or `nil` when the file is missing or larger than `limit`.
+
+## `PictureStyleFileStore/readIndex()`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func readIndex() -> [Entry]?
+```
+
+The index's entries, or `nil` when it is missing, too large or not a JSON list.
+
+- Returns: The entries that decoded, in order.
+
+## `PictureStyleFileStore/recovered()`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func recovered() -> [PictureStyle]
+```
+
+The styles whose table files are in the folder when the index is missing or can't be
+read, so a damaged index loses the names, order and switches but not the tables. Each is
+named ``recoveredName`` and a number, in the order of its identifier, and is turned off, so nothing
+changes on the camera until the person looks at them; the next save writes a new index.
+At most ``maximumRecoveredStyles`` are read.
+
+- Returns: The recovered styles.
+
+## `PictureStyleFileStore/recoveredName`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+let recoveredName: String
+```
+
+The start of a recovered style's name (``recovered()``), followed by a space and a
+number: the app's own word, in the person's language.
+
+## `PictureStyleFileStore/save(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+```
+
+Writes each style's table that isn't stored yet (a table never changes under its
+identifier), then the index, then removes the table files of styles no longer in the
+list. Every file is written atomically with complete file protection.
+
+A table file is removed only when the index stored before this save could be read, and
+only for a style it listed: a damaged index never leads to removing the library's tables.
+A style whose table can't be read and has no file is left out of the index.
+
+- Parameter styles: The styles, in order.
+- Throws: ``PictureStyleStoreError/writeFailed`` when the stored library can't be read
+  now (``isReadable``), or the folder, a table or the index couldn't be written, or an old
+  table couldn't be removed.
+
+## `PictureStyleFileStore/tableExtension`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let tableExtension: String
+```
+
+The extension of a table in the binary form.
+
+## `PictureStyleFileStore/tableSource(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func tableSource(_ id: PictureStyleID) -> PictureStyleTableSource?
+```
+
+Where a style's table comes from: its binary file, when it is a regular file whose header
+and length are right, or else an earlier build's `.cube` file, when it is a regular file
+that isn't too large. A link or folder is never read.
+
+- Parameter id: The style's identifier.
+- Returns: The source, or `nil` when neither file is usable.
+
+## `PictureStyleFileStore/tableURL(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func tableURL(_ id: PictureStyleID) -> URL
+```
+
+The file a style's table is kept in, in the binary form.
+
+- Parameter id: The style's identifier.
+- Returns: The file's URL.
+
+## `PictureStyleID`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct PictureStyleID
+```
+
+Identifies a picture style in the library, in settings and in presets.
+
+It is a random UUID made when the style is imported. It says nothing about the file the
+style came from or the person: it is never written into a photo.
+
+## `PictureStyleID/init(rawValue:)`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(rawValue: UUID)
+```
+
+Creates an identifier.
+
+- Parameter rawValue: The UUID.
+
+## `PictureStyleID/random()`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+static func random() -> PictureStyleID
+```
+
+A new random identifier.
+
+## `PictureStyleID/rawValue`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+let rawValue: UUID
+```
+
+The identifier's UUID.
+
+## `PictureStyleImportItem`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PictureStyleImportItem
+```
+
+What happened to one picked file.
+
+## `PictureStyleImportItem/added(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case added(PictureStyleID)
+```
+
+The file became the style with this identifier.
+
+## `PictureStyleImportItem/refused(fileName:reason:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case refused(fileName: String, reason: PictureStyleRefusal)
+```
+
+The file was refused. `fileName` is the file's name cleaned by ``PictureStyleName``
+(an empty string when nothing readable is left), for the summary.
+
+## `PictureStyleImportItem/refusedSettings`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case refusedSettings
+```
+
+A backup's settings file was refused: it is too large, doesn't decode, is of a later
+version, names a file that wasn't imported with it, or is a second settings file. The
+`.cube` files imported anyway.
+
+## `PictureStyleImportItem/restoredSettings`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case restoredSettings
+```
+
+A backup's settings file was read, and its names, order and enabled states applied to
+the styles imported with it (plan section 4.6).
+
+## `PictureStyleImportResult`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PictureStyleImportResult
+```
+
+The outcome of importing a selection of files (plan section 4.2).
+
+## `PictureStyleImportResult/finished(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case finished([PictureStyleImportItem])
+```
+
+Each file was read on its own: one item per file, in the order picked.
+
+## `PictureStyleImportResult/notEnoughRoom(selected:room:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case notEnoughRoom(selected: Int, room: Int)
+```
+
+The selection has more `.cube` files than the library has room for, so nothing was
+added. The message says how many fit: `room`.
+
+## `PictureStyleLibrary`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct PictureStyleLibrary
+```
+
+The person's picture styles: an ordered library of at most ``capacity`` styles, each
+enabled or disabled, renamed and deleted on its own (plan decisions PS5 to PS7, PS10).
+
+It holds the rules; an interface only shows it and calls it. It reads no file and keeps no
+path: the interface passes each picked file's bytes (``PictureStyleFile``).
+
+```swift
+var library = PictureStyleLibrary(capacity: 25)
+let result = library.importFiles([PictureStyleFile(fileName: "Warm.cube", data: data)])
+let next = library.step(.next, from: nil)   // the first enabled style
+```
+
+## `PictureStyleLibrary/ReadFile`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct ReadFile
+```
+
+One picked file, read and checked, before it is added (``read(_:)``).
+
+## `PictureStyleLibrary/ReadFile/Content`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+enum Content
+```
+
+What the file holds.
+
+## `PictureStyleLibrary/ReadFile/Content/refused(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case refused(PictureStyleRefusal)
+```
+
+A refused file.
+
+## `PictureStyleLibrary/ReadFile/Content/settings(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case settings(Data)
+```
+
+A backup's settings file.
+
+## `PictureStyleLibrary/ReadFile/Content/table(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case table(ColorLookupTable)
+```
+
+A valid table.
+
+## `PictureStyleLibrary/ReadFile/content`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+let content: Content
+```
+
+What it holds.
+
+## `PictureStyleLibrary/ReadFile/fileName`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+let fileName: String
+```
+
+The file's name.
+
+## `PictureStyleLibrary/ReadFile/init(fileName:content:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+init(fileName: String, content: Content)
+```
+
+Creates a read file.
+
+- Parameters:
+  - fileName: The file's name.
+  - content: What it holds.
+
+## `PictureStyleLibrary/add(_:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+mutating func add(_ files: [ReadFile], newID: () -> PictureStyleID) -> PictureStyleImportResult
+```
+
+Adds read files to the library, as ``importFiles(_:newID:)`` does once each file is read.
+When the files hold more tables than ``room``, nothing is added: the library may have
+changed while they were read.
+
+- Parameters:
+  - files: The read files, in the order picked.
+  - newID: Makes the identifier of each new style.
+- Returns: What happened to each file, or that the selection didn't fit.
+
+## `PictureStyleLibrary/capacity`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+let capacity: Int
+```
+
+The most styles the library holds. App configuration with no package default (plan
+decision 211); the repository's app sets its value in `App/NopeUI/Configs/`.
+
+## `PictureStyleLibrary/cubeFileCount(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+static func cubeFileCount(_ fileNames: [String]) -> Int
+```
+
+How many of a selection's files are `.cube` files, each of which takes a place in the
+library.
+
+- Parameter fileNames: The files' names.
+- Returns: The count.
+
+## `PictureStyleLibrary/delete(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+mutating func delete(_ id: PictureStyleID)
+```
+
+Deletes a style. Nothing happens when the library has no such style.
+
+- Parameter id: The style's identifier.
+
+## `PictureStyleLibrary/enabledStyles`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+var enabledStyles: [PictureStyle] { get }
+```
+
+The enabled styles, in library order: the steps of the swipe after None.
+
+## `PictureStyleLibrary/importFiles(_:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+mutating func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
+```
+
+Imports picked files, each read and checked on its own (plan section 4.2, issue #357).
+
+A valid file becomes an enabled style at the end of the library, named from its `TITLE`
+line or else its file name. A one-dimensional table is expanded to three dimensions
+(PS17). When the selection has more `.cube` files than ``room``, nothing is added.
+
+This reads every file on the calling thread; an interface imports with
+``PictureStyles/importFiles(named:read:newID:)``, which checks the count before reading any
+file and reads them off the main thread.
+
+- Parameters:
+  - files: The picked files, in the order picked.
+  - newID: Makes the identifier of each new style; tests pass a fixed sequence.
+- Returns: What happened to each file, or that the selection didn't fit.
+
+## `PictureStyleLibrary/init(styles:capacity:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+init(styles: [PictureStyle] = [], capacity: Int)
+```
+
+Creates a library.
+
+- Parameters:
+  - styles: The styles, in order. Styles beyond `capacity` are dropped.
+  - capacity: The most styles the library holds; a negative value is read as 0.
+
+## `PictureStyleLibrary/move(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+mutating func move(_ id: PictureStyleID, to index: Int)
+```
+
+Moves a style to a new place in the order.
+
+- Parameters:
+  - id: The style's identifier.
+  - index: Its new place, counted from 0; a place past the end moves it to the end, and a
+    negative one to the start.
+
+## `PictureStyleLibrary/read(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+static func read(_ file: PictureStyleFile) -> ReadFile
+```
+
+Reads and checks one picked file: the slow part of an import, which needs no library and
+so can run off the main thread. The file's bytes aren't kept.
+
+- Parameter file: The picked file.
+- Returns: The file's table, its settings or why it was refused.
+
+## `PictureStyleLibrary/rename(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+@discardableResult mutating func rename(_ id: PictureStyleID, to name: String) -> Bool
+```
+
+Renames a style.
+
+- Parameters:
+  - id: The style's identifier.
+  - name: The new name, cleaned by ``PictureStyleName/cleaned(_:)``.
+- Returns: Whether the style was renamed: `false` when the library has no such style or
+  nothing readable is left of the name.
+
+## `PictureStyleLibrary/room`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+var room: Int { get }
+```
+
+How many more styles fit.
+
+## `PictureStyleLibrary/setEnabled(_:_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+mutating func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
+```
+
+Enables or disables a style. Nothing happens when the library has no such style.
+
+- Parameters:
+  - id: The style's identifier.
+  - isEnabled: Whether it is enabled.
+
+## `PictureStyleLibrary/setEnabledStyles(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+@discardableResult mutating func setEnabledStyles(_ ids: Set<PictureStyleID>) -> Bool
+```
+
+Turns on exactly the styles in a set and turns off every other one, as a settings preset
+saved them (plan section 4.6). An identifier of a style that was deleted is ignored.
+
+- Parameter ids: The styles to turn on.
+- Returns: Whether any style's switch changed.
+
+## `PictureStyleLibrary/step(_:from:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+func step(_ direction: PictureStyleStep, from current: PictureStyleID?) -> PictureStyleID?
+```
+
+The style a swipe steps to (PS6, PS7): the steps are None, then the enabled styles in
+library order, and the swipe wraps around. A style whose stored table can't be read
+(``PictureStyle/table``) is passed over.
+
+- Parameters:
+  - direction: Which way the swipe went.
+  - current: The chosen style, or `nil` for None. A style that is deleted or disabled is
+    read as None.
+- Returns: The style to choose, or `nil` for None. With no enabled style it is `nil`;
+  the interface then shows the hint when the app's configuration asks for it (PS19).
+
+## `PictureStyleLibrary/style(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+func style(_ id: PictureStyleID) -> PictureStyle?
+```
+
+The style with an identifier.
+
+- Parameter id: The identifier.
+- Returns: The style, or `nil` when the library has none with it.
+
+## `PictureStyleLibrary/styles`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+var styles: [PictureStyle] { get }
+```
+
+The styles, in the person's order.
+
+## `PictureStyleName`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+enum PictureStyleName
+```
+
+Cleans the name of a picture style, from a `.cube` file's `TITLE` line, its file name, or the
+person's own rename.
+
+A name comes from a file the person chose, so nothing in it is trusted (issue #357). The
+cleaning removes what could make the name misleading or unreadable where it is shown, as
+engine issue #965 and apps issue #412 found for other names:
+- control characters, and format characters such as bidirectional overrides (U+202E) and
+  zero-width characters (U+200B), which can reorder or hide text;
+- private-use and unassigned code points, and characters that draw nothing (Unicode's
+  default-ignorable code points, such as the Hangul filler U+3164);
+- combining marks beyond ``maximumMarksPerCharacter`` on one character, which would draw
+  over the rows around it;
+- runs of spaces, tabs and line breaks, and blank characters such as the braille blank
+  U+2800, which become one space; and spaces at either end.
+
+A name with no visible character left reads as nothing. The result is at most
+``maximumLength`` characters and ``maximumByteCount`` bytes, so no name can make the style
+index, a backup or a signed file grow.
+
+```swift
+PictureStyleName.cleaned("  Warm\u{202E} Film\t ")   // "Warm Film"
+PictureStyleName.cleaned(fileName: "Teal Orange.CUBE") // "Teal Orange"
+```
+
+## `PictureStyleName/ScalarKind`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+Conforms to: `BitwiseCopyable`, `Equatable`, `Hashable`, `Sendable`.
+
+```swift
+enum ScalarKind
+```
+
+What the cleaning does with one Unicode scalar.
+
+## `PictureStyleName/ScalarKind/kept`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+case kept
+```
+
+The scalar is kept.
+
+## `PictureStyleName/ScalarKind/mark`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+case mark
+```
+
+The scalar is a combining mark, kept on the character before it up to
+``maximumMarksPerCharacter``.
+
+## `PictureStyleName/ScalarKind/removed`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+case removed
+```
+
+The scalar is dropped.
+
+## `PictureStyleName/ScalarKind/space`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+case space
+```
+
+The scalar separates words and becomes at most one space.
+
+## `PictureStyleName/blankCharacters`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let blankCharacters: Set<UInt32>
+```
+
+Characters that are letters to Unicode but draw nothing, beyond the default-ignorable
+ones: the braille pattern blank U+2800, and the halfwidth Hangul filler U+FFA0. They become
+a space.
+
+## `PictureStyleName/cleaned(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static func cleaned(_ raw: String) -> String?
+```
+
+Cleans a name.
+
+- Parameter raw: The name as written in the file or typed by the person.
+- Returns: The cleaned name, or `nil` when nothing readable is left.
+
+## `PictureStyleName/cleaned(fileName:)`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static func cleaned(fileName: String) -> String?
+```
+
+Cleans the name of a file, without its `.cube` extension.
+
+- Parameter fileName: The file's name, such as `Warm.cube`. Only the last path component
+  is used, so no folder name is kept.
+- Returns: The cleaned name, or `nil` when nothing readable is left.
+
+## `PictureStyleName/cubeExtension`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let cubeExtension: String
+```
+
+The file name extension of a `.cube` file, compared without regard to case.
+
+## `PictureStyleName/emojiJoiners`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let emojiJoiners: Set<UInt32>
+```
+
+Characters that draw nothing on their own but shape the character before them, kept as
+marks so an emoji keeps its look: the zero width joiner U+200D, which joins emoji into one
+(Unicode Technical Standard #51, "Emoji ZWJ Sequences"), and the variation selectors
+U+FE00 to U+FE0F, such as the emoji presentation selector U+FE0F. As marks they count
+toward ``maximumMarksPerCharacter`` and are dropped with nothing before them.
+
+## `PictureStyleName/isCubeFileName(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static func isCubeFileName(_ fileName: String) -> Bool
+```
+
+Whether a file name ends in the `.cube` extension, in any case.
+
+- Parameter fileName: The file's name.
+- Returns: Whether it names a `.cube` file.
+
+## `PictureStyleName/kind(of:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static func kind(of scalar: Unicode.Scalar) -> ScalarKind
+```
+
+Classifies a scalar by its Unicode general category.
+
+- Parameter scalar: The scalar.
+- Returns: What the cleaning does with it.
+
+## `PictureStyleName/maximumByteCount`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let maximumByteCount: Int
+```
+
+The longest name kept, in UTF-8 bytes: 240, four bytes for each of ``maximumLength``
+characters. A longer name is cut at a whole character.
+
+## `PictureStyleName/maximumLength`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let maximumLength: Int
+```
+
+The longest name kept, in characters (grapheme clusters). Sixty fits a Settings row and
+the viewfinder's style label at the largest text sizes, where it wraps; a longer name is
+cut at this length.
+
+## `PictureStyleName/maximumMarksPerCharacter`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let maximumMarksPerCharacter: Int
+```
+
+The most combining marks kept on one character: 3, enough for every language's accents
+and tone marks; more are dropped.
+
+## `PictureStyleRefusal`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PictureStyleRefusal
+```
+
+Why a picked file didn't become a picture style. An interface shows one plain sentence for
+each, never a path or a system error's text (AGENTS.md, "Security checks").
+
+## `PictureStyleRefusal/init(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+init(_ error: ColorLookupTableError)
+```
+
+The refusal for an error of the `.cube` reader.
+
+- Parameter error: The reader's error.
+
+## `PictureStyleRefusal/malformed`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case malformed
+```
+
+The file isn't a valid `.cube` file: a malformed line or number, a value out of range,
+a wrong number of entries, an unknown keyword, or characters the format doesn't allow.
+
+## `PictureStyleRefusal/notCubeFile`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case notCubeFile
+```
+
+The file's name doesn't end in `.cube`.
+
+## `PictureStyleRefusal/tooLarge`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case tooLarge
+```
+
+The file is larger than ``CubeFile/maximumFileSize``.
+
+## `PictureStyleRefusal/unsupportedTableSize`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case unsupportedTableSize
+```
+
+The table's size isn't one the app takes: a three-dimensional size outside
+``ColorLookupTable/sizeRange``, or a one-dimensional size outside
+``OneDimensionalColorLookupTable/sizeRange``.
+
+## `PictureStyleRenderingOptions`
+
+public, declared in `Sources/NopeCore/PictureStyleRendering.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct PictureStyleRenderingOptions
+```
+
+How an app applies picture styles to its copies: its configuration, with no package default
+(decision 211). The repository's app sets its values in `App/NopeUI/Configs/`.
+
+## `PictureStyleRenderingOptions/init(tableSpace:)`
+
+public, declared in `Sources/NopeCore/PictureStyleRendering.swift`
+
+```swift
+init(tableSpace: ColorTableSpace)
+```
+
+Creates the options.
+
+- Parameter tableSpace: The color space a style's table is applied in.
+
+## `PictureStyleRenderingOptions/tableSpace`
+
+public, declared in `Sources/NopeCore/PictureStyleRendering.swift`
+
+```swift
+var tableSpace: ColorTableSpace
+```
+
+The color space a style's table is applied in (plan decision PS25). Colors outside it
+are clipped in the styled copy.
+
+## `PictureStyleStep`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PictureStyleStep
+```
+
+Which way the viewfinder's swipe steps through the styles (PS6).
+
+## `PictureStyleStep/next`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case next
+```
+
+To the next style in library order.
+
+## `PictureStyleStep/previous`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case previous
+```
+
+To the previous style in library order.
+
+## `PictureStyleStoreError`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PictureStyleStoreError
+```
+
+Why the picture style library couldn't be written. An interface says plainly that the change
+wasn't saved, never a path or the system's error text.
+
+## `PictureStyleStoreError/writeFailed`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+case writeFailed
+```
+
+A file couldn't be written or removed.
+
+## `PictureStyleStoring`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol PictureStyleStoring : Sendable
+```
+
+Keeps the person's picture styles between launches (plan section 4.3).
+
+``PictureStyleFileStore`` keeps them in a folder of the app's own container; tests pass a
+fake.
+
+## `PictureStyleStoring/isReadable`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isReadable: Bool { get }
+```
+
+A store that is always readable, such as one in memory.
+
+## `PictureStyleStoring/load()`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func load() -> [PictureStyle]
+```
+
+Reads the stored styles, in order. A style whose table file is missing or damaged is left
+out, or has no table (``PictureStyle/table``), so a damaged library still opens.
+
+- Returns: The styles.
+
+## `PictureStyleStoring/save(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+```
+
+Writes the styles, replacing what was stored.
+
+- Parameter styles: The styles, in order.
+- Throws: ``PictureStyleStoreError/writeFailed`` when a file couldn't be written.
+
+## `PictureStyleTableSource`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class PictureStyleTableSource
+```
+
+Where a picture style's table comes from: a table in memory, or a stored file read the first
+time the table is asked for (issue #362, so a launch reads no table it doesn't use).
+
+It is shared by the copies of a style, so a table is read at most once. A lock makes it safe
+to ask from any thread.
+
+## `PictureStyleTableSource/Reading`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+enum Reading
+```
+
+What one attempt to read a stored table found.
+
+## `PictureStyleTableSource/Reading/damaged`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+case damaged
+```
+
+The file is missing or fails the checks: it never will be read.
+
+## `PictureStyleTableSource/Reading/table(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+case table(ColorLookupTable)
+```
+
+The table, checked.
+
+## `PictureStyleTableSource/Reading/unavailable`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+case unavailable
+```
+
+The file is there but can't be opened now, as while the device is locked: the next
+ask tries again.
+
+## `PictureStyleTableSource/init(read:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+convenience init(read: @escaping @Sendable () -> ColorLookupTable?)
+```
+
+A source that reads its table the first time it is asked for; `nil` reads as damaged.
+
+- Parameter read: Reads and checks the table, or returns `nil`; called at most once.
+
+## `PictureStyleTableSource/init(reading:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(reading: @escaping @Sendable () -> Reading)
+```
+
+A source that reads its table when it is asked for, until a reading is the table or
+finds it damaged.
+
+- Parameter reading: Reads and checks the table.
+
+## `PictureStyleTableSource/init(table:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(table: ColorLookupTable)
+```
+
+A source that holds a table.
+
+- Parameter table: The table.
+
+## `PictureStyleTableSource/isLoaded`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var isLoaded: Bool { get }
+```
+
+Whether the table has been read: for tests.
+
+## `PictureStyleTableSource/table`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var table: ColorLookupTable? { get }
+```
+
+The table, read now if it wasn't yet, or `nil` when it is damaged or can't be read now.
+
+## `PictureStyles`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
+
+```swift
+@MainActor final class PictureStyles
+```
+
+The person's picture style library as an interface uses it: the library, its intents, and
+saving each change (plan groups PL and PU).
+
+The interface shows ``library`` and calls the intents; the rules are in
+``PictureStyleLibrary``. After each change the library is written to the store; when that
+fails, ``lastSaveFailed`` is set so the interface can say the change wasn't saved. It sets
+``CameraModel/pictureStyles`` from ``library`` so the next photo uses the chosen style.
+
+```swift
+let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 25)
+let result = await styles.importFiles(named: names) { index, limit in
+    PictureStyleFile(fileName: names[index], data: read(index, limit))
+}
+model.pictureStyles = styles.library
+```
+
+## `PictureStyles/addedAny(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor static func addedAny(_ result: PictureStyleImportResult) -> Bool
+```
+
+Whether an import added a style.
+
+- Parameter result: The import's result.
+- Returns: Whether any item is ``PictureStyleImportItem/added(_:)``.
+
+## `PictureStyles/delete(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func delete(_ id: PictureStyleID)
+```
+
+Deletes a style and saves the change. A preset or setting that chose it then saves no
+style (``CameraModel/pictureStyles``).
+
+- Parameter id: The style's identifier.
+
+## `PictureStyles/importFiles(_:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
+```
+
+Imports picked files (``PictureStyleLibrary/importFiles(_:newID:)``) and saves the
+library when any was added.
+
+- Parameters:
+  - files: The picked files, in the order picked.
+  - newID: Makes each new style's identifier; tests pass a fixed sequence.
+- Returns: What happened to each file, or that the selection didn't fit.
+
+## `PictureStyles/importFiles(named:read:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func importFiles(named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile, newID: () -> PictureStyleID = PictureStyleID.random) async -> PictureStyleImportResult
+```
+
+Imports picked files the way an interface should: the count of `.cube` files is checked
+against the room first, before any file is read; which files to read is decided by name,
+so a file that is neither a `.cube` file nor the first settings file is never read; then
+the files are read and checked one at a time off the main thread, each file's bytes let
+go once its table is read. A settings file is read only up to
+``PictureStyleBackup/maximumSettingsFileSize`` plus one byte. The library is saved, off the
+main thread too, when any style was added.
+
+While the files are read and saved, ``isImporting`` is `true`, and a second import is
+refused as not fitting (`room` 0) without reading anything.
+
+- Parameters:
+  - fileNames: The picked files' names, in the order picked.
+  - read: Reads at most a number of bytes of the file at a place in `fileNames`; called at
+    most once per file, off the main thread, in order.
+  - newID: Makes each new style's identifier; tests pass a fixed sequence.
+- Returns: What happened to each file, or that the selection didn't fit.
+
+## `PictureStyles/init(store:capacity:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor init(store: any PictureStyleStoring, capacity: Int)
+```
+
+Creates the model and reads the stored styles.
+
+- Parameters:
+  - store: Where the styles are kept.
+  - capacity: The most styles the library holds: the app's configuration (decision 211).
+
+## `PictureStyles/isImporting`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var isImporting: Bool { get set }
+```
+
+Whether files are being read for an import (``importFiles(named:read:newID:)``): an
+interface shows that it is busy and offers no second import meanwhile.
+
+## `PictureStyles/isLoaded`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var isLoaded: Bool { get set }
+```
+
+Whether ``library`` was read from the store. `false` when the store couldn't be read at
+launch, as while the device is locked: the library then shows no styles until
+``reloadIfNeeded()`` reads it, and nothing is written over the stored one meanwhile.
+
+## `PictureStyles/lastSaveFailed`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var lastSaveFailed: Bool { get set }
+```
+
+Whether the last change couldn't be written to the store. The change still applies until
+the app quits.
+
+## `PictureStyles/library`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var library: PictureStyleLibrary { get set }
+```
+
+The person's styles.
+
+## `PictureStyles/move(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func move(_ id: PictureStyleID, to index: Int)
+```
+
+Moves a style to a new place and saves the change.
+
+- Parameters:
+  - id: The style's identifier.
+  - index: Its new place, counted from 0.
+
+## `PictureStyles/readLimits(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor static func readLimits(_ fileNames: [String]) -> [Int?]
+```
+
+The most bytes to read of each picked file, or `nil` for a file not to read: a `.cube`
+file's limit is ``CubeFile/maximumFileSize`` plus one byte, the first settings file's
+``PictureStyleBackup/maximumSettingsFileSize`` plus one byte.
+
+- Parameter fileNames: The files' names, in the order picked.
+- Returns: One limit or `nil` per file.
+
+## `PictureStyles/reloadIfNeeded()`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func reloadIfNeeded()
+```
+
+Reads the stored styles when they couldn't be read before and can be now, as after the
+device is unlocked. The app calls it when it becomes active, and every intent calls it
+first, so a change is never made to, or saved from, a library that wasn't read.
+
+## `PictureStyles/rename(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@discardableResult @MainActor func rename(_ id: PictureStyleID, to name: String) -> Bool
+```
+
+Renames a style and saves the change (``PictureStyleLibrary/rename(_:to:)``).
+
+- Parameters:
+  - id: The style's identifier.
+  - name: The new name.
+- Returns: Whether the style was renamed.
+
+## `PictureStyles/setEnabled(_:_:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
+```
+
+Enables or disables a style and saves the change.
+
+- Parameters:
+  - id: The style's identifier.
+  - isEnabled: Whether it is enabled.
+
+## `PictureStyles/setEnabledStyles(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func setEnabledStyles(_ ids: Set<PictureStyleID>)
+```
+
+Turns on exactly the styles in a set, as a settings preset saved them, and saves the
+change when any switch changed (``PictureStyleLibrary/setEnabledStyles(_:)``).
+
+- Parameter ids: The styles to turn on.
+
 ## `PinchAction`
 
 public, declared in `Sources/NopeCore/LensPinch.swift`
@@ -45473,6 +49088,17 @@ case locationNotAllowed
 ```
 
 The preset includes Location, but location access isn't allowed, so Location stays off.
+
+## `PresetNotice/pictureStyleUnavailable`
+
+public, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+case pictureStyleUnavailable
+```
+
+The preset's picture style was deleted, or is turned off, so no style is chosen (plan
+section 4.6).
 
 ## `PresetNotice/unreadable`
 
@@ -46150,100 +49776,6 @@ case zeroShutterLag
 
 Zero shutter lag, which takes the photo from frames buffered before the press.
 
-## `ProfileName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
-
-```swift
-struct ProfileName
-```
-
-The name an app gives to the camera profile it writes into a DNG (decision 208).
-
-Stability: stable since 1.2.
-
-The DNG specification makes `ProfileName` (tag 50936) "A UTF-8 encoded string", of type
-ASCII or BYTE, stored as a "Null-terminated string" (DNG Specification 1.6.0.0, ProfileName).
-So the name is written as its UTF-8 bytes and a terminating NUL, and a NUL inside it would
-end it early: it is refused with the other control characters.
-
-## `ProfileName/bidirectionalCharacters`
-
-internal, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let bidirectionalCharacters: Set<UInt32>
-```
-
-The bidirectional formatting characters (Unicode Standard Annex #9, "Unicode
-Bidirectional Algorithm", section 2, "Directional Formatting Characters"): the Arabic
-letter mark U+061C, the left-to-right and right-to-left marks U+200E and U+200F, the
-embeddings and overrides U+202A to U+202E, and the isolates U+2066 to U+2069.
-
-## `ProfileName/dngBytes`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-var dngBytes: [UInt8] { get }
-```
-
-The bytes of the DNG tag's value: the name in UTF-8, then a NUL.
-
-## `ProfileName/init(_:)`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-init(_ text: String) throws(LookInputError)
-```
-
-Creates a name and checks it.
-
-- Parameter text: The name.
-- Throws: ``LookInputError/emptyName``, ``LookInputError/nameTooLong``,
-  ``LookInputError/controlCharacterInName`` or
-  ``LookInputError/bidirectionalCharacterInName``.
-
-## `ProfileName/isControl(_:)`
-
-internal, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static func isControl(_ scalar: Unicode.Scalar) -> Bool
-```
-
-Whether a character is a control character (general category Cc), a line separator or a
-paragraph separator.
-
-- Parameter scalar: The character.
-- Returns: Whether it is refused as a control character.
-
-## `ProfileName/maximumByteCount`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let maximumByteCount: Int
-```
-
-The longest name, in UTF-8 bytes without the terminating NUL: 255.
-
-A bound chosen for the size of the tag, not taken from the specification, which sets
-none; a name editors show in a menu is far shorter (**assumption**).
-
-## `ProfileName/text`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let text: String
-```
-
-The name.
-
 ## `RAWClipping`
 
 public, declared in `Sources/NopeCore/RAWClipping.swift`
@@ -46732,10 +50264,11 @@ Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 struct RememberedDrive
 ```
 
-The Timer and Burst choices that are remembered between launches and saved in presets (issue
-#265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
-and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
-stored ones are ``NopeSettings/rememberedDrive``.
+The Timer, Burst and Interval choices that are remembered between launches and saved in presets
+(issue #265; docs/design/release-1.1-final.md, section 37; issue #274, docs/design/release-1.2.md,
+section 1): the self-timer's delay, the burst speed, whether Timer is the chosen mode, and the
+interval series. The camera's are ``CameraModel/rememberedDrive``; the stored ones are
+``NopeSettings/rememberedDrive``.
 
 Stability: stable since 1.2.
 
@@ -46749,21 +50282,35 @@ var burstSpeed: BurstSpeed
 
 The burst speed chosen.
 
-## `RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:)`
+## `RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:interval:)`
 
 public, declared in `Sources/NopeCore/DriveMode.swift`
 
 ```swift
-init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false)
+init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false, interval: IntervalSettings? = nil)
 ```
 
-Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
-Timer.
+Creates the choices. The defaults are those of a new install: 3 seconds, Fast, not on
+Timer, and no stored interval series.
 
 - Parameters:
   - timerDelay: The self-timer's delay.
   - burstSpeed: The burst speed.
   - startsOnTimer: Whether Timer is the chosen mode.
+  - interval: The interval series, or `nil` for none stored.
+
+## `RememberedDrive/interval`
+
+public, declared in `Sources/NopeCore/DriveMode.swift`
+
+```swift
+var interval: IntervalSettings?
+```
+
+The interval series: its interval, its number of photos or time, and its options (issue
+#274). `nil` in stored choices where none is stored (a new install, an update from 1.1.0,
+Factory Defaults): the camera then keeps the series it has, the app's factory camera's.
+The camera's choices always hold one.
 
 ## `RememberedDrive/startsOnTimer`
 
@@ -47442,8 +50989,8 @@ Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatyp
 struct SaveSettings
 ```
 
-What the app saves for each photo: the file formats, the developed look and the metadata
-choices.
+What the app saves for each photo: the file formats, the metadata choices, and the picture style
+and file options of the HEIF and JPEG copies.
 
 Stability: stable since 1.2.
 
@@ -47451,16 +50998,27 @@ Stability: stable since 1.2.
 "Formats", lives here: RAW only by default (issue #80), any combination of RAW, HEIF and JPEG, and
 never none. A lens without Bayer RAW always saves its labeled processed fallback instead.
 
-## `SaveSettings/developedLook`
+## `SaveSettings/alsoSaveUnmodified`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
 
 ```swift
-var developedLook: DevelopedLook
+var alsoSaveUnmodified: Bool { get set }
 ```
 
-How HEIF and JPEG are developed from the RAW: ``DevelopedLook/standard`` (the default)
-or ``DevelopedLook/flat``. Never affects the RAW.
+Whether the unmodified copy is saved too, as its own item in Photos, when a style is
+applied (Also Save Unmodified, plan decision PS23). Off by default: one copy per photo.
+
+## `SaveSettings/chosenPictureStyle`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var chosenPictureStyle: PictureStyleID?
+```
+
+The picture style chosen for the HEIF and JPEG copies, or `nil` for None, the default
+(plan decisions PS4 and PS7). Presets save it by identifier, never the table (PS13).
 
 ## `SaveSettings/fileOptions`
 
@@ -47491,9 +51049,13 @@ public, declared in `Sources/NopeCore/SaveSettings.swift`
 init()
 ```
 
-The settings on first launch and for Factory Defaults: RAW only, ``MetadataSettings/init()``
-(signing off), and the standard look. Stored settings are decoded as saved, so a person's
-own choices are kept.
+The settings on first launch and for Factory Defaults: RAW only and ``MetadataSettings/init()``
+(signing off). Stored settings are decoded as saved, so a person's own choices are kept.
+
+Settings saved before 1.2.0 also hold `developedLook` ("standard" or "flat"), the Look
+setting that issue #353 removed (decisions 206 and 207). Decoding ignores it, so a stored
+or preset Standard is read as the app's own development (`DevelopmentOptions`) and nothing
+else in it resets.
 
 ## `SaveSettings/metadata`
 
@@ -47544,6 +51106,19 @@ var offersRAWPairingChoice: Bool { get }
 
 Whether a choice of ``rawPairing`` applies: RAW, HEIF and JPEG are all selected.
 
+## `SaveSettings/pictureStyle`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var pictureStyle: PictureStyle?
+```
+
+The chosen picture style itself, with its table: set by the model from the person's
+library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
+preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
+or the chosen one is no longer in the library or is disabled.
+
 ## `SaveSettings/rawPairing`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -47572,6 +51147,18 @@ least one format is always saved.
   - isSelected: Whether it is saved.
 - Returns: `false` if the change was refused because it would leave no format.
 
+## `SaveSettings/showsPictureStyleName`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var showsPictureStyleName: Bool { get set }
+```
+
+Whether the camera shows the active picture style's name beside the photo format (Show
+Style Name, issue #362). On by default. It changes no file: it rides with the picture
+style settings so that presets keep it with them.
+
 ## `SaveSettings/showsSteadyHint`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -47586,6 +51173,18 @@ with the save settings only because they are the settings the app already passes
 camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
 ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
 
+## `SaveSettings/toneCurveWithStyles`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var toneCurveWithStyles: Bool { get set }
+```
+
+Whether a styled copy is developed with the decoder's standard tone curve before the
+style (Tone Curve with Styles, plan decision PS24). Off by default: the style goes on the
+no-curve development.
+
 ## `SaveSettings/whenSharing`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -47597,6 +51196,123 @@ var whenSharing: WhenSharing
 What Share… in the Last Photo viewer shares (When Sharing, issue #132). As Saved unless
 set. Like ``neutralFileNames`` it travels to ``CameraModel/saveSettings`` and is never
 encoded: ``NopeSettings`` stores it under its own key.
+
+## `SaveSignpostInterval`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct SaveSignpostInterval
+```
+
+One interval begun by a ``SaveSignposting``, ended once.
+
+Stability: stable since 1.2.
+
+## `SaveSignpostInterval/end()`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func end()
+```
+
+Ends the interval.
+
+## `SaveSignpostInterval/init(ending:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+init(ending: @escaping @Sendable () -> Void)
+```
+
+Creates an interval.
+
+- Parameter ending: Ends the interval. ``end()`` calls it.
+
+## `SaveSignpostStage`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum SaveSignpostStage
+```
+
+A stage of the save path that is marked as an interval in Instruments' Points of Interest
+(issue #254), beside the capture's own signposts (`docs/TESTING.md`, "Capture timing").
+
+Stability: stable since 1.2.
+
+The names are stable: the timing method in `docs/TESTING.md` reads them, so a renamed stage
+breaks the method. Privacy: a signpost records only the stage's name and its start and end
+times; no photo data, metadata or setting value.
+
+## `SaveSignpostStage/readBack`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case readBack
+```
+
+Reading one finished file back and checking it against its allowlist.
+
+## `SaveSignpostStage/save`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case save
+```
+
+Adding the finished files to Photos (``PhotoLibrary/add(_:)``).
+
+## `SaveSignpostStage/sign`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case sign
+```
+
+Signing one file with Content Credentials (``PhotoSigning/sign(_:)``).
+
+## `SaveSignposting`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol SaveSignposting : Sendable
+```
+
+Marks the stages of ``PhotoSaver``'s save path as intervals (issue #254).
+
+Stability: stable since 1.2.
+
+`NopeCore` imports only Foundation, so the signposts themselves are made by an adapter:
+`NopeCapture`'s `SystemSaveSignposter` marks them with `OSSignposter` in the app's subsystem.
+Give one to a pipeline with ``PhotoSaver/signposted(by:)``. Tests pass a recorder.
+
+## `SaveSignposting/begin(_:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+```
+
+Begins an interval for a stage.
+
+- Parameter stage: The stage that is starting.
+- Returns: The interval, which the saver ends once the stage is over, whether it
+  succeeded or not.
 
 ## `SaveTimings`
 
@@ -48083,6 +51799,19 @@ public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
 The brightness while dimmed, from 0 to 1: the app's ``TimingOptions/dimmedBrightness``
 (decision 211, item A18). A screen already this dark or darker isn't changed.
 
+## `SeriesScreenKeeper/idleHold`
+
+public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
+
+```swift
+@MainActor var idleHold: KeepScreenOnIdleHold { get set }
+```
+
+What Keep Screen On asks of the camera's idle pause now (issue #260,
+``KeepScreenOnIdleHold``): ``KeepScreenOnIdleHold/none`` during a series and while Keep
+Screen On isn't used. The interface passes each change to the camera
+(``CameraIntent/setKeepScreenOnHold(_:)``).
+
 ## `SeriesScreenKeeper/init(screen:dimmedBrightness:rule:now:sleep:)`
 
 public, declared in `Sources/NopeCore/SeriesScreenKeeper.swift`
@@ -48280,6 +52009,18 @@ Creates a record.
   - preview: The compressed preview, or `nil`.
   - previewWasReleased: Whether a preview was made and released, so `preview` is `nil`.
 
+## `SessionPhoto/isReleased`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+var isReleased: Bool { get }
+```
+
+Whether the app no longer holds the photo: no preview and no saved files. A viewer shows
+it as "Saved in Photos", and clearing drops its record (``CameraIntent/clearReleasedPhotos``;
+issue #327).
+
 ## `SessionPhoto/lens`
 
 public, declared in `Sources/NopeCore/SessionPhotos.swift`
@@ -48392,7 +52133,9 @@ the model is given. The rules, which no limit changes (AGENTS.md, "Photos never 
 - Decoded pixels are not kept here: ``picture(of:maximumPixelSize:)`` decodes on request, and
   a viewer keeps decoded pictures only for the page shown and its two neighbors.
 - The records (``SessionPhoto/photo`` with the thumbnail and the details, the lens and the
-  time) stay in memory until the app quits, as the thumbnail and Photo Details always have.
+  time) of photos whose preview and files the app no longer holds are dropped when the app
+  leaves the foreground and when the person clears them (``CameraIntent/clearReleasedPhotos``;
+  issue #327, decision 214). Before 1.2 they stayed until the app quit.
 - The saved files of the newest photos are held so they can be shared (issue #132; decision
   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
   ``ViewerLimits/maximumHeldFileBytes`` in all; holding a newer photo's files releases the
@@ -48437,6 +52180,22 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 ```
 
 Decodes previews, or `nil` when this model makes none.
+
+## `SessionPhotos/dropReleasedRecords(keeping:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@discardableResult @MainActor func dropReleasedRecords(keeping kept: [SavedPhoto]) -> [SavedPhoto]
+```
+
+Drops the records of photos the app no longer holds: no preview and no saved files
+(issue #327, decision 214). Privacy: what the app no longer needs to show or share leaves
+memory (AGENTS.md, "Photos never linger"; docs/PRIVACY.md).
+
+- Parameter kept: Photos whose records stay whatever they hold: those of a press whose
+  photos are still being taken or saved.
+- Returns: The photos whose records were dropped, oldest first.
 
 ## `SessionPhotos/heldFileBytes`
 
@@ -48850,6 +52609,16 @@ case camera
 
 ``SettingsPreset/camera``.
 
+## `SettingsPreset/CodingKeys/enabledPictureStyles`
+
+internal, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+case enabledPictureStyles
+```
+
+``SettingsPreset/enabledPictureStyles``.
+
 ## `SettingsPreset/CodingKeys/id`
 
 internal, declared in `Sources/NopeCore/SettingsPresets.swift`
@@ -48900,6 +52669,19 @@ let camera: CameraSetup
 
 The camera's lens, exposure, drive and astro values.
 
+## `SettingsPreset/enabledPictureStyles`
+
+public, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+let enabledPictureStyles: [PictureStyleID]?
+```
+
+The picture styles that were turned on, by identifier, never their tables (plan decision
+PS13), or `nil` for a preset saved without them (before picture styles, by an app with no
+style library, or while the library couldn't be read), which leaves the switches as they
+are.
+
 ## `SettingsPreset/encodingVersion`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
@@ -48943,17 +52725,17 @@ init(from decoder: any Decoder) throws
 ```
 
 Reads a preset. Only the identifier, the name and the settings are required; the version
-defaults to 1 and the camera to ``CameraSetup/factory``.
+defaults to 1, the camera to ``CameraSetup/factory`` and the picture styles to `nil`.
 
 - Parameter decoder: The decoder.
 - Throws: A `DecodingError` when a required value is missing or unreadable.
 
-## `SettingsPreset/init(id:name:settings:camera:)`
+## `SettingsPreset/init(id:name:settings:camera:enabledPictureStyles:)`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup)
+init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup, enabledPictureStyles: [PictureStyleID]? = nil)
 ```
 
 Creates a preset.
@@ -48963,6 +52745,7 @@ Creates a preset.
   - name: The preset's name.
   - settings: Every stored setting.
   - camera: The camera's state.
+  - enabledPictureStyles: The picture styles that were turned on, or `nil`.
 
 ## `SettingsPreset/name`
 
@@ -49199,15 +52982,17 @@ Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved pre
 changes which controls exist; Factory Defaults shows every mode again
 (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
 how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
-(docs/design/release-1.1-final.md, 35.1). Match Your Meter is never stored either, as it is
-about the device and the person's meter; Factory Defaults turns it off (issue #391). A
-preset saved by 1.0.0 may hold a burst count,
+(docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
 which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
 
 The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
 presets and applied with them, also through an assistant. A preset saved before 1.1.0
 holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
 two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+
+The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
+and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
+are; Factory Defaults returns every overlay to the app's place (issue #259).
 
 The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
 presets and applied with them, after the camera's own setup, also through an assistant
@@ -49290,17 +53075,19 @@ once: the next change is the person's again.
 - Parameter isOn: The option's new value.
 - Returns: `true` when the interface should skip sending it.
 
-## `SettingsPresets/init(settings:)`
+## `SettingsPresets/init(settings:pictureStyles:)`
 
 public, declared in `Sources/NopeCore/SettingsPresets.swift`
 
 ```swift
-@MainActor init(settings: NopeSettings)
+@MainActor init(settings: NopeSettings, pictureStyles: PictureStyles? = nil)
 ```
 
 Loads the saved presets from the settings' store.
 
-- Parameter settings: The person's settings. Presets are stored in the same store.
+- Parameters:
+  - settings: The person's settings. Presets are stored in the same store.
+  - pictureStyles: The person's picture styles, or `nil` for an app without them.
 
 ## `SettingsPresets/isApplying`
 
@@ -49443,10 +53230,12 @@ internal, declared in `Sources/NopeCore/SettingsPresets.swift`
 @MainActor static func trimmed(_ name: String) -> String
 ```
 
-Removes spaces and line breaks at either end of a name.
+Cleans a name: control characters (line breaks and tabs among them) become spaces,
+bidirectional formatting characters and zero-width spaces are removed, so a name can't
+read differently from what it holds, and spaces at either end are removed.
 
-- Parameter name: The name as typed.
-- Returns: The name without them.
+- Parameter name: The name as typed or stored.
+- Returns: The cleaned name.
 
 ## `SettingsPresets/undo(camera:location:)`
 
@@ -49466,6 +53255,17 @@ Side effects: as ``apply(_:camera:location:keepsPrivacySettings:)``.
 - Returns: `true` when the settings were restored; `false`, with nothing changed, when
   there was no apply to undo, the camera was busy, or the earlier settings couldn't be
   read (they can't be restored, so Undo is no longer offered). An interface says so.
+
+## `SettingsPresets/zeroWidthSpaces`
+
+internal, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+@MainActor static let zeroWidthSpaces: Set<UInt32>
+```
+
+Characters that take no room and draw nothing, removed from names: zero width space,
+word joiner and zero width no-break space (the byte order mark).
 
 ## `SettingsReader`
 
@@ -49536,6 +53336,17 @@ let factory: InMemorySettingsStore?
 
 The factory settings' values, or `nil` when the factory snapshot holds no settings key or
 can't be read.
+
+## `SettingsReader/factorySaveSettings`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+var factorySaveSettings: SaveSettings? { get }
+```
+
+The factory settings' save settings, or `nil` when the factory settings hold none that
+can be read.
 
 ## `SettingsReader/init(store:factorySettings:)`
 
@@ -53233,6 +57044,179 @@ case low(photosThatFit: Int)
 
 About this many more photos fit, fewer than the app's ``TimingOptions/lowStoragePhotoCount``.
 
+## `StoredIntervalSettings`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`.
+
+```swift
+struct StoredIntervalSettings
+```
+
+An interval series as ``NopeSettings`` stores it, so the next launch starts from the series
+used last (issue #274; docs/design/release-1.2.md, section 1): the interval, the number of
+photos or the time, and the five options of issue #213, the same values a preset holds
+(``CameraSetup/intervalSettings``).
+
+Stored as JSON under ``NopeSettings/Key/interval``. Each field is read on its own: a missing
+one (a later version that dropped it) reads as ``IntervalSettings/standard``'s, an end or a
+start delay this version doesn't know reads as a series that stops after a number of photos
+with no start delay, as a preset's does, and every number is moved into its allowed range by
+``IntervalSettings/init(interval:count:stopAfter:duration:startDelay:stopsOnLowBattery:checksStorage:retakesInterruptedPhotos:showsEstimate:)``.
+
+## `StoredIntervalSettings/checksStorage`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var checksStorage: Bool
+```
+
+Whether the series checks the storage before each photo.
+
+## `StoredIntervalSettings/count`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var count: Int
+```
+
+The number of photos.
+
+## `StoredIntervalSettings/data(of:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+static func data(of settings: IntervalSettings) -> Data?
+```
+
+A series as data to store.
+
+- Parameter settings: The series.
+- Returns: The data, or `nil` if it can't be encoded (`JSONEncoder` refuses a number
+  that isn't finite); the store then holds no series, which reads as the default one.
+
+## `StoredIntervalSettings/duration`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var duration: Double
+```
+
+How long the series runs, in seconds.
+
+## `StoredIntervalSettings/init(_:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+init(_ settings: IntervalSettings)
+```
+
+The stored form of a series.
+
+- Parameter settings: The series.
+
+## `StoredIntervalSettings/init(from:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+init(from decoder: any Decoder) throws
+```
+
+Reads a stored series, each missing field as the default series' value.
+
+- Parameter decoder: The decoder.
+- Throws: `DecodingError` when the data isn't an object, or a field has the wrong type.
+
+## `StoredIntervalSettings/interval`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var interval: Double
+```
+
+The time between photos, in seconds.
+
+## `StoredIntervalSettings/retakesInterruptedPhotos`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var retakesInterruptedPhotos: Bool
+```
+
+Whether a photo cut short by a pause is taken again.
+
+## `StoredIntervalSettings/settings`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var settings: IntervalSettings { get }
+```
+
+The series these values stand for.
+
+## `StoredIntervalSettings/settings(from:)`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+static func settings(from data: Data) -> IntervalSettings?
+```
+
+The series stored as data, or `nil` when the data isn't a stored series.
+
+- Parameter data: The stored data.
+- Returns: The series.
+
+## `StoredIntervalSettings/showsEstimate`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var showsEstimate: Bool
+```
+
+Whether Interval Shooting shows the estimate.
+
+## `StoredIntervalSettings/startDelay`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var startDelay: Int
+```
+
+The start delay in seconds, 0 for none.
+
+## `StoredIntervalSettings/stopAfter`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var stopAfter: String
+```
+
+What ends the series, an ``IntervalSettings/StopAfter`` raw value.
+
+## `StoredIntervalSettings/stopsOnLowBattery`
+
+internal, declared in `Sources/NopeCore/StoredIntervalSettings.swift`
+
+```swift
+var stopsOnLowBattery: Bool
+```
+
+Whether a low battery stops the series.
+
 ## `SubmittedShortcut`
 
 internal, declared in `Sources/NopeCore/ShortcutInbox.swift`
@@ -53434,6 +57418,49 @@ with no camera.
 
 - Parameter state: The camera's state.
 - Returns: The screen, for ``bars(on:isCleanView:isNightMode:)``.
+
+## `SystemFolderArchiver`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+Conforms to: `PictureStyleArchiving`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct SystemFolderArchiver
+```
+
+Archives a folder with the system: `NSFileCoordinator` reading the folder with the
+`forUploading` option, which "creates a zip file containing the item" (Apple,
+`NSFileCoordinator.ReadingOptions.forUploading`), so the app bundles no archive code.
+
+The system's ZIP is temporary and valid only inside the coordinator's block, so it is copied
+to `destination` there, with complete file protection.
+
+## `SystemFolderArchiver/archive(_:to:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError)
+```
+
+Archives a folder through the file coordinator and copies the system's ZIP out.
+
+- Parameters:
+  - folder: The folder to archive.
+  - destination: Where to write the ZIP, with complete file protection.
+- Throws: ``PictureStyleExportError/failed`` when the coordinator reports an error, or the
+  ZIP couldn't be read or written to `destination`.
+
+## `SystemFolderArchiver/init()`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+init()
+```
+
+Creates the archiver.
 
 ## `SystemPressureReading`
 

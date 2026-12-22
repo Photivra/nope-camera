@@ -65,6 +65,9 @@ public struct FactorySettings: Equatable, Sendable {
     public var burstSpeed: BurstSpeed
     /// Whether the camera opens on Timer (``NopeSettings/startsOnTimer``).
     public var startsOnTimer: Bool
+    /// The interval series the camera starts from (``NopeSettings/interval``, issue #274), or
+    /// `nil` for none: the camera then keeps its own (``CameraSetup/intervalSettings``).
+    public var interval: IntervalSettings?
     /// Whether the steady hint is shown (``NopeSettings/showsSteadyHint``).
     public var showsSteadyHint: Bool
     /// The app's appearance, or `nil` for none (``NopeSettings/appearance``).
@@ -79,6 +82,8 @@ public struct FactorySettings: Equatable, Sendable {
     public var neutralFileNames: Bool
     /// Whether the processed marker is shown (``NopeSettings/showsProcessedMarker``).
     public var showsProcessedMarker: Bool
+    /// Whether the lens buttons say "No RAW" (``NopeSettings/showsNoRAWOnLensButtons``).
+    public var showsNoRAWOnLensButtons: Bool
     /// The photo size chosen per lens; an empty dictionary is every lens at its default size
     /// (``NopeSettings/photoSizes``).
     public var photoSizes: [Lens.ID: PhotoDimensions]
@@ -118,6 +123,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - timerDelay: See ``timerDelay``.
     ///   - burstSpeed: See ``burstSpeed``.
     ///   - startsOnTimer: See ``startsOnTimer``.
+    ///   - interval: See ``interval``.
     ///   - showsSteadyHint: See ``showsSteadyHint``.
     ///   - appearance: See ``appearance``.
     ///   - customColors: See ``customColors``.
@@ -125,6 +131,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - whenSharing: See ``whenSharing``.
     ///   - neutralFileNames: See ``neutralFileNames``.
     ///   - showsProcessedMarker: See ``showsProcessedMarker``.
+    ///   - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
     ///   - photoSizes: See ``photoSizes``.
     ///   - assistantAccess: See ``assistantAccess``.
     ///   - assistantAsk: See ``assistantAsk``.
@@ -135,10 +142,12 @@ public struct FactorySettings: Equatable, Sendable {
         overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
         tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool,
         showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>,
-        timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool,
+        timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?,
+        showsSteadyHint: Bool,
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
-        neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool,
-        assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch
+        neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool,
+        photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel,
+        correctsDistortion: Bool, meterMatch: MeterMatch
     ) {
         self.save = save
         self.showsManualControls = showsManualControls
@@ -160,6 +169,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.timerDelay = timerDelay
         self.burstSpeed = burstSpeed
         self.startsOnTimer = startsOnTimer
+        self.interval = interval
         self.showsSteadyHint = showsSteadyHint
         self.appearance = appearance
         self.customColors = customColors
@@ -167,6 +177,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.whenSharing = whenSharing
         self.neutralFileNames = neutralFileNames
         self.showsProcessedMarker = showsProcessedMarker
+        self.showsNoRAWOnLensButtons = showsNoRAWOnLensButtons
         self.photoSizes = photoSizes
         self.assistantAccess = assistantAccess
         self.assistantAsk = assistantAsk
@@ -192,11 +203,12 @@ extension FactorySettings {
             dimAfter: settings.dimAfter, keepsNightModeAfterAstro: settings.keepsNightModeAfterAstro,
             showsLiveActivity: settings.showsLiveActivity, followsFaces: settings.followsFaces, pinch: settings.pinch,
             hiddenDriveModes: settings.hiddenDriveModes, timerDelay: settings.timerDelay,
-            burstSpeed: settings.burstSpeed, startsOnTimer: settings.startsOnTimer,
+            burstSpeed: settings.burstSpeed, startsOnTimer: settings.startsOnTimer, interval: settings.interval,
             showsSteadyHint: settings.showsSteadyHint, appearance: settings.appearance,
             customColors: settings.customColors, shutterSound: settings.shutterSound,
             whenSharing: settings.whenSharing, neutralFileNames: settings.neutralFileNames,
-            showsProcessedMarker: settings.showsProcessedMarker, photoSizes: settings.photoSizes,
+            showsProcessedMarker: settings.showsProcessedMarker,
+            showsNoRAWOnLensButtons: settings.showsNoRAWOnLensButtons, photoSizes: settings.photoSizes,
             assistantAccess: settings.assistantAccess, assistantAsk: settings.assistantAsk,
             correctsDistortion: settings.correctsDistortion, meterMatch: settings.meterMatch)
     }
@@ -207,8 +219,8 @@ extension NopeSettingsSnapshot {
     /// each one, so ``NopeSettings`` reads exactly these values from it.
     ///
     /// The values are written under every settings key: the snapshot then holds every setting, so
-    /// none reads as the package's built-in value. A nil ``FactorySettings/appearance`` is the one
-    /// value left out, as the settings never store one. The save settings carry the steady hint,
+    /// none reads as the package's built-in value. A nil ``FactorySettings/appearance`` or
+    /// ``FactorySettings/interval`` is left out, as the settings never store one. The save settings carry the steady hint,
     /// When Sharing and Neutral File Names of their own fields, as the setters keep them.
     ///
     /// - Parameter factory: Every setting's value.
@@ -242,6 +254,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.timerDelay.rawValue, forKey: Key.timerDelay)
         store.set(factory.burstSpeed.rawValue, forKey: Key.burstSpeed)
         store.set(factory.startsOnTimer, forKey: Key.startsOnTimer)
+        if let interval = factory.interval { store.set(StoredIntervalSettings.data(of: interval), forKey: Key.interval) }
         store.set(factory.showsSteadyHint, forKey: Key.showsSteadyHint)
         if let appearance = factory.appearance { store.set(appearance.rawValue, forKey: Key.appearance) }
         store.set(factory.customColors.background.description, forKey: Key.customBackground)
@@ -250,6 +263,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.whenSharing.rawValue, forKey: Key.whenSharing)
         store.set(factory.neutralFileNames, forKey: Key.neutralFileNames)
         store.set(factory.showsProcessedMarker, forKey: Key.showsProcessedMarker)
+        store.set(factory.showsNoRAWOnLensButtons, forKey: Key.showsNoRAWOnLensButtons)
         // Encoding a dictionary of strings to pairs of integers can't fail.
         store.set(try? JSONEncoder().encode(factory.photoSizes), forKey: Key.photoSizes)
         store.set(factory.assistantAccess, forKey: Key.assistantAccess)

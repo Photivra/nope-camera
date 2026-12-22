@@ -2,14 +2,15 @@ import Foundation
 
 /// The processing of the HEIF and JPEG copies an app develops from the single-frame Bayer RAW:
 /// the RAW decoder's noise reduction, sharpening, lens correction, detail, moiré reduction, local
-/// contrast and local tone mapping (decision 210; decision 211, item A12), and the app's own
-/// ``look``, a tone curve and a color table applied after them (decision 208).
+/// contrast and local tone mapping (decision 210; decision 211, item A12), the decoder's global
+/// tone curve (``toneCurveAmount``; decision 211, question 2 (a)), and the app's own ``look``, a
+/// tone curve and a color table applied after them (decision 208).
 ///
 /// Stability: stable since 1.2.
 ///
 /// There is no default (decision 209): an app passes its options to ``NopeConfiguration`` and to
 /// the package's developer (`RAWDeveloper(options:)` in NopeDevelop). ``neutral`` turns every step
-/// off and gives no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
+/// off, gives no global tone curve and no look. The RAW file (DNG) is never changed by these values; its lens-correction opcodes stay
 /// under the person's Lens Corrections detail.
 ///
 /// Honesty: a copy made with any step on is not "as little processing as the camera allows". Such
@@ -55,6 +56,14 @@ public struct DevelopmentOptions: Equatable, Sendable {
     public var localToneMapping: Double {
         didSet { localToneMapping = Self.unit(localToneMapping) }
     }
+    /// The decoder's global tone curve, from 0 (none: a linear response) to 1 (the full curve,
+    /// the decoder's default for the camera); `CIRAWFilter`'s `boostAmount`. It applies to every
+    /// copy without a picture style of its own (``CopyRendering``). Decision 211, question 2 (a):
+    /// the package has no default and no look of its own; an app that wants its copies to look
+    /// like a normal photo passes 1, and one that wants the linear development passes 0.
+    public var toneCurveAmount: Double {
+        didSet { toneCurveAmount = Self.unit(toneCurveAmount) }
+    }
     /// The app's own tone curve and color table, applied after the decoder's processing, or
     /// ``CopyLook/none``.
     public var look: CopyLook
@@ -70,10 +79,12 @@ public struct DevelopmentOptions: Equatable, Sendable {
     ///   - moireReduction: 0 to 1.
     ///   - localContrast: 0 to 1.
     ///   - localToneMapping: 0 to 1.
+    ///   - toneCurveAmount: The decoder's global tone curve, 0 (none) to 1 (full).
     ///   - look: The app's tone curve and color table, or ``CopyLook/none``.
     public init(
         luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool,
-        detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook
+        detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double,
+        toneCurveAmount: Double, look: CopyLook
     ) {
         self.luminanceNoiseReduction = Self.unit(luminanceNoiseReduction)
         self.colorNoiseReduction = Self.unit(colorNoiseReduction)
@@ -83,15 +94,17 @@ public struct DevelopmentOptions: Equatable, Sendable {
         self.moireReduction = Self.unit(moireReduction)
         self.localContrast = Self.unit(localContrast)
         self.localToneMapping = Self.unit(localToneMapping)
+        self.toneCurveAmount = Self.unit(toneCurveAmount)
         self.look = look
     }
 
-    /// Every step off and no look: the development the package has always done for its copies.
+    /// Every step off, no global tone curve and no look: the Neutral development, linear to the
+    /// scene (decision 207).
     public static let neutral = DevelopmentOptions(
         luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false, detail: 0,
-        moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none)
+        moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0, look: .none)
 
-    /// Whether every step is off and there is no look, as in ``neutral``.
+    /// Whether every step is off, with no tone curve and no look, as in ``neutral``.
     public var isNeutral: Bool {
         self == .neutral
     }

@@ -59,7 +59,7 @@ struct FormatsSettingsView: View {
                     if !deviceSupportsBayerRAW {
                         Text(
                             "This device's cameras don't provide unprocessed RAW.", tableName: "Honesty", bundle: .module,
-                            comment: "Explains why the RAW format can't be chosen on this device. RAW is a file format name.")
+                            comment: "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
                     }
                 }
             }
@@ -76,7 +76,7 @@ struct FormatsSettingsView: View {
                 footer
             }
         }
-        .navigationTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
         .settingsChoicePage(
             isPresented: $showsPairing, title: Self.pairingTitle, selection: pairing, choices: [RAWPairing.allCases],
             name: Self.name(of:), notes: [Self.pairingExplanation])

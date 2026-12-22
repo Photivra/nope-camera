@@ -144,13 +144,20 @@ struct QuickPanelTests {
         #expect(QuickControlsText.saved(0) != QuickControlsText.saved(2))
     }
 
-    @Test func readoutTileSaysPinned() {
+    /// The Readout tile is a switch, On or Off, and its presses turn the readout on and off.
+    @Test func readoutTileIsASwitch() throws {
         let context = RegistryTests.context(suite: "QuickPanelTests.readout")
-        #expect(QuickControls.readoutValue(context) == QuickControlsText.off)
-        context.settings.setShowsLiveReadout(true)
-        #expect(QuickControls.readoutValue(context) == QuickControlsText.on)
-        context.settings.setPinsLiveReadout(true)
-        #expect(QuickControls.readoutValue(context) == QuickControlsText.pinned)
+        for isOn in [true, false] {
+            let tile = try #require(QuickControls.liveReadout(context))
+            #expect(tile.isOn != isOn)
+            #expect(tile.value == (isOn ? QuickControlsText.off : QuickControlsText.on))
+            guard case .toggle(_, let set) = tile.kind else {
+                Issue.record("the Readout tile isn't a switch")
+                return
+            }
+            set(isOn)
+            #expect(context.settings.overlays.showsLiveReadout == isOn)
+        }
     }
 
     @Test func presetsTileSaysNoneAndReadsItInFull() throws {
@@ -320,8 +327,8 @@ struct QuickPanelTests {
         #expect(placement.top + placement.height == 400 - QuickPanelMetrics.columnInset)
     }
 
-    @Test func themeTilesAreTheNineProvidedThenCustom() {
-        #expect(ThemeTileMetrics.order.count == 10)
+    @Test func themeTilesAreTheSixteenProvidedThenCustom() {
+        #expect(ThemeTileMetrics.order.count == 17)
         #expect(ThemeTileMetrics.order.first == .standard)
         #expect(ThemeTileMetrics.order.last == .custom)
         #expect(Set(ThemeTileMetrics.order) == Set(NopeTheme.Identifier.allCases))
@@ -330,15 +337,18 @@ struct QuickPanelTests {
         #expect(ThemeColorRole.allCases.map(\.identifier) == ["background", "foreground"])
         let names = NopeTheme.Identifier.allCases.map { String(localized: AppearanceText.name(of: $0)) }
         #expect(Set(names).count == names.count)
-        #expect(names.contains("Purple and Yellow"))
-    }
-
-    @Test func withValueReplacesTheValue() {
-        let context = RegistryTests.context(suite: "QuickPanelTests.withValue")
-        let builder = QuickControls.withValue(QuickControls.level) { _ in Text(verbatim: "X") }
-        #expect(builder(context)?.value == Text(verbatim: "X"))
-        let none = QuickControls.withValue({ _ in nil }) { _ in Text(verbatim: "X") }
-        #expect(none(context) == nil)
+        // One-word names for 1.1.0's Hot Pink and Purple and Yellow (issue #298), and the seven
+        // dark themes (issue #257, decision 167).
+        #expect(String(localized: AppearanceText.name(of: .hotPink)) == "Pink")
+        #expect(String(localized: AppearanceText.name(of: .purpleAndYellow)) == "Purple")
+        #expect(!names.contains("Hot Pink") && !names.contains("Purple and Yellow"))
+        let dark: [NopeTheme.Identifier: String] = [
+            .darkHotPink: "Dark Pink", .darkGreen: "Dark Green", .darkRed: "Dark Red", .darkBlue: "Dark Blue",
+            .darkOrange: "Dark Orange", .darkPurpleAndYellow: "Dark Purple", .darkGray: "Dark Gray",
+        ]
+        for (identifier, name) in dark {
+            #expect(String(localized: AppearanceText.name(of: identifier)) == name)
+        }
     }
 
     @Test func hideControlsIsAButton() {

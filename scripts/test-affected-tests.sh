@@ -102,6 +102,9 @@ if rules_select App/NopeAppUITests/BurstUITests.swift | grep -qx mode=some; then
 if rules_select Sources/NopeCore/HeatLevel.swift | grep -q 'HeatLevel\* ->'; then ok "repository rules: HeatLevel is the thermal area"; else bad "repository rules: HeatLevel is the thermal area"; fi
 if rules_select docs/TESTING.md | grep -qx mode=none; then ok "repository rules: a document runs no UI tests"; else bad "repository rules: a document runs no UI tests"; fi
 if rules_select App/NopeAppUnitTests/ManualViewsTests.swift | grep -qx mode=none; then ok "repository rules: an app unit test runs no UI tests"; else bad "repository rules: an app unit test runs no UI tests"; fi
+for path in Examples/ExampleCamera/ExampleCamera/ExampleApp.swift Tools/PackageConsumer/Sources/PackageConsumer/ConsumerCamera.swift; do
+  if rules_select "$path" | grep -qx mode=none; then ok "repository rules: $path runs no UI tests"; else bad "repository rules: $path runs no UI tests"; fi
+done
 
 # --affected with other options is refused.
 if ! "$here/run-all-tests.sh" --affected HEAD --only docs --dry-run >/dev/null 2>&1; then ok "run-all-tests: --affected with --only is refused"; else bad "run-all-tests: --affected with --only is refused"; fi

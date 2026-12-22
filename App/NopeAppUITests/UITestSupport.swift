@@ -25,9 +25,70 @@ func waitUntil(timeout: Duration, poll: Duration = .milliseconds(200), _ conditi
     let deadline = ContinuousClock.now + timeout
     while !condition() {
         guard ContinuousClock.now < deadline else { return false }
+        // Fixed wait: the pause between two checks of a condition; this is the wait every condition uses.
         Thread.sleep(forTimeInterval: poll.timeInterval)
     }
     return true
+}
+
+/// Waits until a reading holds still: until two readings `interval` apart are equal, or the time
+/// runs out. Use it where a test used to sleep for an animation or a layout pass to end (issue
+/// #334): it returns as soon as the reading stops changing, and waits no longer than the sleep did
+/// when `timeout` is that sleep's length.
+///
+/// ```swift
+/// waitUntilUnchanged(timeout: .seconds(2)) { layoutFrames(app) }
+/// ```
+///
+/// - Parameters:
+///   - timeout: The longest wait.
+///   - interval: The time between two readings that must be equal; 0.3 seconds by default.
+///   - read: Takes the reading, on the main actor: frames, a value or a screenshot.
+/// - Returns: Whether the reading held still before the time ran out.
+@MainActor
+@discardableResult
+func waitUntilUnchanged<Reading: Equatable>(
+    timeout: Duration, interval: Duration = .milliseconds(300), _ read: () -> Reading
+) -> Bool {
+    // The first check only takes a reading, so each comparison is of two readings an interval
+    // apart.
+    var last: Reading?
+    return waitUntil(timeout: timeout, poll: interval) {
+        let now = read()
+        defer { last = now }
+        return now == last
+    }
+}
+
+/// The frames of every element of the app, read in one snapshot, in tree order; `nil` when the
+/// snapshot fails. Two equal readings mean nothing moved, appeared or went away between them.
+///
+/// - Parameter app: The app.
+/// - Returns: The frames, or `nil`.
+@MainActor
+func layoutFrames(_ app: XCUIApplication) -> [CGRect]? {
+    guard let snapshot = try? app.snapshot() else { return nil }
+    var frames: [CGRect] = []
+    func collect(_ element: any XCUIElementSnapshot) {
+        frames.append(element.frame)
+        element.children.forEach(collect)
+    }
+    collect(snapshot)
+    return frames
+}
+
+/// Waits until the app's layout holds still (``waitUntilUnchanged(timeout:interval:_:)`` over
+/// ``layoutFrames(_:)``): after a turn of the device, a tap that opens or closes a panel, or
+/// before an audit, instead of a fixed sleep (issue #334).
+///
+/// - Parameters:
+///   - app: The app.
+///   - timeout: The longest wait: the length of the sleep it replaces.
+/// - Returns: Whether the layout held still before the time ran out.
+@MainActor
+@discardableResult
+func waitForStillLayout(_ app: XCUIApplication, timeout: Duration) -> Bool {
+    waitUntilUnchanged(timeout: timeout) { layoutFrames(app) }
 }
 
 extension Duration {
@@ -59,7 +120,8 @@ extension XCUIDevice {
         guard found.isLandscape || found.isPortrait, found != wanted else { return false }
         NSLog("Device orientation is %ld, the test needs %ld: setting it again", found.rawValue, wanted.rawValue)
         orientation = wanted
-        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "The layout turns back")], timeout: 1)
+        // The layout turns back: until it holds still, at most the second this used to sleep.
+        waitForStillLayout(XCUIApplication(), timeout: .seconds(1))
         return true
     }
 }
@@ -171,13 +233,13 @@ extension XCUIApplication {
         var reported = try audited()
         // An issue whose element is already gone: the screen changed during the audit (on iPad
         // the Settings popover lays its rows out again after a scroll, issue #177), so its
-        // findings can't be placed or named. The screen settles for three seconds and is audited
+        // findings can't be placed or named. The screen settles, up to three seconds, and is audited
         // once more, and that audit's issues are judged. An issue whose element is gone again is
         // judged as the rules judge such an element (``XCUIAccessibilityAuditIssue/currentElement``;
         // docs/TESTING.md, "Findings on an element that is gone").
         if reported.contains(where: { $0.element != nil && $0.currentElement == nil }) {
             NSLog("Audit: an issue's element is no longer on screen; auditing again after the screen settles")
-            _ = XCTWaiter().wait(for: [XCTestExpectation(description: "The screen settles")], timeout: 3)
+            waitForStillLayout(self, timeout: .seconds(3))
             reported = try audited()
         }
         reportedIssues?(reported)

@@ -166,6 +166,7 @@ extension SettingsSearch.Availability {
         case "offersAssistantAccessPage": offersAssistantAccessPage
         case "offersRateOrReview": offersRateOrReview
         case "offersHelp": offersHelp
+        case "offersPictureStyles": offersPictureStyles
         default: true
         }
     }

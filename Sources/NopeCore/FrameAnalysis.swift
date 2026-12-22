@@ -242,22 +242,18 @@ public struct LiveAnalysisNeeds: OptionSet, Hashable, Sendable {
     /// The false-color map (issue #207): each cell's brightness band.
     public static let falseColor = LiveAnalysisNeeds(rawValue: 1 << 3)
 
-    /// What the camera screen needs now: the histogram only while it is on and the manual
-    /// controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-    /// whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+    /// What the camera screen needs now: the histogram while it is on, outside clean
+    /// view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
     /// while both are on, false color is drawn and zebras are not, so only false color is
     /// measured.
     ///
     /// - Parameters:
     ///   - options: The overlay options.
-    ///   - manualControlsShown: Whether the manual controls are on.
     ///   - isCleanView: Whether clean view is on.
     /// - Returns: The needs; empty when no overlay that needs video is shown.
-    public static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool)
-        -> LiveAnalysisNeeds
-    {
+    public static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds {
         var needs: LiveAnalysisNeeds = []
-        if options.showsHistogram && manualControlsShown && !isCleanView { needs.insert(.histogram) }
+        if options.showsHistogram && !isCleanView { needs.insert(.histogram) }
         if options.showsFocusPeaking { needs.insert(.focusPeaking) }
         if options.showsFalseColor {
             needs.insert(.falseColor)

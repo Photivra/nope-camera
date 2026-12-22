@@ -174,8 +174,8 @@ extension NopeAppUITests {
         app.navigationBars["Details in Each Photo"].buttons["BackButton"].tap()
         settingsElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        let look = settingsElement(app, "help.learnMore.settings.copies.look")
-        pushHelpTopic(app, from: look, title: "Choose the look of copies", on: "HEIF and JPEG Copies")
+        let development = settingsElement(app, "help.learnMore.settings.copies.development")
+        pushHelpTopic(app, from: development, title: "How HEIF and JPEG copies are developed", on: "HEIF and JPEG Copies")
         // No page has more than three Learn More links.
         XCTAssertLessThanOrEqual(elements(app, startingWith: "help.learnMore.").count, 3)
     }

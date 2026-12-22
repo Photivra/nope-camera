@@ -32,12 +32,21 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
         XCTAssertTrue(isOn(astroSwitch(app)))
         XCTAssertFalse(app.buttons["Start"].exists, "Astro starts from the shutter")
-        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         XCTAssertTrue(app.navigationBars["Interval Shooting"].exists, "the title stays")
         // As for the other form screens at the default size, the iOS 27.2 Simulator reports form
         // text as "partially unsupported" Dynamic Type; the form is audited at the largest size
         // in testAstroAtTheLargestTextSizeAndRightToLeft.
         try auditVisibleElements(app, skipDynamicType: true)
+        // Under the sheet's large title (issue #285) the estimate starts below the window, and the
+        // form makes a row only as it scrolls into view. Then back to the top, for the switch.
+        let total = element(app, containing: "Exposure Time in All")
+        var scrolls = 0
+        for _ in 0..<4 where !total.exists || !total.isHittable {
+            app.swipeUp()
+            scrolls += 1
+        }
+        XCTAssertTrue(total.exists)
+        for _ in 0..<scrolls { app.swipeDown() }
 
         flipSwitch(astroSwitch(app))
         XCTAssertTrue(app.buttons["Start"].appears(timeout: 10))
@@ -133,8 +142,9 @@ extension NopeAppUITests {
         let viewfinderFrame = app.otherElements["Viewfinder"].frame
         app.buttons["Astro Settings"].tap()
         XCTAssertTrue(element(app, containing: "never stacks or merges them").appears(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
-        // Below the Astro switch the estimate may start below the window (issue #214).
+        // Below the Astro switch the estimate may start below the window (issue #214), more so
+        // under the sheet's large title (issue #285); the form makes a row only as it scrolls into
+        // view.
         let storage = element(app, containing: "Storage, at Most")
         var scrolls = 0
         for _ in 0..<4 where !storage.exists || !storage.isHittable {
@@ -142,6 +152,7 @@ extension NopeAppUITests {
             scrolls += 1
         }
         XCTAssertTrue(storage.exists)
+        XCTAssertTrue(element(app, containing: "Exposure Time in All").exists)
         // Back to the top, so no row is under the navigation bar's scroll edge for the audits.
         for _ in 0..<scrolls { app.swipeDown() }
         settle()
@@ -247,6 +258,7 @@ extension NopeAppUITests {
 
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        // Fixed wait: the run is checked after time away from the app.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
         XCTAssertTrue(stop.appears(timeout: 10), "the run is still there")
@@ -372,8 +384,12 @@ extension NopeAppUITests {
         XCTAssertTrue(element(rightToLeft, containing: "Astro frames").appears(timeout: 10))
         try audit(rightToLeft)
         rightToLeft.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(rightToLeft, containing: "Exposure Time in All").appears(timeout: 10))
+        XCTAssertTrue(rightToLeft.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
         try auditVisibleElements(rightToLeft, skipDynamicType: true)
+        // The estimate starts below the window under the sheet's large title (issue #285).
+        let mirroredTotal = element(rightToLeft, containing: "Exposure Time in All")
+        scrollUntilHittable(rightToLeft, mirroredTotal)
+        XCTAssertTrue(mirroredTotal.exists)
     }
 
     // MARK: - Magnifier in night mode

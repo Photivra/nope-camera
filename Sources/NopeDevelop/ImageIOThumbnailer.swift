@@ -19,7 +19,7 @@ import NopeCore
 public struct ImageIOThumbnailer: PhotoThumbnailing {
     /// The longest side of the thumbnail, in pixels: the app's
     /// `ViewerLimits.thumbnailPixelSize`.
-    public let maximumPixelSize: Int
+    @_spi(NopeInternals) public let maximumPixelSize: Int
 
     /// Creates a thumbnailer.
     ///

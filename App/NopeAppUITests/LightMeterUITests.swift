@@ -399,12 +399,16 @@ extension NopeAppUITests {
         XCTAssertLessThan(reading.frame.maxY, calculate.frame.minY, "the reading isn't above Calculate")
         XCTAssertGreaterThan(reading.frame.minX, app.windows.firstMatch.frame.midX, "the reading isn't on the trailing side")
         try pageAudit(app)
-        // The trailing side scrolls on its own; a swipe on it reaches the result.
+        // The trailing side scrolls on its own; a swipe on it reaches the result. The swipe starts
+        // on the reading, which is text: on Calculate it was taken as a drag across the segments
+        // and chose Aperture, and on Film or Sensor ISO as a tap that opened its menu (PR 392's
+        // landscape failure).
         var swipes = 0
-        while !result.isHittable && swipes < 4 {
-            calculate.swipeUp()
+        while !result.isHittable && swipes < 4 && reading.isHittable {
+            reading.swipeUp()
             swipes += 1
         }
+        XCTAssertEqual(calculate.buttons["Shutter"].isSelected, true, "a swipe changed Calculate")
         XCTAssertTrue(result.isHittable, "the trailing side didn't scroll to the result")
         XCTAssertTrue(result.label.hasPrefix("Shutter"), result.label)
         XCTAssertTrue(result.label.contains("Nearest third of a stop."), result.label)
@@ -588,7 +592,14 @@ extension NopeAppUITests {
             if !picker.exists { scrollUntilHittable(app, picker) }
             if chosen() { break }
             let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
-            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) {
+            // The row is tapped only while the menu is closed. In an iPad run (build 50777708348,
+            // ui-tests-ipad 7/7) the tap on "Center" was lost, the menu stayed open with its
+            // items not hittable, and a tap on the row, under the open menu, landed beside the
+            // menu and closed it; the try then waited for an item that was gone. An open menu
+            // (its "Whole Frame" item exists) is tapped again instead (issue #306).
+            let wholeFrame = app.buttons.matching(NSPredicate(format: "label == %@", "Whole Frame"))
+            let menuIsOpen = wholeFrame.firstMatch.exists
+            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) && !menuIsOpen {
                 picker.tap()
             }
             XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
@@ -828,6 +839,8 @@ extension NopeAppUITests {
         scrollBackUntilHittable(app, app.buttons["lightMeterHold"])
         try pageAudit(app)
         hold(app, at: Self.readingOver)
+        // Fixed wait: the test checks that a held reading doesn't change while the light does, so time has to
+        // pass.
         Thread.sleep(forTimeInterval: 2.5)
         XCTAssertTrue(meterReading(app).label.contains(Self.readingOver), "the held reading changed")
         app.buttons["lightMeterHold"].tap()

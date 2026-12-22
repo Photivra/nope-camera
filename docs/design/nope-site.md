@@ -240,6 +240,12 @@ The draft copy below is the page before that change.
 
 > What the app has for VoiceOver, Voice Control, Switch Control, a keyboard and large text, and what has and hasn't been checked, is on the accessibility page. A problem with any of them is handled as a bug: report it in the same way.
 
+**Make your own picture style** (release 1.2.0, issue #362, decision PS15), before Devices: how to make
+a `.cube` file from one of the app's own copies, and an identity chart to download, 512 x 512 pixels,
+written by the build. It is here and not in Help because Help's text is also in the app, which has a
+size limit and bundles no chart (decision PS11). The reference photo of the plan's 4.8, item 7, is
+added here once the maintainer has chosen one.
+
 The page ends with **Last updated** and **App version**. It has no rating request. The store plan allows the App Store's write-review link here; it is left out for 1.0.0 so the support page asks nothing of the reader (decision 20).
 
 ## 7. The accessibility page, and not found
@@ -322,6 +328,29 @@ The page is in the sitemap, in the header and footer links of every page, and in
 ### 7.2 Not found
 
 Figure: `site-404`. "Page not found. There is no page at this address. The site has four pages:" and the four links. `noindex`, not in the sitemap, same header and footer.
+
+### 7.3 The developer reference (release 1.2.0, decision 197)
+
+For developers building a camera app on the package. The committed `docs/api/` files and the two
+guides are the only sources; the site adds titles, descriptions and one line per module
+(`site/content/developers.json`).
+
+| Address | Page |
+|---|---|
+| `/developers/api/` | "Developer reference": the guides, then the modules |
+| `/developers/api/building-your-own-camera/`, `/developers/api/building-an-interface/` | The guides, as committed; their links to repository files go to GitHub at the release's tag |
+| `/developers/api/<module>/` | Each module: its stable declarations by kind, each with its first sentence |
+| `/developers/api/<module>/<declaration>/` | A stable declaration: its signature, its comment, and all its members |
+
+- **The stable tier only.** What the package marks as not promised, and internal symbols, have no page.
+- **For one release.** The pages describe the version the site is built for, and say which.
+- **One page per declaration,** not per module: `NopeCore` on one page would be about 310 KB
+  compressed (measured 2026-12-21), over ten times the budget of a page's HTML.
+- The footer of every page links "Developer reference". `/llms.txt` lists the reference's home, guides
+  and modules; the sitemap lists every page.
+- **Waiting for decision 186:** the guides' license paragraph is left out while it holds only its
+  placeholder, with a notice from the build, and appears when the text is written. The developer page
+  of the plan's group MN, `/developers/`, is not built.
 
 ## 8. Visual design
 
@@ -536,6 +565,9 @@ scripts/build-site.py  builds _site/ (Python standard library only)
 scripts/check-site.sh  the checks of 14.3; scripts/test-check-site.sh tests them
 scripts/site_manual.py the help pages (release 1.1.0), from manual/ through scripts/manual_tool.py;
                        templates help-*.html, site-only sentences in site/content/help.json
+scripts/site_api.py    the package's reference and guides (release 1.2.0), from docs/api/ and
+                       docs/BUILDING-*.md; template developers.html, texts in site/content/developers.json
+scripts/site_style_chart.py  the picture styles' identity chart (release 1.2.0), a PNG written at build time
 .github/workflows/pages.yml
 ```
 
@@ -568,6 +600,7 @@ All run on the built `_site/`, on the runner, against a local server on `127.0.0
 | Size | Any budget of section 11 exceeded | `check-site.sh` |
 | Manual (release 1.1.0) | A help topic page whose text, title, summary, hash, structured data or Markdown copy is not its topic's; a help page without its landmarks, with a skipped or empty heading, a title over 90 characters or a description outside 70 to 160; a description shared by two pages; an image without width, height and alternative text; a topic linked from fewer than two other topics, or a help page more than two links from `/help/`; a stray folder or file under `help/`; `/help/index.json`, `/llms.txt` or `/llms-full.txt` not matching the built pages; and `scripts/check-manual.sh --site`, the hash of every page against the app's file | `check-site.sh` |
 | Home (release 1.1.0) | Outside `/help/`: a title over 60 characters, a description outside 70 to 160 or shared, a skipped heading level, a `section` not named by a heading, an image without alternative text, width and height, a picture without WebP and PNG sources and `sizes`, other than exactly one eager picture with `fetchpriority="high"`, more than one App Store badge; `og:title` or `og:description` differing from the page's; a social image that isn't 1200 × 630; on `/`, a statement that isn't a bullet of `description.txt`, a description group without its section, a tagline part without its sentence and claims, a figure caption that isn't a store caption, structured data with a `featureList`, a `softwareVersion` other than the app's or a screenshot not on the page; on every page, "No AI" without its scope ("in your RAW photos" or "the app adds"); the repository's `llms.txt` without the site's address; IPA outside `lang="en-fonipa"` (marketing design, 7.5) | `check-site.sh` |
+| Developers (release 1.2.0) | Under `/developers/api/`: a page whose text is not that of its declaration's entries in `docs/api/` or of its guide; a missing or stray page; a declaration its module's page doesn't list; an id used twice; an external link other than the allowed list's and Apple's documentation | `check-site.sh` |
 | Lighthouse | Scores under the floor on any page: performance 95, accessibility 100, best practices 95, search 100 (mobile profile, three runs, the median) | Lighthouse, run locally |
 
 `scripts/test-check-site.sh` gives each rule of `check-site.sh` a passing and a failing page, as the repository's other checks have. The automated accessibility check doesn't replace the manual pass of section 9.

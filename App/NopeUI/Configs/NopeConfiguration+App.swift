@@ -16,6 +16,7 @@ extension NopeConfiguration {
         factorySettings: NopeSettingsSnapshot(factory: FactorySettingsConfig.values),
         factoryCamera: FactorySettingsConfig.camera,
         itemsOnWhenCustomizing: MetadataConfig.itemsOnWhenCustomizing,
+        itemsOutsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll,
         development: DevelopmentConfig.options,
         metadataText: MetadataConfig.text,
         dngPreview: FilesConfig.dngPreview,

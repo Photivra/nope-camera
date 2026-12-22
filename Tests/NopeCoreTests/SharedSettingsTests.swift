@@ -360,7 +360,6 @@ struct NopeSettingsSnapshotTests {
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
         settings.setSignsPhotos(true)
         settings.setWritesStandardFileTags(false)
-        settings.setDevelopedLook(Self.longest(DevelopedLook.self))
         settings.setRAWPairing(Self.longest(RAWPairing.self))
         settings.setMirrorsFrontCamera(true)
         var files = DevelopedFileOptions()
@@ -379,7 +378,6 @@ struct NopeSettingsSnapshotTests {
         overlays.showsFocusPeaking = true
         overlays.showsHistogram = true
         overlays.showsLiveReadout = true
-        overlays.pinsLiveReadout = true
         settings.setOverlays(overlays)
         settings.setFastShutter(Self.longest(FastShutter.self))
         settings.setFlashMode(Self.longest(FlashMode.self))

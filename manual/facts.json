@@ -19,9 +19,9 @@
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
-  "look.default": {
-    "text": "Standard",
-    "compare": "CopiesSettingsView.title(of:) of a new NopeSettings()'s developedLook, DevelopedLook.standard (SaveSettings.init)"
+  "noRAWOnLensButtons.default": {
+    "text": "on",
+    "compare": "A new NopeSettings()'s showsNoRAWOnLensButtons (true when never set, NopeSettings.swift)"
   },
   "processed.quality": {
     "text": "1.0",
@@ -31,9 +31,21 @@
     "text": "1.0",
     "compare": "FilesConfig.copyQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/FilesConfig.swift)"
   },
-  "copies.heifBitDepthDefault": {
+  "pictureStyles.capacity": {
+    "text": "25",
+    "compare": "PictureStylesConfig.capacity (App/NopeUI/Configs/PictureStylesConfig.swift)"
+  },
+  "pictureStyles.tableSizes": {
+    "text": "2 to 65",
+    "compare": "ColorLookupTable.sizeRange (Sources/NopeCore/ColorLookupTable.swift)"
+  },
+  "pictureStyles.fileLimit": {
+    "text": "16 MB",
+    "compare": "CubeFile.maximumFileSize in whole megabytes of 1,048,576 bytes (Sources/NopeCore/ColorLookupTable.swift)"
+  },
+  "copies.heifBitDepth": {
     "text": "10-bit",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifBitDepth, HEIFBitDepth.ten"
+    "compare": "FilesConfig.heifBitDepth's rawValue, HEIFBitDepth.ten (App/NopeUI/Configs/FilesConfig.swift)"
   },
   "copies.colorSpaces": {
     "text": "Display P3 or sRGB",
@@ -171,10 +183,6 @@
     "text": "Photos",
     "compare": "The name (LastPhotoOpensText.string) of a new NopeSettings()'s lastPhotoOpens (.photos when never set), Sources/NopeCore/NopeSettings.swift; Factory Defaults sets the same (issue #263)"
   },
-  "details.onWhenCustomizing": {
-    "text": "Date and Time Taken, Camera Make and Model, Lens Make and Model, Exact Model for RAW Editors, Lens Correction Instructions, Exposure Settings, and App Name and Version",
-    "compare": "The titles (PrivacySettingsView.title(of:)) of MetadataItem.offeredInSettings that NopeConfiguration.app.itemsOnWhenCustomizing holds, in order, App/NopeUI/Configs/MetadataConfig.swift"
-  },
   "details.removeAllDefault": {
     "text": "on",
     "compare": "A new MetadataSettings().removesAllOptionalDetails, true"
@@ -220,8 +228,8 @@
     "compare": "A new NopeSettings()'s keepsScreenOn (false), Sources/NopeCore/NopeSettings.swift"
   },
   "dimAfter.choices": {
-    "text": "1, 2 or 5 minutes",
-    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120 and 300 seconds), Sources/NopeCore/KeepScreenOnRule.swift"
+    "text": "1, 2, 5, 15, 30 or 45 minutes, or 1 hour",
+    "compare": "DimAfter.allCases other than .never, as KeepScreenOnRule.DimDelays.standard's delays (60, 120, 300, 900, 1800 and 2700 seconds, and 3600 seconds as 1 hour), Sources/NopeCore/KeepScreenOnRule.swift"
   },
   "dimAfter.default": {
     "text": "2 minutes",
@@ -232,8 +240,8 @@
     "compare": "KeepScreenOnRule.standard.lowPowerDimDelay (.seconds(30)), used while KeepScreenOnConditions.dimsSooner"
   },
   "keepScreenOn.limit": {
-    "text": "30 minutes",
-    "compare": "KeepScreenOnRule.standard.limit (.seconds(1800))"
+    "text": "1 hour",
+    "compare": "KeepScreenOnRule.standard.limit (.seconds(3600))"
   },
   "presets.nameLength": {
     "text": "40",

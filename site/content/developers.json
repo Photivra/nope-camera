@@ -1,0 +1,27 @@
+{
+  "about": "Site-only sentences of the package's API reference and guides, /developers/api/ (decision 197). \"claims\" as in home.json. The reference itself is built from docs/api/ and the guides from docs/ by scripts/site_api.py. No text here says what another project may do with the code: that waits for decision 186. {version}, {module} and {path} are filled by the build.",
+  "text": {
+    "title": {"md": "Developer reference", "claims": ["none"]},
+    "lede": {"md": "The guides to NopeKit, the Swift package Photivra Nope Camera is built on, and the reference to its stable API.", "claims": ["none"]},
+    "guides": {"md": "Guides", "claims": ["none"]},
+    "modules": {"md": "Modules", "claims": ["none"]},
+    "tier": {"md": "The reference covers the package’s stable tier. Public declarations that aren’t promised to stay the same, and internal ones, are left out.", "claims": ["none"]},
+    "members": {"md": "Members", "claims": ["none"]},
+    "declared": {"md": "Declared in `{path}`", "claims": ["none"]},
+    "additions": {"md": "Members that {module} adds to a type declared elsewhere.", "claims": ["none"]},
+    "breadcrumbLabel": {"md": "Breadcrumb", "claims": ["none"]},
+    "version": {"md": "This page describes version {version} of the package.", "claims": ["none"]}
+  },
+  "guides": [
+    {"source": "docs/BUILDING-YOUR-OWN-CAMERA.md", "folder": "building-your-own-camera", "line": {"md": "Building a camera app on the package: adding it, your app’s names and configuration, wiring the camera, and the extension points.", "claims": ["none"]}},
+    {"source": "docs/BUILDING-AN-INTERFACE.md", "folder": "building-an-interface", "line": {"md": "Writing an interface on the package: the state to read, the intents to send, manual controls and drive modes.", "claims": ["none"]}}
+  ],
+  "modules": {
+    "NopeCapture": {"md": "The AVFoundation camera backend, add-only saving to Photos, and the location and motion adapters.", "claims": ["none"]},
+    "NopeCore": {"md": "The camera model and its state machine, the settings, the metadata allowlist and tag reader, the save pipeline, and the protocol for every capability.", "claims": ["none"]},
+    "NopeDevelop": {"md": "RAW development to HEIF and JPEG with the system encoders, and the read-back of each file.", "claims": ["none"]},
+    "NopeSigning": {"md": "C2PA Content Credentials, signed offline with a new key for every file.", "claims": ["none"]},
+    "NopeViewfinder": {"md": "The live viewfinder view, with an optional color table.", "claims": ["none"]},
+    "NopeWatchLink": {"md": "Both ends of an Apple Watch link over WatchConnectivity.", "claims": ["none"]}
+  }
+}

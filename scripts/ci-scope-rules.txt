@@ -14,6 +14,9 @@ app Sources/*
 app App/*
 app Tests/*
 app Tools/*
+# The example app (issue #206): the example-app job builds it, and its README is part of it, so
+# no file under Examples/ is a light change (it comes before "*.md").
+app Examples/*
 app Vendor/*
 app c2pa-lib/*
 app Config/*
@@ -45,11 +48,15 @@ app manual/*
 site scripts/preview-site.sh
 site scripts/build-site.py
 site scripts/check-site.sh
+site scripts/site_api.py
 site scripts/site_checks.py
 site scripts/site_manual.py
 site scripts/site_release_guard.py
+site scripts/site_style_chart.py
 site scripts/test-check-site.sh
 site scripts/test_check_site.py
+site scripts/test_site_api.py
+site scripts/test_site_style_chart.py
 store scripts/check-store.sh
 store scripts/test-check-store.sh
 

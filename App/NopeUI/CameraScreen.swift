@@ -260,11 +260,26 @@ public struct CameraScreen<Viewfinder: View>: View {
                 settingsNavigation.open(id)
                 showsSettings = true
             })
-        // The Help menu's command (``CameraCommands``): opens Settings at Help's home page,
-        // where Help is offered (not in the Lock Screen camera).
-        .onChange(of: HelpMenuRequest.shared.count) {
+        // The Help menu's command (``CameraCommands``) and Open Help from Siri and Shortcuts
+        // (issue #195): open Settings at Help's home page, where Help is offered (not in the
+        // Lock Screen camera).
+        .onChange(of: ScreenRequest.shared.helpCount) {
             guard offersHelp, ManualLibrary.bundled != nil else { return }
             settingsNavigation.open(.help)
+            showsSettings = true
+        }
+        // Open Quick Start from Siri and Shortcuts (issue #195): Settings at More, with the guide
+        // open over it, as its Quick Start row opens it. The actions run in the app only.
+        .onChange(of: ScreenRequest.shared.quickStartCount) {
+            settingsNavigation.openQuickStart()
+            showsSettings = true
+        }
+        // .cube files another app opened in this one (issue #362): Settings opens at Picture
+        // Styles, which imports them. Also at first appearance, for files that opened the app;
+        // only while files wait, so the page opens once for them.
+        .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) {
+            guard !ScreenRequest.shared.pictureStyleFiles.isEmpty else { return }
+            settingsNavigation.open(.pictureStyles)
             showsSettings = true
         }
         .modifier(OpensSettingsAtLaunch(navigation: settingsNavigation, isShown: $showsSettings))  // UI tests: `-NopeSimulatedSettingsPage` (issue #157)
@@ -398,7 +413,7 @@ public struct CameraScreen<Viewfinder: View>: View {
             // it (see body).
             CameraReadyView(
                 model: model, settings: settings, lenses: capabilities.lenses, openSettings: { showsSettings = true },
-                presets: presets)
+                closeSettings: { showsSettings = false }, presets: presets)
             // A warning chip's Learn More opens its topic from here (docs/design/manual-1.1.md, 20.4).
             .helpTopicHost(as: \.cameraHelpTopicHost)
             // Settings over the camera holds the level's tap back.

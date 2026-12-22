@@ -194,10 +194,13 @@ extension NopeAppUITests {
     ///   - title: The bar's title.
     ///   - expected: The names of buttons the bar must have, by label or identifier.
     ///   - where: The appearance, for the messages.
+    ///   - hasLargeTitle: Whether the bar shows a sheet's large title on its own row under the
+    ///     buttons (issue #285). The marks are then measured against each other's centers, since
+    ///     the title isn't on their row.
     /// - Returns: What fails, one line each.
     @MainActor
     func measureBar(
-        _ app: XCUIApplication, title: String, expected: [String], in place: String
+        _ app: XCUIApplication, title: String, expected: [String], in place: String, hasLargeTitle: Bool = false
     ) -> [String] {
         let bar = app.navigationBars[title]
         guard bar.appears(timeout: 10) else { return ["\(place): no bar titled \(title)"] }
@@ -208,7 +211,7 @@ extension NopeAppUITests {
         }
         let titleText = bar.staticTexts[title]
         guard titleText.exists else { return problems + ["\(place), \(title): the title isn't text in the bar"] }
-        let titleCenter = titleText.frame.midY
+        var titleCenter: CGFloat? = hasLargeTitle ? nil : titleText.frame.midY
         attachQuickScreenshot("Bar of \(title), \(place)")
         for button in bar.buttons.allElementsBoundByIndex where button.exists && !button.frame.isEmpty {
             let name = button.identifier.isEmpty ? button.label : button.identifier
@@ -225,12 +228,15 @@ extension NopeAppUITests {
                 problems.append("\(place), \(title): \(name)'s mark couldn't be measured")
                 continue
             }
-            NSLog("Bar mark %@ on %@, %@: %.2f:1, center %.1f against the title's %.1f", name, title, place, mark.contrast, mark.center, titleCenter)
+            NSLog("Bar mark %@ on %@, %@: %.2f:1, center %.1f against %.1f", name, title, place, mark.contrast, mark.center, titleCenter ?? mark.center)
             if mark.contrast < Self.barMarkMinimumContrast {
                 problems.append(String(format: "%@, %@: %@ measures %.2f:1, under 3:1", place, title, name, mark.contrast))
             }
-            if abs(mark.center - titleCenter) > Self.barMarkCenterTolerance {
-                problems.append(String(format: "%@, %@: %@'s center is %.1f points from the title's", place, title, name, mark.center - titleCenter))
+            // Under a large title, the first mark sets the row the others are measured against.
+            let rowCenter = titleCenter ?? mark.center
+            titleCenter = rowCenter
+            if abs(mark.center - rowCenter) > Self.barMarkCenterTolerance {
+                problems.append(String(format: "%@, %@: %@'s center is %.1f points from the title's", place, title, name, mark.center - rowCenter))
             }
         }
         return problems
@@ -261,7 +267,9 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         // A camera sheet: Appearance, from Q.
         openAppearance(app)
-        problems += measureBar(app, title: "Appearance", expected: ["help.button.sheet.appearance", "appearance.done"], in: name)
+        problems += measureBar(
+            app, title: "Appearance", expected: ["help.button.sheet.appearance", "appearance.done"], in: name,
+            hasLargeTitle: true)
         // Appearance's Done (issue #234) answers a tap 20 points below its center: outside the
         // 36-point element, inside its 44-point target.
         let appearanceDone = app.buttons["appearance.done"].frame
@@ -273,7 +281,8 @@ extension NopeAppUITests {
         }
         // Manual Tools, then Light Meter pushed in it: back, "?" and the sheet's Done.
         openManualTools(app)
-        problems += measureBar(app, title: "Manual Tools", expected: ["help.button.sheet.manualTools", "Done"], in: name)
+        problems += measureBar(
+            app, title: "Manual Tools", expected: ["help.button.sheet.manualTools", "Done"], in: name, hasLargeTitle: true)
         let meter = app.buttons["manualTools.lightMeter"]
         scrollUntilHittable(app, meter)
         meter.tap()

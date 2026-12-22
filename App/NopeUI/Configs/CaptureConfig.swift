@@ -24,6 +24,11 @@ enum CaptureConfig {
     /// - Brackets leave lens stabilization at its default, off.
     /// - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
     /// - Every lens with Bayer RAW captures it.
+    /// - Where the front camera offers more than one view (0.5× and 1× on the iPad Air (5th
+    ///   generation)), only the uncropped one is offered, as the only front camera, with no
+    ///   setting (issue #297, the maintainer's decision of 2026-12-15): the app never zooms
+    ///   digitally. On the iPad Air (5th generation) that is the 0.5× view, of which 1× is a crop
+    ///   (measured 2026-12-11, docs/TESTING.md, "Two front cameras on a device").
     ///
     /// For another app: any other values; with `.processedAlways`, or with any processing switch
     /// on, the processed photos are that app's own processing to describe. Responsive capture
@@ -37,5 +42,6 @@ enum CaptureConfig {
         stabilizesBrackets: false,
         preferredBayerFormats: [],
         processedContainer: .heifWhereAvailable,
-        preference: .bayerRAWWhereAvailable)
+        preference: .bayerRAWWhereAvailable,
+        frontLenses: .uncroppedOnly)
 }

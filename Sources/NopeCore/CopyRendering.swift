@@ -13,7 +13,7 @@ import Foundation
 ///
 /// ```swift
 /// let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
-///     toneCurve: nil, colorTable: style, profileName: nil, dngLookTableSize: nil))
+///     toneCurve: nil, colorTable: style, colorTableSpace: .sRGB))
 /// let unmodified = CopyRendering.neutral
 /// ```
 public struct CopyRendering: Equatable, Sendable {
@@ -37,14 +37,12 @@ public struct CopyRendering: Equatable, Sendable {
         self.look = look
     }
 
-    /// Creates the rendering a ``DevelopedLook`` has always meant: the full global tone curve for
-    /// ``DevelopedLook/standard`` and none for ``DevelopedLook/flat``, with a look after it.
+    /// The rendering of a copy without a picture style of its own: the app's global tone curve
+    /// amount and look (decision 211, question 2 (a); decision 208).
     ///
-    /// - Parameters:
-    ///   - developedLook: The person's Look.
-    ///   - look: The look applied after the decoder.
-    public init(developedLook: DevelopedLook, look: CopyLook) {
-        self.init(toneCurveAmount: developedLook == .flat ? 0 : 1, look: look)
+    /// - Parameter options: The app's development options.
+    public init(_ options: DevelopmentOptions) {
+        self.init(toneCurveAmount: options.toneCurveAmount, look: options.look)
     }
 
     /// No global tone curve and no look: the Neutral development of an unmodified copy.

@@ -234,7 +234,10 @@ struct DesignTokensTests {
                     #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .light)
                     #expect(appearance.colorScheme(isNightMode: true, system: system, theme: theme) == .dark)
                 }
-                for theme in [NopeTheme.green, .red, .blue, .purpleAndYellow, .gray] {
+                for theme in [
+                    NopeTheme.green, .red, .blue, .purpleAndYellow, .gray, .darkHotPink, .darkGreen, .darkRed, .darkBlue,
+                    .darkOrange, .darkPurpleAndYellow, .darkGray,
+                ] {
                     #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .dark)
                 }
                 #expect(

@@ -19,9 +19,8 @@ because a photo can't be opened or shown correctly without them.
 ## Choose the details {#choose}
 
 1. Open [Details in Each Photo](settings:settings.details).
-2. Turn off **{ui:Remove All Optional Details}**. These details turn on:
-   {fact:details.onWhenCustomizing}.
-3. Under **{ui:Other Details}**, turn each detail on or off. The line under each one says
+2. Turn off **{ui:Remove All Optional Details}**. No detail turns on by itself.
+3. Under **{ui:Other Details}**, turn on each detail you want. The line under each one says
    what turning it off changes.
 4. To also save where each photo was taken, turn on **{ui:Location}**. See
    [Location](topic:location).
@@ -34,11 +33,13 @@ because a photo can't be opened or shown correctly without them.
 - {ui:Camera Make and Model}
 - {ui:Lens Make and Model}
 - {ui:Exact Model for RAW Editors}
-- {ui:Lens Correction Instructions}
 - {ui:Exposure Settings}
 - {ui:iOS Version}
 - {ui:Maker Notes}
 - {ui:App Name and Version}
+
+{ui:Lens Correction Instructions} has its own switch below the list, on until you turn it off.
+Remove All Optional Details doesn't change it. See [Open RAW files](topic:open-raw-files#editors).
 
 ## Always saved {#always}
 
@@ -47,7 +48,7 @@ The page lists them under **{ui:Always Saved}**, each with a lock.
 
 ## Good to know {#notes}
 
-- Turning on any detail turns off Remove All Optional Details. Turning it back on turns
+- Turning on any detail in the list turns off Remove All Optional Details. Turning it back on turns
   every detail off. See [Remove All Optional Details](topic:remove-all-details).
 - To see what a saved photo holds, see [What's in This Photo](topic:whats-in-this-photo).
 - {ui:Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it.}

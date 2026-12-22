@@ -1,15 +1,15 @@
 import XCTest
 
-/// Two front cameras (docs/plans/notes-1.1/FL.md), with the simulated backend's `twoFront`
-/// scenario: a rear ultra wide and wide with Bayer RAW, and a front ultra wide (0.5×) and front
-/// (1×) camera without it, as on the iPad Air (5th generation).
+/// Front cameras (docs/plans/notes-1.1/FL.md; issue #297), with the simulated backend's
+/// `twoFront` scenario: a rear ultra wide and wide with Bayer RAW, and a front ultra wide (0.5×)
+/// and front (1×) view without it, as on the iPad Air (5th generation).
 ///
-/// While a front lens is in use, the lens group shows the front lenses in place of the rear ones,
-/// named "Front Ultra Wide" and "Front" with their zoom names as values, each with "No RAW";
-/// Switch Camera returns to the front lens last used, and to the rear lens last used. Each state
-/// is audited. On a device with one front camera the lens buttons keep showing the rear lenses,
-/// with none selected, while it is in use (`testOneFrontCameraShowsTheRearLensButtons`). On
-/// either, Switch Camera is selected while a front camera is in use (issue #295).
+/// Since 1.2.0 the app offers only the uncropped front view (issue #297, no setting): the
+/// scenario's lenses go through `Lens.offered(_:front:)` with the app's capture options, as the
+/// real backend's catalog does: only the 0.5× view, "Front Ultra Wide", of which 1× is a crop, is
+/// offered, as the device's only front camera. While the front camera is in use the lens buttons show the rear lenses with none
+/// selected, on a device with one front camera and on `twoFront` alike, and Switch Camera is
+/// selected (issue #295). Each state is audited.
 extension NopeAppUITests {
     /// Launches the `twoFront` scenario and waits for the camera.
     @MainActor
@@ -60,10 +60,12 @@ extension NopeAppUITests {
         }
     }
 
-    /// The front lenses appear only while a front lens is in use, in place of the rear lenses;
-    /// Switch Camera returns to the front lens and the rear lens last used.
+    /// On `twoFront` the front camera offers one view (issue #297): Switch Camera goes to the
+    /// uncropped front view, Front Ultra Wide, the rear lens buttons stay with none selected, no "Front Ultra Wide" is
+    /// shown, and Switch Camera is selected; it returns to the rear lens last used. Each state
+    /// with the audit.
     @MainActor
-    func testTwoFrontLensesShowOnlyOnTheFrontCamera() throws {
+    func testTwoFrontDeviceOffersOneFrontView() throws {
         let app = launchTwoFront()
         waitForLens(app, "Wide")
         assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: "Wide")
@@ -71,28 +73,28 @@ extension NopeAppUITests {
         let flip = app.buttons["Switch Camera"]
         frontLens(app, "Ultra Wide").tap()
         waitForLens(app, "Ultra Wide")
-        // To the front: the default front lens, 1×.
+        // To the front: the kept view, the uncropped 0.5×.
         flip.tap()
-        waitForLens(app, "Front")
-        assertGroup(app, shows: ["Front Ultra Wide", "Front"], hides: ["Ultra Wide", "Wide"], selected: "Front")
-        XCTAssertEqual(frontLens(app, "Front").value as? String, "1×")
-        XCTAssertEqual(frontLens(app, "Front Ultra Wide").value as? String, "0.5×")
+        waitForLens(app, "Front Ultra Wide")
+        assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: nil)
+        for name in ["Ultra Wide", "Wide"] {
+            XCTAssertTrue(frontLens(app, name).isHittable, "\(name) can't be pressed on the front camera")
+        }
         // Switch Camera stays where it was, so focus and the thumb don't have to move.
         XCTAssertTrue(flip.exists)
         assertSwitchCamera(app, selected: true, "front")
         try audit(app)
-        frontLens(app, "Front Ultra Wide").tap()
-        waitForLens(app, "Front Ultra Wide")
-        assertGroup(app, shows: ["Front Ultra Wide", "Front"], hides: ["Ultra Wide", "Wide"], selected: "Front Ultra Wide")
-        assertSwitchCamera(app, selected: true, "front ultra wide")
-        try audit(app)
-        // Back to the rear lens last used, then to the front lens last used.
+        // Back to the rear lens last used, then to the front again.
         flip.tap()
         waitForLens(app, "Ultra Wide")
         assertGroup(app, shows: ["Ultra Wide", "Wide"], hides: ["Front", "Front Ultra Wide"], selected: "Ultra Wide")
         assertSwitchCamera(app, selected: false, "rear again")
         flip.tap()
         waitForLens(app, "Front Ultra Wide")
+        // A rear lens button changes to that lens from the front camera.
+        frontLens(app, "Wide").tap()
+        waitForLens(app, "Wide")
+        assertSwitchCamera(app, selected: false, "rear from a lens button")
     }
 
     /// Checks Switch Camera's selected state (issue #295): the selected trait, and the fill
@@ -197,51 +199,20 @@ extension NopeAppUITests {
         XCTAssertFalse(frontLens(app, "Front").exists, "\(context): Front is shown", file: file, line: line)
     }
 
-    /// Each front lens says "No RAW" under its zoom name: the two-line lens item, upright and on
-    /// the iPhone sideways; each with the audit.
+    /// At the largest text size the scrolling layout lists the rear lenses and the one front
+    /// lens, Front Ultra Wide (0.5×); no "Front" row for the cropped 1× view (issue #297).
+    /// Choosing it selects it.
     @MainActor
-    func testFrontLensesSayNoRAW() throws {
-        let app = launchTwoFront()
-        app.buttons["Switch Camera"].tap()
-        waitForLens(app, "Front")
-        for name in ["Front", "Front Ultra Wide"] {
-            let button = frontLens(app, name)
-            if !button.isSelected { button.tap() }
-            waitForLens(app, name)
-            settle()
-            guard let item = noRAWItem(app, in: button.frame, linesAlongX: false, "\(name) upright") else {
-                return XCTFail("\(name): the selected item couldn't be measured")
-            }
-            XCTAssertGreaterThanOrEqual(item.lines, 2, "\(name): no second line")
-        }
-        try audit(app)
-        guard !isPad else { return }
-        try turnSideways(app)
-        let selected = frontLens(app, "Front Ultra Wide")
-        XCTAssertTrue(selected.isSelected)
-        guard let item = noRAWItem(app, in: selected.frame, linesAlongX: true, "Front Ultra Wide sideways") else {
-            return XCTFail("sideways: the selected item couldn't be measured")
-        }
-        // "0.5×" over "No" over "RAW".
-        XCTAssertGreaterThanOrEqual(item.lines, 3, "sideways: the lines run together")
-        assertGroup(app, shows: ["Front Ultra Wide", "Front"], hides: ["Ultra Wide", "Wide"], selected: "Front Ultra Wide")
-        try audit(app)
-    }
-
-    /// At the largest text size the scrolling layout lists every lens, both front lenses with
-    /// their names and zoom names; choosing one selects it.
-    @MainActor
-    func testTwoFrontLensesAtTheLargestTextSize() throws {
+    func testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize() throws {
         let app = launchTwoFront(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let ultra = frontLens(app, "Front Ultra Wide")
         scrollUntilHittable(app, ultra)
         XCTAssertTrue(ultra.exists)
         XCTAssertEqual(ultra.value as? String, "0.5×")
-        XCTAssertEqual(frontLens(app, "Front").value as? String, "1×")
+        XCTAssertFalse(frontLens(app, "Front").exists, "the cropped front view is listed")
         ultra.tap()
         waitForLens(app, "Front Ultra Wide")
         XCTAssertTrue(ultra.isSelected)
-        XCTAssertFalse(frontLens(app, "Front").isSelected)
         try auditScrollingScreen(app, checksContrast: !isPad)
     }
 
@@ -254,27 +225,26 @@ extension NopeAppUITests {
         ]
     }
 
-    /// Siri and Shortcuts: Switch Lens with Front Ultra Wide selects the front ultra wide lens and
-    /// says so; Front then selects the 1× front lens.
+    /// Siri and Shortcuts on `twoFront` (issue #297): Front Ultra Wide and Front both reach the
+    /// one front view offered, the uncropped 0.5×.
     @MainActor
-    func testShortcutsSwitchBetweenTheFrontLenses() throws {
+    func testShortcutsReachTheOneFrontViewOnTwoFront() throws {
         let app = launch("twoFront", extraArguments: Self.frontShortcut("lens-frontUltraWide"))
         let message = app.staticTexts["SimulatedShortcutResult"]
         XCTAssertTrue(message.appears(timeout: 20))
         XCTAssertEqual(message.label, "Now using the front ultra wide camera.")
         waitForLens(app, "Front Ultra Wide")
-        XCTAssertTrue(frontLens(app, "Front Ultra Wide").isSelected)
-        let again = launch("twoFront", extraArguments: Self.frontShortcut("lens-frontUltraWide,lens-front"))
+        let again = launch("twoFront", extraArguments: Self.frontShortcut("lens-ultraWide,lens-front"))
         let answer = again.staticTexts["SimulatedShortcutResult"]
         XCTAssertTrue(answer.appears(timeout: 20))
         XCTAssertEqual(answer.label, "Now using the front camera.")
-        waitForLens(again, "Front")
-        XCTAssertTrue(frontLens(again, "Front").isSelected)
+        waitForLens(again, "Front Ultra Wide")
     }
 
-    /// Quick Start's Lenses page says how to choose a front camera on a device with two.
+    /// Quick Start's Lenses page on `twoFront` reads as on any device with one front camera:
+    /// the front camera offers no choice (issue #297).
     @MainActor
-    func testQuickStartNamesTheTwoFrontCameras() throws {
+    func testQuickStartOffersNoFrontChoiceOnTwoFront() throws {
         let app = launch("twoFront", extraArguments: Self.guideCard)
         XCTAssertTrue(guideCard(app).appears(timeout: 30), "no invitation card")
         openGuideFromCard(app)
@@ -282,7 +252,7 @@ extension NopeAppUITests {
         XCTAssertTrue(guideTitle(app, is: "Lenses"))
         let text = element(
             app,
-            containing: "Tap a lens to switch to it. Switch Camera turns to the front cameras and back; on the front, the lens buttons choose between them.")
+            containing: "Tap a lens to switch to it. Switch Camera turns to the front camera and back.")
         XCTAssertTrue(text.appears(timeout: 5))
         try audit(app)
     }

@@ -30,10 +30,10 @@ enum ConsumerConfiguration {
         metadataPolicy: .documented,
         factorySettings: .empty,
         factoryCamera: .factory,
-        itemsOnWhenCustomizing: [.dateAndTime],
+        itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
         development: DevelopmentOptions(
             luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false,
-            detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none),
+            detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0, look: .none),
         metadataText: MetadataTextOptions(genericCameraModel: "Camera")!,
         dngPreview: .jpeg(longestSide: 1024, maximumByteCount: 1_048_576, qualities: [0.8]),
         viewer: ViewerLimits(
@@ -46,7 +46,7 @@ enum ConsumerConfiguration {
                 fastCapturePrioritization: false, constantColor: false,
                 contentAwareDistortionCorrection: false, compressionQuality: .maximum)!,
             stabilizesBrackets: false, preferredBayerFormats: [],
-            processedContainer: .heifWhereAvailable, preference: .bayerRAWWhereAvailable),
+            processedContainer: .heifWhereAvailable, preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice),
         timing: timing,
         drive: drive)
 }

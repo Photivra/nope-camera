@@ -38,7 +38,7 @@ Creates the claim generator for a version of an app.
 
 ## `ClaimGenerator/name`
 
-public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/ClaimGenerator.swift`
 
 ```swift
 let name: String
@@ -48,7 +48,7 @@ The generator's name, the app's `NopeBrand.signerName`.
 
 ## `ClaimGenerator/version`
 
-public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/ClaimGenerator.swift`
 
 ```swift
 let version: String
@@ -73,6 +73,8 @@ It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Sig
   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
   whose capture let the camera merge several frames; and a plain description of what happened
   to the file;
+- for a copy with a picture style the person chose, a `c2pa.color_adjustments` action after
+  it, which names the style only when the person's switch allows (plan decisions PS8 and PS9);
 - who generated the claim: ``ClaimGenerator`` (the app's name and version).
 
 Privacy rule: no time (`when`), creator, location, device, title, thumbnail or ingredient is
@@ -99,7 +101,7 @@ internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 let action: String
 ```
 
-The action's label, `c2pa.created`.
+The action's label, such as `c2pa.created`.
 
 ## `ContentCredentialsManifest/Action/description`
 
@@ -116,25 +118,38 @@ The plain-English description of what happened to the file.
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-let digitalSourceType: String
+let digitalSourceType: String?
 ```
 
-The IPTC digital source type URI.
+The IPTC digital source type URI, for the `c2pa.created` action only; `nil` leaves the
+field out.
 
-## `ContentCredentialsManifest/Action/init(action:digitalSourceType:description:)`
+## `ContentCredentialsManifest/Action/init(action:digitalSourceType:description:parameters:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-init(action: String, digitalSourceType: String, description: String)
+init(action: String, digitalSourceType: String?, description: String, parameters: Parameters? = nil)
 ```
 
 Creates an action.
 
 - Parameters:
   - action: The action's label.
-  - digitalSourceType: The IPTC digital source type URI.
+  - digitalSourceType: The IPTC digital source type URI, or `nil`.
   - description: What happened to the file.
+  - parameters: The action's parameters, or `nil`.
+
+## `ContentCredentialsManifest/Action/parameters`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+let parameters: Parameters?
+```
+
+The action's parameters (C2PA 2.1, "Actions": a map whose keys vary by action), or
+`nil` to leave the field out.
 
 ## `ContentCredentialsManifest/Actions`
 
@@ -324,6 +339,40 @@ let version: String
 
 The generator's version.
 
+## `ContentCredentialsManifest/Parameters`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+Conforms to: `Encodable`, `Equatable`, `Sendable`.
+
+```swift
+struct Parameters
+```
+
+An action's parameters.
+
+## `ContentCredentialsManifest/Parameters/init(name:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+init(name: String)
+```
+
+Creates the parameters.
+
+- Parameter name: The picture style's name.
+
+## `ContentCredentialsManifest/Parameters/name`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+let name: String
+```
+
+The picture style's name, as the person's switch put it in the file (PS8).
+
 ## `ContentCredentialsManifest/actionsLabel`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -363,6 +412,17 @@ let claimVersion: Int
 ```
 
 The claim version: 2, the current version (C2PA 2.2, §10.2).
+
+## `ContentCredentialsManifest/colorAdjustmentsAction`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let colorAdjustmentsAction: String
+```
+
+The `c2pa.color_adjustments` action, for changes to a picture's color and tone (C2PA 2.2,
+the standard actions list; https://opensource.contentauthenticity.org/docs/manifest/assertions-actions).
 
 ## `ContentCredentialsManifest/createdAction`
 
@@ -422,12 +482,12 @@ let format: String
 
 The file's media type.
 
-## `ContentCredentialsManifest/init(file:sourceType:generator:instanceID:)`
+## `ContentCredentialsManifest/init(file:sourceType:generator:instanceID:pictureStyle:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID)
+init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil)
 ```
 
 Creates the manifest for one file.
@@ -438,6 +498,7 @@ Creates the manifest for one file.
     (``DigitalSourceType/init(_:)``).
   - generator: The app's name and version.
   - instanceID: A UUID made for this file alone.
+  - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
 
 ## `ContentCredentialsManifest/instanceID`
 
@@ -460,6 +521,20 @@ func json() -> String
 The manifest as JSON, for `Builder(context:manifestJSON:)`.
 
 - Returns: The JSON text, with sorted keys.
+
+## `ContentCredentialsManifest/pictureStyleDescription`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let pictureStyleDescription: String
+```
+
+The description of a picture style's color adjustment (plan decision PS9). Like the
+other sentences it isn't localized. It is the same for every style: when the person's
+switch puts the style's name in the file (PS8), the name goes in the action's `name`
+parameter, never in the sentence, so text from an imported file can't add wording to a
+signed sentence.
 
 ## `ContentCredentialsSigner`
 
@@ -1517,7 +1592,7 @@ Stability: stable since 1.2.
 
 ## `PhotoSigningError/keyCreationFailed`
 
-public, declared in `Sources/NopeSigning/SignableFile.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/SignableFile.swift`
 
 ```swift
 case keyCreationFailed
@@ -1527,7 +1602,7 @@ A new key couldn't be created, for example because the Secure Enclave is unavail
 
 ## `PhotoSigningError/signingFailed`
 
-public, declared in `Sources/NopeSigning/SignableFile.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/SignableFile.swift`
 
 ```swift
 case signingFailed

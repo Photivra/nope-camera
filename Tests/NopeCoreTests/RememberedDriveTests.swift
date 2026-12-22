@@ -167,7 +167,7 @@ struct RememberedDriveTests {
         #expect(model.isOnTimer)
         await model.send(.drive(.setTimerDelay(.threeSeconds)))
         #expect(model.drive.mode == .timer(.threeSeconds))
-        #expect(model.rememberedDrive == RememberedDrive(timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: true))
+        #expect(model.rememberedDrive == RememberedDrive(timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: true, interval: .standard))
     }
 
     @Test func aTimerModeChosenElsewhereGivesItsDelay() async {
@@ -254,7 +254,7 @@ struct RememberedDriveTests {
         let actions = model.actionCount
         await model.restoreDrive(from: settings)
         #expect(model.drive.mode == .single)
-        #expect(model.rememberedDrive == RememberedDrive())
+        #expect(model.rememberedDrive == RememberedDrive(interval: .standard))
         #expect(model.actionCount == actions, "restoring isn't the person's action")
         #expect(Self.holdsNone(scratch.defaults))
     }
@@ -275,7 +275,7 @@ struct RememberedDriveTests {
         #expect(next.drive.mode == .timer(.tenSeconds))
         #expect(next.currentShootingMode == .timer)
         #expect(next.burstSpeed == .slow)
-        #expect(next.rememberedDrive == RememberedDrive(timerDelay: .tenSeconds, burstSpeed: .slow, startsOnTimer: true))
+        #expect(next.rememberedDrive == RememberedDrive(timerDelay: .tenSeconds, burstSpeed: .slow, startsOnTimer: true, interval: .standard))
     }
 
     @Test func aRelaunchAfterBurstOpensOnSingleWithTheSpeedKept() async {
@@ -391,7 +391,7 @@ struct RememberedDriveTests {
         #expect(settings.rememberedDrive == RememberedDrive(timerDelay: .tenSeconds, burstSpeed: .slow, startsOnTimer: true))
         // Undo puts the camera's choices back, and stores them.
         #expect(await presets.undo(camera: model, location: nil))
-        #expect(model.rememberedDrive == RememberedDrive())
+        #expect(model.rememberedDrive == RememberedDrive(interval: .standard))
         #expect(settings.rememberedDrive == RememberedDrive())
     }
 
@@ -435,7 +435,7 @@ struct RememberedDriveTests {
         settings.storeRememberedDrive(model.rememberedDrive)
 
         #expect(await presets.apply(.saved(old.id), camera: model, location: nil).isApplied)
-        #expect(model.rememberedDrive == RememberedDrive())
+        #expect(model.rememberedDrive == RememberedDrive(interval: .standard))
         #expect(settings.rememberedDrive == RememberedDrive())
     }
 
@@ -503,7 +503,7 @@ struct RememberedDriveTests {
 
         #expect(await presets.apply(.factoryDefaults, camera: model, location: nil).isApplied)
         #expect(model.drive.mode == .single)
-        #expect(model.rememberedDrive == RememberedDrive())
+        #expect(model.rememberedDrive == RememberedDrive(interval: .standard))
         #expect(settings.rememberedDrive == RememberedDrive())
         #expect(Self.holdsNone(scratch.defaults), "as on a fresh install")
     }

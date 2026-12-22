@@ -98,4 +98,21 @@ The DNG 1.7 specification (2023) was not read for this spike, because Adobe's ad
 - **(b)** Drop the DNG profile from 1.2.0 and keep the look for the HEIF and JPEG copies only, as decision 208 first said.
 - **(c)** Ask Adobe or Apple for a system path for `RGBTables`. A system path is the only exact one, and there is none today.
 
+**Result (2026-12-22).** The maintainer chose (a). On the maintainer's iPhone 16 Pro Max (2026-12-22), AVFoundation kept `ProfileName` and `ProfileToneCurve` in the DNG but dropped the look table (`ProfileLookTableDims`, `ProfileLookTableData`, `ProfileLookTableEncoding`) and the hue and saturation map. 2 of the probe's 9 tags survived, so a DNG can't carry a color table's look (section 6). The maintainer then chose (b): the DNG look is dropped from 1.2.0, and picture styles go on the HEIF and JPEG copies only.
+
 **The terms of the specification.** The DNG specification's notice says no part "may be reproduced" without Adobe's consent. This note cites sections and keeps quotes short, as AGENTS.md asks for specifications. The DNG patent license that AGENTS.md already names covers the app writing DNG files.
+
+## 6. Device result (2026-12-22)
+
+The probe of `docs/plans/notes-1.2/DB-LT.md`, section 9, on an iPhone 16 Pro Max, one photo from a rear camera, read back with `LT-S6-readback.swift`:
+
+| Tag | Written |
+| --- | --- |
+| `ProfileName` | Yes, the value given |
+| `ProfileToneCurve` | Yes, the values given |
+| `ProfileLookTableDims`, `ProfileLookTableData`, `ProfileLookTableEncoding` | No |
+| `ProfileHueSatMapDims` and its data | No |
+
+- The DNG opens in Apple's RAW decoder on macOS, and its tone curve changes the decoded picture. It was not opened in Preview's or Photos' windows or in another editor.
+- With the probe's tags, the app's read-back refused the photo, as section 9 expected, so nothing reached Photos.
+- **Decision.** A missing look table is a no-go (section 9), so the maintainer dropped the DNG look from 1.2.0. He then had the unused `ProfileName`, `DNGLookTableSize` and `CopyLook`'s two DNG fields removed from the package before 1.2.0 shipped them (2026-12-22).

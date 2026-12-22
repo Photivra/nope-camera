@@ -32,8 +32,8 @@ struct SettingsPanelSizeTests {
     }
 
     @Test func aRowTitleGivenAsAResourceKnowsItsWords() {
-        let row = SettingsValueRow(title: SettingsText.heifBitDepth, value: nil, mark: .menu)
-        #expect(row.titleWords == ["HEIF", "Bit", "Depth"])
+        let row = SettingsValueRow(title: SettingsText.colorSpace, value: nil, mark: .menu)
+        #expect(row.titleWords == ["Color", "Space"])
         #expect(SettingsValueRow(title: Text(verbatim: "Ultra Wide"), value: nil, mark: .chevron).titleWords.isEmpty)
     }
 }

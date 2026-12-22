@@ -77,7 +77,6 @@ Related documentation in the repository:
 
 - ``NopeSettings``
 - ``SaveSettings``
-- ``DevelopedLook``
 - ``MetadataSettings``
 - ``MetadataItem``
 - ``LockedMetadataItem``

@@ -2,7 +2,7 @@ import Foundation
 import NopeCore
 import Testing
 
-@testable import NopeCapture
+@_spi(NopeInternals) @testable import NopeCapture
 
 /// Leave less behind (issue #135): the app's two temporary folders, the sweep at launch, and the
 /// staged file of a RAW pair, each in a temporary directory of the test's own.

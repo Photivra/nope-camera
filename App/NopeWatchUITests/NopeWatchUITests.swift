@@ -137,7 +137,17 @@ final class NopeWatchUITests: XCTestCase {
         let chip = lastResult(in: app)
         let measured = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", "measuring"), object: chip)
         XCTAssertEqual(XCTWaiter().wait(for: [measured], timeout: 10), .completed, "\(context)the chip wasn't measured")
-        XCTAssertEqual(chip.value as? String, "whole", "\(context)the chip's words are cut short")
+        let value = chip.value as? String
+        if value != "whole" {
+            // What the screen showed when the chip reported a fit other than whole, to tell a
+            // chip drawn cut from one drawn whole (CI run 50742325904). Added before the
+            // assertion, which ends the test (continueAfterFailure is false).
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "chip-\(value ?? "no value")"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCTAssertEqual(value, "whole", "\(context)the chip's words are cut short")
     }
 
     /// Waits until the last result shows a photo's result under a minute old, and checks its

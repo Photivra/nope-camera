@@ -23,12 +23,13 @@ struct LookFixtureRenderer: RAWRendering {
     }
 }
 
+extension SavePipelineTests {
 /// The metadata test of issue #358: with the largest look an app may give (a 64-point curve, a
 /// 65 × 65 × 65 table, a 255-byte profile name and the largest DNG look table size), the real save
 /// pipeline writes exactly the tags it writes with no look, in every format and with every
 /// optional item on, the RAW image data is the camera's byte for byte, and no file carries the
 /// profile name.
-@Suite(.serialized, .timeLimit(.minutes(2)))
+@Suite(.timeLimit(.minutes(2)))
 struct CopyLookSaveTests {
     /// The largest look the package accepts.
     static func largestLook() throws -> CopyLook {
@@ -45,15 +46,8 @@ struct CopyLookSaveTests {
             entries.append(.init(red: Float(blue) / last, green: Float(green) / last, blue: Float(red) / last))
         } } }
         return CopyLook(
-            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries),
-            profileName: try ProfileName(Self.longestName),
-            dngLookTableSize: try DNGLookTableSize(
-                hue: DNGLookTableSize.hueRange.upperBound, saturation: DNGLookTableSize.saturationRange.upperBound,
-                value: DNGLookTableSize.valueRange.upperBound))
+            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries), colorTableSpace: .displayP3)
     }
-
-    /// A profile name of the largest allowed length, 255 bytes.
-    static let longestName = String(repeating: "Q", count: ProfileName.maximumByteCount)
 
     /// Saves one RAW photo as DNG, HEIF and JPEG, unsigned, with every optional item on.
     ///
@@ -63,7 +57,7 @@ struct CopyLookSaveTests {
         let compatibilityCase = CompatibilityCase(name: "largest-look", metadata: CompatibilityCase.unsignedAllOn)
         let library = RecordingLibrary()
         let saver = PhotoSaver(
-            developer: PreviewingFixtureDeveloper(developer: RAWDeveloper(renderer: LookFixtureRenderer(), appLook: look)), signer: nil,
+            developer: PreviewingFixtureDeveloper(developer: RAWDeveloper(renderer: LookFixtureRenderer(), appRendering: CopyRendering(toneCurveAmount: 0, look: look))), signer: nil,
             reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion,
             softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText,
             dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
@@ -86,7 +80,6 @@ struct CopyLookSaveTests {
         #expect(dng.data == plain.files[.raw]?.data)
         #expect(MetadataFileReader.rawImageData(ofDNG: dng.data) == looked.photo.rawImageData)
 
-        let name = Data(Self.longestName.utf8)
         for format in PhotoFormat.allCases {
             let file = try #require(looked.files[format])
             let before = try #require(plain.files[format])
@@ -108,13 +101,12 @@ struct CopyLookSaveTests {
                     in: readBack, allowlist: plan.allowlist(for: format, signed: false),
                     expectedRawImageData: format == .raw ? looked.photo.rawImageData : nil
                 ).isEmpty, "\(format)")
-            // The profile's name is in no file.
-            #expect(file.data.range(of: name) == nil, "\(format)")
         }
         // The copies' pixels changed.
         #expect(looked.files[.heif]?.data != plain.files[.heif]?.data)
         #expect(looked.files[.jpeg]?.data != plain.files[.jpeg]?.data)
     }
+}
 }
 
 extension CompatibilityCase {

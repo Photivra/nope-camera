@@ -34,11 +34,13 @@ struct SettingsPresetsTests {
         "appearance": { $0.setAppearance("white") },
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
+        "showsNoRAWOnLensButtons": { $0.setShowsNoRAWOnLensButtons(false) },
         "correctsDistortion": { $0.setCorrectsDistortion(true) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },
         "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
         "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
+        "interval": { $0.storeRememberedDrive(RememberedDrive(interval: IntervalSettings(interval: 30, count: 50))) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(
@@ -314,6 +316,32 @@ struct SettingsPresetsTests {
         presets.delete(astro.id)
         #expect(presets.saved.map(\.name) == ["acorns", "Bugs at night"])
         #expect(SettingsPresets(settings: NopeSettings(defaults: scratch.defaults)).saved.map(\.name) == ["acorns", "Bugs at night"])
+    }
+
+    /// Names lose characters that make them read differently from what they hold, typed or
+    /// stored, and a stored name is cut to the longest allowed.
+    @Test func namesLoseControlBidirectionalAndZeroWidthCharacters() throws {
+        #expect(SettingsPresets.trimmed("Warm\nFilm\t") == "Warm Film")
+        #expect(SettingsPresets.trimmed("\u{202E}mlif\u{202C}\u{200B}\u{2060}\u{FEFF}") == "mlif")
+        #expect(SettingsPresets.trimmed("Caf\u{E9} \u{1F319}") == "Caf\u{E9} \u{1F319}")
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        try SettingsPresets(settings: settings).saveCurrent(named: "Good", camera: nil)
+        let stored = try #require(scratch.defaults.data(forKey: SettingsPresets.storageKey))
+        var library = try #require(JSONSerialization.jsonObject(with: stored) as? [String: Any])
+        var list = try #require(library["presets"] as? [[String: Any]])
+        var long = list[0]
+        long["id"] = UUID().uuidString
+        long["name"] = "\u{202E}" + String(repeating: "b", count: DriveOptions.test.maximumPresetNameLength + 5)
+        var blank = list[0]
+        blank["id"] = UUID().uuidString
+        blank["name"] = "\u{200B}\n"
+        list += [long, blank]
+        library["presets"] = list
+        scratch.defaults.set(try JSONSerialization.data(withJSONObject: library), forKey: SettingsPresets.storageKey)
+        #expect(
+            SettingsPresets(settings: settings).saved.map(\.name)
+                == [String(repeating: "b", count: DriveOptions.test.maximumPresetNameLength), "Good"])
     }
 
     @Test func presetsAreNotPartOfTheSettingsSnapshot() throws {

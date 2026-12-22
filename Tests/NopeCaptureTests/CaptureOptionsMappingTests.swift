@@ -26,7 +26,7 @@ struct CaptureOptionsMappingTests {
     ) -> CaptureOptions {
         CaptureOptions(
             raw: raw, processed: processed, stabilizesBrackets: stabilizesBrackets, preferredBayerFormats: [],
-            processedContainer: .heifWhereAvailable, preference: preference)
+            processedContainer: .heifWhereAvailable, preference: preference, frontLenses: .everyChoice)
     }
 
     /// Processed options with one field changed from 1.1.0's.

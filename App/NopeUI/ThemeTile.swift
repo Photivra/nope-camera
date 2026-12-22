@@ -52,12 +52,12 @@ enum ThemeTileMetrics {
         isAccessibilitySize ? 1 : 2
     }
 
-    /// The tiles in the sheet's order, reading across from the leading side: the nine provided
+    /// The tiles in the sheet's order, reading across from the leading side: the sixteen provided
     /// themes, then Custom.
     static let order: [NopeTheme.Identifier] = NopeTheme.provided.map(\.identifier) + [.custom]
 }
 
-/// The ten theme tiles in two columns (one at the accessibility text sizes), in the design's
+/// The seventeen theme tiles in two columns (one at the accessibility text sizes), in the design's
 /// order, mirrored right to left by the layout.
 struct ThemeTileGrid: View {
     /// The person's settings.

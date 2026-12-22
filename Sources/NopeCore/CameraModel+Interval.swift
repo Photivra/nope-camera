@@ -56,6 +56,13 @@ extension CameraModel {
         return nil
     }
 
+    /// What the manual controls call to take each photo of an interval series
+    /// (``takeIntervalPhoto()``): ``IntervalPhotoOutcome/failed`` once the model is gone. Every
+    /// manual control intent passes it; only a series' photos call it.
+    var intervalCapture: @MainActor () async -> IntervalPhotoOutcome {
+        { [weak self] in await self?.takeIntervalPhoto() ?? .failed }
+    }
+
     /// Takes one photo of the running interval series, the way the shutter does. While the
     /// series should pause (``seriesShouldPause``) it waits, marked as paused, instead of
     /// skipping the photo; it also waits while another photo is being taken or saved (such as

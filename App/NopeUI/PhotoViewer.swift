@@ -552,6 +552,24 @@ enum PhotoViewerText {
         Text("Close", bundle: .module, comment: "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.")
     }
 
+    /// "Clear", the action that drops the photos the app no longer holds from Last Photo (issue
+    /// #327).
+    static var clear: Text {
+        Text(
+            verbatim: String(
+                localized: "Viewer: Clear", defaultValue: "Clear", bundle: .module,
+                comment: "Button in the Last Photo viewer on a photo shown as \"Saved in Photos\", and an action of Last Photo: removes the photos the app no longer holds from Last Photo, so it is empty until the next photo. Nothing is deleted from Photos. Its spoken and Voice Control name."))
+    }
+
+    /// What Clear does, its VoiceOver hint (Honesty wording: it says what stays in Photos).
+    static var clearHint: Text {
+        Text(
+            verbatim: String(
+                localized: "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos.",
+                table: "Honesty", bundle: .module,
+                comment: "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+    }
+
     /// "New Photo".
     static var newPhoto: Text {
         Text("New Photo", bundle: .module, comment: "Button in the Last Photo viewer that goes to a photo taken while the viewer was open, for example from Apple Watch or Siri.")
@@ -638,9 +656,9 @@ enum PhotoViewerText {
     /// (string 525). It replaces string 106 in the group, so no note line is under it.
     static var savedInPhotosShareSentence: String {
         String(
-            localized: "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there.",
+            localized: "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there.",
             table: "Honesty", bundle: .module,
-            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files. Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.")
+            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
     }
 
     /// The sentence under ``savedInPhotosTitle`` when the files are still held and Share… works
@@ -1384,6 +1402,14 @@ struct PhotoViewerScreen: View {
                             .controlsVisibility(showsControls)
                             .reportsViewerFrame("note.photoEdge")
                     }
+                    if showsClear {
+                        Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
+                            .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .photoBacking))
+                            .accessibilityHint(PhotoViewerText.clearHint)
+                            .accessibilitySortPriority(5.5)
+                            .controlsVisibility(showsControls)
+                            .reportsViewerFrame("clear")
+                    }
                     if showsNewPhoto {
                         Button {
                             if let newest = photos.last?.id { show(newest) }
@@ -1420,9 +1446,29 @@ struct PhotoViewerScreen: View {
         .accessibilitySortPriority(7)
     }
 
+    /// Whether Clear shows: the photo shown is "Saved in Photos", the app holding neither its
+    /// preview nor its files, and clearing would drop a record (issue #327, decision 214). Not in
+    /// the Photo Not Saved state.
+    private var showsClear: Bool {
+        !showsFailure && (shown?.isReleased ?? false) && model.canClearReleasedPhotos
+    }
+
+    /// Drops the records of the photos the app no longer holds; when none is left, the viewer
+    /// closes, and Last Photo is empty until the next photo (issue #327).
+    private func clearReleasedPhotos() {
+        let model = model
+        Task {
+            await model.send(.clearReleasedPhotos)
+            if model.sessionPhotos.photos.isEmpty { closeAnimated() }
+        }
+    }
+
     /// The photo's accessibility actions.
     @ViewBuilder private var photoActions: some View {
         Button { showsDetails = true } label: { PhotoViewerText.photoDetails }
+        if showsClear {
+            Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
+        }
         if let share, share.isAvailable {
             Button(action: share.begin) { ShareText.share }
         }

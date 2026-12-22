@@ -7,7 +7,7 @@ keywords: viewfinder, preview, live view, match, different, looks different, bri
 index: Viewfinder, differs from the photo; Preview, live; Live view (see)
 since: 1.0.0
 claims: C3, C10
-related: unprocessed, look, camera-screen, histogram-and-readout, last-photo
+related: unprocessed, neutral-copies, camera-screen, histogram-and-readout, last-photo
 tests: NeutralDevelopmentTests
 ---
 
@@ -22,8 +22,7 @@ itself before you take it.
 - Contrast, color, noise and sharpness can differ. The RAW, and the copies the app develops
   from it, have no noise reduction or sharpening, so they can look noisier or softer than
   the preview. See [What "as little processing as the camera allows" means](topic:unprocessed).
-- The look of HEIF and JPEG copies isn't shown in the preview. With **{ui:Flat}**, copies
-  look flatter than the preview. See [Choose the look of copies](topic:look).
+- HEIF and JPEG copies have no tone curve, so they look flatter than the preview. See [How HEIF and JPEG copies are developed](topic:neutral-copies).
 - The histogram measures the preview, not the RAW. See
   [Histogram and Live Camera Readout](topic:histogram-and-readout).
 

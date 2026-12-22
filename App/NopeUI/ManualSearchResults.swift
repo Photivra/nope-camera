@@ -80,7 +80,7 @@ struct ManualSearchResults: View {
                             settingRow(id)
                         }
                     } header: {
-                        Text("In Settings", bundle: .module, comment: "Settings search: header above results that are settings.")
+                        Text("In Settings", bundle: .module, comment: "Settings search: header above results that are settings, each of which opens its page.")
                             .accessibilityAddTraits(.isHeader)
                     }
                 }

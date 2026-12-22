@@ -199,58 +199,46 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 
-    /// The Accessibility page's Shutter Sound row grows at every text size, the measurement behind
-    /// `isMeasuredShutterSoundRowFinding`: the title's and the value's sizes at each text size from
-    /// Large to the largest, attached to the result, each larger than at the size before.
+    /// The Accessibility page's Shutter Sound row at the largest text size on iPad, where the audit
+    /// reported the Dynamic Type finding that `isMeasuredShutterSoundRowFinding` sets aside: the
+    /// title and the value are in the row, each at least one line of the body style at that size
+    /// high, with the screenshot attached. That both grow at every text size is the unit test
+    /// `ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` (issue #331, S3),
+    /// which replaced the nine launches this test made, on both devices.
     @MainActor
-    func testShutterSoundAccessibilityRowGrowsAtEveryTextSize() throws {
-        let categories = [
-            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
-            "AccessibilityXXXL",
-        ]
-        let labels = Self.measuredShutterSoundRowLabels
-        var previous: [String: CGFloat] = [:]
-        var measured: [String] = []
-        for category in categories {
-            let app = launch("denied", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
-            openSettings(app)
-            open(app, row: "Accessibility")
-            XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5), category)
-            let pointer = app.buttons["settings.accessibility.shutterSound"]
-            var swipes = 0
-            while !(pointer.exists && pointer.isHittable) && swipes < 30 {
-                app.swipeUp()
-                swipes += 1
-            }
-            XCTAssertTrue(pointer.exists && pointer.isHittable, "the row at \(category)")
-            for label in labels {
-                let text = pointer.staticTexts[label]
-                guard text.exists else {
-                    XCTFail("\(label) at \(category) isn't in the row")
-                    continue
-                }
-                let frame = text.frame
-                measured.append("\(category), \(label): \(frame.width) × \(frame.height)")
-                // The text's area: a line that wraps gets narrower and taller.
-                let area = frame.width * frame.height
-                if let before = previous[label] {
-                    XCTAssertGreaterThan(area, before, "\(label) isn't larger at \(category) than at the size before")
-                }
-                previous[label] = area
-            }
-            if category == categories.last {
-                let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "Shutter Sound row at the largest text size"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-            app.terminate()
+    func testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad() throws {
+        try XCTSkipUnless(isPad, "the finding was reported on iPad; the growth is a unit test (issue #331)")
+        let app = launch("denied", extraArguments: Self.largestTextSize)
+        openSettings(app)
+        open(app, row: "Accessibility")
+        XCTAssertTrue(app.navigationBars["Accessibility"].appears(timeout: 5))
+        let pointer = app.buttons["settings.accessibility.shutterSound"]
+        var swipes = 0
+        while !(pointer.exists && pointer.isHittable) && swipes < 30 {
+            app.swipeUp()
+            swipes += 1
         }
-        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
-        attachment.name = "Shutter Sound row sizes"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        NSLog("Shutter Sound row sizes:\n%@", measured.joined(separator: "\n"))
+        XCTAssertTrue(pointer.exists && pointer.isHittable, "the row is on the Accessibility page")
+        // The body style's line at the largest accessibility size, as UIKit reports it.
+        let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        let line = UIFont.preferredFont(forTextStyle: .body, compatibleWith: largest).lineHeight
+        var measured: [String] = []
+        for label in Self.measuredShutterSoundRowLabels {
+            let text = pointer.staticTexts[label]
+            XCTAssertTrue(text.exists, "\(label) is in the row")
+            let frame = text.frame
+            measured.append("\(label): \(frame.width) × \(frame.height)")
+            XCTAssertGreaterThanOrEqual(frame.height, line.rounded(.down), "\(label) is drawn at the largest text size")
+            XCTAssertTrue(pointer.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(label) is inside the row")
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Shutter Sound row at the largest text size"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let sizes = XCTAttachment(string: measured.joined(separator: "\n"))
+        sizes.name = "Shutter Sound row sizes"
+        sizes.lifetime = .keepAlways
+        add(sizes)
     }
 
     /// The Accessibility page's row: its value in each state the person can choose, its hint,
@@ -297,6 +285,12 @@ extension NopeAppUITests {
         }
     }
 
+    // In build 50777708348 (ui-tests-ipad 4/7), on a runner that was failing outside the tests
+    // (a 2.5-minute boot, `simctl spawn` past 60 seconds), the audit's first pass reported "Text
+    // clipped" for "Shutter Sound"; the recording shows the words drawn whole, 1 to 2 points inside
+    // the finding's frame, and the test passed 5 of 5 on a Mac and in build 50552561171. By the
+    // maintainer's decision of 2026-12-21 the test was not changed, and its pass in the targeted
+    // rerun counts, this once.
     @MainActor
     func testShutterSoundAccessibilityRowInNightModeAndAtTheLargestTextSize() throws {
         for arguments in [Self.nightModeOn, Self.largestTextSize] {
