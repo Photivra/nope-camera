@@ -310,7 +310,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         } else {
             HStack(alignment: .top, spacing: 0) {
                 // Slots: ``MovableOverlaysLayer`` draws the legend, the histogram and the readout on
-                // them, so a touch and hold can move each one (issue #259).
+                // them, so a drag can move each one (issue #259).
                 if arrangement.showsLegend {
                     FalseColorLegend(map: model.live.analysis?.falseColor)
                         .movableOverlaySlot(.falseColorLegend)

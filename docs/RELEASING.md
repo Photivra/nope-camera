@@ -393,7 +393,7 @@ take out any line whose check fails.
 • Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The app comes with none, and the RAW is never changed.
 • HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
 • HEIF and JPEG copies are always saved at maximum quality, so they can be larger than before.
-• Move the histogram, the false-color legend and the camera readout: touch and hold one, then drag it. Presets save the places.
+• Move the histogram, the false-color legend and the camera readout: drag one where you want it. Presets save the places.
 • Seven very dark themes, and shorter theme names.
 • Light Meter: work out the ISO for another camera from an aperture and a shutter speed.
 • Interval starts from the photo count and spacing you used last.

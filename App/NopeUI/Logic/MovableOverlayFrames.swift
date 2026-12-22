@@ -24,10 +24,9 @@ enum MovableOverlayFrames {
     /// `NopeSpace.xs`, the gap between the picture's rows (`PictureOverlay`).
     static let gap: CGFloat = 8
 
-    /// How long a touch holds an overlay before it lifts and can be dragged, in seconds, as the
-    /// design sets it (docs/design/release-1.2.md, section 13). Long enough that a tap or a
-    /// quick swipe on the picture is never a move.
-    static let liftDelay: Double = 0.4
+    /// How far a finger moves on an overlay before it is dragged, in points: `DragGesture`'s own
+    /// default, so a tap whose finger slips a little is never a move.
+    static let dragStart: CGFloat = 10
 
     /// What the camera knows about the overlays at one moment, in the picture's upright space.
     struct Inputs {

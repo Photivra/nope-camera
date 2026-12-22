@@ -2360,7 +2360,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | guide invitation card | default | left to right | dark | both | all | `NopeAppUITests/testGuideCardShowsOnTheCameraWithoutBlockingTheShutter` |
 | Camera | guide invitation card | default | right to left | dark | both | all | `NopeAppUITests/testGuideRightToLeft` |
 | Camera | guide invitation card | largest | left to right | dark | both | all | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Camera | histogram, readout and false color on, the histogram moved by touch and hold, then drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram` |
+| Camera | histogram, readout and false color on, the histogram moved by a drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testDragMovesTheHistogram` |
 | Camera | histogram, readout and false color on, the histogram at a stored place near the leading edge (issue #259) | default | right to left | dark | both | all | `MoveOverlaysUITests/testPlacesMirrorRightToLeft` |
 | Camera | interrupted by another app or a call | default | left to right | dark | both | all | `NopeAppUITests/testInterruptionIsExplained` |
 | Camera | interrupted by another app or a call | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLargestTextSize` |
@@ -5404,7 +5404,7 @@ and Light Meter.
 | DS-5 | Increase Contrast. Point the camera at a white wall, then at something dark | All text and symbols over the picture can be read on both | | |
 | DS-6 | Reduce Transparency. Point the camera at a white wall | The backing behind text over the picture is solid | | |
 | DS-7 | Differentiate Without Color, with False Color and Zebras on. Then Color Filters, Grayscale | False color bands differ by pattern. In gray, you can still tell what is on, what is selected and what is a warning | | |
-| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow when it lifts | | |
+| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow while it is dragged | | |
 | DS-9 | Smart Invert | The picture on the camera and photos in the viewer keep their real colors | | |
 | DS-10 | Appearance in the system's Display & Brightness: Light, then Dark | Settings follows it and can be read in both. The camera stays dark | | |
 | DS-11 | Night Mode in the app, with the largest text size | Everything the app draws is red on black and can be read | | |

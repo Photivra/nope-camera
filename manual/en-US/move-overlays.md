@@ -15,11 +15,12 @@ picture. Each stays where you put it.
 
 ## Drag one {#drag}
 
-1. Touch and hold the histogram, the legend or the readout until it lifts.
-2. Drag it, and let go where you want it.
+1. Drag the histogram, the legend or the readout. There is no need to hold it first.
+2. Let go where you want it.
 
 It stays inside the picture and never covers a control or another overlay. Let go over one,
-and it moves to the nearest free place. A tap on the picture still focuses.
+and it moves to the nearest free place. A tap on one does nothing; a tap on
+the picture still focuses.
 
 ## With VoiceOver, Voice Control or Switch Control {#voiceover}
 

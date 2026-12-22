@@ -144,7 +144,7 @@ struct MovableOverlayFramesTests {
 
     @Test func theOrderIsLegendHistogramReadout() {
         #expect(MovableOverlayFrames.order == [.falseColorLegend, .histogram, .liveReadout])
-        #expect(MovableOverlayFrames.liftDelay == 0.4)
+        #expect(MovableOverlayFrames.dragStart == 10)
     }
 
     @Test func everyOrderIsTriedWithTheGivenOneFirst() {

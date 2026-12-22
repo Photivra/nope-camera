@@ -3,8 +3,8 @@ import XCTest
 /// UI tests for moving the histogram, the false-color legend and the live camera readout (issue
 /// #259; docs/design/release-1.2.md, section 13). The rules (where an overlay may stay, the steps,
 /// the stored places, presets and Factory Defaults) are unit-tested in `OverlayPlacementTests` and
-/// `MovableOverlayFramesTests`; these check what needs the running app: that touch and hold, then
-/// drag, moves an overlay and a tap doesn't, that stored places are drawn in every layout without
+/// `MovableOverlayFramesTests`; these check what needs the running app: that a drag
+/// moves an overlay and a tap doesn't, that stored places are drawn in every layout without
 /// covering a control or another overlay (the no-overlap matrix), right to left, and the audits.
 final class MoveOverlaysUITests: XCTestCase {
     override func setUp() {
@@ -67,10 +67,11 @@ final class MoveOverlaysUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Touch and hold, then drag: the histogram follows and stays where it is released; a tap
-    /// leaves it where it is.
+    /// A drag, with no hold first, moves the histogram, which stays where it is released; a tap
+    /// leaves it where it is. The drag goes down the picture, where a swipe hides the controls,
+    /// and the histogram with them: that it is still shown says the picture didn't take the drag.
     @MainActor
-    func testTouchAndHoldThenDragMovesTheHistogram() throws {
+    func testDragMovesTheHistogram() throws {
         let app = launch(Self.threeOverlays)
         let histogram = overlay(app, "histogram")
         let picture = app.otherElements["Viewfinder"].frame
@@ -86,20 +87,14 @@ final class MoveOverlaysUITests: XCTestCase {
         let start = histogram.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let target = app.coordinate(withNormalizedOffset: .zero).withOffset(
             CGVector(dx: picture.minX + picture.width * 0.3, dy: picture.minY + picture.height * 0.5))
-        start.press(forDuration: 0.6, thenDragTo: target)
+        start.press(forDuration: 0, thenDragTo: target)
+        XCTAssertTrue(histogram.exists, "the drag isn't a swipe that hides the controls")
         waitUntilUnchanged(timeout: .seconds(1)) { histogram.frame }
         let after = histogram.frame
         XCTAssertEqual(after.midX, picture.minX + picture.width * 0.3, accuracy: 12, "it stays where it is released")
         XCTAssertEqual(after.midY, picture.minY + picture.height * 0.5, accuracy: 12, "it stays where it is released")
         assertNoOverlaps(app, "after a drag")
         try audit(app)
-
-        // A drag with no hold is not a move.
-        let quick = histogram.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        quick.press(forDuration: 0.05, thenDragTo: quick.withOffset(CGVector(dx: 60, dy: 60)))
-        // Fixed wait: the test checks that nothing moves after the drag, so time has to pass.
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertEqual(histogram.frame.midX, after.midX, accuracy: 1, "a quick drag doesn't move it")
     }
 
     /// The no-overlap matrix: all three overlays stored at each corner, each edge's middle and
