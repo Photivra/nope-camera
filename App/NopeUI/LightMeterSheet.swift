@@ -200,18 +200,14 @@ struct LightMeterSheet: View {
     /// leading side side by side.
     private var pictureSection: some View {
         Section {
-            pictureAndHint
-        }
-    }
-
-    /// The live picture, with the line under it in Spot.
-    @ViewBuilder private var pictureAndHint: some View {
-        picture
-        if canMoveSpot {
-            LightMeterText.spotHint
-                .font(.footnote)
-                .foregroundStyle(SecondaryText())
-                .accessibilityIdentifier("lightMeterSpotHint")
+            picture
+        } footer: {
+            // In Spot, the line under the picture is the section's footer, with no card of its
+            // own, so no seam joins it to the picture (the maintainer, 2026-12-22).
+            if canMoveSpot {
+                LightMeterText.spotHint
+                    .accessibilityIdentifier("lightMeterSpotHint")
+            }
         }
     }
 
