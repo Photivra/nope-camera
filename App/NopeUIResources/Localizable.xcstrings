@@ -664,7 +664,7 @@
       "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
       "extractionState" : "manual"
     },
-    "No picture styles yet. Import .cube files to add some." : {
+    "No picture styles yet. Import .cube files to add some below." : {
       "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },

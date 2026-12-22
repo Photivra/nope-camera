@@ -164,7 +164,7 @@ struct PictureStylesSettingsView: View {
     private var stylesSection: some View {
         Section {
             if styles.library.styles.isEmpty {
-                Text("No picture styles yet. Import .cube files to add some.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
+                Text("No picture styles yet. Import .cube files to add some below.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
                     .accessibilityIdentifier("settings.pictureStyles.empty")
             }
             ForEach(styles.library.styles) { style in

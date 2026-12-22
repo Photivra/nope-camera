@@ -660,6 +660,7 @@ enum SettingsText {
     static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
     static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
+    /// "Add", the Picture Styles row's value while no style is imported.
     static let addPictureStyles = LocalizedStringResource("Picture styles: add", defaultValue: "Add", bundle: bundle, comment: "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.")
     /// "Import .cube Files".
     static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
@@ -1196,6 +1197,9 @@ enum SettingsSearch {
         /// Whether Settings has Picture Styles: not in the Lock Screen camera, which applies no
         /// style (plan decision PS22).
         var offersPictureStyles = true
+        /// Whether the person has imported a picture style: Active Style is shown only then (the
+        /// maintainer's request of 2026-12-22).
+        var hasPictureStyles = true
 
         /// Creates the availability.
         ///
@@ -1218,6 +1222,7 @@ enum SettingsSearch {
         ///     switch exists; `true` when not known.
         ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
         ///   - offersPictureStyles: Whether Settings has Picture Styles.
+        ///   - hasPictureStyles: Whether the person has imported a picture style.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1225,7 +1230,7 @@ enum SettingsSearch {
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
-            offersPictureStyles: Bool = true
+            offersPictureStyles: Bool = true, hasPictureStyles: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1243,6 +1248,7 @@ enum SettingsSearch {
             self.offersShutterSoundRow = offersShutterSoundRow
             self.offersLastPhotoOpens = offersLastPhotoOpens
             self.offersPictureStyles = offersPictureStyles
+            self.hasPictureStyles = hasPictureStyles
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1278,7 +1284,8 @@ enum SettingsSearch {
             case .help: offersHelp
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
-            case .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
+            case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
+            case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .showStyleName:
                 offersPictureStyles
             default: true

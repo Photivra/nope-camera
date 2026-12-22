@@ -257,6 +257,14 @@ struct SettingsSearchTests {
         #expect(order.firstIndex(of: .lastPhotoOpens) == order.firstIndex(of: .startInCleanView).map { $0 + 1 })
     }
 
+    /// Active Style is found only once a picture style is imported.
+    @Test func activeStyleIsFoundOnlyWithStyles() {
+        #expect(SettingsSearch.Availability().offers(.pictureStyleInUse))
+        #expect(!SettingsSearch.Availability(hasPictureStyles: false).offers(.pictureStyleInUse))
+        #expect(!SettingsSearch.Availability(offersPictureStyles: false).offers(.pictureStyleInUse))
+        #expect(SettingsSearch.Availability(hasPictureStyles: false).offers(.importPictureStyles))
+    }
+
     @Test func lastPhotoOpensNamesItsChoices() {
         #expect(LastPhotoOpens.allCases.map(LastPhotoOpensText.string) == ["Photos", "Viewer"])
         #expect(

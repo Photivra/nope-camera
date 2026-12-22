@@ -106,6 +106,7 @@ struct SettingsRootRowsTests {
             (\.offersLocation, []),
             (\.offersRateOrReview, []),
             (\.offersAssistantAccessPage, []),
+            (\.hasPictureStyles, []),
         ]
         let all = Self.rows(Self.everything)
         for (flag, leaving) in cases {
